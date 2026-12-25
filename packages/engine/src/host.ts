@@ -6,7 +6,7 @@ import { besideOf } from './beside.ts';
 import { calmly } from './calm.ts';
 import { comes, mustCome, viewOf } from './answers/index.ts';
 import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from './api.ts';
-import { book, data } from './book.ts';
+import { book, data, MOST as FILES_MOST } from './book.ts';
 import { run } from './commands.ts';
 import { createFormat, type Format, spoken } from './format.ts';
 import { L, SEALS } from './lines.ts';
@@ -16,6 +16,7 @@ import { isPdf, papersOf, type Reader, type Shared, TooLong } from './papers.ts'
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { COUNTS, type Counting, countsFrom, nextWords, nothing } from './counting.ts';
 import { plain, type Used, words as toldWords } from '@vidura/assistant/counting';
+import { type Files, filesOf } from './files.ts';
 import { current, keep, kept, type Life, load, type Rows, save, type Statement, remaking } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
@@ -87,6 +88,8 @@ export interface Options {
   /** The way to a vault and to the relay behind it. Opened when this device has a place in one, or when `keys` first asks. Left out: this device stays alone. */
   joins?: Joins;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
+  /** What this device keeps of files that lie at the server as well, in bytes. For tests: files.ts says what it is. */
+  room?: number;
   papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
@@ -144,14 +147,14 @@ export function createEngine(given: Options): Host {
    */
   const sure = (): number => !hasVault() ? o.clock() : vault?.heard() ? clock() : Math.min(vault?.copied() ?? (o.sql ? kept<number>(o.sql, 'copied') : undefined) ?? 0, o.clock());
   const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
-  const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } catch { drift(); } };
+  const land = (more: Statement[]) => { const gone = life.store.forgotten.size ? depot.forgotten(life.store.forgotten) : []; if (o.sql) { save(o.sql, life, [...more, ...gone]); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); depot.changed(true); vault?.reopened(); } catch { drift(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
    * holds, so a person is never shown something that will be gone after a restart. If it cannot be read either, this engine is over (`drift`).
    */
   const change = <T>(work: () => T, more?: (out: T) => Statement[]): T => {
     fast(); const had = life.store.seen.get(life.store.device) ?? '';
-    try { const out = work(), mine = o.sql ? life.store.written(had) : []; if (mine.some((c) => packChange(c).length > LARGEST)) throw new TooLong(); const parcels = vault?.send(o.sql ? mine : life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
+    try { const out = work(), mine = o.sql ? life.store.written(had) : []; if (mine.some((c) => packChange(c).length > LARGEST)) throw new TooLong(); const parcels = vault?.send(o.sql ? mine : life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); later(filesGo); }
   };
   /**
    * Once a day, values older than thirty days leave the undo history: some dozens on an ordinary day. After a long absence, or in records that come from
@@ -181,9 +184,13 @@ export function createEngine(given: Options): Host {
   /** Facts from the phone that are filed already, the newest last. The phone may hand one over again after a crash, and a second "Taken" would mark a tablet that was unmarked since. */
   let taken = (o.sql && kept<string[]>(o.sql, 'taken')) ?? [];
 
-  const stored = (id: Id, bytes: Uint8Array): Statement[] => { if (!o.sql) files.set(id, bytes); return [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, bytes] }]; };
+  const stored = (id: Id, bytes: Uint8Array): Statement[] => { if (!o.sql) files.set(id, bytes); depot.changed(); return [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, bytes] }]; };
   const bytesOf = (id: Id): Uint8Array | undefined => (o.sql ? o.sql.all<{ bytes: Uint8Array }>('SELECT bytes FROM file WHERE id = ?', [id])[0]?.bytes : files.get(id));
 
+  /** Where the bytes of files lie: here, at the server, or both (files.ts). */
+  const depot: Files = filesOf({ ...(o.sql ? { sql: o.sql } : {}), ctx: () => bare(), clock: o.clock, vault: () => vault, hasVault: () => hasVault(), over: () => over || !!adrift, mem: files, ...(o.room === undefined ? {} : { room: o.room }), change: (work, more) => change(work, more), mistake: (e) => { mistake(e); }, refresh: () => { refresh(); } });
+  /** Files go after the records and beside them, and nobody waits for one. */
+  const filesGo = (): void => { if (over || adrift || !vault) return; try { depot.known(); } catch (e) { mistake(e); return; } void depot.work(); };
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: countryOf(o.locale, o.zone), today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
@@ -217,6 +224,7 @@ export function createEngine(given: Options): Host {
   const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
     const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store), ...(leave ? { ring: leave } : {}), ...(where ? { where } : {}) }, ...(o.sql && indexed ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    if (o.joins || vault) c.fileAt = (t) => depot.state(t);
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
@@ -240,7 +248,7 @@ export function createEngine(given: Options): Host {
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : h.kind === 'paper' ? L.keys.paper : L.keys.passkey, by: me, via: 'said' as const, made: ctx().now })))); };
   /** What this thread holds beside the records goes with them. */
-  const nothingHeld = () => { files.clear(); papers?.clear(); beside.clear(); taken = []; mistakes = []; counting = undefined; };
+  const nothingHeld = () => { depot.clear(); papers?.clear(); beside.clear(); taken = []; mistakes = []; counting = undefined; };
   const theKeys = async () => {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
@@ -361,9 +369,9 @@ export function createEngine(given: Options): Host {
         if (papers) return beside.file(papers.hand({ bytes: cmd.bytes, type: cmd.type, name: cmd.name })); const id = newId();
         return change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at, line: L.paper.kept(cmd.name, 'file') }; }, () => stored(id, cmd.bytes));
       }
-      case 'open': { const t = life.store.find(cmd.id), bytes = t?.role === 'file' ? bytesOf(cmd.id) : undefined; return t && bytes ? { ok: true, file: { name: /\.\w{2,4}$/.test(t.name) ? t.name : `${t.name}${t.file?.type === 'application/pdf' ? '.pdf' : ''}`, type: t.file?.type ?? '', bytes } } : { ok: false, line: L.noBytes }; }
+      case 'open': { const t = life.store.find(cmd.id), bytes = await depot.open(cmd.id); if (typeof bytes === 'string') return { ok: false, line: bytes }; return t ? { ok: true, file: { name: /\.\w{2,4}$/.test(t.name) ? t.name : `${t.name}${t.file?.type === 'application/pdf' ? '.pdf' : ''}`, type: t.file?.type ?? '', bytes } } : { ok: false, line: L.noBytes }; }
       case 'read': {
-        const t = life.store.find(cmd.id), bytes = t?.role === 'file' && t.file ? bytesOf(cmd.id) : undefined; if (!papers || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
+        const t = life.store.find(cmd.id), got = t?.role === 'file' && t.file && papers ? await depot.open(cmd.id) : undefined; if (typeof got === 'string') return { ok: false, line: got }; const bytes = got; if (!papers || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return papers.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
@@ -372,7 +380,10 @@ export function createEngine(given: Options): Host {
         if (cmd.key === VERSIONS) return change(() => { const c = ctx(), rs = settled(c, cmd.paper, cmd.option); if (!rs.length) return { ok: false }; const ch = c.s.commit(me, rs); return { ok: true, change: ch.at }; });
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {
-        const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf, { ...(o.made ? { made: o.made } : {}), mistakes })) } };
+        const text = (s: string) => new TextEncoder().encode(s), fetched = new Map<Id, Uint8Array>();
+        // What lies at the server alone is fetched for it, and is not kept here for that. One that does not come is named in the file.
+        if (cmd.as === 'data') { let room = FILES_MOST; for (const t of life.store.things('file')) { if ((room -= t.file?.size ?? 0) < 0) break; if (bytesOf(t.id)) continue; const b = await depot.open(t.id, false); if (typeof b !== 'string') fetched.set(t.id, b); } }
+        const c = ctx(); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, (id) => bytesOf(id) ?? fetched.get(id), { ...(o.made ? { made: o.made } : {}), mistakes })) } };
         return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: text(book(c)) } };
       }
       // The answer may be the care page. It is shown where it was asked for, and nobody comes back to it.
@@ -389,8 +400,8 @@ export function createEngine(given: Options): Host {
         const v = vault ?? (hasPlace() ? await joined() : undefined); if (!o.wipe || !v?.account.vault) return { ok: false };
         await v.go().catch(() => {}); refresh(); const { place } = ctx(), others = (place.devices ?? []).some((d) => !d.thisOne), { account } = v;
         if (!others && !place.ways?.some((w) => !w.unsure && w.lasts)) return { ok: false, line: called(L.keys.leaveLone, place.own) };
-        // What lies on this device alone would go with it: files are not copied yet, and what is sealed needs somebody else who opens it.
-        if (!cmd.without && life.store.things('file').some((t) => bytesOf(t.id))) return { ok: false, line: L.keys.leaveFiles, files: true };
+        // What lies on this device alone would go with it: a file that did not go out yet, and what is sealed needs somebody else who opens it.
+        if (!cmd.without && depot.loose()) return { ok: false, line: L.keys.leaveFiles, files: true };
         if (account.holders.some((h) => h.me && h.sealed) && !account.holders.some((h) => !h.me && h.sealed)) return { ok: false, line: called(L.keys.leaveSealed, place.own) };
         if (v.status(bare()).sync !== 'synced' || v.stopped()) return { ok: false, line: L.keys.leaveWaits };
         keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld();
@@ -495,7 +506,7 @@ export function createEngine(given: Options): Host {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
-    get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); refresh(); readWaiting(); countNow(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
+    get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); refresh(); filesGo(); readWaiting(); countNow(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch(view, input, draw, failed) {
       const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer'); if (!mustCome(view)) return begin();
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
@@ -507,7 +518,7 @@ export function createEngine(given: Options): Host {
     },
     async once(view, input) { if (mustCome(view)) await comes(); const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
     async vault(setup) {
-      const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); }); }, up: () => { readWaiting(true); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
+      const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); filesGo(); }); }, up: () => { readWaiting(true); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       // The records went to another window while this opened: the copy here must not go on.
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       return vault;

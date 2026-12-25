@@ -1,5 +1,6 @@
-import type { Store, World } from '@vidura/core';
+import type { Store, Thing, World } from '@vidura/core';
 import type { Message } from '@vidura/assistant/counting';
+import type { FileState } from '../files.ts';
 import type { Telling } from '../telling.ts';
 import type { Asks, Go } from '../api.ts';
 import type { OwnLock } from '../own-lock.ts';
@@ -16,7 +17,7 @@ export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; a
   /** This device has a place in a vault, so a locked copy goes there. */
   joined?: true;
   /** The rules about a person's words, once they are there. Before that nobody is asked anything that rests on them. */
-  telling?: Telling;
+  telling?: Telling; /** Where the bytes of a file lie. Absent: there is no server to have them, as in the example. */ fileAt?(t: Thing): FileState;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */
   counts?: { state: 'ask' | 'yes' | 'elsewhere' | 'no'; next?: { m: Message; truth?: boolean; day: string }; went: { m: Message; truth?: boolean; day: string }[] };
   model?: 'ask' | 'yes' | 'no' }                                          // whether words may go to a model. Absent: there is no way to one from here

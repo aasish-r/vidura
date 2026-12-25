@@ -6,7 +6,7 @@ export interface NoteViews {
     words?: Text;                 // the whole of it, title first, to be changed: `write`
     goal?: { name: Text; go: Go; kind: Text };
     links?: { title: Text; rows: Row[] };   // what became known from it
-    files: { id: string; name: Text; type: string }[]; 
+    files: { id: string; name: Text; type: string; where?: Text }[]; 
     /** Written on two devices that had not seen each other. The keys go to `answer`, with the note's id. */
     tags?: { id: string; name: Text; on: boolean }[];   // what it may hang on. `write` with `goal`, or null for nothing
     ask?: Text;                   // before it is forgotten

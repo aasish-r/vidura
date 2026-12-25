@@ -464,14 +464,16 @@ export class Sync {
   async sendFile(file: Uint8Array, body: Uint8Array): Promise<void> {
     if (body.length > LIMITS.file) throw new TooBig('the file is too large');
     const parts = Math.max(1, Math.ceil(body.length / FILE_TEXT));
-    for (let i = 0; i < parts; i++) {
-      for (let tries = 0; ; tries++) {
-        const box = this.#account.lock.seal({ at: 'file', file, i, parts }, body.subarray(i * FILE_TEXT, (i + 1) * FILE_TEXT)), r = await this.#account.call('filePut', { file, i, parts, box });
-        if (!isNo(r)) break;
-        if (r.no === 'full') throw new Full('the vault is full');
-        if (r.no !== 'old-key' || tries > 3) throw new Refused(r.no);
-        await this.#account.refresh();                                    // the key has changed: this part again, under the new one
-      }
+    for (let i = 0; i < parts; i++) await this.sendPart(file, i, parts, body.subarray(i * FILE_TEXT, (i + 1) * FILE_TEXT));
+  }
+  /** One part of a file, `FILE_TEXT` long but for the last. A part that is there already stays as it is. */
+  async sendPart(file: Uint8Array, i: number, parts: number, text: Uint8Array): Promise<void> {
+    for (let tries = 0; ; tries++) {
+      const box = this.#account.lock.seal({ at: 'file', file, i, parts }, text), r = await this.#account.call('filePut', { file, i, parts, box });
+      if (!isNo(r)) return;
+      if (r.no === 'full') throw new Full('the vault is full');
+      if (r.no !== 'old-key' || tries > 3) throw new Refused(r.no);
+      await this.#account.refresh();                                      // the key has changed: this part again, under the new one
     }
   }
   /** null when it is not there: forgotten, or not sent yet by the other device. */
@@ -497,4 +499,5 @@ export class Sync {
     this.#store.write({ slots: { drops: left.length ? encode(left) : null } });
   }
 }
-const FILE_TEXT = 2 ** 20 - 1;            // one byte of padding makes it exactly 1 MiB
+/** How much of a file goes into one part. */
+export const FILE_TEXT = 2 ** 20 - 1;            // one byte of padding makes it exactly 1 MiB

@@ -1,4 +1,5 @@
 // Everything kept in words: notes, the words of a day, and the search over all of it.
+import { whereIs } from '../files.ts';
 import { listed } from '../called.ts';
 import { type Happening, type Id, isThing, type Thing, livedOn, isDose } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
@@ -44,7 +45,7 @@ export const noteViews: Impl<NoteViews> = {
     // Everything a note can hang on that is still going on, and what it hangs on now.
     const places = c.s.things().filter((t) => (t.role === 'goal' || t.role === 'project') && !t.with && (t.id === n.parent || (t.state !== 'done' && t.state !== 'dropped'))).sort((a, b) => (a.name < b.name ? -1 : 1));
     return {
-      title: n.name, text: rest(n), words: title(n.text ?? '') === n.name ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(livedOn(c.w, n.made), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(L.kinds[p.role] ?? p.role) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(places.length ? { tags: places.map((t) => ({ id: t.id, name: t.name, on: t.id === n.parent })) } : {}), ask: L.forgetNote, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type })),
+      title: n.name, text: rest(n), words: title(n.text ?? '') === n.name ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(livedOn(c.w, n.made), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(L.kinds[p.role] ?? p.role) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(places.length ? { tags: places.map((t) => ({ id: t.id, name: t.name, on: t.id === n.parent })) } : {}), ask: L.forgetNote, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type, ...whereIs(c, x) })),
       ...(typeof other?.v === 'string' ? { other: { text: other.v, from: L.otherVersion, buttons: [{ key: 'this', label: L.useThis }, { key: 'both', label: L.keepBoth }] } } : {}),
     };
   },

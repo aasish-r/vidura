@@ -1,20 +1,9 @@
 // The look ahead for a person who has just begun (#148, proposals 077 and 078): nothing on record but what they say here. Every other test of it brings its own hours of work, and that is how both faults were missed.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { IST } from '@vidura/core/demo';
 import type { Out } from '../src/api.ts';
-import type { Agenda } from '../src/phone.ts';
-import { createEngine } from '../src/host.ts';
-import { nodeSql } from './node-sql.ts';
+import { begun, DAY } from './begun.ts';
 
-const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, DAY = 864e5;
-/** Monday 28 December 2026, nine in the morning, an empty life. `model` false: the phone reads alone. */
-async function begun(model = true) {
-  let now = Date.parse('2026-12-28T09:00:00+05:30'), acts: object[] = [], asked = 0; const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), place: () => ({ kind: 'phone' }) as never, ...(model ? { relay: (async (job: string) => { asked++; return job === 'understand' && acts.length ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' }; }) as never } : {}) }); if (model) await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'ringing', ring: 'yes' });
-  const agenda = () => new Promise<Agenda>((y) => { const stop = e.agenda((a) => queueMicrotask(() => { stop(); y(a); })); });
-  return { e, asked: () => asked, go: (ms: number) => { now += ms; e.tick(); }, async say(words: string, a: object[] = [], here?: string) { acts = a; now += 60_000; const t = await e.say(words, here ? { to: 'turn', id: here } : undefined); await e.idle(); return t; }, see: (id: string): Promise<Out<'ahead'>> => e.once('ahead', { turn: id }) as Promise<Out<'ahead'>>, tap: (id: string, key: string) => e.run({ do: 'choose', turn: id, key }),
-    tasks: () => e.store.things('task').filter((t) => t.state !== 'dropped').map((t) => [t.name, t.minutes, t.due?.day]), bell: async () => (await e.once('bell', {})).tasks.map((r) => `${r.name}, ${r.note ?? ''}, ${r.right ?? ''}`), rings: async () => (await agenda()).entries.map((x) => `${new Date(x.at + 19_800_000).toISOString().slice(0, 16)} ${x.title}`), hours: () => e.store.things('rhythm').filter((t) => t.give === 'hold' && t.state !== 'dropped').map((t) => [t.rule!.on!.join(''), t.rule!.at, t.rule!.minutes]) };
-}
 const SITE = 'Take on the Meridian website, 44 hours, due the 8th', site = [{ do: 'task', what: 'Meridian website, 44 hours', until: '2027-01-08' }];
 
 test('a plain task is filed at once with its hours, waits in the bell, rings on its last day, and the look is a button on its answer', async () => {

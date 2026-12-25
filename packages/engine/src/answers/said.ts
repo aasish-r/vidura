@@ -141,7 +141,7 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
   couldSay(c, { here }) {
     const hour = c.now.slice(11), notes = suggest(c, EXAMPLES.notes, EXAMPLES.alone.notes), first = !!c.s.haps().next().done, on = (go: Go | undefined): { hint: string; could: string[] } => {
       switch (go?.to) {
-        case 'turn': { const r = replyOf(c.s.get(go.id) as Happening | undefined), of = r?.shows?.view === 'ahead' ? replyOf(c.s.get(r.shows.in.turn) as Happening | undefined) : undefined; return of?.look && !of.look.left && (!of.change || c.s.undone(of.change!)) ? { hint: L.hint[of.look.sure || of.look.way === 'no' ? 'look' : knowsNothing(c, of.look) ? 'promised' : of.look.told ? 'moreTold' : 'look'], could: [] } : on(undefined); }
+        case 'turn': { const r = replyOf(c.s.get(go.id) as Happening | undefined), of = r?.shows?.view === 'ahead' ? replyOf(c.s.get(r.shows.in.turn) as Happening | undefined) : undefined; return of?.look && !of.look.left && (!of.change || c.s.undone(of.change!)) ? { hint: L.hint[of.look.sure || of.look.way === 'no' ? 'look' : knowsNothing(c, of.look) ? 'promised' : of.look.told?.length ? 'moreTold' : 'look'], could: [] } : on(undefined); }
         case 'note': return { hint: L.hint.addNote, could: notes };
         case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: notes };
         case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks, EXAMPLES.alone.tasks) };

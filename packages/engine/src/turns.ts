@@ -238,21 +238,21 @@ export function turnsOf(o: Told): Turns {
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     const before = askedBy(o.ctx(at), id);
-    let r: Reply; try { const seen = await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); r = await besidePicture(r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
+    let r: Reply; try { const seen = await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     for (const x of lent) began.delete(x); lent.clear();
     closed(id); return draw(id);
   }
   /** Something was told on the page of an open look: the answer has the picture under it, which has changed by it. Where that part does not come, the answer is what it was. */
-  async function besidePicture(r: Reply, here: Go | undefined): Promise<Reply> {
-    const on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined; if (on?.view !== 'ahead' || !r.change) return r;
-    const m = await aheadOf().catch(() => undefined); return m?.beside(o.ctx(), (here as { id: Id }).id, on.in.turn, r, write) ?? r;
+  async function besidePicture(id: Id, text: string, r: Reply, here: Go | undefined): Promise<Reply> {
+    const on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined; if (on?.view !== 'ahead' || ofMedicine(o.ctx(), text)) return r;
+    const m = await aheadOf().catch(() => undefined); return m?.beside(o.ctx(), id, (here as { id: Id }).id, on.in.turn, r, write, m.undoes(text)) ?? r;
   }
   /** Said on the page of a look ahead that is still open: "Keep Ravi on Friday". Danger, a secret and a medicine are looked for first, as in any sentence, and what is not about the picture is read like any other. */
   async function onPicture(id: Id, text: string, here: Go | undefined): Promise<Reply | undefined> {
     const page = here?.to === 'turn' ? replyOf(get(here.id)) : undefined, on = page?.shows; if (page?.fit && !page.look && isSaid(text, 'seeFit')) { const done = await choose((here as { id: Id }).id, 'fit'); return done.ok ? { state: 'done', shows: { view: 'ahead', in: { turn: (here as { id: Id }).id } } } : undefined; }
     if (on?.view !== 'ahead' || dangerAtOnce(text) || guard(text) || secrets(text).length || ofMedicine(o.ctx(), text)) return undefined;
-    return (await aheadOf()).saidOn({ ctx: () => listed(o.ctx()), write, choose }, on.in.turn, text);
+    return (await aheadOf()).saidOn({ ctx: () => listed(o.ctx()), write, change: o.change, choose }, id, (here as { id: Id }).id, on.in.turn, text);
   }
   /** "I do not keep those" is said of what is on record, and not of what was meant to be. So the record is read again after it was written. */
   function looked(id: Id, text: string, r: Reply, a: Pick<Answer, 'sealed'>): void {

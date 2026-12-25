@@ -576,6 +576,7 @@ const BREAKS = [
   ['nobody fetches the sentences of a language', 'packages/assistant/src/turn.ts', 'await inTheirs(text, v, h.me);\n  // "All of', '\n  // "All of', '../assistant/five', 'fetches them'],
   ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
   ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],
+  ['a word for money counts on either side of a number', 'packages/assistant/src/numbers.ts', '&& !/^rupay$/i.test(all[i].plain)', '', '../assistant/quantity', 'money stands behind a number'],
   ['a hundred joined to its number is no number', 'packages/assistant/src/amounts.ts', 'cur === null && !shift && joined(t)', 'false && joined(t)', '../assistant/tens', 'two to nine hundred in one word'],
   ['an unknown joined hundred behind a Hindi thousand is overlooked', 'packages/assistant/src/amounts.ts', "&& !inNumber(w[to])) end = runs(to + 1);", "&& !inNumber(w[to])) end = -1;", '../assistant/tens', 'what only sounds like'],
   ['a short usual word between two numbers is let through', 'packages/assistant/src/amounts.ts', 'if (more || !usualWord) for', 'if (!usualWord) for', '../assistant/half', 'a word between two numbers cuts'],

@@ -26,7 +26,7 @@ const BREAKS = [
   ['a dose that rings already goes and is not named', 'packages/assistant/src/dose-off.ts', "|| due.has(t.id)", "", 'dose-off', 'today is the last one'],
   ['"after today" ends it today', 'packages/assistant/src/dose-off.ts', "if (AFTER_TODAY.test(said))", "if (false)", 'dose-off', 'today is the last one'],
   ['after "Which one?" the days are lost', 'packages/assistant/src/turn.ts', "if (off) return off;", "", 'dose-off', 'the days that were said are said back'],
-  ['an end that stands is not named', 'packages/engine/src/doses.ts', "...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {})", "", 'dose-off', 'an answer that names an hour'],
+  ['an end that stands is not named', 'packages/engine/src/doses.ts', "...(t.rule!.until && !d.when.untilDay ? { last:", "...(false ? { last:", 'dose-off', 'an answer that names an hour'],
   ['days that are left out are not named beside another hour', 'packages/engine/src/doses.ts', "...(out && next !== d.when.day ? { next } : {})", "...{}", 'dose-off', 'an answer that names an hour'],
   ['the word tablet is the name of one of two', 'packages/assistant/src/stop-sure.ts', "own.includes(w); } }", "true; } }", 'dose-off', 'nobody said which tablet'],
   ['a reader chooses which of two tablets is left out', 'packages/assistant/src/stop-sure.ts', "return !!x && !x.named", "return false && !!x && !x.named", 'dose-off', 'nobody said which tablet'],

@@ -42,7 +42,8 @@ export interface Named { id: Id; name: string; note?: string; outside?: true }  
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
 /** `says`: what it repeats by, as Health shows it. `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
-export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true; at?: Clock; says?: string; doses?: Dose[] }
+/** `other`: the next ring, where it is at another hour than usual. `off`: days ahead on which it was left out, and the day it rings again. */
+export interface Medicine extends Named { off?: { first: Day; last: Day; next?: Day }; other?: { day: Day; at: Clock }; daily?: true; over?: true; waits?: true; due?: true; at?: Clock; says?: string; doses?: Dose[] }
 /** One dose of today, with the night that belongs to it. `at`: its hour, `took`: when it was taken. */
 export interface Dose { id: Id; at: Wall; took?: Wall }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */
@@ -78,7 +79,7 @@ export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[
 /** What became of "undo". doubt: nothing was taken back, because something else may be meant. `line`: what the records themselves have to say about it. */
 export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt'; change: string; what: string; day: Day; clock: Clock } | { is: 'forgotten' } | { is: 'nothing'; line?: string };
 /** A medicine that was set, moved or started again. `next`: the first ring, where days before it are left out. `last`: an end that stands, and nobody said it now. */
-export interface Rings { dose: string; next?: Day; last?: Day }
+export interface Rings { dose: string; /** which of its hours, where it has more than one */ of?: Clock; next?: Day; last?: Day; /** the next ring, at another hour than the one of its rule: it was moved, or it stays for today */ other?: { day: Day; at: Clock } }
 export interface Hands {
   me: Me;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };

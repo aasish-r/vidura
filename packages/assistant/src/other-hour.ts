@@ -3,6 +3,7 @@
 import { fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import type { Asks, Dose, Hands, Medicine } from './hands.ts';
+import { dayIn } from './confirm.ts';
 import { say, type Voice } from './lines.ts';
 import { leftOut } from './medicine.ts';
 import { hoursIn, partSaid } from './which.ts';
@@ -43,7 +44,10 @@ function chosen(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[
 export function otherHour(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
   // "No, at nine" right after it: the record says that it is a medicine.
   const which = chosen(given.map((d) => { const m = d.do === 'correct' && !d.dose && d.when.at ? h.me.medicines?.find((x) => x.id === d.id) : undefined; return m ? { ...d, dose: m.name } : d; }), said, h, v); if ('question' in which) return which; const { deeds } = which;
-  const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat && !d.when.untilDay))), names = new Set(mine.map((d) => fold(d.dose!))); if (names.size !== 1) return { deeds };
+  // "Every day at eight, for ten days", and it rings at eight already without a last day: one medicine at one hour is one record, so that would end it. It is asked in as many words.
+  const ends = deeds.find((d) => d.dose && d.repeat && d.when.untilDay && d.when.at && !d.beside), on = ends && ringsOf(h, new Set([fold(ends.dose!)])).find((m) => m.at === ends.when.at), last = on && h.stands?.(on.id)?.last;
+  if (ends && on && (!last || last > ends.when.untilDay!)) return { rest: deeds.filter((x) => x !== ends), question: { text: say('endsThen', { thing: ends.dose!, time: h.f.clock(`${h.me.today}T${on.at}` as Parameters<Hands['f']['clock']>[0]), day: dayIn(h, { ...v, address: '' })(ends.when.untilDay!) }, { ...v, address: '' }), options: [{ key: 'yes', sure: true, label: say('yesMedicine', {}, v), deeds: [ends] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
+  const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat))), names = new Set(mine.map((d) => fold(d.dose!))); if (names.size !== 1) return { deeds };
   const rings = ringsOf(h, names), fresh = mine.filter((d) => !rings.some((m) => m.at === d.when.at)); if (!rings.length || !fresh.length) return { deeds };
   const [d] = fresh, moves = d.do === 'move' || d.do === 'correct', clock = (at: string) => h.f.clock(`${h.me.today}T${at}` as `${string}T${string}` as Parameters<Hands['f']['clock']>[0]), quiet = { ...v, address: '' }, now = h.me.now.slice(11, 16),
     // Moved to eight in the morning at ten: tonight's would be gone, and nobody told. It stays for today (deeds.ts does it), and the line says so. One o'clock at night is this night's, so nothing stays for it: that would be two in four hours.

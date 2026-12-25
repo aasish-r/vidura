@@ -29,7 +29,13 @@ function unticked(c: Ctx, h: Happening): Happening {
   const rule = c.s.find(h.thing)?.rule?.at, { start, ...day } = h.when; return { ...open, ...kept, when: { ...day, day: h.slot, ...(rule ? { start: wall(h.slot, rule) } : start && h.slot === h.when.day ? { start } : {}) } };
 }
 /** Ticking a task ticks the day it was planned for, and does what doing it does: a bill that is paid is an entry. */
+/** One medicine at one hour that stands in two records, from two devices or an older version: it is one tablet. Marked with the first, it rings no more, and it is counted once. */
+const twinsOf = (c: Ctx, h: Happening): Happening[] => { const at = c.s.find(h.thing)?.rule?.at, day = h.slot; return !day || !at || !isDose(c.s, h) ? [] : c.s.between(addDays(day, -1), addDays(day, 1)).filter((x) => x.id !== h.id && x.act === 'do' && x.slot === day && x.thing !== h.thing && isDose(c.s, x) && c.s.find(x.thing)?.rule?.at === at && sameDose(doseName(c.s, x), doseName(c.s, h))); };
 export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
+  const own = tickedOne(c, id, done), h = happening(c, id); if (!h || !own.some((r) => r.id === h.id)) return own;
+  return [...own, ...twinsOf(c, h).filter((x) => (done ? x.state === 'planned' : x.state === 'done' && !x.effects.length)).flatMap((x) => tickedOne(c, x.id, done).map((r) => (done && r.id === x.id ? { ...r, effects: [] } as Rec : r)))];
+}
+function tickedOne(c: Ctx, id: Id, done: boolean): Rec[] {
   const h = happening(c, id), t = h ? c.s.find(h.thing) : c.s.find(id), start = c.now;
   // Nothing can be done in the future. What was planned for a later day is done now, and that day stays in `slot`, so that a rhythm does not ask for it again.
   const early = (x: Happening) => x.when.day > c.today ? { slot: x.slot ?? x.when.day, when: { day: c.today, start, ...(x.when.minutes ? { minutes: x.when.minutes } : {}) } } : undefined;

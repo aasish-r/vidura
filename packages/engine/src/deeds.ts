@@ -169,26 +169,29 @@ class Filing {
     if (had) { this.lift(had.id, from); return; }
     // It was stopped from a later day on. Set again, it goes on, and no second one rings beside it until then.
     const ends = x.repeat && !rule.until ? this.hours(name).find((t) => t.rule!.until && t.rule!.until >= c.today && t.rule!.until !== t.rule!.from && facts({ ...t.rule!, until: undefined }) === facts(rule) && t.rule!.from <= rule.from) : undefined; if (ends) { const { until: _, ...on } = ends.rule!; this.put({ ...ends, rule: on }); this.lift(ends.id, from); return; }
-    // The same medicine at the same hour, and now on other days: the rule is changed. A second one beside it would go on ringing on the day that was just left out.
     // "Instead of 21:00": that very hour goes, and its record goes on with the new one, so that what was taken stays with it.
     const old = x.replaces ? this.hours(name).find((t) => t.id === x.replaces) : undefined; if (old) { this.atHour(old, rule); return; }
-    const same = x.days ? this.hours(name).find((t) => t.rule!.at === rule.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from) : undefined; if (same) { this.put({ ...same, rule }); return; }
+// The same medicine at the same hour is one record, whatever its days and its last day: a second one beside it would ring on the day that was just left out, and stand open after "Taken". Whether an earlier end is meant was asked (other-hour.ts).
+    const same = x.repeat ? this.hours(name).find((t) => t.rule!.at === rule.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from) : undefined; if (same) { const goes = !x.days && same.rule!.freq === rule.freq && (same.rule!.every ?? 1) === (rule.every ?? 1) && same.rule!.from < rule.from ? same.rule!.from : rule.from; this.put({ ...same, rule: { ...rule, from: goes } }); this.lift(same.id, from); return; }
     // Its dose of that day, at another hour: the one that is there is put there. A second one beside it would be a double dose.
     const due = x.repeat ? undefined : this.nearest(this.waiting(name, day), x.when.at); if (due) { if (due.when.start !== wall(day, x.when.at!)) this.change(moved(c, due.id, day, x.when.at)); return; }
     // The line gains this sentence as a witness, also when it was there: an Undo of the first sentence must not take it from under the second.
     // Somebody else's: the person stands on both records, and the medicine keeps the name with the owner in it.
     const own = whoseIs(name), who = this.person(x.who ?? (own ? { name: upper(own) } : undefined)), about = who && who !== c.w.me ? { about: who } : {};
     const line = there ?? this.thing('line', upper(name), { ...about, page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); this.put(line);
+    // One that stayed at this hour for today only, or was moved here, gives way to the new one: two at one minute would be a double dose.
+    this.change(this.waiting(name, c.today).filter((h) => h.when.start === wall(c.today, rule.at!) && rule.from <= c.today && this.hours(name).find((t) => t.id === h.thing)?.rule?.at !== rule.at).map((h) => ({ ...h, state: 'skipped' as const })));
     this.put(this.thing('rhythm', line.name, { ...about, serves: line.id, give: 'skip', rule, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
   }
   /** What was left out of this one and is still to come, from that day on, is due again. */
-  private lift(id: Id, from: Day): void { const { c } = this; this.change(c.s.touching(id).filter((h) => h.thing === id && h.act === 'do' && h.state === 'skipped' && !!h.slot && h.when.day >= from && (h.when.start ?? h.when.day) > c.now).map((h) => ({ ...h, state: 'planned' as const }))); }
+  private lifted = new Set<Id>();
+  private lift(id: Id, from: Day): void { const { c } = this; const back = c.s.touching(id).filter((h) => h.thing === id && h.act === 'do' && h.state === 'skipped' && !!h.slot && h.when.day >= from && (h.when.start ?? h.when.day) > c.now); for (const h of back) this.lifted.add(h.id); const at = [...this.d.things()].find((t) => t.id === id)?.rule?.at; this.change(back.map((h) => ({ ...h, state: 'planned' as const, ...(at && !h.moves?.length ? { when: { ...h.when, day: h.slot!, start: wall(h.slot!, at) } } : {}) }))); }   // at the hour that it has now
   /** Everything that repeats for a medicine of that name, on whichever device it was written down. With no name: for all of them. */
   private hours(name: string): Thing[] { return [...this.d.things()].filter((t) => t.role === 'rhythm' && t.rule && t.state !== 'dropped' && isDose(this.c.s, t) && (!name || sameDose(doseName(this.c.s, t), name) || sameDose(t.name, name))); }
   private waiting(name: string, day: Day): Happening[] {
     // The dose of half past midnight is on the calendar's next day, and at 00:40 it is the one that was taken.
     const of = new Set(this.hours(name).map((t) => t.id)), { c } = this, next = addDays(day, 1), night = day === c.today && c.now.slice(0, 10) === next ? c.s.between(next, next).filter((h) => !!h.when.start && h.when.start <= c.now) : [];
-    return [...night, ...c.s.between(day, day)].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && of.has(h.thing!));
+    return [...night, ...c.s.between(day, day)].filter((h) => h.act === 'do' && (h.state === 'planned' || this.lifted.has(h.id)) && !!h.slot && of.has(h.thing!));
   }
   /** Of several that day, the one that is meant: nearest to the hour that was said, else the last one that was due, else the next. */
   private nearest(hs: Happening[], at?: string): Happening | undefined {
@@ -227,7 +230,7 @@ class Filing {
     const { c } = this, w = x.when, t = c.s.find(x.id), h = x.id ? happening(c, x.id) : undefined; if (!x.id) return;
     if (x.dose) {   // another hour for good is its rule, and another hour today is today's dose. Of two a day, the nearer one moves
       const near = (all: Thing[]) => all.sort((a, b) => Math.abs(mins(a.rule!.at ?? '00:00') - mins(w.at ?? '00:00')) - Math.abs(mins(b.rule!.at ?? '00:00') - mins(w.at ?? '00:00')))[0], r = this.hours(x.dose).find((t) => t.id === x.replaces) ?? near(this.hours(x.dose)), day = w.day ?? c.today;
-      if (r && w.at && !w.day) this.atHour(r, { ...r.rule!, at: w.at }); else { const o = (x.turn && happening(c, x.turn.id)) ?? this.nearest(this.waiting(x.dose, c.today), w.at) ?? (r && this.turnOf(r, undefined, 0)); if (o && (w.day || w.at)) this.change(moved(c, o.id, day, w.at)); } return;
+      if (r && w.at && !w.day) this.atHour(r, { ...r.rule!, at: w.at }); else { const o = (x.turn && happening(c, x.turn.id)) ?? this.nearest(this.waiting(x.dose, c.today), w.at) ?? (r && this.turnOf(r, undefined, 0)); if (o && w.at && this.waiting(x.dose, day).some((h) => h.id !== o.id && h.when.start === wall(day, w.at!))) return; if (o && (w.day || w.at)) this.change(moved(c, o.id, day, w.at).map((r) => ('state' in r && this.lifted.has(r.id) ? { ...r, state: 'planned' as const } as Rec : r))); } return;
     }
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
     const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);

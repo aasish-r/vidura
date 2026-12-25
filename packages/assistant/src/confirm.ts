@@ -46,7 +46,11 @@ export function offLine(d: Deed, thing: string, h: Speaker, v: Voice): string {
 }
 export const dayIn = (h: Speaker, v: Voice) => (x: Day): string => { const other = x.slice(0, 4) !== h.me.today.slice(0, 4); return v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' as const } : {}), timeZone: 'UTC' }).format(new Date(`${x}T00:00:00Z`)) : `${h.f.day(x)}${other && !/\d{4}/.test(h.f.day(x)) ? ` ${x.slice(0, 4)}` : ''}`; };   // another year is always written
 /** Every line that names an hour of a medicine names its first ring too, where that is not the next one, and an end that stands. */
-export const ringsSay = (all: Rings[] | undefined, h: Speaker, v: Voice): string => { const day = dayIn(h, v), quiet = { ...v, address: '' }; return [...new Set((all ?? []).flatMap((r) => [...(r.next ? [say('ringsAgain', { next: day(r.next) }, quiet)] : []), ...(r.last ? [say('lastIs', { day: day(r.last) }, quiet)] : [])]))].join(' '); };
+export const ringsSay = (all: Rings[] | undefined, h: Speaker, v: Voice): string => {
+  const day = dayIn(h, v), quiet = { ...v, address: '' }; return [...new Set((all ?? []).flatMap((r) => {
+    const more = [...(r.next ? [say('ringsAgain', { next: day(r.next) }, quiet)] : []), ...(r.other ? [say('nextIs', { when: whenText({ day: r.other.day, at: r.other.at }, h, quiet) }, quiet)] : []), ...(r.last ? [say('lastIs', { day: day(r.last) }, quiet)] : [])]; return r.of && more.length ? [`${h.f.clock(r.of)}: ${more.join(' ')}`] : more;
+  }))].join(' ');
+};
 /** Nothing about a body, a debt or a loss carries the address. */
 const PLAIN = new Set(['log', 'track', 'borrow', 'forget', 'words', 'note']);
 export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });

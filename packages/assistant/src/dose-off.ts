@@ -111,5 +111,5 @@ export async function startAgain(said: string, h: Hands, v: Voice): Promise<Pick
   const m = resumed(said, h); if (!m) return undefined; const quiet = { ...v, address: '' }, mine = (h.me.medicines ?? []).filter((x) => x.at && fold(x.name) === fold(m.name)), deed: Deed = { do: 'task', what: m.name, dose: m.name, id: m.id, resumes: true, when: { at: m.at! } };
   const done = await h.commit([deed]), last = done.rings?.map((x) => x.last).find((x) => x), first = done.rings?.map(({ last: _, ...x }) => x), line = done.change ? [`${m.name}, ${[...new Set(mine.map((x) => x.says ?? ''))].join('; ')}.`, ringsSay(first, h, v)].filter(Boolean).join(' ') : undefined;
   if (last) return { state: 'asking', ...(done.change ? { change: done.change, line } : {}), question: { text: say('goOn', { thing: m.name, day: dayIn(h, v)(last) }, quiet), options: [{ key: 'yes', sure: true, label: say('yesMedicine', {}, v), deeds: [{ ...deed, ...(m.daily ? { repeat: 'daily' as const } : {}), goesOn: true }] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
-  return { state: 'done', ...(done.change ? { change: done.change, line } : { line: [ringsOn(m, h, v), ringsSay(first, h, v)].filter(Boolean).join(' ') }) };
+  return { state: 'done', ...(done.change ? { change: done.change, line } : { line: ringsOn(m, h, v) }) };
 }

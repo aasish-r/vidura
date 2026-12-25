@@ -1,0 +1,88 @@
+// The calendar at Google in a browser, with Google played (decision 200). Each condition of the security review is a test here or in packages/phone/test/google.test.ts. The page runs under the rules of the real site.
+import type { BrowserContext, Page } from '@playwright/test';
+import { AT_GOOGLE, HEADERS } from '../../front/policy.ts';
+import { expect, test as base, usualWindow } from './errors.ts';
+import type { Look } from './playwright.config.ts';
+import { SITE } from './port.ts';
+
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] }).extend(usualWindow);
+test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'large', 'behaviour does not change with the rest'));
+const CLIENT = '1234-abc.apps.googleusercontent.com', TOKEN = 'a-leave-that-only-the-test-knows', SCOPE = 'https://www.googleapis.com/auth/calendar.events.owned.readonly';
+const day = (n: number, hour: string) => { const d = new Date(Date.now() + n * 864e5); return `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d)}T${hour}:00+05:30`; };
+const event = (id: string, summary: string, n = 1, attendees?: object[]) => ({ id, status: 'confirmed', summary, start: { dateTime: day(n, '10:00') }, end: { dateTime: day(n, '11:00') }, ...(attendees ? { attendees } : {}) });
+
+interface Played { events: object[]; back: (q: URLSearchParams) => Record<string, string>; status: number; next?: string }
+/** Google as far as this page meets it. `there`: the address the site says Google comes back to. */
+async function google(context: BrowserContext, more: Partial<Played> = {}, there: string | null = SITE) {
+  const p: Played = { events: [event('one', 'Dentist')], back: () => ({}), status: 200, ...more }, went = { asked: [] as URLSearchParams[], read: [] as URL[], revoked: 0, else: [] as string[] }; let gone = false;
+  await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
+  for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/g', AT_GOOGLE]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
+    const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-calendar" content=""', there === null ? '$&' : `name="google-calendar" content="${CLIENT}" data-at="${there}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
+  });
+  await context.route('https://accounts.google.com/**', async (r) => {
+    const q = new URL(r.request().url()).searchParams; went.asked.push(q); gone = false; const back = new URLSearchParams({ access_token: TOKEN, token_type: 'Bearer', expires_in: '3599', scope: q.get('scope')!, state: q.get('state')!, ...p.back(q) });
+    await r.fulfill({ status: 200, contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${q.get('redirect_uri')}#${back}`)})</script>` });
+  });
+  await context.route('https://www.googleapis.com/**', async (r) => {
+    const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'authorization' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const ok = r.request().headers().authorization === `Bearer ${TOKEN}` && !gone; went.read.push(new URL(r.request().url())); return r.fulfill({ status: ok ? p.status : 401, headers: cors, contentType: 'application/json', body: JSON.stringify(ok && p.status === 200 ? { items: p.events } : {}) });
+  });
+  await context.route('https://oauth2.googleapis.com/revoke', async (r) => { if (r.request().postData()?.includes(TOKEN)) { went.revoked++; gone = true; } await r.fulfill({ status: 200, body: '{}' }); });
+  return { p, went };
+}
+const row = (page: Page) => page.locator('li.list-row').filter({ hasText: /^Calendar/ }), WAIT = { timeout: 20_000 };
+async function open(page: Page) { await page.goto('/#/reads'); await expect(row(page)).toBeVisible({ timeout: 15_000 }); }
+async function connect(page: Page) { await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); }
+const held = (page: Page) => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href, history.state]));
+const speaks = (page: Page, to: string) => page.evaluate((u) => fetch(u).then(() => 'spoke', () => 'refused'), to);
+const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'nothing is cut off at the side').toBeLessThanOrEqual(0);
+
+test('what comes is said first, no is as easy as yes, then the events stand on their day, and the leave is nowhere', async ({ page, context }, info) => {
+  const { went } = await google(context, { events: [event('one', 'Dentist'), event('two', 'Free phones', 1, [{ self: true, responseStatus: 'needsAction' }])] }); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click();
+  const asks = page.locator('.google-asks'); await expect(asks).toContainText('Google has not checked this app yet'); await expect(asks).toContainText('I change nothing there'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-google-asks.png`, fullPage: true });
+  await asks.getByRole('button', { name: 'Not now' }).click(); await expect(asks).toHaveCount(0); expect(went.asked).toHaveLength(0);
+  await connect(page); await expect(row(page)).toContainText('One event from your calendar.', WAIT); await expect(row(page)).toContainText('Read today'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-google-on.png`, fullPage: true });
+  expect(Object.fromEntries(went.asked[0])).toEqual({ client_id: CLIENT, redirect_uri: `${SITE}/g`, response_type: 'token', scope: SCOPE, state: expect.stringMatching(/^[\w-]{43}$/) }); expect(went.read.every((u) => u.pathname === '/calendar/v3/calendars/primary/events')).toBe(true); expect(new URL(page.url()).pathname).toBe('/');
+  expect(await held(page), 'the leave is kept nowhere').not.toContain(TOKEN); expect(await speaks(page, 'https://www.googleapis.com/calendar/v3/calendars/primary/events'), 'the page can no longer speak to Google').toBe('refused'); expect(went.else).toEqual([]);
+  await page.goto(`/#/day/${day(1, '10:00').slice(0, 10)}`); await expect(page.getByText('Dentist')).toBeVisible(); await expect(page.getByText('Free phones')).toHaveCount(0);
+});
+test('an answer that nobody here asked for reads nothing: no question, another state, two states', async ({ page, context }) => {
+  const { p, went } = await google(context), forged = `access_token=${TOKEN}&token_type=Bearer&scope=${encodeURIComponent(SCOPE)}`;
+  for (const x of [`${forged}&state=x`, forged, `${forged}&state=`, '']) { await page.goto('/privacy'); await page.goto(`/g#${x}`); await expect(row(page), x).toContainText('did not ask for', WAIT); expect(page.url()).not.toContain(TOKEN); }
+  p.back = () => ({ state: 'another' }); await connect(page); await expect(row(page)).toContainText('did not ask for', WAIT); expect(went.read).toEqual([]); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible();
+});
+test('a question is good for one answer, for ten minutes, and in its own window', async ({ page, context }) => {
+  const { went } = await google(context); await open(page);
+  const ask = (at: number) => page.evaluate((t) => sessionStorage.setItem('google-asked', JSON.stringify({ how: 'read', state: 'the-right-one', at: t })), at), answer = `/g#access_token=${TOKEN}&token_type=Bearer&scope=${encodeURIComponent(SCOPE)}&state=the-right-one`;
+  for (const at of [Date.now() - 601_000, Date.now() + 60_000]) { await ask(at); await page.goto('/privacy'); await page.goto(answer); await expect(row(page)).toContainText('did not ask for', WAIT); } expect(went.read).toEqual([]);
+  await ask(Date.now()); const other = await context.newPage(); await other.goto(answer); await expect(other.locator('body')).not.toContainText('events from your calendar'); await other.waitForTimeout(1500); expect(went.read, 'another window has no question').toEqual([]); await other.close();
+  await page.goto('/privacy'); await page.goto(answer); await expect(row(page)).toContainText('One event from your calendar.', WAIT); const n = went.read.length; await page.goto('/privacy'); await page.goto(answer); await expect(row(page)).toContainText('did not ask for', WAIT); expect(went.read).toHaveLength(n);
+});
+test('another leave than the one asked for reads nothing: more, less, or none; and a no at Google is a no', async ({ page, context }) => {
+  const { p, went } = await google(context);
+  for (const [back, line] of [[{ scope: `${SCOPE} https://www.googleapis.com/auth/calendar` }, 'something else'], [{ scope: 'https://www.googleapis.com/auth/calendar.events.readonly' }, 'something else'], [{ scope: '' }, 'something else'], [{ token_type: 'mac' }, 'something else'], [{ access_token: '' }, 'something else'], [{ error: 'access_denied' }, 'Then I read no calendar.']] as const) { p.back = () => ({ ...back }) as Record<string, string>; await connect(page); await expect(row(page), JSON.stringify(back)).toContainText(line, WAIT); }
+  expect(went.read).toEqual([]);
+});
+test('a reading that fails takes nothing away; the newest one takes the place of the one before', async ({ page, context }) => {
+  const { p } = await google(context); await connect(page); await expect(row(page)).toContainText('One event', WAIT); const at = `/#/day/${day(1, '10:00').slice(0, 10)}`;
+  p.status = 500; await row(page).getByRole('button', { name: 'Read again' }).click(); await expect(row(page)).toContainText('nothing was changed', WAIT); await page.goto(at); await expect(page.getByText('Dentist')).toBeVisible();
+  p.status = 200; p.events = [event('three', 'Haircut')]; await open(page); await row(page).getByRole('button', { name: 'Read again' }).click(); await expect(row(page)).toContainText('One event', WAIT); await page.goto(at); await expect(page.getByText('Haircut')).toBeVisible(); await expect(page.getByText('Dentist')).toHaveCount(0);
+});
+test('stopping takes everything out here and the leave back at Google, and says so when that could not be seen', async ({ page, context }) => {
+  const { p, went } = await google(context); await connect(page); await expect(row(page)).toContainText('One event', WAIT); await row(page).getByRole('button', { name: 'Stop reading it' }).click(); await expect(row(page)).toContainText('Google has taken the leave back.', WAIT); expect(went.revoked).toBe(1); expect(went.asked.at(-1)!.get('prompt')).toBe('none');
+  await page.goto(`/#/day/${day(1, '10:00').slice(0, 10)}`); await expect(page.getByText('Dentist')).toHaveCount(0); await connect(page); await expect(row(page)).toContainText('One event', WAIT);
+  p.back = () => ({ error: 'interaction_required' }); await row(page).getByRole('button', { name: 'Stop reading it' }).click(); await expect(row(page).getByRole('link', { name: 'Your connections at Google' })).toBeVisible(WAIT); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible();
+});
+test('switched off, or at another address than the one Google comes back to, nothing is offered and /g reads nothing', async ({ page, context }) => {
+  for (const there of [null, 'https://vidura.day']) { await context.unrouteAll(); const { went } = await google(context, {}, there); await open(page); await expect(row(page).getByRole('button', { name: 'Connect' })).toHaveCount(0); await page.evaluate(() => sessionStorage.setItem('google-asked', JSON.stringify({ how: 'read', state: 's', at: Date.now() })));
+    await page.goto('/privacy'); await page.goto(`/g#access_token=${TOKEN}&token_type=Bearer&scope=${encodeURIComponent(SCOPE)}&state=s`); await expect(row(page)).toBeVisible(WAIT); expect(page.url()).not.toContain(TOKEN); expect(went.read).toEqual([]); expect(went.asked).toEqual([]); }
+});
+test.describe('with the worker that keeps the files', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('it leaves the address alone that Google comes back to: no answer, and nothing of it is kept', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium says who answered'); await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    const from = async (at: string) => { const got = page.waitForResponse((r) => new URL(r.url()).pathname === at.split('#')[0] && r.request().isNavigationRequest()); await page.goto('/privacy'); await page.goto(at).catch(() => {}); return (await got).fromServiceWorker(); };
+    expect(await from('/i'), 'an invite is answered from the kept files').toBe(true); expect(await from(`/g#access_token=${TOKEN}`)).toBe(false);
+    expect(await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(r.url); return all.join(' '); })).not.toMatch(/\/g(?:[#?\s]|$)|access_token/);
+  });
+});

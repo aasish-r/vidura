@@ -123,3 +123,21 @@ test('a look ahead goes around what is in the calendar, and does not count what 
   const look = async (how: 'taken' | 'open' | 'none') => { const p = await person(how === 'none' ? [] : ['28', '29', '30'].map((d) => ({ ...ev(`o${d}`, `2026-12-${d}T06:00`, `2026-12-${d}T23:00`, 'Offsite'), ...(how === 'open' ? { open: true } : {}) }))), t = await p.say('Take on the Meridian website, 14 hours, due the 30th', { do: 'task', what: 'take on the Meridian website', day: '2026-12-30' }); const a = await p.e.once('ahead', { turn: t.id }); return JSON.stringify([a.line, a.days]); };
   const none = await look('none'); assert.match(none, /Meridian/); assert.notEqual(await look('taken'), none); assert.equal(await look('open'), none);
 });
+/** A browser's reading of Google, as packages/phone/src/google.ts hands it over. */
+const google = (list: object[], now = T('2026-12-28T09:00'), more: object = {}): Fact => ({ id: `google@${now}@${list.length}@${JSON.stringify(more)}`, at: now, source: 'calendar', kind: 'events', body: { from: T('2026-12-28T00:00'), to: T('2027-03-20T00:00'), events: list, by: 'google', ...more } }) as never;
+test('what a browser read at Google stands there like the rest, a newer reading takes its place, and one that was cut takes nothing away', async () => {
+  const p = await person([]), take = (f: Fact) => p.e.take([f], async () => null), [a, b] = DAY; await take(google([a, b])); assert.deepEqual(p.read(), ['cal:g:a planned 2026-12-28T09:30', 'cal:g:b planned 2026-12-28T11:00']); assert.equal((await p.rows()).find((r) => r.id === 'cal:g:a')!.tone, 'theirs');
+  await take(google([b], T('2026-12-28T10:00'), { cut: true })); assert.equal(p.read().length, 2); await take(google([b], T('2026-12-28T10:05'))); assert.deepEqual(p.read(), ['cal:g:b planned 2026-12-28T11:00']);
+  assert.equal((await p.e.run({ do: 'move', id: 'cal:g:b', day: '2026-12-31' })).ok, false); await p.e.run({ do: 'connect', source: 'calendar', on: false }); assert.deepEqual(p.read(), []); await take(google([a], T('2026-12-28T11:00'))); assert.deepEqual(p.read(), [], 'switched off, a late reading files nothing');
+});
+test('where a phone brings the calendar a browser adds nothing, and what a browser had brought goes with the phone’s first reading', async () => {
+  const p = await person([]), take = (f: Fact) => p.e.take([f], async () => null); await take(google([DAY[0]])); await p.take([DAY[0]]); assert.deepEqual(p.read(), ['cal:a planned 2026-12-28T09:30']); await take(google([DAY[1]], T('2026-12-28T10:00'))); assert.deepEqual(p.read(), ['cal:a planned 2026-12-28T09:30']);
+});
+test('an hour after midnight a reading is of today, and the next noon it was yesterday', async () => {
+  let now = T('2026-12-29T03:15'); const e = createEngine({ clock: () => now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }), note = async () => (await e.once('reads', {})).rows.find((r) => r.source === 'calendar')!.note;
+  await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([google([DAY[0]], now)], async () => null); assert.equal(await note(), 'Read today at 03:15'); now = T('2026-12-29T12:00'); e.tick(); assert.equal(await note(), 'Read yesterday at 03:15');
+});
+test('a browser is told when it was read, and never that a phone did it', async () => {
+  const e = createEngine({ clock: () => T('2026-12-28T12:00'), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }), row = async () => (await e.once('reads', {})).rows.find((r) => r.source === 'calendar')!;
+  assert.equal((await row()).google, undefined); await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([google([DAY[0]], T('2026-12-28T09:40'))], async () => null); const r = await row(); assert.deepEqual([r.google, r.on], [true, true]); assert.equal(r.note, 'Read today at 09:40'); await e.run({ do: 'connect', source: 'calendar', on: false }); assert.equal((await row()).google, undefined);
+});

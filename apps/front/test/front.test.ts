@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { files, site, unanswered } from '../build.ts';
+import { files, page, site, unanswered } from '../build.ts';
+import { AT_GOOGLE, HEADERS } from '../policy.ts';
 import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
 
@@ -94,3 +95,14 @@ test('the phone app is named only with a whole certificate', () => {
   for (const bad of ['', 'AB:CD', cert.toLowerCase(), `${cert}:AB`]) assert.throws(() => site(settings, with1(bad)));
   assert.throws(() => site(settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "https://vidura.day"'), android));
 });
+test('one empty setting is the switch for Google’s calendar: off, there is no address, no wider policy and no id in the page', () => {
+  const ID = '1234-abc.apps.googleusercontent.com', made = (calendar: string) => files(site(settings, android, JSON.stringify({ calendar }))), off = made(''), on = made(ID), html = '<meta name="google-calendar" content="" />';
+  assert.deepEqual(files(site(settings, android)), off); assert.doesNotMatch(off._headers + off._redirects, /google|\/g\b/); assert.equal(page(html, '', 'vidura.day'), html);
+  assert.match(on._redirects, /^\/g \/ 200$/m); assert.match(page(html, ID, 'vidura.day'), /data-at="https:\/\/vidura\.day"/); for (const bad of ['x', `${ID}" onload="x`, 'https://evil.example']) assert.throws(() => made(bad));
+  const rule = on._headers.split('\n/').find((x) => x.startsWith('g\n'))!; assert.match(rule, /! Content-Security-Policy/); assert.match(rule, /no-store/); assert.equal(on._headers.split('googleapis').length, 3, 'at /g and nowhere else');
+});
+test('at /g the page may ask Google at two addresses and do nothing else that it may not do elsewhere', () => {
+  const parts = (p: string) => new Map(p.split('; ').map((x) => [x.split(' ')[0], x])), a = parts(HEADERS['Content-Security-Policy']), b = parts(AT_GOOGLE); assert.deepEqual([...b.keys()], [...a.keys()]);
+  for (const [k, v] of b) assert.equal(v, k === 'connect-src' ? "connect-src 'self' https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke" : a.get(k));
+});
+test('the switch is off in what is deployed today', () => { assert.equal(JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')).calendar, ''); });

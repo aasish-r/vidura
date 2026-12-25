@@ -1,4 +1,4 @@
-import './arrival.ts';
+import { arrived } from './arrival.ts';
 import 'virtual:tokens.css';
 import './look/base.css';
 import './look/parts.css';
@@ -27,6 +27,8 @@ import { offer } from './say/say-bar.tsx';
 import { start } from './start.ts';
 import { followTextSize } from './text-size.ts';
 
+// Back from Google with a no, or with an answer that nobody here asked for: the page has nothing to do, and is loaded afresh before the engine has begun.
+const google = arrived.google === undefined ? undefined : await import('./google.ts'); await google?.turnedAway();
 // The engine starts in a thread of its own while the page is drawn, and the first draw never waits for a database.
 const opening = start();
 startRouter();
@@ -39,6 +41,7 @@ followKeyboard();
 startKeys();
 takeDrops();
 void connect(() => opening);
+void google?.fromGoogle(engine);
 startInvite(useInvite);
 // Words shared from another app come after a half-written sentence is back in the bar. `offer` puts them under it.
 void resume().then(() => joinPhone(engine, (words) => offer(words, 'shared')));

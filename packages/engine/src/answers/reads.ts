@@ -1,6 +1,8 @@
 // What Vidura may read beside what is said: the calendar, health, mail, the screen and files. Apart from the page You (you.ts), because the phone asks for it at every opening.
-import { type Happening, isThing, type Thing } from '@vidura/core';
+import { type Happening, isThing, livedOn, type Thing } from '@vidura/core';
 import { L } from '../lines.ts';
+import { spoken } from '../format.ts';
+import { inCalendar } from './rows.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import type { YouViews } from '../views/you.ts';
 
@@ -25,10 +27,12 @@ export const lastNew = (c: Ctx, k: (typeof READS)[number]): string | undefined =
 export const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || reads(c, k));
 export const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
 
+/** When a browser last read the calendar at Google, where no phone brings it. */
+const atGoogle = (c: Ctx): string | undefined => { const t = c.s.find('reads:calendar'); return t && t.state !== 'dropped' && t.text && ![...c.s.haps()].some((h) => inCalendar(h) && !h.id.startsWith('cal:g:')) ? t.text : undefined; };
 export const readsViews: Pick<Impl<YouViews>, 'reads'> = {
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
-    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = phone || k === 'mail'; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
+    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), read = k === 'calendar' ? atGoogle(c) : undefined, has = came(c, k), able = phone || k === 'mail'; if (read && !phone) return { source: k, name: L.reads[k].name, note: L.readAt(spoken(c.f, livedOn(c.w, read), c.today), c.f.clock(read)), on, came: true, can: false, google: true as const }; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
     return {
       line: L.readsLine(kind, can.length + 1, at), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
       rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],

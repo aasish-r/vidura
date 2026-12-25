@@ -5,6 +5,7 @@ import { IST, meera, NOW } from '@vidura/core/demo';
 import { faultIn, faultOf, isMistake, type Mistake, withMistake } from '../src/fault.ts';
 import { createEngine } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
+import { forgetAll } from './twice.ts';
 
 const base = { clock: () => NOW * 60_000, random: (k: number) => crypto.getRandomValues(new Uint8Array(k)), zone: IST, locale: 'en-IN', made: 'abc1234' };
 type E = ReturnType<typeof createEngine>;
@@ -24,9 +25,9 @@ test('ten at most, each once, the newest last', () => {
 });
 test('a view that fails says so to the page that watches it, and to no other, and stands in the file for another program', async () => {
   const sql = nodeSql(), e = createEngine({ ...base, records: meera(), sql }), said: string[] = [];
-  const loud = await thrown(async () => { e.watch('nothing' as 'day', { day: '2026-12-17' }, () => said.push('drawn'), () => said.push('failed')); e.watch('tasks', { side: 'work' }, () => said.push('tasks'), () => said.push('tasks failed')); await rest(); });
+  let leave = () => {}; const loud = await thrown(async () => { leave = e.watch('nothing' as 'day', { day: '2026-12-17' }, () => said.push('drawn'), () => said.push('failed')); e.watch('tasks', { side: 'work' }, () => said.push('tasks'), () => said.push('tasks failed')); await rest(); });
   assert.deepEqual(loud, ['no such view: nothing'], 'and it is still thrown where it is seen'); assert.deepEqual(said.sort(), ['failed', 'tasks']);
-  const f = await file(e); assert.equal(f.app, 'abc1234'); assert.equal(f.mistakes!.length, 1); assert.match(f.mistakes![0].what, /^Error host\.ts:\d+:\d+$/); assert.equal(f.mistakes![0].made, 'abc1234'); assert.match(f.mistakes![0].at, /^2026-12-17T\d\d$/);
+  leave(); const f = await file(e); assert.equal(f.app, 'abc1234'); assert.equal(f.mistakes!.length, 1); assert.match(f.mistakes![0].what, /^Error host\.ts:\d+:\d+$/); assert.equal(f.mistakes![0].made, 'abc1234'); assert.match(f.mistakes![0].at, /^2026-12-17T\d\d$/);
   assert.ok(!JSON.stringify([...e.store.recs.values()]).includes('abc1234'), 'it is no record, so nothing copies it'); assert.equal(e.store.log.size, createEngine({ ...base, sql }).store.log.size);
   assert.equal((await file(createEngine({ ...base, sql }))).mistakes!.length, 1, 'and it is there after a restart');
 });
@@ -38,5 +39,5 @@ test('what could not be written down leaves a trace, and one that the page hands
 });
 test('"Forget everything" takes the mistakes along', async () => {
   const e = createEngine({ ...base, records: meera() }); await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Error' }); assert.equal((await file(e)).mistakes!.length, 1);
-  await e.run({ do: 'forgetEverything', sure: true }); assert.equal((await file(e)).mistakes, undefined);
+  await forgetAll(e); assert.equal((await file(e)).mistakes, undefined);
 });

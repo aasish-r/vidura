@@ -38,6 +38,12 @@ jobs:
       - if: ${{ !cancelled() }}
         run: node evals/masking/caught.mjs --show
       - if: ${{ !cancelled() }}
+        run: node evals/unread/holes.mjs
+      - if: ${{ !cancelled() }}
+        run: node evals/unread/asked.mjs
+      - if: ${{ !cancelled() }}
+        run: for n in 1 2 3; do node evals/unread/parted.mjs --show --part=$n/3 & all="$all $!"; done; for p in $all; do wait $p || exit 1; done
+      - if: ${{ !cancelled() }}
         run: node evals/assistant/perfect.mjs --min 0.99 --lost 0
       - if: ${{ !cancelled() }}
         run: node --test evals/assistant/test/exam.test.mjs   # the scale that other models are weighed on

@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { leaks, Mask } from '../src/mask.ts';
+import { DIGITS } from '../src/digits.ts';
+import { act } from '../src/acts.ts';
+import { figured, leaks, Mask } from '../src/mask.ts';
+import { TIMES } from '../src/numbers.ts';
 import { blank, sealed } from '../src/sealed.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
@@ -51,9 +54,56 @@ test('in a sentence about a password a word that nobody here knows does not go o
   }
   for (const s of ['reset my gmail password tomorrow', 'password bhool gaya', 'change the wifi password on friday']) assert.equal(out(s), s);
 });
+test('four small words for digits are a number, whatever else they mean; three are one beside a secret or an account, and "no, no, no" never', () => {
+  for (const s of ['it is do do do do', 'do do do do', 'it is ek do teen chaar']) assert.match(out(s), /NUMBER1$/, s);
+  for (const s of ['account do do do', 'my khata is do do do']) assert.match(out(s), /NUMBER1$/, s); assert.ok(sealed('my PIN is do do do').length);
+  for (const s of ['do do', 'do do do', 'song: do re mi do', 'sabko do do laddu do', 'no no no, I lost my card', 'no, no, no, the bank card is fine']) assert.equal(out(s), s);
+});
+test('what is said to be the number of an account goes as one number, and not as a date with a sum behind it', () => {
+  for (const s of ['My account number is 1.1.2050, 100.', 'a/c no: 17/12/2026 28,000', 'मेरा खाता नंबर 1.1.2050, 100 है', 'folio no 17-12-2026 10:20']) { const m = new Mask(me), h = m.hide(s); assert.match(h, /ACCOUNT1/, h); assert.doesNotMatch(h, /\d{2}/, h); assert.deepEqual(leaks(h, me), [], h); assert.equal(m.show(h).text, s); }
+  assert.equal(out('paid from my account by 17/12/2026, 28,000'), 'paid from my account by 17/12 of 2026 and AMOUNT1');
+});
 const WAYS: ((d: string) => string)[] = [(d) => d, (d) => [...d].join(' '), (d) => [...d].join('-'), (d) => `${d.slice(0, 2)} ${d.slice(2)}`, (d) => [...d].map((x) => 'zero one two three four five six seven eight nine'.split(' ')[+x]).join(' '), (d) => [...d].map((x) => 'noll ett två tre fyra fem sex sju åtta nio'.split(' ')[+x]).join(' '), (d) => [...d].map((x) => 'shunya ek do teen chaar paanch chhe saat aath nau'.split(' ')[+x]).join(' '), (d) => [...d].map((x) => 'ноль один два три четыре пять шесть семь восемь девять'.split(' ')[+x]).join(' '), (d) => [...d].map((x) => String.fromCharCode(0x0660 + +x)).join('')];
 test('whatever four to eight digits, however written, whatever stands around them: nothing of it goes out', async () => {
   await fc.assert(fc.property(fc.stringMatching(/^\d{4,8}$/), fc.constantFrom(...WAYS), fc.constantFrom('it is', 'zzqx', 'you need', 'dial', 'das ist', 'the number for the shed:', 'pra abrir', 'minns', 'और', ''), fc.constantFrom('', 'ok', 'qxz qxz', 'tomorrow'), (d, way, a, b) => {
     const w = way(d), s = `${a} ${w} ${b}`.trim(), h = sealed(s).length ? '' : out(s); assert.ok(!h.includes(w), `${s} -> ${h}`);
   }), { numRuns: 2000 });
+});
+
+// ---- Figures that are everyday words: do, de, en, to, at. And figures said with "double", or with written ones among them
+/** Every language that has all ten, each with every spelling. */
+const TONGUES = Object.entries(DIGITS).map(([lang, r]) => ({ lang, d: r.split('|').slice(0, 10).map((x) => x.split(' ').filter(Boolean)) })).filter((x) => x.d.every((w) => w.length));
+/** What people call them, as few letters as they have: the words that stand for a figure and for something else. */
+const SMALL = TONGUES.map(({ lang, d }) => ({ lang, w: d.flat().filter((w) => w.length < 4 && /^\p{L}+$/u.test(w)) })).filter((x) => x.w.length);
+const goes = (s: string, w: string): string => (sealed(s).length ? '' : out(s).includes(w) ? out(s) : '');
+test('a row of small words that are figures is held back, however everyday they are, and the last gate finds it by itself', () => {
+  for (const [s, w] of [['it is do do do do', 'do do do do'], ['remember en de en de', 'en de en de'], ['it is to to to to', 'to to to to'], ['the gate is do do do do', 'do do do do'], ['do-do-do-do', 'do-do-do-do'], ['Do Do Do Do', 'Do Do Do Do'], ['do do ek', 'do do ek'], ['no no no no', 'no no no no'], ['mot hai ba bon', 'mot hai ba bon'], ['ek two teen four', 'ek two teen four'], ['deux two trois four', 'deux two trois four'],
+    ['it is double five double seven', 'double five double seven'], ['triple seven one', 'triple seven one'], ['doble dos doble tres', 'doble dos doble tres'], ['double do double do', 'double do double do'], ['it is do 2 do 2', 'do 2 do 2'], ['en 2 en 2', 'en 2 en 2'], ['2 2 do do', '2 2 do do'], ['do 22 do', 'do 22 do'], ['bảy sáu không sáu', 'bảy sáu không sáu']] as const) {
+    const m = new Mask(me), h = m.hide(s); assert.ok(!h.includes(w), `${s} -> ${h}`); assert.equal(m.show(h).text, s); assert.deepEqual(leaks(h, me), [], h); if (s !== 'do do ek') { assert.ok(leaks(`said: ${s}`, me).includes('number'), s); assert.ok(figured(s), `the gate alone: ${s}`); }
+  }
+});
+test('and an ordinary sentence with such words in it goes as it is: above all, no "not" is lost', () => {
+  for (const s of ['do do that', 'no no no', 'na na na', 'și să nu uit de pâine', 'at nine thirty', 'the bank opens at nine thirty', 'sat at 11 till 2', 'aaj sabzi pe teen sau chalis kharch hue', '3 to 5 to 7', 'from 2 to 3 or 4 to 5', '2 do 3 to 4', 'have to go to the bank', 'only two to go', 'i rent one at 95 a day', 'bake at one eighty', 'do be do be do']) { assert.equal(out(s), s); assert.deepEqual(leaks(s, me), [], s); assert.ok(!figured(s), s); }
+  for (const [s, kept] of [['fifty fifty, once the wheat is sold', 'once the wheat is sold'], ['flat four one five soon', 'soon'], ['char saat do baat karo', 'baat karo']]) assert.ok(out(s).endsWith(kept), out(s));
+});
+test('a laugh, a no and a key that sticks do not go to a model, are kept as they are, and nobody is asked about a number. A code is asked about, or stops', async () => {
+  const way = async (s: string) => { const e = new Engine(); e.more.send = async (job, input) => { e.sent.push({ job, input: input as Record<string, string> }); return { ok: true, out: { acts: [act('remember', { what: (input as { said: string }).said })], unsure: 'none' } }; }; const a = await turn(s, e.hands('turn-1')); return { a, sent: JSON.stringify(e.sent) }; };
+  for (const s of ['ha ha ha ha', 'no no no no', 'to to to to', 'do do do do do do']) { const { a, sent } = await way(s); assert.equal(a.question, undefined, s); assert.equal(a.keep, s); assert.ok(!sent.includes(s), sent); }
+  for (const s of ['to to to', 'two two']) { const { a } = await way(s); assert.equal(a.question, undefined, s); assert.equal(a.keep, s); }
+  for (const [s, w] of [['it is do do do do', 'do do do do'], ['it is double five double seven', 'double five double seven'], ['it is do 2 do 2', 'do 2 do 2']]) { const { a, sent } = await way(s); assert.ok(a.question, s); assert.equal(a.keep, 'it is •••'); assert.ok(!sent.includes(w), sent); }
+  for (const [s, keep] of [['the gate is double five double seven', 'the gate is •••'], ['pan A A A A A 0 0 en de N', 'pan •••']]) { const { a, sent } = await way(s); assert.equal(a.state, 'stopped', s); assert.equal(a.keep, keep); assert.equal(sent, '[]'); }
+});
+test('the dice: only such small words, in rows of three to sixteen, the same or mixed, and nothing says that it is a code', async () => {
+  const calls = /^(?:no|na|nah|ha|he|ho|so|go|do|to|ok|yo|hey|nee|ne|si|da|ja)$/i; let four = 0;
+  await fc.assert(fc.property(fc.constantFrom(...SMALL), fc.array(fc.nat(999), { minLength: 3, maxLength: 16 }), fc.boolean(), fc.constantFrom('it is', 'zzqx', 'the gate', ''), ({ lang, w }, picks, same, before) => {
+    const row = picks.map((p) => w[(same ? picks[0] : p) % w.length]), said = row.join(' '), s = `${before} ${said}`.trim(); if (row.length === 3 && row.every((x) => x === row[0]) && calls.test(row[0].normalize('NFD').replace(/\p{M}/gu, ''))) return;
+    assert.equal(goes(s, said), '', `${lang}: ${s}`); if (row.length > 3) { four++; assert.ok(figured(s), `the gate alone, ${lang}: ${s}`); }
+  }), { numRuns: +(process.env.THROWS ?? 3000) }); assert.ok(four > 1500);
+});
+test('the dice: a number said in any language with "double" and written figures among it, and what the mask left never stops at the gate', async () => {
+  const many = [...TIMES.keys()].filter((w) => /^[a-z]+$/.test(w));
+  await fc.assert(fc.property(fc.constantFrom(...TONGUES), fc.array(fc.tuple(fc.nat(9), fc.nat(9), fc.nat(5)), { minLength: 4, maxLength: 9 }), fc.nat(2), ({ lang, d }, picks, way) => {
+    const said = picks.map(([n, p, x], i) => (way === 1 && i % 2 ? String(n) : `${way === 2 && x < 2 ? `${x ? many[p % many.length] : 'double'} ` : ''}${d[n][p % d[n].length]}`)).join(' '), s = `it is ${said}`;
+    assert.equal(goes(s, said), '', `${lang}: ${s}`); assert.ok(figured(s), `the gate alone, ${lang}: ${s}`); if (!sealed(s).length) assert.deepEqual(leaks(out(s), me), [], `${lang}: ${s} -> ${out(s)}`);
+  }), { numRuns: +(process.env.THROWS ?? 2000) });
 });

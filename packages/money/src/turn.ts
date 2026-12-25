@@ -2,7 +2,7 @@
 // Never of money that goes out: a loan to the landlord, or a sofa paid through the same service, would close the rent and make money look free that is not. That needs a question.
 // Never of a mail either: it is one line without the ones beside it, and what is kept of it does not always say who paid.
 import type { Happening, Id } from '@vidura/core';
-import { type Draft, gap, leg, total } from './draft.ts';
+import { type Draft, gap, leg, total, whole } from './draft.ts';
 import { noise } from './match.ts';
 import { named } from './payee.ts';
 import type { Line } from './statement.ts';
@@ -14,7 +14,7 @@ function sameWho(a: string, b: string, none: ReadonlySet<string>): boolean {
   return few.length > 0 && few.every((x) => many.some((y) => x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)))));
 }
 /** Who paid a turn of something that repeats, as its statements print it. */
-export const payers = (d: Draft, h: Happening): string[] => (h.slot ? (h.from ?? []).flatMap((s) => (s.as === 'statement' && s.words ? named(s.words, d.k.pack)?.payee ?? [] : [])) : []);
+export const payers = (d: Draft, h: Happening): string[] => (h.slot ? (h.from ?? []).flatMap((s) => (s.as === 'statement' && s.words ? named(s.words, whole(d))?.payee ?? [] : [])) : []);
 const ALL: ReadonlySet<string> = new Set();
 interface Pair { h: Happening; l: Line; who?: string; sum: boolean; off: number }
 /** Could this line be that turn? `sum`: by the very sum alone, under a name nobody said. Not what one person pays, nor what somebody on record sends. */
@@ -22,7 +22,7 @@ function pair(d: Draft, h: Happening, l: Line, account: Id, unit: string, people
   const days = (Date.parse(l.day) - Date.parse(h.when.day)) / 864e5; if (days < -4 || days > 7 || h.act !== 'do' || h.with) return [];
   const t = total(h, unit), about = d.thing(h.thing!)?.about, from = h.effects.find((e) => e.kind === 'moves' && e.n! < 0);
   if (!t || leg(h, account, unit) !== t || Math.abs(t - l.n) > l.n / 4 || d.thing(from?.thing ?? '')?.line?.kind !== 'income') return [];
-  const who = named(l.words, d.k.pack)?.payee, sum = t === l.n && (!about || about === d.k.me) && !people.some((p) => sameWho(p, l.payee, noise(d)));
+  const who = named(l.words, whole(d))?.payee, sum = t === l.n && (!about || about === d.k.me) && !people.some((p) => sameWho(p, l.payee, noise(d)));
   return who || sum ? [{ h, l, ...(who ? { who } : {}), sum, off: gap(h.when.day, l.day) }] : [];
 }
 

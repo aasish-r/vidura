@@ -9,6 +9,8 @@ export interface DayViews {
     sleptBefore?: { text: Text; up?: Text; out?: Text; known: boolean; short?: true; go?: Go };   // out: lights out, drawn only under a closed day. go: the night before. Absent before the first day: Vidura was not there, so it has missed nothing
     above: Row[]; today: Row[]; below: Row[];                     // today: things for today with no hour
     sleepAfter?: { text: Text; note: Text };
+    /** "Is there a secret in this?", on top of today until it is answered. Never with the words: `go` leads to them. */
+    doubts?: { id: string; line: Line; note: Text; at: Text; show: Text; go: Go }[];
     empty?: Line;
     loose?: Row[];              // what `empty` counts as having no day: the first three, each to be opened. The rest is on Tasks
     asks?: { id: string; said: Text; text: Text; options: { key: string; label: Text }[]; pick?: { key: string; day?: Day }; mayRing?: true }[];   // on top of today until it is answered: at what time is this medicine? Send the key back with `choose`

@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import { question } from '../assistant/ask.mjs';
 import { reading, wrongSums } from '../assistant/cases.mjs';
-import { Mask, sealed } from '../../packages/assistant/src/mask.ts';
+import { inDoubt, Mask, sealed } from '../../packages/assistant/src/mask.ts';
 import { danger } from '../../packages/assistant/src/care.ts';
 import { read } from '../../packages/assistant/src/reader.ts';
 import { understand } from '../../packages/assistant/src/turn.ts';
@@ -29,7 +29,7 @@ const hold = (name, n, most) => { if (args.includes('--check') && n > most) { ba
 function alone() {
   let right = 0, kept = 0, wrong = 0, stopped = 0, asked = 0;
   for (const { c, text } of every) {
-    if (danger(text) || sealed(text).length) { stopped++; if (!c.local && !c.acts.some((a) => a.do[0] === 'care')) { wrong++; say(`stopped for nothing: ${text}`); } continue; }
+    if (danger(text) || (sealed(text).length && (c.local || !inDoubt(text)))) { stopped++; if (!c.local && !c.acts.some((a) => a.do[0] === 'care')) { wrong++; say(`stopped for nothing: ${text}`); } continue; }
     if (c.local || c.acts.some((a) => a.do[0] === 'care')) say(`only the reader can notice: ${text}`);
     const r = read(text, { open: world.open, address: world.address, today: world.now.slice(0, 10) });
     if (!r) { kept++; continue; }

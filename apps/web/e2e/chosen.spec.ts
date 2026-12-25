@@ -43,6 +43,12 @@ test('the chosen day is marked in the week and at the left, today keeps its own 
   expect([chosen.frame, today.frame, other.frame]).toEqual(['solid', 'none', 'none']); expect([chosen.line, today.line, other.line]).toEqual(['none', 'underline', 'none']); expect([today.bold, other.bold]).toEqual([true, false]); expect(chosen.ground).toBe(left); expect(chosen.ground).not.toBe(other.ground);
 });
 
+for (const how of ['Back to today', 'Escape'] as const) test(`"${how}" twice in a row is once: today, and not the page before it`, async ({ page, look }) => {
+  on(look, 'laptop'); await open(page); const nav = page.getByRole('navigation').first(); await nav.getByRole('link', { name: 'Tasks' }).click(); await expect(page).toHaveURL(/#\/tasks/); await page.evaluate(() => { location.hash = '#/'; }); await expect(name(page)).toHaveText(TODAY); await letters(page, SAT).click(); await expect(name(page)).toHaveText(/^Saturday/);
+  // Both before the browser has gone back once: that is what a quick hand does.
+  await pane(page).getByRole('link', { name: 'Back to today' }).evaluate((a: HTMLElement, key) => { for (let i = 0; i < 2; i++) if (key) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); else a.click(); }, how === 'Escape');
+  await expect(name(page)).toHaveText(TODAY); await page.waitForTimeout(600); await expect(name(page)).toHaveText(TODAY); await expect(page).not.toHaveURL(/#\/tasks/);
+});
 for (const how of ['Back to today', 'Escape', 'the back button'] as const) test(`from two days that were chosen one after the other, "${how}" leads to today at once`, async ({ page, look }) => {
   on(look, 'laptop'); await open(page); await expect(pane(page).getByRole('link', { name: 'Back to today' })).toHaveCount(0); await letters(page, SAT).click(); await expect(name(page)).toHaveText(/^Saturday/); await letters(page, TUE).click(); await expect(name(page)).toHaveText(/^Tuesday/);
   if (how === 'Escape') await page.keyboard.press('Escape'); else if (how === 'Back to today') await pane(page).getByRole('link', { name: how }).click(); else await page.goBack();
@@ -63,7 +69,8 @@ test('Escape first closes what lies open, and only then goes back to today', asy
 test('a week that is changed keeps the old one until the new one is there', async ({ page, look }) => {
   on(look, 'laptop'); await late(page, 400); await open(page); await watching(page); const title = page.locator('main .week-head h1'); await page.evaluate(() => { const all: string[] = []; Object.assign(globalThis, { titles: all }); const look = () => { const now = document.querySelector('main .week-head h1')?.textContent ?? 'none'; if (all.at(-1) !== now) all.push(now); requestAnimationFrame(look); }; look(); });
   await page.evaluate(() => { location.hash = '#/day/2027-01-04'; }); await expect(title).toHaveText('Week of 4 January'); await page.goBack(); await expect(title).toHaveText('Week of 14 December');
-  expect(await page.evaluate(() => (globalThis as unknown as { titles: string[] }).titles)).toEqual(['Week of 14 December', 'Week of 4 January', 'Week of 14 December']); for (const x of await page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)) expect(x).toMatch(/^(the same|a) week \| \w+day/);
+  // The page writes a title down with its next frame, and the test can be quicker than that.
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { titles: string[] }).titles)).toEqual(['Week of 14 December', 'Week of 4 January', 'Week of 14 December']); for (const x of await page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)) expect(x).toMatch(/^(the same|a) week \| \w+day/);
 });
 
 test('a block that is pulled quickly comes along, and the browser does not drag the link of its day instead', async ({ page, look, browserName }) => {

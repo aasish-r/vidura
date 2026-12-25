@@ -13,7 +13,7 @@ const dosesOf = (d: Deed, all: Medicine[]): Dose[] => { const own = all.find((m)
 const inPart = (at: string, part: string): boolean => { const h = +at.slice(-5, -3); return part === 'morning' ? h >= 4 && h < 12 : part === 'afternoon' ? h >= 11 && h < 18 : h >= 16 || h < 4; };
 
 /** The deed with its dose, or the question. A deed about another day, about a dose that was left out, or about a medicine without an hour today comes back as it was. */
-export function doseTurn(d: Deed, said: string, h: Hands, v: Voice): { deed: Deed } | { question: Asks } {
+export function doseTurn(d: Deed, said: string, h: Hands, v: Voice, unsaid = false): { deed: Deed } | { question: Asks } {
   if (d.do !== 'log' || !d.dose || d.left || d.turn || d.another || (d.when.day && d.when.day !== h.me.today)) return { deed: d };
   const all = dosesOf(d, h.me.medicines ?? []); if (!all.length) return { deed: d };
   const now = h.me.now, clock = (at: string) => h.f.clock(at as Dose['at']), part = d.when.at ? undefined : partSaid(said), fits = part ? all.filter((x) => inPart(x.at, part)) : all, due = (list: Dose[]) => list.findLast((x) => x.at <= now) ?? list[0];
@@ -21,6 +21,6 @@ export function doseTurn(d: Deed, said: string, h: Hands, v: Voice): { deed: Dee
   const ask = (text: string, yes: Deed): { question: Asks } => ({ question: { text: `${d.dose}: ${text}`, options: [{ key: 'yes', label: say('yesMedicine', {}, v), deeds: [yes] }, { key: 'no', label: say('noMedicine', {}, v) }] } });
   if (x.took) { const { turn: _, ...more } = it; return ask(say('markedAnother', { time: clock(x.at), at: clock(x.took) }, quiet), { ...more, another: true }); }
   if (x.at > now) return ask(say('stillToCome', { time: clock(x.at) }, quiet), it);
-  if ((d.when.at && apart(x.at, d.when.at) > FAR) || !fits.length) return ask(say('thatOne', { time: clock(x.at) }, quiet), it);
+  if (unsaid || (d.when.at && apart(x.at, d.when.at) > FAR) || !fits.length) return ask(say('thatOne', { time: clock(x.at) }, quiet), it);
   return { deed: it };
 }

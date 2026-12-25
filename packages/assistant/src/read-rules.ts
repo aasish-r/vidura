@@ -55,9 +55,11 @@ function settled(r0: Reading, said: string, usual: string): Reading {
 export function owed(r: Reading, said: string): Reading {
   const turned = (a: Act): Act => {
     // "Paid Kiran back" is money that went out, whichever way the model took it.
-    if ((a.do === 'receive' || a.do === 'lend') && a.who && new RegExp(`\\b(i )?(paid|gave|returned) ${a.who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} back\\b`, 'i').test(said)) return { ...a, do: 'spend' };
-    if ((a.do !== 'lend' && a.do !== 'borrow') || !a.who) return a;
-    const who = a.who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), theirs = new RegExp(`\\b${who}\\b (still )?owes? me\\b`, 'i').test(said), mine = new RegExp(`\\bi (still )?owe ${who}\\b`, 'i').test(said);
+    if ((a.do !== 'receive' && a.do !== 'lend' && a.do !== 'borrow') || !a.who) return a;
+    const who = a.who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), says = (words: string) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${words}(?![\\p{L}\\p{M}\\p{N}])`, 'iu').test(said);   // a name may end in a letter that \b does not know: Zoë, मीरा
+    // Read as borrowed, it is that only where nothing else in the sentence is about a debt: "Borrowed 600 from Kiran, paid Kiran back 200".
+    if (says(`(?:paid|gave|returned) ${who} back`) && (a.do !== 'borrow' || !/\b(?:borrow\w*|ow(?:e|es|ed|ing)|loan|lent|took|got)\b/i.test(said))) return { ...a, do: 'spend' }; if (a.do === 'receive') return a;
+    const theirs = says(`${who} (?:still )?owes? me`), mine = says(`i (?:still )?owe ${who}`);
     return theirs === mine ? a : { ...a, do: theirs ? 'lend' : 'borrow' };
   };
   return { ...r, acts: r.acts.map(turned) };

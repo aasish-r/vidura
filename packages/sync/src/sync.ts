@@ -76,6 +76,8 @@ export const CHANGE_MAX = 1_000_000;
 export const UNDO = 30 * 86_400_000;
 /** The name of a lost box among the records, and that of a lost part of a snapshot. */
 const nameOf = ([dev, n]: Lost): string => `${dev}:${n}`, PART = 'part', among = (all: Lost[] | undefined, x: Lost): boolean => !!all?.some((y) => y[0] === x[0] && y[1] === x[1]);
+/** How far each device was read, in either of the two. */
+const most = (a: Record<number, number> | undefined, b: Record<number, number>): Record<number, number> => { const all = { ...a }; for (const [d, n] of Object.entries(b)) all[+d] = Math.max(all[+d] ?? 0, n); return all; };
 /** It lacks part of a snapshot, and nothing has been put together yet. Such a device writes nothing down for the others. */
 const holed = (m: Meta): boolean => !!m.missing?.snap && !m.missing.pool, inside = (some: number[] | undefined, all: number[] | undefined): boolean => (some ?? []).every((d) => !!all?.includes(d));
 const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
@@ -324,7 +326,7 @@ export class Sync {
     }
     receive(opened.length);
     // A device that has everything has written it down. Read from the start of that: merging what is here already changes nothing.
-    if (again) { m.ahead = Math.max(m.ahead, m.cursor); m.missing = { ...m.missing!, had: m.missing!.had ?? m.read }; m.epoch = m.missing.epoch; m.cursor = 0; m.read = {}; }
+    if (again) { m.ahead = Math.max(m.ahead, m.cursor); m.missing = { ...m.missing!, had: most(m.missing!.had, m.read) }; m.epoch = m.missing.epoch; m.cursor = 0; m.read = {}; }
     if (opened.length) this.#save(m, done ? { done } : {});
     if (copied) { await this.#account.renew(); await this.settle(); }
   }
@@ -336,7 +338,8 @@ export class Sync {
   #has(m: Meta, x: Lost): boolean {
     if (x[0] === m.dev) return true;
     const { missing } = m, after = missing?.snap ? missing.base && x[1] > (missing.base[x[0]] ?? 0) : true;
-    return !!after && !among(missing?.lost, x) && ((missing?.had ?? m.read)[x[0]] ?? 0) >= x[1];
+    // `had` stands still while it reads again. What it has read since then is here as well, or nobody hears of it and each waits for the other (#101).
+    return !!after && !among(missing?.lost, x) && (most(missing?.had, m.read)[x[0]] ?? 0) >= x[1];
   }
   /** What another device said about the boxes that I lack. */
   #heard(m: Meta, dev: number, b: Box): void {

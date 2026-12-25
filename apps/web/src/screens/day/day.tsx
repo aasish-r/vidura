@@ -12,7 +12,7 @@ import { MakeTask, NoRing } from '../../parts/leave.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand, StripRow, useMarks } from '../../parts/rows.tsx';
-import { Button, Pair, Said, Voice } from '../../parts/words.tsx';
+import { Button, Pair, Said, useRefused, Voice } from '../../parts/words.tsx';
 import { go, place } from '../../router.ts';
 import type { Place } from '../../routes.ts';
 import { send } from '../../say/say.ts';
@@ -50,15 +50,19 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
 /** Folded or not is remembered while the app is open, so coming back finds the page as it was. */
 const kept = { open: false };
 
+/** One question, its buttons, and why one of them could not be followed here. */
+const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(); return (
+  <div><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small onClick={() => void answerHour(q.id, o.key).then((d) => { if (!d.ok && d.line) refused.say(d.line); })}>{o.label}</Button>)}</Pair>{refused.line}</div>
+); };
 /** At what time is this medicine? It stands on top of today until it is answered, and nothing counts as taken or missed before that. */
 const Asks = ({ asks }: { asks: NonNullable<Day['asks']> }) => { useAsks(); return (
   <section class="gutter-card asks about-dose" aria-label={COPY.asksYou}>
-    {asks.map((q) => <div key={q.id}><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small onClick={() => void answerHour(q.id, o.key)}>{o.label}</Button>)}</Pair></div>)}
+    {asks.map((q) => <HourAsked key={q.id} q={q} />)}
     {asks.some((q) => q.mayRing) && <NoRing />}
   </section>
 ); };
 /** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. "Another time" is said in the bar, and the question stands until then. */
-const answerHour = async (turn: string, key: string) => { const d = await run({ do: 'choose', turn, key }); if (d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go({ to: 'turn', id: turn }); };
+const answerHour = async (turn: string, key: string) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go({ to: 'turn', id: turn }); return d; };
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {

@@ -1,0 +1,52 @@
+// What a question proposes, and both of its futures as cards. It was a part of turns.ts.
+// A file of its own, fetched when a choice is weighed or one of its cards is tapped. When it does not come nothing is weighed and nothing is chosen, and that is said.
+import { meant, type Query, type Weighed } from '@vidura/assistant';
+import { addDays, currencyOf as unitIn, facts, type Future, type Id, isDoseId, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
+import { futureCard } from './answers/futures.ts';
+import { type FutureCard } from './api.ts';
+import { happening, moved } from './commands.ts';
+import { tonight, upper } from './format.ts';
+import { named } from './look.ts';
+import { type Weighing } from './reply.ts';
+import { medicinesOf } from './turns.ts';
+import { type Ctx } from './views/types.ts';
+
+const usual = (name: string): number => /\b(film|movie|cinema|concert|play|match)\b/i.test(name) ? 170 : /\b(coffee|chai|call|haircut)\b/i.test(name) ? 60 : /\b(party|wedding|picnic)\b/i.test(name) ? 180 : 90;
+const SKIP = /\b(skip|cancel|miss|drop|leave out|chhod\w*)\b/i, OUT = /\b(film|movie|cinema|dinner|lunch|party|drinks|concert|out|meet|visit|play|match|show|trip|coffee|picnic|wedding)\b/i;
+/** What the question proposes, in the shape the arithmetic takes. Undefined: nothing in it has an hour, a price or a place on a day, so there is nothing to weigh. */
+export function proposal(c: Ctx, q: Query): Weighing | undefined {
+  const w = q.when, what = q.what.replace(/^(to )?(go(ing)? (to|for|out (to|for))?|buy(ing)?|get(ting)?|do(ing)?|have|having)\s+/i, '').replace(/^(a|an|the)\s+/i, '').trim(), known = named(c, what.replace(SKIP, '').trim() || what, 'open').find((x) => !isDoseId(c.s, x.id)), t = known && c.s.find(known.id);
+  // The last door. The assistant has refused it already; nothing about a dose is weighed here either, whatever sentence or old answer asks for it.
+  if (!/\b(buy|order|collect|pick up|refill|fetch|get)\b/i.test(q.what) && meant(`${what} ${q.gloss ?? ''}`, medicinesOf(c), q.said).length) return undefined;
+  const plan = known && (happening(c, known.id) ?? c.s.between(c.today, addDays(c.today, 14)).find((h) => h.thing === known.id && h.state === 'planned' && (!w.day || h.when.day === w.day)));
+  if (SKIP.test(`${q.what} ${q.said}`) && plan) return { p: { label: 'Skip it', drop: [plan.id] }, flexible: false, no: 'Keep it', yes: ['Skip it'], what: known.name };
+  if (plan && (w.day || w.at) && /\b(move|shift|postpone|push|later|instead)\b/i.test(q.said)) { const m = moved(c, plan.id, w.day ?? plan.when.day, w.at)[0]; if (m && 'when' in m) return { p: { label: 'Move it', move: [{ id: plan.id, to: m.when }] }, flexible: false, no: 'Leave it', yes: ['Move it'], what: known.name }; }
+  // To leave out or double something that is not on record is no event of its own. "Skip Ecosprin" once became a plan with a price.
+  if (!plan && !q.money && (/^(skip|cancel|miss|drop|leave out|double|stop)\b/i.test(what) || new RegExp(`\\b(skip|cancel|miss|drop|double|stop)(ping)? (my |the |tonight's |today's )?${what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(q.said))) return undefined;
+  if (!w.day && !w.at && !w.week && !q.money && !t?.minutes) return undefined;
+  const name = upper(q.who && !what.toLowerCase().includes(q.who.name.toLowerCase()) ? `${what} with ${upper(q.who.name)}` : what), day = w.day ?? w.week ?? c.today, buying = !!q.money && !w.at && !w.part && (!w.day || w.day === c.today) && !OUT.test(name), until = w.at && w.untilAt ? mins(w.untilAt) - mins(w.at) : 0, minutes = until > 0 ? until : until < 0 ? until + 1440 : t?.minutes ?? usual(name);
+  const spend = q.money ? { spend: q.money.minor, unit: q.money.currency, ...fromAccount(c, q.money.currency) } : {}, late = w.part === 'evening' || w.part === 'night' || (w.at ?? '') >= '17:00', yes = buying ? 'Buy it' : OUT.test(name) || late ? 'Go' : 'Do it', no = buying ? 'Leave it' : yes === 'Go' ? late ? 'Stay in' : 'Not this time' : 'Not now';
+  const money = q.money ? { spend: { n: q.money.minor, unit: q.money.currency } } : {}, base = { no, yes: [yes], what: name, ...money };
+  if (buying) return { ...base, p: { label: yes, add: [{ name, ...spend, when: { day } }] }, flexible: false };
+  if (w.at) return { ...base, p: { label: yes, add: [{ name, minutes, ...spend, when: { day, start: wall(day, w.at), minutes } }] }, flexible: false };
+  // No hour was said. The first hour of that part of the day that costs least is taken, and the card shows which.
+  const hours = ({ morning: ['10:00', '09:00', '11:00', '08:00'], afternoon: ['14:00', '13:00', '15:00', '16:00'], evening: ['19:30', '19:00', '18:30', '20:00'], night: ['20:00', '19:30', '21:00'] })[w.part ?? (OUT.test(name) ? 'evening' : 'morning')].map((h) => wall(day, h)).filter((h) => h > c.now); if (!hours.length) return undefined;
+  const p = (start: string): Proposal => ({ label: yes, add: [{ name, minutes, ...spend, when: { day, start, minutes } }] }), tried = hours.map((h) => ({ h, f: ways(c.w, p(h))[0] })).sort((a, b) => +b.f.fits - +a.f.fits || a.f.costs.length - b.f.costs.length)[0];
+  return { ...base, p: p(tried.h), flexible: true };
+}
+const fromAccount = (c: Ctx, unit: string): { from?: Id } => { const a = c.s.things().find((t) => t.line?.kind === 'account' && t.line.unit === unit && !t.with); return a ? { from: a.id } : {}; };
+/** Every way there is, cheapest question first, and staying as the last one. */
+export function futures(c: Ctx, w: Weighing): Future[] {
+  const world: World = c.w, all = ways(world, w.p, { flexible: w.flexible }), last = all.at(-1)!, name = w.p.drop ? [{ k: 'without' as const, name: w.what }] : last.costs;
+  // Leaving things as they are costs nothing. Not going costs the thing itself.
+  return [...all.slice(0, -1).map((f) => w.p.drop ? { ...f, costs: f.costs.length ? f.costs : name } : f), { ...last, label: w.no, costs: w.p.add ? last.costs : [] }];
+}
+export const cards = (c: Ctx, w: Weighing, fs: Future[], i: number): FutureCard[] => [futureCard(c, fs[i], 'yes', { label: i ? fs[i].label : w.p.label, button: w.yes[0] }), futureCard(c, fs.at(-1)!, 'no', { label: w.no, other: fs[i] })];
+/** A fact with its value in it, for the page that shows what an answer used. The model gets the value as a stand-in. */
+export const factIn = (c: Ctx, f: Weighed['facts'][number]): string => f.text.replace(`{${f.id}}`, f.value ? 'n' in f.value ? c.f.amount(f.value.n, f.value.unit) : `${tonight(f.value.at, c.today) && f.value.at > c.now ? 'tonight' : c.f.day(f.value.at <= c.now ? livedOn(c.w, f.value.at) : f.value.at.slice(0, 10), { from: c.today })}${f.value.at.length > 10 ? `, ${c.f.clock(f.value.at)}` : ''}` : '');
+/** The records a way is named after. */
+const costFrom = (w: Weighing, k: Future['costs'][number]): Id[] => 'id' in k ? [k.id] : 'account' in k ? [k.account] : [...w.p.move?.map((m) => m.id) ?? [], ...w.p.drop ?? []];
+export const waysFrom = (w: Weighing, fs: Future[]): Id[] => fs.flatMap((f) => [...f.costs.flatMap((k) => costFrom(w, k)), ...f.lines.map((l) => l.id), ...f.does.map((h) => h.id), ...f.does.flatMap((h) => h.thing ?? [])]).concat(w.p.move?.map((m) => m.id) ?? [], w.p.drop ?? []);
+export function weighed(c: Ctx, w: Weighing, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), costs = [...weighty(go.costs), ...weighty(no.costs)], of = Object.fromEntries(x.facts.map((f, n) => [f.id, costFrom(w, costs[n])])), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); return { facts: x.facts, ways: x.ways, of, ...(body ? { tender: true } : {}) }; }
+/** Two drawings of one choice are the same when their rows, costs and lines are, in any order of costs. */
+export const face = (cs: FutureCard[]): string => JSON.stringify(cs.map((x) => [x.key, x.label, x.day.map((r) => [r.name, r.time]), x.costs.map((k) => k.text).sort(), x.lines.map((l) => [l.id, l.after])]));

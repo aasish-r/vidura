@@ -5,6 +5,7 @@ import type { FutureCard, Go, Turn } from './api.ts';
 
 /** A choice as it was put: enough to weigh it again when one way is taken, because life may have moved since. */
 export interface Weighing { p: Proposal; flexible: boolean; no: string; yes: string[]; what: string; spend?: { n: number; unit: string } }
+export interface Less { at: Stamp; ids: Id[] }
 export interface Reply {
   state: Turn['state'];
   line?: string;
@@ -21,8 +22,13 @@ export interface Reply {
   shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
+  /** Nobody could read it, and a heavy word stands in it. */
+  near?: true;
+  /** It once brought up the care page. Whatever became of it later, it stands in no list (hush.ts). */
+  hush?: true;
   wish?: Answer['wish'];         // what may be offered to the people who make Vidura
   asksDose?: true;               // a question about a tablet: no task is offered for it
+  beside?: true;                 // taken twice, or it came up again
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
   medicine?: true;               // the sentence speaks of a medicine, as the rules saw when it was answered
@@ -30,6 +36,8 @@ export interface Reply {
   of?: Id[]; lost?: true;
   /** The changes this answer knew of: those it made, and those of the answer before it. `asked`: what else had been made of the sentence, and is settled: another device's answer that the person was asked about, or one that a better one replaced (twins.ts). */
   counts?: Stamp[]; asked?: Stamp[];
+  /** Of a change that it counts, the records that it took back: "Only today" is said of the medicine and not of the milk beside it. */
+  less?: Less[];
   yes?: Stamp;                   // read although it is older than this yes, because the person said so
 }
 /** Why a sentence is still to be read. `stopped`: the app ended while it was being read. `unasked`: the question whether words may go to a model stands under it.

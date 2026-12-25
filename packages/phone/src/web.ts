@@ -75,11 +75,11 @@ const speech: Speech = {
 
 const none = () => Object.fromEntries(SOURCES.map((s) => [s, 'cannot'])) as Record<SourceName, Leave>;
 
-export const webPhone = (host: string): Phone => ({
+export const webPhone = (host: string, also: readonly string[] = []): Phone => ({
   kind: 'web',
   start: async () => ({ opened: { by: 'person' }, facts: 0 }),
   on: () => () => {},
-  speech, passkeys: passkeysOver(sheet, host),
+  speech, passkeys: passkeysOver(sheet, host, also),
   inbox: { take: async () => [], done: async () => {}, bytes: async () => null },
   // A page that is closed cannot ring. The server can wake a browser with a locked message, and that is sync's work (`remind`).
   reminders: { leave: async () => ({ ring: 'cannot', exact: false }), ask: async () => ({ ring: 'cannot', exact: false }), set: async () => {} },

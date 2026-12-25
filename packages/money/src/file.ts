@@ -3,9 +3,10 @@
 import { type Day, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
 import { past, shopKey, sort, UNSORTED, type Past } from './categories.ts';
 import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, type Known, type Spot } from './draft.ts';
-import { best, fit, nameOf, noise, onlySaid } from './match.ts';
+import { atOf, best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
+import { payers, turns } from './turn.ts';
 
 /** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? `days`: is the first line from 3 April or 4 March? Each option has its `day`. `damaged`: the file does not match its own checksum, so its dates may be wrong: file it all the same? */
 export interface Need { key: string; about: 'whose' | 'which' | 'days' | 'damaged'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string; day?: Day }[] }
@@ -38,7 +39,7 @@ export function propose(given: Paper, k: Known, answers: Answers = {}): Filing {
   }
   out.counts.unread = paper.skipped + paper.statements.reduce((n, s) => n + s.left, 0);
   const homes = paper.statements.map((s) => (s.kind === 'app' ? undefined : home(d, s, answers, out))); if (out.needs.length) return { ...empty(), needs: out.needs };
-  const seen = past(d); let filed = false;
+  oneEach(d); const seen = past(d); let filed = false;
   paper.statements.forEach((s, i) => {
     if (s.kind === 'app') { filed = fromApp(d, s, paper.id, seen, out) || filed; return; }
     const account = homes[i]; if (!account) return; filed = true;                       // not hers: nothing is kept
@@ -95,20 +96,43 @@ const idFor = (w: As, l: Line) => (typeof w.id === 'string' ? w.id : w.id(l));
 /** Lines onto one account. Sure matches first, for all of them; then the ones where a single payment could fit; what is left is new. */
 export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Past, out: Filing): void {
   if (!lines.length) return;
-  const days = lines.map((l) => l.day).sort(), pool = new Map(d.between(addDays(days[0], -8), addDays(days.at(-1)!, 36)).map((h) => [h.id, h])), used = new Set<Id>(), left = new Set(lines);
+  const days = lines.map((l) => l.day).sort(), pool = new Map(d.between(addDays(days[0], -8), addDays(days.at(-1)!, 36)).map((h) => [h.id, h])), used = new Set<Id>(), left = new Set(lines), mail = w.as === 'bank mail', free = (h: Happening) => mail || !used.has(h.id);      // a mail that comes twice finds the payment the first one made, and `fit` keeps the others apart
+  const refsOf = new Set([...pool.values()].flatMap((h) => (h.from ?? []).flatMap((s) => (s.ref ? [s.ref] : [])))), odds = (h: Happening, l: Line) => { const has = (h.from ?? []).filter((s) => s.ref); return l.ref && has.some((s) => s.ref === l.ref) ? 0 : !has.length === !l.ref ? 1 : 2; };      // 0: the same number
   const agreeWith = (h: Happening, l: Line) => { const next = settle(d, h, l, account, w, seen, out); d.set(next); pool.set(h.id, next); used.add(h.id); left.delete(l); };
-  const fits = (l: Line, want: 'yes' | 'maybe') => [...pool.values()].filter((h) => !used.has(h.id) && gap(h.when.day, l.day) <= 36 && fit(d, h, l, account, w.unit, idFor(w, l), w.as) === want).sort((a, b) => Number(b.state === 'done') - Number(a.state === 'done') || gap(a.when.day, l.day) - gap(b.when.day, l.day));
-  for (const l of lines) {
-    const h = fits(l, 'yes')[0]; if (h) { agreeWith(h, l); continue; }
+  const fits = (l: Line, want: 'yes' | 'maybe') => [...pool.values()].filter((h) => free(h) && gap(h.when.day, l.day) <= 36 && fit(d, h, l, account, w.unit, idFor(w, l), w.as) === want).sort((a, b) => odds(a, l) - odds(b, l) || Number(fold(nameOf(d, b)) === fold(l.payee)) - Number(fold(nameOf(d, a)) === fold(l.payee)) || Number(b.state === 'done') - Number(a.state === 'done') || gap(a.when.day, l.day) - gap(b.when.day, l.day));
+  // What shares a number or a day is settled first, or a line of another day would take its place. Then the rest, from the oldest on.
+  for (const close of [true, false]) for (const l of lines.toSorted((a, b) => Number(refsOf.has(b.ref!)) - Number(refsOf.has(a.ref!)) || a.day.localeCompare(b.day))) {
+    if (!left.has(l)) continue; const h = fits(l, 'yes')[0]; if (h && (!close || h.when.day === l.day || !odds(h, l))) { agreeWith(h, l); continue; } if (close) continue;
     const half = [...pool.values()].find((x) => !used.has(x.id) && otherHalf(d, x, l, account, w.unit)); if (half) { const next = complete(d, half, l, account, w); d.set(next); pool.set(half.id, next); used.add(half.id); left.delete(l); out.counts.agreed++; }
   }
   for (const l of [...left]) { const h = fits(l, 'maybe'); if (h.length === 1 && [...left].filter((o) => fit(d, h[0], o, account, w.unit, idFor(w, o), w.as) === 'maybe').length === 1) agreeWith(h[0], l); }     // two could fit: kept apart
-  out.counts.lines += lines.length; const count = new Map<string, number>();
+  if (w.as === 'statement') turns(d, [...pool.values()].filter((h) => h.state === 'planned' && !!h.slot && !!h.thing && !used.has(h.id)), left, account, w.unit, agreeWith);
+  // Equal lines are numbered over the whole paper, so that the second tea is the second one on every paper and on every device. A mail is numbered by itself.
+  out.counts.lines += lines.length; const count = new Map<string, number>(), what = (l: Line) => [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = new Map(lines.map((l) => { const k = what(l), n = (count.get(k) ?? 0) + 1; count.set(k, n); return [l, mail && !l.ref ? l.at || idFor(w, l) : mail ? 1 : n]; }));
   if (w.add) for (const l of left) {
-    const what = [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = (count.get(what) ?? 0) + 1; count.set(what, nth);
-    const id = `pay:${tag(`${what}|${nth}`)}`; if (d.get(id) || d.k.s.forgotten.has(id)) { out.counts.agreed++; continue; }                                     // she has changed or forgotten this very entry since. Hers stands
+    const twin = mail ? fits(l, 'yes')[0] : undefined; if (twin) { agreeWith(twin, l); continue; }
+    const id = `pay:${tag(`${what(l)}|${nth.get(l)}`)}`; if (d.get(id) || d.k.s.forgotten.has(id)) { out.counts.agreed++; continue; }                                     // she has changed or forgotten this very entry since. Hers stands
     const h = { ...land(d, l, account, w, seen), id }; d.set(h); pool.set(h.id, h); used.add(h.id); out.counts.added++;
     if (h.effects.some((e) => e.thing === d.find(UNSORTED, w.unit))) out.unsorted.push({ id: h.id, payee: l.payee, ...(l.person ? { person: true } : {}) });
+  }
+}
+
+/**
+ * Two devices that read at the same time, before either had heard of the other, can write one payment twice: a mail stands in two records, or a mail in one and the statement's line for it in another.
+ * Whoever reads next puts them together. What a person said or a statement printed stays, and the one that only a mail made goes.
+ */
+export function oneEach(d: Draft): void {
+  const all = d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), byMail = (s: Source) => s.as === 'bank mail' && s.at !== undefined, only = (h: Happening) => !!h.from?.length && h.via === 'read' && h.from.every(byMail);
+  const loose = new Set<Id>(), first = new Map<Id, Happening>(), join = (to: Happening, h: Happening) => { const have = new Set((to.from ?? []).map((s) => s.id)), next = { ...to, from: [...(to.from ?? []), ...(h.from ?? []).filter((s) => !have.has(s.id))] }; d.drop(h.id); d.set(next); for (const s of next.from) first.set(s.id, next); return next; };
+  for (const h of all.toSorted((a, b) => Number(only(a)) - Number(only(b)) || a.id.localeCompare(b.id))) for (const s of (h.from ?? []).filter(byMail)) { const to = first.get(s.id); if (!to) { first.set(s.id, h); continue; } if (to.id === h.id) continue; if (only(h)) { join(to, h); break; }
+    // Both hold something else as well, so they are two payments: the mail stays with the one a statement printed, and the other is free for a mail of its own.
+    const now = d.get(h.id) as Happening, strong = (x: Happening) => x.from!.some((y) => y.as === 'statement'), [keep, give] = strong(now) && !strong(to) ? [now, d.get(to.id) as Happening] : [to, now]; const next = { ...give, from: give.from!.filter((x) => x.id !== s.id) }; d.set(next); loose.add(next.id); first.set(s.id, keep);
+  }
+  const lone = d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), booked = new Map(lone.filter((h) => (loose.has(h.id) || h.from?.some((s) => s.as === 'statement')) && !h.from!.some(byMail)).map((h) => [h.id, h]));
+  // A turn of something that repeats goes by its own name, "Salary", and the paper says who paid.
+  if (booked.size) for (const h of lone.filter(only).sort((a, b) => a.when.day.localeCompare(b.when.day) || a.id.localeCompare(b.id))) for (const e of h.effects) {
+    if (e.kind !== 'moves' || !e.unit || !d.isHeld(e.thing)) continue; const s = h.from![0], l: Line = { day: s.at!.slice(0, 10), n: e.n!, words: s.words ?? '', payee: nameOf(d, h), kind: 'spend', ...(s.ref ? { ref: s.ref } : {}), ...(s.at!.length > 10 ? { at: s.at!.slice(11) } : {}) };
+    const to = [...booked.values()].filter((b) => leg(b, e.thing, e.unit!) === e.n && [nameOf(d, b), ...payers(d, b)].some((x) => alike(x, l.payee, noise(d))) && fit(d, b, l, e.thing, e.unit!, s.id, 'bank mail') === 'yes').sort((a, b) => gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]; if (to) { join(to, h); booked.delete(to.id); break; }
   }
 }
 
@@ -122,7 +146,7 @@ function otherHalf(d: Draft, h: Happening, l: Line, account: Id, unit: string): 
 }
 const complete = (d: Draft, h: Happening, l: Line, account: Id, w: As): Happening => { const open = waiting(d, h, l)!; return { ...h, effects: h.effects.map((e) => (e === open ? { ...e, thing: account } : e)), from: [...(h.from ?? []), sourceOf(l, w)] }; };
 
-const sourceOf = (l: Line, w: As): Source => ({ id: idFor(w, l), as: w.as, ...(l.about && l.foreign ? { n: Math.abs(l.foreign.n), unit: l.foreign.unit } : { n: Math.abs(l.n) }), ...(l.ref ? { ref: l.ref } : {}), words: l.words });
+const sourceOf = (l: Line, w: As): Source => ({ id: idFor(w, l), as: w.as, ...(l.about && l.foreign ? { n: Math.abs(l.foreign.n), unit: l.foreign.unit } : { n: Math.abs(l.n) }), ...(l.ref ? { ref: l.ref } : {}), ...(w.as === 'bank mail' || w.as === 'statement' ? { at: atOf(l) } : {}), words: l.words });
 
 /** One more witness to a payment already written. Field by field: the strongest witness gives the figure, the day and the account; what it was for stays hers. */
 function settle(d: Draft, h: Happening, l: Line, account: Id, w: As, seen: Past, out: Filing): Happening {

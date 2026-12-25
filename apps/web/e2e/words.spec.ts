@@ -349,8 +349,9 @@ test('an Undo that is refused says why, and stays', async ({ page }) => {
 
 test('Ctrl+Z says on the page what it took back, until somebody goes on', async ({ page }) => {
   await page.setViewportSize({ width: 1360, height: 900 }); await page.goto('/?demo#/tasks/personal'); const first = page.locator('main .task-row').first(), name = (await first.locator('.name').innerText()).split('\n')[0];
-  await first.locator('input').click(); await expect(first.locator('input')).toBeChecked(); await page.waitForTimeout(100); await page.keyboard.press('Control+z');
-  await expect(page.locator('main .took-back')).toHaveText(`Back as it was: ${name}.`); await expect(told(page)).toHaveText(`Back as it was: ${name}.`); await expect(first.locator('input')).not.toBeChecked();
+  await first.locator('input').click(); await expect(first.locator('input')).toBeChecked();
+  // The box is ticked before the change has its number, and until then there is nothing to take back. How long that takes is the machine's affair: with 100 ms a whole web run was red.
+  await expect(async () => { await page.keyboard.press('Control+z'); await expect(page.locator('main .took-back')).toHaveText(`Back as it was: ${name}.`, { timeout: 500 }); }).toPass({ timeout: 5000 }); await expect(told(page)).toHaveText(`Back as it was: ${name}.`); await expect(first.locator('input')).not.toBeChecked();
   await picture(page, 'TookBack');
   await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page.locator('.took-back')).toHaveCount(0);
 });

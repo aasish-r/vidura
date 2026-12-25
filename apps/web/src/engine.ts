@@ -43,10 +43,10 @@ export async function connect(start: () => Promise<Engine>) {
   }
 }
 
-/** The last answer to each question, so that going back draws at once. Memory only: nothing is written down. */
+/** The last answer to each question, so that going back draws at once. Memory only: nothing is written down. A page that nobody may come back to is not among them. */
 const last = new Map<string, unknown>();
 function remember(key: string, out: unknown) {
-  last.delete(key);
+  last.delete(key); if ((out as { apart?: true } | undefined)?.apart) return;
   last.set(key, out);
   if (last.size > 40) last.delete(last.keys().next().value!);
 }

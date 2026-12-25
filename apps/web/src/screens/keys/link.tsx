@@ -112,7 +112,7 @@ export function EnterScreen() {
       if (paper && !d.ok) wrong.value = said; else { line.value = said; if (said) announce(said); }
     } finally { busy.value = false; tried.value = true; }
   };
-  const finger = () => come(() => touch((a) => ({ step: 'enter', with: a })));
+  const finger = () => come(() => touch((a) => ({ step: 'enter', with: a }), true));
   useEffect(() => {
     const tapped = comingIn.value; comingIn.value = false; byPaper.value = withPaper.value; withPaper.value = false;
     // Straight from the tap that led here: the finger, or, where there is none, the code for a device that is in already.

@@ -1058,7 +1058,7 @@ function warned(a: Answer, said: string, h: Hands): Answer {
 async function goesOn(a: Answer, said: string, h: Hands): Promise<Answer> {
   if (a.care || !h.me.medicines?.some((m) => m.at) || a.deeds.some((d) => d.dose || d.do === 'drop' || d.do === 'forget') || !(a.state === 'kept' || a.deeds.length)) return a;
   const ids = h.still?.(said, a.deeds.find((d) => d.who?.id)?.who?.id) ?? []; if (!ids.length) return a; const v = plainVoice(voiceFor(h.me.address, said)), m = await stands().catch(() => undefined);
-  const lines = m ? [...new Set(h.me.medicines.filter((x) => x.at && ids.includes(x.id)).map((x) => m.ringsYet(x, h, v)))].filter((x) => !a.line?.includes(x)) : []; return lines.length ? { ...a, line: [a.line, ...lines].filter(Boolean).join(' ') } : a;
+  const lines = m ? [...new Set(h.me.medicines.filter((x) => x.at && ids.includes(x.id)).map((x) => { const off = m.silentTill(x, h); return off ? m.offTill(x, off, h, v) : say('ringsStill', { thing: x.name, times: [...new Set(m.same(x, h.me.medicines!).filter((y) => y.at).map((y) => m.clockOf(h, y.at!)))].sort().join(', ') }, v); }))].filter((x) => !a.line?.includes(x)) : []; return lines.length ? { ...a, line: [a.line, ...lines].filter(Boolean).join(' ') } : a;
 }
 async function sinceWhen(d: Deed, said: string, alone: boolean, h: Hands): Promise<void> {
   const { when, days, repeat } = d; if (when.day && repeat === 'monthly' && !days?.monthDay && addDays(when.day, 1).endsWith('-01') && LAST_DAY.test(said) && !new RegExp(`(?<!\\d)${+when.day.slice(8)}(?!\\d)`).test(said)) d.days = { months: 1, ...days, monthDay: 31 };

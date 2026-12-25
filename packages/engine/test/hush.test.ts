@@ -57,6 +57,13 @@ test('said in a bad moment, it stands on no page, in no search, no reminder and 
   await e.run({ do: 'connect', source: 'model', on: true }); await e.say('what did I say about marjoram and the wedding?'); await e.idle(); assert.deepEqual(asked.slice(before).filter((s) => /quillwort|beating|loosestrife|paracetamol/.test(s)), []); await e.run({ do: 'connect', source: 'model', on: false });
   await e.idle(); e.stop(); sql.db.close(); e = life(nodeSql(file)); assert.deepEqual(shown((await drawn(e, x.all)).filter((o) => !/marjoram and the wedding/.test(JSON.stringify(o.out)))), []); assert.ok((await words()).includes(x.plain)); e.stop();
 });
+test('once its page was left, what is said next is an ordinary sentence, also from the address of that page; while it is open it is said on it', async () => {
+  const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e), at = (id: string) => ({ to: 'turn' as const, id });
+  const on = await e.say('it was a long day', at(x.care[0])); assert.equal(on.state, 'care'); await away(e, [...x.all, on.id]);
+  for (const id of [...x.care, on.id]) { const near = await e.say(NEAR, at(id)); assert.deepEqual([near.state, !!near.near, !!near.care], ['kept', true, false], 'the quiet line, as from any other page'); const t = await e.say(PLAIN, at(id)); assert.equal(t.care, undefined); assert.notEqual(t.state, 'care'); }
+  // Danger is danger, wherever it is said.
+  assert.equal((await e.say(CARE[0], at(x.care[0]))).state, 'care'); e.stop();
+});
 test('it is kept: it goes with "Give me everything", in both files, and it goes with "Forget everything"', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all);
   for (const as of ['page', 'data'] as const) { const d = await e.run({ do: 'export', as }), text = new TextDecoder().decode(d.file!.bytes); for (const w of ['quillwort', 'marjoram', 'sorrel', 'loosestrife']) assert.ok(text.includes(w), `${as}: ${w}`); }

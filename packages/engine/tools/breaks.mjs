@@ -1443,6 +1443,7 @@ const BREAKS = [
   ['what has the quiet line stands in the lists', 'packages/engine/src/hush.ts', '!!a?.near || ', '', 'hush', 'said in a bad moment, it stands on no page'],
   ['every view gets all the records', 'packages/engine/src/host.ts', ': listed(c), input)', ': c, input)', 'hush', 'said in a bad moment, it stands on no page'],
   ['its page opens for whoever comes back to it', 'packages/engine/src/host.ts', 'onShow.delete(cmd.turn); refresh();', 'refresh();', 'hush', 'said in a bad moment, it stands on no page'],
+  ['what is said after its page was left brings it up again', 'packages/engine/src/host.ts', 'turns.say(text, left ? undefined : here, onStep, id)', 'turns.say(text, here, onStep, id)', 'hush', 'once its page was left'],
   ['a way through the store leads to it', 'packages/engine/src/hush.ts', 's.witnessedBy(id).filter(open)', 's.witnessedBy(id)', 'hush', 'no way through the store leads to it'],
   ['a person leads to the sentences about them', 'packages/engine/src/hush.ts', 's.touching(id).filter(open)', 's.touching(id)', 'hush', 'no way through the store leads to it'],
   ['a bad day is forgotten with its sentence', 'packages/engine/src/hush.ts', 'bad: (_, day) => telling.bad(c, day), ', '', 'hush', 'the day it was said on is still a bad day'],

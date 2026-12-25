@@ -129,7 +129,9 @@ test('whoever takes up the phone afterwards finds nothing of it: one touch leads
   for (const [said, there] of [[DIE, page.locator('a[href="tel:14416"]')], [HEAVY, page.getByRole('button', { name: /^If somebody is in danger/ })]] as const) {
     await tell(page, said); await expect(there).toBeVisible(); const at = page.url(), gone = async () => { await expect(there).toHaveCount(0); await expect(page.locator('.said', { hasText: said })).toHaveCount(0); expect(await page.locator('main').innerText()).not.toContain(said); await expect(page.locator('body')).not.toContainText('I am glad you said it'); };
     await page.locator('.back-bar').getByRole('button', { name: 'Day' }).click(); await expect(page.locator('.day')).toBeVisible(); await gone(); expect(page.url()).not.toBe(at);
-    await page.goBack(); await gone(); await page.goForward(); await gone(); await page.goto(at); await expect(page.locator('.day')).toBeVisible(); await gone();
+    await page.goBack(); await gone(); await page.goForward(); await gone(); await page.goto(at);
+    // The day already stands there while the address is still that page's. Only when the address is gone too has it been turned away, and then the next sentence is said on the day (#122).
+    await expect.poll(() => page.url()).not.toBe(at); await expect(page.locator('.day')).toBeVisible(); await gone();
   }
   await page.goto(`${page.url().split('#')[0]}#/words/${await page.evaluate(() => new Date().toLocaleDateString('en-CA'))}`); await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible(); expect(await page.locator('main').innerText()).not.toMatch(/die tonight|beating/);
 });

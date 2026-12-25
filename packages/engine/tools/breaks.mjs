@@ -51,7 +51,7 @@ const BREAKS = [
   ["the room for an older promise is seen on one side only", "packages/core/src/look-ahead.ts", "name: nameOf(h) }))), ...roomOf(had)];", "name: nameOf(h) })))];", "../core/look-ahead", "is seen before and after"],
   ["an invitation that nobody answered counts as something that is known", "packages/engine/src/look-open.ts", " && !unanswered(h)", "", "calendar", "a look ahead goes around"],
   ["undo after something was told says that nothing was saved", "packages/engine/src/ahead.ts", "told && (!hours || told > hours) ? { undo: told } :", "", "look-told", "right after something was told"],
-  ["undo takes the older change of the picture first", "packages/engine/src/look-told.ts", "const { back: _, sure: _s, ...rest } = l;", "const { sure: _s, ...rest } = l;", "look-told", "takes the last thing"],
+  ["undo takes the older change of the picture first", "packages/engine/src/look-told.ts", "...rest } = l; return { ...rest, told:", "...rest } = l; return { ...rest, ...(back ? { back } : {}), told:", "look-told", "takes the last thing"],
   ["what was not understood is not named", "packages/engine/src/look-told.ts", "(r.state === 'kept' || r.state === 'asking') && !r.change &&", "false &&", "look-told", "is named in the headline"],
   ["it fits is said while something told is not counted", "packages/engine/src/ahead.ts", "&& !blank && !open.length ? (l.way", "&& !blank ? (l.way", "look-told", "is named in the headline"],
   ["the page turns a promise away before anybody read it", "packages/engine/src/ahead.ts", "&& tells(c, x.l, s)) return undefined;", "&& false) return undefined;", "look-told", "with a model, what the page cannot read"],

@@ -15,7 +15,7 @@ import { connect, engine } from './engine.ts';
 import { startInvite } from './invited.ts';
 import { startKeys } from './keys.ts';
 import { keepFiles } from './offline.ts';
-import { joinPhone } from './phone.ts';
+import { joinPhone, phone } from './phone.ts';
 import { noteMistakes } from './mistakes.ts';
 import { CannotShow, Safe } from './parts/cannot-show.tsx';
 import { putBackRewrites } from './rewrites.ts';
@@ -28,7 +28,7 @@ import { start } from './start.ts';
 import { followTextSize } from './text-size.ts';
 
 // Back from Google with a no, or with an answer that nobody here asked for: the page has nothing to do, and is loaded afresh before the engine has begun.
-const google = arrived.google === undefined ? undefined : await import('./google.ts'); await google?.turnedAway();
+const google = arrived.google === undefined ? undefined : await import('./google.ts'); await google?.turnedAway(phone);
 // The engine starts in a thread of its own while the page is drawn, and the first draw never waits for a database.
 const opening = start();
 startRouter();

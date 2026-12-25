@@ -39,7 +39,8 @@ function afresh(x: Came): void { try { sessionStorage.setItem(CAME, JSON.stringi
 export function cameBack(): Came | undefined { try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); const m = s ? JSON.parse(s) as Record<string, unknown> : {}; return typeof m.line === 'string' ? { line: m.line, ...(m.there ? { there: true as const } : {}) } : undefined; } catch { return undefined; } }
 
 let back: ReturnType<typeof answer> | undefined;
-export async function turnedAway(): Promise<void> { back = answer(); if (back.leave) return; afresh({ line: back.line!, ...(back.how === 'stop' ? { there: true } : {}) }); await new Promise(() => {}); }
+/** `first`: what the page was fetching already. A load that is cut off is a mistake nobody caught, in Safari. */
+export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { there: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const how = back?.how; let leave = back?.leave; back = undefined; if (!leave) return; go({ to: 'reads' }, { replace: true });

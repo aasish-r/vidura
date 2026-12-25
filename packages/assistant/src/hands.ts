@@ -27,6 +27,7 @@ export interface Me extends Known {
   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
   open: Named[];                 // open tasks, events and rhythms
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
+  noMedicines?: true;             // medicines are not open for this person: none is taken in, and none is marked (not-ready.ts)
   last?: Named & { text: string; once?: Id };   // what the last sentence changed, and how it was confirmed. `once`: today's dose alone, where the medicine itself is as it was
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
@@ -50,8 +51,8 @@ export interface Me extends Known {
 }
 /** The words in one field of a request, or in one line of it, are from these records and not from the sentence. */
 export interface Took { field: string; row?: number; of: Id[] }
-/** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. */
-export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
+/** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. `theirs`: it stands in the person's calendar, and nothing here changes it. */
+export interface Named { id: Id; name: string; note?: string; outside?: true; theirs?: true }           // note tells two of the same name apart: "Saturday"
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
 /** `says`: what it repeats by, as Health shows it. `at`: the hour it goes on ringing at. Two a day are two of these with one name. */

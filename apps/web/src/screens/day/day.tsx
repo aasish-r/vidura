@@ -52,7 +52,7 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
 const kept = { open: false };
 
 /** One question, its buttons, and why one of them could not be followed here. */
-const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(), picking = useSignal(false), press = (key: string) => { if (key === q.pick?.key) picking.value = !picking.value; else void answerHour(q.id, key).then((d) => { if (!d.ok && d.line) refused.say(d.line); }); }; return (
+const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(), picking = useSignal(false), press = (key: string) => { if (key === q.pick?.key) picking.value = !picking.value; else void answerHour(q.id, key, q.notice).then((d) => { if (!d.ok && d.line) refused.say(d.line); }); }; return (
   <div><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small {...(o.key === q.pick?.key ? { 'aria-expanded': picking.value } : {})} onClick={() => press(o.key)}>{o.label}</Button>)}</Pair>{q.pick && picking.value && <PickTime turn={q.id} pick={q.pick} choose={pickHour} />}{refused.line}</div>
 ); };
 /** At what time is this medicine? It stands on top of today until it is answered, and nothing counts as taken or missed before that. */
@@ -64,7 +64,7 @@ const Asks = ({ asks }: { asks: NonNullable<Day['asks']> }) => { useAsks(); retu
 ); };
 const pickHour = async (c: Extract<Command, { do: 'choose' }>) => { const d = await run(c); if (d.line) announce(d.line); if (d.ok) go({ to: 'turn', id: c.turn }); return d; };
 /** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. "Another time" is said in the bar, and the question stands until then. */
-const answerHour = async (turn: string, key: string) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go({ to: 'turn', id: turn }); return d; };
+const answerHour = async (turn: string, key: string, notice?: true) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go(notice ? { to: 'bell' } : { to: 'turn', id: turn }); return d; };
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
@@ -101,6 +101,7 @@ export const DayHead = ({ v }: { v: Day }) => (
     {!v.isToday && <div class="gutter to-today"><To place={{ to: 'today' }} open={() => { toToday(); }}>{COPY.toToday}</To></div>}
     {status.value?.forgets && v.isToday && <p class="foot">{COPY.forgets}</p>}
     {(v.line ?? v.empty) && <div class="day-line"><Voice>{v.line ?? v.empty}</Voice></div>}
+    {v.offer && <div class="gutter day-offer"><To place={v.offer.go} class="button plain small">{v.offer.label}</To></div>}
     {v.loose && <div class="gutter"><Rows>{v.loose.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
   </>
 );

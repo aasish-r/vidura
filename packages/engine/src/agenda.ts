@@ -8,7 +8,7 @@ import type { Go } from './api.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
 import { broughtForward } from './near.ts';
-import { fallsOn, openHours, rings } from './open-hour.ts';
+import { fallsOn, NO_HOUR, openHours, rings } from './open-hour.ts';
 import type { Agenda, Circle, Early, Entry } from './phone.ts';
 import { namesAt, type Tablet, tabletOf, wordsOf, same } from './tablets.ts';
 import type { Ctx } from './views/types.ts';
@@ -89,6 +89,12 @@ export function agendaOf(c: Ctx): Agenda {
       const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at); if (start > when && fallsOn(d, day, when.slice(0, 10))) mine.push(plain(`then@${h.id}`, ms(start), upper(d.what), c.f.clock(start), start, { to: 'turn', id: h.id })); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}#${h.id}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byName.has(of) && !minutes.get(`dose@${start}`)?.some((x) => same(tabletOf(c, x), saidOf(c, d)))) { tablets.set(of, saidOf(c, d)); asked.add(of); mine.push(...dose(of, ms(start), day)); } }
       const until = Math.max(0, ...mine.filter((e) => !e.about?.startsWith('then@')).map((e) => e.at)); entries.push(...[...mine, ...(until && !end ? [again(until, last)] : [])].map((e) => ({ ...e, id: `${e.id}/${h.id}/${o.key}`, after: `${about}/${o.key}` })));
     }
+  }
+
+  // "Is there a secret in this?" holds the whole sentence back, and an hour or a tablet may stand in it. So the question rings, once, and says nothing of the sentence. This device alone has it.
+  for (const d of c.doubts?.() ?? []) {
+    const w = [...(d.by ? [d.by] : []), ...NO_HOUR.map((x) => wall(d.day, x)), wall(addDays(d.day, 1), NO_HOUR[0])].filter((x) => x > d.now).sort()[0], about = `doubt@${d.id}`;
+    entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: w === d.by, about, title: L.oneAnswer, locked: L.oneAnswer, buttons: [], go: go({ to: 'turn', id: d.id }) });
   }
 
   // What the person gave an hour to. Yesterday's too: it rings no more, and its notice may still be there.

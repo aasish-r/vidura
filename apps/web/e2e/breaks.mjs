@@ -212,7 +212,7 @@ const BREAKS = [
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],
   ['nobody is told who would read it', 'src/parts/leave.tsx', '{w.who} <To', '<To', 'the day of Shanta'],
   ['the way to a person is not shown beside "Kept"', 'src/screens/say/turn.tsx', '{t.near && ', '{false && t.near && ', 'large enough for a finger'],
-  ['the care page that was asked for is sent on to the day', '../../packages/engine/src/host.ts', "case 'choose': { onShow.add(cmd.turn); ", "case 'choose': { ", 'all of a medicine was taken'],
+  ['the care page that was asked for is sent on to the day', '../../packages/engine/src/host.ts', '{ onShow.add(cmd.turn); const done', '{ const done', 'all of a medicine was taken'],
   ['the page where help is needed now has no number to tap', 'src/screens/say/turn.tsx', '<ul role="list">{care.calls.map(', '<ul role="list">{(care.now ? [] : care.calls).map(', 'help is needed now'],
   ['somebody who comes back finds the care page', 'src/say/say.ts', "void run({ do: 'putAway', turn: id }).catch(() => {});", '', 'whoever takes up the phone afterwards'],
   ['the page keeps its last drawing in memory', 'src/engine.ts', 'if ((out as { apart?: true } | undefined)?.apart) return;', '', 'whoever takes up the phone afterwards'],
@@ -257,7 +257,7 @@ const BREAKS = [
   ['a first request that was ended is not sent again', '../../packages/sync/src/http.ts', 'if (r.status < 500 ||', 'if (r.status > 0 ||', 'without a word', 'world'],
   ['a newer page is told that it is too old', '../../packages/engine/src/relay.ts', "early: 'resting'", "early: 'old'", 'for the minutes in which', 'world'],
   ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
-  ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
+  ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <Told', '{v?.notice && !v.notice && <Told', 'put back to an earlier day', 'world'],
   // ---- Promises that no test held (proposal 024)
   ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(got === 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "end(got !== 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "leave to ring is asked"],
   ["nothing says that it is being read", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 100000)", "in the first second"],

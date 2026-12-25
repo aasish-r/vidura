@@ -52,6 +52,11 @@ test('a secret that is called neither PIN nor password is asked about too, and t
   }
   const p = phone({ acts: [A('note', { what: 'my memorable word is tiger' })] }), t = await p.e.say('my memorable word is tiger'); assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'go' })).ok); assert.equal(p.sent.length, 1);
 });
+test('an old note with such a row in it stays here when somebody asks about a word in it, and any other note goes as before', async () => {
+  const row = 'boat winter above candle orbit velvet tunnel maple harbor pencil quilt lantern'; for (const [note, goes] of [['the boat with velvet on deck', true], [row, false], [`the boat: ${row.split(' ').join(', ')}`, false], [row.split(' ').map((w, i) => `${i + 1}. ${w}`).join('\n'), false], [`my wallet seed phrase is ${row}`, false]] as [string, boolean][]) {
+    const p = phone({ acts: [A('ask_words', { what: 'boat' })] }); await p.e.run({ do: 'write', text: note }); await p.e.run({ do: 'connect', source: 'model', on: true }); const t = await p.e.say('What did I say about the boat?'); assert.equal(t.state, 'done', note); assert.equal(p.sent.some((s) => /velvet|lantern/.test(s)), goes, note);
+  }
+});
 test('the code of a door has a place under the lock, and one touch puts it there', async () => {
   const p = phone(), t = await p.e.say('the locker code my birthday backwards'); assert.ok(t.doubt); assert.equal(t.question?.options[1].label, 'Yes, seal it'); assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok);
   assert.equal(p.locked.length, 1); assert.equal(p.locked[0][0], 'lock'); assert.match(p.locked[0][1], /birthday backwards/); assert.deepEqual(p.sent, []); assert.doesNotMatch(life(p.e), /birthday backwards/);

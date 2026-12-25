@@ -72,3 +72,9 @@ test('a note holds only what was said: what a reader makes up, or was told to wr
   const w = await life('Website'); await w.say('thanks, call Asha tomorrow', spend('website', '1800'), A('task', { what: 'call Asha', day: 'tomorrow' })); await w.say('ok good to know', spend('website', '1800', { repeat: 'monthly', day: 'tomorrow' }), A('words', { what: 'ok good to know' })); assert.deepEqual([w.money(), w.e.store.things('rhythm').length], [0, 0], 'no entry and nothing that repeats either');
   await l.say('Lunch 400 and call Asha tomorrow', spend('a big lunch with Zed', '400'), A('task', { what: 'call Asha', day: 'tomorrow' })); assert.deepEqual(l.notes(), ['Lunch 400 and call Asha tomorrow'], 'their own words, whatever the reader called it');
 });
+test('a goal to save for something is the same in Latin letters and in the script of its language, with a figure and without one', async () => {
+  for (const [latin, own, what, there] of [['goa trip kosam 5000 save cheyali', 'గోవా ట్రిప్ కోసం 5000 సేవ్ చేయాలి', 'goa trip', 'గోవా ట్రిప్'], ['goa ke liye 5000 bachana hai', 'गोवा के लिए 5000 बचाना है', 'goa', 'गोवा'], ['goavukku 5000 save pannanum', 'கோவாவுக்கு 5000 சேமிக்க வேண்டும்', 'goa', 'கோவா']] as const) for (const amount of ['5000', '']) {
+    const seen: string[] = []; for (const [said, name] of [[latin, what], [own, there]] as const) { const l = await life(), t = await l.say(amount ? said : said.replace('5000 ', ''), A('goal', { what: name, amount })); assert.equal(t.question, undefined, said); const [g] = l.e.store.things('goal'); seen.push(g.name.slice(name.length)); }
+    assert.equal(seen[0], seen[1], `${latin}, ${amount || 'no figure'}`);
+  }
+});

@@ -25,7 +25,8 @@ export function planIn(said: string, me: Pick<Me, 'plans' | 'here'>): { one?: Na
   const half = at.filter((x) => x.n * 2 >= x.w.length && x.n > 0).map((x) => x.p); if (half.length) return { among: half };
   const some = SOME.test(said) ? plans : []; return some.length > 1 ? { among: some } : { one: some[0] };
 }
-const MONEYED = /[₹$€£¥]|(?<!\p{L})(?:rs|rupees?|rupaye|dollars?|euros?|pounds?|lakhs?|crores?|hazaa?r|account|balance|fund|savings?|save|khaa?ta|bachat|bachana|ahorr\p{L}*|poupa\p{L}*|épargn\p{L}*|spar(?:en|e)|risparmi\p{L}*)(?!\p{L})/iu;
+/** Words that make a bare figure a sum of money, in Latin letters and in the scripts of India: the same sentence goes the same way in both. */
+const MONEYED = /[₹$€£¥]|(?<!\p{L})(?:rs|rupees?|rupaye|dollars?|euros?|pounds?|lakhs?|crores?|hazaa?r|account|balance|fund|savings?|save|khaa?ta|bachat|bachana|ahorr\p{L}*|poupa\p{L}*|épargn\p{L}*|spar(?:en|e)|risparmi\p{L}*|(?:सेव|बच[ता]|बचा|वाचव|रुप[एय]|रूप[एय]|खात|సేవ్|పొదుపు|ఆదా|దాచ|రూపా|ఖాతా|சேமி|சேவ்|ரூபா|கணக்கு|সেভ|সঞ্চয়|জমা|টাকা|ಉಳಿತಾಯ|ಉಳಿಸ|ಸೇವ್|ರೂಪಾ|ಖಾತೆ|സേവ്|സമ്പാദ|രൂപ|അക്കൗണ്ട്)[\p{L}\p{M}]*)(?![\p{L}\p{M}])/iu;
 /** Said of what is still to come. */
 const TO_COME = /(?<!\p{L})(?:will|shall|pays?|gives?|returns?|sends?|is (?:to|going to)|(?:has|have) to|owes?|due|must|promised|de(?:ga|gi|nge)|du+ng[ai])(?!\p{L})/iu;
 /** Several are named in the sentence, and this money is for one of them: the reader copied which. It chooses only among those that the person named. */

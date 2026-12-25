@@ -343,6 +343,7 @@ const BREAKS = [
   ['a reader writes a note of what nobody said', 'packages/assistant/src/rests.ts', "(terms(words).every(stands) ? words : said.trim())", "words", 'plan-money', 'a note holds only what was said'],
   ['a payment that nobody spoke of is kept', 'packages/assistant/src/rests.ts', "heardOf = (a: Act) => terms(", "heardOf = (a: Act) => !!a || terms(", 'plan-money', 'a note holds only what was said'],
   ['somebody for whom medicines are closed is told that Vidura reminds of one', 'packages/assistant/src/not-ready.ts', "wish.options.every((o) => o.drops)", "false", 'opens', 'a medicine is not offered as a way to begin'],
+  ['a goal to save is another one in the letters of Telugu', 'packages/assistant/src/rests.ts', '|సేవ్|', '|', 'plan-money', 'is the same in Latin letters'],
   ['of two projects with half the name the first is taken', 'packages/assistant/src/rests.ts', "if (half.length) return { among: half };", "if (half.length) return { one: half[0] };", 'plan-money', 'two projects with similar names'],
   ['a correction without a currency turns dollars into rupees', 'packages/assistant/src/turn.ts', "(a.do === 'correct' && h.me.last?.in) || h.me.currency", "h.me.currency", 'plan-money', 'stands with the project, is corrected'],
   ['money for a plan in dollars makes every bare figure dollars', 'packages/engine/src/place.ts', "held = MONEY_RESTS ?", "held = !MONEY_RESTS ?", 'plan-money', 'two currencies are never added up'],

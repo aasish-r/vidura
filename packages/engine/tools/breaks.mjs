@@ -1832,6 +1832,8 @@ const BREAKS = [
   ['a no is asked about as if it were a medicine to take', 'packages/assistant/src/dose-said.ts', "if (g.refused === 'all') return", "if (g.refused === 'all' && false) return", 'medicines-alone', 'a no, a stop, an errand'],
   ['what was not understood is not named beside the button', 'packages/assistant/src/dose-said.ts', "[over && say('notUnderstood'", "[false && say('notUnderstood'", 'medicine-hours', 'what was said and not understood'],
   ['"not on Sunday" rings on Sunday', 'packages/assistant/src/gate.ts', 'const read = rhythmIn(rest, today)', 'const read = false as never && rhythmIn(rest, today)', 'button-words', 'every word that was left over'],
+  ['a locked phone is told what a reminder is about', 'packages/engine/src/agenda.ts', 'locked: L.reminder(clock)', 'locked: title', 'ring-words', 'a locked phone gets a fixed line'],
+  ['a locked phone is told what ends today', 'packages/engine/src/agenda.ts', 'locked: L.oneEnds', 'locked: t.name', 'ring-words', 'a locked phone gets a fixed line'],
   ['a locked phone has a button for what it does not name', 'packages/engine/src/agenda.ts', 'r.question!.aside ? [] : hours.length ?', 'hours.length ?', 'medicine-hours', 'what was said and not understood'],
   ['a button for five days does not say so', 'packages/assistant/src/turn.ts', '(d.when.untilDay ? say(', "(d.what === '' ? say(", 'medicine-hours', 'what was said and not understood'],
   ['the medicine that is not to be taken is in the question', 'packages/assistant/src/gate.ts', "'only' in refused ? refused.only : rest;", "'only' in refused ? rest : rest;", 'medicine-hours', 'of two medicines one is not to be taken'],

@@ -154,6 +154,7 @@ class Filing {
         // "Add to this note": the words go under what is there.
         const h = this.here, open = h?.to === 'note' ? this.c.s.find(h.id) : undefined; if (open?.role === 'note') { this.change([{ ...open, text: [open.text ?? open.name, x.what.trim()].join('\n\n') }]); break; }
         const g = this.goalHere(); this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}) })); break; }
+      case 'who_is': { const t = this.c.s.find(x.who?.id); if (t?.role === 'person') this.change([{ ...t, text: x.what }]); break; }
       case 'address': this.change([addressed(this.c, x.what)]); break;
       case 'plan_day': case 'plan_week': this.plan(x); break;
       case 'words': break;                                                       // the sentence itself is the record

@@ -2,7 +2,7 @@
 import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing } from '@vidura/core';
 import { listed } from '../called.ts';
-import { say, voiceFor } from '@vidura/assistant/lines';
+import { say, tongue, voiceFor } from '@vidura/assistant/lines';
 import { reminds, saysLength } from '@vidura/assistant/remind';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, tonight, upper } from '../format.ts';
@@ -53,10 +53,16 @@ export const becameRows = (c: Ctx, id: Id): Row[] => {
   const made = madeBy(c, id), there = new Set(made.map((r) => r.id)), all = [...there, ...changedIds(c, id).filter((x) => { const h = c.s.get(x); return !(h && !isThing(h) && h.state === 'planned' && h.thing && there.has(h.thing)); })];
   return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? c.s.touching(r.id).some((h) => h.thing === r.id && h.state === 'planned' && !!h.byPlace) ? placeRow(c, r) : taskRow(c, r) : { id: r.id, name: r.name, note: L.kinds[r.role] ?? r.role, ...(isDose(c.s, r) ? { dose: true as const } : {}), ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
 };
-export const atText = (c: Ctx, h: Happening): string => `${h.when.day === c.today || dayNo(c.today) - dayNo(h.when.day) < 7 ? c.f.day(h.when.day, { long: true }).split(/,? /)[0] : c.f.day(h.when.day, { from: c.today })}${h.when.start ? `, ${c.f.clock(h.when.start)}` : ''}`;
+export const atText = (c: Ctx, h: { when: { day: Day; start?: string } }): string => `${h.when.day === c.today || dayNo(c.today) - dayNo(h.when.day) < 7 ? c.f.day(h.when.day, { long: true }).split(/,? /)[0] : c.f.day(h.when.day, { from: c.today })}${h.when.start ? `, ${c.f.clock(h.when.start)}` : ''}`;
 /** What an answer took with it to the model, how many lines in all. Nothing was sent: nothing is said about it. */
 export const usedCount = (c: Ctx, h: Happening): number => { const u = usedIn(c, h); return u.card.length + u.rows.length; };
 /** Something with an hour ahead of it, which a phone would ring for. */
+/** A sentence that waits for the answer to "Is there a secret in this?". Its words are drawn only while it is open. */
+export function doubtOf(c: Ctx, id: Id): Turn | undefined {
+  const d = c.doubts?.().find((x) => x.id === id); if (!d) return undefined; const v = d.voice, at = atText(c, { when: { day: d.day, start: d.now } }), asks = { id, at, state: 'stopped' as const, became: [], line: say('isSecret', {}, v) };
+  if (!d.marks) return { ...asks, said: '', doubt: {}, question: { text: say('doubtWaits', {}, v), options: [{ key: 'show', label: say('showIt', {}, v) }] } };
+  return { ...asks, said: d.marks.map((m) => m.text).join(''), doubt: { marks: d.marks }, question: { text: say('doubtWaits', {}, v), options: [{ key: 'go', label: say('noGoOn', {}, v) }, { key: 'seal', label: say(d.seals ? 'yesSeal' : 'yesLeaveOut', {}, v) }] } };
+}
 const hasHour = (r: Rec): boolean => isThing(r) ? !!r.rule?.at : r.state === 'planned' && !!r.when.start;
 const MAY_GO = { ask: 'mayGo', what: 'mayGoWhat', gets: 'mayGoGets', who: 'mayGoWho', more: 'mayGoMore', without: 'mayGoWithout', yes: 'mayGoYes', no: 'mayGoNo' } as const, ALONE = { task: 'makeTask', works: 'thisWorks', try: 'worksHere', invite: 'needInvite', have: 'haveInvite' } as const;
 /** All of it in the language the sentence was said in, or all of it in English: the same rule as for its line. */
@@ -84,7 +90,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   // Has the question said it already? Then no small line under it says it once more.
   const text = r.question && askedHere(c, h.text ?? '', r.question.text), told = text !== r.question?.text;
   return {
-    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, ...stillTested(r.state !== 'reading' && r.state !== 'care' && (!!r.medicine || [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)), ...seen].some((x) => isDose(c.s, x))), own, r.state === 'done' && !back && firstMedicine(c, madeBy(c, h.id))), became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && !mute && madeBy(c, h.id).some(hasHour) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...beside(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : `${c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll}${c.s.things('place').some((t) => t.spot) ? ` ${L.giveAllPlaces}` : ''}` } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: whole(will) } : abroad ? { line: abroad } : r.line ? { line: whole(r.line) } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back ? { change: r.change } : {}),
+    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, ...stillTested(r.state !== 'reading' && r.state !== 'care' && (!!r.medicine || [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)), ...seen].some((x) => isDose(c.s, x))), own, r.state === 'done' && !back && firstMedicine(c, madeBy(c, h.id))), became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && !mute && madeBy(c, h.id).some(hasHour) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...beside(r.leaving ? { leaving: r.leaving, line: [r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : `${c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll}${c.s.things('place').some((t) => t.spot) ? ` ${L.giveAllPlaces}` : ''}`, c.doubts?.().length ? L.waitsToo(c.doubts().length, r.leaving === 'forget' ? 'goes' : 'file') : ''].filter(Boolean).join(' ') } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: whole(will) } : abroad ? { line: abroad } : r.line ? { line: whole(r.line) } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back ? { change: r.change } : {}),
     ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: whole(text!), options: r.question.options.map((o) => ({ key: o.key, label: o.label, ...((o as { drops?: true }).drops ? { quiet: true as const } : {}) })), ...pickIn(c, r) } } : {}),
     ...((p) => (p ? { where: { place: p, why: L.whyPlace } } : {}))(r.state === 'asking' && !r.chosen && c.place.kind === 'phone' && r.question?.options.some((o) => o.key === 'here') ? c.s.witnessedBy(h.id).flatMap((x) => (isThing(x) || !x.byPlace ? [] : [x.byPlace.place]))[0] : undefined),
     ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: could(c, h.text ?? '') } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && !back ? { shows: r.shows } : {}),
@@ -130,7 +136,7 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
     const h = c.s.get(id); if (!h || isThing(h)) return { when: '', said: '', editable: false, became: [], onlyWords: true };
     return { when: atText(c, h), said: h.text ?? '', editable: h.by === c.w.me && onlyWords(c, h), became: becameRows(c, id), onlyWords: onlyWords(c, h) };
   },
-  turn(c, { id }) { const h = c.s.get(id); return h && !isThing(h) ? turnOf(c, h) : { id, said: '', at: '', state: 'kept', became: [] }; },
+  turn(c, { id }) { const h = c.s.get(id), d = h ? undefined : doubtOf(c, id); if (d) return d; return h && !isThing(h) ? turnOf(c, h) : { id, said: '', at: '', state: 'kept', became: [] }; },
   couldSay(c, { here }) {
     const hour = c.now.slice(11), notes = suggest(c, EXAMPLES.notes, EXAMPLES.alone.notes), first = !!c.s.haps().next().done, on = (go: Go | undefined): { hint: string; could: string[] } => {
       switch (go?.to) {

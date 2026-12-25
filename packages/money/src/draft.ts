@@ -1,11 +1,14 @@
 // What the records would look like. Everything is worked out on a draft laid over the store, and handed back as one list for one change.
 import { type Day, type Effect, type Happening, type Id, type Rec, type Store, type Thing, type Wall, addDays, balance, isThing, wall } from '@vidura/core';
 import type { Rates } from './money.ts';
-import { LINES, type LineId, type Pack } from './pack.ts';
+import { LINES, type LineId, type Pack, type SaidPack } from './pack.ts';
 import { fold } from './text.ts';
 
 /** What this package may know: the records to read, who is asking, the pack and the day. It writes nothing. */
-export interface Known { s: Store; me: Id; pack: Pack; today: Day; now?: Wall; rates?: Rates; names?: string[] }       // now: a paper that ends today was printed by now, and knows nothing later. names: how papers print her name. Absent: the name on her own record
+export interface PaperKnown extends Known { pack: Pack }
+/** The whole pack, behind `propose` and `proposeMail`, which ask for it by their types. */
+export const whole = (d: Draft): Pack => d.k.pack as Pack;
+export interface Known { s: Store; me: Id; pack: SaidPack; today: Day; now?: Wall; rates?: Rates; names?: string[] }       // now: a paper that ends today was printed by now, and knows nothing later. names: how papers print her name. Absent: the name on her own record
 
 /** Lines that hold what is not known yet: the other end of a card payment, money before Vidura. They have no kind, so no list of what she has or owes shows them. */
 export const HOLDING = { cash: 'Cash taken out', 'put-away': 'Put away', 'card-payments': 'Card payments', 'loan-payments': 'Loan payments', outside: 'Before Vidura' } as const;

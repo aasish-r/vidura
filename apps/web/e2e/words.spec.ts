@@ -39,8 +39,10 @@ test('words spoken, shared and tapped go under half a sentence, and the last wor
   expect([...went.said.values()]).toEqual(['Lunch 400', whole]);
 });
 
-test('on the phone "Give me everything" goes where the person says, and what did not get there is said', async ({ page }) => {
+test('on the phone "Give me everything" goes where the person says, and what did not get there is said', async ({ page, browserName }) => {
   await onPhone(page); await tell(page, 'Give me everything'); const save = button(page, 'Save the page to read'), says = page.locator('.leaving .second');
+  // Its own lock first. Closed, no sheet opens and nothing is saved. This WebKit is a private window: it has no place for keys, and nothing to ask.
+  if (browserName !== 'webkit') { await shell(page, (s) => { s.own = 'no'; }); await save.click(); await expect(page.getByText('This needs your lock.').first()).toBeVisible(); expect(await shell(page, (s) => [Object.keys(s.saved).length, ...s.why])).toEqual([0, 'take']); await shell(page, (s) => { s.own = 'yes'; }); }
   await shell(page, (s) => { s.sheet = 'closed'; }); await save.click(); await page.waitForTimeout(300); await expect(says).toHaveCount(0); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
   await shell(page, (s) => { s.sheet = 'full'; }); await save.click(); await expect(says).toHaveText('There is no room for it there. Nothing was saved.'); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
   await shell(page, (s) => { s.sheet = 'saves'; }); await save.click(); await expect(says).toHaveText('Saved where you chose.');

@@ -2,7 +2,7 @@
 // Who is believed: the paper says how much, when, where and to whom. She says what it was for. A question is asked only when nothing can be filed without the answer.
 import { type Day, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
 import { past, shopKey, sort, UNSORTED, type Past } from './categories.ts';
-import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, type Known, type Spot } from './draft.ts';
+import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, whole, type Known, type PaperKnown, type Spot } from './draft.ts';
 import { atOf, best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
@@ -26,7 +26,7 @@ export const empty = (): Filing => ({ records: [], needs: [], counts: { lines: 0
 
 /** `only`: what has to be asked first, and the balances it prints. No line is laid beside a payment for that, so it takes no time however long the paper is.
  *  What a paper would change. Pure: the same paper, records and answers give the same list, on every device. */
-export function propose(given: Paper, k: Known, answers: Answers = {}, only?: 'questions'): Filing {
+export function propose(given: Paper, k: PaperKnown, answers: Answers = {}, only?: 'questions'): Filing {
   let paper = given;
   const out = empty(), d = new Draft(k); if (!paper.id) return out;
   const before = k.s.recs.get(paper.id); if (before && !before.gone) return { ...out, already: true };
@@ -83,7 +83,7 @@ export function home(d: Draft, s: Statement, answers: Answers, out: Filing, ask 
     // Three lines that are already written on one account, and on no other, say which it is.
     const near = d.between(addDays(s.from, -1), addDays(s.to, 1)), agree = could.map((t) => { const at = new Map<number, Set<Day>>(); for (const h of near) { const n = leg(h, t.id, s.unit); at.set(n, (at.get(n) ?? new Set()).add(h.when.day)); } return { t, n: s.lines.filter((l) => { const days = at.get(l.n); return !!days && [-1, 0, 1].some((by) => days.has(addDays(l.day, by))); }).length }; }).filter((x) => x.n >= 3);
     if (agree.length === 1) return take(agree[0].t);
-    const asked = s.kind === 'card' ? could.filter((t) => t.ends?.length || d.k.pack.cards.some((w) => fold(t.name).split(' ').includes(fold(w)))) : could;      // a car loan is owed too, and is no card
+    const asked = s.kind === 'card' ? could.filter((t) => t.ends?.length || whole(d).cards.some((w) => fold(t.name).split(' ').includes(fold(w)))) : could;      // a car loan is owed too, and is no card
     if (asked.length) return need('which', [...asked.map((t) => ({ key: t.id, name: t.name })), { key: 'new' }, { key: 'not mine' }]);
   }
   const issuer = d.k.pack.issuers.find((i) => i.id === s.issuer)?.name ?? 'Bank', name = `${issuer} ${s.kind === 'card' ? 'card' : 'account'}`, taken = new Set([...d.things()].map((t) => t.name)); let free = name; for (let i = 2; taken.has(free); i++) free = `${name} ${i}`;

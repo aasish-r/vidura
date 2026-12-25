@@ -137,7 +137,7 @@ export const L = {
       say: (a: string, what: string) => `Noted${a}. I will ${what}.`,
       ask: (what: string, time: string) => `ask about the ${what} ${time}`, repeat: (what: string, time: string) => `put ${what} in your day ${time}`,
       hold: (when: string, what: string) => `keep ${when} for ${what}`, remind: (what: string, when: string) => `remind you ${what} ${when}`, until: (what: string, day: string) => `keep ${what} in sight until ${day}`, noDay: (what: string) => `keep ${what} on your list`,
-      count: (sum: string, kind: string | undefined) => `count ${sum}${kind ? ` under ${kind}` : ' in this month'}`, tally: (what: string) => `count the ${what} as you mention them`, line: (what: string) => `draw your ${what} from today on`,
+      count: (sum: string, kind: string | undefined) => `count ${sum}${kind ? ` under ${kind}` : ' in this month'}`, tally: (what: string) => `count the ${what} as you mention them`, line: (what: string) => `write your ${what} down when you tell me`,
       goal: (what: string) => `keep a line for ${what} on Track`, note: 'keep your words in Notes',
     },
   },

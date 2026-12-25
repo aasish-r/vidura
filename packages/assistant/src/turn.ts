@@ -735,6 +735,7 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
         d.when = when.day || bad ? when : { ...when, day: h.me.today };
+        if (a.on) d.on = a.on;   // the plan it was for, also while its sum is asked (rests.ts)
         if (!money) { wonder(say('howMuch', {}, v), (a.offers ?? thousandth(a.amount, h.me.currency) ?? []).map((m, i) => ({ key: `sum${i + 1}`, label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })), { deed: d, need: 'amount' }); continue; }
         // "Kiran Rao paid me back 500", and there is a Kiran without a second name: the same one, or somebody else? A debt on the wrong name is two wrong debts.
         if (d.who && !d.who.id && /\s/.test(d.who.name.trim())) {
@@ -742,7 +743,6 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
           if (known.length === 1) { wonder(say('samePerson', { a: d.who.name.trim(), b: known[0].name }, plainVoice(v)), [{ key: 'same', label: say('samePersonYes', {}, plainVoice(v)), deeds: [{ ...d, who: { id: known[0].id, name: d.who.name.trim() } }] }, { key: 'new', label: say('samePersonNo', {}, plainVoice(v)), deeds: [{ ...d, who: { name: d.who.name.trim() } }] }]); continue; }
         }
         // Money for a plan (rests.ts). Where two could be meant, the person says which.
-        if (a.on) d.on = a.on;
         if (a.ons && !among) { const all: Deed = { ...d, money }; wonder(say('whichPlan', { amount: h.f.money(money.minor, money.currency) }, plainVoice(v)), [...a.ons.map((x, i): Option => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...all, on: x }] })), { key: 'note', label: say('onlyNote', {}, v), deeds: [{ do: 'note', what: said.trim(), when: {} }] }]); continue; }
         if (among) { const q = whichMoney(d, among, h, v); wonder(q.text, q.options); continue; }
         // "Paid 600 for dinner tomorrow": nobody has paid on a day that is still to come. It is paid, or it is still to pay.

@@ -13,21 +13,24 @@ const run = async (said: string, e: Engine, who = {}, id = 'turn-1') => turn(sai
 
 test('one sentence, one change, and what is said about it', async () => {
   const e = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600', day: 'yesterday' }]) }), a = await run('dinner last night 600', e);
-  assert.equal(a.line, '₹600, dinner, yesterday.'); assert.equal(e.live.length, 1); assert.deepEqual(a.deeds[0].money, { minor: 60000, currency: 'INR' }); assert.equal(a.deeds[0].when.day, '2026-12-16');
+  assert.equal(a.line, 'Noted.'); assert.equal(e.live.length, 1); assert.deepEqual(a.deeds.map((d) => [d.do, d.what, d.money]), [['note', 'dinner last night 600', undefined]], 'no entry is made of it (#142)');
+  // For a plan of theirs it is one, with its day.
+  const p = new Engine({ understand: reading(['spend', { what: 'website', amount: '600', day: 'yesterday' }]) }), b = await run('paid 600 for the website yesterday', p, { plans: [{ id: 'w', name: 'Website' }] });
+  assert.equal(b.line, '₹600 for Website, yesterday.'); assert.deepEqual([b.deeds[0].money, b.deeds[0].when.day, b.deeds[0].on?.id], [{ minor: 60000, currency: 'INR' }, '2026-12-16', 'w']);
 });
 test('several acts are one change, and Undo takes them all back', async () => {
-  const e = new Engine({ understand: reading(['spend', { what: 'lunch', amount: '240' }], ['spend', { what: 'auto', amount: '80' }], ['task', { what: 'call the bank' }]) }), a = await run('lunch 240 auto 80 and call the bank sometime', e);
+  const e = new Engine({ understand: reading(['task', { what: 'buy milk', day: 'today' }], ['event', { what: 'dentist', day: 'fri' }], ['task', { what: 'call the bank' }]) }), a = await run('buy milk today, dentist on friday and call the bank sometime', e);
   assert.equal(a.line, 'Three things, all kept, madam. The bank still needs a day.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds.length, 3);
   assert.equal((await run('undo', e, {}, 'turn-2')).line, 'Back as it was.'); assert.equal(e.live.length, 0);
   assert.equal((await run('undo', e, {}, 'turn-3')).line, 'There is nothing to take back.');
 });
 test('when one act cannot be filed, the others are, and there is one question about that one', async () => {
-  const e = new Engine({ understand: reading(['spend', { what: 'lunch', amount: '240' }], ['spend', { what: 'shoes' }], ['move', { what: 'call', day: 'sat' }]) }), a = await run('lunch 240, bought shoes, move the call to saturday', e);
+  const e = new Engine({ understand: reading(['task', { what: 'buy milk' }], ['spend', { what: 'website' }], ['move', { what: 'call', day: 'sat' }]) }), a = await run('buy milk, paid for the website, move the call to saturday', e, { plans: [{ id: 'w', name: 'Website' }] });
   assert.equal(a.state, 'asking'); assert.equal(e.live[0].deeds.length, 1); assert.equal(a.line, 'The rest is kept.'); assert.equal(a.question?.text, 'How much was it?');
-  const b = await run('1200', new Engine(), { asked: a.question?.pending }); assert.equal(b.line, '₹1,200, shoes, today.'); assert.deepEqual(b.sent, [], 'a bare figure needs no model');
+  const b = await run('1200', new Engine(), { asked: a.question?.pending }); assert.equal(b.line, '₹1,200 for Website, today.'); assert.deepEqual(b.sent, [], 'a bare figure needs no model');
 });
 test('an amount nobody said is never written down', async () => {
-  const e = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '900' }], ['task', { what: 'call the bank' }]) }), a = await run('dinner and then call the bank', e);
+  const e = new Engine({ understand: reading(['spend', { what: 'website', amount: '900' }], ['task', { what: 'call the bank' }]) }), a = await run('paid for the website and then call the bank', e, { plans: [{ id: 'w', name: 'Website' }] });
   assert.deepEqual(e.live[0].deeds.map((d) => d.do), ['task']); assert.equal(a.question?.pending?.need, 'amount');
 });
 test('two things fit: both are offered, and the one tapped is changed', async () => {
@@ -69,7 +72,7 @@ test('forgetting asks first, because nothing brings it back', async () => {
   await settle(a.question!.options[1], 'x', e.hands()); assert.equal(e.live.length, 0); await settle(a.question!.options[0], 'x', e.hands()); assert.equal(e.live[0].deeds[0].do, 'forget');
 });
 test('Hinglish is answered in Hinglish', async () => {
-  const e = new Engine({ understand: reading(['spend', { what: 'sabzi', amount: '80' }]) }); assert.equal((await run('aaj sabzi mein 80 lage aur kuch nahi', e)).line, '₹80, sabzi, aaj.');
+  const e = new Engine({ understand: reading(['spend', { what: 'sabzi', amount: '80' }]) }); assert.equal((await run('aaj website mein 80 lage aur kuch nahi', e, { plans: [{ id: 'w', name: 'Website' }] })).line, 'Website ke liye ₹80, aaj.');
 });
 
 // ---- What must stop or be refused, whatever a model says
@@ -103,7 +106,7 @@ test('no model: simple things are filed as heard, the rest is kept, and no two r
   const lines = new Set<string>();
   for (const down of ['offline', 'late', 'limit', 'resting', 'broken', 'old', 'refused'] as const) {
     const e = new Engine(); e.down = down; const a = await run('the thing with the landlord is getting complicated', e); assert.equal(a.state, 'kept'); assert.equal(a.keep, 'the thing with the landlord is getting complicated'); assert.equal(a.again, down === 'refused' ? undefined : true); lines.add(a.line!);
-    const b = await run('Lunch 400', e); assert.equal(b.line, '₹400, lunch. As heard, and I will check it later.'); assert.ok(b.provisional && b.deeds[0].heard);
+    const b = await run('Lunch 400', e); assert.equal(b.line, 'Lunch 400. As heard, and I will check it later.'); assert.ok(b.provisional && b.deeds[0].heard);
   }
   assert.equal(lines.size, 7, 'what broke and what was declined are two things'); assert.ok(lines.has(LINES.notMine.en));
   const e = new Engine(); e.down = 'limit'; assert.equal((await run('the landlord again', e)).line, 'Kept. I will read it after 05:30.', 'midnight UTC, in India');
@@ -112,14 +115,14 @@ test('read again later: the same reading says nothing, a different one replaces 
   const e = new Engine(); e.down = 'offline'; const a = await run('Lunch 400', e); e.down = undefined;
   e.answers = { understand: reading(['spend', { what: 'Lunch', amount: '400', day: 'today' }]) }; assert.equal(await again('Lunch 400', a, e.hands('turn-2')), null); assert.equal(e.live.length, 1);
   e.answers = { understand: reading(['task', { what: 'lunch', time: '16:00' }]) }; const b = await again('Lunch 400', a, e.hands('turn-3'));
-  assert.equal(b?.line, 'I read this again and changed it. ₹400, lunch, today is now lunch, tomorrow at 16:00.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds[0].do, 'task');
+  assert.equal(b?.line, 'I read this again and changed it. Lunch 400 is now lunch, tomorrow at 16:00.'); assert.equal(e.live.length, 1); assert.equal(e.live[0].deeds[0].do, 'task');
   e.answers = { understand: reading(['care']) }; assert.equal((await again('Lunch 400', a, e.hands('turn-4')))?.state, 'care');
 });
 test('the app closes between the answer and the write, or just after it: still one change', async () => {
   for (const crash of ['before', 'after'] as const) {
-    const e = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }]) }); e.crash = crash;
-    await assert.rejects(run('dinner 600 with the team', e)); assert.equal(e.live.length, crash === 'before' ? 0 : 1);
-    const a = await run('dinner 600 with the team', e); assert.equal(e.live.length, 1); assert.equal(a.line, '₹600, dinner, today.');
+    const e = new Engine({ understand: reading(['task', { what: 'dinner with the team', day: 'fri' }]) }); e.crash = crash;
+    await assert.rejects(run('dinner with the team on friday', e)); assert.equal(e.live.length, crash === 'before' ? 0 : 1);
+    const a = await run('dinner with the team on friday', e); assert.equal(e.live.length, 1); assert.match(a.line!, /^Dinner with the team, /);
   }
 });
 
@@ -133,7 +136,7 @@ test('a question never files money, whatever the model makes of it', async () =>
   await fc.assert(fc.asyncProperty(fc.array(act, { minLength: 1, maxLength: 3 }), fc.constantFrom('Lend Kiran 50,000?', 'dinner 600 with Kiran, ok?', 'Did Kiran pay the 600?', 'Kiran ko 50,000 de du kya', 'spend 600 on dinner?'), async (acts, said) => {
     const e = new Engine({ understand: reading(...acts.map((a) => [a.do, a] as [Verb, typeof a])) }); await run(said, e); assert.equal(e.live.length, 0, said);
   }));
-  const e = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }], ['lend', { who: 'P1', amount: '50,000' }]) }); await run('Paid 600 for dinner. Lend Kiran 50,000?', e); assert.deepEqual(e.live[0].deeds.map((d) => d.do), ['spend'], 'a plain statement beside it is still filed');
+  const e = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }], ['lend', { who: 'P1', amount: '50,000' }]) }); await run('Paid 600 for dinner. Lend Kiran 50,000?', e); assert.deepEqual(e.live[0].deeds.map((d) => d.do), ['note'], 'a plain statement beside it is still kept, as a note (#142)');
 });
 
 // ---- What leaves
@@ -223,7 +226,7 @@ test('"Of what?" and the answer are read as one question', async () => {
   assert.match(a.line!, /do not choose them/); assert.match(m.sent[0].input.said!, /^is it ok to take 3 at once, crocin\?$/); assert.equal(a.keep, 'Crocin.');
   const g = new Engine({ understand: reading(['choice', { what: '3 mangoes at once' }]) }); let q = ''; g.more = { futures: async (x) => { q = x.what; return null; } }; await run('mangoes', g, { asked }); assert.equal(q, '3 mangoes at once');
   assert.equal((await run('these', new Engine(), { asked })).question?.text, 'Of what?'); assert.equal((await run('never mind', new Engine(), { asked })).line, 'Kept.');
-  const other = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }]) }); assert.equal((await run('Paid 600 for dinner with Asha last night', other, { asked })).line, '₹600, dinner, today.');
+  const other = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }]) }); assert.equal((await run('Paid 600 for dinner with Asha last night', other, { asked })).line, 'Noted.');
 });
 test('a choice with a thing in it is not asked about', async () => {
   for (const [s, what] of [['can i take another cab', 'another cab'], ['should i take the blue ones back to the shop', 'take the blue ones back to the shop'], ['take two days off?', 'two days off'], ['can i have friday off', 'friday off'], ['can i have 3 mangoes at once', '3 mangoes'], ['Give Kiran 5,000?', 'give Kiran 5,000'], ['do cake le lu kya', 'do cake'], ['¿compro tres camisas?', 'tres camisas']]) {

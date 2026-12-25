@@ -1,7 +1,7 @@
 // What must be known of a person's words before they are asked anything, and before a line goes to the people who make Vidura.
 // These rules come with the others, after the first day (reading.ts). Until they are there nobody is asked and nothing is offered.
 import { addDays, type Day, type Happening } from '@vidura/core';
-import { advice, danger, dangerAtOnce, doubtful, fillIndia, lacksIndia, lacksList, grief, guard, low, Mask, quotable, REMEDY, saysMedicine, sealed, tender, foreign, named, STAND_INS } from '@vidura/assistant';
+import { advice, danger, dangerAtOnce, doubtful, fillIndia, lacksIndia, lacksList, grief, guard, low, Mask, quotable, REMEDY, saysMedicine, sealed, tender, uneasy, foreign, named, STAND_INS } from '@vidura/assistant';
 import { plain, WORDS_MAX } from '@vidura/assistant/counting';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -19,7 +19,7 @@ export function calm(c: Ctx): boolean {
     const from = addDays(c.today, -14), hs = c.s.between(from, c.today), left = new Map<Day, number>(); for (const h of hs) if (h.state === 'skipped') left.set(h.when.day, (left.get(h.when.day) ?? 0) + 1);
     if ([...left.values()].some((n) => n >= 3)) return false;                                                              // a day that was cleared
     if (c.s.things().some((t) => (t.role === 'task' && t.state !== 'done' && t.state !== 'dropped' && t.due?.day === c.today) || ((t.made ?? '') >= from && (c.s.find(t.serves)?.line?.unit === 'dose' || medicine(t.name))))) return false;
-    return !hs.some((h) => h.act === 'said' && (replyOf(h)?.state === 'care' || (!!h.text && (doubtful(h.text) || grief(h.text) || tender(h.text)))));
+    return !hs.some((h) => h.act === 'said' && (replyOf(h)?.state === 'care' || (!!h.text && (uneasy(h.text) || grief(h.text) || tender(h.text)))));
   });
 }
 

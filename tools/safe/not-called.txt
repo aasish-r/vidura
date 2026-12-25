@@ -65,3 +65,9 @@ workers/relay/src/tally.ts Tally: Cloudflare starts it, named in wrangler.jsonc
 workers/relay/src/till.ts Till: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
+
+# Issue 142: what rests is cut in parts. Each of these goes with its cut (V1), and all of them with the file before the issue is closed.
+packages/core/src/resting.ts MONEY_RESTS: its cut comes with V1's part, #142
+packages/core/src/resting.ts MAIL_RESTS: its cut comes with V1's part, #142
+packages/core/src/resting.ts HEALTH_RESTS: its cut comes with V1's part, #142
+packages/core/src/resting.ts PAPERS_REST: its cut comes with V1's part, #142

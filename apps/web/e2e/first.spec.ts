@@ -102,11 +102,11 @@ test('the day of Shanta, with large text: her tablets are read here, the questio
   await tell(page, 'Remind me to call Asha'); await expect(page.getByText('This page cannot ring. When is it for?')).toBeVisible(); await button(page, 'No reminder').click(); await expect(button(page, 'No reminder')).toHaveCount(0);
 });
 test('a sentence nobody here can read, with a heavy word in it: the way to a person stands beside "Kept", large enough for a finger', async ({ page }) => {
-  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await tell(page, 'since the wedding there is a lot of beating in that house');
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await tell(page, 'since the wedding there is talk of dying in that house');
   const near = page.getByRole('button', { name: /^If somebody is in danger/ }); await expect(near).toBeVisible(); expect((await near.boundingBox())!.height).toBeGreaterThanOrEqual(43); await near.click();
   await expect(page.getByText('I have told nobody.', { exact: false })).toBeVisible(); await expect(page.locator('a[href="tel:14416"]')).toBeVisible();
 });
-const HEAVY = 'since the wedding there is a lot of beating in that house', toHeavy = async (page: Page) => { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await expect(page.getByText('This I can read here:')).toBeVisible(); await tell(page, HEAVY); await expect(page.getByRole('button', { name: /^If somebody is in danger/ })).toBeVisible(); };
+const HEAVY = 'since the wedding there is talk of dying in that house', toHeavy = async (page: Page) => { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await expect(page.getByText('This I can read here:')).toBeVisible(); await tell(page, HEAVY); await expect(page.getByRole('button', { name: /^If somebody is in danger/ })).toBeVisible(); };
 test('the way to a person is there: no example stands beside it, and the next ordinary sentence has one again', async ({ page }) => {
   await toHeavy(page); await expect(page.getByText('This I can read here:')).toHaveCount(0); await expect(page.locator('.works')).toHaveCount(0);
   await tell(page, HARD); await expect(page.getByText('This I can read here:')).toBeVisible(); await expect(page.getByRole('button', { name: /^If somebody is in danger/ })).toHaveCount(0);
@@ -117,7 +117,7 @@ test('the way to a person is there: a task is a quiet link behind it, large enou
   await expect(filed(page)).toHaveText(new RegExp(HEAVY, 'i')); await expect(button(page, 'Undo')).toBeVisible();
 });
 for (const [width, height, big] of [[320, 568, false], [360, 740, false], [390, 780, true], [320, 568, true]] as const) test(`the way to a person at ${width} by ${height}${big ? ' with large text' : ''}: it begins where the line above it does, and the say bar never covers it`, async ({ page }) => {
-  if (big) await grow(page, 'large'); await page.setViewportSize({ width, height }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await tell(page, 'since the wedding there is a lot of beating in that house');
+  if (big) await grow(page, 'large'); await page.setViewportSize({ width, height }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await tell(page, 'since the wedding there is talk of dying in that house');
   const near = page.getByRole('button', { name: /^If somebody is in danger/ }); await expect(near).toBeVisible();
   const free = () => near.evaluate((b) => { const r = b.getBoundingClientRect(), at = (y: number) => b.contains(document.elementFromPoint(r.left + r.width / 2, y)); return r.top >= 0 && r.bottom <= innerHeight && at(r.top + 3) && at(r.bottom - 3); });
   // On the smallest phone with large text the answer fills the page, and one push of the finger brings it up.
@@ -134,7 +134,7 @@ test('whoever takes up the phone afterwards finds nothing of it: one touch leads
     // The day already stands there while the address is still that page's. Only when the address is gone too has it been turned away, and then the next sentence is said on the day (#122).
     await expect.poll(() => page.url()).not.toBe(at); await expect(page.locator('.day')).toBeVisible(); await gone();
   }
-  await page.goto(`${page.url().split('#')[0]}#/words/${await page.evaluate(() => new Date().toLocaleDateString('en-CA'))}`); await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible(); expect(await page.locator('main').innerText()).not.toMatch(/die tonight|beating/);
+  await page.goto(`${page.url().split('#')[0]}#/words/${await page.evaluate(() => new Date().toLocaleDateString('en-CA'))}`); await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible(); expect(await page.locator('main').innerText()).not.toMatch(/die tonight|talk of dying/);
 });
 test('all of a medicine was taken: one question with two taps, "More than that" is the care page where it was asked, and "Today\'s" is an ordinary answer', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); const call = page.locator('a[href="tel:14416"]'), ask = page.getByRole('heading', { name: "All of today's, or more than that?" });
@@ -142,12 +142,6 @@ test('all of a medicine was taken: one question with two taps, "More than that" 
   await button(page, 'More than that').click(); await expect(call).toBeVisible(); await page.waitForTimeout(300); await expect(call).toBeVisible(); await expect(page.getByText('I have told nobody.', { exact: false })).toBeVisible();
   await page.locator('.back-bar').getByRole('button', { name: 'Day' }).click(); await expect(page.locator('.day')).toBeVisible(); await page.goBack(); await expect(call).toHaveCount(0);
   await tell(page, 'I have taken all my BP tablets'); await button(page, "Today's").click(); await expect(ask).toHaveCount(0); await expect(call).toHaveCount(0); await expect(page.locator('.turn .voice').last()).toBeVisible();
-});
-test('help is needed now: the emergency number is the first thing on the page and the only one, large enough for a hurried finger, also on a small phone with large text', async ({ page }) => {
-  await grow(page, 'large'); await page.setViewportSize({ width: 320, height: 568 }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'I threw up blood after the tablet');
-  await expect(page.getByRole('heading', { name: 'This needs help now. Call 112.' })).toBeVisible(); const call = page.locator('a[href="tel:112"]'); await expect(call).toBeVisible(); await expect(page.locator('a[href^="tel:"]')).toHaveCount(1); await call.scrollIntoViewIfNeeded();
-  expect((await call.boundingBox())!.height).toBeGreaterThanOrEqual(64); expect(await call.evaluate((a) => { const r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })).toBe(true);
-  await page.locator('.back-bar').getByRole('button', { name: 'Day' }).click(); await page.goBack(); await expect(call).toHaveCount(0);
 });
 test('put away while it is open, the page shows nothing of it in the picture among the recent apps, and is there again on return', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, DIE); const call = page.locator('a[href="tel:14416"]'); await expect(call).toBeVisible();
@@ -227,13 +221,13 @@ test('the button for one’s own lock has the word for the device it is on', asy
   }
 });
 test('somebody who writes Telugu or Tamil gets the whole page in those letters, the buttons too', async ({ page }) => {
-  for (const [said, script, calls] of [['గుండె నొప్పి', /[\u0c00-\u0c7f]/, '112'], ['சாகணும் போல இருக்கு', /[\u0b80-\u0bff]/, '14416']] as const) {
+  for (const [said, script, calls] of [['నాకు బతకాలని లేదు', /[\u0c00-\u0c7f]/, '14416'], ['சாகணும் போல இருக்கு', /[\u0b80-\u0bff]/, '14416']] as const) {
     await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, said); const call = page.locator(`.care li a[href="tel:${calls}"]`); await expect(call).toBeVisible();
     for (const x of await page.locator('.turn .voice, .care li strong, .care > p, .care > button').allInnerTexts()) expect(x).toMatch(script);
   }
 });
-test('a pain that may be over: "Yes, now" opens the page at once, "It has passed" does not', async ({ page }) => {
-  for (const [tap, there] of [['Yes, now', 1], ['It has passed', 0]] as const) { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'I had chest pain last week'); await expect(page.getByRole('heading', { name: 'Is it there now, or has it passed?' })).toBeVisible(); await button(page, tap).click(); await expect(button(page, tap)).toHaveCount(0); await expect(page.locator('a[href="tel:112"]')).toHaveCount(there); }
+test('a pain in the chest, now or last week, is kept like any other note: no page, no question and no number to call (#142)', async ({ page }) => {
+  for (const said of ['I had chest pain last week', 'I have chest pain', 'he locked me in the room again']) { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, said); await expect(page.locator('.turn .voice')).toContainText('I wrote that down under Notes.'); await expect(page.locator('a[href^="tel:"], .care')).toHaveCount(0); await expect(page.getByRole('button', { name: /^(?:If somebody is in danger|Yes, now)/ })).toHaveCount(0); }
 });
 
 // ---- The first page with the line and the story (#145). It is switched off (first-page.ts), so each of these turns it on for itself.

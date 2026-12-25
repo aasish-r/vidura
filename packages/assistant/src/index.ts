@@ -1,6 +1,6 @@
 export * from './acts.ts';
 export { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
-export { type Call, type CareScreen, careScreen, danger, dangerAtOnce, doubtful, keepable, secrets, LINES as CARE_LINES } from './care.ts';
+export { type Call, type CareScreen, careScreen, danger, dangerAtOnce, doubtful, keepable, secrets, uneasy, LINES as CARE_LINES } from './care.ts';
 export { advice, limit, REMEDY } from './limits.ts'; export { oversteps } from './oversteps.ts';
 export { grief, tender } from './tender.ts';
 export { low, quotable } from './low.ts';

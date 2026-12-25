@@ -9,7 +9,11 @@ const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
   /** An early version is not ready for medicines (opens.ts). `silent`: for whoever has one on record. */
-  medicines: { still: 'I am not ready for medicines yet, so nothing was changed. Please keep the alarm you have for them.', silent: 'Your medicines do not ring here: I am not ready for them yet. Please keep the alarm you have. What you told me about them is all still there.', here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
+  medicines: { still: 'I am not ready for medicines yet, so nothing was changed. Please keep the alarm you have for them.', silent: 'Your medicines do not ring here any more: I am not ready for them yet. Please use another reminder. What you told me about them is all still there.',
+    /** Said before anything ends, and until it has been read. `day`: from when. */
+    ends: (day: string) => `I am not ready for medicines yet, so from ${day} I will not ring for yours. Please set another reminder for them first. I go on ringing until you tap here.`, read: 'I have read it',
+    ended: (day: string) => `Read. From ${day} I will not ring for your medicines. Please have another reminder by then.`,
+    here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,

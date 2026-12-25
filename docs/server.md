@@ -156,7 +156,7 @@ In an early version medicines and help with choices are open only for whom the o
 OWNER_KEY=... node workers/invite.ts https://vidura.day 1 14 "" medicines,choices     # for the owner alone
 ```
 
-Open that link once on a device that is in the vault already, or make a new vault with it. **Do it first of all after the version with decision 190 has gone online:** until then the server says no to everybody, and the owner's own medicines do not ring. The first page says so.
+Open that link once on a device that is in the vault already, or make a new vault with it. Until then nothing new is taken in there; a medicine that is on record goes on ringing.
 
 Do not give a batch of one a word: it would name somebody. The word `check` is for our own checks, which are counted nowhere.
 

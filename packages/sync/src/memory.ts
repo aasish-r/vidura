@@ -18,7 +18,7 @@ export class Space {
   sent = new Map<number, { day: number; boxes: number }>(); allow: Allowance | undefined;
   push = new Map<number, string | null>(); reminders = new Map<number, Map<number, { at: number; body: Bytes }>>();
   lines = new Set<{ member: string; heard: (l: Live) => void; ended: () => void }>();
-  /** What the owner of the service opened for this vault. */ opens: string[] = [];
+  /** What the owner of the service opened for this vault. Undefined: a vault from before anybody decided. */ opens?: string[];
   get live(): Snapshot | undefined { return this.snaps.find((s) => s.live); }
   get ringBytes(): number { return [...this.rings.vault.changes, ...this.rings.sealed.changes].reduce((n, c) => n + sizeOf(c), 0); }
   get bytes(): number {
@@ -261,9 +261,9 @@ export class MemoryServer {
         this.#spend(s, (body as In<'tickets'>).kind, 0, 400); return { day, tickets: this.tickets() };
       }
       case 'opens': {
-        const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; if (!code) return { opens: s.opens };
+        const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; if (!code) return { opens: s.opens ?? [], decided: !!s.opens };
         this.#spend(s, 'writes', 1); if (!used?.opens?.length || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
-        this.codes.set(key, { ...used, until: used.ring ? used.until : now + TIMES.spentCode, ring: name }); s.opens = [...new Set([...s.opens, ...used.opens])]; return { opens: s.opens };
+        this.codes.set(key, { ...used, until: used.ring ? used.until : now + TIMES.spentCode, ring: name }); s.opens = [...new Set([...s.opens ?? [], ...used.opens])]; return { opens: s.opens, decided: true };
       }
       case 'erase':
         for (const l of s.lines) l.ended();

@@ -115,9 +115,9 @@ export interface Calls {
   /** Drop every reminder waiting for another device. A phone that joins says this for each browser, so that a tablet never rings twice.
    *  A browser puts back what is still its to ring when it is next opened and has caught up. `dev` as in Ring.joined. */
   silence: { in: { dev: number }; out: Ok };
-  /** What the owner of the service has opened for this vault, such as medicines in an early version. `code`: one that was given for it, used up here by a vault that exists already; empty: only asked.
+  /** What the owner of the service has opened for this vault, such as medicines in an early version. `decided`: false for a vault that is older than this call and has had no code since. That is no "no". `code`: one that was given for it, used up here by a vault that exists already; empty: only asked.
    *  'code': it opens nothing, or somebody else has used it. An invite that opens nothing is not used up by this. */
-  opens: { in: { code: string }; out: { opens: string[] } };
+  opens: { in: { code: string }; out: { opens: string[]; decided: boolean } };
   /** Forget everything. The vault, its files and its notes are deleted at once, and its invite cannot be used again. */
   erase: { in: { sure: true }; out: Ok };
 }

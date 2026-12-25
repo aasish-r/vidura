@@ -24,8 +24,7 @@ export function openHours(c: Ctx): { open: OpenHour[]; over: string[] } {
     const about = aboutHour(h.id), left = r.state === 'asking' ? r.question?.next ?? [] : [], asked = r.state === 'asking' ? r.question?.rings : undefined; if (r.hour) over.push(...[1, 2, 3].filter((i) => i > left.length).map((i) => `${about}:${i}`)); if (!asked) { if (r.hour) over.push(about); continue; }
     // "In 10 minutes", and never what: the day after, no sentence is an answer to it any more.
     if (r.pending?.need === 'what' && h.when.day < addDays(c.today, -1)) { over.push(about); continue; }
-    const p = hourOf(r.pending); if (c.medicines === 'still' && (p?.deed.dose || r.question?.options.some((o) => (o as { deeds?: Deed[] }).deeds?.some((d) => d.dose)))) { over.push(about); continue; }
-    if (p && !left.length && (saidSince(c, h, p) || (p.deed.when.day && !p.deed.repeat && p.deed.when.day < c.today))) { over.push(about); continue; }
+    const p = hourOf(r.pending); if (p && !left.length && (saidSince(c, h, p) || (p.deed.when.day && !p.deed.repeat && p.deed.when.day < c.today))) { over.push(about); continue; }
     if (p?.filed && !left.length && !stillSilent(c, h, p)) { over.push(about); continue; }
     const one = (about: string, asked: string[], p: Dose | undefined): Asking => {
       const from = h.when.start!, first = p?.deed.when.day && p.deed.when.day > from.slice(0, 10) ? p.deed.when.day : from.slice(0, 10), next = (at: string): Wall => { const w = wall(first, at); return w > from ? w : wall(addDays(first, 1), at); };

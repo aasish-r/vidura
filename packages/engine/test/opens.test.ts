@@ -66,9 +66,10 @@ test('a wish: a medicine is not offered as a way to begin, and naming one is met
   await e.run({ do: 'choose', turn: t.id, key: 'medicine' }).catch(() => {}); const named = await e.say('BP tablet at 8'); assert.match(named.line!, LATER); assert.equal(doses(e).length, 0); e.stop();
   const could = async (on: boolean) => JSON.stringify([await life(on).once('begin', {}), await life(on).once('couldSay', {})]); assert.match(await could(true), /tablet/); assert.doesNotMatch(await could(false), /tablet/);
 });
-test('a question that stood open when the switch came is no way in, by its button or by a word', async () => {
+test('a question that stood open when the switch came is no way in, by its button or by a word; and it is asked until they answer, for it rings too', async () => {
   const sql = nodeSql(), before = life(true, { sql }), t = await before.say('My thyroid tablet at 6'); assert.ok(t.question?.options.length, 'an hour is asked'); before.stop();
-  const e = life(false, { sql }); assert.doesNotMatch(await page(e), /"asks"/); for (const o of t.question!.options) await e.run({ do: 'choose', turn: t.id, key: o.key }); await e.say('6 in the morning'); assert.equal(doses(e).length, 0); assert.deepEqual((await agenda(e)).entries, []); e.stop();
+  const e = life(false, { sql }); assert.match(await page(e), /My thyroid tablet at 6/); assert.ok((await agenda(e)).entries.length > 0); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.match((await e.once('turn', { id: t.id })).line!, LATER);
+  for (const o of t.question!.options) await e.run({ do: 'choose', turn: t.id, key: o.key }); await e.say('6 in the morning'); assert.equal(doses(e).length, 0); assert.doesNotMatch(await page(e), /"asks"/); assert.deepEqual((await agenda(e)).entries, []); e.stop();
 });
 test('the last door: whoever writes the record, a new medicine is not written; the same record is where they are open', () => {
   const recs = (e: Host): Rec[] => { const { today, now, w } = e.ctx(); return [{ id: 'l', role: 'line', name: 'Metformin', by: w.me, via: 'said', made: now, line: { unit: 'dose', shape: 'count' } } as unknown as Rec, { id: 'r', role: 'rhythm', name: 'Metformin', serves: 'l', by: w.me, via: 'said', made: now, rule: { freq: 'day', from: today, at: '20:00' }, does: [{ thing: 'l', kind: 'moves', n: 1, unit: 'dose' }] } as unknown as Rec]; };
@@ -79,25 +80,34 @@ test('the last door: whoever writes the record, a new medicine is not written; t
 async function had(sql: NodeSql): Promise<string> {
   const e = life(true, { sql }); await e.say('Metformin at 8 pm every day'); await e.say('Thyronorm at 6 am every day'); await e.say('Water the plants every day at 7 pm'); const line = e.store.things('line').find((t) => t.name === 'Metformin')!.id; assert.ok((await agenda(e)).entries.length > 0); assert.match(await page(e), /Metformin/); e.stop(); return line;
 }
-test('a medicine from before: nothing is deleted, it stands there to read, nothing rings or is marked, and the first page says so', async () => {
+const tap = (e: Host) => e.run({ do: 'choose', turn: 'stops:medicines', key: 'read' }), DAY = 864e5, dosesRing = async (e: Host) => (await agenda(e)).entries.filter((x) => /dose@/.test(JSON.stringify(x)));
+test('a medicine from before, and a clear no: it goes on ringing, day after day, until they have tapped; then to the end of that day, and nothing is deleted', async () => {
   const sql = nodeSql(), id = await had(sql), e = life(false, { sql }), all = doses(e).length; assert.ok(all >= 4);
-  const day = await page(e); assert.match(day, /Your medicines do not ring here/); assert.doesNotMatch(day, /Metformin|Thyronorm/); assert.match(day, /plants/); const rings = JSON.stringify((await agenda(e)).entries); assert.doesNotMatch(rings, /tablet|medicine|Metformin|Thyronorm|dose/i); assert.match(rings, /plants/i);
-  const bell = await e.once('bell', {}); assert.match(bell.notice!.text, /do not ring here/); assert.equal((await stateOf(e)).bell, 1);
+  const day = await page(e); assert.match(day, /Metformin/); assert.match(day, /from Friday 18 December I will not ring for yours\. Please set another reminder for them first\. I go on ringing until you tap here\./); assert.match(day, /I have read it/); assert.equal((await stateOf(e)).bell, 1); assert.match((await e.once('bell', {})).notice!.text, /from Friday 18 December/); assert.equal((await e.once('bell', {})).notice!.tap!.key, 'read');
+  assert.ok((await dosesRing(e)).length >= 2); e.at.now += 40 * DAY; e.tick(); assert.ok((await dosesRing(e)).length >= 2, 'forty days later nobody has tapped'); assert.match(await page(e), /I have read it/); e.at.now -= 40 * DAY; e.tick();
+  const rhythm = e.store.things('rhythm').find((t) => t.name === 'Metformin')!.id; assert.ok((await e.run({ do: 'tick', id: `${rhythm}@2026-12-17`, done: true })).ok, 'and it is marked as before'); await e.run({ do: 'tick', id: `${rhythm}@2026-12-17`, done: false });
+  const d = await tap(e); assert.ok(d.ok); assert.match(d.line!, /^Read\. From Friday 18 December I will not ring/); assert.equal((await tap(e)).ok, false, 'once'); assert.doesNotMatch(await page(e), /I have read it/); assert.equal((await stateOf(e)).bell, 0); assert.match((await e.once('bell', {})).notice!.text, /^Read\. From Friday/);
+  const rings = await dosesRing(e); assert.ok(rings.length > 0 && rings.every((x) => /2026-12-17/.test(JSON.stringify(x))), 'this evening still, and none of a later day'); assert.match(await page(e), /Metformin/);
+  e.at.now += DAY; e.tick(); const next = await page(e); assert.doesNotMatch(next, /Metformin|Thyronorm|medicine/); assert.match(next, /plants/); assert.deepEqual(await dosesRing(e), []); assert.match(JSON.stringify((await agenda(e)).entries), /plants/i); assert.match((await e.once('bell', {})).notice!.text, /do not ring here any more/);
   const health = await e.once('health', {}); assert.deepEqual(health.medicines.map((m) => m.name).sort(), ['Metformin', 'Thyronorm']); assert.ok(health.medicines.every((m) => /does not ring here/.test(m.note!)));
   const line = await e.once('line', { id }); assert.match(line.note!, /does not ring here/); assert.equal(line.doses, undefined); assert.equal(line.hours!.length, 1);
-  const rhythm = e.store.things('rhythm').find((t) => t.name === 'Metformin')!.id, task = await e.once('task', { id: rhythm }); assert.deepEqual(task.buttons.filter((b) => b.key === 'done' || b.key === ('early' as string)), []); assert.match(JSON.stringify(task.notes), /does not ring here/);
-  for (const cmd of [{ do: 'tick', id: `${rhythm}@2026-12-17`, done: true }, { do: 'move', id: `${rhythm}@2026-12-17`, day: '2026-12-18' }, { do: 'edit', id: rhythm, set: { name: 'x' } }] as Command[]) { const d = await e.run(cmd); assert.equal(d.ok, false); assert.match(d.line!, /not ready for medicines/); }
+  const task = await e.once('task', { id: rhythm }); assert.deepEqual(task.buttons.filter((b) => b.key === 'done' || b.key === ('early' as string)), []); assert.match(JSON.stringify(task.notes), /does not ring here/);
+  for (const cmd of [{ do: 'tick', id: `${rhythm}@2026-12-18`, done: true }, { do: 'move', id: `${rhythm}@2026-12-18`, day: '2026-12-19' }, { do: 'edit', id: rhythm, set: { name: 'x' } }] as Command[]) { const d = await e.run(cmd); assert.equal(d.ok, false); assert.match(d.line!, /not ready for medicines/); }
   for (const said of ['I took my Metformin', 'Move Metformin to 9 pm', 'Stop Metformin', 'Skip Metformin tonight', 'Did I take my Metformin?', 'Start Metformin again']) assert.match((await e.say(said)).line!, LATER, said);
-  assert.equal(doses(e).length, all, 'as many as before, to the last one'); assert.match((await e.say('Which medicines do I take?')).line!, /Metformin/);
+  assert.ok(doses(e).length >= all, 'as many as before, to the last one'); assert.match((await e.say('Which medicines do I take?')).line!, /Metformin/);
   // It may be ended and forgotten: it is theirs.
   assert.ok((await e.run({ do: 'stop', id: rhythm })).ok); assert.ok((await e.run({ do: 'forget', id })).ok); e.stop();
-  const again = life(true, { sql }); assert.match(JSON.stringify((await agenda(again)).entries), /medicine|tablet|Thyronorm/i, 'and it rings again where medicines are open'); again.stop();
+  const again = life(true, { sql }); assert.ok((await dosesRing(again)).length > 0, 'and it rings again where medicines are open'); again.stop();
+});
+test('the tap is for the medicines that were there: one that comes in later from another device rings, and they are asked again', async () => {
+  const sql = nodeSql(); await had(sql); const e = life(false, { sql }); await tap(e); const other = life(true); await other.say('Dolo at 9 pm every day'); e.change(() => e.store.join(other.store.snapshot())); e.at.now += DAY; e.tick();
+  assert.match(await page(e), /I have read it/); assert.ok((await dosesRing(e)).length >= 3); e.stop(); other.stop();
 });
 test('no answer, or an old one, means closed; and what rings already is silenced by a clear no alone', () => {
-  const DAY = 864e5, at = (words?: string[], days = 0, more: { server?: boolean; fixed?: boolean } = {}) => medicinesAre({ server: true, now: NOON, ...(words ? { heard: { words, at: NOON - days * DAY } } : {}), ...more });
-  assert.deepEqual([at(), at([]), at(['choices']), at(['medicines']), at(['medicines'], 29), at(['medicines'], 31), at(['medicines'], -31), at([], 400), at(undefined, 0, { server: false }), at(['medicines'], 0, { fixed: false }), at([], 0, { fixed: true })],
-    ['closed', 'still', 'still', 'open', 'open', 'closed', 'closed', 'still', 'open', 'still', 'open']);
-  const word = (words: string[] | undefined, days = 0) => isOpen('choices', { server: true, now: NOON, ...(words ? { heard: { words, at: NOON - days * DAY } } : {}) }); assert.deepEqual([word(undefined), word([]), word(['medicines']), word(['choices']), word(['medicines', 'choices']), word(['choices'], 31)], [false, false, false, true, true, false]);
+  const ends = { day: '2026-12-17', read: true, names: [] }, at = (words?: string[], days = 0, more: { server?: boolean; fixed?: boolean; decided?: false; read?: false } = {}) => medicinesAre({ server: true, now: NOON, ...(words ? { heard: { words, at: NOON - days * DAY, decided: more.decided ?? true } } : {}), ...more }, () => ({ ...ends, read: more.read ?? true }), '2026-12-17').is;
+  assert.deepEqual([at(), at([]), at(['choices']), at(['medicines']), at(['medicines'], 29), at(['medicines'], 31), at(['medicines'], -31), at([], 400), at(undefined, 0, { server: false }), at(['medicines'], 0, { fixed: false }), at([], 0, { fixed: true }), at([], 0, { decided: false }), at([], 0, { read: false })],
+    ['closed', 'still', 'still', 'open', 'open', 'closed', 'closed', 'still', 'open', 'still', 'open', 'closed', 'closed']);
+  const word = (words: string[] | undefined, days = 0) => isOpen('choices', { server: true, now: NOON, ...(words ? { heard: { words, at: NOON - days * DAY, decided: true } } : {}) }); assert.deepEqual([word(undefined), word([]), word(['medicines']), word(['choices']), word(['medicines', 'choices']), word(['choices'], 31)], [false, false, false, true, true, false]);
 });
 
 /** Devices of one person, and a server in memory. */
@@ -113,24 +123,38 @@ class Town {
 const awake = async (t: Town, e: Host) => { t.time += 120_000; await e.wake(); await new Promise((r) => { setTimeout(r, 20); }); };
 test('the server says for whom: an ordinary invite opens nothing, a code of the owner opens it for a vault that exists, and a lost line changes neither', async () => {
   const t = new Town(), a = t.device(); assert.match((await a.e.say('Metformin at 8 pm every day')).line!, LATER, 'before anybody was asked');
-  await a.e.keys({ step: 'invite', code: t.server.invite() }); await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'still'); assert.match((await a.e.say('Metformin at 8 pm every day')).line!, LATER);
-  assert.ok((await a.e.keys({ step: 'invite', code: t.server.invite() })).ok); await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'still', 'a second ordinary invite is no way in');
+  await a.e.keys({ step: 'invite', code: t.server.invite() }); await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'closed'); assert.match((await a.e.say('Metformin at 8 pm every day')).line!, LATER);
+  assert.ok((await a.e.keys({ step: 'invite', code: t.server.invite() })).ok); await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'closed', 'a second ordinary invite is no way in');
   const got = await a.e.keys({ step: 'invite', code: t.server.invite(30, ['medicines']) }); assert.equal(got.line, 'Medicines are open for you now.'); assert.equal(a.e.ctx().medicines, undefined); await a.e.say('Metformin at 8 pm every day'); assert.ok(doses(a.e).length > 0);
   a.d.cut = true; await awake(t, a.e); a.e.stop(); const b = t.device({ sql: a.sql, seeds: a.seeds }); b.d.cut = true; await awake(t, b.e); assert.equal(b.e.ctx().medicines, undefined, 'the last word is kept over a restart without a connection'); assert.ok((await agenda(b.e)).entries.length > 0); b.e.stop();
 });
 test('a new vault made with such a code has them open, and a code is good for one vault', async () => {
   const t = new Town(), a = t.device(), b = t.device(), code = t.server.invite(30, ['medicines']); await a.e.keys({ step: 'invite', code }); await awake(t, a.e); assert.equal(a.e.ctx().medicines, undefined);
-  await b.e.keys({ step: 'invite', code: t.server.invite() }); await b.e.keys({ step: 'invite', code }); await awake(t, b.e); assert.equal(b.e.ctx().medicines, 'still'); a.e.stop(); b.e.stop();
+  await b.e.keys({ step: 'invite', code: t.server.invite() }); await b.e.keys({ step: 'invite', code }); await awake(t, b.e); assert.equal(b.e.ctx().medicines, 'closed'); a.e.stop(); b.e.stop();
 });
 test('a server from before this, or none within reach: what rings goes on, and nothing new comes in', async () => {
   const t = new Town(), sql = nodeSql(); await had(sql); const a = t.device({ sql, old: true }); await a.e.keys({ step: 'invite', code: t.server.invite() }); await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'closed'); const n = doses(a.e).length;
-  assert.match(JSON.stringify((await agenda(a.e)).entries), /medicine|tablet|Metformin/i); await a.e.say('Dolo at 9 pm every day'); assert.equal(doses(a.e).length, n); a.e.stop();
+  assert.ok((await dosesRing(a.e)).length > 0); await a.e.say('Dolo at 9 pm every day'); assert.equal(doses(a.e).length, n); a.e.stop();
 });
-test('an older record that comes by sync stands there to read and does not ring', async () => {
-  const sql = nodeSql(); await had(sql); const from = life(true, { sql }), to = life(false); to.change(() => to.store.join(from.store.snapshot())); assert.ok(doses(to).length >= 4);
-  assert.doesNotMatch(JSON.stringify((await agenda(to)).entries), /dose|Metformin|Thyronorm/); assert.match(await page(to), /do not ring here/); assert.equal((await to.once('health', {})).medicines.length, 2); from.stop(); to.stop();
+// The three of the lead: in each of them the tablet of this evening rings.
+for (const [name, play] of [
+  ['the app is updated, and nobody has used a link', async (t: Town, a: ReturnType<Town['device']>) => { [...t.server.spaces.values()][0].opens = undefined; await awake(t, a.e); assert.equal(a.e.ctx().ends, undefined, 'nobody has decided, so nothing ends'); return a; }],
+  ['a clear no comes while the app is closed', async (t: Town, a: ReturnType<Town['device']>) => { a.e.stop(); [...t.server.spaces.values()][0].opens = []; const b = t.device({ sql: a.sql, seeds: a.seeds }); await awake(t, b.e); assert.ok(b.e.ctx().ends, 'the no was heard'); return b; }],
+  ['31 days without a connection', async (t: Town, a: ReturnType<Town['device']>) => { [...t.server.spaces.values()][0].opens = ['medicines']; await awake(t, a.e); assert.equal(a.e.ctx().medicines, undefined); a.d.cut = true; t.time += 31 * DAY; await awake(t, a.e); return a; }],
+] as const) test(`the evening tablet still rings: ${name}`, async () => {
+  const t = new Town(), sql = nodeSql(); await had(sql); const a = t.device({ sql }); await a.e.keys({ step: 'invite', code: t.server.invite() }); await awake(t, a.e); const b = await play(t, a), n = doses(b.e).length;
+  assert.equal(b.e.ctx().medicines, 'closed'); const today = b.e.ctx().today; assert.ok((await dosesRing(b.e)).some((x) => JSON.stringify(x).includes(`${today}T20:00`)), 'tonight at eight'); assert.match(await page(b.e), /Metformin/); await b.e.say('Dolo at 9 pm every day'); assert.equal(doses(b.e).length, n, 'and nothing new comes in'); b.e.stop();
 });
-test('the first page of a long life, drawn before all is read, shows no dose either where the server has said no', async () => {
+test('opened again after the end: it rings, and a later no has to be read anew', async () => {
+  const t = new Town(), sql = nodeSql(); await had(sql); const a = t.device({ sql }); await a.e.keys({ step: 'invite', code: t.server.invite() }); await awake(t, a.e); await tap(a.e); t.time += DAY; await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'still'); assert.deepEqual(await dosesRing(a.e), []);
+  await a.e.keys({ step: 'invite', code: t.server.invite(30, ['medicines']) }); assert.ok((await dosesRing(a.e)).length > 0); [...t.server.spaces.values()][0].opens = []; await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'closed'); assert.ok((await dosesRing(a.e)).length > 0); a.e.stop();
+});
+test('an older record that comes by sync stands there, rings until they have read, and nothing new beside it comes in', async () => {
+  const sql = nodeSql(); await had(sql); const from = life(true, { sql }), to = life(false); to.change(() => to.store.join(from.store.snapshot())); assert.ok(doses(to).length >= 4); assert.ok((await dosesRing(to)).length >= 2); await tap(to); to.at.now += DAY; to.tick();
+  assert.deepEqual(await dosesRing(to), []); assert.equal((await to.once('health', {})).medicines.length, 2); from.stop(); to.stop();
+});
+test('the first page of a long life, drawn before all is read, says the same of a medicine as the page after it', async () => {
   const sql = nodeSql(); await had(sql); const look = async () => JSON.stringify(await (await firstLook(sql, { clock: () => NOON, random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN' })).day('2026-12-17'));
-  assert.match(await look(), /Metformin/); sql.run('INSERT INTO kept VALUES (?, ?)', ['opens', JSON.stringify({ words: [], at: NOON })]); assert.doesNotMatch(await look(), /Metformin/); assert.match(await look(), /do not ring here/);
+  assert.match(await look(), /Metformin/); sql.run('INSERT INTO kept VALUES (?, ?)', ['opens', JSON.stringify({ words: [], at: NOON, decided: true })]); assert.match(await look(), /Metformin/); assert.match(await look(), /I have read it/);
+  const e = life(false, { sql }); e.at.now -= DAY; await tap(e); e.stop(); assert.doesNotMatch(await look(), /Metformin/);
 });

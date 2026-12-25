@@ -51,7 +51,7 @@ export class Vault extends DurableObject<Env> {
   /** The invite is spent and the changes are checked. A second call with the same ring is a lost answer, and changes nothing. */
   begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }, opens: string[] = []): boolean {
     if (this.made) return false;
-    this.upgrade(0); if (opens.length) this.ctx.storage.kv.put('opens', opens);
+    this.upgrade(0); this.ctx.storage.kv.put('opens', opens);      // also an empty list: decided, and nothing is open
     this.ctx.storage.transactionSync(() => {
       [vault, sealed].forEach((r, w) => {
         r.changes.forEach((c, n) => { this.sql.exec('INSERT INTO ring(id, body, sig) VALUES(?, ?, ?)', w * RING + n, buf(c.body), buf(c.sig)); });
@@ -210,9 +210,9 @@ export class Vault extends DurableObject<Env> {
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
     opens: async ({ code }) => {
-      const had = this.ctx.storage.kv.get<string[]>('opens') ?? []; if (!code) return { opens: had };
+      const kept = this.ctx.storage.kv.get<string[]>('opens'), had = kept ?? []; if (!code) return { opens: had, decided: !!kept };
       this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
-      const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: all };
+      const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: all, decided: true };
     },
     erase: () => this.erase(),
   };

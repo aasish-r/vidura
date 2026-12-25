@@ -1,3 +1,4 @@
+import type { Ends } from '../opens.ts';
 import type { Store, World } from '@vidura/core';
 import type { Message } from '@vidura/assistant/counting';
 import type { Telling } from '../telling.ts';
@@ -15,8 +16,8 @@ export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; a
   wrote?(at: string): { where: string; when: string };
   /** This device has a place in a vault, so a locked copy goes there. */
   joined?: true;
-  /** Medicines are not open for this person (opens.ts). closed: none is taken in. still: nor does one that is on record ring. Absent: open. */
-  medicines?: 'closed' | 'still';
+  /** Medicines are not open for this person (opens.ts). closed: none is taken in. still: nor does one that is on record ring. Absent: open. `ends`: the server has said no, and what is on record ends on that day, if they have read it. */
+  medicines?: 'closed' | 'still'; ends?: Ends;
   /** The rules about a person's words, once they are there. Before that nobody is asked anything that rests on them. */
   telling?: Telling;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */

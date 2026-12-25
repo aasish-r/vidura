@@ -212,7 +212,7 @@ const BREAKS = [
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],
   ['nobody is told who would read it', 'src/parts/leave.tsx', '{w.who} <To', '<To', 'the day of Shanta'],
   ['the way to a person is not shown beside "Kept"', 'src/screens/say/turn.tsx', '{t.near && ', '{false && t.near && ', 'large enough for a finger'],
-  ['the care page that was asked for is sent on to the day', '../../packages/engine/src/host.ts', "case 'choose': { onShow.add(cmd.turn); ", "case 'choose': { ", 'all of a medicine was taken'],
+  ['the care page that was asked for is sent on to the day', '../../packages/engine/src/host.ts', '{ onShow.add(cmd.turn); const done', '{ const done', 'all of a medicine was taken'],
   ['the page where help is needed now has no number to tap', 'src/screens/say/turn.tsx', '<ul role="list">{care.calls.map(', '<ul role="list">{(care.now ? [] : care.calls).map(', 'help is needed now'],
   ['somebody who comes back finds the care page', 'src/say/say.ts', "void run({ do: 'putAway', turn: id }).catch(() => {});", '', 'whoever takes up the phone afterwards'],
   ['the page keeps its last drawing in memory', 'src/engine.ts', 'if ((out as { apart?: true } | undefined)?.apart) return;', '', 'whoever takes up the phone afterwards'],

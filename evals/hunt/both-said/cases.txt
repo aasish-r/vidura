@@ -1,0 +1,22 @@
+012 tick0 tick2 link1 undo2 link2 undo0
+01 skip1 tick0 undo0
+01 move0 tick1 undo1
+01 tick0 move1 link1 undo0
+01 tick0 skip1 link1 undo0
+01 tick0 skip1 link1 undo0 redo0
+01 tick0 move1 link1 undo0 untick0
+01 tick0 min0 tick1 link1 untick0
+01 tick0 min0 tick1 link1 undo0 undo1
+012 tick0 link2 undo0 meet2 tick2
+012 move1 tick2 link2 link1
+012 skip1 tick2 link2 link1
+01 tick0 undo0 tick0 link1 undo0
+01 tick0 undo0 tick0 undo0 tick0 link1 undo0
+01 tick0 move1 undo1 link1 untick1
+01 move1 move0 link1 skip1 undo0
+01 move0 link1 tick1 undo0
+01 move0 link1 skip1 undo0
+01 skip0 link1 undo0 meet0 tick1
+01 tick0 link1 undo0 redo0
+01 tick0 undo0 tick0 link1 untick1 undo0
+01 link1 tick1 undo1 move0

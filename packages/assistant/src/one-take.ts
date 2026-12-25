@@ -63,7 +63,9 @@ const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these
 /** Several medicines behind one "take", each with the condition that is meant for all of them (one-take.ts): each is looked at alone, and each has its own question. Asked about together, two are one record with both names, or the second is lost (#151). */
 export async function looks(secondLook: typeof import('./dose-said.ts').secondLook, whole: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<{ of: Act[]; deeds: Deed[]; a: Answer }[]> {
   const shared = own.filter((a) => each.shared?.includes(acts.indexOf(a))), rest = own.filter((a) => !shared.includes(a)), got: { of: Act[]; deeds: Deed[]; a: Answer }[] = [];
-  for (const a of shared) { const x = await secondLook(each[acts.indexOf(a)]!, [a], [a], h, undefined, true); if (x) got.push({ of: [a], ...x }); }
+  for (const a of shared) { const x = await secondLook(each[acts.indexOf(a)]!, [a], [a], h, undefined, bare(a.what)); if (x) got.push({ of: [a], ...x }); }
   if (rest.length) { const x = await secondLook(whole, acts, rest, h, each); if (x) got.push({ of: rest, ...x }); }
   return got;
 }
+/** A date that begins the sentence may be meant for all of it: "On 5 January call Asha at 9 pm and take Methotrexate at 8 pm". One further on is the other thing's. */
+export const DATE_FIRST = /^(?:please |remind me )*(?:on |this |next |coming )*(?:the )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tonight|tomorrow|kal|aaj|\d{1,2}(?:st|nd|rd|th)?(?: of)? \p{L}{3,}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}* \d)(?!\p{L})/iu;

@@ -362,6 +362,7 @@ const LATER_HINDI = /(?<!\p{L})(?:min\p{L}*|gh?ant[ae]|मिनट|मिनि
 const A_DAY = String.raw`(?<![\p{L}\p{M}])(?:today|tonight|tomorrow|aaj|kal|आज|कल|ఈరోజు|రేపు|(?:mon|tues|wednes|thurs|fri|satur|sun)day|the \d+(?:st|nd|rd|th))(?![\p{L}\p{M}])`, DAYS_TWICE = new RegExp(`${A_DAY}.*\\d.*${A_DAY}|\\d.*(?:,| and| aur) (?:tomorrow|kal) .*\\d|(?:last day|end) of (?:the|this) month|month[- ]end`, 'iu');
 export async function withWhen(here: Read | null, text: string, h: Hands, loosely?: (s: string) => Act | null): Promise<Read | null> {
   // An hour was read, and a word of when is still in the name: that is looked at once more, and asked if it stays unread.
+  if (/^[ap]m$/i.test(here?.acts[0]?.what ?? '')) here = null;   // "the 15th at 8 pm" names a day and an hour, and nothing that is called "pm"
   const one = here?.acts[0], loose = !!one?.time && (one.do === 'task' || one.do === 'event') && (!!whenLeft(one) || FRAMED.test(text));
   // "Asha 10 minute mein aa rahi hai" tells something, and "yaad mat dilana" refuses. Neither is a day or an hour for anything. And a length that was heard but not for certain is offered: none of its figures is an hour of the day.
   if (!here && ((h.me.near && !h.me.near.now) || (saysLength(text) && LATER_HINDI.test(text) && !(h.me.near?.now && h.me.near.asked)))) return here;

@@ -161,3 +161,12 @@ test('"No, it is no medicine" takes back what that question was about, and not t
 test('beside a medicine of one day a medicine Vidura does not know stays on record', async () => {
   for (const [said, acts] of [['Take Xyzol every day and take the iron tablet at 7 pm today', [pill('Xyzol', ''), pill('Iron tablet', '19:00', { repeat: '', day: 'today' })]], ['Take Xyzol every day and Amma takes Ecosprin every day at 9 am', [pill('Xyzol', ''), pill('Ecosprin', '09:00', { who: 'Amma' })]]] as [string, Some[]][]) { const e = await life(acts); await through(e, said); assert.ok(daily(e).some((x) => /xyzol/i.test(x)), `${said}: ${daily(e).join(' / ')}`); }
 });
+test('what else the sentence had filed stays, whether "No" is tapped or typed, and whichever question was answered before', async () => {
+  const z = pill('Take Zolvit', '07:00'), bp = pill('BP tablet', '22:00'), mid: [string, Some, RegExp][] = [['take calcium every day at 9 pm', pill('Calcium', '21:00'), /calcium/i], ['I paid 400 for lunch', { do: 'spend', what: 'Lunch', amount: '400' }, /lunch/i], ['call Asha tomorrow at 5 pm', { do: 'task', what: 'Call Asha', day: 'tomorrow' as Act['day'], time: '17:00' }, /call asha/i]];
+  for (const [words, act, is] of mid) for (const first of ['i0900', 'well', 'leave', '']) for (const typed of [false, true]) {
+    const e = await life(first ? [bp, act, z] : [act, z]), { id } = await e.say(`${first ? 'Take the BP tablet every day at 10 pm and ' : ''}${first ? words : big(words)} and take Zolvit every day at 7 am`); await e.idle(); if (first) { await e.run({ do: 'choose', turn: id, key: first }); await e.idle(); }
+    assert.equal((await e.once('turn', { id })).question?.text, 'Is Zolvit a medicine?', `${words} ${first}`); if (typed) await e.say('no'); else await e.run({ do: 'choose', turn: id, key: 'no' }); await e.idle(); const now = holds(e), at = `${words}, ${first || 'nothing'} before, ${typed ? 'typed' : 'tapped'}: ${now.join(' / ')}`;
+    assert.equal(now.filter((x) => is.test(x)).length, 1, at); assert.equal(now.filter((x) => /zolvit/i.test(x)).length, 1, at); assert.deepEqual(now.filter((x) => /^BP/.test(x)).map((x) => x.slice(-5)), first === 'i0900' ? ['22:00'] : first === 'well' ? ['09:00', '22:00'] : ['09:00'], at);
+    e.tick(); assert.deepEqual(holds(e), now, at);
+  }
+});

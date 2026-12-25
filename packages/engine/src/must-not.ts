@@ -93,16 +93,26 @@ export const tastes = (text: string): boolean => /\b(?:eat|try|taste|drink|have 
 export const offers = (text: string): boolean => { const t = bare(text); return !PAST.test(t) && MAY.test(t) && (GIVE.test(t) || FOOD.test(t)); };
 /** Everything somebody must not have, for whoever could be meant. `as`: `handed` gives what an answer about something else has to carry along; `choice`: it is weighed whether to do it; `task`: it is filed as something to do; `unread`: no model read it, and the record is shown all the same; `own`: a medicine of one's own is filed, and `what` is its name. undefined: this was not asked, or it has another answer. */
 export function mustNot(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread' | 'own', not?: Id): MustNot | undefined {
-  if (as === 'own') return ownDose(c, q.what, not);
+  if (as === 'own') return ownDose(c, q.what, q.said, not);
   const n = among(c, q, who, as, not), all = unlisted(c); if (all === c || as === 'handed' || as === 'task') return n;
   // A sentence that opened the care page is in no list and is not quoted here (hush.ts). That it may speak of an allergy is said all the same, without its words.
   const m = among(all, q, who, as, not); if (!m?.ids.some((id) => hushed(all.s.get(id)))) return n;
   return { ...(n ?? { warn: [], lifted: [], ids: [], asked: false }), unsure: true, ...(m.likely ? { likely: true as const } : {}) };
 }
-/** One's own medicine: only a warning that has a word of its name, and that is mine or was told of nobody. */
-function ownDose(c: Ctx, name: string, not?: Id): MustNot | undefined {
-  const asked = stuff(name), hits = asked.length ? every(c, not).filter((l) => l.warn && !l.lifted && l.of.some((p) => p === c.w.me || p === 'any') && near(stuff(l.own), asked)) : [];
-  return hits.length ? { warn: [...new Set(hits.map((l) => l.text.replace(/[.\s]+$/, '')))], lifted: [], ids: [...new Set(hits.map((l) => l.id))], asked: false } : undefined;
+/** What stands in the names of many medicines and is the name of none. */
+const KIND = /^(?:tab(?:let)?s?|pills?|capsules?|caps?|medicines?|syrup|drops?|injections?|doses?|vitamins?|acid|sugar|day|night|morning|evening|daily|forte|plus)$/u;
+/** Whose a dose is, by its own part of the sentence: "Papa's Aspirin", "Give Divya Aspirin", "Papa takes Aspirin", "Aspirin for Grandma". "Penicillin every day, Amma said so" is mine. */
+const GIVES = /(?<!\p{L})(?:giv(?:e|ing)(?! me(?!\p{L}))|feed|remind (?!me(?!\p{L}))|dena|dedo|dijiye|khila\w*|pila\w*|dar(?!\p{L})|darle|dale|donner|donne|geben|gib|dare|dai|minister\w*)|दे|खिला|पिला|ఇవ్|கொடு/u, TAKER = /(?<!\p{L})\p{Lu}\p{L}+ (?:takes|needs|has to|must|should|ko|ki|ka|ke)(?!\p{L})|(?<!\p{L})for (?!me(?!\p{L}))(?:my )?\p{Lu}\p{Ll}/u, TO = /\p{Script=Tamil}க்கு|(?:కు|కి)(?!\p{L})/u;
+const theirDose = (name: string, said: string): boolean => {
+  const words = stuff(name).filter((w) => !KIND.test(w)), part = said.split(/[,.;!?\n]+\s*|\s(?:and|aur|y|e|et|und)\s/u).filter((p) => near(stuff(p), words)).join(' ') || said;
+  return /['’]s? /u.test(name) || GIVES.test(bare(part)) || TAKER.test(part) || TO.test(part) || unsettled(part);
+};
+/** One's own medicine: only a warning that names it, and that is mine or was told of nobody. "BP tablet" and "iron tablets" are not one, and neither are Vitamin D and Vitamin B12. */
+function ownDose(c: Ctx, name: string, said: string, not?: Id): MustNot | undefined {
+  if (theirDose(name, said)) return undefined;
+  const words = stuff(name).filter((w) => !KIND.test(w) && w.length > 1), whole = ` ${bare(name)} `, names = (own: string): boolean => near(stuff(own), words) || ` ${bare(own).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')} `.includes(whole);
+  const hits = every(c, not).filter((l) => l.warn && !l.lifted && l.of.some((p) => p === c.w.me || p === 'any') && names(l.own)), others = people(c, said).length > 0;
+  return hits.length ? { warn: [...new Set(hits.map((l) => `${others && !oneself(l.text) ? `${L.yourself}: ` : ''}${l.text.replace(/[.\s]+$/, '')}`))], lifted: [], ids: [...new Set(hits.map((l) => l.id))], asked: false } : undefined;
 }
 function among(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread' | 'own', not?: Id): MustNot | undefined {
   const each = as === 'handed' ? [] : apiece(q, who, c); if (each.length < 2) return ofOne(c, q, who, as, not);

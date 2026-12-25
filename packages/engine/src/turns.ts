@@ -89,7 +89,13 @@ export function turnsOf(o: Told): Turns {
     const goes = new Set(b?.since ? less?.flatMap((l) => l.ids).filter((i) => c.s.get(i)) : []); if (b?.since) b.since.goes = [...goes];
     c.s.agree(id, (x, i) => goes.has(i) || (!out.has(x.at) && still(x, i)), 'vidura'); if (less && deeds[0].dose) hourBefore(c, id, less.flatMap((l) => l.ids)); return took;
   };
-  const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked' | 'less'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}), ...(b?.less.length ? { less: b.less } : {}) }; };
+  /** A typed "no" is a sentence of its own, and speaks of one medicine of the sentence before it. The milk and the other tablets of that sentence stay, as they do when "No" is tapped. */
+  const lent = new Set<Id>();
+  const ofAnother = (c: Ctx, at: string, deeds: Deed[]): boolean => {
+    const id = c.s.history.get(at as Stamp)?.from, r = replyOf(id ? get(id) : undefined); if (!id || !r?.question || !aboutOne(deeds, r.question.had ?? r.deeds ?? [])) return false;
+    if (!began.has(id)) { begin(id); lent.add(id); } began.get(id)!.deeds = r.question.had ?? r.deeds ?? []; replace(c, id, at, deeds); return true;
+  };
+  const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked' | 'less'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...(r.counts ?? []).filter((x) => !b?.replaced.includes(c.s.numberOf(x) ?? x)), ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}), ...(b?.less.length ? { less: b.less } : {}) }; };
   /** A sentence that brought up the care page is one for good, also once a model has read it. With the quiet line it is one as long as the line stands, or when it was made a task under it. */
   const stays = (h: Happening): boolean => { const r = replyOf(h); return r?.state === 'care' || !!r?.hush; };
   const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...(stays(h) ? { hush: true as const } : {}), ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
@@ -138,7 +144,7 @@ export function turnsOf(o: Told): Turns {
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone
           const now = at ? o.ctx(at) : c;
           // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.
-          let took = false; if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) took = replace(c, id, instead, deeds); else c.s.undo(instead, c.w.me); }
+          let took = false; if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) took = replace(c, id, instead, deeds); else if (!ofAnother(c, instead, deeds)) c.s.undo(instead, c.w.me); }
           const f = file(now, took ? [] : deeds, id, me.currency, here), since = instead ? began.get(id)?.since : undefined; if (since && !f.cannot) f.recs = withSince(now, since, f.recs); const by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
@@ -170,7 +176,7 @@ export function turnsOf(o: Told): Turns {
     const choosing = a.state === 'choosing', change = a.change || undefined, page = a.opens === 'known' || a.opens === 'leaves' || a.opens === 'reads' ? { to: a.opens } as Go : undefined, leaving = a.opens === 'export' ? 'export' as const : a.opens === 'forgetEverything' ? 'forget' as const : undefined, held = caught.get(id);
     return {
       state: a.state, ...(a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
-      ...(a.question ? { question: (({ pending: _, ...q }) => q)(madeBefore(a.question, a.change || '')), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
+      ...(a.question ? { question: (({ pending: _, ...q }) => q)(knowsWhat(a.question, deeds)), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: true as const } : {}), ...(a.care ? { care: { ...a.care, foot: L.careFoot } } : {}),
@@ -206,6 +212,7 @@ export function turnsOf(o: Told): Turns {
     const before = askedBy(o.ctx(at), id);
     let r: Reply; try { const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
+    for (const x of lent) began.delete(x); lent.clear();
     return draw(id);
   }
   /** One question of a sentence is answered, and the next one takes its place under the same words. */
@@ -244,8 +251,9 @@ export function turnsOf(o: Told): Turns {
     // It does something this version has never heard of. Nothing is written, so the question stays open for the one that knows (proposal 040).
     if (option && beyond(option as Option)) return { ok: false, line: L.asideNewer() };
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));
-    const b = began.get(id), since = option?.instead && option.deeds ? sinceSaid(at ? o.ctx(at) : o.ctx(), id, option.deeds as Deed[], b?.deeds ?? []) : undefined; if (b && since) b.since = since;
-    const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle((since ? { ...option, deeds: since.deeds } : option) as Option, h.text ?? '', hands, replacedBy(o.ctx(), r))), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
+    const b = began.get(id); if (b && r.question?.had) b.deeds = r.question.had;
+    const since = option?.instead && option.deeds ? sinceSaid(at ? o.ctx(at) : o.ctx(), id, option.deeds as Deed[], b?.deeds ?? []) : undefined; if (b && since) b.since = since;
+    const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle((since ? { ...option, deeds: since.deeds } : option) as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
     // A question behind which nothing is filed yet keeps its place, and what waited comes after it: a Yes that opens it is not lost (#110).
     let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.near) next.hush = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && (a.question.pending?.need === 'time' || !a.change)) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
@@ -368,10 +376,10 @@ function askedBy(c: Ctx, id: Id): AskedBy | undefined {
   // What a newer Vidura waits for is no question that a sentence could answer here: it would break every one that follows.
   const mine = (x: Reply | undefined): Reply | undefined => { if (!x || !newerNeed(x.pending)) return x; const { pending: _, ...rest } = x; return rest; };
   // "640" was the answer, and the next question of that sentence was put after it was said: the next answer is for that one (#116).
-  const all = saidBefore(c, id), latest = all.at(-1), said = (latest && c.s.wrote(latest.id, 'text')) ?? '~', sum = SUM.test((c.s.get(id) as Happening | undefined)?.text ?? ''), hears = (x: Happening, r = mine(replyOf(x))) => r?.state === 'asking' && (sum ? r.pending?.need === 'amount' : !!(r.pending || yesNo(x, r, false).asks)), put = all.filter((x) => hears(x) && (c.s.wrote(x.id, 'reply') ?? '') > said).sort((a, b) => ((c.s.wrote(a.id, 'reply') ?? '') < (c.s.wrote(b.id, 'reply') ?? '') ? 1 : -1))[0], prev = put ?? latest, r = mine(replyOf(prev)); if (prev?.when.start && r && (r.pending || yesNo(prev, r, false).asks) && instant(c.now, c.w.zone) - instant(prev.when.start, c.w.zone) <= FRESH) return { id: prev.id, ...(r.pending ? { pending: r.pending } : {}), ...yesNo(prev, r, false), ...withChange(c, r) };
-  const open = openHours(c).open.filter((x) => x.h.id !== id && x.r.pending && !newerNeed(x.r.pending)); if (open.length === 1) return { id: open[0].h.id, pending: open[0].r.pending!, ...yesNo(open[0].h, open[0].r, true), ...withChange(c, open[0].r) };
+  const all = saidBefore(c, id), latest = all.at(-1), said = (latest && c.s.wrote(latest.id, 'text')) ?? '~', sum = SUM.test((c.s.get(id) as Happening | undefined)?.text ?? ''), hears = (x: Happening, r = mine(replyOf(x))) => r?.state === 'asking' && (sum ? r.pending?.need === 'amount' : !!(r.pending || yesNo(x, r, false).asks)), put = all.filter((x) => hears(x) && (c.s.wrote(x.id, 'reply') ?? '') > said).sort((a, b) => ((c.s.wrote(a.id, 'reply') ?? '') < (c.s.wrote(b.id, 'reply') ?? '') ? 1 : -1))[0], prev = put ?? latest, r = mine(replyOf(prev)); if (prev?.when.start && r && (r.pending || yesNo(prev, r, false).asks) && instant(c.now, c.w.zone) - instant(prev.when.start, c.w.zone) <= FRESH) return { id: prev.id, ...(r.pending ? { pending: r.pending } : {}), ...yesNo(prev, r, false), ...(r.change ? { change: r.change } : {}) };
+  const open = openHours(c).open.filter((x) => x.h.id !== id && x.r.pending && !newerNeed(x.r.pending)); if (open.length === 1) return { id: open[0].h.id, pending: open[0].r.pending!, ...yesNo(open[0].h, open[0].r, true), ...(open[0].r.change ? { change: open[0].r.change } : {}) };
   // Several stand open: a yes is for the one asked last, and the answer says which that was. An hour could be for any of them.
-  const last = open.map((x) => ({ x, ...yesNo(x.h, x.r, true) })).filter((x) => x.asks).sort((a, b) => ((c.s.wrote(a.x.h.id, 'act') ?? '') < (c.s.wrote(b.x.h.id, 'act') ?? '') ? 1 : -1))[0]; return last ? { id: last.x.h.id, asks: last.asks!, ...withChange(c, last.x.r) } : undefined;
+  const last = open.map((x) => ({ x, ...yesNo(x.h, x.r, true) })).filter((x) => x.asks).sort((a, b) => ((c.s.wrote(a.x.h.id, 'act') ?? '') < (c.s.wrote(b.x.h.id, 'act') ?? '') ? 1 : -1))[0]; return last ? { id: last.x.h.id, asks: last.asks!, ...(last.x.r.change ? { change: last.x.r.change } : {}) } : undefined;
 }
 /** What was said before this, the newest last. An hour is kept to the minute, and in the first minute of all several things are said: those stand in the order they were written. */
 const saidBefore = (c: Ctx, id: Id): Happening[] => { const at = (h: Happening) => `${h.when.start ?? ''} ${c.s.wrote(h.id, 'text') ?? ''}`; return c.s.between(addDays(c.today, -1), c.today).filter((h) => h.act === 'said' && h.id !== id && (h.when.start ?? '') <= c.now).sort((a, b) => (at(a) < at(b) ? -1 : 1)); };
@@ -385,11 +393,8 @@ export function medicinesOf(c: Ctx): Medicine[] {
 const isNoting = (here: Go | undefined): boolean => here?.to === 'notes' || here?.to === 'note';
 const clockAt = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
-/** Each question of a sentence keeps what had been made when it was asked. One that was carried over from an earlier answer knows it already. */
-const madeBefore = (q: Asks, change: string): Asks => ({ ...q, made: q.made ?? change, ...(q.next ? { next: q.next.map((x) => ({ ...x, made: x.made ?? change })) } : {}) });
-/** What an answer to the open question takes the place of. If that was taken back since, what stands in its place now. */
-const replacedBy = (c: Ctx, r: Reply): string | undefined => { const made = r.question?.made; return made === undefined || (made && undone(c, made)) ? r.change : made || undefined; };
-const withChange = (c: Ctx, r: Reply): { change?: string } => { const change = replacedBy(c, r); return change ? { change } : {}; };
+/** A question that waits behind another keeps what had been filed when it was asked. One that was carried over from an earlier answer knows it already. */
+const knowsWhat = (q: Asks, had: Deed[]): Asks => (q.next ? { ...q, next: q.next.map((x) => (x.had ? x : { ...x, had })) } : q);
 
 // ---- a choice
 

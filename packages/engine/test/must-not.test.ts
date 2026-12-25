@@ -300,3 +300,14 @@ test('no needless warning: another medicine, somebody else\'s warning, one that 
   // Somebody else's medicine: theirs is said, as before, and never mine.
   assert.doesNotMatch((await filing(l, 'Give Kiran Penicillin every day at 8 pm', pill('Give Kiran Penicillin', { who: 'Kiran' }))).join(' '), /“Allergic to penicillin”|You: /);
 });
+test("whose medicine it is, by its own part of the sentence: mine is never said under somebody else's, and a name beside it does not keep mine back", async () => {
+  const asp = async (people: string[] = []) => { const l = await life(); await l.say('I am allergic to aspirin', { do: 'remember', what: 'allergic to aspirin' }); for (const p of people) l.e.store.commit('me', [{ id: p, role: 'person', name: p, by: 'me', via: 'said' }]); return l; };
+  for (const w of ['Give Papa Aspirin', 'Give my mother Aspirin', 'Give Divya Aspirin', 'Papa takes Aspirin', 'Remind my wife to take Aspirin', 'Aspirin for Grandma']) for (const what of ['Aspirin', w]) assert.doesNotMatch((await filing(await asp(), `${w} every day at 8 pm`, pill(what))).join(' '), TOLD, `${w} (${what})`);
+  for (const [w, people] of [['Take Aspirin every day at 8 pm and call Asha on 20 December', ['Asha']], ['Dr Asha says take Aspirin every day at 8 pm', ['Asha']], ['Take Aspirin every day at 8 pm, Amma said so', ['Amma']], ['Take Aspirin every day at 8 pm from tomorrow', ['Om']], ['Give me Aspirin every day at 8 pm', []]] as [string, string[]][]) assert.match((await filing(await asp(people), w, pill('Take Aspirin'))).at(-1)!, TOLD, w);
+  const l = await life(); for (const x of ['must not have iron tablets with tea', 'must not have sugar with vitamin D']) await l.say(`I ${x}`, { do: 'remember', what: x });
+  for (const [m, said] of [['BP tablet', 0], ['Thyroid tablet', 0], ['Vitamin B12', 0], ['Iron tablet', 1], ['Vitamin D', 1]] as const) assert.equal(often((await filing(l, `Take the ${m} every day at 8 pm`, pill(`Take the ${m}`))).at(-1)), said, m);
+});
+test('a warning that came with a question stays when the question is answered with "No reminder"', async () => {
+  const l = await life(); await l.told('Kiran', 'allergic to nuts'); const t = await l.say('Buy nuts for Kiran and remind me to call Asha', { do: 'task', what: 'Buy nuts', who: 'Kiran' }, { do: 'task', what: 'Call Asha' }); const page = (x: Turn) => `${x.line ?? ''} ${x.question?.text ?? ''}`;
+  assert.equal(often(page(t)), 1, page(t)); await l.e.run({ do: 'choose', turn: t.id, key: 'none' }); await l.e.idle(); const end = await l.e.once('turn', { id: t.id }); assert.equal(often(page(end)), 1, page(end));
+});

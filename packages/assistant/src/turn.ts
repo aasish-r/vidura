@@ -1014,17 +1014,16 @@ const LAST_DAY = /(?<!\p{L})(?:last day|last date of (?:the|each|every) month|en
 const ONLY_START = /^\s*(?:(?:and )?(?:from|starting|beginning)(?: (?:from|in|with))? \p{L}+(?: \d{4})?(?: on(?:wards?)?)?|(?:desde|a partir de|à partir de|dès|ab|da) \p{L}+|\p{L}+ se)[.!]*\s*$/iu;
 /** Something to do for somebody who must not have it, or a medicine of one's own that one must not have. It is filed all the same, and what stands on record is said once, word for word. Every road to a record leads through `commit`, so a yes to a question brings it too (proposal 064). */
 function against(deeds: Deed[], said: string, h: Hands): string[] {
-  const named = (t: string) => h.me.people.some((p) => t.toLowerCase().includes(p.name.toLowerCase()));
   return [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => {
-    const who = d.who && !d.who.self ? d.who : undefined, q: Query = { do: 'choice', what: d.what, ...(who ? { who } : {}), when: {}, said }, theirs = h.never?.(q, 'task')?.warn ?? [];
-    return theirs.length || who || !d.dose || named(deeds.length > 1 ? d.what : `${d.what} ${said}`) ? theirs : h.never?.({ ...q, what: d.dose }, 'own')?.warn ?? [];
+    const who = d.who && !d.who.self ? d.who : undefined, q: Query = { do: 'choice', what: d.what, ...(who ? { who } : {}), when: {}, said };
+    return [...h.never?.(q, 'task')?.warn ?? [], ...(d.dose && !who ? h.never?.({ ...q, what: d.dose }, 'own')?.warn ?? [] : [])];
   }))];
 }
-/** Said at the end, whatever became of the line. It stands beside what was done, because a question that is answered goes, and takes its words with it; only where there is no such line it stands with the question. */
+/** Said at the end, whatever became of the line. It stands beside what was done, because a question that is answered goes, and takes its words with it; only "Only today" is an offer that holds the line itself. */
 function warned(a: Answer, said: string, h: Hands): Answer {
   const { must, ...rest } = a, v = voiceFor(h.me.address, said), facts = must?.filter((w) => !a.line?.includes(w) && !a.question?.text.includes(w)) ?? []; if (!facts.length) return rest;
   const line = neverLine({ warn: facts, lifted: [], asked: false }, { ...plainVoice(v), reads: undefined, other: v.other } as Voice), q = rest.question;
-  return q && !rest.line ? { ...rest, question: { ...q, text: q.options.some((o) => o.key === 'once') ? `${q.text} ${line}` : `${line} ${q.text}` } } : { ...rest, line: [rest.line, line].filter(Boolean).join(' ') };
+  return q?.options.some((o) => o.key === 'once') && !rest.line ? { ...rest, question: { ...q, text: `${q.text} ${line}` } } : { ...rest, line: [rest.line, line].filter(Boolean).join(' ') };
 }
 async function sinceWhen(d: Deed, said: string, alone: boolean, h: Hands): Promise<void> {
   const { when, days, repeat } = d; if (when.day && repeat === 'monthly' && !days?.monthDay && addDays(when.day, 1).endsWith('-01') && LAST_DAY.test(said) && !new RegExp(`(?<!\\d)${+when.day.slice(8)}(?!\\d)`).test(said)) d.days = { months: 1, ...days, monthDay: 31 };

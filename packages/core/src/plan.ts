@@ -116,21 +116,6 @@ export function search(t: Task): Plan {
   return { at: new Map(t.items.map((i, k) => [i.id, at[k]])), cost: all.reduce((c, k) => c + of(k), 0), proven: whole.proven, nodes };
 }
 
-/** C. The same problem as an integer program, in the text form HiGHS reads. `after` is left out: the bench has none. */
-export function toLP(t: Task): { lp: string; vars: Map<string, [number, number]> } {
-  const opts = options(t), step = 5, vars = new Map<string, [number, number]>(), cover = new Map<number, string[]>(), obj: string[] = [], one: string[] = [];
-  t.items.forEach((i, k) => {
-    const row = [`u${k}`]; obj.push(`${price(i, null, t.now, t.zone)} u${k}`);
-    for (const o of opts[k]) { const v = `x${k}_${o.s}`; vars.set(v, [k, o.s]); row.push(v); obj.push(`${o.c} ${v}`);
-      for (let q = Math.floor(o.s / step); q * step < o.s + i.minutes; q++) (cover.get(q) ?? cover.set(q, []).get(q)!).push(v); }
-    one.push(` p${k}: ${row.join(' + ')} = 1`);
-  });
-  const seen = new Set<string>(), cap: string[] = [];
-  for (const [q, vs] of cover) { const key = vs.join(' + '); if (vs.length > 1 && !seen.has(key)) { seen.add(key); cap.push(` c${q}: ${key} <= 1`); } }
-  const wrap = (s: string) => s.replace(/((?:[^+]+\+){12})/g, '$1\n  ');
-  return { lp: `Minimize\n obj: ${wrap(obj.join(' + '))}\nSubject To\n${[...one, ...cap].map(wrap).join('\n')}\nBinary\n ${[...t.items.map((_, k) => `u${k}`), ...vars.keys()].join('\n ')}\nEnd\n`, vars };
-}
-
 /** Why it went there, from the same terms the cost uses. Reasons are facts, for code to word and never for a model to invent. */
 export function why(i: Item, s: number | null, t: Task): string[] {
   if (s === null) return [`no gap of ${i.minutes} minutes in its hours`];

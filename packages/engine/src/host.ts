@@ -147,8 +147,8 @@ export function createEngine(given: Options): Host {
    */
   const sure = (): number => !hasVault() ? o.clock() : vault?.heard() ? clock() : Math.min(vault?.copied() ?? (o.sql ? kept<number>(o.sql, 'copied') : undefined) ?? 0, o.clock());
   /** What the server opened for this person's vault, and when it said so. It is kept, so that a lost connection silences nobody (opens.ts). */
-  let heard = o.sql ? kept<Heard>(o.sql, 'opens') : undefined; const said0 = () => ({ server: !!o.joins, now: clock(), ...(heard ? { heard } : {}) }), medicines = (today: Day): { is: Medicines; ends?: Ends } => medicinesAre({ ...(o.medicines === undefined ? {} : { fixed: o.medicines }), ...said0() }, () => endOf(life.store, today), today);
-  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.rule = (r, get) => { const out = wrong(r, get, addDays(ctx().today, 1)), no = medicines(ctx().today).is === 'open' ? undefined : newMedicine(r, life.store); return no ? [...out, no] : out; }; };
+  let heard = o.sql ? kept<Heard>(o.sql, 'opens') : undefined; const said0 = () => ({ server: !!o.joins, get now() { return clock(); }, ...(heard ? { heard } : {}) }), medicines = (today: Day): { is: Medicines; ends?: Ends } => medicinesAre(Object.assign(said0(), o.medicines === undefined ? {} : { fixed: o.medicines }), () => endOf(life.store, today), today);
+  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.rule = (r, get) => { const { today, medicines: shut } = ctx(), out = wrong(r, get, addDays(today, 1)), no = !shut ? undefined : newMedicine(r, life.store); return no ? [...out, no] : out; }; };
   /** Asked with a code: whoever has a vault already was given one that opens something. Asked without: what is open now. Nothing that it could not find out changes anything. */
   const heardOpens = (words: readonly string[], decided: boolean): void => {
     const next: Heard = { words: [...words], at: clock(), decided }, same = !!heard && canon([heard.words, heard.decided]) === canon([next.words, decided]); if (same && Math.abs(next.at - heard!.at) < 864e5) return;
@@ -156,7 +156,7 @@ export function createEngine(given: Options): Host {
     // Open again, so what they had read is over. If it ever ends once more they are told once more.
     if (words.includes('medicines') && life.store.find(READ)) try { change(() => { life.store.commit(me, [{ id: READ, gone: true }]); }); } catch { /* the disk is full: then the old tap stands */ } refresh();
   };
-  let askedOpens = -Infinity; const askOpens = async (): Promise<void> => { if (!vault?.account.vault || over || o.clock() - askedOpens < 60_000) return; askedOpens = o.clock(); try { const r = await vault.account.call('opens', { code: '' }); if (!('no' in r)) heardOpens(r.opens, r.decided); else askedOpens = -Infinity; } catch { askedOpens = -Infinity; /* offline, or a server from before this */ } };
+  let askedOpens = -Infinity; const askOpens = async (): Promise<void> => { const now = o.clock(); if (!vault?.account.vault || over || now - askedOpens < 60_000) return; askedOpens = now; try { const r = await vault.account.call('opens', { code: '' }); if (!('no' in r)) heardOpens(r.opens, r.decided); else askedOpens = -Infinity; } catch { askedOpens = -Infinity; /* offline, or a server from before this */ } };
   const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } catch { drift(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk

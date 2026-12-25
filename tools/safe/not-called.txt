@@ -56,7 +56,6 @@ packages/crypto/src/server.ts newChallenge: for the tests' server; the vault mak
 packages/crypto/src/bytes.ts unhex: reads the published test vectors
 packages/crypto/src/ring.ts replay: a ring worked out from its whole history, to hold the short way against
 packages/sync/src/account.ts Declined: what a test's phone throws; the app knows it by its message
-packages/sync/src/account.ts Account.guest: the rules look at the ring itself; tests ask here
 packages/sync/src/protocol.ts PER_MINUTE: the tests' server counts by it, and a test holds the real one against it
 packages/sync/src/protocol.ts CALLS: a test goes through every call there is
 
@@ -65,4 +64,5 @@ packages/money/src/packs/de.ts DE: found by going through all packs
 workers/relay/src/tally.ts Tally: Cloudflare starts it, named in wrangler.jsonc
 workers/relay/src/till.ts Till: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
+workers/vault/src/people.ts People: the relay calls it through Cloudflare, named in its wrangler.jsonc
 workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc

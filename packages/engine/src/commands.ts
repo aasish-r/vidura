@@ -35,6 +35,21 @@ function unticked(c: Ctx, h: Happening): Happening {
   if (!h.slot || (h.moves?.length && h.slot !== h.when.day)) return { ...open, ...kept };
   const rule = c.s.find(h.thing)?.rule?.at, { start, ...day } = h.when; return { ...open, ...kept, when: { ...day, day: h.slot, ...(rule ? { start: wall(h.slot, rule) } : start && h.slot === h.when.day ? { start } : {}) } };
 }
+/** Work that was laid into several days in pieces, or in two parts (look-ahead.ts): its hours on one day are a part of it, and no other plan for all of it. */
+export const piecesOf = (c: Ctx, t: Thing): Happening[] => { const own = c.s.touching(t.id).filter((x) => x.act === 'do' && x.thing === t.id); return own.some((x) => /:\d+$/.test(x.id)) ? own : []; };
+/** A piece that is done: its minutes went into the work. Before its hour it is done today, and as long as it was to be. */
+const pieceDone = (c: Ctx, h: Happening): Happening => (h.when.start && h.when.start > c.now ? { ...h, state: 'done', ...(h.when.day > c.today ? { slot: h.slot ?? h.when.day } : {}), when: { day: c.today, ...(h.when.minutes ? { minutes: h.when.minutes } : {}) } } : { ...h, state: 'done' });
+/**
+ * A tick on one piece is that piece, and the work goes on; the last one ends the work. A tick on the work itself ends all of it, and its hours that were still to come are free again (the lead, 25 December).
+ * Taken off again, all of that stands as it did. undefined: this is no work in pieces.
+ */
+function tickedPiece(c: Ctx, t: Thing, h: Happening | undefined, done: boolean): Rec[] | undefined {
+  const all = piecesOf(c, t), open = all.filter((x) => x.state === 'planned' && x.id !== h?.id); if (!all.length) return undefined;
+  if (done) { if (t.state === 'done') return h && h.state !== 'done' ? [pieceDone(c, h)] : []; const ends = [{ ...t, state: 'done', closed: c.now } as Thing]; if (h) return [pieceDone(c, h), ...(open.length ? [] : ends)]; return [...ends, ...open.map((x): Happening => (x.when.start && x.when.start <= c.now ? { ...x, state: 'done' } : { ...x, state: 'skipped' }))]; }
+  const { closed: _, ...again } = t, back = [{ ...again, state: 'open' } as Thing]; if (h) return [unticked(c, h), ...(t.state === 'done' ? back : [])];
+  const at = [...c.s.history.fresh()].filter((x) => x.ops.some((o) => o.id === t.id && o.f === 'state' && o.v === 'done')).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), with_ = new Set(at?.ops.filter((o) => o.f === 'state' && o.was === 'planned').map((o) => o.id));
+  return [...back, ...all.filter((x) => with_.has(x.id) && x.state !== 'planned').map((x): Happening => ({ ...x, state: 'planned' }))];
+}
 /** Ticking a task ticks the day it was planned for, and does what doing it does: a bill that is paid is an entry. */
 export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   const h = happening(c, id), t = h ? c.s.find(h.thing) : c.s.find(id), start = c.now;
@@ -48,6 +63,7 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   if (!t) return [];
   // "Done" on the page of something that repeats, where its ring leads to, is today's turn. It used to end all of it: nothing rang any more, and nobody was told.
   if (t.role === 'rhythm' && t.state !== 'done') { const turn = turnNow(c, t, done); return turn ? ticked(c, turn.id, done) : []; }
+  const pieces = t.role === 'task' ? tickedPiece(c, t, h, done) : undefined; if (pieces) return pieces;
   if (!done) { const { closed: _, ...open } = t; const did = c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do' && x.state === 'done').at(-1); return [{ ...open, state: 'open' }, ...(did ? [{ ...unticked(c, did), effects: t.does ? [] : did.effects }] : [])]; }
   // The next day it was planned for, or else the last one that went by: a task of yesterday is that task, and not a second one beside it that leaves yesterday open.
   const own = c.s.touching(t.id).filter((x) => x.act === 'do' && x.thing === t.id), late = (h ? undefined : own.filter((x) => x.state === 'planned' && x.when.day < c.today).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)).at(-1));

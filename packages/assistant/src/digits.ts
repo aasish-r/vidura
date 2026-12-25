@@ -104,7 +104,7 @@ export const DIGITS: Record<string, string> = {
   sv: 'noll|ett et en|två|tre|fyra|fem|sex|sju|åtta|nio|tio elva tolv tretton fjorton femton sexton sjutton arton nitton tjugo trettio fyrtio femtio',
   sw: 'sifuri sufuri|moja|mbili|tatu|nne|tano|sita|saba|nane|tisa|kumi ishirini thelathini arobaini hamsini sitini sabini themanini tisini',
   ta: 'பூஜ்யம் poojiyam pujyam saiber ஜீரோ|ஒன்று ொரு ியொரு ஒரு onnu ondru ஒன்னு|இரண்டு rendu irandu ரெண்டு|மூன்று moonu munu moondru மூணு|நான்கு naalu nalu naangu நாலு|ஐந்து anju ainthu aindhu அஞ்சு|ஆறு aaru aru|ஏழு ezhu elu yezhu|எட்டு ettu|ஒன்பது onbadhu onpathu ombadhu ombothu|பத்து பதினொன்று பன்னிரண்டு பதின்மூன்று பதினான்கு பதினைந்து பதினாறு பதினேழு பதினெட்டு பத்தொன்பது இருபத முப்பத நாற்பத ஐம்பத',
-  te: 'సున్నా sunna sunnaa జీరో|ఒకటి okati okkati|రెండు rendu|మూడు moodu mudu|నాలుగు naalugu nalugu|ఐదు aidu|ఆరు aaru|ఏడు edu yedu|ఎనిమిది enimidi yenimidi|తొమ్మిది tommidi thommidi|పది పదకొండు పన్నెండు పదమూడు పద్నాలుగు పదిహేను పదహారు పదిహేడు పద్దెనిమిది పంతొమ్మిది ఇరవై ముప్పై నలభై యాభై',
+  te: 'సున్నా sunna sunnaa జీరో|ఒకటి okati okkati|రెండు rendu|మూడు moodu mudu|నాలుగు naalugu nalugu nalgu naalgu|ఐదు aidu|ఆరు aaru|ఏడు edu yedu|ఎనిమిది enimidi yenimidi|తొమ్మిది tommidi thommidi|పది పదకొండు పన్నెండు పదమూడు పద్నాలుగు పదిహేను పదహారు పదిహేడు పద్దెనిమిది పంతొమ్మిది ఇరవై ముప్పై నలభై యాభై',
   tg: 'сифр|як|ду|се|чор|панҷ|шаш|ҳафт|ҳашт|нӯҳ|',
   th: 'ศูนย์ soon sun|หนึ่ง nueng neung|สอง song|สาม sam|สี่ si|ห้า ha|หก hok|เจ็ด jet|แปด paet pad|เก้า kao gao|สิบ ยี่สิบ',
   ti: 'ዜሮ|ሓደ|ክልተ|ሰለስተ|ኣርባዕተ|ሓሙሽተ|ሽዱሽተ|ሸውዓተ|ሸሞንተ|ትሽዓተ|',

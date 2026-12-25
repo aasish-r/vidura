@@ -25,7 +25,7 @@ The last word is kept beside the records on the device.
 
 ## Where it holds
 
-1. A sentence, typed or spoken: `noDose()` in `turn.ts`, by the words in `not-ready.ts`. What is told to a model is unchanged.
+1. A sentence, typed or spoken: `noDose()` in `turn.ts`, by the rules and words in `not-ready.ts`. That file is fetched only when a medicine may be in a sentence of somebody for whom they are not open, so no opening pays for it. When it does not come, nothing with a medicine in it is filed (`opens-without.test.ts`). What is told to a model is unchanged.
 2. Whatever a model or an older question makes of a sentence: `commit()` files no deed with a dose, and no question about one is left standing.
 3. The last door: the engine writes no new medicine, whoever asks (`newMedicine`).
 4. After the tap, what rings, the day and the week: `listed()` leaves out doses to come, so a page written tomorrow does not have them either.

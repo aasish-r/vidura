@@ -37,14 +37,18 @@ interface Part {
   /** Fetched at every opening after all, in the quiet after the first day. */
   quiet?: true;
 }
-const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice';
+const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
 /** Files that are fetched only when somebody needs them. A new one is a new row. */
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
   { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
+  { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
+  { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 40_000, bare: true },
+  { what: 'what cannot be read beside a secret', when: 'with the row above', is: /^unread-/, most: 6_000, bare: true },
   { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 48_000, files: 2, bare: true },
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 80_000, without: [PAPER, GATE, NAMELESS] },
+  { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 16_000, bare: true },
   { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 12_000 },
   { what: 'what the phone says about a choice, in seven languages', when: 'with what weighs one', is: /^choice-lines-/, most: 16_000 },
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 10_000 },
@@ -52,8 +56,9 @@ const PARTS: Part[] = [
   { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 68_000, quiet: true },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },
-  { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_000, without: [PAPER, GATE, DOSE] },
+  { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_000, without: [PAPER, GATE, DOSE, OWES] },
   { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
+  { what: OWES, when: 'when a debt is said, or a line gets a sum', is: /^shares-/, most: 6_000 },
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
@@ -66,6 +71,7 @@ const PARTS: Part[] = [
   { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
   // A mark needs none of it, so it does not come with the row above.
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
+  { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, most: 6_000, without: [PAPER, GATE, DOSE] },
   { what: 'what was told of a medicine that rings', when: 'when one on record is told of', is: /^still-rings-/, most: 5_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
   { what: RIGHT, when: 'when one is moved, ended or put right, or comes again', is: /^right-one-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'the days that are ended or moved', when: 'with the row above, when a thing was found', is: /^which-days-/, most: 8_000, without: [PAPER, GATE, RIGHT] },

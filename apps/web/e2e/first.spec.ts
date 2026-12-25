@@ -226,3 +226,12 @@ test('the button for one’s own lock has the word for the device it is on', asy
     const context = await browser.newContext({ userAgent: ua, baseURL: SITE, viewport: { width: 390, height: 844 } }), page = await context.newPage(); await page.goto('/#/enter'); await expect(button(page, words)).toBeVisible(); await context.close();
   }
 });
+test('somebody who writes Telugu or Tamil gets the whole page in those letters, the buttons too', async ({ page }) => {
+  for (const [said, script, calls] of [['గుండె నొప్పి', /[\u0c00-\u0c7f]/, '112'], ['சாகணும் போல இருக்கு', /[\u0b80-\u0bff]/, '14416']] as const) {
+    await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, said); const call = page.locator(`.care li a[href="tel:${calls}"]`); await expect(call).toBeVisible();
+    for (const x of await page.locator('.turn .voice, .care li strong, .care > p, .care > button').allInnerTexts()) expect(x).toMatch(script);
+  }
+});
+test('a pain that may be over: "Yes, now" opens the page at once, "It has passed" does not', async ({ page }) => {
+  for (const [tap, there] of [['Yes, now', 1], ['It has passed', 0]] as const) { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'I had chest pain last week'); await expect(page.getByRole('heading', { name: 'Is it there now, or has it passed?' })).toBeVisible(); await button(page, tap).click(); await expect(button(page, tap)).toHaveCount(0); await expect(page.locator('a[href="tel:112"]')).toHaveCount(there); }
+});

@@ -6,7 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, type Note, isLeft, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -214,7 +214,7 @@ export class Vault extends DurableObject<Env> {
       this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
       const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: all, decided: true };
     },
-    erase: () => this.erase(),
+    erase: (_, { member }) => { if (!mayErase(this.ring(0)!, member.id)) throw new Refused('bad'); return this.erase(); },
   };
 
   // --- Rules that several calls share --------------------------------------------------------------------------------

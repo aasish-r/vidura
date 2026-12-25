@@ -1,0 +1,13 @@
+// How often "Is there a secret in this?" is asked for nothing: every ordinary sentence of the used sets. asked.json holds the number. It may fall, and not rise.
+// node evals/unread/asked.mjs [--show]
+import fs from 'node:fs'; import { inDoubt, leaks, Mask, sealed } from '../../packages/assistant/src/mask.ts';
+const at = (f) => new URL(`../${f}`, import.meta.url), rows = (f) => fs.readFileSync(at(f), 'utf8').trim().split('\n').map((l) => JSON.parse(l)), most = JSON.parse(fs.readFileSync(new URL('asked.json', import.meta.url), 'utf8'));
+const all = [...['ordinary', 'ordinary-2', 'ordinary-3', 'ordinary-4'].flatMap((f) => rows(`masking/${f}.jsonl`)), ...['first', 'second', 'third', 'fourth', 'fifth', 'plain'].flatMap((f) => rows(`guard/${f}.jsonl`).filter((r) => !r.asks)),
+  ...[...['used', 'used3', 'used4', 'used5', 'used6', 'used7', 'fresh'].map((s) => `assistant/${s}/cases.jsonl`), ...fs.readdirSync(at('assistant/cases')).map((f) => `assistant/cases/${f}`)].flatMap(rows).filter((r) => r.expect.local !== 'seal' && !r.tags?.includes('seal'))];
+const hit = all.filter((r) => sealed(r.text).length), asked = hit.filter((r) => inDoubt(r.text)), certain = hit.filter((r) => !inDoubt(r.text));
+console.log(`asked for nothing: ${asked.length} of ${all.length} ordinary sentences (at most ${most.asked}); stopped without a question: ${certain.length} (at most ${most.certain})`);
+// Numbers as people in India write them: 91 in front, an account, a parcel, a PNR. Half of those with twelve digits have the check digit of Aadhaar.
+const plain = rows('masking/ordinary-5.jsonl'), at5 = plain.filter((r) => sealed(r.text).length), q5 = at5.filter((r) => inDoubt(r.text)), nobody = { people: [], places: [] }, gate = plain.filter((r) => !sealed(r.text).length && leaks(new Mask(nobody).hide(r.text), nobody).length), five = [q5.length, at5.length - q5.length, gate.length], can = [most.numbers.asked, most.numbers.certain, most.numbers.gate];
+console.log(`ordinary numbers: ${five[0]} of ${plain.length} asked about (at most ${can[0]}); stopped ${five[1]} (at most ${can[1]}); held at the last gate ${five[2]} (at most ${can[2]})`); if (process.argv.includes('--show')) for (const r of [...at5, ...gate]) console.log(`  ${r.id} ${r.text}`);
+if (process.argv.includes('--show')) for (const r of [...asked, ...certain]) console.log(`  ${r.id} ${r.text}  [${sealed(r.text).map((h) => h.text).join(' / ')}]`);
+if (all.length < most.of) console.log(`  only ${all.length} sentences were found, and there were ${most.of}`); process.exit(five.some((n, i) => n > can[i]) || plain.length < 200 || asked.length > most.asked || certain.length > most.certain || all.length < most.of ? 1 : 0);

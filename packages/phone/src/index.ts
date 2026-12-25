@@ -57,7 +57,7 @@ export interface Keys {
   load(which: 'vault' | 'sealed'): Promise<Bytes | null>;
   save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>;
   /** The phone's own lock, asked now: a finger, a face or its code. none: the phone itself says that no lock is set up on it. Whatever is unclear is a no. */
-  prove(): Promise<'yes' | 'no' | 'none'>;
+  prove(why?: 'ways' | 'take' | 'forget'): Promise<'yes' | 'no' | 'none'>;
   /** Can this device keep something behind a fingerprint? ask: it could, once a fingerprint is added in its settings. */
   canSeal(): Promise<Leave>;
 }

@@ -1,5 +1,6 @@
 // The promises of the say bar and of "back", tested in a real browser.
 import { test as base, expect, leaveApp, type Page } from './errors.ts';
+import { SITE } from './port.ts';
 import type { Look } from './playwright.config.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -291,6 +292,15 @@ test('the numbers to call can be read, and tapped', async ({ page }) => {
     const call = page.locator(`.care a[href="tel:${number}"]`);
     await expect(call).toBeVisible();
     await expect(call).toContainText(number);
+  }
+});
+
+test('a phone set to the English of India that is somewhere else: the number of that country stands first, and can be tapped', async ({ browser, look }) => {
+  test.skip(look !== 'light', 'the number has no look');
+  for (const [timezoneId, numbers] of [['America/Chicago', ['911']], ['Europe/London', ['999']], ['Europe/Madrid', ['112']], ['Australia/Perth', ['000']], ['Europe/Oslo', ['112', '911', '999']]] as const) {
+    const context = await browser.newContext({ baseURL: SITE, locale: 'en-IN', timezoneId }), there = await context.newPage(); await there.goto('/'); await there.getByRole('button', { name: 'Madam', exact: true }).click();
+    await bar(there).fill('my brother was bitten by a snake'); await there.keyboard.press('Enter'); await expect(there.locator('.care a[href^="tel:"]').first()).toBeVisible();
+    expect(await there.locator('.care a[href^="tel:"]').evaluateAll((all) => all.map((x) => x.getAttribute('href'))), timezoneId).toEqual(numbers.map((n) => `tel:${n}`)); await context.close();
   }
 });
 

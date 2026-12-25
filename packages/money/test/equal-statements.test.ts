@@ -4,7 +4,7 @@ import test from 'node:test';
 import * as fc from 'fast-check';
 import { addDays, type Day, type Store } from '@vidura/core';
 import { meera } from '@vidura/core/demo';
-import { type Known, type Line, packs, type Paper, propose } from '../src/index.ts';
+import { type PaperKnown as Known, type Line, packs, type Paper, propose } from '../src/index.ts';
 
 interface Pay { day: Day; n: number }
 let count = 0; const FROM = '2026-12-10', SHOP = 'TEA SAMPLE';

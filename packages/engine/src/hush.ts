@@ -6,7 +6,7 @@ import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 /** It brought up the care page, or the way to that page stands beside it. `hush` stays when its answer changes later. */
-export const hushed = (r: Rec | undefined): boolean => { if (!r || isThing(r) || r.act !== 'said') return false; const a = replyOf(r); return a?.state === 'care' || !!a?.near || !!a?.hush; };
+export const hushed = (r: Rec | undefined): boolean => { if (!r || isThing(r) || r.act !== 'said') return false; const a = replyOf(r); return a?.state === 'care' || a?.near === true || !!a?.hush; };
 /** Is there any? */
 export const hides = (c: Ctx): boolean => { for (const h of c.s.haps()) if (hushed(h)) return true; return false; };
 

@@ -186,3 +186,5 @@ main > .card { margin-top: 16px; }
 .code path { fill: var(--ink); }
 @media (prefers-color-scheme: dark) { .code { background: var(--ink); } .code path { fill: var(--canvas); } }
 .notice a { text-decoration: underline; }
+/* "Is there a secret in this?", on top of today. */
+.doubt { margin-bottom: 12px; justify-items: start; }

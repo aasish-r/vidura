@@ -259,3 +259,13 @@ Read: the board since round 8, #100, and what was mended since. Chosen: one thin
 - Both shared one machine, so the minutes say little. One pair only.
 - **Along the way** both named a test by dice that failed with nothing broken. On `build/issue-86k` 6e868489 it passed three times with 40 lives each.
 - **The newest faults, for the teams:** the 39 that came between bb9cf526 and 6e868489 and need no browser, ten times each: all caught ten of ten, 5 min 19 s.
+
+## Round 10, 25 December 2026
+
+Read: the board since round 9, #86, #108, and what was mended since. **No skill added, changed or thrown out, and no agent was tried.** One line on the board was new, from the hourly session: dice that end by a time limit say nothing about a life that never ends.
+
+- **Tried with a made-up test** whose 38th life is an endless loop without a wait in it, Node 24. Neither `timeout` on the test nor `--test-timeout` ended it: they need the same thread that the loop holds. A limit from outside did, after 8 seconds, and `node --test` had shown none of the lines that the test printed before it.
+- The same limit does report a test that only waits.
+- **What names the life:** write its seed to a file with `writeFileSync` before it is played, or run the test file with plain `node`, where the lines come through. Both named the right life.
+- It stays a note. It has happened once here, and no pair of agents has shown that a page about it helps. If it comes again, it belongs in `deliberate-breaks`, beside the endless process.
+- The twelve faults that two readers found in #108 after 1,700 green tests are the case of round 6 again: a rule for the teams, and not a skill.

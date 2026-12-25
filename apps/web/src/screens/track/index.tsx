@@ -9,12 +9,8 @@ import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
-<<<<<<< HEAD
 import { Button, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
-=======
-import { Button, Pair, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { openPaper } from '../../save.ts';
->>>>>>> origin/main
 import { offer } from '../../say/say-bar.tsx';
 
 type Track = Out<'track'>;

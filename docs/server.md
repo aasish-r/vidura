@@ -21,8 +21,8 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one. Of a paper key also whether it has been written down, and there is a second list of those that open sealed values. When each of them came or went, to the quarter hour, and whether a browser asked for a new paper key. Nobody could count three days without that. ([085](decisions/085-one-gate-for-who-can-open.md))
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough. Of a file that is not whole yet, the date it goes if no more of it comes. With `FILES = "r2"` the bucket also notes when each part came, which the vault itself does not.
-- For a browser that wants reminders: the address of its push service, and the hour of each waiting reminder to the nearest five minutes. The words are locked.
-- Which parts of an early version are open for it, today only whether it may keep medicines ([190](decisions/190-medicines-are-opened-by-the-server.md)). Not whether it does.
+- For a browser that may ring: the address of its push service, and for each hour that waits a number that says nothing, the time to five minutes, and a locked text, equally long for all. Any device of the person leaves them and takes them away. One that was sent is deleted.
+- Which parts of an early version are open for it, today medicines and help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
 **Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
@@ -150,10 +150,10 @@ OWNER_KEY=... node workers/invite.ts https://vidura.day 5 14     # five codes, g
 OWNER_KEY=... node workers/invite.ts https://vidura.day 50 14 forum     # the same with a word for the batch, to see later how many of them came
 ```
 
-In an early version medicines are open only for whom the owner opens them ([190](decisions/190-medicines-are-opened-by-the-server.md)):
+In an early version medicines and help with choices are open only for whom the owner opens them ([190](decisions/190-one-switch-in-the-vault.md)):
 
 ```sh
-OWNER_KEY=... node workers/invite.ts https://vidura.day 1 14 "" medicines     # for the owner alone
+OWNER_KEY=... node workers/invite.ts https://vidura.day 1 14 "" medicines,choices     # for the owner alone
 ```
 
 Open that link once on a device that is in the vault already, or make a new vault with it. **Do it first of all after the version with decision 190 has gone online:** until then the server says no to everybody, and the owner's own medicines do not ring. The first page says so.

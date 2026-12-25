@@ -1,8 +1,16 @@
 // A small engine for tests: it keeps records in a list, and one change for each turn, under the turn's id.
+import { CHOICE, CHOICE_FIVE, COSTS } from '../src/choice-lines.ts';
+import { setCosts } from '../src/costs.ts';
+import { LINES as CORE, setChoice } from '../src/lines.ts';
 import type { Deed, Reading } from '../src/acts.ts';
 import { act, type Act, type Verb } from '../src/acts.ts';
 import type { Hands, Me, Named, Reply } from '../src/hands.ts';
 import type { JobName } from '../src/jobs.ts';
+
+// What is said about a choice comes with what weighs one. The tests that weigh without a turn have it from here.
+setChoice(CHOICE, CHOICE_FIVE); setCosts(COSTS);
+/** Every line, wherever it is kept. */
+export const LINES = { ...CORE, ...CHOICE };
 
 export const reading = (...acts: [Verb, Partial<Act>?][]): Reading => ({ acts: acts.map(([v, more]) => act(v, more)), unsure: 'none' });
 export const me: Me = {
@@ -18,7 +26,7 @@ export class Engine {
   down?: Exclude<Reply, { ok: true }>['why'];
   crash?: 'before' | 'after';
   more: Partial<Hands> = {};
-  constructor(answers: Partial<Record<JobName, unknown>> = {}) { this.answers = answers; }
+  constructor(answers: Partial<Record<JobName, unknown>> = {}) { this.answers = { ...('weigh' in answers ? { sort: { kind: 'everyday' } } : {}), ...answers }; }
   get live() { return this.changes.filter((c) => !c.gone); }
   hands(id = 'turn-1', who: Partial<Me> = {}): Hands {
     const m = { ...me, ...who };

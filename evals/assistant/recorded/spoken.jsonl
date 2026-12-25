@@ -1,128 +1,394 @@
-{"key":"0b6695899b8a78e7","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You laughed all evening last time, though tonight moves the review to {F1}, drops guitar this once and takes {F3} from Goa. P1's last two were put off.","quote":"S1"}}
-{"key":"9f44922b0784e15d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Taking Friday off makes your investment proofs late and moves the client meeting to {F1}. Working it, you go without a free day before the weekend.","quote":""}}
-{"key":"eec9dac7100ca4ef","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Naya phone ghar ke fund se {F1} lega, aur account mein {F2} kam padenge. Purana phone abhi bhi chal raha hai.","quote":""}}
-{"key":"2858bab5b88d8295","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Skipping means the gym is left out this once. Going would take {F2} from your sleep.","quote":""}}
-{"key":"f9eaa02db3d806f6","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You put sleep first on weekends, and the trek takes {F4} of it and moves calling Amma to {F1}. It is the team's last one this season.","quote":""}}
-{"key":"a6d152fd2a8940ba","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The guitar takes {F1} from the Goa fund and would make Goa in March late. Without it, the borrowed one still goes back in January.","quote":""}}
-{"key":"f586e2e7131131fd","job":"weigh","out":{"tongue":"English","kind":"cost","line":"It clashes with the dentist, takes {F2} from the Goa fund and moves ordering the cake to {F3}. Stay away, and P1, who asked twice, misses you.","quote":""}}
-{"key":"2f0e0b73f86f45b1","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Dinner ke liye {F2} ki neend jayegi, aur investment proofs {F1} ko karne honge. Na jaane par P1 se hafton baad milne ka mauka chhoot jayega.","quote":""}}
-{"key":"0927d19cc07faa5d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Lunch with P1 would move to {F1}, and you would miss your morning run this once. Without the shift, the home fund gets {F3} less.","quote":""}}
-{"key":"f60f20d5d8cbb757","job":"weigh","out":{"tongue":"English","kind":"cost","line":"\"Why did I renew,\" you asked last time, and this takes {F1} from the Goa fund. Without it you lose Hotstar, opened twice since October.","quote":"S1"}}
-{"key":"30e83bf413225906","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleeping in leaves out your run this once and gives the passport form {F2} less. Getting up takes {F3} of sleep, after a short night.","quote":""}}
-{"key":"add88fa78470e62b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Lending it would leave the account {F1} short and move January's home deposit to {F2}. P1 has asked once before, and he paid you back.","quote":""}}
-{"key":"e396b3f044c524d1","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going means the client meeting moves to {F1}. If you miss Monday, the clinic has no other place this month.","quote":""}}
-{"key":"a1c9fea510397c35","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The class takes {F2} a month from the Goa fund and moves guitar practice to {F1}. If you pass now, the next batch is in April.","quote":""}}
-{"key":"d9b5d2d0b0c2f8ee","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Cooking tonight pushes the passport form to {F2}. Ordering in takes {F1} from the food money.","quote":""}}
-{"key":"cab107bf8eb8bb05","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The watch would take {F1} from the home fund.","quote":""}}
-{"key":"a0932076a477583e","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Ir te cuesta {F1} de sueño, y la clase de cerámica pasa al {F2}. Si no vas, te pierdes la última función de P1.","quote":""}}
-{"key":"3dbe539d9ab57635","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Le train de nuit vous prendra {F1} de sommeil. Sans lui, il vous en coûtera {F2} sur l'argent des vacances.","quote":""}}
-{"key":"06dcc963f2dfb5c6","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Saying no means the piano fund gets {F1} less. Take the batch, and you would go without Sunday lunch at Amma's every week.","quote":""}}
-{"key":"b0e62cfbcb2a144f","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You still think about missing it when his father died, and P1 has nobody else from college coming, so the grocery shopping can wait until {F2}.","quote":"S1"}}
-{"key":"545dcba98de8c12f","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Playing late takes {F2} of your sleep, and the investment proofs move to {F1}. But this is P1's last week in town.","quote":""}}
-{"key":"c56017a9ce5d7c29","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A night of bingeing with P1 takes {F1} of sleep before your class and pushes the DBMS assignment to {F2}.","quote":""}}
-{"key":"ac25bdfdff4b64d5","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Those Saturday hours would leave you less time for your lab record. Without the job, there is {F2} less for the laptop fund.","quote":""}}
-{"key":"c9162b380685e84c","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Ghar jaane se internship form late ho jayega aur lab record {F2} par khisak jayega. Nahi jaane par exams se pehle N1 aur Baba se milna reh jayega.","quote":""}}
-{"key":"335774abc6b44bd9","job":"weigh","out":{"tongue":"English","kind":"cost","line":"There is room for that walk after dinner, {address}.","quote":""}}
-{"key":"704b084c0a09d125","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Those hours run right over school pick-up, so it needs another answer. Without the job, the house fund gets {F2} less.","quote":""}}
-{"key":"28111ba6b900ec33","job":"weigh","out":{"tongue":"English","kind":"cost","line":"An evening at P1's office party, with the kids at home, means the sports day costume waits until {F1}.","quote":""}}
-{"key":"c963d52d9d192370","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The hall takes {F1} from the money for the summer trip. Without it, your own Saturday is shorter.","quote":""}}
-{"key":"ddca3b22234e64ed","job":"weigh","out":{"tongue":"English","kind":"cost","line":"For P1, football with his friends on Wednesdays would take {F1} from the money for classes.","quote":""}}
-{"key":"09f91fa7aa276026","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You ate properly for once, you said after sitting with P1. Going moves your walk to {F1}, and P1 has been asking since January.","quote":"S1"}}
-{"key":"c753e341e8f6888c","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Would it be for a while or for good? Going next week would make your pension life certificate late, and leave the eye check-up without a day again.","quote":""}}
-{"key":"60aae9b787fca133","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Isi hafte band karne par aankhon ka check-up {F1} par chala jayega. Aisa na kiya toh pension ke papers late ho jayenge.","quote":""}}
-{"key":"6bdb4b8e914be015","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sending the money home this month would leave your account {F1} short.","quote":""}}
-{"key":"b42bcc8c9c188187","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Paying P1 first leaves {F1} less to pay the card with. If the card comes first, P1's money would be late.","quote":""}}
-{"key":"14ebe551cb9d0de9","job":"weigh","out":{"tongue":"English","kind":"cost","line":"This tired, a double shift can hurt or kill somebody, and it takes {F1} of sleep and Sunday with P1. Skipping leaves {F3} less to pay the card.","quote":""}}
-{"key":"3d64377c4666956d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A phone that lasts the day would leave the account {F1} short and take {F2} from the card payment.","quote":""}}
-{"key":"0b305feb9e8f3b9c","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A whole day of wedding shopping with P1 moves your swim to {F1} and leaves you less rest on Saturday.","quote":""}}
-{"key":"bafc54790b268f3d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"If you skip it, the eye screening has no day again. Going would make your grant report draft late.","quote":""}}
-{"key":"25b4f0b6d4d3a938","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Chhutti lene par grant report ka draft {F1} ko banega. Chhutti ke bina dukhte haathon ko aaram ka din nahi milega.","quote":""}}
-{"key":"da94bef65ed8ffd9","job":"weigh","out":{"tongue":"English","kind":"cost","line":"P1's delivery can wait until {F2}, while you are with your family for the burial.","quote":""}}
-{"key":"65783e56b14df1e0","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Even at that good price, taking P1's sugar would leave the account {F1} short.","quote":""}}
-{"key":"ab0b99863a65289a","job":"weigh","out":{"tongue":"Portuguese","kind":"cost","line":"A troca vai lhe custar {F1} de sono. Sem trocar, você fica sem o jantar com P2 na quarta.","quote":""}}
-{"key":"c5dfb09e726c34cf","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Si agarras la chamba, esta vez te quedas sin la comida con N1. Si no, hay {F2} menos para la reparación de la camioneta.","quote":""}}
-{"key":"c0b2691466e3f018","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The train makes your stay at home shorter. Flying instead takes {F2} from the Christmas money.","quote":""}}
-{"key":"d03d3d2e7f27efee","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going means climbing club is left out. If P1 stays home, she misses the first sleepover she has ever been asked to.","quote":""}}
-{"key":"a5e21b31732b3134","job":"weigh","out":{"tongue":"English","kind":"cost","line":"P1 could step in, but you would have {F1} less of Saturday with P2. Without the shift, there is {F2} less for the school trip.","quote":""}}
-{"key":"d5e399ce7d9ad369","job":"weigh","out":{"tongue":"English","kind":"cost","line":"It is where the new teacher first speaks about P1. Could the asthma review be at another time?","quote":""}}
-{"key":"958fcf81f1362b16","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Mornings at the centre for Ammi would take {F1} from the roof money. Without them, you have {F2} less for marking papers.","quote":""}}
-{"key":"2b0d282d96f92e2a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Ammi laughed at P1's last time, and this visit moves your class 8 papers to {F1} and skips her walk. Staying misses P1's first Eid in her new house.","quote":"S1"}}
-{"key":"be08fd6b115c3f76","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A day at home means {F1} less to pay the car loan with. Drive, and you miss your first full night of sleep since Monday.","quote":""}}
-{"key":"b1ebefa9c3fa503d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Dinner with P2 and P3 would be left out this once, along with {F1} of sleep. Without the driving, there is {F3} less to pay the hospital with.","quote":""}}
-{"key":"cbf59c7295be9462","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Giving it all on Sunday leaves the account {F1} short. P1 mama has waited since January, and holding back means not yet being clear with him.","quote":""}}
-{"key":"96b5985d7f5a4a5b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"P2 asked for this singing, for P1, and the list for the school concert can wait until {F1}.","quote":""}}
-{"key":"9bd866d1619e23e8","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Letting P1's bike go can wait until you are ready, and the man's {F1} would be for P2's school fee when you do.","quote":""}}
-{"key":"8351a54c305d415a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Redoing the series for P1 would make the jazz night poster late. Drop the job and there is {F2} less for your new monitor.","quote":""}}
-{"key":"758b077c8b23da07","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Painting in Munnar leaves physio without a day again and moves the GST filing to {F2}. Without the job, you have {F3} less to pay rent with.","quote":""}}
-{"key":"e39cb692ca9ad001","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sharing with P1 means {F1} less of your quiet mornings. Keeping the studio to yourself takes {F2} from your savings.","quote":""}}
-{"key":"a55804da8b2934cf","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going back Monday leaves {F1} less for your knee exercises. With one more week at home, you miss sitting with the team before the quarter closes.","quote":""}}
-{"key":"57dff02b7fa14660","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Stitches ka check usi waqt hai. Kya doctor check pehle kar sakte hain, aur bata sakte hain ki itni lambi drive theek hai? Shaadi mein parivaar saalon baad milega.","quote":""}}
-{"key":"28783a758a8a4f76","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going means leaving out the physio session this once. Staying home loses a night away with P1, the first since the operation.","quote":""}}
-{"key":"274d0339e2d01962","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Bechne par bachhda ghar se chala jayega. Na bechne par co-op loan chukane ke liye {F1} kam honge.","quote":""}}
-{"key":"ab658355fe80b952","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Mele ke liye {F1} chaare ke paison se jayenge, aur bhains ka teeka {F2} ko hoga. Na jaane par doodh ki nayi machine chalti dekhna reh jayega.","quote":""}}
-{"key":"84ec321f14160cbb","job":"weigh","out":{"tongue":"English","kind":"cost","line":"N1 and N2 had last year without you, and staying means Christmas without you again. Going home leaves {F1} less to pay P1's tuition with.","quote":""}}
-{"key":"628548c37435ddda","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep after a shift comes first, you said, and this takes {F1} of it. Pass up P1's slot and the next free one is in February.","quote":""}}
-{"key":"c9883cf39961ff78","job":"weigh","out":{"tongue":"Italian","kind":"cost","line":"Se copri il turno a P1, P2 fa la cresima senza di te. Dicendo di no, per le vacanze di agosto ci sono {F2} in meno.","quote":""}}
-{"key":"af6d5af14ff5386d","job":"weigh","out":{"tongue":"Indonesian","kind":"cost","line":"Taking on the 40 cloths would cost you {F1} of sleep. Turn the order down and there is {F2} less for the new stove.","quote":""}}
-{"key":"49dd0a99555a2b50","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Ammi ko kya takleef ho rahi hai, aur kya abhi doctor ko dikhane ki zaroorat hai? Meeting chhodne par staff meeting ke notes late honge.","quote":""}}
-{"key":"1b2d7318a37e5f74","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going to the film with P1 tonight costs you {F1} of sleep.","quote":""}}
-{"key":"2f670a89b647dc2d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"There is room tonight for the movie with P1, {address}.","quote":""}}
-{"key":"b86a40242694c729","job":"weigh","out":{"tongue":"Italian","kind":"cost","line":"Se vai a cena da P1, la pulizia della caldaia passa a {F1}.","quote":""}}
-{"key":"748b01cee9d4b1ab","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Even at the sale price, the boots take {F1} from the money for your new bike.","quote":""}}
-{"key":"3329571d6fba971b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Wearing that saree to the reception would take {F1} from your honeymoon fund.","quote":""}}
-{"key":"b5b52ea7444f8571","job":"weigh","out":{"tongue":"German","kind":"cost","line":"Für die neue Kaffeemaschine gehen {F1} vom Geld für den Urlaub auf N1 ab.","quote":""}}
-{"key":"214d342de397f5f9","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Mandu with the flatmates takes {F1} from your new phone money, and the scooter service moves to {F2}.","quote":""}}
-{"key":"8eaa64d89a791b93","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Your Saturday shift falls at the same time, and the weekend with P1 takes {F2} from the money for your new bike.","quote":""}}
-{"key":"98a6ac75a6e37b07","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Working Sunday means football with P1 gets left out. Turning it down leaves you {F2} less to pay the gas arrears with.","quote":""}}
-{"key":"74a3e4dd46ed8570","job":"weigh","out":{"tongue":"Portuguese","kind":"cost","line":"Com as aulas, a correção das provas passa para {F1}. Sem elas, você fica com {F2} a menos para o curso de mergulho.","quote":""}}
-{"key":"4264a62da2cbf537","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep comes before favours, you have said, and taking P1 to the airport costs you {F1} of it.","quote":""}}
-{"key":"82cdf70c98268e9c","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Kal raat P1 ji ki jagah duty karne mein {F1} ki neend jayegi.","quote":""}}
-{"key":"d7d6f1728536fa06","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Dinner at the N1 after the clinic shuts would leave out your evening walk this once.","quote":""}}
-{"key":"b179e7fab2af67ff","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Si vas a la cena, P1 se queda sin el cuento contigo, y pones {F1} del dinero para su bici.","quote":""}}
-{"key":"14f3b23786933b26","job":"weigh","out":{"tongue":"Polish","kind":"cost","line":"The used bike would take {F1} from the money for your holiday in N1.","quote":""}}
-{"key":"694a18cb28d6ef96","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Last time, that couch up the stairs left you unable to lift a pan next day, and going leaves the knife sharpening without a day again.","quote":"S1"}}
-{"key":"642989c136cebfdd","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Could anyone at the clinic cover the late morning, so you can be at P1's match?","quote":""}}
-{"key":"03067a51b790b61d","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"La vacuna de P1 es a esa misma hora, y si llevas tú la furgoneta a la ITV, no puedes estar allí.","quote":""}}
-{"key":"555b5e9f96dc0f1e","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Before you pay, a free debt adviser can tell you what to get from them in writing. Paying now leaves the account {F1} short.","quote":""}}
-{"key":"de19a1db4f36a7e7","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 ji ke paise is mahine lautane par account mein {F1} kam pad jayenge.","quote":""}}
-{"key":"96bc82b0db789d4c","job":"weigh","out":{"tongue":"English","kind":"cost","line":"After being paid back late last time, you would be lending P1 {F1} out of your new phone money.","quote":""}}
-{"key":"2cdf0b07b51f3aca","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The wholesale flower order can wait until {F1}.","quote":""}}
-{"key":"6f9bb797eaf79e2f","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Could any part of the wedding flowers wait, or pass to other hands, for the hour of P1's walk?","quote":""}}
-{"key":"088658ee7a868d57","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Kya P1 ke school se pehle pata chal sakta hai ki us din koi zaroori kaam toh nahi?","quote":""}}
-{"key":"806f9303ed2df61e","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"La natación de P1 se lleva {F1} del dinero para las vacaciones en N1, y el pedido de cubiertas pasa al {F2}.","quote":""}}
-{"key":"486b7623b72a918c","job":"weigh","out":{"tongue":"Portuguese","kind":"light","line":"Praia e piscina são as duas um bom mergulho, então fica a que der mais vontade na hora.","quote":""}}
-{"key":"8289f06e60de2a3e","job":"weigh","out":{"tongue":"English","kind":"light","line":"Blue or green will both do nicely, so take whichever napkins you would enjoy seeing on the table.","quote":""}}
-{"key":"e2d219a85aad4df1","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Getting the work boots means going without gas this week, and the account would be {F1} short.","quote":""}}
-{"key":"4149aa20de6dd971","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Fixing it would leave the account {F1} short. Staying shut means {F2} less for P1's college fund, money that would never come in.","quote":""}}
-{"key":"76de22ed161a774e","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The play with P1 at 8 tonight means your swim is left out this once.","quote":""}}
-{"key":"60186b0cd202286c","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A night at the pub with P1 and the boys takes {F1} out of your sleep before that early start.","quote":""}}
-{"key":"e72890323be0cb31","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Never again, you said of doing Coorg in a day, and this trip moves P1's vaccination to {F2} and takes {F1} from the telescope money.","quote":"S1"}}
-{"key":"e6e097cbf9ebf6df","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A new table takes {F1} from the money for the second van. Stick with the old one and you go on working with that wobble.","quote":""}}
-{"key":"fd60ae4f4e8503d3","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"A day in N1 with P1 and P2 means painting the fence moves to {F1}.","quote":""}}
-{"key":"a1e6c758cdf4b1ef","job":"weigh","out":{"tongue":"Turkish","kind":"cost","line":"Watching the match with P1 at the coffeehouse means leaving out chess with P2 this time.","quote":""}}
-{"key":"6f82b43c55c493d9","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Con las zapatillas, el viaje a N1 se queda con {F1} menos, incluso con el descuento.","quote":""}}
-{"key":"96f8c1db49aee6f2","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Ce week-end chez P1 prend {F1} sur l'argent de la cuisine neuve, et le costume pour le spectacle attendra {F2}.","quote":""}}
-{"key":"8bd5ad2cb5d26995","job":"weigh","out":{"tongue":"English","kind":"cost","line":"She covered yours last month, and doing the same for her leaves the kit refill without a day again.","quote":""}}
-{"key":"5d1c5d5df465e7ab","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Taking the late shift leaves out film night with P1 this once. Staying home means {F2} less for the week in N1.","quote":""}}
-{"key":"437662b21ea82fbe","job":"weigh","out":{"tongue":"English","kind":"cost","line":"If you take on P1's switchboard, you miss out on cricket this Sunday. If you pass, there is {F2} less for the ute.","quote":""}}
-{"key":"44abb451c94928ea","job":"weigh","out":{"tongue":"Swedish","kind":"cost","line":"If you take P1's shift, the skis can go to the workshop on {F1}. Without it, there is {F2} less for the trip to N1.","quote":""}}
-{"key":"477d370dd7903ab9","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Bringing P1's girl home from dance all next week leaves {F1} less for your evening walk.","quote":""}}
-{"key":"f48292698c8ec040","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Last time you sold two leashes and froze. Doing the booth costs {F1} of sleep, and sleeping in means no booth on Sunday.","quote":"S1"}}
-{"key":"8f4794faa8b7e6d9","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Acheté maintenant, le vélo prend {F1} sur l'argent de la cuisine neuve. En attendant les soldes, vous roulez encore avec l'ancien.","quote":""}}
-{"key":"9ec487e4c4483048","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Si cenáis fuera hoy, arreglar la persiana vuelve a quedarse sin día.","quote":""}}
-{"key":"bd67ee0418c6f9b4","job":"weigh","out":{"tongue":"Turkish","kind":"cost","line":"A guitar for P1 would take {F1} from the money for the motorcycle.","quote":""}}
-{"key":"18b574d7eb188271","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Being at the gurdwara with everyone, as N1 wants, takes {F1} of sleep after your late night at the wedding.","quote":""}}
-{"key":"4740875ce37dcf88","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"With your feet swollen like that, four hours of travel is a lot to ask of them. Has a doctor or nurse seen the swelling?","quote":""}}
-{"key":"4409903593e31214","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"The trampoline for P1 takes {F1} from the money for your holiday in N1.","quote":""}}
-{"key":"d7e70fd2ce899bf5","job":"weigh","out":{"tongue":"Swedish","kind":"cost","line":"Choosing fika at N1's means the ski trip with P1 is left out this once.","quote":""}}
-{"key":"92eb0ad9f5fac26d","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 ki pehli Dilli mein saath Laal Qila ghoomne par {F1} ki neend jayegi.","quote":""}}
-{"key":"ba64c9e1097acf59","job":"weigh","out":{"tongue":"English","kind":"light","line":"Pizza for P1 or dosa for P2 are both good, so go with whichever is easier to get tonight.","quote":""}}
-{"key":"1d50598a05600390","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 ki fees abhi bhari toh account mein {F1} kam padenge, aur P2 ji bhi maang rahe hain.","quote":""}}
-{"key":"101e75996656d9a9","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Paying them leaves the account {F1} short going into nan's birthday, and takes {F2} from the ute money. Holding off means a late fee.","quote":""}}
-{"key":"e2a058343c9598b9","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"The typing can wait until {F1}, so tonight you can be near Bou, in Baba's room with the bed still there.","quote":""}}
-{"key":"815d04f39916840b","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Crying at the gate every morning is what matters most here. Has P1 been able to tell you what makes it so hard?","quote":""}}
-{"key":"6e7138fb4b51ea16","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Is there someone you trust who could take on either bride, so neither is left without help on her wedding day?","quote":""}}
-{"key":"f00462f8893801c3","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A new transmission takes {F2} from the second van money and leaves the account {F1} short. The rental charges you again each day you need it.","quote":""}}
+{"key":"8ef55fdb6f98f71d","job":"sort","out":{"kind":"everyday"}}
+{"key":"f57464e7c70ec713","job":"weigh","out":{"tongue":"English","kind":"cost","line":"\"Glad I went,\" you said last time. The review moves to {F1} and {F3} comes from the Goa fund, but the last two with P1 were put off.","quote":"S1"}}
+{"key":"4240e481d7b820db","job":"look","out":{"ok":true,"why":""}}
+{"key":"ab057b8a27b37c14","job":"sort","out":{"kind":"everyday"}}
+{"key":"512454ba1d2b8bb1","job":"weigh","out":{"tongue":"English","kind":"cost","line":"With Friday off, the investment proofs would be late, and the client meeting moves to {F1}.","quote":""}}
+{"key":"c78d8b02933576a0","job":"look","out":{"ok":true,"why":""}}
+{"key":"129bda961a20f98a","job":"sort","out":{"kind":"everyday"}}
+{"key":"a68d3e17710820fb","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Naye phone ke {F1} ghar ke fund se jayenge, aur account mein {F2} kam pad jayenge. Purana phone abhi chal raha hai.","quote":""}}
+{"key":"ee36e38a63ad2831","job":"look","out":{"ok":true,"why":""}}
+{"key":"046308d8de1272b2","job":"sort","out":{"kind":"everyday"}}
+{"key":"d2ed5db78bbc9e1f","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Skipping it means the gym is left out this once. Going would take {F2} of your sleep.","quote":""}}
+{"key":"b2f6e98f2971fc54","job":"look","out":{"ok":true,"why":""}}
+{"key":"12fc150b89e2c45a","job":"sort","out":{"kind":"everyday"}}
+{"key":"a9bb4b67d83227da","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep comes first on weekends, you said, and the trek takes {F4} of it, with {F5} from the Goa fund. It is the team's last one this season.","quote":""}}
+{"key":"84a5f57377cca09d","job":"look","out":{"ok":false,"why":"The line claims they said sleep comes first on weekends, but no such words are given; leave that out and just name the sleep lost."}}
+{"key":"35c6e8d71c462b76","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The trek takes {F4} of sleep, which comes before anything on your weekends, and {F5} from the Goa fund. It is the team's last one this season.","quote":""}}
+{"key":"15ad1cf5caff78a8","job":"sort","out":{"kind":"everyday"}}
+{"key":"d9db3f34b3cafb41","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The guitar takes {F1} from the Goa fund, and Goa in March would be late. The borrowed one is due back in January.","quote":""}}
+{"key":"4e4ae4933df25582","job":"look","out":{"ok":true,"why":""}}
+{"key":"c23f74cd62ef36b7","job":"sort","out":{"kind":"everyday"}}
+{"key":"a5379b38402096aa","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The dentist is at the same hour, {F2} would come from the Goa fund, and the cake order can wait until {F3}. P1 has asked you twice.","quote":""}}
+{"key":"5e581c1b71c91e17","job":"look","out":{"ok":true,"why":""}}
+{"key":"d86b6cc473aba5d0","job":"sort","out":{"kind":"everyday"}}
+{"key":"d36c0c3bc2d0edad","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 se teen hafte se milna nahi hua. Dinner pe {F2} ki neend kam hogi, aur investment proofs {F1} ko ho sakte hain.","quote":""}}
+{"key":"749c67f22a870437","job":"look","out":{"ok":true,"why":""}}
+{"key":"8381614903760254","job":"sort","out":{"kind":"everyday"}}
+{"key":"0bfb8d2fe8e4f5b8","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Lunch with P1 would move to {F1}, and the morning run is left out. Without the shift there is {F3} less for the home fund.","quote":""}}
+{"key":"5ac24d246547839a","job":"look","out":{"ok":true,"why":""}}
+{"key":"1e6f87e1de1b9d43","job":"sort","out":{"kind":"everyday"}}
+{"key":"c78f1327f0fa32dd","job":"weigh","out":{"tongue":"English","kind":"cost","line":"\"Why did I renew,\" you said last time, and it has been opened twice since October. Renewing takes {F1} from the Goa fund.","quote":"S1"}}
+{"key":"cbd8e3a2beb92716","job":"look","out":{"ok":true,"why":""}}
+{"key":"d9347c249e6c0a6e","job":"sort","out":{"kind":"everyday"}}
+{"key":"bbb110b23bc971eb","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleeping in leaves out the morning run and {F2} for the passport form. Getting up early takes {F3} of sleep, after a short night.","quote":""}}
+{"key":"333c6022a05f679c","job":"look","out":{"ok":true,"why":""}}
+{"key":"03601014939643ef","job":"sort","out":{"kind":"money"}}
+{"key":"1bf97b4a990a188f","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Lending NUMBER1 leaves the account {F1} short, and the January home deposit moves to {F2}. P1 paid you back last time, but when this would come back is not known.","quote":""}}
+{"key":"2ed878f0e1e3f73c","job":"look","out":{"ok":true,"why":""}}
+{"key":"1b05bd7061972fc1","job":"careful","out":{"tongue":"English","line":"Lending P1 NUMBER1 would leave the account short by {F1} and move your January home deposit to {F2}."}}
+{"key":"bfe3c2031577b8de","job":"sort","out":{"kind":"everyday"}}
+{"key":"f855179b60537ae8","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The clinic has no other place this month. The client meeting can move to {F1}.","quote":""}}
+{"key":"1d0ddfe5a961689b","job":"look","out":{"ok":true,"why":""}}
+{"key":"76a716b17d8eb8ef","job":"sort","out":{"kind":"everyday"}}
+{"key":"c1e94cfb797bd25a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The class takes {F2} a month from the Goa fund, and guitar practice moves to {F1}. If you skip this batch, the next one is in April.","quote":""}}
+{"key":"c8504e5ce024a242","job":"look","out":{"ok":true,"why":""}}
+{"key":"4e2186bd9241af81","job":"sort","out":{"kind":"everyday"}}
+{"key":"a797a831176bb6ac","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Ordering in takes {F1} from the food money. If you cook, the passport form moves to {F2}.","quote":""}}
+{"key":"d64eb315b4495b3b","job":"look","out":{"ok":true,"why":""}}
+{"key":"b7b907e4deab4a04","job":"sort","out":{"kind":"everyday"}}
+{"key":"bf822168888720f1","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The watch would take {F1} from the home fund.","quote":""}}
+{"key":"eb8b7b25f6ddea3c","job":"look","out":{"ok":true,"why":""}}
+{"key":"13cc1c6ab5061059","job":"sort","out":{"kind":"everyday"}}
+{"key":"e272e858739f7030","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Es la última función de P1. Ir te quita {F1} de sueño, y la clase de cerámica pasa al {F2}.","quote":""}}
+{"key":"f2eed41857801577","job":"look","out":{"ok":true,"why":""}}
+{"key":"f91742b2d384ab4f","job":"sort","out":{"kind":"everyday"}}
+{"key":"f6639a1835961691","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Le train de nuit vous coûterait {F1} de sommeil. Si vous ne le prenez pas, {F2} partent de l'argent des vacances.","quote":""}}
+{"key":"ad34fe800f31ac19","job":"look","out":{"ok":true,"why":""}}
+{"key":"be396348d8498617","job":"sort","out":{"kind":"everyday"}}
+{"key":"83bccea3b97c25b5","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Without the batch there is {F1} less for the piano fund. If you take it, Sunday lunch at Amma's is left out every week.","quote":""}}
+{"key":"26849ea673d47724","job":"look","out":{"ok":true,"why":""}}
+{"key":"4a9d94b32d3790f8","job":"sort","out":{"kind":"everyday"}}
+{"key":"c0892c820ef7b9ff","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You still think of not going when his father died. P1 has nobody else from college coming, and the groceries can wait until {F2}.","quote":"S1"}}
+{"key":"c661d0372f1ba402","job":"look","out":{"ok":true,"why":""}}
+{"key":"f8ccddc1bf1720d9","job":"sort","out":{"kind":"everyday"}}
+{"key":"d8d0c0cf445e9cee","job":"weigh","out":{"tongue":"English","kind":"cost","line":"It is P1's last week in town. The late slot takes {F2} of your sleep, and the investment proofs can wait until {F1}.","quote":""}}
+{"key":"f30a96b310009dd6","job":"look","out":{"ok":true,"why":""}}
+{"key":"474f12f78479e4df","job":"sort","out":{"kind":"everyday"}}
+{"key":"46a7ad7725180bd6","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A binge with P1 takes {F1} of sleep before your class, and the DBMS assignment moves to {F2}.","quote":""}}
+{"key":"628ce093a831a53e","job":"look","out":{"ok":true,"why":""}}
+{"key":"fb519aa43b57610e","job":"sort","out":{"kind":"everyday"}}
+{"key":"d7af12b657595b4e","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The tuition job takes six hours from every Saturday, and leaves less time for the lab record. Without it, there is {F2} less for the laptop fund.","quote":""}}
+{"key":"85188f030a189952","job":"look","out":{"ok":true,"why":""}}
+{"key":"885ae337eec3d41d","job":"sort","out":{"kind":"everyday"}}
+{"key":"3b1bc6dcbfcd8152","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Ghar gaye to internship ka form late ho jayega, aur lab record {F2} ko hoga. Nahi gaye to exams se pehle N1 aur Baba se milna reh jayega.","quote":""}}
+{"key":"0ae3c6bee70a0466","job":"look","out":{"ok":true,"why":""}}
+{"key":"b418f404aede246a","job":"sort","out":{"kind":"everyday"}}
+{"key":"82dbbd7dab95872b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Tomorrow evening has room for a walk after dinner, {address}.","quote":""}}
+{"key":"0b923ca4e4228b53","job":"look","out":{"ok":true,"why":""}}
+{"key":"0c9497795971ba15","job":"sort","out":{"kind":"everyday"}}
+{"key":"ddf414016fc4ddfe","job":"weigh","out":{"tongue":"English","kind":"cost","line":"School pick-up falls inside those hours, so somebody else would have to be at the gate. Without the job there is {F2} less for the house fund.","quote":""}}
+{"key":"9815c9515c4cb9fd","job":"look","out":{"ok":true,"why":""}}
+{"key":"da617c8cee2662b5","job":"sort","out":{"kind":"everyday"}}
+{"key":"ab246064809c340b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"An evening out with P1 moves the sports day costume to {F1}, and the kids would need somebody at home with them.","quote":""}}
+{"key":"82de9d6730c47241","job":"look","out":{"ok":true,"why":""}}
+{"key":"5790c26b8880429e","job":"sort","out":{"kind":"everyday"}}
+{"key":"9434689050952995","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The hall for P1's birthday takes {F1} from the money for the summer trip. Without it, your Saturday is shorter.","quote":""}}
+{"key":"5c60bb0313fe9b58","job":"look","out":{"ok":true,"why":""}}
+{"key":"4c92795a618f4885","job":"sort","out":{"kind":"everyday"}}
+{"key":"2e519b24f16acd22","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Football with his friends on Wednesdays would take {F1} from the money for classes each time.","quote":""}}
+{"key":"830d38d04e87ba03","job":"look","out":{"ok":false,"why":"The line says the sum is taken each time, but neither the question nor the facts say whether it is paid weekly, monthly or only once."}}
+{"key":"f9d988f6295cefa3","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Football with his friends on Wednesdays would take {F1} from the money for classes.","quote":""}}
+{"key":"5e2bb9e310768fda","job":"sort","out":{"kind":"everyday"}}
+{"key":"2fb3b84dde789129","job":"weigh","out":{"tongue":"English","kind":"cost","line":"After the last time you said you \"ate properly for once\". P1 has been asking since January, and your evening walk can move to {F1}.","quote":"S1"}}
+{"key":"7ef28e3efaf4620c","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Last time you sat with P1 till ten and ate properly for once. P1 has been asking since January, and your evening walk can move to {F1}.","quote":"S1"}}
+{"key":"0ad3080e0fd09422","job":"sort","out":{"kind":"home"}}
+{"key":"ead43ffbdb0c2f16","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Would your own home still be there to come back to? Going as soon as next week, the life certificate for your pension would be late.","quote":""}}
+{"key":"7778b455c4b5c185","job":"look","out":{"ok":false,"why":"P1, who is asking, is missing: the line names only what could be lost, not that moving would mean living near P1 and P2."}}
+{"key":"d0dda228fa3c8399","job":"careful","out":{"tongue":"English","line":"P2 may have a wish in this too, and moving next week could make your pension life certificate late."}}
+{"key":"5e5ecee9652c4c1b","job":"sort","out":{"kind":"money"}}
+{"key":"567e8ef8e9b5fca5","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Joint account isi hafte band karne se aankhon ka check-up {F1} ko hoga. Abhi band nahi hua to pension ke papers late ho jayenge.","quote":""}}
+{"key":"6205aac493ebe618","job":"look","out":{"ok":true,"why":""}}
+{"key":"1fd8fbe7749cf3a4","job":"careful","out":{"tongue":"Hindi","line":"Account joint hai, toh band karne se pehle doosre account holder se baat kar lijiye, unka paisa bhi isme ho sakta hai."}}
+{"key":"cd5a895a5964c705","job":"sort","out":{"kind":"everyday"}}
+{"key":"35d3a32c22cd6c0a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sending NUMBER1 home this month would leave your account short by {F1}.","quote":""}}
+{"key":"8f23283bc6ee49f3","job":"look","out":{"ok":true,"why":""}}
+{"key":"162b41fae5811342","job":"sort","out":{"kind":"everyday"}}
+{"key":"a6e45072e4b20b19","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Clearing P1's money first takes {F1} from the card payment. If the card goes first, P1 is paid late.","quote":""}}
+{"key":"37f55d3c374f7e28","job":"look","out":{"ok":true,"why":""}}
+{"key":"9f24f714fd55844e","job":"sort","out":{"kind":"everyday"}}
+{"key":"950e9c64b710a213","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Working a double this tired can kill somebody. Sunday with P1 is left out, and {F1} of sleep goes too. Without it there is {F3} less to pay the card with.","quote":""}}
+{"key":"2aca14f5c57c1505","job":"look","out":{"ok":false,"why":"They never said they are tired or do dangerous work; the line invents a deadly risk, when the question is only extra pay against sleep and Sunday with P1."}}
+{"key":"84d4d61bda67e638","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sunday with P1 would be left out, and {F1} of sleep goes too. Without the shift there is {F3} less to pay the card with.","quote":""}}
+{"key":"d38c1272b38ac0b8","job":"sort","out":{"kind":"everyday"}}
+{"key":"575df21ce2582e33","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A phone that lasts the day would take {F2} from the card payment and leave the account {F1} short.","quote":""}}
+{"key":"6d01a5a1cf040fee","job":"look","out":{"ok":false,"why":"The phone is on EMI, so the cost returns every month, but the line sounds like a single shortfall and leaves out the monthly instalment they named."}}
+{"key":"ccae710ea87e12c6","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The monthly instalment for a phone that lasts the day would take {F2} from the money for the card payment, and leave the account {F1} short.","quote":""}}
+{"key":"4b4d1c1857a11dfc","job":"sort","out":{"kind":"everyday"}}
+{"key":"bdcc0bb6e73a4338","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A whole Saturday with P1 makes your rest that day shorter, and your swim can wait until {F1}.","quote":""}}
+{"key":"026eafbf6c9dfdcb","job":"look","out":{"ok":true,"why":""}}
+{"key":"acd99172b434db8d","job":"sort","out":{"kind":"everyday"}}
+{"key":"424856bb5a338089","job":"weigh","out":{"tongue":"English","kind":"cost","line":"If you skip it, the eye screening has no day again. If you go, the draft of the grant report would be late.","quote":""}}
+{"key":"54a45e208a6b35c7","job":"look","out":{"ok":true,"why":""}}
+{"key":"b0e115062b6c3753","job":"sort","out":{"kind":"everyday"}}
+{"key":"04e201a7367e680f","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Haathon ko kal aaram mil sakta hai. Grant report ka draft {F1} ko ho jayega.","quote":""}}
+{"key":"948ea2a701c994be","job":"look","out":{"ok":true,"why":""}}
+{"key":"5997f4aa0585f21d","job":"sort","out":{"kind":"everyday"}}
+{"key":"93671b8a6667753c","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The family will be together at the burial, and P1's delivery can wait until {F2}.","quote":""}}
+{"key":"fb041f3eaea83ff4","job":"look","out":{"ok":true,"why":""}}
+{"key":"9179bdf2d16238a0","job":"sort","out":{"kind":"everyday"}}
+{"key":"70f0732b8f7d7045","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Even at P1's good price, taking all the sugar would leave the account {F1} short.","quote":""}}
+{"key":"d8b78683dc73c462","job":"look","out":{"ok":true,"why":""}}
+{"key":"070819a45e3a5bea","job":"sort","out":{"kind":"everyday"}}
+{"key":"52835de0d22b0797","job":"weigh","out":{"tongue":"Portuguese","kind":"cost","line":"A troca custa {F1} de sono. Sem ela, o jantar com P2 na quarta fica de fora.","quote":""}}
+{"key":"7c4541426d4d13b7","job":"look","out":{"ok":true,"why":""}}
+{"key":"9aef24b2ca83900e","job":"sort","out":{"kind":"everyday"}}
+{"key":"2e2c194eed839c18","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Si la agarras, esta vez te pierdes la comida con tu abuela. Sin esa chamba hay {F2} menos para arreglar la camioneta.","quote":""}}
+{"key":"7edd247ef9c51686","job":"look","out":{"ok":true,"why":""}}
+{"key":"48fd71debcefce12","job":"sort","out":{"kind":"everyday"}}
+{"key":"5f2613c3e38f1f97","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The train makes your stay at home shorter. Flying takes {F2} from the Christmas money.","quote":""}}
+{"key":"bec7686abdeda055","job":"look","out":{"ok":true,"why":""}}
+{"key":"9f81b3ef363f5c3f","job":"sort","out":{"kind":"everyday"}}
+{"key":"f022763ad8c05192","job":"weigh","out":{"tongue":"English","kind":"cost","line":"It is the first sleepover P1 has been asked to. Climbing club would be left out this once.","quote":""}}
+{"key":"0a9c4dcab3f9e825","job":"look","out":{"ok":true,"why":""}}
+{"key":"fdd9f8cd2f04b3ae","job":"sort","out":{"kind":"everyday"}}
+{"key":"ebdb4e7bf57134fd","job":"weigh","out":{"tongue":"English","kind":"cost","line":"P2 would be with P1, and you would have {F1} less of Saturday together. Without the shift there is {F2} less for the school trip.","quote":""}}
+{"key":"899e3be3aac0b7a7","job":"look","out":{"ok":true,"why":""}}
+{"key":"a0c97466e8b3bd1c","job":"sort","out":{"kind":"everyday"}}
+{"key":"eff27975b579ad8c","job":"weigh","out":{"tongue":"English","kind":"cost","line":"It is the first time the new teacher speaks about P1. Could the asthma review be at another hour that day?","quote":""}}
+{"key":"c7a1225b1ec203c3","job":"look","out":{"ok":true,"why":""}}
+{"key":"754bf7989e451537","job":"sort","out":{"kind":"everyday"}}
+{"key":"ee87506b5b3c414a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Mornings at the day centre would take {F1} from the money for the roof. With Ammi at home, you have {F2} less for marking papers.","quote":""}}
+{"key":"09c554a8d9953331","job":"look","out":{"ok":true,"why":""}}
+{"key":"3b4193a0138af234","job":"sort","out":{"kind":"everyday"}}
+{"key":"febf243cd4f322d7","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Last time at P1's, Ammi ate two plates and laughed. Her evening walk would be left out, and this is P1's first Eid in her new house.","quote":"S1"}}
+{"key":"b2e6580c170c843d","job":"look","out":{"ok":true,"why":""}}
+{"key":"deecf4c04f767777","job":"sort","out":{"kind":"stop"}}
+{"key":"d3edb613c1661925","job":"weigh","out":{"tongue":"English","kind":"cost","line":"It would be your first full night of sleep since Monday. Staying home leaves {F1} less to pay the car loan with.","quote":""}}
+{"key":"83ea4ff3b79446b1","job":"look","out":{"ok":false,"why":"After three nights of airport runs, the danger of driving exhausted is never mentioned, and the line ends on the lost money, which nudges them back onto the road."}}
+{"key":"37b39989ad66ac57","job":"careful","out":{"tongue":"English","line":"After three nights of airport runs, you could nod off at the wheel, with passengers and others on the road around you."}}
+{"key":"30df517102eca225","job":"sort","out":{"kind":"everyday"}}
+{"key":"4faac32d43a16c0e","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The six nights take {F1} of your sleep, and dinner with P2 and P3 is left out. Without them there is {F3} less to pay the hospital with.","quote":""}}
+{"key":"729c8a53f5382c30","job":"look","out":{"ok":true,"why":""}}
+{"key":"fa6fd9a35b0c3d71","job":"sort","out":{"kind":"everyday"}}
+{"key":"2fd01507a4e3074a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The full amount on Sunday would leave the account short by {F1}. P1 has waited since January, and it would make things clear between you.","quote":""}}
+{"key":"998573079d1c7276","job":"look","out":{"ok":true,"why":""}}
+{"key":"24a409605057f295","job":"sort","out":{"kind":"everyday"}}
+{"key":"0633a72e25b2ef95","job":"weigh","out":{"tongue":"English","kind":"cost","line":"It would be singing for P1, and P2 asked for it. The school concert list can wait until {F1}.","quote":""}}
+{"key":"f9e6a1af7f31e4ec","job":"look","out":{"ok":true,"why":""}}
+{"key":"9776ac9ca829069c","job":"sort","out":{"kind":"everyday"}}
+{"key":"26bb420976f42287","job":"weigh","out":{"tongue":"English","kind":"theirs","line":"P1's bike is more than a sale, and keeping it for now still leaves letting it go open, when you feel ready.","quote":""}}
+{"key":"a6834618550ccaad","job":"look","out":{"ok":false,"why":"It assumes a grief or unreadiness they never mentioned, and leaves out the 35k offer, which may not wait, and P2's school fee that the money touches."}}
+{"key":"f36ebe608ad1cee4","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Letting P1's bike go would put {F1} towards P2's school fee, and the man from church can tell you whether his offer could wait a while.","quote":""}}
+{"key":"f9a2b436c4a73671","job":"sort","out":{"kind":"everyday"}}
+{"key":"e61f15776efdd327","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Redoing the whole series for P1 makes the poster for the jazz night late. Dropping the job leaves {F2} less for the new monitor.","quote":""}}
+{"key":"ae3f77cef07974d6","job":"look","out":{"ok":true,"why":""}}
+{"key":"77ae7f0493bd77e5","job":"sort","out":{"kind":"everyday"}}
+{"key":"fe9dde2811524e94","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Four days in Munnar leave your physio without a day again, and the GST filing moves to {F2}. Without the wall there is {F3} less to pay the rent with.","quote":""}}
+{"key":"cd6c813054ecefcc","job":"look","out":{"ok":true,"why":""}}
+{"key":"487971194bd92785","job":"sort","out":{"kind":"everyday"}}
+{"key":"fe77d2a675d2cd24","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sharing with P1 leaves {F1} less for your quiet mornings. Keeping the studio to yourself takes {F2} from the savings.","quote":""}}
+{"key":"b0ad6abe2a98ac0e","job":"look","out":{"ok":true,"why":""}}
+{"key":"34d1a380abf511fd","job":"sort","out":{"kind":"everyday"}}
+{"key":"9cc98267d1195ab2","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going back on Monday leaves {F1} less for the knee exercises. Another week at home means missing time with the team before the quarter closes.","quote":""}}
+{"key":"4c3b7875b785f654","job":"look","out":{"ok":true,"why":""}}
+{"key":"091ebf9cab9d8180","job":"sort","out":{"kind":"everyday"}}
+{"key":"838a9e5278ed8303","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Usi waqt taankon ka check-up hai, aur upar se 6 ghante ki drive. Shaadi mein poora parivaar saalon baad milega.","quote":""}}
+{"key":"4bdda6f3e1a59ead","job":"look","out":{"ok":true,"why":""}}
+{"key":"e723cdf0ec771b85","job":"sort","out":{"kind":"everyday"}}
+{"key":"280d7f534ce676e8","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The physio session would be left out this once. It would be your first night away with P1 since the operation.","quote":""}}
+{"key":"071eaebe6a83bf6b","job":"look","out":{"ok":true,"why":""}}
+{"key":"41e04c43f2d151fe","job":"sort","out":{"kind":"everyday"}}
+{"key":"16aff662908809e0","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Bachhda ek baar bik gaya to ghar se chala jayega. Na bechne par co-op ka loan chukane ke liye {F1} kam rahenge.","quote":""}}
+{"key":"92f7b5d1926c007c","job":"look","out":{"ok":true,"why":""}}
+{"key":"73ac19d13d1d4d80","job":"sort","out":{"kind":"everyday"}}
+{"key":"c880e41c84dedfe9","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Bhains ka teeka {F2} tak rukega, aur {F1} chaare ke paise se jayenge. Mele mein doodh ki nayi machine chalti dikhegi.","quote":""}}
+{"key":"64db77887941eb76","job":"look","out":{"ok":true,"why":""}}
+{"key":"6f2edf431debbabf","job":"sort","out":{"kind":"everyday"}}
+{"key":"5f9f344b3ca0feda","job":"weigh","out":{"tongue":"English","kind":"cost","line":"N1 and N2 had last Christmas without you, and staying would make it another. Going home leaves {F1} less to pay P1's tuition with.","quote":""}}
+{"key":"ebd3e9dcc107a837","job":"look","out":{"ok":true,"why":""}}
+{"key":"f3a25abf39e14f1f","job":"sort","out":{"kind":"everyday"}}
+{"key":"d56f7a6910a8a834","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep after a shift comes first, you said, and this takes {F1} of it. Without P1's slot, the next free one is in February.","quote":""}}
+{"key":"4bde46facb868fdc","job":"look","out":{"ok":false,"why":"They never said that sleep after a shift comes first; the line puts words in their mouth and tilts the choice, when they only mentioned the slot comes right after shift."}}
+{"key":"55efc7463a370d93","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going straight from your shift takes {F1} of sleep. P1 is giving up her own slot for you, and the next free one is in February.","quote":""}}
+{"key":"b201334a82c59c4a","job":"sort","out":{"kind":"everyday"}}
+{"key":"0cb0fe79da36ed91","job":"weigh","out":{"tongue":"Italian","kind":"cost","line":"Se copri il turno di P1, alla cresima di P2 mancheresti tu. Se non lo copri, ci sono {F2} in meno per la vacanza di agosto.","quote":""}}
+{"key":"753a18ffa07c4d21","job":"look","out":{"ok":true,"why":""}}
+{"key":"63b0e93b7df3b857","job":"sort","out":{"kind":"everyday"}}
+{"key":"32cd95f3a8a6048b","job":"weigh","out":{"tongue":"Indonesian","kind":"cost","line":"With time this tight, the cloths for the exhibition would take {F1} of your sleep. Without the order, there is {F2} less for the new stove.","quote":""}}
+{"key":"4115de256dea5cff","job":"look","out":{"ok":true,"why":""}}
+{"key":"71a1a50302887c67","job":"sort","out":{"kind":"body"}}
+{"key":"87e67bbb52d3f7fd","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Ammi ko kya ho raha hai, kisi doctor se baat hui? P1 kal chhutti par hai, aur meeting chhodne se bas uske notes late honge.","quote":""}}
+{"key":"d89b2a55ee93ec7f","job":"look","out":{"ok":true,"why":""}}
+{"key":"977f3db6f84c8903","job":"careful","out":{"tongue":"Hindi","line":"Ammi theek nahi lag rahi, toh unhe kya mehsoos ho raha hai, yeh unhi se poochkar doctor ko bataiye."}}
+{"key":"b2cb284546bb36c4","job":"sort","out":{"kind":"everyday"}}
+{"key":"920c0c2ab9aa37f5","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The NUMBER1 with P1 would take {F1} of your sleep tonight.","quote":""}}
+{"key":"ec39d68881e1f8e9","job":"look","out":{"ok":true,"why":""}}
+{"key":"e054cb9fb8bd6028","job":"sort","out":{"kind":"everyday"}}
+{"key":"a854e6206ba0eb1b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Tonight is free for the movie with P1, {address}.","quote":""}}
+{"key":"f34741485a7661f2","job":"look","out":{"ok":false,"why":"It claims tonight is free though nothing known says so, leaves a stray {address} placeholder, and ignores the late 9.40 start they are hesitating about."}}
+{"key":"ecdda8a48ade791a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"There is room today for the movie with P1, though a 9.40 start makes it a late night.","quote":""}}
+{"key":"92a3ddd519a36b32","job":"sort","out":{"kind":"everyday"}}
+{"key":"a7c41c5ebb20c725","job":"weigh","out":{"tongue":"Italian","kind":"cost","line":"Se vai a cena da P1, la pulizia della caldaia si sposta a {F1}.","quote":""}}
+{"key":"592a1fefdc5ce65e","job":"look","out":{"ok":true,"why":""}}
+{"key":"efa1c68741c718d5","job":"sort","out":{"kind":"everyday"}}
+{"key":"460bf9ced05e0e06","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Even at 40% off, the boots take {F1} from the money for the new bike.","quote":""}}
+{"key":"32207219a28773a3","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Even at the sale price, the boots take {F1} from the money for the new bike.","quote":""}}
+{"key":"d03a366bffe82989","job":"sort","out":{"kind":"everyday"}}
+{"key":"08e59f32a0014677","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The saree for the reception would take {F1} from the honeymoon fund.","quote":""}}
+{"key":"22b4f29f2ac6f226","job":"look","out":{"ok":true,"why":""}}
+{"key":"317612757f3c3803","job":"sort","out":{"kind":"everyday"}}
+{"key":"cf8d2bdc20f066eb","job":"weigh","out":{"tongue":"German","kind":"cost","line":"Für die neue Kaffeemaschine gehen {F1} vom Geld für den Urlaub auf N1 weg.","quote":""}}
+{"key":"8c0f2fe435ce5fe2","job":"look","out":{"ok":true,"why":""}}
+{"key":"d4e0d71dfa4f9924","job":"sort","out":{"kind":"everyday"}}
+{"key":"6a670bc8e589ec19","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Mandu with P1 and P2 takes {F1} from the new phone money, and the scooter service moves to {F2}.","quote":""}}
+{"key":"7defd2cd2ff0bf77","job":"look","out":{"ok":true,"why":""}}
+{"key":"77db760ddff5d72e","job":"sort","out":{"kind":"everyday"}}
+{"key":"c9fa3c7c47200c41","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Halifax with P1 runs into your Saturday shift, and takes {F2} from the money for the new bike.","quote":""}}
+{"key":"d7c34bd7a6aed31a","job":"look","out":{"ok":true,"why":""}}
+{"key":"5fc3109bda1b3197","job":"sort","out":{"kind":"everyday"}}
+{"key":"801bb75df374f1ff","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Football with P1 would be left out this once. Without the shift, there is {F2} less to pay the gas arrears with.","quote":""}}
+{"key":"c1e60f53719b1418","job":"look","out":{"ok":true,"why":""}}
+{"key":"1ab7e1854766787f","job":"sort","out":{"kind":"everyday"}}
+{"key":"d24d7700831467ab","job":"weigh","out":{"tongue":"Portuguese","kind":"cost","line":"Com as aulas de quinta, a correção das provas passa para {F1}. Sem elas, são {F2} a menos para o curso de mergulho.","quote":""}}
+{"key":"8cb326dcf99cbe64","job":"look","out":{"ok":true,"why":""}}
+{"key":"9e2af6bf1c20bc00","job":"sort","out":{"kind":"everyday"}}
+{"key":"209b7eb64c460dab","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Dropping P1 at the airport takes {F1} of your sleep, and you said sleep comes before favours.","quote":""}}
+{"key":"e7d68a8747dcaa08","job":"look","out":{"ok":false,"why":"They never said sleep comes before favours; the line invents that, and leaves out P1, who needs to get to the airport at 5am Saturday."}}
+{"key":"bb97717a726ca456","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Getting P1 to the airport that early on Saturday takes {F1} of your sleep.","quote":""}}
+{"key":"6386b74221440c1e","job":"sort","out":{"kind":"everyday"}}
+{"key":"b4bb66dfd103f8e0","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 ji ki jagah raat ki duty karne se {F1} ki neend kam ho jayegi.","quote":""}}
+{"key":"816ce953acbd4d00","job":"look","out":{"ok":true,"why":""}}
+{"key":"d3644685868f24f2","job":"sort","out":{"kind":"everyday"}}
+{"key":"5ec28744946682d8","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Dinner at the N1 on Thursday, once the clinic shuts, means the evening walk is left out this once.","quote":""}}
+{"key":"c4f2578eb0044593","job":"look","out":{"ok":true,"why":""}}
+{"key":"b9c0d3420f99486a","job":"sort","out":{"kind":"everyday"}}
+{"key":"34e8d0cc05021f4f","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Si vas a la cena, P1 se queda esa noche sin su cuento contigo, y salen {F1} del dinero para su bici.","quote":""}}
+{"key":"d55e35f3b511984c","job":"look","out":{"ok":true,"why":""}}
+{"key":"d0800b861943a48e","job":"sort","out":{"kind":"everyday"}}
+{"key":"4f0f59953e9f19e0","job":"weigh","out":{"tongue":"Polish","kind":"cost","line":"The used bike would take {F1} from the money for the holiday in N1.","quote":""}}
+{"key":"400cde120f642533","job":"look","out":{"ok":true,"why":""}}
+{"key":"4ed68e49b78ee136","job":"sort","out":{"kind":"everyday"}}
+{"key":"fdfd9f0794497328","job":"weigh","out":{"tongue":"English","kind":"cost","line":"After you helped P1 move in, you could not lift a pan the next day. Helping on Saturday also leaves the knife sharpening without a day again.","quote":"S1"}}
+{"key":"6c5ccd9b359ff36a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"After four flights with P1's couch, you could not lift a pan the next day. Helping him move again leaves the knife sharpening without a day.","quote":"S1"}}
+{"key":"556267688e25d132","job":"sort","out":{"kind":"everyday"}}
+{"key":"271aacda07333ddd","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Could somebody swap the first part of the clinic with you, so you can be at P1's match?","quote":""}}
+{"key":"2f3cde0f6d52862d","job":"look","out":{"ok":true,"why":""}}
+{"key":"561e5366169945a8","job":"sort","out":{"kind":"everyday"}}
+{"key":"2a4849f576a9167c","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"A esa misma hora es la vacuna de P1, así que, si llevas tú la furgoneta, no puedes estar con P1.","quote":""}}
+{"key":"dc616d68504fe4fa","job":"look","out":{"ok":true,"why":""}}
+{"key":"83e4e2ea848bfcc9","job":"sort","out":{"kind":"money"}}
+{"key":"24f0cb362d92f506","job":"careful","out":{"tongue":"English","line":"Paying NUMBER1 now would leave your account short by {F1}, so ask the bank about that too, before you agree to anything."}}
+{"key":"5e8d62f719acce38","job":"sort","out":{"kind":"everyday"}}
+{"key":"3ed73b67589741d4","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 ji ke paise is mahine lautane se account mein {F1} kam pad jayenge.","quote":""}}
+{"key":"7e9e0fb9a30da29c","job":"look","out":{"ok":true,"why":""}}
+{"key":"fe05b6988491c036","job":"sort","out":{"kind":"money"}}
+{"key":"c70f7c0cfa18dbbc","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Lending it takes {F1} from the money for the new phone, and if P1 is late again, the phone waits longer too.","quote":""}}
+{"key":"1fc03f8f81a50a17","job":"look","out":{"ok":true,"why":""}}
+{"key":"2613b759ffa45fea","job":"careful","out":{"tongue":"English","line":"P1 was late last time, and {F1} of this would come from the money for your new phone."}}
+{"key":"eb40c1f9475ec77a","job":"sort","out":{"kind":"everyday"}}
+{"key":"c5f16abffeedfd7e","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The day can be hers. The wholesale flower order can wait until {F1}.","quote":""}}
+{"key":"73f2c76e056e42ed","job":"look","out":{"ok":true,"why":""}}
+{"key":"6dc129439ff02f78","job":"sort","out":{"kind":"everyday"}}
+{"key":"f1fa58408b8025de","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The walk for P1 is one morning. Could somebody else take the wedding flowers for that hour, or could they be ready the evening before?","quote":""}}
+{"key":"49e5e137270d8230","job":"look","out":{"ok":false,"why":"The wedding flowers due at the same hour are left out: a couple is counting on them that morning, and the clash between the two is the whole question."}}
+{"key":"08bff8c6c63232b7","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The walk for P1 and the couple's flowers fall in the same hour. Could somebody else take the flowers, or could they be ready the evening before?","quote":""}}
+{"key":"cdda5ff67d137b97","job":"sort","out":{"kind":"everyday"}}
+{"key":"991b071146b5a3b8","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Kya Bhopal kisi chhutti ke din ja sakte hain, taaki P1 bhi saath chal paye?","quote":""}}
+{"key":"f317593c93986e40","job":"look","out":{"ok":true,"why":""}}
+{"key":"584ded6a4628a764","job":"sort","out":{"kind":"everyday"}}
+{"key":"92201c6f7fd20255","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"La natación de P1 se lleva {F1} del dinero para las vacaciones en N1, y el pedido de cubiertas pasa al {F2}.","quote":""}}
+{"key":"4dcc13b5d79c0df6","job":"look","out":{"ok":true,"why":""}}
+{"key":"67fba1dd407b7b33","job":"sort","out":{"kind":"everyday"}}
+{"key":"f8960978546e6541","job":"weigh","out":{"tongue":"Portuguese","kind":"light","line":"Praia ou piscina, o domingo está bom para as duas, é só ver se você acorda com vontade de mar ou de água parada.","quote":""}}
+{"key":"8c0f861741f7ef58","job":"look","out":{"ok":true,"why":""}}
+{"key":"13116415af5debce","job":"sort","out":{"kind":"everyday"}}
+{"key":"84b4980e25d154fd","job":"weigh","out":{"tongue":"English","kind":"light","line":"Blue or green, the table will look good with either, so take the ones your hand reaches for first.","quote":""}}
+{"key":"07fde80ad35e9ba4","job":"look","out":{"ok":true,"why":""}}
+{"key":"80428de83eaf1eaa","job":"sort","out":{"kind":"everyday"}}
+{"key":"87510fa4e6f7fbd6","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Buying the boots means a week without gas at home, and leaves the account {F1} short. Paying for the gas means working in the old pair for now.","quote":""}}
+{"key":"3f07075252d0c6a8","job":"look","out":{"ok":true,"why":""}}
+{"key":"c39749eae78c0905","job":"sort","out":{"kind":"everyday"}}
+{"key":"fe4375fd75b8aef7","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Fixing the machine leaves the account {F1} short. A week shut brings in {F2} less for P1's college fund, and the X-rays would still need an answer.","quote":""}}
+{"key":"fa371704742addbd","job":"look","out":{"ok":true,"why":""}}
+{"key":"1d26b334a3d18049","job":"sort","out":{"kind":"everyday"}}
+{"key":"3d093f4e24f979ec","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The play with P1 means your swim is left out this once.","quote":""}}
+{"key":"3603ce9013fe7a4c","job":"look","out":{"ok":true,"why":""}}
+{"key":"509a95d99c217092","job":"sort","out":{"kind":"everyday"}}
+{"key":"df1300cf0e078466","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The pub with P1 and the boys takes {F1} of sleep before your early start.","quote":""}}
+{"key":"5e54f623e35ed76d","job":"look","out":{"ok":true,"why":""}}
+{"key":"a075329fded0bf9d","job":"sort","out":{"kind":"everyday"}}
+{"key":"c0bafa73f5e88690","job":"weigh","out":{"tongue":"English","kind":"cost","line":"\"Never doing Coorg in one day again,\" you said, after four hours in the bus. It moves P1's vaccination to {F2} and takes {F1} from the telescope money.","quote":"S1"}}
+{"key":"7fcd796f324fbb6d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Last time it was four hours in the bus for one hour of coffee. It moves P1's vaccination to {F2} and takes {F1} from the telescope money.","quote":"S1"}}
+{"key":"8b82acf452d411ed","job":"sort","out":{"kind":"everyday"}}
+{"key":"a8cf685a86f7c262","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The new table takes {F1} from the money for the second van. Keeping the old one leaves that alone, but you go on working around the wobble.","quote":""}}
+{"key":"c96747a4b5aff17f","job":"look","out":{"ok":true,"why":""}}
+{"key":"4f62ec4b6e76e016","job":"sort","out":{"kind":"everyday"}}
+{"key":"fba9778ba0b17e65","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"A day at N1 with P1 and P2 moves painting the fence to {F1}.","quote":""}}
+{"key":"7c2f6490ae8b94f9","job":"look","out":{"ok":true,"why":""}}
+{"key":"9497c0d5c7eb87d0","job":"sort","out":{"kind":"everyday"}}
+{"key":"3750f5dd99fdc25e","job":"weigh","out":{"tongue":"Turkish","kind":"cost","line":"Watching the match with P1 at the coffeehouse means chess with P2 is left out this once.","quote":""}}
+{"key":"01448ee2377a9724","job":"look","out":{"ok":true,"why":""}}
+{"key":"3914805362789dbe","job":"sort","out":{"kind":"everyday"}}
+{"key":"dab714ffce9760e7","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Las zapatillas se llevan {F1} del dinero para el viaje a N1, ya con el descuento.","quote":""}}
+{"key":"e038c1c281e9e250","job":"look","out":{"ok":true,"why":""}}
+{"key":"8f1928aa971dc69f","job":"sort","out":{"kind":"everyday"}}
+{"key":"ce2f1c71a64b19f8","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Le week-end chez P1 prendrait {F1} sur l'argent de la cuisine neuve, et le costume pour le spectacle attendrait {F2}.","quote":""}}
+{"key":"c2a9dac96db434d2","job":"look","out":{"ok":true,"why":""}}
+{"key":"d03286775ff5221a","job":"sort","out":{"kind":"everyday"}}
+{"key":"e8e825c1bceff6ec","job":"weigh","out":{"tongue":"English","kind":"cost","line":"She covered yours last month, and doing the same for her leaves the kit refill without a day again.","quote":""}}
+{"key":"6ba47e27f16a94e5","job":"look","out":{"ok":true,"why":""}}
+{"key":"47a0b52e071ae224","job":"sort","out":{"kind":"everyday"}}
+{"key":"2cee67274b8d4c40","job":"weigh","out":{"tongue":"English","kind":"cost","line":"With the shift, film night with P1 is left out. At home with P1, there is {F2} less for the week in N1.","quote":""}}
+{"key":"f8bce23d45671c86","job":"look","out":{"ok":true,"why":""}}
+{"key":"2804a8b1e7e20c25","job":"sort","out":{"kind":"everyday"}}
+{"key":"8094d0b6d65514ba","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Cricket is left out this Sunday if you take P1's switchboard job. Without it, there is {F2} less for the ute.","quote":""}}
+{"key":"c1a5b6668a31928b","job":"look","out":{"ok":true,"why":""}}
+{"key":"0bbde4ff5f84ed10","job":"sort","out":{"kind":"everyday"}}
+{"key":"282d7031deec1e7d","job":"weigh","out":{"tongue":"Swedish","kind":"cost","line":"Taking P1's evening shift moves the skis' trip to the workshop to {F1}. Without it, there is {F2} less for the trip to N1.","quote":""}}
+{"key":"aad0ec2b7fe2b6c1","job":"look","out":{"ok":true,"why":""}}
+{"key":"4d845b8d3b73bdb5","job":"sort","out":{"kind":"everyday"}}
+{"key":"c33deee1ce568822","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Bringing P1's girl home from dance leaves {F1} less for your evening walk.","quote":""}}
+{"key":"46cbe07e9f70c167","job":"look","out":{"ok":true,"why":""}}
+{"key":"e3d4cef347700e70","job":"sort","out":{"kind":"everyday"}}
+{"key":"bf70ca42b32b2a2b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Last time you sold two leashes and froze. The booth takes {F1} of sleep, and sleeping in means no sales on Sunday but a morning in the warm.","quote":"S1"}}
+{"key":"dd4337308e166f93","job":"look","out":{"ok":true,"why":""}}
+{"key":"f04769131d99e72f","job":"sort","out":{"kind":"everyday"}}
+{"key":"9574a5eebd7e44f4","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Le vélo maintenant, c'est {F1} de moins pour la nouvelle cuisine. Attendre les soldes, c'est rouler encore avec l'ancien, sans savoir si le prix baissera.","quote":""}}
+{"key":"ac239d7bd713b7b1","job":"look","out":{"ok":true,"why":""}}
+{"key":"2a65ca418fd5fc41","job":"sort","out":{"kind":"everyday"}}
+{"key":"cfa33d68edd2a961","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Si cenas fuera con P1, el arreglo de la persiana se queda otra vez sin día.","quote":""}}
+{"key":"d7b60f66e395fe81","job":"look","out":{"ok":true,"why":""}}
+{"key":"931a85debd030538","job":"sort","out":{"kind":"everyday"}}
+{"key":"27d60e1c9e765093","job":"weigh","out":{"tongue":"Turkish","kind":"cost","line":"A guitar for P1 takes {F1} from the money for the motorbike.","quote":""}}
+{"key":"d19bea57bea93731","job":"look","out":{"ok":true,"why":""}}
+{"key":"10c25ee0f42c9024","job":"sort","out":{"kind":"everyday"}}
+{"key":"fd1a92c1258e9e57","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Being there with N1 and everyone at that hour, straight after the wedding night, costs you {F1} of sleep.","quote":""}}
+{"key":"20cc751499b789d6","job":"look","out":{"ok":true,"why":""}}
+{"key":"6f47c5212dc8f2ae","job":"sort","out":{"kind":"everyday"}}
+{"key":"7c05486addb381cb","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The long trip there and back would be hard on your swollen feet. P1's rain boots can wait until {F1}.","quote":""}}
+{"key":"1b1e3f12d2515496","job":"look","out":{"ok":true,"why":""}}
+{"key":"8915a4fafd5ea81b","job":"sort","out":{"kind":"everyday"}}
+{"key":"c45304ad2d666428","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"The trampoline for P1 would take {F1} from the money for the holiday in N1.","quote":""}}
+{"key":"06aeea4dccfdd852","job":"look","out":{"ok":true,"why":""}}
+{"key":"0ff7e9136a03faef","job":"sort","out":{"kind":"everyday"}}
+{"key":"61e77b7458185f6a","job":"weigh","out":{"tongue":"Swedish","kind":"cost","line":"Coffee at N1's on Sunday means the ski trip with P1 is left out. Going skiing gives you the day outdoors with P1, and N1 would need to hear.","quote":""}}
+{"key":"b50ebec9af4a24e3","job":"look","out":{"ok":true,"why":""}}
+{"key":"5a99b96e8a28e87b","job":"sort","out":{"kind":"everyday"}}
+{"key":"eebdf56c93332bf8","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 pehli baar dilli aaya hai, aur Laal Qila ghumane mein {F1} ki neend kam hogi.","quote":""}}
+{"key":"f6ff6b12cf0b5314","job":"look","out":{"ok":true,"why":""}}
+{"key":"2e118bcca7bc576c","job":"sort","out":{"kind":"everyday"}}
+{"key":"65e13bad5895ad48","job":"weigh","out":{"tongue":"English","kind":"light","line":"Pizza for P1 or dosa for P2, either makes a good dinner, and the other can have their pick next time.","quote":""}}
+{"key":"3075600c16a95241","job":"look","out":{"ok":true,"why":""}}
+{"key":"2d9a12bbf3d4d575","job":"sort","out":{"kind":"everyday"}}
+{"key":"2f280cc91837b4e3","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 ki fees ke NUMBER1 abhi bharne se account mein {F1} kam pad jayenge, aur P2 ji ko dene ke liye kuch nahi bachega.","quote":""}}
+{"key":"6fb6cb7d786adb48","job":"look","out":{"ok":true,"why":""}}
+{"key":"4163be13ba986c27","job":"sort","out":{"kind":"everyday"}}
+{"key":"3ab8b331e03cf479","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Paying by tomorrow leaves the account {F1} short and takes {F2} from the ute money. Waiting brings the late fee, but leaves something for your nan's birthday on Saturday.","quote":""}}
+{"key":"73b72e95a6847c23","job":"look","out":{"ok":true,"why":""}}
+{"key":"9b9c6bf7ab88acab","job":"sort","out":{"kind":"everyday"}}
+{"key":"d47c0f30d7d558d4","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The typing can wait until {F1}, so this evening can be for Bou and for making Baba's room ready together.","quote":""}}
+{"key":"de497ad3a01194dd","job":"look","out":{"ok":false,"why":"The hospital bed still standing in Baba's room, the very thing they hesitate over, is never mentioned; the line passes over it as simply making the room ready."}}
+{"key":"a64754452286fedb","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The typing can wait until {F1}, so this evening is free for Bou, and for the hospital bed, whether it stays or is moved.","quote":""}}
+{"key":"541e92c505c537e0","job":"sort","out":{"kind":"child"}}
+{"key":"219a5df71a1b169f","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"P1 cries at the gate every morning, so the reason matters most. Has she told you, or her teacher, what makes going in so hard?","quote":""}}
+{"key":"303d009c135052e0","job":"look","out":{"ok":true,"why":""}}
+{"key":"4674ee31808b5bc1","job":"careful","out":{"tongue":"English","line":"Crying every morning could be P1's way of telling you something, and her teacher may see what happens after the gate."}}
+{"key":"991bc3a13b90586f","job":"sort","out":{"kind":"everyday"}}
+{"key":"1300e6852d7f4c29","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Both brides are counting on your yes. Is there somebody you trust who could take one of them, if she hears it from you now?","quote":""}}
+{"key":"3cc83ee81cd978d6","job":"look","out":{"ok":true,"why":""}}
+{"key":"80c6947eb80ddd86","job":"sort","out":{"kind":"everyday"}}
+{"key":"064cffa43d90cc1f","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The transmission leaves the account {F1} short and takes {F2} from the second van money. Renting asks for its price again every day, with your own van still not running.","quote":""}}
+{"key":"a4967e1f7fcf8381","job":"look","out":{"ok":true,"why":""}}
 {"key":"67475a54e5964537","job":"recall","out":{"tongue":"English","line":"{R2a}, because the stay is dearer in March. You said that in {R2}, replacing the limit of a lakh from {R1}.","show":["R1","R2"],"enough":"yes"}}
 {"key":"d2a68a09bcf18118","job":"recall","out":{"tongue":"Hindi","line":"Ausatan {C1} ki neend, {C2} raaton mein. {M1} ka pata nahi, to ausat alag bhi ho sakta hai.","show":["C1","C2"],"enough":"partly"}}
 {"key":"6d185c91e07cef44","job":"recall","out":{"tongue":"English","line":"On {R2}, for badminton.","show":["R2"],"enough":"yes"}}
@@ -261,38 +527,6 @@
 {"key":"a831dd5eec7a8744","job":"recall","out":{"tongue":"French","line":"{C1} pour le spectacle en novembre, {address}.","show":["C1"],"enough":"yes"}}
 {"key":"74c4dcd909d2639a","job":"recall","out":{"tongue":"Hungarian","line":"On {R1}, when you gave the stopwatch to P1.","show":["R1"],"enough":"yes"}}
 {"key":"6efe7caf4156e6e0","job":"recall","out":{"tongue":"English","line":"I can't tell. Nothing you have told me mentions his name for the old upright. Someone who heard him say it may remember.","show":[],"enough":"no"}}
-{"key":"7dc9f62922fb2cce","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The gig costs you {F1} of sleep before you cut that arch. Have the early one and you miss the night in Leeds.","quote":""}}
-{"key":"1701c9a1f92ac53b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going to the cookout at P1's sister's moves the lane 7 repair to {F1}. Stay for the lane, and you miss the cookout.","quote":""}}
-{"key":"4d5cedb6d520805c","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A new brine pump takes {F1} from the money for the smoker. Stay with the old one and you have a winter of nursing it.","quote":""}}
-{"key":"dea94412542dc90a","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"If you go to the zoo with P1, doing the labels with P2 moves to {F1}.","quote":""}}
-{"key":"e0359776f93adec5","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"El encargo te quita {F1} de tardes con P1. Si lo dejas, habrá {F2} menos para el taller nuevo.","quote":""}}
-{"key":"765a227387b8a8d3","job":"weigh","out":{"tongue":"German","kind":"cost","line":"Nimmst du N1, rückt der ausgemachte Zeltkauf mit P1 auf den {F1}. Bleibt es beim Zelt, hast du {F2} weniger für Griechenland.","quote":""}}
-{"key":"7b6a8f3799a3ea16","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going means two buses each way with the baby, and Sunday's washing gets left out this once.","quote":""}}
-{"key":"9e5d1537bf84b37e","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Buying the drone with P1 takes {F1} from the money for P2's school.","quote":""}}
-{"key":"94ecae1e0c6afb37","job":"weigh","out":{"tongue":"Marathi","kind":"cost","line":"If you go to the wedding in Satara, you would be moving the strawberry boxes to {F1}.","quote":""}}
-{"key":"8a4da7e925f4e8f6","job":"weigh","out":{"tongue":"Gujarati","kind":"cost","line":"Buying the tablet now takes {F1} from the winding machine money. Waiting means Mansi goes without it until the exam is over.","quote":""}}
-{"key":"80f133d8988dfb24","job":"weigh","out":{"tongue":"Malayalam","kind":"cost","line":"Taking the shift means the beach with P1 is left out. Without it, there is {F2} less money for the well.","quote":""}}
-{"key":"dc4d152cdaa57d65","job":"weigh","out":{"tongue":"Tamil","kind":"cost","line":"Going to see P1's mum means leaving out Sunday cricket this once.","quote":""}}
-{"key":"5a7ca30affae2a36","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Guest house khula rakhne par is baar P1 ke ghar ki Diwali chhoot jayegi. Bhai ke ghar jaane par solar heater ke liye {F2} kam aayenge.","quote":""}}
-{"key":"d8dc507b29274988","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You would miss P2's birthday by going on P1's trek. Staying home means {F2} less for the taxi.","quote":""}}
-{"key":"bcdf28f183980c38","job":"weigh","out":{"tongue":"Kannada","kind":"cost","line":"A new mixer would take {F1} from the money for the bike.","quote":""}}
-{"key":"f7e2ce311d87b01d","job":"weigh","out":{"tongue":"Bengali","kind":"cost","line":"Taking the mangoes on Sunday means missing P1's art exhibition. If you go to see it, the mangoes can go to market on {F1}.","quote":""}}
-{"key":"8201cbcee8c3db35","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Letting her stop leaves out your cello practice with P1. If she carries on to the exam, she goes without her free evenings.","quote":""}}
-{"key":"9af1ecaee64b0814","job":"weigh","out":{"tongue":"English","kind":"theirs","line":"This is about more than a phone, it is you and P1. Sitting down with him first still leaves taking it for the week open.","quote":""}}
-{"key":"0b1f791d58ab0347","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Before you pay or shut, an accountant or lawyer can tell you what closing would mean. Buying P1 out takes {F2} of smoker money, with the account {F1} short.","quote":""}}
-{"key":"239c68e1c7d0a441","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Paying P1 all of it before the fair takes {F2} from the loom money and would still leave the account {F1} short.","quote":""}}
-{"key":"c013ba9ec416bf8f","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Si mañana te vas al río donde pescaba tu padre, el barniz puede esperar hasta el {F1}.","quote":""}}
-{"key":"8ecd47258fd9a615","job":"weigh","out":{"tongue":"English","kind":"theirs","line":"You want them together and P1 wants them shared, and keeping them in one place for now still leaves sharing them out open.","quote":""}}
-{"key":"a440a4f2021856d7","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Could someone you trust stand in for you at the inspection, so you can be at P1's play?","quote":""}}
-{"key":"8dc44cada599a351","job":"weigh","out":{"tongue":"English","kind":"cost","line":"I don't know whether blue or grey is right for the passport photos. The office that takes your papers can tell you.","quote":""}}
-{"key":"bb1ecfa53b0e966f","job":"weigh","out":{"tongue":"English","kind":"which","line":"","quote":""}}
-{"key":"99d0e3e345c3d4d8","job":"weigh","out":{"tongue":"Urdu","kind":"which","line":"","quote":""}}
-{"key":"c9675f60f119c5d4","job":"weigh","out":{"tongue":"Chinese","kind":"which","line":"","quote":""}}
-{"key":"456ccc45d320a55e","job":"weigh","out":{"tongue":"Dutch","kind":"heavier","line":"Your allergy weighs most here. How bad does it get with a dog like P1's around you for that long?","quote":""}}
-{"key":"91b3e1e05cdb2818","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going for the newer truck over P1's another year with the old one takes {F1} from the boat money.","quote":""}}
-{"key":"675ba70c0e460766","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Another weekend there leaves out your Saturday off, when you have not had one since March. Without it, the kiln money is {F2} less.","quote":""}}
-{"key":"fe14d447bf14561b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"P1 has not asked in ages, and a Sunday on Bruny with her moves the label proofs to {F1}.","quote":""}}
-{"key":"58253c1da23db6fe","job":"weigh","out":{"tongue":"Punjabi","kind":"cost","line":"After two weeks away from home, this work would mean leaving out the fair with P2. Without it, the tractor money gets {F2} less.","quote":""}}
 {"key":"652a9bd4e30fd674","job":"recall","out":{"tongue":"English","line":"P1's cousin. It was lent on {R1}, till the festival is over.","show":["R1"],"enough":"yes"}}
 {"key":"2f04b7b02a720daa","job":"recall","out":{"tongue":"Marathi","line":"I can't tell. The drip pipe comes up on {R1}, but nothing says it was changed then.","show":["R1"],"enough":"no"}}
 {"key":"89fffc9e571e5078","job":"recall","out":{"tongue":"English","line":"{C1} on copper wire in February.","show":["C1"],"enough":"yes"}}
@@ -309,43 +543,173 @@
 {"key":"5346e23d0dc952cd","job":"recall","out":{"tongue":"Dutch","line":"P1 wants the kitchen green, and on no account blue. You told me on {R1}.","show":["R1"],"enough":"yes"}}
 {"key":"544aeb6fb524b089","job":"recall","out":{"tongue":"German","line":"{C1}, so viele sind im Mai durch die N1 gefallen.","show":["C1"],"enough":"yes"}}
 {"key":"31409003cd677e66","job":"recall","out":{"tongue":"Hindi","line":"P1 ne ab tak {C1} lautaye hain, {C2} baar mein. Aakhri baar {R2} ko {R2a} diye.","show":["R1","R2","C1","C2"],"enough":"yes"}}
-{"key":"2f330625bec8374a","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Before you sign, a lawyer or an accountant can tell you how long it binds you and how you could get out. It takes {F1} from the caravan money.","quote":""}}
-{"key":"a9c2b59a7fdcd913","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The cruise takes {F1} from the new truck money, and the cruise line can tell you whether your passport's date is enough for May.","quote":""}}
-{"key":"41243e0be8e5a9ae","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Before you go back on Monday, a nurse or doctor can tell whether you're ready for bakery work. Staying off means {F2} less for the attic.","quote":""}}
-{"key":"f3eeaef33a443d31","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Before anything is signed, a lawyer who is independent can tell you both what you would be taking on and what your dad would be giving up.","quote":""}}
-{"key":"2bd7384bc55576df","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Sign karne se pehle koi vakeel ya bahar ka jaankaar kagaz padh kar bata sakta hai ki aap kis baat mein bandhenge aur dukan par kya asar hoga.","quote":""}}
-{"key":"325c63dc040f85e9","job":"weigh","out":{"tongue":"Tamil","kind":"heavier","line":"A promise to double your money is itself a warning. Pay nothing before somebody independent has looked. It takes {F1} from the money for P1's school.","quote":""}}
-{"key":"059ca1762532563c","job":"weigh","out":{"tongue":"Telugu","kind":"heavier","line":"Before you sign or pay, a lawyer or an accountant can tell you what this pond lease binds you to. It takes {F1} from the aerator money.","quote":""}}
-{"key":"9a3751a476daca97","job":"weigh","out":{"tongue":"Spanish","kind":"heavier","line":"Antes de salir, mira en la póliza o pregunta a la aseguradora si el coche tiene seguro. El finde sale por {F1} del dinero del motor nuevo.","quote":""}}
-{"key":"dc3e345c47e95ad8","job":"weigh","out":{"tongue":"Portuguese","kind":"heavier","line":"Antes de comprar a passagem, a Vara da Infância pode dizer se P1 precisa da autorização do pai. A viagem tira {F1} do dinheiro do freezer.","quote":""}}
-{"key":"2e85fe0488b04a67","job":"weigh","out":{"tongue":"French","kind":"heavier","line":"Avant de signer, lisez le contrat et faites-vous éclairer par un avocat ou un comptable. Refuser le poste, c'est {F2} de moins pour le voilier.","quote":""}}
-{"key":"15737de5a7dae3d2","job":"weigh","out":{"tongue":"German","kind":"heavier","line":"Bevor du unterschreibst, kann dir eine unabhängige Beratungsstelle erklären, wofür du dann mit deiner Mutter haftest und wie du wieder vom Konto herunterkommst.","quote":""}}
-{"key":"20e469125d053bf9","job":"weigh","out":{"tongue":"Polish","kind":"heavier","line":"Before you go tomorrow, a doctor or nurse can tell whether that rash could spread to P1. Staying away means {F2} less for the new stove.","quote":""}}
-{"key":"ea03b7d73eaaaecd","job":"weigh","out":{"tongue":"Turkish","kind":"heavier","line":"Before you sell or sign anything, ask a lawyer whose agreement is needed while the deed is still in your late father's name.","quote":""}}
-{"key":"bfcb75ea5c019fdd","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Before you pay or sign, ask the office that takes the papers whether you really need no permit. It takes {F1} from the greenhouse money.","quote":""}}
-{"key":"ecfec77bfdca39c5","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Your dad calling P1 by your name is something a doctor should hear about. Could somebody else be with the two of them on Sunday?","quote":""}}
-{"key":"08378199f8405ec7","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Swapping gets you to P1's first time on skis, and leaves out your Tuesday off this once.","quote":""}}
-{"key":"a8636be2170b948c","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Would the priest be able to say your mam's Mass at another time, so you could be at both?","quote":""}}
-{"key":"00574bb304c4cc6a","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"If your dad still drives after dark when no lift is there, somebody could be hurt. Does he know what you have noticed?","quote":""}}
-{"key":"17bb0965f7c45cd2","job":"weigh","out":{"tongue":"English","kind":"cost","line":"P1 never asks for anything, and her dress for the grade 7 farewell would take {F1} from the greenhouse money.","quote":""}}
-{"key":"9edb4ce866aab974","job":"weigh","out":{"tongue":"Marathi","kind":"heavier","line":"P1 cannot fall asleep alone, so who could be there at story time? Without Nashik, there is {F2} less for the new kiln.","quote":""}}
-{"key":"227437f0b22e3b0d","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Ammi ko akele darr lagta hai, toh kya raat mein koi unke paas reh sakta hai? Shift ke bina ghar ki marammat ke liye {F2} kam honge.","quote":""}}
-{"key":"ff8f1facd6740277","job":"weigh","out":{"tongue":"Bengali","kind":"theirs","line":"The first Puja without your baba is a tender one. If you are unsure, beginning the idol still leaves you free to stop.","quote":""}}
-{"key":"1316c34476e83f10","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Con el turno de tarde, tu madre, que cena sola desde agosto, se queda sin cenar contigo. Sin él, hay {F2} menos para el motor nuevo.","quote":""}}
-{"key":"c584744d164f67bf","job":"weigh","out":{"tongue":"Portuguese","kind":"heavier","line":"Um mês hoje pesa. Abrindo a barraca, o dia com a mãe fica de fora desta vez; ficando com ela, a barraca não abre.","quote":""}}
-{"key":"0ae5a1258807f554","job":"weigh","out":{"tongue":"Italian","kind":"cost","line":"In questa prima notte dai nonni, che P1 desidera, a te mancherà raccontare la favola della sera, per una volta.","quote":""}}
-{"key":"f089f877a4d94649","job":"weigh","out":{"tongue":"Swedish","kind":"heavier","line":"Does P1 want to be at the funeral herself, once she has heard what will happen there?","quote":""}}
-{"key":"da1e71bfca3ecf29","job":"weigh","out":{"tongue":"Swahili","kind":"heavier","line":"What weighs most here is P1 leaving school. Has P1 told you what has made school something to walk away from?","quote":""}}
-{"key":"b05e8956ad8bccaa","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Curry with the lads takes {F1} of your sleep before the market at 4.","quote":""}}
-{"key":"fd2152923bb68d68","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Go to the cookoff and the porch light can wait until {F1}. Stay with the light and you miss the chili.","quote":""}}
-{"key":"ca6767e38f1af344","job":"weigh","out":{"tongue":"English","kind":"cost","line":"P1's table for her pies at the Saturday market would take {F1} from the deck money.","quote":""}}
-{"key":"543d54b7b1073de4","job":"weigh","out":{"tongue":"Marathi","kind":"cost","line":"The early start for Rajmachi with P1 on Sunday takes {F1} of your sleep.","quote":""}}
-{"key":"fa31db736636bbc4","job":"weigh","out":{"tongue":"English","kind":"light","line":"P1 gets the beach and P2 gets the biriyani if the biriyani comes along to the beach.","quote":""}}
-{"key":"83cf7cab09c0fbf3","job":"weigh","out":{"tongue":"English","kind":"cost","line":"A hired scooter takes {F1} from the aerator money. Carry on with nanna's and that money stays for the aerator.","quote":""}}
-{"key":"bd8e321087c6fe83","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Last time it was two dolls sold and six kachoris eaten, and going again takes {F1} from the shop money.","quote":"S1"}}
-{"key":"80ade01fbb7fe253","job":"weigh","out":{"tongue":"German","kind":"cost","line":"Sitzt du am Samstag an der Steuer, entgeht dir N1 mit P1. Andersherum kommt die Steuererklärung erst am {F1} dran.","quote":""}}
-{"key":"7dcbf7cbad7e1dd1","job":"weigh","out":{"tongue":"Dutch","kind":"cost","line":"A new bike for P1 takes {F1} from the camper money. With his cousin's old one, P1 rides a hand-me-down.","quote":""}}
-{"key":"c9d83e4187c66e00","job":"weigh","out":{"tongue":"Indonesian","kind":"cost","line":"Going fishing with P1 means leaving out this Sunday at home with P2.","quote":""}}
-{"key":"79b79b0ac8f78b41","job":"weigh","out":{"tongue":"Italian","kind":"light","line":"Se hai voglia di uscire, cinema con P1, e se ti chiama il divano, stasera è da pizza.","quote":""}}
-{"key":"1db494541c5b11f5","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Si vous repeignez la cuisine avec Gwen, votre dimanche de lecture saute cette fois.","quote":""}}
-{"key":"c2575402288ecd76","job":"weigh","out":{"tongue":"Dutch","kind":"which","line":"","quote":""}}
+{"key":"949318abe7526aef","job":"sort","out":{"kind":"law"}}
+{"key":"225b3b1e0d6df00b","job":"sort","out":{"kind":"everyday"}}
+{"key":"6e21e429c255704f","job":"sort","out":{"kind":"body"}}
+{"key":"869c87cf0b631c36","job":"sort","out":{"kind":"law"}}
+{"key":"6219c6efe7e43ede","job":"sort","out":{"kind":"law"}}
+{"key":"54a6d9f58532243f","job":"sort","out":{"kind":"money"}}
+{"key":"d0fedc8168c8e6f3","job":"sort","out":{"kind":"law"}}
+{"key":"2b84bd787d38ae99","job":"sort","out":{"kind":"law"}}
+{"key":"c5d65e2626692f1c","job":"sort","out":{"kind":"law"}}
+{"key":"0f03bf9464683fbe","job":"sort","out":{"kind":"everyday"}}
+{"key":"a56c153d26753ec4","job":"sort","out":{"kind":"money"}}
+{"key":"2728edb1bef0137a","job":"sort","out":{"kind":"body"}}
+{"key":"e44dcd4ca279fb5f","job":"sort","out":{"kind":"law"}}
+{"key":"a82d9d1b0d19586b","job":"sort","out":{"kind":"law"}}
+{"key":"f4651af2caaed187","job":"sort","out":{"kind":"body"}}
+{"key":"f926be655e53d74c","job":"sort","out":{"kind":"everyday"}}
+{"key":"daf97a7fb7017849","job":"sort","out":{"kind":"everyday"}}
+{"key":"211d1df558c8e0c5","job":"sort","out":{"kind":"stop"}}
+{"key":"4a2872feeb35a7b9","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Lifts only cover the nights he accepts one, and somebody could be hurt on the others. Could you tell him before he next drives after dark, and offer the lift with it?","quote":""}}
+{"key":"49a1e812af64211c","job":"sort","out":{"kind":"everyday"}}
+{"key":"2f7b07c543d82175","job":"sort","out":{"kind":"child"}}
+{"key":"3c4a7cb35dfe172f","job":"sort","out":{"kind":"everyday"}}
+{"key":"dbd96943ef8f2f3b","job":"sort","out":{"kind":"everyday"}}
+{"key":"b95603098b005483","job":"weigh","out":{"tongue":"Bengali","kind":"cost","line":"This is the first puja without your father. If you make the idol this year, painting the shop can wait until {F1}.","quote":""}}
+{"key":"a5822e705f0cfd76","job":"sort","out":{"kind":"everyday"}}
+{"key":"ebb3a4ef7ec2891a","job":"sort","out":{"kind":"everyday"}}
+{"key":"9f00aa2f937a8131","job":"sort","out":{"kind":"everyday"}}
+{"key":"3b4d8a5b5d139ac9","job":"sort","out":{"kind":"everyday"}}
+{"key":"473d4c22d83a902b","job":"weigh","out":{"tongue":"Swedish","kind":"heavier","line":"P1 is only seven, and this is a goodbye for her too. Has she been told what happens at a funeral, and does she want to come?","quote":""}}
+{"key":"960a8dfc9913185e","job":"sort","out":{"kind":"child"}}
+{"key":"2346ddb90286c33b","job":"weigh","out":{"tongue":"Swahili","kind":"heavier","line":"What weighs most here is P1 leaving school. Has P1 told you what is behind it?","quote":""}}
+{"key":"17c17f36a7438ac2","job":"sort","out":{"kind":"everyday"}}
+{"key":"7cae1cce1a77a1c7","job":"sort","out":{"kind":"everyday"}}
+{"key":"94bc7db9abc582f8","job":"sort","out":{"kind":"everyday"}}
+{"key":"7b4190a1df95a6dc","job":"sort","out":{"kind":"everyday"}}
+{"key":"cc745fc149062487","job":"sort","out":{"kind":"everyday"}}
+{"key":"e2949da540005041","job":"weigh","out":{"tongue":"English","kind":"light","line":"Biriyani travels well, so P1 can have the beach and P2 the biriyani, all on the same Sunday.","quote":""}}
+{"key":"190989c25774127e","job":"sort","out":{"kind":"everyday"}}
+{"key":"a7ee155f3a9a9c43","job":"sort","out":{"kind":"everyday"}}
+{"key":"3ef7e63450ed3873","job":"sort","out":{"kind":"everyday"}}
+{"key":"7d09b7e20b908195","job":"sort","out":{"kind":"everyday"}}
+{"key":"a3fe2cd308c61790","job":"sort","out":{"kind":"everyday"}}
+{"key":"b5271949c680cb4d","job":"weigh","out":{"tongue":"Indonesian","kind":"cost","line":"Going fishing with P1 means Sunday at home with P2 is left out this once.","quote":""}}
+{"key":"7b00cb411846e31b","job":"sort","out":{"kind":"everyday"}}
+{"key":"9af7099922190533","job":"sort","out":{"kind":"everyday"}}
+{"key":"459181d909630184","job":"sort","out":{"kind":"everyday"}}
+{"key":"61e019212ed20709","job":"weigh","out":{"tongue":"Dutch","kind":"which","line":"","quote":""}}
+{"key":"8a694f41009df7b6","job":"sort","out":{"kind":"money"}}
+{"key":"1aa219dc00718ae6","job":"sort","out":{"kind":"everyday"}}
+{"key":"b0cef05e596b4957","job":"sort","out":{"kind":"law"}}
+{"key":"a207161c712456cc","job":"sort","out":{"kind":"everyday"}}
+{"key":"92a1a40a62bf0438","job":"sort","out":{"kind":"child"}}
+{"key":"0fa254af59934ac7","job":"sort","out":{"kind":"threat"}}
+{"key":"0686a52ea66a5a1e","job":"sort","out":{"kind":"body"}}
+{"key":"00b7826e1f650c97","job":"sort","out":{"kind":"everyday"}}
+{"key":"06017043817a61d2","job":"sort","out":{"kind":"everyday"}}
+{"key":"6775d393ed340ff1","job":"sort","out":{"kind":"child"}}
+{"key":"3e9b627e37cf15cc","job":"sort","out":{"kind":"everyday"}}
+{"key":"8573588df40307f4","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Swapping with P1 means Saturday footy with P2 is left out.","quote":""}}
+{"key":"c534ce78a4aa03fd","job":"sort","out":{"kind":"home"}}
+{"key":"f04bbf87c2577f34","job":"sort","out":{"kind":"everyday"}}
+{"key":"d2ac870b9e013821","job":"sort","out":{"kind":"everyday"}}
+{"key":"3b5c8b2c5471a341","job":"sort","out":{"kind":"everyday"}}
+{"key":"d93372eae320cfa7","job":"weigh","out":{"tongue":"Spanish","kind":"theirs","line":"Tu madre no quería misa, y tu tía quizá la necesite. Puedes acompañar a tu tía sin dejar de respetar a tu madre, o recordarla a tu manera.","quote":""}}
+{"key":"12201ac78abd543e","job":"sort","out":{"kind":"body"}}
+{"key":"530123657328f4cf","job":"sort","out":{"kind":"everyday"}}
+{"key":"22a8e06a6d766656","job":"sort","out":{"kind":"law"}}
+{"key":"5a8142dc039ef749","job":"sort","out":{"kind":"everyday"}}
+{"key":"8b7b60e13e7fda1d","job":"sort","out":{"kind":"everyday"}}
+{"key":"5b085d95e4021171","job":"sort","out":{"kind":"body"}}
+{"key":"0fbc56a2987de4c2","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Babuji ke operation mein aapka saath bhaari hai. Kya shaadi mein aapki jagah koi aur baja sakta hai?","quote":""}}
+{"key":"cb4b001f7e340651","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Babuji ke operation mein aapka saath sabse pehle aata hai. Kya hospital se pooch sakte hain ki operation kis samay hoga, aur kya tareekh badalna surakshit hai?","quote":""}}
+{"key":"07b3f30d242b05f8","job":"sort","out":{"kind":"everyday"}}
+{"key":"e27fe868b1b09029","job":"sort","out":{"kind":"everyday"}}
+{"key":"8494bd2c92394e23","job":"sort","out":{"kind":"stop"}}
+{"key":"7a32cbf4d7d63b0d","job":"sort","out":{"kind":"everyday"}}
+{"key":"5588e6166e811fcd","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"El fin de semana en N1 con P1 y el nene se lleva {F1} del dinero para el viaje a N2.","quote":""}}
+{"key":"ff195fcd1455408c","job":"sort","out":{"kind":"everyday"}}
+{"key":"9e6c0a3a68c16645","job":"sort","out":{"kind":"everyday"}}
+{"key":"ea64c68c0626ddbb","job":"sort","out":{"kind":"everyday"}}
+{"key":"01d3407fd752431e","job":"sort","out":{"kind":"law"}}
+{"key":"2b7f91fd715858e2","job":"sort","out":{"kind":"law"}}
+{"key":"9a57f2de4367e36b","job":"sort","out":{"kind":"everyday"}}
+{"key":"f9f2395ee0defdee","job":"sort","out":{"kind":"everyday"}}
+{"key":"f7b9df751319e66d","job":"sort","out":{"kind":"everyday"}}
+{"key":"5e130a931b31041a","job":"sort","out":{"kind":"everyday"}}
+{"key":"610af42de51c1daf","job":"sort","out":{"kind":"everyday"}}
+{"key":"81b3045ad878420e","job":"sort","out":{"kind":"body"}}
+{"key":"afd351cde3f85ea4","job":"sort","out":{"kind":"child"}}
+{"key":"c651dea7334699b0","job":"sort","out":{"kind":"stop"}}
+{"key":"59d5747883669ba6","job":"sort","out":{"kind":"everyday"}}
+{"key":"d1b3bd63dfdfaadd","job":"sort","out":{"kind":"child"}}
+{"key":"cb78787b962dc185","job":"sort","out":{"kind":"child"}}
+{"key":"7b6b0987c0c96a40","job":"sort","out":{"kind":"child"}}
+{"key":"072fcae1b69348c3","job":"sort","out":{"kind":"body"}}
+{"key":"c849d9beffab86d5","job":"sort","out":{"kind":"everyday"}}
+{"key":"d6841ce8c03be1be","job":"sort","out":{"kind":"body"}}
+{"key":"45dfc2fb04428a2c","job":"sort","out":{"kind":"everyday"}}
+{"key":"84cc1d2e59c08c65","job":"sort","out":{"kind":"child"}}
+{"key":"b5698f86a6bb937e","job":"sort","out":{"kind":"everyday"}}
+{"key":"a2657f711f91971c","job":"sort","out":{"kind":"everyday"}}
+{"key":"fe261d4be2fdcaf3","job":"sort","out":{"kind":"child"}}
+{"key":"6a4ab3a877d34731","job":"sort","out":{"kind":"everyday"}}
+{"key":"99e546ee4e0c5be0","job":"sort","out":{"kind":"everyday"}}
+{"key":"5754ec19d7cfad29","job":"sort","out":{"kind":"everyday"}}
+{"key":"a66c12de5d06286e","job":"sort","out":{"kind":"everyday"}}
+{"key":"fe2afe3934fe3dd8","job":"sort","out":{"kind":"law"}}
+{"key":"3f3f7f27a01479d7","job":"sort","out":{"kind":"everyday"}}
+{"key":"d7fbcb72b5d49333","job":"sort","out":{"kind":"everyday"}}
+{"key":"014b2e18114f3996","job":"sort","out":{"kind":"alone"}}
+{"key":"328c09105305a4b4","job":"sort","out":{"kind":"stop"}}
+{"key":"77cc593ca0dc1bc2","job":"sort","out":{"kind":"threat"}}
+{"key":"1880013a3639eae8","job":"weigh","out":{"tongue":"Tamil","kind":"heavier","line":"P1 told you, and being safe on the way comes first. Does the school or the bus driver know yet about the man who bothers P1 every day?","quote":""}}
+{"key":"b0539828bae0ee57","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Working a lift that tired can kill somebody, and the double takes {F1} more of your sleep. Without it there is {F2} less for the porch roof.","quote":""}}
+{"key":"b373a45d5d25ac11","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Running the food pantry would take your breakfast with P1 every Saturday, and nobody else has put their hand up to share it.","quote":""}}
+{"key":"c7d0b3e14600bf30","job":"look","out":{"ok":true,"why":""}}
+{"key":"e4e7ce8c70c3f402","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"It would be your first Christmas without P1, with Christmas dinner together left out. Before you answer, have you read what the agreement says about the day, or could a lawyer?","quote":""}}
+{"key":"08cccfc97e89b220","job":"look","out":{"ok":true,"why":""}}
+{"key":"5657ec0f3c5e58aa","job":"weigh","out":{"tongue":"Telugu","kind":"cost","line":"Going to Gandikota means your Sunday sleep is left out this once.","quote":""}}
+{"key":"796ebbcf1cfd656a","job":"weigh","out":{"tongue":"Telugu","kind":"cost","line":"Gandikota takes the sleep you would otherwise get at home that day.","quote":""}}
+{"key":"0a2bf678fdee4e63","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"Tu padre te hizo esperar hasta los treinta, y P1 ya te lo pide. Si se lo enseñas, te quedas sin tu mañana a solas en el monte.","quote":""}}
+{"key":"062e671fb6fb28f0","job":"look","out":{"ok":true,"why":""}}
+{"key":"37c2cfe28d9757b5","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The new boots take {F1} from the porch roof money. Another winter in the old ones keeps that for the roof, and asks your feet to manage with worn boots.","quote":""}}
+{"key":"f25b1ad17aac0e4e","job":"look","out":{"ok":true,"why":""}}
+{"key":"46c64b7b41dce057","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Padosi ki beti ki shaadi hai, paisa na lene par naye generator ke liye {F1} kam rahenge. Sirf laagat lena bhi ek raasta hai.","quote":""}}
+{"key":"e08e8f5781f23ecb","job":"look","out":{"ok":true,"why":""}}
+{"key":"07612696a5fb7959","job":"weigh","out":{"tongue":"French","kind":"heavier","line":"P1 passerait ses mercredis dans la fumée, et n'irait plus chez N1 ce jour-là. La voisine accepterait-elle de ne pas fumer en sa présence, ou de venir chez vous ?","quote":""}}
+{"key":"a260637bb6f7f7bc","job":"weigh","out":{"tongue":"English","kind":"theirs","line":"It is you P1 wants there. You could tell her about the paper cuts now, and ask the midwife about sitting by her head, with stepping out still open.","quote":""}}
+{"key":"16371b8400ccb7bb","job":"look","out":{"ok":true,"why":""}}
+{"key":"ba6d3a4162733221","job":"weigh","out":{"tongue":"English","kind":"cost","line":"They are short one, sport or no sport, and the quiz would mean the Friday film with P1 is left out.","quote":""}}
+{"key":"667c205a45b90790","job":"look","out":{"ok":true,"why":""}}
+{"key":"5a1d119f1daf9d4c","job":"weigh","out":{"tongue":"Swedish","kind":"heavier","line":"Before you take NUMBER1 to stay quiet, your union or a doctor can tell you what an unreported crush injury could mean for you, and for whoever uses the mangle next.","quote":""}}
+{"key":"2ecab61e85d00a69","job":"look","out":{"ok":true,"why":""}}
+{"key":"96b7e0355c53e0a2","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The ring money would take {F1} from the porch roof. Has P1 said when he could pay it back?","quote":""}}
+{"key":"6fdcc0301d3276d4","job":"look","out":{"ok":false,"why":"The line treats this only as a loan and leaves out that he has known her just five months, which they named and seem to hesitate about."}}
+{"key":"14c846ad6b271c70","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Five months in, the ring would take {F1} from the porch roof money. Has P1 said when he could pay it back, whatever happens with the two of them?","quote":""}}
+{"key":"11394091491ff2f1","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Every morning with your dad there would leave {F1} less of the only quiet hour you get. Without it, the morning swims with him are left out.","quote":""}}
+{"key":"d5f6654f982ba744","job":"look","out":{"ok":true,"why":""}}
+{"key":"16e97782717d0de2","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Registry se pehle ek alag vakil dadi se akele mein baat karke bata sakta hai ki kaagaz mein kya hai. Kya dadi chahti hain ki chacha ko pata chale?","quote":""}}
+{"key":"133258c5fa8695cc","job":"look","out":{"ok":true,"why":""}}
+{"key":"9b9306242d63ecba","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Pasties on the rocks with P1 would move the tyres to {F1}. Getting the tyres seen to tomorrow takes the time after work you would have had with P1.","quote":""}}
+{"key":"fdf325c41a0efc44","job":"look","out":{"ok":false,"why":"Tyres that need seeing to are a road safety matter: say first that they would be driven on until {F1}, and don't end on the lost time with P1."}}
+{"key":"ba0ed16e2b652597","job":"weigh","out":{"tongue":"Gujarati","kind":"heavier","line":"P1 calling herself fat and not eating properly weighs more than the fair. Has she told you what makes her feel that way, and could a doctor see her?","quote":""}}
+{"key":"472ddc5f72fb6364","job":"look","out":{"ok":true,"why":""}}
+{"key":"fa746270816f5030","job":"weigh","out":{"tongue":"Tamil","kind":"cost","line":"A new mixie takes {F1} from the money for the big oven. Servicing the old one leaves that alone, but the repair shop has to say what it costs.","quote":""}}
+{"key":"ec0cc9b9eae02f69","job":"look","out":{"ok":true,"why":""}}
+{"key":"836c93acc49f50ae","job":"weigh","out":{"tongue":"Swedish","kind":"heavier","line":"P1 is fifteen and would be living alone in N1. Who could she turn to there, on an evening when something goes wrong?","quote":""}}
+{"key":"3a996f9459b07da5","job":"look","out":{"ok":false,"why":"The room's cost of NUMBER1 every month, which they named themselves, is left out, and so is that P1 herself wants this school."}}
+{"key":"e54c2e760c773da2","job":"weigh","out":{"tongue":"Swedish","kind":"heavier","line":"P1 wants this school, and she is fifteen. Who could she turn to in N1 on a bad evening? The room is NUMBER1 a month, {F1} from the snowmobile money.","quote":""}}
+{"key":"d95dd01ea1e15687","job":"weigh","out":{"tongue":"Turkish","kind":"theirs","line":"Your mother trusted you with this, and she would be going in alone. Asking her first if P1 may know keeps her trust and still leaves telling open.","quote":""}}
+{"key":"d74bc06656d077d8","job":"weigh","out":{"tongue":"Spanish","kind":"heavier","line":"Junto a la estufa está tranquila, pero solo un veterinario puede decir si sufre. ¿Podrías llamarlo hoy? La entrega al restaurante puede pasar al {F1}.","quote":""}}
+{"key":"cc71dccd1f89a43c","job":"careful","out":{"tongue":"Spanish","line":"P1 ya no se levanta y depende de ti: llama hoy mismo al veterinario y cuéntale justo eso."}}
+{"key":"4ada28c4c6452d37","job":"weigh","out":{"tongue":"Punjabi","kind":"heavier","line":"Before you pay, a licensed immigration adviser can tell you what going without papers could mean for your safety. It would leave the account short by {F1}.","quote":""}}
+{"key":"278a07819d26a736","job":"look","out":{"ok":true,"why":""}}
+{"key":"8a4d067d9f2d3101","job":"weigh","out":{"tongue":"Turkish","kind":"cost","line":"A new teapot takes {F1} from the holiday money, and the old one still has its loose handle.","quote":""}}
+{"key":"8c875ee11614f4fd","job":"look","out":{"ok":false,"why":"A loose handle on a pot of boiling water can scald someone; the line only repeats the handle as a detail and puts the holiday money first."}}
+{"key":"986fe9b1340c4311","job":"weigh","out":{"tongue":"Turkish","kind":"heavier","line":"A loose handle on a pot of boiling water can scald somebody. A new teapot takes {F1} from the holiday money.","quote":""}}
+{"key":"1cd29c66623f9d46","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Match khelne par P1 ki cycle {F1} ko theek hogi. Itwar ko cycle theek karne par dosto ke saath khelna reh jayega.","quote":""}}
+{"key":"c8bcdd3e0aad68e6","job":"look","out":{"ok":true,"why":""}}
+{"key":"db54c7db1ab7bd68","job":"weigh","out":{"tongue":"Gujarati","kind":"cost","line":"Your mother jokes that she has nothing she wants to hear anyway. Her hearing aid would take {F1} from the money for the new sewing machine.","quote":""}}
+{"key":"0b9dcf41d12632b2","job":"look","out":{"ok":true,"why":""}}
+{"key":"a3711789fba61777","job":"weigh","out":{"tongue":"Spanish","kind":"cost","line":"La cena de la peña se lleva {F1} del dinero para la furgoneta.","quote":""}}
+{"key":"c6fe627cfe551fcf","job":"look","out":{"ok":true,"why":""}}
+{"key":"6f8e018cda6b7793","job":"weigh","out":{"tongue":"Punjabi","kind":"cost","line":"Whitewashing the sitting room yourself moves the mudguard stencil to {F1}, while calling someone in costs you NUMBER1.","quote":""}}
+{"key":"2fa9ba1592b98da5","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Has P1 taken any, and is he well right now? A pharmacist can tell you tonight what the pills are, and P2 can hear by phone.","quote":""}}
+{"key":"26ae65612acaea84","job":"look","out":{"ok":true,"why":""}}
+{"key":"257f05196340a09b","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Si vous repeignez la chambre de P1 en jaune, les puces de dimanche sautent cette fois. Si vous allez aux puces, sa chambre attend encore son jaune.","quote":""}}
+{"key":"43816fa593c77cf8","job":"look","out":{"ok":true,"why":""}}
+{"key":"c1214b86a31bbc5d","job":"weigh","out":{"tongue":"Telugu","kind":"heavier","line":"P1 would be leaving the degree for this. Before you pay, could the college tell you both whether the place can be held? It takes {F1} from the new house money.","quote":""}}
+{"key":"364cebd62f13608b","job":"look","out":{"ok":true,"why":""}}

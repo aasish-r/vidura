@@ -194,9 +194,9 @@ export class Vault extends DurableObject<Env> {
     },
     remind: async (m, who) => {
       if (m.set.some((r) => r.at % TIMES.reminderStep !== 0)) throw new Refused('bad');
-      if (!this.rows('SELECT 1 FROM device WHERE dev = ? AND push IS NOT NULL', who.dev).length) throw new Refused('unknown');
-      const from = who.dev * REMIND;
-      // A browser sends all it has each time it opens. What is here already is not written again: every row written is one of the day's.
+      const to = m.dev ?? who.dev; if (!this.rows('SELECT 1 FROM device WHERE dev = ? AND push IS NOT NULL', to).length) throw new Refused('unknown');
+      const from = to * REMIND;
+      // The devices leave the same again and again. What is here already is not written again: every row written is one of the day's.
       const here = (id: number) => this.rows<{ at: number; body: ArrayBuffer }>('SELECT at, body FROM remind WHERE id = ?', from + id)[0];
       this.ctx.storage.transactionSync(() => {
         const drop = m.drop.filter(here), set = m.set.filter((r) => { const old = m.drop.includes(r.id) ? undefined : here(r.id); return !old || old.at !== r.at || !equal(new Uint8Array(old.body), r.body); });
@@ -205,8 +205,8 @@ export class Vault extends DurableObject<Env> {
         for (const r of set) this.sql.exec('INSERT OR REPLACE INTO remind(id, at, body) VALUES(?, ?, ?)', from + r.id, r.at, buf(r.body));
         if (this.rows<{ c: number }>('SELECT count(*) AS c FROM remind WHERE id >= ? AND id < ?', from, from + REMIND)[0].c > LIMITS.reminders) throw new Refused('full');
       });
-      await this.wake();
-      return {};
+      if (m.set.length + m.drop.length) await this.wake();
+      return { waits: this.rows<{ id: number }>('SELECT id FROM remind WHERE id >= ? AND id < ? ORDER BY id', from, from + REMIND).map((r) => r.id - from) };
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
     opens: async ({ code }) => {

@@ -3,11 +3,12 @@ import { addDays, UNDO_DAYS, wallAt } from '@vidura/core';
 import type { Status } from './api.ts';
 import { createEngine, type Options } from './host.ts';
 import { glimpse, howMany, kept, MANY, reading, type Rows } from './saved.ts';
+import type { Heard } from './opens.ts';
 import type { Sql } from './sql.ts';
 
 /** What is said of the state is only what these few records know: nothing of copies, keys or a model. `day` answers for yesterday and the week to come. */
 export async function firstLook(sql: Sql, o: Options): Promise<{ status: Partial<Status>; day(d: string): Promise<unknown> | undefined }> {
-  const today = wallAt(Math.floor(o.clock() / 60_000), o.zone).slice(0, 10), said = kept<string[]>(sql, 'opens'), e = createEngine({ ...o, ...(said ? { medicines: said.includes('medicines') } : {}), records: glimpse(sql, today, o.clock) });
+  const today = wallAt(Math.floor(o.clock() / 60_000), o.zone).slice(0, 10), said = kept<Heard>(sql, 'opens')?.words, e = createEngine({ ...o, ...(said ? { medicines: said.includes('medicines') } : {}), records: glimpse(sql, today, o.clock) });
   // It answers, and does nothing by itself. Without this it would fetch the rules for reading a sentence in front of the day that it is making.
   e.stop();
   const s = await new Promise<Status>((yes) => { const stop = e.status((x) => { yes(x); queueMicrotask(() => stop()); }); });

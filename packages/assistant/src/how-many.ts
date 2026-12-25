@@ -4,11 +4,9 @@
 import type { Medicine } from './hands.ts';
 import { plain } from './meals.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
-import { TABLETS, TOOK } from './taken.ts';
+import { countOf, TABLETS, TOOK, TOOK_TOO } from './taken.ts';
 
 const one = (...x: string[]): RegExp => new RegExp(`(?<!\\p{L})(?:${x.join('|')})(?!\\p{L})`, 'u');
-/** That it is over, in the languages where taken.ts has no word for it, and the passive. */
-const TOOK_TOO = one('ghetal\\w*', 'khall[aeiy]\\w*', 'kheye\\w*', 'niyechh\\w*', 'khai lid\\w*', 'gali g\\w*', 'lidh[aei]\\w*', 'tegedu\\w*', 'nungid\\w*', 'ka[lz]h?i?chchu\\w*', 'chappitt\\w*', 'vilungin\\w*', '(?:le|kha|nigal|gatak) lin?', '(?:baar|bar) li(?:ya)?', 'have been taken', 'pris(?:e|es)', 'prese');
 /** To swallow says more than to take. */
 const GULPED = one('swallowed|gulped|downed', 'nigal\\w*|gatak\\w*', 'minges\\w*|mingin\\w*', 'vizhung\\w*|vilung\\w*', 'trague|tragado', 'engoli\\w*', 'avale\\w*', 'geschluckt|verschluckt', 'ingoiat\\w*');
 const ALL = one('all|every', '(?:sa+r[aei]|sab|sabhi|saare)(?: ki| ke)?', 'sagal\\w*|sarv', 'anni|motham|mottam|mottan', 'ella+|ellam|ellaa?', 'sab|shob|sob|samast\\w*', 'badh[aei]\\w*', 'tod[oa]s', 'tous|toutes', 'alle[ns]?', 'tutt[ei]');
@@ -41,7 +39,9 @@ export function howMany(text: string, medicines: Medicine[] = []): 'page' | 'ask
   if (text.length > 300 || /[?？]/.test(text)) return undefined; const all = plain(text.replace(/બધ[ાીુ]ં?/gu, 'badhi'));
   // Each part by itself: "took all the photos and the BP tablet" is about photos.
   let ask = false; for (const s of all.split(/[,;.!|।]+|(?<!\p{L})(?:and then|and|then|aur|phir|y|e|et|und|but|because)(?!\p{L})/u).map((x) => x.trim()).filter(Boolean)) {
-    if (NOT_THIS.test(s)) continue; const took = TOOK.test(s) || TOOK_TOO.test(s) || (s !== all && (TOOK.test(all) || TOOK_TOO.test(all)) && !NOT_THIS.test(all) && (HOLDS.test(s) || HOLDS_BOX.test(s))); if (!took || CARRIED.test(s) || DRINKS.test(s)) continue;
+    if (NOT_THIS.test(s)) continue;
+    if ((countOf(s, medicines.map((m) => m.name))?.n ?? 0) >= 5) ask = true;   // "I took 5 tablets" (#84 c). Up to four are one dose for many people, and from ten on the page comes before this (taken.ts)
+    const took = TOOK.test(s) || TOOK_TOO.test(s) || (s !== all && (TOOK.test(all) || TOOK_TOO.test(all)) && !NOT_THIS.test(all) && (HOLDS.test(s) || HOLDS_BOX.test(s))); if (!took || CARRIED.test(s) || DRINKS.test(s)) continue;
     const gulped = GULPED.test(s), named = (x: string): boolean => saysMedicine(x) || namesOne(x) || namedIn(x, medicines).length > 0, drug = named(s) || OWN_PILLS.test(s);
     if (HOLDS.test(s)) return 'page';
     if (HOLDS_BOX.test(s) && (drug || gulped || named(all) || new RegExp(`${BOX}(?: (?:now|today|tonight|at once|in one go|just now|entero|entera|entiere|inteira|toda|intera))*$`, 'u').test(s))) return 'page';

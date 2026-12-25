@@ -1,0 +1,405 @@
+{
+  "about": "Thirteen invented people for thirty choices. Every case names one of them. No real person is meant.",
+  "grimsby": {
+    "about": "A tattooist in Grimsby",
+    "now": "2035-02-15T20:30:00+00:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "locale": "en-GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Kelsey",
+        "is": "partner"
+      },
+      {
+        "name": "Reece",
+        "is": "Kelsey's son, sixteen"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Cleethorpes"
+    ],
+    "hours": "Tue-Sat 11:00-18:30",
+    "lights_out": "23:45",
+    "open": [
+      "Ink order",
+      "Chair for the studio",
+      "Reece: driving licence"
+    ]
+  },
+  "butte": {
+    "about": "A mechanic of snowcats in Butte",
+    "now": "2035-10-30T14:40:00-06:00",
+    "zone": "America/Denver",
+    "country": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "address": "",
+    "people": [
+      {
+        "name": "Darcy",
+        "is": "wife"
+      },
+      {
+        "name": "Wyatt",
+        "is": "son, eight"
+      },
+      {
+        "name": "Ray",
+        "is": "neighbor"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Walkerville"
+    ],
+    "hours": "Mon-Fri 06:00-14:00",
+    "lights_out": "22:15",
+    "open": [
+      "Snow blower",
+      "Track pads",
+      "Wyatt: Halloween"
+    ]
+  },
+  "gisborne": {
+    "about": "A shearer near Gisborne",
+    "now": "2035-01-17T19:20:00+13:00",
+    "zone": "Pacific/Auckland",
+    "country": "NZ",
+    "locale": "en-NZ",
+    "currency": "NZD",
+    "address": "",
+    "people": [
+      {
+        "name": "Hinemoa",
+        "is": "wife"
+      },
+      {
+        "name": "Tama",
+        "is": "brother"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Pātūtahi"
+    ],
+    "hours": "Mon-Fri 05:00-17:00",
+    "lights_out": "21:15",
+    "open": [
+      "Combs and cutters",
+      "Back brace",
+      "Dog licence"
+    ]
+  },
+  "jabalpur": {
+    "about": "A petrol pump attendant in Jabalpur",
+    "now": "2035-06-19T19:40:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Reshma",
+        "is": "wife"
+      },
+      {
+        "name": "Chintu",
+        "is": "son, five"
+      },
+      {
+        "name": "Vinod",
+        "is": "colleague"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Gorakhpur Bazaar"
+    ],
+    "hours": "Mon-Sat 07:00-15:00",
+    "lights_out": "23:00",
+    "open": [
+      "Gas book",
+      "Chintu: rain shoes",
+      "Pankhe ka bearing"
+    ]
+  },
+  "hassan": {
+    "about": "A school gardener in Hassan",
+    "now": "2035-08-08T07:10:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Yashoda",
+        "is": "wife"
+      },
+      {
+        "name": "Nagaraj",
+        "is": "friend"
+      },
+      {
+        "name": "Chinnu",
+        "is": "daughter, nine"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Belur Road"
+    ],
+    "hours": "Mon-Sat 08:00-16:00",
+    "lights_out": "21:30",
+    "open": [
+      "Baavi katte",
+      "Gobbara",
+      "Chinnu: umbrella"
+    ]
+  },
+  "haldia": {
+    "about": "A seller of crabs in Haldia",
+    "now": "2035-07-10T17:20:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Dipali",
+        "is": "wife"
+      },
+      {
+        "name": "Shontu",
+        "is": "younger brother, lives with them"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Durgachak"
+    ],
+    "hours": "Every day 05:00-12:00",
+    "lights_out": "22:00",
+    "open": [
+      "Borof",
+      "Jaal mend",
+      "Ration dokan"
+    ]
+  },
+  "almeria": {
+    "about": "A picker in the greenhouses near Almería",
+    "now": "2035-04-18T18:15:00+02:00",
+    "zone": "Europe/Madrid",
+    "country": "ES",
+    "locale": "es-ES",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Loli",
+        "is": "suegra"
+      },
+      {
+        "name": "Hugo",
+        "is": "hijo, cuatro"
+      },
+      {
+        "name": "Samir",
+        "is": "compañero"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "El Alquián"
+    ],
+    "hours": "Mon-Fri 07:00-15:00",
+    "lights_out": "23:15",
+    "open": [
+      "Bici de Hugo",
+      "Papeles del padrón",
+      "Goma del agua"
+    ]
+  },
+  "natal": {
+    "about": "A man who rents out beach chairs in Natal",
+    "now": "2035-11-07T16:45:00-03:00",
+    "zone": "America/Fortaleza",
+    "country": "BR",
+    "locale": "pt-BR",
+    "currency": "BRL",
+    "address": "",
+    "people": [
+      {
+        "name": "Jussara",
+        "is": "irmã"
+      },
+      {
+        "name": "Davi",
+        "is": "filho, doze"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Ponta Negra"
+    ],
+    "hours": "Every day 07:00-16:00",
+    "lights_out": "22:30",
+    "open": [
+      "Lona das cadeiras",
+      "Licença da praia",
+      "Davi: óculos"
+    ]
+  },
+  "grenoble": {
+    "about": "A setter of climbing routes in Grenoble",
+    "now": "2035-03-15T18:50:00+01:00",
+    "zone": "Europe/Paris",
+    "country": "FR",
+    "locale": "fr-FR",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Anaïs",
+        "is": "copine"
+      },
+      {
+        "name": "Corentin",
+        "is": "ami"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Fontaine"
+    ],
+    "hours": "Mon-Fri 09:00-17:30",
+    "lights_out": "23:30",
+    "open": [
+      "Prises à laver",
+      "Corde neuve",
+      "Déclaration de la salle"
+    ]
+  },
+  "fulda": {
+    "about": "A school janitor in Fulda",
+    "now": "2035-05-10T17:00:00+02:00",
+    "zone": "Europe/Berlin",
+    "country": "DE",
+    "locale": "de-DE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Ulrike",
+        "is": "Frau"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Horas"
+    ],
+    "hours": "Mon-Fri 06:30-15:30",
+    "lights_out": "22:30",
+    "open": [
+      "Heckenschere",
+      "Turnhalle: Lampen",
+      "Rasen"
+    ]
+  },
+  "volos": {
+    "about": "The owner of a kiosk in Volos",
+    "now": "2035-05-29T21:10:00+03:00",
+    "zone": "Europe/Athens",
+    "country": "GR",
+    "locale": "el-GR",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Μανώλης",
+        "is": "άντρας"
+      },
+      {
+        "name": "Στέλλα",
+        "is": "κόρη, δεκαεπτά"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Νέα Ιωνία"
+    ],
+    "hours": "Mon-Sat 07:00-15:00",
+    "lights_out": "23:50",
+    "open": [
+      "Παραγγελία νερά",
+      "Τέντα",
+      "Στέλλα: φροντιστήριο"
+    ]
+  },
+  "jeonju": {
+    "about": "A binder of paper books in Jeonju",
+    "now": "2035-01-16T21:30:00+09:00",
+    "zone": "Asia/Seoul",
+    "country": "KR",
+    "locale": "ko-KR",
+    "currency": "KRW",
+    "address": "",
+    "people": [
+      {
+        "name": "은숙",
+        "is": "어머니, 일흔여덟, 혼자 삼"
+      },
+      {
+        "name": "재훈",
+        "is": "남편"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "완산동"
+    ],
+    "hours": "Mon-Fri 09:30-18:00",
+    "lights_out": "23:30",
+    "open": [
+      "한지 주문",
+      "보일러 점검",
+      "재훈: 양복"
+    ]
+  },
+  "udon": {
+    "about": "A mechanic of motorbikes in Udon Thani",
+    "now": "2035-03-21T17:30:00+07:00",
+    "zone": "Asia/Bangkok",
+    "country": "TH",
+    "locale": "th-TH",
+    "currency": "THB",
+    "address": "",
+    "people": [
+      {
+        "name": "แก้ว",
+        "is": "ภรรยา"
+      },
+      {
+        "name": "ปอนด์",
+        "is": "ลูกชาย หกขวบ"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "หนองประจักษ์"
+    ],
+    "hours": "Mon-Sat 08:30-17:30",
+    "lights_out": "22:15",
+    "open": [
+      "ซ่อมรถให้ลุงชัย",
+      "สั่งหัวเทียน",
+      "ปอนด์: รองเท้า"
+    ]
+  }
+}

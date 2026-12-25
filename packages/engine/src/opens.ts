@@ -1,19 +1,27 @@
-// What is open for this person, and for nobody else yet. THE ONE SWITCH for medicines (issue 138, decision 190).
-// An early version is shown to a few invited people, and it is not ready for medicines. So a medicine is taken in only where the server has said that this vault may:
-// the owner of the service gives that word with an invite, and it is asked for again whenever this device is in touch. The last word is kept beside the records, so that a lost connection silences nobody.
-//   open     the server has said yes. Or there is no server at all: a test, the example life
-//   closed   nobody has said anything yet. Whoever is in doubt is a guest, so nothing new is taken in; but a medicine that is on record already goes on ringing, because a line that is down is no reason for silence
-//   still    the server has said no. Nothing rings, nothing is marked and nothing is deleted: what was on record stands there to read
-// Everything that asks goes through `Ctx.medicines` in the engine and `Me.noMedicines` in packages/assistant. Nobody else decides.
+// What is open for this person, and not for everybody yet: THE ONE SWITCH (issue 138, decision 190), for medicines and for help with choices.
+// Only the server says it, once for each vault and never by a setting of the device: the owner of the service gives the word with a code. The answer is asked for again whenever this device is in
+// touch, and is kept beside the records. No answer, or an old one, means closed. `isOpen` is all that anybody asks; a new part of the app that is not for everybody yet is one more word in `OPENS`.
 import { isDose, isDoseId, isThing, type Rec, type Store } from '@vidura/core';
+import type { OPENS } from '@vidura/sync/protocol';
 import type { Command } from './api.ts';
 
+export type Word = (typeof OPENS)[number];
+/** `at`: when the server said it, by its own clock as far as that is known. */
+export interface Heard { words: string[]; at: number }
+/** `server`: is there one to ask? Without one, in a test or the example life, everything is open. */
+export interface Known { server: boolean; heard?: Heard; now: number }
+/** After so long without a word from the server its yes is over. */
+const OLD = 30 * 864e5;
+export const isOpen = (word: Word, k: Known): boolean => !k.server || (!!k.heard && Math.abs(k.now - k.heard.at) <= OLD && k.heard.words.includes(word));
+
+// Medicines need more than a yes or a no, because one that is on record already may be relied on.
+//   open     the server has said yes
+//   closed   it has said nothing, or not for a long time. Nothing new is taken in; but what is on record goes on ringing, because a line that is down is no reason for silence
+//   still    it has said no. Nothing rings, nothing is marked and nothing is deleted: what was on record stands there to read
+// Everything that asks goes through `Ctx.medicines` in the engine and `Me.noMedicines` in packages/assistant.
 export type Medicines = 'open' | 'closed' | 'still';
-/** Everything the server can open for one vault. */
-export const WORDS = ['medicines'] as const;
-/** `fixed`: said by whoever made this engine. `server`: is there one to ask? `said`: its last word, or undefined when it has never answered. */
-export const medicinesAre = (o: { fixed?: boolean; server: boolean; said?: readonly string[] }): Medicines =>
-  o.fixed !== undefined ? o.fixed ? 'open' : 'still' : !o.server ? 'open' : o.said === undefined ? 'closed' : o.said.includes('medicines') ? 'open' : 'still';
+/** `fixed`: said by whoever made this engine. */
+export const medicinesAre = (k: Known & { fixed?: boolean }): Medicines => k.fixed !== undefined ? k.fixed ? 'open' : 'still' : isOpen('medicines', k) ? 'open' : !k.heard || k.heard.words.includes('medicines') ? 'closed' : 'still';
 
 /** The last door, whoever wrote the record and whatever read the sentence: a medicine that is not on record already is not written. What stands there may be stopped, renamed and forgotten. */
 export function newMedicine(r: Rec, s: Store): string | undefined {

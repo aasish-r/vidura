@@ -7,7 +7,7 @@ export interface Raw {
   now: number;
   /** The days it covers, in the phone's own zone: worked out by Android, because a day may have 23 or 25 hours. */
   days: { day: string; from: number; to: number }[];
-  calendar?: { from: number; to: number; rows: { id: string; from: number; to: number; allDay: boolean; title: string; place: string; calendar: string; gone: boolean }[] };
+  calendar?: { from: number; to: number; rows: { id: string; from: number; to: number; allDay: boolean; title: string; place: string; calendar: string; gone: boolean; open?: boolean }[] };
   sleep?: { from: number; to: number; awake: { from: number; to: number }[] }[];
   steps?: { day: string; steps: number | null }[];
   weight?: { at: number; grams: number }[];
@@ -25,7 +25,7 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
 
 function events(rows: NonNullable<Raw['calendar']>['rows']): CalendarEvent[] {
   return rows.filter((r) => !r.gone && r.title.trim()).map((r) => {
-    const base = { id: r.id, title: clip(r.title.trim(), 300), calendar: clip(r.calendar, 100), ...(r.place.trim() ? { place: clip(r.place.trim(), 300) } : {}) };
+    const base = { id: r.id, title: clip(r.title.trim(), 300), calendar: clip(r.calendar, 100), ...(r.place.trim() ? { place: clip(r.place.trim(), 300) } : {}), ...(r.open ? { open: true as const } : {}) };
     // Android keeps an event for whole days from midnight to midnight in UTC, wherever the phone is.
     return r.allDay ? { ...base, day: dayOf(r.from), last: dayOf(Math.max(r.from, r.to - 1)) } : { ...base, from: r.from, to: r.to };
   });

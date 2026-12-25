@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build.VERSION.SDK_INT
 import android.os.ParcelFileDescriptor
+import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.CALLER_IS_SYNCADAPTER
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
@@ -206,12 +207,17 @@ class OnTheEmulatorTest {
         })!!
         try {
             val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = (System.currentTimeMillis() / 1000 + 3600) * 1000   // Android keeps whole seconds
-            fun add(title: String, from: Long, to: Long, allDay: Boolean) = assertNotNull(ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
+            fun add(title: String, from: Long, to: Long, allDay: Boolean): Uri = ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
                 put(Events.CALENDAR_ID, id); put(Events.TITLE, title); put(Events.DTSTART, from); put(Events.DTEND, to); put(Events.ALL_DAY, if (allDay) 1 else 0); put(Events.EVENT_TIMEZONE, if (allDay) "UTC" else ZoneId.systemDefault().id)
-            }))
+            })!!
             add("Dentist", hour, hour + 1_800_000, false); add("Holiday", holiday.toEpochDay() * 86_400_000, (holiday.toEpochDay() + 1) * 86_400_000, true)
+            // Android itself works out from the guests what the owner of the calendar has answered.
+            for ((title, answer) in listOf("Invited" to Attendees.ATTENDEE_STATUS_INVITED, "Accepted" to Attendees.ATTENDEE_STATUS_ACCEPTED, "Declined" to Attendees.ATTENDEE_STATUS_DECLINED)) {
+                val event = add(title, hour, hour + 1_800_000, false).lastPathSegment!!.toLong()
+                assertNotNull(ctx.contentResolver.insert(Attendees.CONTENT_URI, ContentValues().apply { put(Attendees.EVENT_ID, event); put(Attendees.ATTENDEE_EMAIL, "test"); put(Attendees.ATTENDEE_STATUS, answer); put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE); put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED) }))
+            }
             val events = read("calendar")["calendar"]!!.getJSONArray("events").objects().filter { it.getString("calendar") == "Home" }.associateBy { it.getString("title") }
-            assertEquals(setOf("Dentist", "Holiday"), events.keys)
+            assertEquals(setOf("Dentist", "Holiday", "Invited", "Accepted"), events.keys); assertEquals(setOf("Invited"), events.filterValues { it.optBoolean("open") }.keys)
             assertEquals(hour, events["Dentist"]!!.getLong("from")); assertEquals("$holiday", events["Holiday"]!!.getString("day")); assertEquals("$holiday", events["Holiday"]!!.getString("last"))
         } finally { ctx.contentResolver.delete(calendar.asOwner(), null, null) }
     }

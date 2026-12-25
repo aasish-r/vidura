@@ -95,7 +95,7 @@ export type What =
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };   // whole: the phone still knew the full day
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
-export type CalendarEvent = { id: string; title: string; place?: string; calendar: string } & ({ from: number; to: number } | { day: string; last: string });
+export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });
 
 export interface Inbox {
   /** Oldest first. They are still there afterwards: a crash before they are filed loses nothing. */

@@ -1,5 +1,5 @@
 // A question about the records: what was said, spent, taken or read in a stretch of days. Fetched when one is asked (turns.ts), because most openings ask none.
-import { addDays, type Day, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, noDay, nextBucket, pick, type Rec, sameDose, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, unanswered, type Day, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, noDay, nextBucket, pick, type Rec, sameDose, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { DoseSeen, Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { saysOwed } from '@vidura/assistant/owing';
 import { ofDay } from './answers/drawing.ts';
@@ -35,7 +35,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   /** A fact is never told without the name of whom it is about. */
   const textOf = (h: Hit): string => { const t = h.r; return isThing(t) && t.role === 'known' ? called(c, t) + (t.text && fold(t.text) !== fold(t.name) ? ` / ${t.text.replace(/\n+/g, ' / ')}` : '') : h.text.replace(/\n+/g, ' / '); };
   const by = (r: Rec): Pick<Found, 'by'> => { const o = outsider(c, r); return o ? { by: o.who ? `from ${o.who}` : 'shared with them' } : {}; };
-  const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', '), ...event(h) });
+  const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), unanswered(h) && L.notAnswered, nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', '), ...event(h) });
   // What somebody must not have is worked out before anything else, and answered with nothing beside it.
   const never = q.took ? undefined : mustNot(c, q, who, undefined, not);
   if (never) { for (const id of never.ids) { const r = c.s.get(id), h = r && isThing(r) && r.role === 'known' ? { at: dayOf(c, r), from: 'known' as const, text: called(c, r) } : r && (hit(c, r) ?? { at: dayOf(c, r), from: 'record' as const, text: isThing(r) ? r.name : r.text ?? '' }); if (r && h) found.push({ id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); } return { found, sums, missing, never }; }

@@ -1,6 +1,6 @@
 // Facts from the phone become records. A source says the same thing again and again, so each fact is compared with what is there:
 // what is new is written, what is gone is taken away, and what a person changed by hand is left as they left it.
-import { addDays, beforeHour, type Day, dayNo, type Effect, type Happening, hourAfter, type Id, isDose, isThing, placeOf, type Rec, type Thing, wallAt } from '@vidura/core';
+import { addDays, UNANSWERED, beforeHour, type Day, dayNo, type Effect, type Happening, hourAfter, type Id, isDose, isThing, placeOf, type Rec, type Thing, wallAt } from '@vidura/core';
 import { doses, hours } from './agenda.ts';
 import { happening, moved, ticked, title } from './commands.ts';
 import { L } from './lines.ts';
@@ -31,9 +31,9 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       return fits ? base.id : undefined;
     }
     case 'calendar': if (!off('calendar')) replace(c, 'cal:', at(f.body.from), at(f.body.to), f.body.events.flatMap((e): Happening[] => {
-      const base = { act: 'do' as const, by: c.w.me, via: 'read' as const, state: 'planned' as const, give: 'fixed' as const, text: titled(e.title), effects: [] };
-      if ('from' in e) { const start = at(e.from); return [{ ...base, id: `cal:${e.id}`, when: { day: start.slice(0, 10), start, minutes: min(e.from, e.to) } }]; }
-      return DAY.test(e.day) && DAY.test(e.last) ? Array.from({ length: Math.max(0, Math.min(60, dayNo(e.last) - dayNo(e.day))) + 1 }, (_, i) => ({ ...base, id: `cal:${e.id}${i ? `:${i}` : ''}`, when: { day: addDays(e.day, i) } })) : [];
+      const base = { act: 'do' as const, by: c.w.me, via: 'read' as const, state: 'planned' as const, give: 'fixed' as const, text: titled(e.title), effects: [] }, of = e.open ? UNANSWERED : 'cal:';
+      if ('from' in e) { const start = at(e.from); return [{ ...base, id: `${of}${e.id}`, when: { day: start.slice(0, 10), start, minutes: min(e.from, e.to) } }]; }
+      return DAY.test(e.day) && DAY.test(e.last) ? Array.from({ length: Math.max(0, Math.min(60, dayNo(e.last) - dayNo(e.day))) + 1 }, (_, i) => ({ ...base, id: `${of}${e.id}${i ? `:${i}` : ''}`, when: { day: addDays(e.day, i) } })) : [];
     })); return;
     case 'sleep': {
       if (off('health')) return;

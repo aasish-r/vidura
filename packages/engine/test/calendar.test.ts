@@ -94,3 +94,21 @@ test('whichever comes first runs into the other, and what only touches is no cla
   assert.equal(await line('2026-12-28T17:30', '2026-12-28T18:30'), '“School concert” runs into reviewing the plan at 18:00.'); assert.equal(await line('2026-12-28T18:00', '2026-12-28T18:30'), 'Reviewing the plan and “School concert” both begin at 18:00.');
   for (const [a, b] of [['17:00', '18:00'], ['19:30', '20:30']]) assert.doesNotMatch((await line(`2026-12-28T${a}`, `2026-12-28T${b}`))!, /runs into|both begin/);
 });
+test('an invitation nobody has answered is shown as that, takes no hours, and offers nothing to move', async () => {
+  const open = { ...ev('i', '2026-12-28T18:45', '2026-12-28T19:15', 'School concert'), open: true }, p = await person([open]); assert.deepEqual(p.read(), ['cal:?i planned 2026-12-28T18:45']); await p.say('Review the plan today from 6 to 7:30 pm', REVIEW);
+  const d = await p.e.once('day', { day: '2026-12-28' }), row = (await p.rows()).find((r) => r.name === 'School concert')!; assert.equal(row.tone, 'theirs'); assert.equal(row.note, 'till 19:15, not answered yet');
+  assert.equal(d.line, 'Reviewing the plan runs into “School concert”, not answered yet, at 18:45.'); assert.equal(d.offer, undefined);
+  assert.equal(strip(p.e.ctx(), '2026-12-28').parts.filter((x) => x.kind === 'own').reduce((n, x) => n + Math.round(x.share * 1440), 0), 90, 'the review alone');
+  const b = (await p.e.once('week', { day: '2026-12-28' })).days.flatMap((x) => x.blocks).find((x) => x.name === 'School concert')!; assert.equal(b.open, true); assert.equal((await p.e.run({ do: 'move', id: 'cal:?i', day: '2026-12-29' })).ok, false);
+  await p.take([{ ...open, open: undefined }]); assert.deepEqual(p.read(), ['cal:i planned 2026-12-28T18:45'], 'answered: it stands once, and as an event'); assert.match((await p.e.once('day', { day: '2026-12-28' })).offer!.label, /^Move/);
+  await p.take([]); assert.deepEqual(p.read(), []);
+});
+test('the week is planned, and a choice weighed, as if an unanswered invitation were not there; the evening is still not called free', async () => {
+  const all = { ...ev('all', '2026-12-28T09:00', '2026-12-28T18:00', 'Offsite'), open: true }, p = await person([all]); await p.say('Finish the slides, two hours', { do: 'task', what: 'finish the slides', amount: '' }); await p.e.run({ do: 'place', from: '2026-12-28', to: '2026-12-28', ids: 'all' });
+  const slot = [...p.e.store.haps()].find((h) => h.act === 'do' && h.thing && h.when.start); assert.ok(slot && slot.when.day === '2026-12-28' && slot.when.start! < '2026-12-28T18:00', JSON.stringify(slot?.when));
+  const q = await asked([{ ...CLINIC, open: true }], {}), t = await q.say('Team drinks tonight at 7 for 1200, should I go?', DRINKS); assert.ok(!t.futures!.some((f) => f.costs.some((c) => c.kind === 'clash')));
+  const r = await person([{ ...ev('c', '2026-12-28T18:45', '2026-12-28T19:15', 'School concert'), open: true }]); assert.equal((await r.e.once('day', { day: '2026-12-28' })).line, 'Nothing else is fixed today.');
+});
+test('a clash with what was accepted is said before one with what was not', async () => {
+  const p = await person([{ ...ev('a', '2026-12-28T18:00', '2026-12-28T18:30', 'Drinks'), open: true }, ev('c', '2026-12-28T18:45', '2026-12-28T19:15', 'School concert')]); await p.say('Review the plan today from 6 to 7:30 pm', REVIEW); assert.match((await p.e.once('day', { day: '2026-12-28' })).line!, /School concert/);
+});

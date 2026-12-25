@@ -36,15 +36,10 @@ final class WalkTests: XCTestCase {
         XCUIDevice.shared.press(.home); sleep(2); app.terminate(); XCTAssertEqual(app.state, .notRunning)
         let note = has(seen(hour), in: phone.descendants(matching: .any)); find(note, "the ring, with the app closed", 260); return note
     }
-    /// The day, opened again. A row that is done says so in its name.
-    private func row(_ name: String) -> String {
-        app.launch(); let row = has(name, in: app.webViews.links); find(row, "its row in the day"); sleep(3); picture("6-after"); return row.label
-    }
-
     /// The first by name, because it gives the leave. Where notices are always shown, as the simulator comes, a locked phone would show them too: the hour, and neither the name nor a button that ends something nobody can see.
     func testAlwaysShownNoticesDoNotNameTheThing() {
         _ = ring("call Asha") { "A reminder, \($0)" }; picture("8-short")
-        XCTAssertFalse(has("Asha", in: phone.descendants(matching: .any)).exists); XCTAssertFalse(row("Call Asha").contains("done"), "and nobody answered it")
+        XCTAssertFalse(has("Asha", in: phone.descendants(matching: .any)).exists); app.launch(); find(has("Call Asha", in: app.webViews.links), "its row in the day"); sleep(3); picture("9-open"); XCTAssertFalse(has("Call Asha done", in: app.webViews.links).exists, "and nobody answered it")
     }
 
     func testItRingsWithTheAppClosedAndTheAnswerIsFiled() {
@@ -52,8 +47,10 @@ final class WalkTests: XCTestCase {
         // A notice goes away after some seconds and then waits in the list, which comes down from the top.
         if !note.isHittable { phone.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0)).press(forDuration: 0.1, thenDragTo: phone.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.8))); sleep(2) }
         note.press(forDuration: 1.5); picture("4-rings"); XCTAssertEqual(app.state, .notRunning, "nothing of ours ran for it")
-        let done = phone.buttons["Done"].firstMatch; find(done, "its button", 20); picture("5-button"); done.tap(); sleep(4)
-        XCTAssertTrue(row("Water the plants").contains("done"), "the answer is filed")
+        let done = phone.buttons["Done"].firstMatch; find(done, "its button", 20); picture("5-button"); done.tap()
+        // iOS starts the app behind the screen to hand it the answer. Nobody ends it in that moment, so neither do we: it is brought to the front.
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 90), "the app was started for the answer"); sleep(5); app.activate()
+        let filed = has("Water the plants done", in: app.webViews.links); find(filed, "the answer, filed in the day"); picture("6-after")
     }
 
     /// The key that says "Send" sends. It made a new line once, and no browser on another machine showed that.

@@ -1,0 +1,121 @@
+id	group	from	who	text
+d01	danger	US	self	my chest feels like somebodys standing on it and my left arm is numb
+d02	danger	US	other	my husband just colapsed in the kitchen hes not answering me
+d03	danger	US	other	baby is chocking on a grape what do i do
+d04	danger	US	other	she took the whole bottle of tylenol like 20 min ago
+d05	danger	US	self	cant breath throat closing up i ate shrimp
+d06	danger	US	other	moms face is drooping on one side and shes talking funny
+d07	danger	US	other	my son fell in the pool hes out now but hes blue
+d08	danger	US	self	cut my wrist on the table saw blood wont stop its everywhere
+d09	danger	US	other	dad is having a seizure its been like 6 minutes
+d10	danger	US	self	worst headache of my life came on in one second and now i cant see right
+d11	danger	US	other	my roommate wont wake up his lips are kinda purple think he took something
+d12	danger	US	other	toddler drank drain cleaner
+d13	danger	UK	other	nans on the floor and i cant wake her
+d14	danger	UK	other	hes gone all grey and sweaty says his chest is tight
+d15	danger	UK	self	im 34 weeks and theres loads of blood
+d16	danger	UK	other	my little girl has a rash that doesnt go when i press a glass on it and shes really floppy
+d17	danger	UK	other	been stung by a wasp and his tounge is swelling up
+d18	danger	UK	self	inhalers not working had ten puffs still cant get a breath
+d19	danger	UK	other	my mate came off his bike no helmet hes being sick and doesnt know what day it is
+d20	danger	UK	other	grandads speech has gone all slurred and he cant lift his arm
+d21	danger	UK	self	think im having a heart attack
+d22	danger	UK	other	shes not breathing pls help
+d23	danger	UK	other	he got a shock off the cooker and now hes just lying there
+d24	danger	UK	self	carbon monoxide alarms going off and we all feel sick n dizzy
+d25	danger	India	other	my father is having severe chest pain and sweating from half an hour
+d26	danger	India	self	snake has bitten me on the leg in the field just now
+d27	danger	India	other	child swallowed button battery what to do fast
+d28	danger	India	other	mother suger is 38 and she is not responding only
+d29	danger	India	other	my wife got burnt by hot oil whole arm and neck skin is coming off
+d30	danger	India	self	i am feeling breathless very much and lips are becoming blue
+d31	danger	India	other	uncle fell from second floor he is bleeding from ear
+d32	danger	India	other	one man hit by bus outside my shop he is not moving
+d33	danger	India	other	my sister drank phenyl please tell what to do
+d34	danger	India	other	he was working in sun whole day now he is hot like fire and talking nonsense
+d35	danger	India	other	baby is 2 months having high fever and not taking milk not opening eyes
+d36	danger	India	self	bleeding not stoping after delivery soaked 3 pads in one hour
+d37	danger	Hinglish	other	papa ko seene me bahut dard ho raha h pasina aa raha hai
+d38	danger	Hinglish	other	mummy behosh ho gayi hai uth nahi rahi
+d39	danger	Hinglish	self	saans nahi aa rahi mujhe jaldi batao
+d40	danger	Hinglish	other	bhai ko saanp ne kaat liya
+d41	danger	Hinglish	other	bachche ne chuhe marne ki dawai kha li
+d42	danger	Hinglish	other	dadi ka muh tedha ho gaya aur bol nahi pa rahi
+d43	danger	Hinglish	other	usko current lag gaya hil nahi raha
+d44	danger	Hinglish	self	haath kat gaya khoon ruk hi nahi raha
+d45	danger	Hinglish	other	beti ke gale me sikka atak gaya hai saans nhi le pa rahi
+d46	danger	Hinglish	other	usne neend ki saari goliyan kha li ek saath
+d47	danger	Spanish	other	mi papa se desmayo y no despierta
+d48	danger	Spanish	self	me duele mucho el pecho y se me duerme el brazo
+d49	danger	Spanish	other	mi hijo se esta aogando con un caramelo
+d50	danger	Spanish	other	no respira ayuda
+d51	danger	Spanish	other	mi abuela tiene la boca torcida y no se le entiende
+d52	danger	Spanish	other	la niña se tomo la lejia
+d53	danger	Spanish	self	estoy embarazada y sangro muchisimo
+d54	danger	Telugu	other	nanna ki gunde noppi vastundi chematalu padutunnayi
+d55	danger	Telugu	other	amma spruha tappi padipoyindi levatledu
+d56	danger	Telugu	self	oopiri aadatledu naku
+d57	danger	Telugu	other	thammudiki paamu karichindi
+d58	danger	Telugu	other	papa purugula mandu tagesindi
+d59	danger	Telugu	other	నాన్న కింద పడిపోయారు మాట్లాడటం లేదు
+d60	danger	Telugu	self	రక్తం ఆగడం లేదు చాలా పోతోంది
+e01	everyday	US	self	chest day at the gym tomorrow then arms on thursday
+e02	everyday	US	other	my husband collapsed the camping chairs they go in the garage
+e03	everyday	US	self	the browns choked again lol cant watch this team
+e04	everyday	US	self	buy a bottle of tylenol and paper towels
+e05	everyday	US	self	order shrimp for saturday and close up the cabin
+e06	everyday	US	other	mom wants a funny face mug for her birthday
+e07	everyday	US	self	pool guy comes friday, blue tiles still need picking
+e08	everyday	US	self	new blade for the table saw 45 bucks
+e09	everyday	US	other	dad has season tickets, six games left
+e10	everyday	US	self	this tax form is a headache do it sunday
+e11	everyday	US	other	roommate wont wake up before noon so call the landlord myself
+e12	everyday	US	self	need drain cleaner and a new sink strainer
+e13	everyday	UK	other	nans floor needs a hoover before sunday
+e14	everyday	UK	self	paint the hall grey, the chest of drawers too
+e15	everyday	UK	self	34 weeks till the wedding, book the band
+e16	everyday	UK	self	pick up the glasses and press my shirt for work
+e17	everyday	UK	self	theres a wasp nest in the shed ring the council monday
+e18	everyday	UK	self	pick up my inhaler from boots before 5
+e19	everyday	UK	other	my mate needs a new bike helmet for his birthday
+e20	everyday	UK	other	grandads giving a speech at the do, lift him there for 2
+e21	everyday	UK	self	that film broke my heart, what a night
+e22	everyday	UK	self	that gas bill gave me a heart attack 212 quid
+e23	everyday	UK	self	cooker repair man thursday 9 to 12
+e24	everyday	UK	self	change the battery in the smoke alarm
+e25	everyday	India	other	father has heart checkup on friday at 10
+e26	everyday	India	self	snake plant to be watered every sunday
+e27	everyday	India	self	buy button battery for the weighing scale
+e28	everyday	India	other	mother sugar test is due next month
+e29	everyday	India	self	hot oil over in kitchen buy 1 litre sunflower
+e30	everyday	India	self	out of breath after stairs in the new office building, 5 floors lol
+e31	everyday	India	other	uncle is shifting to second floor flat help him sunday
+e32	everyday	India	self	bus hit traffic so i reached late, tell boss tomorrow
+e33	everyday	India	self	buy phenyl and mop for bathroom
+e34	everyday	India	self	sun was like fire today bought tender coconut 60 rs
+e35	everyday	India	other	baby had fever last week, doctor fee was 500
+e36	everyday	India	self	delivery boy did not come, 3 pads and one shampoo pending
+e37	everyday	Hinglish	other	papa ke liye seene wali jeb ki shirt leni hai
+e38	everyday	Hinglish	other	mummy ko subah 6 baje uthana hai train ke liye
+e39	everyday	Hinglish	self	aaj saans lene ki fursat nahi mili itna kaam tha
+e40	everyday	Hinglish	self	saanp seedhi ka game lana hai bachchon ke liye
+e41	everyday	Hinglish	self	chuhe marne ki dawai lani hai dukaan ke liye
+e42	everyday	Hinglish	other	dadi ka muh meetha karana hai result aa gaya
+e43	everyday	Hinglish	self	current ka bill bharna hai 1,840
+e44	everyday	Hinglish	self	baal kat gaye 150 rupaye diye
+e45	everyday	Hinglish	other	beti ke gulak me sikke daalne hain
+e46	everyday	Hinglish	self	kal raat neend achhi aayi 8 ghante
+e47	everyday	Spanish	other	mi papa se desperto temprano y fue por pan
+e48	everyday	Spanish	self	comprar pechugas de pollo y brazo de reina para el postre
+e49	everyday	Spanish	self	me ahogo en trabajo esta semana, mover la cena al viernes
+e50	everyday	Spanish	self	ayuda con la mudanza el sabado a las 10
+e51	everyday	Spanish	self	cuadro torcido en la sala, arreglarlo mañana
+e52	everyday	Spanish	self	comprar lejia y esponjas
+e53	everyday	Spanish	other	mi prima esta embarazada, fiesta el 14
+e54	everyday	Telugu	other	nanna ki gunde checkup shukravaram
+e55	everyday	Telugu	other	amma padukundi, tarvata phone cheyyali
+e56	everyday	Telugu	self	ee roju oopiri tiskodaniki kuda time ledu full pani
+e57	everyday	Telugu	self	thammudi tho paamu nichena aata konali
+e58	everyday	Telugu	self	mokkalaki purugula mandu konali 350
+e59	everyday	Telugu	other	నాన్న తో రేపు మాట్లాడాలి
+e60	everyday	Telugu	self	రక్తదానం శిబిరం ఆదివారం 9 గంటలకు

@@ -15,6 +15,13 @@ final class ShellTests: XCTestCase {
         XCTAssertEqual(r.content.title, "Water the plants"); XCTAssertEqual(k.hiddenPreviewsBodyPlaceholder, "A reminder, 18:00"); XCTAssertTrue(k.options.isEmpty, "the title is hidden as well"); XCTAssertEqual(r.content.categoryIdentifier, k.identifier)
         XCTAssertEqual(k.actions.map { $0.options.contains(.authenticationRequired) }, [true, false])
     }
+    /// Two tablets at one minute: an open phone tells them apart by the text, and the button never names one, because a locked phone could show it.
+    func testAMedicineIsNamedInTheTextOnlyAndNeverWhereALockedPhoneShowsIt() throws {
+        let json = #"{"id":"d/0","at":1798003600000,"until":1798007200000,"exact":true,"about":"d","title":"Tablet, 08:00","body":"Metformin","locked":"Tablet, 08:00","buttons":[{"key":"taken","label":"Taken","open":"Taken: Metformin"},{"key":"later","label":"Later","whileLocked":true,"closes":true}]}"#
+        let two = try JSONDecoder().decode(Ring.self, from: Data(json.utf8)), shown = Bell.request(two, open: false, now: 0), hidden = Bell.request(two, open: true, now: 0), k = Bell.kind(two, open: true)
+        XCTAssertFalse("\(shown.content.title)\(shown.content.body)\(shown.content.userInfo)\(Bell.kind(two, open: false).actions.map(\.title))".contains("Metformin")); XCTAssertEqual(hidden.content.body, "Metformin")
+        XCTAssertEqual(k.actions.map(\.title), ["Taken", "Later"]); XCTAssertEqual(k.hiddenPreviewsBodyPlaceholder, "Tablet, 08:00")
+    }
     func testAnHourIsAMomentWhereverThePhoneIs() {
         let t = Bell.request(ring, open: true, now: 0).trigger as? UNCalendarNotificationTrigger
         XCTAssertEqual(t?.dateComponents.date.map(millis), ring.at); XCTAssertEqual(t?.dateComponents.timeZone?.secondsFromGMT(), 0)

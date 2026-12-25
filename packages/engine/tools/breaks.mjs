@@ -670,7 +670,7 @@ const BREAKS = [
   ['a tablet marked a day later says a minute that nobody knows', 'packages/engine/src/commands.ts', 'if (h && done && isDose(c.s, h) && h.when.day < c.today)', 'if (false)', 'which-dose', 'no minute that nobody knows'],
   ['a tablet without its minute is gone from the day', 'packages/core/src/screens.ts', 'if (h.slot && isDose(w.s, h))', 'if (false)', 'which-dose', 'no minute that nobody knows'],
   ['a class can be marked as done before it began', 'packages/engine/src/answers/tasks.ts', "(begun && turnNow(c, t, true))", 'turnNow(c, t, true)', 'which-dose', 'a class is not done before'],
-  ['"Nothing is waiting" stands above a tablet that does', 'packages/engine/src/answers/day.ts', 'if (open.length && (', 'if (false && (', 'page-rings', 'dice over whole lives'],
+  ['"Nothing is waiting" stands above a tablet that does', 'packages/engine/src/answers/day.ts', 'if ((open.length || parts.below.some(unanswered)) && (', 'if (false && (', 'page-rings', 'dice over whole lives'],
   ['"Nothing else is fixed" stands above a tablet to come', 'packages/engine/src/answers/day.ts', '  if (next) return L.isAt', '  if (next && !c) return L.isAt', 'page-rings', 'dice over whole lives'],
   ['two devices: a plan from one that had not heard takes "taken" back', 'packages/core/src/schema.ts', "...(mine ? { state: 'done' as const } : {})", '...{}', 'two-devices', 'is taken, says so, and does not ring again'],
   ['two devices: a mark is not written as a field of its own', 'packages/core/src/schema.ts', "...(r.state === 'done' ? { did: r.when } : {}) };", '};', 'two-devices', 'is taken, says so, and does not ring again'],

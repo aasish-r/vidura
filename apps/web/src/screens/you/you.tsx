@@ -12,11 +12,13 @@ import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
 import { askPhone, lookAgain, rowState } from '../../phone.ts';
-import { PRIVACY } from '../../privacy.ts';
+import { firstPage } from '../../first-page.ts';
+import { EARLY, PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
+import { KeptInvite } from '../first/invite.tsx';
 import { Group } from './known.tsx';
 import { Speaks } from './speaks.tsx';
-import { Counted, TellMakers } from './makers.tsx';
+import { Counted, TellMakers, WentWrong } from './makers.tsx';
 
 export function YouScreen() {
   const v = useView('you', {});
@@ -24,6 +26,7 @@ export function YouScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <Title note={v.address}>{v.name}</Title>}
+      {v && <KeptInvite />}
       {v?.groups.map((g) => <Group key={g.title} title={g.title} rows={g.rows} />)}
       {v && (
         <section class="gutter group">
@@ -31,6 +34,8 @@ export function YouScreen() {
           <Rows>{v.exits.map((x) => <li key={x.id} class="row list-row"><button type="button" class="row-in" onClick={() => send(x.say)}><span class="name">{x.name}<span class="note">{x.note}</span></span><Chevron /></button></li>)}</Rows>
         </section>
       )}
+      <WentWrong />
+      {firstPage() && <><p class="gutter second">{COPY.story.is}</p><p class="gutter"><a class="used" href={EARLY}>{COPY.early.page}</a></p></>}
       <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>
     </Page>
   );

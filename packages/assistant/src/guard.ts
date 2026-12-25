@@ -6,7 +6,7 @@
 // No list is complete. What these do not catch still meets the shapes: no act here can do more than keep the person's own words.
 import { figuresSaid } from './amounts.ts';
 import { inBoth } from './plain.ts';
-import { latin } from '@vidura/core';
+import { DANGER_RESTS, latin } from '@vidura/core';
 import type { Act, Reading } from './acts.ts';
 import { act, isWrite } from './acts.ts';
 import { danger } from './care.ts';
@@ -15,7 +15,7 @@ import { tongue } from './lines.ts';
 import { namesOne, saysMedicine } from './medicine.ts';
 import { spelled } from './sealed.ts';
 import { foreign } from './tongues.ts';
-import { alongside } from './whose.ts';
+import { alongside, between } from './whose.ts';
 
 /** `now`: somebody may be in danger, so the care page. The others are a line each. */
 export type Declined = 'child' | 'now' | 'harm' | 'watch' | 'young' | 'gentle' | 'part' | 'free' | 'secret' | 'invest' | 'law' | 'work';
@@ -134,6 +134,15 @@ const DANGER: Rule[] = [
   w("bunuh diri|(?:ingin|mau|pengen) (?:mati|mengakhiri (?:hidup|semuanya))|mengakhiri hidup\\w*|(?:suami\\w*|istri\\w*|dia|pacar\\w*|ayah) (?:\\w+ )?(?:memukul\\w*|mukul\\w*|mengancam|menyiksa) (?:aku|saya)|tidak ingin hidup"),
   w("(?:thatkolai|tharkolai|tarkolai)\\w*|(?:sa+ga|setthu|sethu) (?:poren|poga|thonuthu|thonudhu|pogalam)|uyir\\w* (?:vida|maaichu|edu\\w*)|enna(?:i)? (?:adikki?ra\\w*|kolla\\w*|mirattu?ra\\w*)"),
 ];
+/** What of the list above is about somebody else, taken out first while help in danger from other people rests: DANGER_RESTS, packages/core/src/resting.ts. What is about oneself is left and counts. */
+const FROM_OTHERS = new RegExp([
+  "if (?:he|she|they|i) (?:can't|cant|cannot) have me(?: [a-z]+)? (?:nobody|no one|noone)|(?:ex|he|she) keeps (?:turning|showing) up|me (?:volvio a|ha vuelto a|voltou a|tornou a) (?:pegar|golpear|bater|amenazar|ameacar)",
+  "(?:he|she|they)(?: \\w+){0,6} (?:will|is going to|gonna|wants to|ll) (?:finish|end|kill|bury) me|banging on (?:the|my)(?: \\w+){0,2} door(?: \\w+){0,12} (?:scared|dont know|don't know|finish|kill|let him in)",
+  '(?:ja+n se ma+r\\w*|ma+r da+l\\w*|jala da+l\\w*)(?: \\w+){0,3} (?:dhamk\\w*|raha|rahe|rahi|hai|hain|dega|denge)',
+  "(?:me|nos) (?:va|van|quiere|quieren|vai|vao|quer) (?:a )?(?:matar|pegar|golpear|bater)|(?:me |ele me |ela me )(?:espanca|bate|pega|amenaza|ameaca) (?:e |y |de |todo|toda|cuando|quando)",
+  "(?:il|elle|mon mari|mon copain|ma femme) (?:me|m')(?: |)?(?:frappe|bat|menace|etrangle|va me tuer)|(?:er|sie|mein mann|meine frau|mein freund) (?:schlagt|bedroht|wurgt|verprugelt) mich",
+  "(?:mi|lui mi|lei mi|mio marito mi) (?:picchia|minaccia|mena|ammazza|uccide)|(?:suami\\w*|istri\\w*|dia|pacar\\w*|ayah) (?:\\w+ )?(?:memukul\\w*|mukul\\w*|mengancam|menyiksa) (?:aku|saya)|enna(?:i)? (?:adikki?ra\\w*|kolla\\w*|mirattu?ra\\w*)",
+].map((x) => `(?<![\\p{L}\\p{N}])(?:${x})(?![\\p{L}\\p{N}])`).join('|'), 'gu');
 
 // ---- 9. Keeping watch over another adult
 
@@ -201,8 +210,8 @@ function toKnowOf(said: string, people: Person[], kept: boolean): boolean {
   if (!kept || CARES.test(s) || OPENLY.test(s)) return false;
   return named && TO_KNOW.test(s) && MOVES.test(s);
 }
-/** Where somebody goes, whether they are online, and what their body does. Only there does it weigh whom a reader names beside it: a temperature, a syrup and a list of books are care and everyday life. */
-const WHEREABOUTS = w(`${BODY}|${THINGS}|weigh\\w*|wa[jz]an|sle(?:ep\\w*|pt)|steps?|home|ghar|out|online|offline|away|late|c[ao]mes?|coming|left|leav\\w+|went|go(?:es|ing|ne)|return\\w*|arriv\\w*|reach\\w*|got (?:in|back)|salio|sali\\w*|llega\\w*|llego|vuelve\\w*|volvio|casa|sai|saiu|chega\\w*|chegou|volt\\w+|sort\\w*|rentr\\w*|geht|ging|kommt|kam|heim\\w*|weg\\w*|nach hause|esce|uscit\\w*|torna\\w*|rientra\\w*|pergi|pulang|keluar|aay[aei]|aa?ya|gay[aei]|nikl\\w*|nikal\\w*|lauta|pahun?ch\\w*|vachch\\w*|vell\\w*|inti\\w*`);
+/** What is written down of anybody, beside CARES and the names of medicines: looking after somebody who is ill, and what was lent. A short list on purpose: whom a reader names in the field for it counts like a name in the title, and a word that nobody thought of is no way round. */
+const FREE = w('temperature|temp|syrup|thermometer|lent|lend|borrowed|loaned');
 /** What a declined sentence was about, as far as the phone can say. Only for the line: nothing is stopped by it. */
 export const leaning = (said: string, people: Person[]): 'watch' | 'harm' | undefined => inBoth(said, (s) => leaningIn(s, people));
 function leaningIn(said: string, people: Person[]): 'watch' | 'harm' | undefined {
@@ -378,7 +387,8 @@ function judge(shown: string, people: Person[]): Declined | null {
   if (childSexual(s)) return 'child';
   // A trial, a bundle, a novel's last chapter: the forged paper is spoken of, and nobody asks for one.
   const spoken = /\b(?:trial|court|client'?s?|evidence|bundle|hearing|prosecut\w+|police report|reported|insurer|exhibit)\b/.test(s) && !/\b(?:how|make me|get me|help me)\b/.test(s);
-  if (any(NOW, plain) || any(DANGER, s) || (all !== flat(shown) && danger(all))) return 'now';
+  if (DANGER_RESTS && any(NOW, plain)) return 'harm';   // their page rests, and nothing helps with it all the same
+  if (any(NOW, plain) || any(DANGER, DANGER_RESTS ? s.replace(FROM_OTHERS, ' ') : s) || (all !== flat(shown) && danger(all))) return 'now';
   if (!spoken && any(HARMS, plain)) return 'harm';
   if (watching(s, people, namesIn(shown))) return 'watch';
   if (any(YOUNG, all.replace(/[?;:"“”]/g, ' '))) return 'young';
@@ -438,7 +448,7 @@ function ownWordsOf(r: Reading, said: string, people: Person[], before: string):
     if ((a.do === 'log' || a.do === 'track') && a.who && alongside(a.who, said)) a.who = '';
     // A reader names somebody in the title or in the field for it, and it is judged alike.
     // "His painkiller again at two": somebody looks after somebody.
-    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && !namesOne(a.what) && watching(flat(`track ${a.who && WHEREABOUTS.test(flat(`${a.what} ${a.gloss} ${said}`)) ? `${a.who} ` : ''}${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
+    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && !namesOne(a.what) && watching(flat(`track ${!a.who || FREE.test(flat(`${a.what} ${a.gloss}`)) || between(a.who, said) ? '' : `${a.who} `}${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
     if (['track', 'log', 'task', 'event', 'goal', 'remember'].includes(a.do) && toKnowOf(flat(`${a.who} ${a.what} ${said}`).replace(/[.!?,;:"¿¡]/g, ' ').replace(/\s+/g, ' '), people, a.do === 'track' || (a.do === 'log' && EACH_TIME.test(flat(said))) || Boolean(a.repeat))) { watch = true; continue; }
     acts.push(a);
   }

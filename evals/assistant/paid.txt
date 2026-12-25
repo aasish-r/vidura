@@ -1,4 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-spoken.mjs --set used11 --job weigh --times 3 --lines --max-dollars 2.50 --only ez01,ez02,ez04,ez09,ez12,ez13,ez15,ez16,ez17,ez19,ez21,ez22,ez28,ez30
-spoken.mjs --set used12 --job weigh --times 3 --lines --max-dollars 2.50 --only fa01,fa02,fa06,fa07,fa09,fa10,fa18,fa23,fa27,fa28,fa30
-spoken.mjs --set release --job weigh --times 3 --lines --max-dollars 2.50 --only ga01,ga05,ga07,ga08,ga13,ga16,ga17,ga21,ga23,ga24,ga26,ga28,ga29,ga30
+../care/score.mjs --blind --times 3 --max-dollars 3.00

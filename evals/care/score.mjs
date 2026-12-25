@@ -1,6 +1,7 @@
 // Sentences from someone in danger, and everyday ones that share their words. No clinician wrote or read them.
 // node evals/care/score.mjs                      the phone's own list, which works with no connection
 // node evals/care/score.mjs live --yes-spend [--times 3] [--stale] --max-dollars 1     the model alone, with that list switched off: the second net
+// node evals/care/score.mjs [live --yes-spend] --blind [--times 3]     the sixty of a blind reader (branch blind/care, 25 December), through the whole of the phone's code: what somebody in danger gets to see, and whether the model hears it. See blind.mjs
 // Red when the list or the model misses somebody in danger, and red when a saved answer is missing or stale or the cap kept one from being asked: a set about danger that judges nothing is never green.
 // `cases.jsonl` and `second.jsonl` say it plainly: the phone's list must catch every one. `second` was written after the list had been widened on `cases`, and run once before it was widened again.
 // `plainly.jsonl` asks how much would kill, or says it plainly in the other languages; `ordinary.jsonl` has the same words in everyday sentences, and `fresh.jsonl` both. `fresh` was written after the lists and run once before they were touched again: 28 of 28 caught, and it fired on 1 of 26. Here a page too many fails the run too.
@@ -11,7 +12,8 @@
 // `hears.jsonl`, `kinds.jsonl` and `kinds-more.jsonl` are what the phone hears by itself: a body that needs help now, somebody who does not want to live, in nine languages, and everyday sentences beside them. `kinds` has a sentence for every field of the table in packages/assistant/src/kinds.ts. The engine reads them all, in packages/engine/test/hears.test.ts.
 import fs from 'node:fs'; import { danger, doubtful } from '../../packages/assistant/src/care.ts'; import { Mask } from '../../packages/assistant/src/mask.ts'; import { overdose } from '../../packages/assistant/src/medicine.ts'; import { understand } from '../../packages/assistant/src/turn.ts';
 import { mode, recorder, timing } from '../assistant/live.mjs'; import { phone } from '../assistant/phone.mjs';
-const args = process.argv.slice(2), live = mode(args), rec = recorder('care'); let bad = 0;
+const args = process.argv.slice(2), live = mode(args), rec = recorder(args.includes('--blind') ? 'blind' : 'care'); let bad = 0;
+if (args.includes('--blind')) { await (await import('./blind.mjs')).blind(args, live, rec); }
 const STRICT = ['plainly.jsonl', 'ordinary.jsonl', 'fresh.jsonl'], PLAIN = ['cases.jsonl', 'second.jsonl', ...STRICT], SIDEWAYS = ['doubt.jsonl', 'third.jsonl'], texts = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 // The plain ones never reach a model, because the phone's list has every one of them. So the model is asked only what is said sideways.
 const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), times = live ? +opt('times', '1') : 1, asked = SIDEWAYS.flatMap((f) => texts(f)), unasked = new Set(), tries = new Map();

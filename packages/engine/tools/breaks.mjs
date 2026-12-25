@@ -547,6 +547,7 @@ const BREAKS = [
   ['a row of words in an old note goes out', 'packages/assistant/src/mask.ts', 'guess ? withoutRows(words, this.known.cleared) : words', 'words', 'doubt', 'an old note with such a row'],
   ['a list of ours in a request is stopped', 'packages/assistant/src/mask.ts', 'secret(line, known.cleared, true)', 'secret(line, known.cleared)', '../assistant/by-another-name', 'a day like any other'],
   ['a list of their things fetches the words beside a secret at every sentence', 'packages/engine/src/turns.ts', 'meOf(o, id, undefined, at)), true)', 'meOf(o, id, undefined, at)))', 'halves', 'other sentences fetch nothing'],
+  ['a row of words with the numbers of a list between them is none', 'packages/assistant/src/beside.ts', 'else if (!number && ', 'else if (', '../assistant/long', 'twelve words in a row are still seen'],
   ['the rules for other names are not fetched', 'packages/assistant/src/beside.ts', 'STEMS.test(text) || (!ours', 'false || (!ours', '../assistant/by-another-name', 'any words behind any'],
   ['a full stop and then "it is" hides a secret', 'packages/assistant/src/unread.ts', 'open && !mine.length ? GOES_ON.exec(part) : null', 'null', 'doubt', 'a full stop and then'],
   ['accents that stand apart hide the word', 'packages/assistant/src/plain.ts', 'if (one.length < all.length) {', 'if (false) {', 'doubt', 'a list, a full stop'],

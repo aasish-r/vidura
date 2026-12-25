@@ -40,9 +40,19 @@ export function unread(text: string): Unread[] {
 
 /** One stem of every name that a secret may have besides PIN and password (by-another-name.ts, which decides). Too much here only fetches the list. */
 const STEMS = /(?:word|palabra|palavra|mot|wort|parola|woord|ord|sana|s[lł]owo|slovo|kelime|kata|neno|sz[oó]|cuv[aâ]nt(?:ul)?|shabd|शब्द|слово|λέξη|كلمة|מילה|শব্দ|పదం|ಪದ|சொல்|വാക്ക്|શબ્દ|ਸ਼ਬਦ) ?(?:number |num |no\.? ?|#)?\d|(?:first|second) word|metamask|ledger|trezor|phantom|crypto|bitcoin|back-?up|duress|(?:panic|magic|challenge|verbal|verification|alarm|company) word|hint|seed|phrase|mn[eé]mon|wallet|(?:code|safe(?:ty)?|banking|memorable|key) ?words?|maiden|secr[eè]t|segret|semilla|semente|geheim|hemlig|hemmelig|salai|turva|palautu|tajn|gizli|titkos|rahasia|kunci|pemulihan|benih|keamanan|siri|usalama|gupt|khufiya|raaz|shaadi|s[uú]raksha|s[eé]curit|segur|sicher|sicurez|veiligh|beveilig|säkerh|sikkerh|bezpie|bezpe[cč]|biztons|g[uü]venlik|siguran|recover|recuper|r[eé]cup|herstel|wiederherst|återst|gendann|gjenopp|odzysk|pomocnicz|kluczow|obnovovac|kurtarma|helyre|codew|merk|kod(?:e)?(?:ord|fr)|clave|chave|chiave|passe|m[eé]morabl|de d[eé]part|m[aä]dchen|solter|solteir|jeune fille|nubile|meisjes|flicknamn|pi[gk]enavn|panie[nń]sk|k[iı]zl[iı]k|секретн|кодов|контрольн|тайн|таємн|фраз|восстановл|відновл|μυστικ|ασφαλ|ανάκτησ|κλειδί|سر|أمان|أمني|استرداد|استعادة|بذرة|خفیہ|سیکرٹ|مخفی|رمز|بازیابی|סוד|אבטחה|ביטחון|שחזור|गुप्त|खुफिया|ख़ुफ़िया|सुरक्षा|सीक्रेट|सीड|रिकवरी|वॉलेट|গোপন|নিরাপত্তা|সিড|রিকভারি|రహస్య|భద్రతా|సీక్రెట్|సీడ్|రికవరీ|ರಹಸ್ಯ|ಭದ್ರತಾ|ಸೀಕ್ರೆಟ್|ரகசிய|பாதுகாப்பு|രഹസ്യ|സുരക്ഷാ|ગુપ્ત|સુરક્ષા|ਗੁਪਤ|ਸੁਰੱਖਿਆ|ଗୁପ୍ତ|bí mật|khôi phục|bảo mật|khóa|秘密|合言葉|フレーズ|ワード|助[记記]|恢[复復]|[种種]子|密[语語保]|暗[号號]|安全|비밀|시드|복구|보안|คำ|วลี/iu;
-/** Twelve words of three letters and more with nothing but signs and the numbers of a list between them. Of a script without spaces, twelve pieces. */
-const LONG_ROW = /(?<![\p{L}\p{M}])(?:[\p{L}\p{M}]{3,}|[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+)(?![\p{L}\p{M}])(?:[^\p{L}\p{M}\p{Nd}]+(?:\p{Nd}{1,2}[^\p{L}\p{M}\p{Nd}]+(?:(?:is|es|é|è|est|ist|hai)[^\p{L}\p{M}\p{Nd}]+)?)?(?:[\p{L}\p{M}]{3,}|[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+)(?![\p{L}\p{M}])){11}/u;
+/**
+ * Twelve words of three letters and more with nothing but signs and the numbers of a list between them, each perhaps with an "is". Of a script without spaces, twelve pieces.
+ * Counted word by word, once through the text, so that a long text costs no more than its length. A little too much is no harm here.
+ */
+const longRow = (text: string): boolean => {
+  let n = 0, number = false;
+  for (const [w] of text.matchAll(/[\p{L}\p{M}\p{Nd}〇]+/gu)) {
+    const after = number; number = /^\p{Nd}{1,2}$/u.test(w);
+    if (UNSPACED.test(w) || /[\p{L}\p{M}]{3}/u.test(w)) { if (++n > 11) return true; } else if (!number && !(after && /^(?:is|es|é|è)$/u.test(w))) n = 0;      // "word 1 is river"
+  }
+  return false;
+};
 /** May a secret stand here that is called neither PIN nor password? `ours`: it is a list that we made of somebody's things, and a long row in it says nothing. */
-export const otherwiseNamed = (text: string, ours = false): boolean => STEMS.test(text) || (!ours && LONG_ROW.test(text));
+export const otherwiseNamed = (text: string, ours = false): boolean => STEMS.test(text) || (!ours && longRow(text));
 /** A secret by another name, and twelve plain words in a row. Always a guess: the person is asked. */
 export const byName = (text: string, ours = false): Unread[] => (otherwiseNamed(text, ours) ? words().names(text).filter((x) => !ours || !x.row) : []);

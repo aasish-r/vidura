@@ -42,7 +42,7 @@ struct Rings: Codable, Equatable {
     /// What the phone is to have now, the soonest first. One whose hour has passed is among them only when it could not be given in time. Late is better than never, until `until`.
     func next(_ now: Int64) -> [Ring] {
         let settled = Set(answers.values.map(\.key))
-        return Array(entries.filter { now < $0.until && !settled.contains($0.key) && awake($0) && ($0.at > now || given[$0.id] != $0.at) }.sorted { ($0.at, $0.id) < ($1.at, $1.id) }.prefix(Self.most))
+        return Array(entries.filter { r in now < r.until && !settled.contains(r.key) && awake(r) && (r.at > now || given[r.id] != r.at) }.sorted { ($0.at, $0.id) < ($1.at, $1.id) }.prefix(Self.most))
     }
 
     mutating func gave(_ rings: [Ring], now: Int64) {
@@ -55,7 +55,7 @@ struct Rings: Codable, Equatable {
     /// The core has these answers on disk. They go on holding until it has written an agenda that knows of them.
     mutating func filed(_ facts: Set<String>) { for f in facts { answers[f]?.filed = true } }
     /// The core's new agenda. An answer it has not filed yet still holds, or a tablet that was taken would ring again.
-    mutating func replace(_ by: [Ring]) { entries = by; answers = answers.filter { !$0.value.filed } }
+    mutating func replace(_ by: [Ring]) { entries = by; answers = answers.filter { a in !a.value.filed } }
 }
 
 func millis(_ d: Date = Date()) -> Int64 { Int64((d.timeIntervalSince1970 * 1000).rounded()) }

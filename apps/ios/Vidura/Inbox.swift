@@ -51,6 +51,6 @@ enum Inbox {
     }
     /// The core has these on disk. A fact that was replaced meanwhile has another id and stays.
     static func done(_ ids: Set<String>) {
-        for f in take() where ids.contains(f.id) { lock.withLock { for kind in ["fact", "bytes"] { try? FileManager.default.removeItem(at: at(f.id, kind)) } } }
+        let gone = take().map(\.id).filter(ids.contains); for id in gone { lock.withLock { for kind in ["fact", "bytes"] { try? FileManager.default.removeItem(at: at(id, kind)) } } }
     }
 }

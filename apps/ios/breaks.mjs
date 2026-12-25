@@ -5,10 +5,10 @@ import { join } from 'node:path';
 
 const here = import.meta.dirname, code = join(here, 'Vidura');
 const BREAKS = [
-  ['an answer does not end the second ring', 'Rings.swift', '!settled.contains($0.key) && ', ''],
-  ['what rang rings again', 'Rings.swift', ' && ($0.at > now || given[$0.id] != $0.at)', ''],
-  ['a new agenda forgets an answer nobody has filed', 'Rings.swift', 'answers = answers.filter { !$0.value.filed }', 'answers = [:]'],
-  ['a ring that is over still comes', 'Rings.swift', 'now < $0.until && ', ''],
+  ['an answer does not end the second ring', 'Rings.swift', '!settled.contains(r.key) && ', ''],
+  ['what rang rings again', 'Rings.swift', ' && (r.at > now || given[r.id] != r.at)', ''],
+  ['a new agenda forgets an answer nobody has filed', 'Rings.swift', 'answers = answers.filter { a in !a.value.filed }', 'answers = [:]'],
+  ['a ring that is over still comes', 'Rings.swift', 'now < r.until && ', ''],
   ['"Later" settles the tablet', 'Rings.swift', 'if !closes { answers[fact]', 'if true { answers[fact]'],
   ['the rings of an answer that nobody gave come', 'Rings.swift', 'r.after == nil || answers', 'true || answers'],
   ['iOS chooses which sixty-four stay', 'Rings.swift', 'static let most = 64', 'static let most = 500'],
@@ -23,7 +23,7 @@ const BREAKS = [
   ['a link of another address is followed', 'Opening.swift', 'url.host() == host && ', ''],
   ['a link with a name in it is followed', 'Opening.swift', 'url.user() == nil && ', ''],
   ['a file of any size is kept', 'Inbox.swift', 'size > 0, size <= most', 'size > 0'],
-  ['a newer answer goes with the older one', 'Inbox.swift', 'for f in take() where ids.contains(f.id)', 'for f in take() + ids.map({ (id: $0, text: "") }) where ids.contains(f.id)'],
+  ['a newer answer goes with the older one', 'Inbox.swift', 'let gone = take().map(\\.id).filter(ids.contains)', 'let gone = Array(ids)'],
   ['a key that is gone is called none', 'Keychain.swift', 'if there(name) { throw Unreadable() }; return nil', 'return nil'],
   ['a key goes to the next phone', 'Keychain.swift', 'add[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly', 'add[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlocked'],
   ['our folder goes into a backup', 'Files.swift', 'v.isExcludedFromBackup = true', 'v.isExcludedFromBackup = false'],

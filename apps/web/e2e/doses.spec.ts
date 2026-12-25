@@ -1,5 +1,6 @@
 // A tablet is said, and the next morning it is marked with a finger, on the Day page and in the app as it is built. Only the clock is played: every script begins with one that can be set.
 import { createEngine } from '@vidura/engine/host';
+import { medicinesOpen } from './opens.ts';
 import { expect, type Locator, type Page, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { grow } from './screens.ts';
@@ -12,7 +13,7 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 /** The page and its worker both read this clock, and it goes on from where it is put. */
 async function clock(page: Page, at: string) {
-  let by = Date.parse(`${at}${at.length > 16 ? '' : ':00'}+05:30`) - Date.now();
+  await medicinesOpen(page); let by = Date.parse(`${at}${at.length > 16 ? '' : ':00'}+05:30`) - Date.now();
   await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
     const r = await route.fetch(), set = `{ const R = globalThis.__real ??= Date; if (globalThis.__by === undefined) { globalThis.__by = ${by}; (globalThis.__hears = new BroadcastChannel('clock')).onmessage = (e) => { if (typeof e.data !== 'number') return; globalThis.__by = e.data; if (!globalThis.document) globalThis.__hears.postMessage('heard'); }; const now = () => R.now() + globalThis.__by; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); } }`;
     await route.fulfill({ response: r, body: `${set}\n${await r.text()}` });
@@ -115,4 +116,18 @@ test('that medicines are still being tested stands under the answer and on the p
   await tell(page, 'Did I take the Metformin?', 'Did I take the Metformin?'); await expect(line).toHaveText('Vidura is still being tested. Do not rely on it alone for medicines yet.'); await readable(); await picture('TestedAsked');
   await day(page, '2026-12-17'); await expect(line).toHaveCount(0); await page.locator('.day-row').filter({ hasText: 'Metformin' }).first().getByRole('link').click(); await expect(line).toBeVisible(); await readable(); await picture('TestedPage');
   await tell(page, 'Buy milk', 'Buy milk'); await expect(page.locator('main .turn')).toContainText('Buy milk'); await expect(line).toHaveCount(0);
+});
+
+test('where the server has opened no medicines: one calm line under the sentence, the words in Notes, nothing on the day and no example of a tablet', async ({ page, look }, info) => {
+  if (look === 'large' || look === 'zoomed') await grow(page, look); await page.goto('/'); await button(page, 'Madam').click(); await expect(page.locator('main')).toContainText('Paid 600 for dinner'); await expect(page.locator('main')).not.toContainText('tablet');
+  await tell(page, 'Remind me to take my BP tablet at 8 every night', 'I am not ready for medicines yet. Please keep the alarm you have for them. Your words are in Notes.'); await expect(page.getByRole('button', { name: /^Taken/ })).toHaveCount(0); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/NotReady.png` });
+  await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page.locator('main')).toContainText('Remind me to take my BP tablet'); await page.evaluate(() => { location.hash = '#/'; }); await expect(page.locator('.day')).toBeVisible(); await expect(page.locator('.day')).not.toContainText('tablet');
+});
+for (const [view, name, says, only] of [['day', 'EndsDay', 'I go on ringing until you tap here', 'phone'], ['bell', 'EndsBell', 'I go on ringing until you tap here'], ['line', 'StillLine', 'It does not ring here'], ['health', 'StillBody', 'It does not ring here'], ['bell', 'StillBell', 'Your medicines do not ring here any more']] as [string, string, string, string?][]) test(`a medicine from before, where medicines are not open, ${name}: what will happen is said before it does, and after it the medicine stands there to read`, async ({ page, look }, info) => {
+  test.skip(only === 'phone' && look === 'laptop', 'the week stands there, and the bell has the same button');
+  if (look === 'large' || look === 'zoomed') await grow(page, look); const still = name.startsWith('Still');
+  let now = Date.parse('2026-12-16T10:00:00+05:30'); const o = { clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }, before = createEngine(o); await before.say('Metformin at 8 pm every day'); await before.say('Water the plants every day at 7 pm');
+  const e = createEngine({ ...o, medicines: false }); e.change(() => e.store.join(before.store.snapshot())); const id = e.store.things('line').find((t) => t.name === 'Metformin')!.id; if (still) await e.run({ do: 'choose', turn: 'stops:medicines', key: 'read' }); now += 864e5; e.tick();
+  await stands(page, view, await e.once(view as 'line', (view === 'day' ? { day: '2026-12-17' } : view === 'line' ? { id } : {}) as { id: string })); await page.goto('/?demo=2026-12-17T10:00'); await page.evaluate((at) => { location.hash = at; }, { day: '#/day/2026-12-17', line: `#/line/${id}`, health: '#/health', bell: '#/bell' }[view]!);
+  await expect(page.locator('main')).toContainText(says); if (name.startsWith('Ends')) await roomy(button(page, 'I have read it')); if (still) await expect(button(page, /^Taken/)).toHaveCount(0); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/${name}.png` });
 });

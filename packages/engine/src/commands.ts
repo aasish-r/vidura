@@ -2,10 +2,10 @@
 import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
-import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
+import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
-import { goesWithPaper } from './answers/lab.ts';
+import { goesWithPaper } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
@@ -118,7 +118,7 @@ function renamed(c: Ctx, next: Thing, was: Thing): Thing[] {
 /** What a day can lose. A medicine never goes with the rest, money that is due is still due, and what is over or belongs to somebody else is left alone. */
 function clearable(c: Ctx, h: Happening): boolean {
   const t = c.s.find(h.thing), x = span(h.when, c.w.zone);
-  return h.act === 'do' && h.state === 'planned' && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && !isDose(c.s, h) && (t?.holder === undefined || t.holder === c.w.me);
+  return h.act === 'do' && h.state === 'planned' && !inCalendar(h) && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && !isDose(c.s, h) && (t?.holder === undefined || t.holder === c.w.me);
 }
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. With something known goes what it had replaced, which said the same less well.
  *  Money that moved stays, or an account would no longer add up. A sentence whose answer only used the thing stays too: those are the person's words. */
@@ -147,6 +147,7 @@ const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => {
 
 export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
+  if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {
     case 'undo': { const undone = c.s.numberOf(cmd.change); const all = ago(c, undone) ? [] : together(c, undone); if (!all.length || all.some((x) => ago(c, x))) return { ok: false, line: L.tooOld };
       const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (all.some((u) => k === u || k.startsWith(`${u}|`)) ? x.ops.map((o) => o.id) : []));
@@ -201,7 +202,9 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
     }
     case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped',
       // Which device answers is the one whose yes was the last. A yes on a second device says the same as the first, so it needs a mark of its own, or both would answer.
-      ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}) } as Thing]); }
+      ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}) } as Thing,
+      // Switched off, nothing of the calendar stays behind. It is one change with the switch, so one Undo brings both back.
+      ...(cmd.source === 'calendar' && !cmd.on ? [...c.s.haps()].filter(inCalendar).map((h) => ({ id: h.id, gone: true as const })) : [])]); }
   }
 }
 /**
@@ -239,3 +242,5 @@ function answered(c: Ctx, id: Id, key: string): Done {
 const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = c.s.things().find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
 /** A note is called by its first line, cut at a word. */
 export const title = (text: string): string => { const line = text.split('\n')[0].trim(); if (line.length <= 60) return line; const cut = line.slice(0, 60); return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`; };
+/** "Note: tiles from Kajaria" is called "Tiles from Kajaria": a large letter makes no other line of it. */
+export const asTitle = (line: string, name: string): boolean => line.toLowerCase() === name.toLowerCase();

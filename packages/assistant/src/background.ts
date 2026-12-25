@@ -20,7 +20,7 @@ export interface Paper { is: 'paid' | 'received' | 'returned' | 'due'; shop: str
 export const lastDigits = (paper: string): string => paper.match(/(?:[x*•]{2,}[ -]?|\bending(?: in| with)?\s+|\b(?:a\/c|acct?|account|card)\.? ?(?:no\.?|number)[ :]*)(\d{4})(?!\d)/i)?.[1] ?? '';
 /** A money entry out of one mail or receipt that no pattern could read. Its writer is a stranger, so every field must stand in the paper, and nothing here can do anything but be shown. */
 export async function readPaper(text: string, h: Hands): Promise<Paper | null> {
-  if (sealed(text).length) return null;
+  if (sealed(text, true).length) return null;
   const mask = new Mask(h.me), hidden = mask.hide(text.replace(/<\/?paper>/gi, ' '), false).slice(0, 8000), o = await ask(h, 'read_paper', { paper: hidden }) as Record<string, unknown> | null; if (!o) return null;
   // Every field is compared with the paper as it was printed, after the stand-ins are back.
   const printed = (k: string) => { const t = mask.show(str(o[k], 80)); return !t.bad.length && flat(text).includes(flat(t.text)) ? t.text : ''; };

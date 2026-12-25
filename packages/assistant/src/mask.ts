@@ -9,7 +9,7 @@ import { elsewhere, odd, SCALE, secretWords, strictly, TIMES, typed as looksType
 import { type Row, pieces as spelledRows } from './pieces.ts';
 import { plainForm } from './plain.ts';
 import { endingsOf, foreign, looksEnglish } from './tongues.ts';
-import { ascii, own as ours, secret, spelled, STAND_INS, strange } from './sealed.ts';
+import { ascii, own as ours, secret, spelled, STAND_INS, strange, withoutRows } from './sealed.ts';
 
 export { blank, inDoubt, keptNone, type Mark, saidAgain, sealed, secret, type SealedKind } from './sealed.ts';
 /** Does it name a PIN, a password or a code at all? */
@@ -179,7 +179,9 @@ export class Mask {
   }
 
   /** `guess`: also hide capitals that look like a name. Right for a sentence, wrong for a receipt, where every shop has one. */
-  hide(text: string, guess = true): string {
+  hide(words: string, guess = true): string {
+    // Each text of theirs comes here by itself, so a long row in it is no list of ours. A paper is one: its lines are headings and rows.
+    const text = guess ? withoutRows(words, this.known.cleared) : words;
     const plain = plainForm(text); if (plain.text === text) return this.hidden(text, guess);
     const before = new Set(this.made.keys());
     // Signs that hide no number, such as a heart or "25 m²": the sentence is read as it was typed, and once more in its plain form to see that nothing is left.

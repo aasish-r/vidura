@@ -33,8 +33,8 @@ export async function call<K extends Call>(name: K, body: In<K>, token?: string,
   const bytes = encode(body), r = await raw(name, bytes, { token, ...(token && !bare && !READS.has(name) ? { proof: proofOf(name, bytes, token) } : {}) });
   return r.status === 200 ? decode(new Uint8Array(await r.arrayBuffer())) as Got<K> : { status: r.status } as Got<K>;
 }
-export async function invite(count = 1, days = 1): Promise<string[]> {
-  const r = await raw('invites', encode({ count, days }), { headers: { 'x-owner': E.OWNER_KEY } });
+export async function invite(count = 1, days = 1, opens?: string[]): Promise<string[]> {
+  const r = await raw('invites', encode({ count, days, ...(opens ? { opens } : {}) }), { headers: { 'x-owner': E.OWNER_KEY } });
   return (decode(new Uint8Array(await r.arrayBuffer())) as { codes: string[] }).codes;
 }
 

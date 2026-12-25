@@ -140,6 +140,20 @@ Said slowly, on its own page, with one button: "Begin again". No illustration, n
 
 **A link for someone else** (after the first release): "Whoever opens this first is in. Send it to Kiran and nobody else."
 
+## A look ahead
+
+Drawn in [BeforeYes](screens/BeforeYes.dc.html). What the drawing leaves open:
+
+| State | What shows | Vidura says | To do |
+| --- | --- | --- | --- |
+| Nobody said how long it takes | The days as they are, and the field for the hours, open | "About how long will it take? Until Wednesday 20 you have 37 hours free." | The hours. Nothing can be kept before |
+| Something fixed stands at the same hour | Both in the picture, no "Keep this plan" | "Review with Arjun is fixed at the same hour. Which of the two gives way is yours to say." | "Leave out Review with Arjun", or "Not now" |
+| It fits, and nothing moves | No second day to choose | "It fits, and nothing you have planned has to move." | Keep it |
+| No room in two months | The days as they are | "I looked two months ahead and found no room for the website." | "Not now", or fewer hours |
+| The plan changed meanwhile | The new picture | That something has changed since | Keep it, or not |
+| Said in the bar, and not understood | The same picture | "I did not understand that, so the picture stays as it is." | Say it another way |
+| Undone after it was kept | The picture as before, open again | "Nothing is saved yet" | Whatever they like |
+
 ## Papers and mail
 
 | State | Words |

@@ -89,6 +89,7 @@
 .date { font: var(--type-meta); font-weight: 500; color: var(--ink-2); padding: 8px 20px 4px; }
 .phone .page-in > .date { position: sticky; top: var(--top); z-index: 1; background: var(--canvas); }
 .day-line { padding: 4px 20px 16px; }
+.day-offer { padding-bottom: 14px; }
 .day-row { min-height: 44px; }
 .day-row .name .note { font: var(--type-meta); margin-top: 2px; }
 .day-row:has(.note) .row-in { padding-block: 6px; }                /* two lines are as tall as the row, and would touch the next */
@@ -114,6 +115,9 @@
 .day-row.tone-plan .right { color: var(--plan); font-weight: 600; }
 .list-row.tone-plan .right, .list-row.tone-attention .right { font-weight: 600; }
 .list-row.tone-plan .right { color: var(--plan); }
+/* What stands in the person's calendar: a line at its side and quieter words. It is somebody else's hour, and nothing here changes it. */
+.day-row.tone-theirs .name { color: var(--ink-2); border-left: 3px solid var(--edge-button); padding-left: 9px; }
+.day-row.tone-theirs.no-hour .time { color: inherit; }
 .day-row.no-hour .time { color: var(--attention); font-weight: 600; }
 .now { display: flex; align-items: center; gap: 12px; min-height: 30px; color: var(--plan); font: var(--type-meta-strong); scroll-margin-top: calc(var(--top) + 28px); }
 .now i { flex: 1; height: 2px; background: var(--plan); }
@@ -167,7 +171,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .future > :is(h2, h3) { font: var(--type-body-strong); }
 .future .stretch, .future .costs { display: grid; gap: 4px; }
 .future .costs { border-top: 1px solid var(--rule); padding-top: 10px; }
-.future .it-costs { font: var(--type-label-strong); color: var(--attention); }
+.future .what-changes { font: var(--type-label-strong); color: var(--plan); }
 .future .next { font: var(--type-label); font-weight: 400; color: var(--ink-2); }
 .future.large { background: var(--surface); border-radius: var(--radius-card); padding: 15px; gap: 12px; }
 .future.large > :is(h2, h3) { font: var(--type-future); }

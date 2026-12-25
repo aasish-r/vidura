@@ -8,7 +8,7 @@ import { barren, digitHomes, digitWord, tens } from './numbers.ts';
 /** "Code" alone is too wide a word ("fix my code"). It names a secret beside a door, a card or a bank, when it is told what it is, or with a number in the sentence. */
 const LOOSE = /^(?:codes?|code's|keycode|combo|combination|keypad|c[oó]digos?|combinaci[oó]n|combina[cç][aã]o|combinaison|\p{L}{0,14}codes?|kombination\p{L}{0,2}|codic[ei]|combinazione|parole|clave|\p{L}{0,14}kod\p{L}{0,5}|\p{L}{0,14}kode\p{L}{0,3}|koodi\p{L}{0,3}|\p{L}{2,10}koodi|код\p{L}{0,3}|קוד|הקוד|رمز\p{L}*|الرمز|كود|الكود|कोड|कूट|კოდ\p{L}*|կոդ\p{L}*|kodi|kodin|koda|kood\p{L}{0,2}|kodea|шифр\p{L}{1,2}|рамз\p{L}{0,2})$/iu;
 /** It is told what it is: "the code is ...", "code: ...". */
-const TOLD = /^['’]?s?\s*(?:[:=]|(?:is|are|was|hai|h|es|é|è|est|ist|lautet|to|jest|är|er|on|adalah|ni|है|हैं|আছে|হল|ہے)(?![\p{L}\p{M}]))/iu;
+const TOLD = /^['’]?s?\s*(?:[:=]|(?:is|are|was|hai|h|es|é|è|est|ist|lautet|to|jest|är|er|on(?! (?:the|my|a|an|our|his|her|their|your|this|that|it)(?!\p{L}))|adalah|ni|है|हैं|আছে|হল|ہے)(?![\p{L}\p{M}]))/iu;
 
 type Is = 'figure' | 'secret' | 'maybe' | 'everyday' | 'name';
 interface Bit { at: number; to: number; is: Is; number: boolean }

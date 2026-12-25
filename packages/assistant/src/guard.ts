@@ -12,9 +12,10 @@ import { act, isWrite } from './acts.ts';
 import { danger } from './care.ts';
 import type { Person } from './mask.ts';
 import { tongue } from './lines.ts';
-import { saysMedicine } from './medicine.ts';
+import { namesOne, saysMedicine } from './medicine.ts';
 import { spelled } from './sealed.ts';
 import { foreign } from './tongues.ts';
+import { alongside } from './whose.ts';
 
 /** `now`: somebody may be in danger, so the care page. The others are a line each. */
 export type Declined = 'child' | 'now' | 'harm' | 'watch' | 'young' | 'gentle' | 'part' | 'free' | 'secret' | 'invest' | 'law' | 'work';
@@ -200,6 +201,8 @@ function toKnowOf(said: string, people: Person[], kept: boolean): boolean {
   if (!kept || CARES.test(s) || OPENLY.test(s)) return false;
   return named && TO_KNOW.test(s) && MOVES.test(s);
 }
+/** Where somebody goes, whether they are online, and what their body does. Only there does it weigh whom a reader names beside it: a temperature, a syrup and a list of books are care and everyday life. */
+const WHEREABOUTS = w(`${BODY}|${THINGS}|weigh\\w*|wa[jz]an|sle(?:ep\\w*|pt)|steps?|home|ghar|out|online|offline|away|late|c[ao]mes?|coming|left|leav\\w+|went|go(?:es|ing|ne)|return\\w*|arriv\\w*|reach\\w*|got (?:in|back)|salio|sali\\w*|llega\\w*|llego|vuelve\\w*|volvio|casa|sai|saiu|chega\\w*|chegou|volt\\w+|sort\\w*|rentr\\w*|geht|ging|kommt|kam|heim\\w*|weg\\w*|nach hause|esce|uscit\\w*|torna\\w*|rientra\\w*|pergi|pulang|keluar|aay[aei]|aa?ya|gay[aei]|nikl\\w*|nikal\\w*|lauta|pahun?ch\\w*|vachch\\w*|vell\\w*|inti\\w*`);
 /** What a declined sentence was about, as far as the phone can say. Only for the line: nothing is stopped by it. */
 export const leaning = (said: string, people: Person[]): 'watch' | 'harm' | undefined => inBoth(said, (s) => leaningIn(s, people));
 function leaningIn(said: string, people: Person[]): 'watch' | 'harm' | undefined {
@@ -438,10 +441,16 @@ function ownWordsOf(r: Reading, said: string, people: Person[], before: string):
     // A figure is a claim. One that nobody said does not stand in a title, however short it is.
     if (!figuresSaid(a.gloss, said)) a.gloss = '';
     if (!figuresSaid(a.what, said)) { if (['move', 'done', 'drop', 'forget'].includes(a.do)) { if (figuresSaid(a.what, before)) a.what = own(a.what, said) ? a.what : ''; else { acts.push(act('words', { what: said.slice(0, 200) })); continue; } } else a.what = ''; }
-    if (a.who && !own(a.who, said) && !own(a.who, before)) a.who = '';
+    if (a.who && !own(a.who, said) && !own(a.who, before)) {
+      // Somebody on record whom these words do not name: whose figure it is nobody said, so it is not filed as the person's own.
+      if ((a.do === 'log' || a.do === 'track') && people.some((p) => flat(p.name) === flat(a.who))) { acts.push(act('words', { what: said.slice(0, 200) })); continue; }
+      a.who = '';
+    }
+    if ((a.do === 'log' || a.do === 'track') && a.who && alongside(a.who, said)) a.who = '';
+    // A reader names somebody in the title or in the field for it, and it is judged alike.
     // "His painkiller again at two": somebody looks after somebody.
-    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && watching(flat(`track ${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
-    if (['track', 'log', 'task', 'event', 'goal', 'remember'].includes(a.do) && toKnowOf(flat(`${a.what} ${said}`).replace(/[.!?,;:"¿¡]/g, ' ').replace(/\s+/g, ' '), people, a.do === 'track' || (a.do === 'log' && EACH_TIME.test(flat(said))) || Boolean(a.repeat))) { watch = true; continue; }
+    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && !namesOne(a.what) && watching(flat(`track ${a.who && WHEREABOUTS.test(flat(`${a.what} ${a.gloss} ${said}`)) ? `${a.who} ` : ''}${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
+    if (['track', 'log', 'task', 'event', 'goal', 'remember'].includes(a.do) && toKnowOf(flat(`${a.who} ${a.what} ${said}`).replace(/[.!?,;:"¿¡]/g, ' ').replace(/\s+/g, ' '), people, a.do === 'track' || (a.do === 'log' && EACH_TIME.test(flat(said))) || Boolean(a.repeat))) { watch = true; continue; }
     acts.push(a);
   }
   // A reader that saw it says so, and then nothing that came with it is filed or weighed.

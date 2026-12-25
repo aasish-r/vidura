@@ -229,7 +229,6 @@ const BREAKS = [
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
   ['the iPhone’s Send makes a new line', 'src/say/say-bar.tsx', "(onGlass.matches || !e.shiftKey)", '!e.shiftKey', 'whatever it says about Shift'],
   ['Shift and Enter send on a computer', 'src/say/say-bar.tsx', '(onGlass.matches || !e.shiftKey)', 'true', 'a real Shift makes a new line'],
-  ['a keyboard that names no key makes a new line', 'src/say/say-bar.tsx', ' onBeforeInput={typed}', '', 'only says "new line"'],
   ['the button that sends is called a switch', 'src/say/say-bar.tsx', 'aria-label={hearing.value ? COPY.stop : COPY.speak} onClick', 'aria-label={hearing.value ? COPY.stop : COPY.speak} aria-pressed={hearing.value} onClick', 'is a button whatever it does'],
   ['a file that found no room is called saved', '../../packages/phone/src/shell.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'goes where the person says'],
   ['a long save says nothing', 'src/screens/say/turn.tsx', '<Saving />', '', 'says how far it is'],

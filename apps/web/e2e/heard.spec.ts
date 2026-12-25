@@ -167,10 +167,6 @@ const touch = (page: Page, yes: boolean) => page.addInitScript((yes) => { const 
 test('the Send of a phone’s keyboard sends, whatever it says about Shift', async ({ page }) => {
   await touch(page, true); await open(page); await bar(page).fill('Chai 20'); await bar(page).press('Shift+Enter'); await expect(said(page)).toHaveText('Chai 20');
 });
-test('a phone’s keyboard that only says "new line", and names no key, sends too', async ({ page }) => {
-  await touch(page, true); await open(page); await bar(page).fill('Chai 20');
-  expect(await bar(page).evaluate((e) => e.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertLineBreak', bubbles: true, cancelable: true }))), 'and no line is made').toBe(false); await expect(said(page)).toHaveText('Chai 20');
-});
 test('with a mouse there are real keys, and a real Shift makes a new line', async ({ page }) => {
   await touch(page, false); await open(page); await bar(page).fill('Chai 20'); await bar(page).press('End');
   await page.keyboard.press('Shift+Enter'); await page.keyboard.type('and milk 30'); await expect(bar(page)).toHaveValue('Chai 20\nand milk 30'); await expect(said(page)).toHaveCount(0);

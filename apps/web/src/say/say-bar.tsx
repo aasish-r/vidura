@@ -123,7 +123,6 @@ export function SayBar() {
   // Apple's dictation writes over its own words and never says when it has done with them. Half a second of quiet is the sign.
   const quiet = useRef(0), rested = (composing: boolean) => { clearTimeout(quiet.current); if (!composing) quiet.current = window.setTimeout(settle, 500); };
   // An iPhone's keyboard was seen to say "Shift" with its Enter though nobody held it, and "Send" made a new line. On a touch screen the key says what it does, so it sends. Shift asks for a new line where there is a mouse.
-  const typed = (e: InputEvent) => { if (onGlass.matches && /^insert(LineBreak|Paragraph)$/.test(e.inputType)) { e.preventDefault(); say(); } };
   const keys = (e: KeyboardEvent) => {
     // The Enter that accepts a word is not the one that sends. Safari may call it over by then, and tells it only by the old number 229.
     // A phone's keyboard underlines the last word until it is left, and its own Send comes as a plain Enter, number 13, over that word.
@@ -143,7 +142,7 @@ export function SayBar() {
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}
           <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`} enterkeyhint="send" autoComplete="off" dir="auto"
-            onInput={(e) => { write(e.currentTarget.value); rested(e.isComposing); }} onCompositionEnd={() => rested(false)} onBlur={() => settle()} onFocus={() => { if (!calm.current) cover(); }} onClick={cover} onKeyDown={keys} onBeforeInput={typed} />
+            onInput={(e) => { write(e.currentTarget.value); rested(e.isComposing); }} onCompositionEnd={() => rested(false)} onBlur={() => settle()} onFocus={() => { if (!calm.current) cover(); }} onClick={cover} onKeyDown={keys} />
           {text && !hearing.value
             ? <button type="submit" class="speak" aria-label={COPY.send}><SendIcon /></button>
             // No aria-pressed: the name says already which of the two it is. And the button that sends is this same one with another name, which iOS then went on calling a switch: "Send, off".

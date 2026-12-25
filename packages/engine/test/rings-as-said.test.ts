@@ -24,8 +24,8 @@ const short = (d: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'short'
 function holds(l: Awaited<ReturnType<typeof life>>, line: string, row: string): void {
   const all = l.rings(), from = /: off (?:on|from) \w+ (\d+) (Dec|Jan)/.exec(line), gap = from && `${from[2] === 'Dec' ? '2026-12' : '2027-01'}-${from[1].padStart(2, '0')}`, next = l.ahead().find((x) => !gap || x.slice(0, 10) >= gap); assert.equal(new Set(all).size, all.length, `${row}: two rings at one hour, ${all.slice(0, 4)}`);
   const on = /It rings again on (\w+ \d+ \w+)/.exec(line)?.[1]; if (on) { assert.equal(next && short(next.slice(0, 10)), on, `${row}: ${line}`); return; }
-  // Known and left, for V1: tonight's was moved by itself, and then every day's hour. Tonight's stays where the person put it, and the line of the standing hour does not say so. It rings once.
-  if (!/now today/.test(line) && l.e.store.between(DAY, DAY).some((h) => h.state === 'planned' && h.moves?.length && h.when.start === next)) return;
+  // Tonight's was moved by itself, and then every day's hour: tonight's stays where the person put it, and the line says that beside the hour of every day.
+  const tonight = /Today it rings at (\d\d:\d\d)/.exec(line)?.[1]; if (tonight) { assert.equal(next, `${DAY}T${tonight}`, `${row}: ${line}`); return; }
   if (/now today at/.test(line)) assert.equal(next?.slice(0, 10), DAY, `${row}: ${line}`);
   // Without another day in it, a line that names an hour is about the next time that hour comes.
   const clock = /(?:rings at|every day at|is now(?: today at)?) (\d\d:\d\d)|, at (\d\d:\d\d)\./.exec(line), hour = clock?.[1] ?? clock?.[2]; if (!hour || /off/.test(line)) return;
@@ -58,6 +58,10 @@ test('tonight\'s left out, and said again: it rings', async () => {
 test('a course said twice is one course, and it rings once', async () => {
   const l = await life('10:00'), by = act('task', { what: 'Crocin tablet', repeat: 'daily', time: '21:00', until: '2026-12-27' }), of = () => l.e.store.between(DAY, '2027-01-05').filter((h) => h.act === 'do' && l.e.store.find(h.thing)?.name.startsWith('Crocin')).map((h) => h.when.start);
   await l.say('Crocin tablet every day at 9 pm until 27 December', true, by); const was = of(); assert.equal(was.length, 5); await l.say('Crocin tablet every day at 9 pm until 27 December', true, by); assert.deepEqual(of(), was); l.e.stop();
+});
+test('found by dice (seed -210226685): every day goes to eight, tonight stays at nine, and the line says both', async () => {
+  const l = await life('10:00'); let line = ''; for (const [words, by] of [['Move Metformin to 9 pm every day', act('move', { time: '21:00' })], ['Stop Metformin for five days', act('drop')], ["Move tonight's Metformin to 9 pm", act('move', { day: 'today', time: '21:00' })], ['Move Metformin to 8 pm every day', act('move', { time: '20:00' })]] as [string, Act][]) line = (await l.say(words, true, by)).line ?? '';
+  assert.equal(line, 'Metformin is now 20:00. Today it rings at 21:00.'); assert.deepEqual(l.ahead().slice(0, 2), [`${DAY}T21:00`, '2026-12-24T20:00']); l.e.stop();
 });
 test('by dice: the hour that the last line names is the one that rings next, and nothing rings twice at one hour', async () => {
   await fc.assert(fc.asyncProperty(fc.constantFrom('10:00', '20:10'), fc.array(fc.tuple(fc.nat(STEPS.length - 1), fc.boolean()), { minLength: 1, maxLength: 5 }), async (at, steps) => {

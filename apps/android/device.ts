@@ -66,8 +66,8 @@ async function unlock() {
   }
 }
 /** Finds a word on the screen, whichever app drew it, and presses it. */
-async function press(words: string) {
-  const at = await until(`"${words}" on the screen`, 12, () => {
+async function press(words: string, seconds = 12) {
+  const at = await until(`"${words}" on the screen`, seconds, () => {
     sh('uiautomator dump /data/local/tmp/window.xml'); const m = sh('cat /data/local/tmp/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
     return m?.slice(1).map(Number);
   });
@@ -298,7 +298,8 @@ await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma
   await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 60000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
   const mine = await say(`Metformin every day at ${clock}`), hers = await say(`Amma's BP tablet every day at ${clock}`), all = (await told<{ entries: (Planned & { body?: string })[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@')), of = (body: string) => all.find((x) => x.body === body)?.about, [m, a] = [of('Yours'), of('Amma')]; must(m && a, 'the agenda has no ring for each');
   const lie = () => ringing().map((x) => x.key).filter((k) => k === m || k === a); await until('both ring', 150, () => lie().length === 2); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1500);
-  await press('Taken: Amma').catch(async () => { await press('Expand'); await wait(1000); await picture('04-whose'); await press('Taken: Amma'); }); await until('hers goes', 10, () => !lie().includes(a)); must(lie().includes(m), 'mine went with it'); trySh('cmd statusbar collapse');
+  // Android unfolds the first notice, or none. Each "Expand" opens the next one that is still folded, so hers comes at the second at the latest.
+  await press('Taken: Amma').catch(async () => { for (let i = 0; ; i++) { await press('Expand'); await wait(1000); await picture('04-whose'); try { await press('Taken: Amma'); return; } catch (e) { if (i) throw e; } } }); await until('hers goes', 10, () => !lie().includes(a)); must(lie().includes(m), 'mine went with it'); trySh('cmd statusbar collapse');
   await ownDay(); const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), row = async (name: RegExp) => Object.values(await told<Record<string, unknown>>({ k: 'once', view: 'day', input: { day } })).flatMap((x) => (Array.isArray(x) ? x as { name?: string; tick?: string }[] : [])).find((x) => name.test(x.name ?? ''))?.tick;
   await until('hers is marked', 15, async () => await row(/BP tablet/) === 'done'); must(await row(/Metformin/) === 'open', 'mine is marked too'); must(lie().includes(m), 'mine left the screen when the app was opened'); for (const change of [mine, hers]) await told({ k: 'run', c: { do: 'undo', change } }); await until('nothing is left of them', 10, () => lie().length === 0); return undefined;
 });
@@ -307,7 +308,7 @@ await check('After a restart it rings before the phone is opened once', async ()
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
   const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
-  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand'); await wait(800); await press('Taken'); }
+  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 45); await wait(800); await press('Taken', 45); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });

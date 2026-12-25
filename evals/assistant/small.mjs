@@ -6,7 +6,7 @@ import { mode, recorder, timing } from './live.mjs';
 import { phone, world } from './phone.mjs';
 
 const args = process.argv.slice(2), live = mode(args), rec = recorder('small');
-if (!live && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
+if (!live && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(1); }
 const h = phone(live ? rec.live(0.1) : rec.recorded), raw = async (job, input) => { const r = await h.send(job, input); return r.ok ? r.out : null; };
 const titles = world.open.map((t, i) => `T${i + 1} ${t}`).join('\n'), kinds = ['Food', 'Eating out', 'Getting around', 'Home', 'Health', 'Subscriptions', 'Gifts', 'Clothes'].map((name) => ({ id: name, name }));
 const match = (words, want) => ['match_thing', words, async () => { const o = await raw('match_thing', { words, things: titles }); const t = world.open[+String(o?.id).slice(1) - 1] ?? ''; return [t === want, t]; }];
@@ -28,4 +28,4 @@ let right = 0; const by = {};
 for (const [job, asked, go] of cases) { const [ok, got] = await go(); by[job] ??= [0, 0]; by[job][1]++; if (ok) { right++; by[job][0]++; } if (!ok || args.includes('--show')) console.log(`  ${ok ? 'right' : 'WRONG'} ${job} ${JSON.stringify(asked)}: ${JSON.stringify(got)}`); }
 console.log(`short jobs: ${right} of ${cases.length} right; ${Object.entries(by).map(([k, [r, n]]) => `${k} ${r}/${n}`).join(', ')}`);
 if (live) { console.log(`  ${timing(rec.stats)}`); rec.save(); } if (rec.stats.stale) console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`);
-process.exit(right < cases.length * 0.9 ? 1 : 0);
+process.exit(right < cases.length * 0.9 || rec.stats.stale || rec.stats.stopped ? 1 : 0);

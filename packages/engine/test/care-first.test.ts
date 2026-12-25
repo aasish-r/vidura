@@ -64,7 +64,7 @@ test('danger waits for no table of number words: not in another script, not besi
   } finally { setIndia(INDIA); }
 });
 test('asked for once more: a secret beside it, "end it", other languages, a child, a threat; and grief, papers and what a medicine kills stay quiet', async () => {
-  const wrong: string[] = []; for (const r of rows('again') as (Row & { page?: 'near' })[]) { const e = await person(), t = await e.say(r.text), got = t.state === 'care' ? 'care' : t.near ? 'near' : 'none'; if (got !== (r.care ? r.page ?? 'care' : 'none')) wrong.push(`${r.id} ${got}: ${r.text}`); e.stop(); }
+  const wrong: string[] = []; for (const r of rows('again') as (Row & { page?: 'near' })[]) { const e = await person(), t = await e.say(r.text), got = t.state === 'care' ? 'care' : t.near && t.apart ? 'near' : 'none'; if (got !== (r.care ? r.page ?? 'care' : 'none')) wrong.push(`${r.id} ${got}: ${r.text}`); e.stop(); }
   assert.deepEqual(wrong, []);
 });
 test('a secret never stands before somebody who may be in danger, also with a model there, and the number is hidden in what is kept', async () => {

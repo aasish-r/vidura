@@ -43,7 +43,7 @@ export async function stillRings(a: Answer, said: string, h: Hands, v: Voice): P
     return { ...a, state: 'asking', question: { text: lines, options: [{ key: 'over', sure: true, label: lineOf(END, v, { thing: theirs.map(short).join(', ') }), deeds }] } };
   }
   // Said to be left as it is, or not Vidura's to arrange: the answer has its line for that.
-  if (a.near || (['nothingMarked', 'medicine'] as const).some((k) => a.line?.includes(say(k, {}, quiet)))) return a;
+  if (a.near === true || (['nothingMarked', 'medicine'] as const).some((k) => a.line?.includes(say(k, {}, quiet)))) return a;
   // "My sister thinks Metformin is a bad idea": she stands in it and it is mine all the same, or hers. How mine rings is true either way, and nothing is asked.
   const sure = namedIn(said, meds), named = sure.length ? sure : namedIn(said.replace(new RegExp(`(?<!\\p{L})(?:${KIN})(?!\\p{L})`, 'giu'), ' '), meds), all = once(named).filter((m) => !touched(a, m)); if (!all.length || all.length > 3) return a;
   const [m] = all; if (sure.length && all.length === 1 && !a.question && ended(said, m) && !boxEmpty(said)) { const g = await import('./stops.ts').catch(() => undefined), x = g && !g.hear(said, m.name).not && g.stopSure([{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }], said, h, v); if (x && 'question' in x) return { ...a, state: 'asking', question: x.question }; }

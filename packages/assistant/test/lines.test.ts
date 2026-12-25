@@ -61,7 +61,7 @@ test('the answer comes in the language of the sentence', () => {
 test('the care screen: fixed, with a number only where one was checked', () => {
   const india = careScreen('IN', { name: 'Kiran', tel: '+91 00000 00000' });
   assert.deepEqual(india.calls.map((c) => c.tel), ['14416', '+91 00000 00000']); assert.match(india.danger, /112/);
-  const other = careScreen('XX'); assert.deepEqual(other.calls, []); assert.match(other.danger, /local emergency number/);
+  const other = careScreen('XX'); assert.deepEqual(other.calls.map((c) => [c.name, c.tel]), [['European Union, India', '112'], ['United States, Canada, Mexico', '911'], ['United Kingdom', '999']], 'no country: the likely numbers, by name'); assert.match(other.danger, /local emergency number/);
   for (const n of Object.values(NUMBERS)) { assert.match(n.checked, /^\d{4}-\d\d-\d\d$/); assert.ok(n.source.every((s) => s.startsWith('https://'))); }
   assert.deepEqual(wrong(`${india.danger} ${india.stay}`), []);
 });

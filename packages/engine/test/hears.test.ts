@@ -84,3 +84,6 @@ test('a note that nobody understood and that names a body, a child or something 
   const l = await life(false, 'en-IN', 'Europe/Oslo'), t = await l.e.say('tooth came out and the gum looks odd'); assert.match(t.near!, /^If somebody is in danger, or/); l.e.stop();
   const quiet = await life(), q = await quiet.e.say('zebra lamp corridor'); assert.equal(q.near, undefined); quiet.e.stop();
 });
+test('danger at the end of a long page is heard, and the words before it are not danger for that', async () => {
+  const page = 'we walked along the old wall and talked about the weather and what to plant '.repeat(60), l = await life(), t = await l.e.say(`${page}and now the baby drank bleach`); assert.equal(t.care?.now, true); assert.equal((await l.e.say(page)).care, undefined); l.e.stop();
+});

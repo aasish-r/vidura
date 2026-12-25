@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { HARM, NET, RULES } from '../src/harm.ts';
 import { BODY, LANGS, SCRIPT, SOUL, SWALLOWED, UNSURE } from '../src/kinds.ts';
 
 const rows = readFileSync(new URL('../../../evals/care/kinds.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { kind: string; page: string });
@@ -14,4 +15,9 @@ test('no kind is empty in any language', () => {
 test('every kind has a sentence in every language, Telugu and Tamil in both letters', () => {
   const missing: string[] = []; for (const kind of [...Object.keys(SOUL), ...Object.keys(BODY), 'floor', 'seizure', 'tablets', 'tablets-theirs']) for (const page of [...LANGS, 'teLatin', 'taLatin']) if (!rows.some((r) => r.kind === kind && r.page === page)) missing.push(`${kind} in ${page}`);
   assert.deepEqual(missing, []);
+});
+test('no group of harm.ts is empty in any language, every group is used, and every language has its own sentences', () => {
+  const empty: string[] = [], groups = Object.keys(HARM.en) as (keyof typeof HARM.en)[]; for (const l of LANGS) { for (const g of groups) if (!HARM[l][g]?.trim()) empty.push(`${g} in ${l}`); if (!NET[l]?.trim()) empty.push(`net in ${l}`); }
+  assert.deepEqual(empty, []); const used = new Set(['alone', ...RULES.flatMap(([a, b]) => [...a, ...b])]); assert.deepEqual(groups.filter((g) => !used.has(g)), []);
+  const said = readFileSync(new URL('../../../evals/care/harm.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { page?: string }); for (const page of [...LANGS, 'teLatin', 'taLatin']) assert.ok(said.filter((r) => r.page === page).length >= 5, page);
 });

@@ -70,3 +70,10 @@ test('an answer goes to the question that was put last, and not to one from befo
   const e = await life([THINGS[6].act, THINGS[7].act]), { id } = await e.say('Move the dentist and call Asha on 20 December'); await e.idle(); await e.say('Friday'); await e.idle();
   assert.match((await e.once('turn', { id })).question!.text, /Asha/); await e.say('Saturday'); await e.idle(); assert.equal((await e.once('turn', { id })).question, undefined); assert.deepEqual([stands(e, THINGS[6]), stands(e, THINGS[7])].map((x) => x.join()), ['Dentist planned 2026-12-25T16:00 ', 'Call Asha planned 2026-12-26 ']);
 });
+test('shopping stays shopping, also when a reader makes two of it and leaves the verb with the first', async () => {
+  const doses = (e: E) => e.store.things('rhythm').filter((x) => x.give === 'skip').map((x) => `${x.name} ${x.rule?.at}`);
+  for (const [said, first] of [['Buy milk and Metformin at 6 pm', 'Milk'], ['Remind me to buy milk and Metformin at 6 pm', 'Milk'], ['Order milk and Metformin for 6 pm', 'Order milk'], ['Pick up the shirts and Metformin at 6 pm', 'Shirts'], ['Buy milk and the BP tablet at 6 pm', 'Milk']] as const) {
+    const it = /BP/.test(said) ? 'BP tablet' : 'Metformin', e = await life([{ do: 'task', what: first, day: '2026-12-23' as Act['day'], time: '18:00' }, { do: 'task', what: it, day: '2026-12-23' as Act['day'], time: '18:00' }]), t = await e.say(said); await e.idle(); assert.deepEqual([t.question, doses(e)], [undefined, ['BP tablet 09:00']], said);
+  }
+  const e = await life([pill('Metformin', '20:00'), { do: 'task', what: 'Buy the tablets at the pharmacy', time: '18:00', day: '2026-12-23' as Act['day'] }]), t = await e.say('Take Metformin every day at 8 pm. Buy the tablets at the pharmacy, they are for Amma, at 6 pm'); await e.idle(); assert.doesNotMatch(t.question?.text ?? '', /When shall I/); assert.ok(!doses(e).some((x) => /18:00/.test(x)));
+});

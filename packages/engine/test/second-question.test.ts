@@ -77,3 +77,18 @@ test('shopping stays shopping, also when a reader makes two of it and leaves the
   }
   const e = await life([pill('Metformin', '20:00'), { do: 'task', what: 'Buy the tablets at the pharmacy', time: '18:00', day: '2026-12-23' as Act['day'] }]), t = await e.say('Take Metformin every day at 8 pm. Buy the tablets at the pharmacy, they are for Amma, at 6 pm'); await e.idle(); assert.doesNotMatch(t.question?.text ?? '', /When shall I/); assert.ok(!doses(e).some((x) => /18:00/.test(x)));
 });
+test('a second hour for a tablet is asked about beside other medicines too, in every order, and the others are filed meanwhile (#119)', async () => {
+  const BP = pill('BP tablet', '21:00'), M = pill('Metformin', '20:00'), T = pill('Thyronorm', '07:00'), SAID = new Map([[BP, 'take the BP tablet every day at 9 pm'], [M, 'take Metformin every day at 8 pm'], [T, 'take Thyronorm every day at 7 am']]), doses = (e: E) => e.store.things('rhythm').filter((x) => x.give === 'skip' && x.state !== 'dropped').map((x) => `${x.name} ${x.rule?.at}`).sort();
+  for (const all of [[M, BP], [BP, M], [M, BP, T], [BP, T, M], [M, T, BP]]) for (const [key, bp] of [['i0900', ['BP tablet 21:00']], ['well', ['BP tablet 09:00', 'BP tablet 21:00']], ['leave', ['BP tablet 09:00']]] as const) {
+    const e = await life(all), said = big(all.map((x) => SAID.get(x)).join(' and ')), t = await e.say(said), others = all.filter((x) => x !== BP).map((x) => `${x.what} ${x.time}`); await e.idle();
+    assert.match(t.question?.text ?? '', /BP tablet rings at 09:00 already/, said); assert.deepEqual(doses(e), ['BP tablet 09:00', ...others].sort(), `${said}: before the answer`);
+    await e.run({ do: 'choose', turn: t.id, key }); await e.idle(); assert.deepEqual(doses(e), [...bp, ...others].sort(), `${said}: ${key}`); assert.ok(!(await e.once('turn', { id: t.id })).question?.options.some((o) => o.key === 'well'), 'asked once');
+  }
+});
+test('two tablets that each ring already are both asked about, and "as well" said once is nobody\'s for certain (#119)', async () => {
+  for (const said of ['Take the BP tablet every day at 9 pm and take Metformin every day at 8 pm', 'Take the BP tablet every day at 9 pm and take Metformin every day at 8 pm as well']) {
+    const e = await life([pill('BP tablet', '21:00'), pill('Metformin', '20:00')]); e.change(() => e.store.commit('meera', medicine('Metformin', '08:00'))); const { id } = await e.say(said), asked: string[] = []; await e.idle();
+    for (let q = (await e.once('turn', { id })).question; q?.options.some((o) => o.key === 'well'); q = (await e.once('turn', { id })).question) { asked.push(q.text); assert.ok(asked.length < 4); await e.run({ do: 'choose', turn: id, key: q.options[0].key }); await e.idle(); }
+    assert.equal(asked.length, 2, asked.join(' / ')); assert.match(asked[0], /BP tablet/); assert.match(asked[1], /Metformin/); assert.deepEqual(e.store.things('rhythm').filter((x) => x.give === 'skip' && x.state !== 'dropped').map((x) => `${x.name} ${x.rule?.at}`).sort(), ['BP tablet 21:00', 'Metformin 20:00'], said);
+  }
+});

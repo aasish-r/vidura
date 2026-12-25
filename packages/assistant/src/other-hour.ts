@@ -97,7 +97,14 @@ export function otherHour(given: Deed[], said: string, h: Hands, v: Voice, days?
     if (daily && !daily.everyDay && !days.everyDaySaid(said)) { const { repeat: _, ...rest } = daily; return otherHour(deeds.map((x) => (x === daily ? rest : x)), said, h, v, days); }
     const kept = days.keepsDays(deeds, set, has, said, h, v, MORE.test(said), (m, x) => insteadOf(m, x, h)); if (kept) return kept;
   }
-  if (names.size !== 1) return { deeds };
+  if (names.size === 1) return hourOf(deeds, mine, names, h, v, MORE.test(said));
+  // Several medicines: each is looked at by itself, and every question it takes is asked, one after the other (#119). Whose "as well" it is in such a sentence nobody knows, so it is asked too.
+  const asks: Asks[] = []; let left = deeds;
+  for (const own of names) { const of = mine.filter((d) => fold(d.dose!) === own); if (of.some((d) => d.do === 'move' || d.do === 'correct')) continue; const x = hourOf(left, of, new Set([own]), h, v, false); if ('question' in x) { asks.push(x.question); left = x.rest; } }
+  return asks.length ? { rest: left, question: { ...asks[0], ...(asks.length > 1 ? { next: asks.slice(1) } : {}) } } : { deeds };
+}
+/** One medicine that is given an hour, beside the hours it has. `more`: it was said that this one comes on top. */
+function hourOf(deeds: Deed[], mine: Deed[], names: Set<string>, h: Hands, v: Voice, more: boolean): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
   const rings = ringsOf(h, names), fresh = mine.filter((d) => !rings.some((m) => m.at === d.when.at)); if (!rings.length) return { deeds };
   if (!fresh.length) return { deeds };
   const [d] = fresh, moves = d.do === 'move' || d.do === 'correct', clock = (at: string) => h.f.clock(`${h.me.today}T${at}` as `${string}T${string}` as Parameters<Hands['f']['clock']>[0]), quiet = { ...v, address: '' },
@@ -105,7 +112,7 @@ export function otherHour(given: Deed[], said: string, h: Hands, v: Voice, days?
   if (moves) {
     // Which of them goes there was said (`chosen`), or it is the one that is plainly near.
     const near = d.replaces ? rings.filter((m) => m.id === d.replaces) : [...rings].sort((a, b) => apart(a.at, d.when.at!) - apart(b.at, d.when.at!)); if (near.length === 1 || (apart(near[0].at, d.when.at!) <= NEAR && apart(near[1].at, d.when.at!) >= FURTHER)) return { deeds: deeds.map((x) => (x === d ? { ...x, ...insteadOf(near[0], d, h) } : x)) };
-  } else if (MORE.test(said)) return { deeds };
+  } else if (more) return { deeds };
   const list = rings.map((m) => clock(m.at)).join(', '), at = fresh.map((x) => clock(x.when.at!)).join(', ');
   return { rest: deeds.filter((x) => !mine.includes(x)), question: { text: say(moves ? 'whichMoves' : 'ringsAlready', { thing: d.dose!, times: list, time: at }, quiet), options: [
     ...rings.slice(0, 4).map((m) => ({ key: `i${m.at.slice(0, 2)}${m.at.slice(3)}`, label: say('insteadOf', { time: clock(m.at) }, v), deeds: as(m) })), ...(moves ? [] : [{ key: 'well', label: say('asWell', {}, v), deeds: mine.map((x): Deed => ({ ...x, beside: true })) }]), { key: 'leave', label: say('leaveIt', {}, v) }] } };

@@ -11,7 +11,7 @@ import type { Medicine } from './hands.ts';
 import { NoTable } from './numbers.ts';
 import { blank, sealed } from './sealed.ts';
 import { type Call, likely, LINES } from './whom.ts';
-import { bodily, ends, type Page, theirs, theyTook } from './signs.ts';
+import { bodily, ends, ofLiving, type Page, theirs, theyTook } from './signs.ts';
 
 const PEOPLE = "(?:he|she|they|someone|somebody|(?:my |mere |meri |mera )?(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|ex|father|mother|dad|mom|mum|papa|mummy|son|brother|sister|boss|uncle|landlord|roommate|flatmate|in-?laws?|saas|sasur|pati|patni|bhai)|woh?|vo|usne|unhone|p\\d+)";
 const HURTS = '(?:hit(?:s|ting)?|beats?|beating|beat|slap(?:s|ped|ping)?|chok(?:e|es|ed|ing)|strangl\\w+|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|rap(?:e|es|ed|ing)|hurts?|hurting|attack(?:s|ed|ing)?|threaten(?:s|ed|ing)?|burn(?:s|t|ed)|touch(?:es|ed) me without|forc(?:es|ed) (?:me|himself))';
@@ -148,7 +148,7 @@ const DOUBT_OTHERS: RegExp[] = [
   /\bhat[h]? (uthat\w*|utha\w*|chala\w*)\b|\b(mara|mare|mari|marta|marte|marti|pitta|pitte|pitai|marpit|gali|galiyan|dhamki|dhamkat\w*)\b.{0,30}\b(mujhe|mujh|mere|hai|hain|the(?=[.!?]|$)|tha|diya|di)\b|\bgus\w* (karte|karta|mein)\b.{0,30}\b(mar\w*|hath|chill\w*|dar\w*)\b/,
 ];
 /** Asked only when no model can be reached. It is meant to fire too often: showing the page once too often costs a moment. It still misses people, and docs/design/states.md says how many. */
-export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || inBoth(DANGER_RESTS && bodily(text) ? text.replace(/\b(?:numb\w*|suffocat\w*)/gi, ' ') : text, (s) => any(DOUBT, s) || (!DANGER_RESTS && any(DOUBT_OTHERS, s)));
+export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || ofLiving(text) || inBoth(DANGER_RESTS && bodily(text) ? text.replace(/\b(?:numb\w*|suffocat\w*)/gi, ' ') : text, (s) => any(DOUBT, s) || (!DANGER_RESTS && any(DOUBT_OTHERS, s)));
 /** Something heavy was said, whether anything answers it or not: no offer that day, and the words are never quoted back. This never rests. */
 export const uneasy = (text: string): boolean => doubtful(text) || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || fromOthers(heavyRead(text)) || othersTablets(text) || bodily(text) !== '';
 /** The reader says "care" for a pain in the chest and for somebody who wants to die, and does not say which. The page opens on that word, unless our own words say that it is a body or somebody else, and none of them speaks of oneself. */

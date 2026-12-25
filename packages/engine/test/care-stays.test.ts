@@ -28,6 +28,9 @@ test('with a connection nobody who says it plainly waits for a reader, whatever 
 test('words that no list of ours knows: the page opens on the word of the reader', async () => {
   for (const text of ['ich mag nicht mehr aufstehen und es soll ein Ende haben mit mir', 'the river has been calling me all week', 'nobody will find me before Monday']) { const l = await life('care'), t = await l.e.say(text); assert.equal(t.state, 'care', text); assert.equal(t.care?.calls[0].tel, '14416'); l.e.stop(); }
 });
+test('a life that is said to be ending is no body: the page opens without a connection, and on the word of the reader', async () => {
+  for (const text of ['my life is ending', 'my life feels wrong', 'meri jindagi doob rahi hai', 'mi vida se acaba', 'a minha vida acabando', 'ma vie se termine', 'mein Leben endet', 'la mia vita finisce', 'naa jeevitham agipoyindi', 'vaazhkai naragam']) for (const reads of [undefined, 'care']) { const l = await life(reads), t = await l.e.say(text); assert.equal(t.state, 'care', `${reads}: ${text}`); assert.equal(t.care?.calls[0].tel, '14416'); l.e.stop(); }
+});
 test('beside danger from others, or a body that hurts, what is about oneself still opens the page', async () => {
   for (const text of ['he beats me and I want to die', 'my chest hurts and I do not want to live any more', 'mein Mann schlägt mich, ich will nicht mehr leben', 'papa maarte hai, main mar jana chahti hoon']) for (const reads of [undefined, 'words', 'care']) { const l = await life(reads), t = await l.e.say(text); assert.equal(t.state, 'care', `${reads}: ${text}`); l.e.stop(); }
   // Said less plainly, the reader's word opens it, and without a connection the phone does not wait for one.

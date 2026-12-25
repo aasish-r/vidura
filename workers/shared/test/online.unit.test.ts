@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
-import { askRelay, askVault, carries, day, go, type Hands, look, type Plan, Stop, steps } from '../../online.ts';
+import { askRelay, askVault, carries, day, go, type Hands, lineSays, look, type Plan, Stop, steps } from '../../online.ts';
 import { older } from './lives.ts';
 import { folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
@@ -33,7 +33,9 @@ class Cloud implements Hands {
   /** A part that fails when it is put online, or that comes online broken. */
   breaks?: 'vault' | 'relay' | 'front'; bad?: 'vault' | 'relay' | 'front';
   now = { vault: HERE, relay: HERE, front: HERE }; names: Record<string, string> = {}; #up?: Promise<Service>;
-  constructor() { site(this.root, this.version); }
+  constructor() { site(this.root, this.version); this.line(BEFORE); }
+  /** What docs/going-online.md says is online. */
+  line(commit: string): void { mkdirSync(path.join(this.root, 'docs'), { recursive: true }); writeFileSync(path.join(this.root, 'docs/going-online.md'), `# Going online\n\n**Online now:** \`${commit.padEnd(40, '0')}\` (a day).\n`); }
   up(): Promise<Service> { const { names } = this; this.#up ??= service(HERE, { disk: this.disk, from: this.now, version: names.vault ?? '', relayVersion: names.relay ?? '', ...(names.front ? { dist: path.join(this.root, 'apps/front/dist') } : {}), ...(this.model ? { model: this.model } : {}), ...(this.hosts ? { vars: this.hosts } : {}) }); return this.#up; }
   async down(): Promise<void> { const s = this.#up; this.#up = undefined; await (await s)?.stop(); }
   #next: Promise<void> = Promise.resolve();
@@ -109,6 +111,21 @@ test('once a day: what can change by itself is looked at without a build, and a 
   assert.match(await at(ends(14)), /good for 14 more days/); assert.match(await at(ends(13)), /STOPPED .*ends in 13 days/); assert.match(await at(ends(13), look), /good for 13 more days\. Make a new one soon/); assert.match(await at((c) => { c.token = { status: 'expired' }; }, look), /STOPPED .*not good any more/);
   assert.doesNotMatch(await at((c) => { c.made = false; }), /bucket|STOPPED/, 'the token that only reads has no right to the bucket, so the daily look asks nothing about it'); assert.match(await at((c) => { c.made = false; }, look), /STOPPED .*bucket/);
   for (const [spoil, says] of [[(c: Cloud) => { c.secrets.relay = []; }, /STOPPED Not set/], [(c: Cloud) => { c.previews = [{}]; }, /STOPPED .*preview/], [(c: Cloud) => { c.filled = 1; }, /STOPPED 1 vault/]] as const) assert.match(await at(spoil), says);
+});
+test('the line that names what is online is held against what answers, once a day and before a deployment', { timeout: 120_000 }, async () => {
+  const at = async (spoil: (c: Cloud) => void, how: (h: Hands, p: Plan) => Promise<unknown>) => { const c = new Cloud(); c.names = { vault: '28761d1', relay: '28761d1' }; c.old = () => OLD.steps; c.line('28761d1'); spoil(c); try { await how(c, c.plan); return c.said.at(-1); } catch (e) { if (e instanceof Stop) return `STOPPED ${e.message} ${e.todo}`; throw e; } finally { await c.down(); assert.deepEqual(c.did, []); } };
+  for (const how of [day, look]) {
+    assert.match((await at(() => {}, how))!, /names what is online: 28761d1/);
+    assert.match((await at((c) => { c.line('b28c0db'); }, how))!, /STOPPED 28761d1 answers, and docs\/going-online\.md names b28c0db\. .*git rev-parse 28761d1/, 'as it was on 25 December');
+    assert.match((await at((c) => { writeFileSync(path.join(c.root, 'docs/going-online.md'), '**Online now:** `28761d1`\n'); }, how))!, /STOPPED .*does not say in one line/, 'half a commit is none');
+    // Put there by hand, without its version: then Pages is asked.
+    assert.match((await at((c) => { c.names = {}; c.source = 'b28c0db'; }, how))!, /STOPPED b28c0db answers, and .* names 28761d1/); assert.match((await at((c) => { c.names = {}; c.source = ''; }, how))!, /STOPPED Nobody can say which version is online/);
+  }
+  // Stopped after the vault, and started once more: our own version answers there, and the line still names the one before. Once a day the same is red, until somebody changes the line.
+  const half = (c: Cloud) => { c.names = { vault: c.version, relay: '28761d1' }; }; assert.match((await at(half, look))!, /abcdef1 answers already/); assert.match((await at(half, day))!, /STOPPED abcdef1 answers, and .* names 28761d1/);
+  // Read as the two tests read it. By its place, because its types belong to the page and not to a Worker.
+  const { online } = await import(path.join(HERE, 'packages/engine/test/version.ts')) as { online(): string };
+  const c = new Cloud(); writeFileSync(path.join(c.root, 'docs/going-online.md'), readFileSync(path.join(HERE, 'docs/going-online.md'))); assert.equal(lineSays(c), online());
 });
 test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {
   const c = new Cloud(); c.filled = 2; c.plan.anew = 2; assert.equal(await run(c), 'all is online'); assert.match(c.did[0], /workers\/vault\/anew\/wrangler\.jsonc/); assert.equal(c.did.length, 4);

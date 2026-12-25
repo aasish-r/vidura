@@ -1,0 +1,77 @@
+// A page that is closed cannot ring. So its hours wait at the server, each with a text that only that browser opens, and the browser's maker wakes it (#67, decision 187).
+// Every device of the person writes them, from the same records and for every browser that may ring: what was moved or marked on one does not ring on another.
+import { addDays, type Id, today as dayToday, type Thing, type World, wallAt } from '@vidura/core';
+import { b64, rand, unb64 } from '@vidura/crypto';
+import { type PushKey, lockPush, PUSH_TEXT } from '@vidura/sync/push-lock';
+import { LIMITS, TIMES } from '@vidura/sync/protocol';
+import { agendaOf } from './agenda.ts';
+import { createFormat } from './format.ts';
+import { L } from './lines.ts';
+import type { Entry } from './phone.ts';
+import type { Vault } from './vault.ts';
+import type { Ctx } from './views/types.ts';
+
+/** What a browser wrote down about itself when it was allowed to ring. `salt`: the numbers of its hours are made with it, so that they say nothing. `at`: where its page is. Its zone and language count, wherever the device is that writes. */
+export interface Rings { key: string; auth: string; salt: string; at: string; zone: string; locale: string }
+export const RINGS = 'rings:', ringsId = (holder: Id): Id => `${RINGS}${holder}`;
+const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length < 300;
+/** The browsers that may ring, by the holder that each of them is. */
+export function browsers(c: Ctx): { holder: Id; rings: Rings }[] {
+  return c.s.things('service').flatMap((t) => { const r = t.id.startsWith(RINGS) ? (t as Thing & { rings?: Partial<Rings> }).rings : undefined; return r && [r.key, r.auth, r.salt, r.at, r.zone, r.locale].every(text) ? [{ holder: t.id.slice(RINGS.length), rings: r as Rings }] : []; });
+}
+/** These records as they are seen where that browser is. Medicines do not ring there yet: `devices` says that a phone does it. They come once it has been seen that an hour that was marked elsewhere stays silent. */
+function seenThere(c: Ctx, r: Rings): Ctx {
+  const w: World = { ...c.w, zone: r.zone }; return { ...c, w, f: createFormat(r.locale), today: dayToday(w), now: wallAt(w.now, w.zone), place: { kind: 'web', devices: [{ id: '', name: '', note: '', phone: true } as NonNullable<Ctx['place']['devices']>[number]] } };
+}
+/** One hour there: when, and what is locked. */
+export interface Hour { id: number; at: number; text: string }
+const step = TIMES.reminderStep, WEEK = 7;
+/** What a ring says is what a phone shows on a locked screen: a page cannot know whether somebody else is looking. In the form that a browser can show by itself, also when no code of ours runs (declarative web push). */
+export const message = (e: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until'>, r: Rings): string => JSON.stringify({ web_push: 8030, notification: { title: e.locked, lang: r.locale, navigate: `${r.at}#ring=${encodeURIComponent(e.go ?? '')}`, tag: e.about ?? e.id, data: { until: e.until } } });
+/** All that is to ring in that browser from now on, the nearest first. */
+export async function hoursOf(c: Ctx, r: Rings): Promise<Hour[]> {
+  const there = seenThere(c, r), now = c.w.now * 60_000, all = agendaOf(there).entries.filter((e) => !e.after && e.at > now), last = addDays(there.today, 21);
+  // What repeats goes on after the list has ended, and nobody would know why it is silent.
+  const goesOn = all.filter((e) => e.about?.includes('@') && wallAt(Math.floor(e.at / 60_000), r.zone).slice(0, 10) >= addDays(last, -WEEK)).at(-1), room = LIMITS.reminders - (goesOn ? 1 : 0), some: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until' | 'at'>[] = all.slice(0, room);
+  if (goesOn) { const at = Math.max(...some.map((e) => e.at)) + 3_600_000; some.push({ id: `open/${last}`, at, until: at + 72 * 3_600_000, locked: L.openAgain, go: JSON.stringify({ to: 'day', day: last }) }); }
+  const out = new Map<number, Hour>(); for (const e of some) {
+    // Five minutes are all that the server may know. Never later than the hour that was said; and one whose five minutes have begun already was sent.
+    const at = Math.floor(e.at / 1000 / step) * step, words = message(e, r); if (at * 1000 <= c.w.now * 60_000 || new TextEncoder().encode(words).length > PUSH_TEXT) continue;
+    const id = await numberOf(r.salt, `${e.id} ${at} ${words}`); out.set(id, { id, at, text: words });
+  }
+  return [...out.values()];
+}
+/** The number of an hour is made from all that it says. So the same number is the same ring, whichever device left it, and a change is another number. */
+async function numberOf(salt: string, what: string): Promise<number> { return new DataView(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt} ${what}`))).getUint32(0); }
+const pushKey = (r: Rings): PushKey => ({ key: unb64(r.key), auth: unb64(r.auth) });
+
+export interface Leaves { /** Something may have changed. Looks once this device has everything the others wrote. */ look(): void; /** Rings here once, now, so that the person sees whether it comes. */ once(holder: Id, r: Rings): Promise<boolean>; idle(): Promise<void> }
+/** Leaves for each browser what is to ring there. `ready`: this device has read all that the others wrote; before that it would put back what they have moved. */
+export function leaving(o: { vault: () => Vault | undefined; ctx: () => Ctx; ready: () => boolean; later?: number }): Leaves {
+  const done = new Map<Id, { all: string; at: number }>(); let busy: Promise<void> | undefined, again = false;
+  /** What is to ring in that browser, unless this device has left just that not long ago. Nothing for one that was shut out: the server has dropped what waited there. */
+  const news = async (v: Vault, c: Ctx, holder: Id, r: Rings) => {
+    const dev = v.devOf(holder); if (dev === undefined) return undefined;
+    const hours = await hoursOf(c, r), all = hours.map((h) => h.id).sort().join(), was = done.get(holder); return was?.all === all && v.now() - was.at < (o.later ?? 6 * 3_600_000) ? undefined : { dev, hours, all };
+  };
+  const one = async (v: Vault, holder: Id, r: Rings) => {
+    if (!await news(v, o.ctx(), holder, r)) return;
+    // Somebody may have moved it a moment ago on another device. So everything is taken in first, and only then it is reckoned what is written.
+    await v.go(); if (!o.ready()) return; const n = await news(v, o.ctx(), holder, r); if (!n) return; const { dev, hours, all } = n;
+    const there = await v.remind({ dev, set: [], drop: [] }); if (there) {
+      const waits = new Set(there), want = new Set(hours.map((h) => h.id)), drop = there.filter((x) => !want.has(x)), set = await Promise.all(hours.filter((h) => !waits.has(h.id)).map(async (h) => ({ id: h.id, at: h.at, body: await lockPush(h.text, pushKey(r)) })));
+      if (!o.ready()) return; if ((drop.length || set.length) && !await v.remind({ dev, set, drop })) return;
+    }
+    done.set(holder, { all, at: v.now() });
+  };
+  const run = async () => { do { again = false; const v = o.vault(); if (!v || !o.ready()) return; for (const b of browsers(o.ctx())) try { await one(v, b.holder, b.rings); } catch { /* no connection, or the day's allowance: with the next change, or in the next minute */ } } while (again); };
+  const look = () => { if (busy) { again = true; return; } busy = run().finally(() => { busy = undefined; if (again) look(); }); };
+  return {
+    look, async idle() { while (busy) await busy; },
+    async once(holder, r) {
+      const v = o.vault(), dev = v?.devOf(holder); if (!v || dev === undefined) return false; const at = Math.floor(v.now() / 1000 / step) * step, id = new DataView(rand(4).buffer).getUint32(0);
+      return !!await v.remind({ dev, set: [{ id, at, body: await lockPush(message({ id: 'once', locked: L.ringsLikeThis, until: v.now() + 3_600_000, go: '' }, r), pushKey(r)) }], drop: [] });
+    },
+  };
+}
+export const newRings = (at: { key: string; auth: string; at: string; zone: string; locale: string }): Rings => ({ ...at, salt: b64(rand(12)) });

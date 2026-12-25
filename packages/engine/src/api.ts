@@ -68,7 +68,7 @@ export interface Turn {
   futures?: FutureCard[];         // state `choosing`
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
-  question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
+  question?: { text: Line; options: { key: string; label: Text; quiet?: true }[] };   // state `asking`: something could not be resolved
   /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
   where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
@@ -84,7 +84,7 @@ export interface Turn {
   near?: Text;
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
   apart?: true;
-  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text; can?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again

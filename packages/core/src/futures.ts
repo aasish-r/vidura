@@ -53,8 +53,11 @@ export const giveOf = (s: Store, h: Happening): NonNullable<Thing['give']> => {
   const t = thingOf(s, h);
   return h.give ?? t?.give ?? (h.via === 'read' ? 'fixed' : t?.role === 'rhythm' ? 'skip' : t?.role === 'task' ? 'move' : 'fixed');
 };
+/** An invitation in the person's calendar that they have not answered (#140). It is shown, and it takes no hours. It stands in its name and not in a field, so an older version keeps it whole; once it is answered it is read under its own name. */
+export const UNANSWERED = 'cal:?';
+export const unanswered = (h: Happening): boolean => h.via === 'read' && h.id.startsWith(UNANSWERED);
 /** Someone else's work on a shared task is not in my hours. */
-const mine = (s: Store, h: Happening, me: Id) => { const t = thingOf(s, h); return !t?.with || t.holder === undefined || t.holder === me; };
+const mine = (s: Store, h: Happening, me: Id) => { if (unanswered(h)) return false; const t = thingOf(s, h); return !t?.with || t.holder === undefined || t.holder === me; };
 
 /** Work or Personal: the side a thing sits under. */
 export const sideOf = (s: Store, t?: Thing): Id | undefined => { for (let q = t; q; q = s.find(q.parent)) if (q.role === 'side') return q.id; return undefined; };

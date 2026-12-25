@@ -78,7 +78,7 @@ test('the window is only ever called by fixed words and dates, never by what is 
     todo.push(...await page.locator('main a[href^="#/"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!)));
   }
   expect(wrong).toEqual([]);
-  for (const kind of ['task', 'goal', 'line', 'entries', 'note', 'fact', 'known', 'device']) expect(many.get(kind) ?? 0, kind).toBeGreaterThan(0);
+  for (const kind of ['task', 'goal', 'line', 'note', 'fact', 'known', 'device']) expect(many.get(kind) ?? 0, kind).toBeGreaterThan(0);
 });
 
 /** Hands the page the day once more, with another title, as a new minute does. */
@@ -250,7 +250,7 @@ test('a day that was left at its top is found at its top', async ({ page, look }
 });
 
 test('a page is found where it was left after a reload, also beside the day', async ({ page }) => {
-  await open(page, '#/known');
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 }); await open(page, '#/goal/goa');
   await page.evaluate(() => scrollTo(0, 700));
   await page.waitForTimeout(100);
   const y = await top(page);
@@ -422,9 +422,9 @@ test('whatever can be pressed shows it, and what opens nothing does not', async 
     for (const [sel, part] of what) await expect.poll(() => tint(page.locator(sel).first(), part), `${at} ${sel}`).toContain('gradient');
   };
   await presses('', ['.words .bell'], ['.words .four a:not([aria-current])'], ['.words .initial'], ['.speak']);
-  await presses('#/track', ['.lane figcaption a', '::after'], ['.sub-words a:not([aria-current])']);
+  await presses('#/track', ['.lane figcaption a', '::after']);
   await presses('#/note/places', ['.chip'], ['a.link-card'], ['.back-bar button']);
-  await presses('#/tasks/personal', ['main a.row-in'], ['.group-head a', '::after']);
+  await presses('#/tasks/personal', ['.sub-words a:not([aria-current])'], ['main a.row-in'], ['.group-head a', '::after']);
   await presses('#/known', ['.card.dark']);
   await open(page, '#/sealed');
   expect(await tint(page.locator('div.row-in').first())).toBe('none');

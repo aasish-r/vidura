@@ -171,4 +171,7 @@ test('in sentences: the earlier one is taken back first and then the later: noth
 test('in sentences: the earlier word about money for a plan is taken back first, and nothing untrue is said', async () => {
   const p = await pair(); await site(p); p.cut(); const one = await p.say(p.a.e, 'No, it was yesterday', { ...WORD, day: 'yesterday' }), two = await p.say(p.b.e, 'No, 600', { ...WORD, amount: '600' }); await p.meet();
   for (const [change, want] of [[one, '17 600'], [two, '17 500']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.equal(went(d.e), want); }
+  // With the sum said once more, the first one is also written down as what the entry came from.
+  const q = await pair(); await site(q); q.cut(); const both = await q.say(q.a.e, 'No, it was 500 yesterday', { ...WORD, day: 'yesterday', amount: '500' }), sum = await q.say(q.b.e, 'No, 600', { ...WORD, amount: '600' }); await q.meet();
+  for (const [change, want] of [[both, '17 600'], [sum, '17 500']]) { const u = await q.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await q.meet(); for (const d of [q.a, q.b]) assert.equal(went(d.e), want); }
 });

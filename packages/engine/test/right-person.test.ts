@@ -104,3 +104,13 @@ test('one dose that was marked stays mine after "No, Amma", and nothing says tha
   const l = await taking(''); l.go('2026-12-17T20:05'); const took = await l.say('Took Aspirin', { do: 'done', what: 'Aspirin' }); assert.ok(took.change, took.line); const was = JSON.stringify([doses(l.e), [...l.e.store.haps()].filter((h) => h.act === 'do')]);
   const t = await l.say('No, Amma', { do: 'correct', who: 'Amma' }); assert.doesNotMatch(t.line!, /have changed/); assert.equal(t.change ?? '', ''); assert.equal(JSON.stringify([doses(l.e), [...l.e.store.haps()].filter((h) => h.act === 'do')]), was);
 });
+test('"undo" after a sentence that left nothing behind takes back nothing older unasked (#150)', async () => {
+  const soil = { do: 'spend', what: 'garden', amount: '400' }, has = (e: Host) => [...e.store.haps()].some((h) => h.act === 'do' && h.effects.some((x) => x.thing === 'garden'));
+  for (const [words, act] of [['No, 400', { do: 'correct', amount: '400' }], ['Take Aspirin every day at 8 pm', pill('Take Aspirin')], ['Plan my day', { do: 'plan_day' }], ['Called Kiran', { do: 'done', what: 'call Kiran', who: 'Kiran' }], ['Take on the Meridian website, 14 hours, due the 20th', { do: 'task', what: 'Meridian website', day: '2026-12-20', amount: '14 hours' }]] as const) {
+    const l = await taking(''); l.go('2026-12-17T16:42'); planned(l); await l.say('Paid 400 for the garden', soil); l.go('2026-12-17T16:43'); assert.equal((await l.say(words, act)).change ?? '', '', words); l.go('2026-12-17T16:44');
+    const t = await l.say('undo', { do: 'undo' }); assert.ok(has(l.e), `${words}: ${t.line}`); assert.match(t.question!.text, /garden/i, words); await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.ok(!has(l.e), `${words}, and yes`);
+  }
+  // A mere question meant no change, and what was taken back already is settled.
+  const q = await life(); planned(q); await q.say('Paid 400 for the garden', soil); q.go('2026-12-17T16:42'); await q.say('How much have I spent on the garden?', { do: 'ask_records', what: 'garden' }); q.go('2026-12-17T16:43'); await q.say('undo', { do: 'undo' }); assert.ok(!has(q.e));
+  const two = await life(); planned(two); await two.say('Paid 400 for the garden', soil); two.go('2026-12-17T16:42'); await two.say('Kiran likes tea', { do: 'remember', what: 'likes tea', who: 'Kiran' }); two.go('2026-12-17T16:43'); await two.say('undo', { do: 'undo' }); assert.ok(has(two.e)); two.go('2026-12-17T16:44'); await two.say('undo', { do: 'undo' }); assert.ok(!has(two.e), 'the second one is the one before');
+});

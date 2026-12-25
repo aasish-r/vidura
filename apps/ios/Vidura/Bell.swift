@@ -26,7 +26,7 @@ final class Bell: NSObject, UNUserNotificationCenterDelegate {
     func set(_ agenda: Agenda) async {
         await turn.after { [self] in
             var r = Self.read(); r.replace(agenda.entries); try? Self.write(r)
-            await clear(Set(agenda.over)); await give()
+            await clear { agenda.over.contains($0) || agenda.withdraws($1, $2) }; await give()
         }
     }
     func filed(_ facts: Set<String>) async { await turn.after { var r = Self.read(); let was = r; r.filed(facts); if r != was { try? Self.write(r) } } }
@@ -46,15 +46,15 @@ final class Bell: NSObject, UNUserNotificationCenterDelegate {
                 }
                 var r = Self.read(); r.pressed(fact, key: key, button: button, closes: closes, now: now); try? Self.write(r)
             }
-            await clear([key]); await give()
+            await clear { k, _, _ in k == key }; await give()
         }
     }
 
     // ---- what the phone is given
 
-    private func clear(_ keys: Set<String>) async {
-        if keys.isEmpty { return }
-        center.removeDeliveredNotifications(withIdentifiers: await center.deliveredNotifications().filter { keys.contains($0.request.content.userInfo["key"] as? String ?? "") }.map(\.request.identifier))
+    /// Takes notices off the screen, by what they are about, their id and their hour.
+    private func clear(_ gone: (String, String, Int64) -> Bool) async {
+        center.removeDeliveredNotifications(withIdentifiers: await center.deliveredNotifications().map(\.request).filter { gone($0.content.userInfo["key"] as? String ?? "", $0.identifier, ($0.content.userInfo["at"] as? NSNumber)?.int64Value ?? 0) }.map(\.identifier))
     }
 
     private func give() async {
@@ -83,8 +83,8 @@ final class Bell: NSObject, UNUserNotificationCenterDelegate {
     }
     static func request(_ r: Ring, open: Bool, now: Int64) -> UNNotificationRequest {
         let c = UNMutableNotificationContent(), w = words(r, open: open)
-        c.title = w.title; c.body = w.body; c.sound = .default; c.threadIdentifier = r.key; c.categoryIdentifier = kind(r, open: open).identifier; if r.exact { c.interruptionLevel = .timeSensitive }
-        c.userInfo = ["entry": r.id, "key": r.key, "closes": r.buttons.filter { $0.closes == true }.map(\.key)].merging(r.go.map { ["go": $0] } ?? [:]) { a, _ in a }
+        c.title = w.title; c.body = w.body; c.sound = .default; c.threadIdentifier = r.key; c.categoryIdentifier = kind(r, open: open).identifier; if r.loud { c.interruptionLevel = .timeSensitive }
+        c.userInfo = ["entry": r.id, "key": r.key, "at": r.at, "closes": r.buttons.filter { $0.closes == true }.map(\.key)].merging(r.go.map { ["go": $0] } ?? [:]) { a, _ in a }
         // An hour is a moment and not a time of day: it stays the same moment when the phone is carried to another time zone.
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(secondsFromGMT: 0)!
         var when = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: Date(timeIntervalSince1970: Double(r.at) / 1000)); when.timeZone = cal.timeZone; when.calendar = cal

@@ -73,6 +73,7 @@ const PARTS: Part[] = [
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 9_000 },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 4_000, without: [PAPER, GATE] },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
+  { what: 'a time counted from now, and what is said right after a reminder', when: 'when minutes, hours or a reminder are spoken of', is: /^from-now-turn-/, most: 35_000, without: [PAPER, GATE] },
   { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 6_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
 ];
 

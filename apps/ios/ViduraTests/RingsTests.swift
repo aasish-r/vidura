@@ -40,6 +40,11 @@ final class RingsTests: XCTestCase {
         var r = Rings(); r.replace([Self.ring("a", 60)]); r.gave(r.next(Self.at(0)), now: Self.at(0)); r.gave([], now: Self.at(10))
         XCTAssertEqual(r.next(Self.at(61)).map(\.id), ["a"], "leave was taken away and given again")
     }
+    func testWhatWasUndoneOrMovedGoesOffTheScreen() {
+        let a = Agenda(entries: [Self.ring("task/9", 90)], over: [], rang: .init(open: ["eight"], since: Self.at(0)))
+        XCTAssertTrue(a.withdraws("task/7", Self.at(10))); XCTAssertFalse(a.withdraws("task/7", Self.at(-1)), "rang before it knew"); XCTAssertFalse(a.withdraws("eight/60", Self.at(10)), "still open"); XCTAssertFalse(a.withdraws("task/9", Self.at(10)))
+        XCTAssertFalse(Agenda(entries: [], over: [], rang: nil).withdraws("x", Self.at(10)), "an older core says nothing about it")
+    }
     func testItComesBackFromTheDisk() throws {
         var r = Rings(); r.replace([Self.ring("a", 60, about: "x", buttons: [.init(key: "done", label: "Done", whileLocked: true)], go: "{}")]); r.gave(r.next(Self.at(0)), now: Self.at(0)); r.pressed("f", key: "y", button: "done", closes: false, now: Self.at(1))
         XCTAssertEqual(try JSONDecoder().decode(Rings.self, from: JSONEncoder().encode(r)), r)

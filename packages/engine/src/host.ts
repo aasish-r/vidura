@@ -354,7 +354,7 @@ export function createEngine(given: Options): Host {
         return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: text(book(c)) } };
       }
       // The answer may be the care page. It is shown where it was asked for, and nobody comes back to it.
-      case 'choose': { onShow.add(cmd.turn); const done = await (await read()).turns.choose(cmd.turn, cmd.key); if (!hushed(life.store.get(cmd.turn))) onShow.delete(cmd.turn);   // an ordinary answer
+      case 'choose': { onShow.add(cmd.turn); const done = await (await read()).turns.choose(cmd.turn, cmd.key, undefined, cmd.when); if (!hushed(life.store.get(cmd.turn))) onShow.delete(cmd.turn);   // an ordinary answer
         return done; }
       case 'forgetEverything': {
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.

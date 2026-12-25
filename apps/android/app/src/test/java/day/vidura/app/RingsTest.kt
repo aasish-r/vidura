@@ -55,6 +55,26 @@ class RingsTest {
         assertEquals("no reminder is no reminder", emptyList<String>(), ids(r.pressed("fact", "h", false, "none", 1081 * min).due(2521 * min)))
     }
 
+    @Test fun `what rang and stands no more is taken from the screen, and what still stands is not`() {
+        val r = Rings(morning).let { it.shown(it.due(481 * min)) }.let { it.shown(it.due(511 * min)) }.let { it.shown(it.due(601 * min)) }
+        assertEquals("all of it stands", emptySet<String>(), r.withdrawn(morning, emptyList(), 0))
+        assertEquals("undone: no word of it is left", setOf("#call"), r.withdrawn(morning.filter { it.id != "call" }, emptyList(), 0))
+        assertEquals("its time to ring is over, and it is still open", emptySet<String>(), r.withdrawn(emptyList(), listOf("m2", "call"), 0))
+        assertEquals("the ring of an answer is the same ring under a longer name", emptySet<String>(), Rings(shown = mapOf("d/0/h/h18" to Shown(5, "d", null))).withdrawn(emptyList(), listOf("d/0"), 0))
+        assertEquals("a name that only begins alike is another ring", setOf("d"), Rings(shown = mapOf("d/10" to Shown(5, "d", null))).withdrawn(emptyList(), listOf("d/1"), 0))
+        assertEquals("the second ring lies in the place of the first, whose hour is gone", emptySet<String>(), r.withdrawn(morning.filter { it.id != "m1" }, emptyList(), 0))
+        assertEquals("moved: the old hour goes, and the new one is still to come", setOf("#call"), r.withdrawn(morning.filter { it.id != "call" } + ring("call2", 700 * min), emptyList(), 0))
+        assertEquals("what rang before the core remembers is left alone", emptySet<String>(), r.withdrawn(emptyList(), emptyList(), 602 * min))
+    }
+
+    @Test fun `how loud a ring is does not hang on how exact it is`() {
+        val r = ring("x", 1)
+        assertEquals(listOf(true, false, false, false), listOf(r, r.copy(soft = true), r.copy(exact = false), r.copy(exact = false, soft = true)).map { it.loud })
+        val soft = Rings(listOf(ring("s", 480 * min).copy(soft = true)))
+        assertEquals("quiet, and on the minute", 480 * min, Rings.of(soft.json()).next(0, true)); assertEquals(false, Rings.of(soft.json()).entries.single().loud)
+        assertEquals("an agenda from before has no word for it", true, Ring.of(r.json().apply { remove("soft") }).loud)
+    }
+
     @Test fun `late is shown and too late is not`() {
         val r = Rings(listOf(ring("x", 480 * min, until = 500 * min)))
         assertEquals(1, r.due(500 * min - 1).size); assertEquals(0, r.due(500 * min).size); assertEquals(0, r.due(480 * min - 1).size)

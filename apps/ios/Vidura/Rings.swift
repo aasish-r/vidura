@@ -4,14 +4,22 @@ import Foundation
 struct Ring: Codable, Equatable {
     struct Button: Codable, Equatable { var key: String; var label: String; var whileLocked: Bool?; var closes: Bool? }
     var id: String; var at: Int64; var until: Int64; var exact: Bool; var about: String?
-    var title: String; var body: String?; var locked: String; var buttons: [Button]; var go: String?; var after: String?
+    var title: String; var body: String?; var locked: String; var buttons: [Button]; var go: String?; var after: String?; var soft: Bool?
 
     /// What an answer settles: everything about the same thing, or this ring alone.
     var key: String { about ?? "#\(id)" }
+    /// How loud it is, and nothing about when.
+    var loud: Bool { exact && soft != true }
 }
 
 /// What the page hands over: everything that is to ring, and what needs no answer any more. Places are not watched here.
-struct Agenda: Codable { var entries: [Ring]; var over: [String] }
+struct Agenda: Codable {
+    /// Of what rang since then only these still stand. The rest was undone, deleted, done or moved, and is taken off the screen.
+    struct Rang: Codable { var open: [String]; var since: Int64 }
+    var entries: [Ring]; var over: [String]; var rang: Rang?
+    /// Does the ring with this id, that rang at `at`, have to go?
+    func withdraws(_ id: String, _ at: Int64) -> Bool { rang.map { r in at >= r.since && !(entries.map(\.id) + r.open).contains { id == $0 || id.hasPrefix("\($0)/") } } ?? false }
+}
 
 /// An answer that was given on a notification: which button, and when. `filed` once the core has it.
 struct Answer: Codable, Equatable { var key: String; var filed: Bool; var button: String; var at: Int64 }

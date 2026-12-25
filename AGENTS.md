@@ -15,7 +15,7 @@ The owner wants finished work in one place, not scattered (25 December 2026).
 - **Merge the commit that was approved, never the name of a branch,** and look afterwards for what git joined wrongly without a word: `node .claude/skills/joining-branches/meet.mjs look HEAD`.
 - What is online is a commit of `main` that is green in all six kinds, put there by the lead.
 - **Close the issue when its work is in `main` and tested.** The last commit says `Closes #110`, and GitHub closes it with the push. What is left over gets an issue of its own, named in the last comment. An open issue means that somebody still has to do something.
-- **Done means that a person can use it.** Walk the way from the tap to the effect in the running app before you say done (skill `done-means-used`). `npm run lines` names what is built and called by no part of the app; a line in `tools/safe/not-called.txt` is a debt with a reason, and the issue stays open.
+- **Done means that a person can use it.** Walk the way from the tap to the effect in the running app before you say done (skill `done-means-used`). Every feature gets one test that begins on an empty app, and an answer to one question: who writes the record that it reads? `npm run lines` names what is built and called by no part of the app; a line in `tools/safe/not-called.txt` is a debt with a reason, and the issue stays open.
 
 ## Product rules that settle most arguments
 

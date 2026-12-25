@@ -283,7 +283,7 @@ const thenMore = async (p: Wished, a: Answer, v: Voice, today: Day): Promise<Ans
 const HELP_ME = /^(?:(?:please|pls|plz|somebody|someone|anybody|vidura|hey|hi)[, ]+)*help me(?:[, ]+(?:please|pls|plz|vidura))*[.!\s]*$/i;
 /** One name, with what stands behind the name of a medicine: "Korvanil forte", "Korvanil 10 mg", "Korvanil dose". */
 const NAMED = /^\p{L}[\p{L}\p{M}-]*(?: (?:forte|plus|sr|xr|er|cr|od|ds|dose|dosis|\d+(?:[.]\d+)?|mg|mcg|ml))*$/iu;
-const SURE = "(?:yes|yeah|yep|yup|ok(?:ay)?|right|correct|(?:that|it)(?:'?s| is) (?:right|correct|fine)|do (?:it|that)|haa?n?|haan ji|ji(?: haan)?|theek(?: hai)?|thik(?: hai)?|sahi(?: hai)?|हाँ|हां|जी|ठीक है|सही है|avunu|avnu|sare|అవును|సరే|aama?|sari|ஆம்|ஆமா|சரி|s[ií]|claro|correcto|sim|certo|isso|oui|d'accord|ja|genau|stimmt|s[iì]|esatto|sir|madam|please)";
+const SURE = "(?:yes|yeah|yep|yup|ok(?:ay)?|right|correct|(?:that|it)(?:'?s| is) (?:right|correct|fine)|do (?:it|that)|haa?n?|ji|theek(?: hai)?|thik(?: hai)?|sahi(?: hai)?|हाँ|हां|जी|ठीक है|सही है|avunu|avnu|sare|అవును|సరే|aama?|sari|ஆம்|ஆமா|சரி|s[iíì]|claro|correcto|sim|certo|isso|oui|d'accord|ja|genau|stimmt|esatto|sir|madam|please)";
 const YES = new RegExp(`^${SURE}(?:[,.! ]+${SURE})*[.! ]*$`, 'iu'), SURELY = { test: (x: string): boolean => YES.test(x) && !/^(?:ok(?:ay)?|right|sir|madam|please|sare|sari|ja|claro)[.! ]*$/iu.test(x) }, NOPE = /^(?:no|nope|nah|nahi+n?|नहीं|vaddu|kaadu|కాదు|వద్దు|illai|vendam|இல்லை|வேண்டாம்|n[aã]o|non|nein|no thanks?|no,? (?:that is|it is|that's|it's) (?:not right|wrong))[.! ]*$/iu;
 /** One short question, by its mark or by how it opens. Anything else that is written on Notes is a note, also a page of a diary that ends in a question. */
 const asks = (text: string) => text.length <= 200 && !/[.!?\n]\s*\S/.test(text) && (/\?$/.test(text) || /^(what|when|where|who|how (much|many|often|long)) (did|do) i\b/i.test(text));
@@ -642,8 +642,8 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     // "10 pm today", then "No, every day at 9": that one evening is not every day, and which hour of it is meant nobody said. Nothing is changed, and the hours that ring are named.
     const its = !near && wholeOf(d, said, h.me); if (its) { p.line ??= (await stands()).standsAs(its, h, v); continue; }
     if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) {
-      // An hour or a day was said and is not filed: "Kept" would sound as if it rang then. The hours that ring are named.
-      if (near.at && (when.at || when.day)) { p.line ??= (await stands()).standsAs(near, h, v); continue; } p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue;
+      // An hour or a day was said, or whose it is ("No, that is mine", #118), and is not filed: "Kept" would sound as if it rang then. The hours that ring are named.
+      if (near.at && (when.at || when.day || d.who || ITSELF.test(d.what.trim() || said.trim()))) { p.line ??= (await stands()).standsAs(near, h, v); continue; } p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue;
     }
     // "No, Vitamin D at 9 pm", read as "Vitamin", and "No, Metformin at 22:30", said of Amma's: a piece of its own name is no new name, or whose it is gets lost (#86, rows 49 and 50).
     if (near && d.do === 'correct' && d.what && d.what !== near.name) { const of = (x: string): string[] => plainWords(x).match(/[\p{L}\p{M}\d]+/gu) ?? [], own = of(near.name), w = of(d.what); if (w.length && w.length < own.length && w.every((x) => own.includes(x))) d.what = near.name; }
@@ -747,7 +747,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
         d.when = when.day || bad ? when : { ...when, day: h.me.today }; if (a.amount) { const m = parseMeasure(a.amount); if (m) d.measure = m; else { const held = parseAmount(a.amount, h.me.currency); if (held && /\d/.test(a.amount)) d.money = held; else d.measure = { text: a.amount }; } }
         { const flow = a.amount && parseAmount(a.amount, h.me.currency) ? sums?.flowOf(whole) : undefined; if (flow) d.flow = flow; }
         // "My account has 50,000", and there are three: a balance on the wrong one is worse than a question.
-        if (a.amount && parseAmount(a.amount, h.me.currency) && (h.me.accounts?.length ?? 0) > 1 && /^(?:(?:my|the|our|mer[aei]|mere) )*(?:(?:bank )?account(?: balance)?|(?:bank )?khaa?t[ae]|bank(?: balance)?|balance)$/i.test(d.what.trim())) { wonder(say('whichOne', {}, v), h.me.accounts!.slice(0, 5).map((x, i) => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...d, id: x.id, what: x.name }] }))); continue; }
+        if (a.amount && parseAmount(a.amount, h.me.currency) && (h.me.accounts?.length ?? 0) > 1 && /^(?:(?:my|the|our|mer[aei]) )*(?:(?:bank )?account(?: balance)?|(?:bank )?khaa?t[ae]|bank(?: balance)?|balance)$/i.test(d.what.trim())) { wonder(say('whichOne', {}, v), h.me.accounts!.slice(0, 5).map((x, i) => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...d, id: x.id, what: x.name }] }))); continue; }
         { const w = bodyWeight({ ...d, what: a.what }, h.me.currency); if (w === 'ask') { wonder(say('kilosOrPounds', { n: d.measure!.text }, plainVoice(v)), ['kg', 'lb'].map((u) => ({ key: u, label: `${d.measure!.text} ${u}`, deeds: [{ ...d, measure: parseMeasure(`${d.measure!.text} ${u}`)! }] }))); continue; } if (w) d.measure = w; } break;   // what was measured is always said back, also when no figure can be made of it. "The trip fund has ₹20,000" is a reading too
       case 'goal': {
         const m = goalIn(a, said); if (m) { d.measure = m; delete d.money; }
@@ -1202,8 +1202,9 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
     return  { ...a, line: [a.line, say('notChanged', {}, plainVoice(v))].filter(Boolean).join(' ') };
   }
   // Nothing was written. A medicine that rings goes on as it did, and that is said with its hours.
-  const still = !done.change && !done.cannot && deeds.length === 1 && deeds[0].do === 'correct' ? h.me.medicines?.filter((m) => m.at && (m.id === deeds[0].id || (!!deeds[0].dose && fold(m.name) === fold(deeds[0].dose)))) ?? [] : [];
+  const still = !done.change && !done.cannot && deeds.length === 1 && deeds[0].do === 'correct' ? h.me.medicines?.filter((m) => m.at && (m.id === deeds[0].id?.split('@')[0] || (!!deeds[0].dose && fold(m.name) === fold(deeds[0].dose)))) ?? [] : [];
   if (still.length) return { ...nothing(keep), state: 'done', sent, line: say('ringsOn', { thing: still[0].name, times: [...new Set(still.map((m) => h.f.clock(`${h.me.today}T${m.at}`)))].join(', ') }, plainVoice(v)) };
+  if (!done.change && done.same && deeds.length === 1) return { ...nothing(keep), state: 'done', sent, line: say('standsSo', {}, plainVoice(v)), ...(deeds[0].id ? { same: deeds[0].id } : {}) };
   if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
   if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
   const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent, ...(must.length ? { must } : {}) }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');

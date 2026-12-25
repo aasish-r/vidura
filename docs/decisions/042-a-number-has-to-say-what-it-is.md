@@ -90,7 +90,7 @@ All sets are practice by now. Only a new writer can say what the figure is worth
 
 ### Neither PIN nor password
 
-25 December 2026, by the lead. The words that open a wallet, a memorable word, the answer to a secret question and their sisters in the languages of the list are named in `by-another-name.ts`. What stands behind such a name, or before it ("bluebird is the answer to ..."), is asked about as a whole. Twelve or more plain words in a row, without one of the small words that every sentence has, are asked about without any name.
+25 December 2026, by the lead. The words that open a wallet, a memorable word, the answer to a secret question and their sisters in the languages of the list are named in `by-another-name.ts`. What stands behind such a name, or before it ("bluebird is the answer to ...", "I chose ... as my memorable word"), is asked about as a whole, and so is a phrase that is told with its places ("word 1 is ..."). Twelve or more plain words in a row, without one of the small words that every sentence has, are asked about without any name.
 
 This is never certain, because such a secret is made of ordinary words. So it is always the question, and never the stop. A question too many costs one tap. Of 10,780 sentences in our sets 10 are asked about because of it. No native speaker has read the names.
 
@@ -102,7 +102,7 @@ Held by: `packages/assistant/test/by-another-name.test.ts` "a secret by another 
 
 25 December 2026, by the lead, after the architect's proposal 076. A sentence that is held back may have an hour or a tablet in it, and nothing of it is written yet. So the question rings once: at the first hour that stands in the sentence, and at 10:00 or 18:00 if that comes first. The notice says "One thing needs an answer" and nothing of the sentence. An answer takes it away. Only the device that heard the sentence can ring, because no other one has it.
 
-"Pin the notice on the board at 6 pm" names no PIN. Beside the verb, an hour that is written as one is no figure of a PIN. Three figures more, in digits or in words, and it stops as before.
+"Pin the notice on the board at 6 pm" names no PIN. Beside the verb, an hour that is written as one is no figure of a PIN. Three figures more, in digits or in words, and it stops as before. An hour with a colon straight beside the *name* of a PIN or a code is asked about, because dictation may write four figures so. "At 12:45", "12:45 pm" and "12:45 baje" are hours.
 
 Held by: `packages/engine/test/held-rings.test.ts` "a sentence that is held back rings once", `packages/engine/test/held-rings.test.ts` "who pins something has said no PIN".
 

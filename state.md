@@ -1,31 +1,26 @@
 # The unblocker's page
 
-25 December, 00:05 UTC. Round 47 (23:05, `issue-86l`). Round 46 was 22:05, `issue-100p`; it wrote no page here, its close is on the board (23:17).
+25 December, 00:35 UTC. Round 48 (00:05, `issue-86m`). Round 47 was 23:05, `issue-86l`.
 
 ## Measures
 
-| | Round 45 | Round 47 |
+| | Round 47 | Round 48 |
 | --- | --- | --- |
-| Web, from start to result | 13 minutes | 12 |
-| Engine, from start to result | 30 minutes | 18 |
-| Android | 14 minutes | 17, most of it waiting for a machine |
-| All six kinds green | second try for some | **at the first try,** 18 minutes for all |
-| `step9` waits for one word | more than 25 hours | **more than 27 hours** |
-| Commits that nobody has joined | 205 | **214** on top of `step9` |
+| Runs waiting or going on GitHub | 0 at its end | **0,** and none started |
+| All six kinds on 350452d6 | green at the first try, 18 minutes | the same commit |
+| `step9` waits for one word | more than 27 hours | **more than 27 hours** |
+| Last LEAD post on the board | 23 Dec 17:04 | the same |
+| Commits that nobody has joined | 214 | **214,** and one beside them that waits for a choice |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True, and it is one word. (3) Not true any more: the page branches are long inside.
+**The LEAD's three beliefs:** (1) The queue: not the choke, it is empty. (2) True, and it is one word. (3) Not true any more: the page branches are long inside.
 
-**The choke under the choke:** nobody joins.
+**The choke under the choke:** nobody joins, and asking on the board does not reach anybody.
 
-## Done, on `build/issue-86l` 350452d6, a fast-forward of `issue-100p` be928ff8
+## Done
 
-- **#86 rows 66, 67, 68, 71,** and the tick on one device with "No" on the other.
-- **#106 and #107.**
-- An independent reader found an endless loop on two devices in the first version, before any run. Mended, with a test.
-
-## Runs on 350452d6
-
-Check, web with speed, engine with the Mac, Android, syncing and evaluation sets: all green, all on exactly that commit.
+- **Another way for the one word:** at 00:06 a notification went to the owner, with the line to run, what it does and what else waits for the LEAD. The page and the board name no earlier one.
+- **#86 row 72 built on `build/issue-86m` 4547898a, and not joined.** An older test says the opposite on purpose, so it is a choice: A or B on the issue. One test is red there, and was left as it was.
+- **350452d6 stays the commit to take.**
 
 ## The critical path to the first testers
 
@@ -33,7 +28,7 @@ Check, web with speed, engine with the Mac, Android, syncing and evaluation sets
 2. Then one commit that holds all the rest: **350452d6.** Not bb9cf526 and not 6e868489: each has a fault that makes extra tablets ring.
 3. The private mend: the LEAD says who reads it and where it goes in.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. **#86 row 72:** "No" taken back leaves nothing that rings. One device. A decision first.
+5. **#86 row 72:** the LEAD chooses A or B (on the issue). A is built: `build/issue-86m`. Row 79 goes with it.
 6. #102; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84. The other rows of #86 and #100 wait until `step9` is joined.
 7. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
 8. The earlier finds played again, hunt 2, the saved life (#9).
@@ -45,6 +40,7 @@ Check, web with speed, engine with the Mac, Android, syncing and evaluation sets
 | All team sessions stopped, architect and L1 aside | 23 Dec 17:08 | the lead, the owner |
 | `step9`: read, green, and waits for one word | 23 Dec 20:51 | the lead |
 | The private mend waits for a reader | 24 Dec 07:05 | the lead |
+| #86 row 72, A or B | 24 Dec 23:43 | the lead |
 | Set thirteen is read and not named | 23 Dec 22:12 | the lead |
 | `wish`: recorded answers | 23 Dec 21:52 | M1, a paid run |
 | `right-person-9b` | 23 Dec 17:05 | C4 |
@@ -56,11 +52,15 @@ Check, web with speed, engine with the Mac, Android, syncing and evaluation sets
 
 ## For the next round
 
-- Base: `build/issue-86l` 350452d6. Players: `try/putback`, `putback.ts` and the wider `pb3.ts` (it looks for silence too; `RAW=1`, `TR=1`).
+- **Look first whether the LEAD or the owner has answered.** If not, and nothing is red or new: add nothing to the stack but a dose that falls silent, or a second tablet, on one device. Then stop early.
+- Base: `build/issue-86l` 350452d6, and not `issue-86m`. Players: `try/putback`, `putback.ts` and the wider `pb3.ts` (it looks for silence too; `RAW=1`, `TR=1`).
 - **No reading yet:** `sameMarks` after its last mends (`since-said.ts`), and `wordsEach` with its use in `resolve` (`turn.ts`).
 - `both-said.test.ts` takes some two minutes by itself on four processors.
 
 ## Learned
+
+- **Run the whole folder's tests before believing that a mend is only a mend.** Row 72 looked like a plain fault, and a test from 22 December said it was wanted.
+- A guard on top made two ring. The cause was one field in the core that forgot which answer it came from.
 
 - **Dice that end by a time limit say nothing about a life that never ends.** Mine were cut off without a word, and I counted the rest as good. Print each life before it is played, and read the exit code.
 - What says "what should be" must write only what differs, over exactly the fields it compares.

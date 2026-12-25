@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
 import { FIVE } from '../../assistant/src/five.ts';
+import { RINGS } from '../../assistant/src/rings-in-five.ts';
 import { Mask } from '../../assistant/src/mask.ts';
 import { understand } from '../../assistant/src/turn.ts';
 import { type Act, type Hands, LINES, type Me, type Medicine } from '@vidura/assistant';
@@ -17,7 +18,7 @@ import { file } from '../src/deeds.ts';
 import { agenda, medicine, rings, yes } from './medicines.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...FIVE };
+const ABROAD = { ...HERE, ...RINGS, ...FIVE };
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), TODAY = '2026-12-17';
@@ -94,7 +95,8 @@ test('no to "is that a medicine?" makes it an ordinary plan, yes changes nothing
     const { e, say } = life(), was = e.store.between('2026-12-18', '2026-12-18').length, t = await say('Take Korvanil every day at eight in the evening', daily('Korvanil', '20:00')); assert.deepEqual(t.question?.options.map((o) => o.label), ['Yes', 'No']); assert.match(t.line!, /Korvanil/);
     const d = await e.run({ do: 'choose', turn: t.id, key }); assert.ok(d.ok && d.change, 'there is something to take back'); const after = await e.once('turn', { id: t.id }); assert.equal(after.question, undefined);
     assert.deepEqual(await tonight(e), key === 'yes' ? ['20:00', '20:30'] : []); if (key === 'no') assert.equal((await agenda(e)).entries.filter((x) => x.title === 'Take Korvanil' && x.at === ist(TODAY, '20:00')).length, 1); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was + 1, 'one thing, and not two');
-    await e.run({ do: 'undo', change: d.change! }); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was); assert.deepEqual(await tonight(e), []);
+    await e.run({ do: 'undo', change: d.change! }); // "No" taken back brings the medicine back as it was before the answer (#86 row 72, answer A). Until then this said that nothing rings.
+    assert.equal(e.store.between('2026-12-18', '2026-12-18').length, key === 'yes' ? was : was + 1); assert.deepEqual(await tonight(e), key === 'yes' ? [] : ['20:00', '20:30']); if (key === 'no') assert.equal((await agenda(e)).entries.filter((x) => x.title === 'Take Korvanil').length, 0, 'and not beside the plan');
   }
 });
 test('a reading, a test or an illness marks no medicine as taken', async () => {
@@ -126,7 +128,8 @@ test('what the person orders for a medicine is done, and only that: another hour
   r = await run("Move tonight's Thyronorm to nine", A('move', { what: 'Thyronorm', day: 'today', time: '21:00' })); assert.deepEqual([r.today, r.next], [['21:00', '21:30'], ['20:00', '20:30']]);
   r = await run('Move Thyronorm to tomorrow', A('move', { what: 'Thyronorm', day: 'tomorrow' })); assert.deepEqual([r.today.length, r.next.length, r.t.line], [2, 2, LINE24], 'one left out and one doubled is nobody\'s to arrange here');
   r = await run('Stop Thyronorm', A('drop', { what: 'Thyronorm' })); assert.deepEqual([r.today, r.next], [[], []]);
-  r = await run('Skip Thyronorm tomorrow', A('drop', { what: 'Thyronorm', day: 'tomorrow' })); assert.deepEqual([r.today.length, r.next.length, r.third.length], [2, 0, 2]);
+  // Until decision 153 this was done at once. What is not simply now is said back first (the LEAD, 7983456026), so nothing changes here before the yes; that the yes leaves out only that day is held with every other way of saying it in dose-off.test.ts.
+  r = await run('Skip Thyronorm tomorrow', A('drop', { what: 'Thyronorm', day: 'tomorrow' })); assert.match(r.t.question!.text, /off on Fri 18 Dec\. It rings again on Sat 19 Dec\. Is that right\?$/); assert.deepEqual([r.today.length, r.next.length, r.third.length], [2, 2, 2]);
   const { e } = life(); put(e, ...medicine('Thyronorm', '20:00')); assert.equal((await e.run({ do: 'move', id: `thyronormday@${TODAY}`, day: '2026-12-18' })).ok, false, 'nor by hand'); assert.equal((await tonight(e)).length, 2);
 });
 test('said twice, on one device or on two, one medicine rings as one', async () => {
@@ -212,7 +215,7 @@ const wrong = (kind: 'move' | 'drop', m: Partial<Act>) => A(kind, { day: 'today'
 async function misread(name: string, words: string, act: Act, first = false): Promise<void> {
   const { e, say } = life(); if (first) await say(`Take ${name} every day at 8 pm`, daily(name, '20:00')); else put(e, ...medicine(name, '20:00'));
   const was = await rings(e), t = await say(words, act), why = `${words}, read as ${act.do} "${act.what}" (${act.gloss})${first ? `, right after ${name}` : ''}: ${t.line}`; assert.ok(was.length > 0);
-  assert.deepEqual(await rings(e), was, why); assert.ok(!t.question?.options.some((o) => o.label.includes(name)), why);
+  assert.deepEqual(await rings(e), was, why); assert.ok(!t.question?.options.some((o) => o.label.includes(name)), why); if (act.do === 'drop') assert.ok(!t.question?.text.includes(name), `asked about: ${why}`);   // since a stop is asked about (stop-sure.ts), the question must not name it either
 }
 test('the first place: a name that nobody said is moved and dropped by no reading', async () => {
   const me: Me = { now: `${TODAY}T16:40`, today: TODAY, zone: 'Asia/Kolkata', currency: 'INR', country: 'IN', address: '', people: [], places: [], rules: [], open: [], hours: '', medicines: [{ id: 'thyronormday', name: 'Thyronorm', daily: true }] }; let n = 0;

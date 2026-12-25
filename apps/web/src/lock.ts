@@ -12,12 +12,12 @@ import { demoAt } from './keep.ts';
 import { turnedAway } from './offline.ts';
 import { phone } from './phone.ts';
 
-declare const __HOST__: string;
+declare const __HOSTS__: string[];
 export { shell };
 
 /** The way to a vault. Someone else's life has none. */
 export const joins = (): Start['joins'] => demoAt !== null ? undefined
-  : shell ? { base: `https://${__HOST__}`, host: __HOST__, name: 'Vidura on Android', keeps: true } : { base: location.origin, host: location.hostname, name: deviceName(navigator.userAgent) };
+  : shell ? { base: `https://${__HOSTS__[0]}`, host: __HOSTS__[0], name: 'Vidura on Android', keeps: true } : { base: location.origin, host: location.hostname, name: deviceName(navigator.userAgent) };
 
 export const step = async (s: KeyStep): Promise<KeyBack> => {
   const back = await (await engine).keys(s).catch((): KeyBack => ({ ok: false, line: COPY.keys.moved }));
@@ -45,10 +45,10 @@ export const comingIn = signal(false);
 /** What is said on the day after somebody has come in. It goes with the first step away from there. */
 export const cameBack = signal('');
 /** Only straight from a tap. */
-export async function touch(to: (a: Answer) => KeyStep): Promise<KeyBack> {
+export async function touch(to: (a: Answer) => KeyStep, coming?: true): Promise<KeyBack> {
   if (!ask) { await getReady(); if (!ask) return { ok: false, line: COPY.keys.moved }; }
   const { input } = ask;
-  return hand(await (await phone).passkeys.get(input as PrfInput).catch(() => null) as Answer | null, to);
+  return hand(await (await phone).passkeys.get(input as PrfInput, coming).catch(() => null) as Answer | null, to);
 }
 /** `goOn`: the code of the device that waits for this lock. The touch that makes it lets that one in too. */
 export async function makePasskey(opened?: true, goOn?: string): Promise<KeyBack> {

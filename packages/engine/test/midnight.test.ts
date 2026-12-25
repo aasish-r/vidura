@@ -26,7 +26,7 @@ for (const { now, was, day } of CLOCKS) {
     await e.run({ do: 'tick', id: task.id, done: true }); l.set(now); assert.equal(e.ctx().today, day);
     const t = (await e.once('task', { id: task.id }))!; assert.equal(t.facts?.find((f) => f.label === 'Done')?.value, upper(was)); assert.match(JSON.stringify(t.source), new RegExp(`You said it ${was}`));
     const date = was === 'yesterday' || day === '2026-12-17' ? 17 : 18; assert.match((await e.once('note', { id: note.id }))!.when, was === 'today' ? /^today$/ : /^17 December$/); assert.match((await e.once('fact', { id: fact.id }))!.since, new RegExp(`^${date} December 2026`));
-    assert.match(JSON.stringify(await e.once('known', { about: 'you' })) + JSON.stringify(await e.once('fact', { id: fact.id })), new RegExp(was));
+    assert.match(JSON.stringify(await e.once('known', { about: 'unnamed' })) + JSON.stringify(await e.once('fact', { id: fact.id })), new RegExp(was));
     const found = JSON.stringify(await e.once('find', { words: 'tiles' })); assert.match(found, was === 'today' ? /"lead":"today"/ : /"lead":"17 Dec"/);
     // And nowhere at all is it of a day that has not come.
     const seen: string[] = []; for (const [view, ins] of [...ALL, ['task', [{ id: task.id }]], ['note', [{ id: note.id }]], ['fact', [{ id: fact.id }]], ['find', [{ words: 'plants' }, { words: 'mangoes' }, { words: 'dinner' }]], ['tasks', [{ side: 'personal' }]]] as typeof ALL) for (const x of ins) { const out = await e.once(view, x as never); if (view === 'day' && (x as { day: string }).day > day || view === 'week' || view === 'night' || view === 'begin') continue; seen.push(`${view} ${JSON.stringify(out)}`); }

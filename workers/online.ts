@@ -2,7 +2,7 @@
 // clean `main` after `npm run build --workspace apps/web && npm run build --workspace apps/front`:
 //   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --day] [--anew N]
 //   --look      only what is looked at before. Changes nothing.
-//   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, previews, the vaults. Needs no build, and a token that only reads.
+//   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, previews, the addresses, the vaults. Needs no build, and a token that only reads.
 //   --anew N    the vaults made by what is online cannot be read by this version, there are N with something in them, and all of them may be deleted. The
 //               script asks for it when it counts them. It is refused for good once a version is online whose vaults go on.
 // It knows secrets by name only: Cloudflare never gives back what is in one. docs/going-online.md is the page to it.
@@ -33,7 +33,7 @@ export interface Plan { /** The first seven letters of the commit. */ version: s
 
 const VAULT = 'workers/vault/wrangler.jsonc', RELAY = 'workers/relay/wrangler.jsonc', PROJECT = 'vidura-app', DIST = 'apps/front/dist';
 export const BASE = `https://${PROJECT}.pages.dev`;
-interface Settings { name: string; vars: Record<string, string>; secrets: { required: string[] }; r2_buckets?: { binding: string; bucket_name: string }[]; triggers?: { crons: string[] } }
+interface Settings { name: string; vars: Record<string, string>; secrets: { required: string[] }; r2_buckets?: { binding: string; bucket_name: string }[]; limits?: { cpu_ms?: number } }
 const read = (h: Hands, file: string): string => readFileSync(path.join(h.root, file), 'utf8');
 const settings = (h: Hands, file: string): Settings => JSON.parse(read(h, file).replace(/^\s*\/\/.*$/gm, '')) as Settings;
 /** wrangler may print a word of its own before the JSON. An answer that is none is not an empty list. */
@@ -46,17 +46,17 @@ export function list(said: string): Record<string, unknown>[] {
 
 // --- Before anything is changed ---------------------------------------------------------------------------------------------------------------------
 
-/** Free plan: https://developers.cloudflare.com/workers/platform/limits/ and /pages/platform/limits/. */
-export const FREE = { workerBytes: 3 * 1024 * 1024, files: 20_000, fileBytes: 25 * 1024 * 1024, crons: 5 };
+/** `files` and `fileBytes` are what Pages takes: https://developers.cloudflare.com/pages/platform/limits/. `workerBytes` is our own: Cloudflare takes twenty times more, and ours have some hundred KB, so one of this size holds something that nobody meant to build in. */
+export const MOST = { workerBytes: 3 * 1024 * 1024, files: 20_000, fileBytes: 25 * 1024 * 1024 };
 
 export function theSite(h: Hands, p: Plan): string {
   const dist = path.join(h.root, DIST), all = existsSync(dist) ? readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name)) : [];
   for (const f of ['index.html', '_headers', '_routes.json', '.well-known/webauthn', '.well-known/assetlinks.json', 'assets']) if (!existsSync(path.join(dist, f))) throw new Stop(`The site is not whole: ${f} is missing.`, 'Build the web app and then the front.');
   if (!read(h, `${DIST}/_headers`).includes("require-trusted-types-for 'script'")) throw new Stop('The site has lost its rules (_headers).', 'Build the front again and look at apps/front/policy.ts.');
   if (!all.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(p.version))) throw new Stop(`The site was not built from ${p.version}.`, 'Build the web app and then the front once more, from this very commit.');
-  const big = all.find((f) => statSync(f).size > FREE.fileBytes);
+  const big = all.find((f) => statSync(f).size > MOST.fileBytes);
   if (big) throw new Stop(`${path.relative(dist, big)} is larger than the 25 MB that Pages takes.`, 'Make it smaller, or leave it out.');
-  if (all.length > FREE.files) throw new Stop(`The site has ${all.length} files, and Pages takes ${FREE.files}.`, 'Look what was built into it.');
+  if (all.length > MOST.files) throw new Stop(`The site has ${all.length} files, and Pages takes ${MOST.files}.`, 'Look what was built into it.');
   return `the site is whole: ${all.length} files, none above 25 MB`;
 }
 
@@ -82,6 +82,17 @@ export function theSecrets(h: Hands): string {
   return ['all secrets are there by name', ...notes].join('. ');
 }
 
+/** Every address of the settings but the project's own, which is always there. */
+const others = (h: Hands): string[] => { const v = settings(h, VAULT).vars; return [v.APP_HOST, ...v.ALSO_HOSTS.split(' ')].filter((x) => x && `https://${x}` !== BASE); };
+const FILE = '/.well-known/webauthn';
+/** A new address has to lead to our project before a version is built for it: phones and invites name it from then on. It says what the old one says, whatever that is today. */
+export async function theAddresses(h: Hands): Promise<string> {
+  const names = others(h), read = async (at: string) => { const r = await h.fetch(`${at}${FILE}`, { redirect: 'manual' }); return r.status === 200 ? r.text() : `status ${r.status}`; };
+  if (!names.length) return 'the project has no address but its own';
+  const ours = await read(BASE).catch(() => 'no answer'); if (!ours.startsWith('{')) throw new Stop(`${BASE} does not say whose passkeys may be used: ${ours}.`, 'Nothing may stand before it, and nothing may send people on.');
+  for (const name of names) { const said = await read(`https://${name}`).catch(() => 'no answer'); if (said !== ours) throw new Stop(`${name} does not lead to our project yet: ${said.startsWith('status') || said === 'no answer' ? said : 'something else answers'}.`, 'Cloudflare, Workers & Pages, vidura-app, Custom domains: it has to say Active. docs/going-online.md, "The day of the move".'); }
+  return `${names.join(' and ')} ${names.length === 1 ? 'leads' : 'lead'} to our project, without a redirect`;
+}
 export function theBucket(h: Hands): string {
   const s = settings(h, VAULT), b = s.r2_buckets?.find((x) => x.binding === 'BUCKET'), how = 'docs/server.md, "Files in a bucket".';
   if (s.vars.FILES !== 'r2' && !b) return 'files lie in the vaults themselves, so no bucket is needed';
@@ -98,12 +109,13 @@ const SIZE = /gzip: ([\d.]+) (KiB|MiB)/;
 export function theLimits(h: Hands): string {
   const sizes = [VAULT, RELAY].map((file) => {
     const m = SIZE.exec(h.wrangler(['deploy', '--dry-run', '--config', file])), bytes = m ? Number(m[1]) * (m[2] === 'MiB' ? 1024 * 1024 : 1024) : Number.NaN;
-    if (!(bytes <= FREE.workerBytes)) throw new Stop(`${settings(h, file).name} does not fit the free plan, or its size is not known${m ? `: ${m[0]}` : ''}.`, 'The free plan takes 3 MB, squeezed. Look what was built into it.');
-    return `${settings(h, file).name} ${Math.round(bytes / 1024)} KB`;
+    if (!(bytes <= MOST.workerBytes)) throw new Stop(`${settings(h, file).name} is larger than we let it be, or its size is not known${m ? `: ${m[0]}` : ''}.`, 'We let it have 3 MB, squeezed. Look what was built into it.');
+    const s = settings(h, file), ms = s.limits?.cpu_ms;
+    // On the paid plan nothing else ends a request that runs in circles before half a minute, and each of them costs.
+    if (!ms) throw new Stop(`${s.name} has no limit for processor time.`, `Put "limits": { "cpu_ms": ... } into ${file}. docs/server.md, "Processor time", has the numbers.`);
+    return `${s.name} ${Math.round(bytes / 1024)} KB, at most ${ms} ms for a request`;
   });
-  const crons = [VAULT, RELAY].reduce((n, f) => n + (settings(h, f).triggers?.crons.length ?? 0), 0);
-  if (crons > FREE.crons) throw new Stop(`${crons} clocks, and the free plan has ${FREE.crons} for the whole account.`, 'Put two into one.');
-  return `the free plan has room: ${sizes.join(', ')} of 3,072 KB each, ${crons} clock${crons === 1 ? '' : 's'} of ${FREE.crons} (your other projects use the same five)`;
+  return `both Workers are of a good size: ${sizes.join('; ')}`;
 }
 
 /** The steps of the tables, as they stand in a commit, without their comments: a reworded comment changes no table. */
@@ -179,14 +191,21 @@ export const askRelay: Question = async (h, p) => {
 };
 /** The very page that was built, with its rules, and the function behind it. */
 export const askFront: Question = async (h, p) => {
-  const r = await h.fetch(`${BASE}/`), page = new Uint8Array(await r.arrayBuffer());
+  for (const at of [BASE, ...others(h).map((x) => `https://${x}`)]) { const no = await askPage(h, at); if (no) return at === BASE ? no : `${at}: ${no}`; }
+  return (await askVault(h, p)) ?? askRelay(h, p);
+};
+/** What is written into a page on the way may be written for browsers only, so the page is asked for as a browser does it. */
+export const AS_A_BROWSER = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36' };
+async function askPage(h: Hands, at: string): Promise<string | undefined> {
+  const r = await h.fetch(`${at}/`, { headers: AS_A_BROWSER }), page = new Uint8Array(await r.arrayBuffer());
   if (!same(page, new Uint8Array(readFileSync(path.join(h.root, DIST, 'index.html'))))) return 'another page than the one that was built stands there';
   if (!(r.headers.get('content-security-policy') ?? '').includes("require-trusted-types-for 'script'")) return 'the page came without its rules';
   const script = /\bsrc="(?:\.?\/)?(assets\/[^"]+\.js)"/.exec(new TextDecoder().decode(page))?.[1];
-  if (script) { const s = await h.fetch(`${BASE}/${script}`); if (s.status !== 200 || !/javascript/.test(s.headers.get('content-type') ?? '')) return 'the page is there and its script is not'; }
-  for (const f of ['webauthn', 'assetlinks.json']) { const w = await h.fetch(`${BASE}/.well-known/${f}`, { redirect: 'manual' }); if (w.status !== 200 || !/^application\/json/.test(w.headers.get('content-type') ?? '')) return `/.well-known/${f} is not right, and passkeys need it`; }
-  return (await askVault(h, p)) ?? askRelay(h, p);
-};
+  if (script) { const s = await h.fetch(`${at}/${script}`); if (s.status !== 200 || !/javascript/.test(s.headers.get('content-type') ?? '')) return 'the page is there and its script is not'; }
+  for (const f of ['webauthn', 'assetlinks.json']) { const w = await h.fetch(`${at}/.well-known/${f}`, { redirect: 'manual' }); if (w.status !== 200 || !/^application\/json/.test(w.headers.get('content-type') ?? '')) return `/.well-known/${f} is not right, and passkeys need it`;
+    if (f === 'webauthn' && await w.text() !== readFileSync(path.join(h.root, DIST, '.well-known/webauthn'), 'utf8')) return '/.well-known/webauthn does not name the addresses of this version'; }
+  return undefined;
+}
 /** Cloudflare needs a moment until the new version answers everywhere. Three right answers running, within two minutes. */
 export async function until(h: Hands, p: Plan, ask: Question): Promise<void> {
   let why: string | undefined = '', right = 0;
@@ -209,6 +228,7 @@ const PARTS: { name: string; put(h: Hands, p: Plan): void; ask: Question; back: 
 export async function day(h: Hands, p: Plan): Promise<void> {
   h.say(`Once a day, nothing is changed (${p.version})`);
   h.say(`  ${await theToken(h, true)}`); for (const one of [theSecrets, noPreview]) h.say(`  ${one(h)}`);
+  h.say(`  ${await theAddresses(h)}`);
   await theVaults(h, p);
 }
 /** Everything that is looked at before. The first that is not right ends it, and nothing has been changed. */
@@ -216,6 +236,7 @@ export async function look(h: Hands, p: Plan): Promise<boolean> {
   h.say(`Before anything is changed (${p.version})`);
   h.say(`  ${await theToken(h)}`);
   for (const one of [theSite, theSecrets, theBucket, theLimits, noPreview]) h.say(`  ${one(h, p)}`);
+  h.say(`  ${await theAddresses(h)}`);
   return theVaults(h, p);
 }
 /** Deletes the vaults of a version from before the opening. A Worker that only says "later" takes the place of the vault for a moment, and its settings declare the class Vault as deleted. The secrets stay, and so do invites, which lie at the door. */

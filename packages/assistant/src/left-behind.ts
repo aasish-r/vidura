@@ -1,13 +1,12 @@
-// What a model left out of a sentence about something that comes again. Fetched only for that.
+// What a model left out of a sentence about something that comes again, or of one with an hour and no day. Fetched only for that.
 // It brings no rules of its own about days: whoever fetches it has them already and hands them over, so no file grows by it.
 import type { Day } from '@vidura/core';
 import type { Act } from './acts.ts';
+import { SMALL } from './small-words.ts';
 
 /** The rules about days and hours (days-said.ts). */
 type Days = Pick<typeof import('./days-said.ts'), 'placesIn' | 'TOO' | 'bare' | 'daySaid' | 'partOf' | 'clocked'>;
 
-/** Words that carry nothing by themselves. What stands beside them decides. */
-const SMALL = /^(?:a|an|the|to|and|or|of|in|on|at|by|for|with|from|my|me|i|we|our|it|its|s|is|am|are|be|do|will|would|like|want|need|have|so|please|pls|plz|thanks|thank|you|sir|madam|vidura|hey|hi|hello|ok|okay|also|just|but|not|nor|except|excluding|apart|other|than|both|exactly|sharp|onwards|about|around|reminder|remind|set|put|add|ko|ka|ki|ke|mein|me|par|se|tak|aur|hai|hain|ho|karo|karna|kar|dena|do|mujhe|yaad|dila|dilana|el|la|los|las|un|una|de|del|al|con|en|por|para|que|y|a|o|os|as|um|uma|do|da|no|na|com|em|le|les|des|du|au|aux|et|avec|pour|chaque|der|die|das|den|dem|ein|eine|einen|um|mit|und|im|am|fur|mich|mir|bitte|il|lo|gli|di|con|per|alle|ogni|favor|gracias|obrigad[oa]|merci|danke|grazie)$/;
 /** What of a sentence about something that comes again stands in nothing that was read: "until the holidays", "when Kiran is home". Nobody needs to know the words for it. Whatever stands behind the thing and its times, or in front of them up to a comma, and is in none of the acts, is named. */
 export function leftBehind(whole: string, acts: Act[], today: Day, { placesIn, TOO, bare, daySaid, partOf, clocked }: Days): string[] {
   const said = clocked(whole.normalize('NFC')), ts = [...said.matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => ({ from: m.index, to: m.index + m[0].length, w: bare(m[0]) })), n = ts.length, time = new Set<number>(), thing = new Set<number>(); if (!n) return [];
@@ -39,4 +38,11 @@ export function asNote(piece: string, { bare }: Pick<Days, 'bare'>): { note?: st
   if (REASON.test(s)) return LIMIT.test(s.replace(REASON, '')) ? { left: piece } : { note: piece };
   const place = PLACE.exec(s); if (!place) return { left: piece }; const n = place[0].split(' ').length; if (n >= ts.length) return { note: piece };
   const rest = asNote(piece.slice(ts[n].index), { bare }), front = piece.slice(0, ts[n - 1].index + ts[n - 1][0].length); return rest.left ? { note: front, left: rest.left } : { note: piece };
+}
+/** On a birthday, in languages whose words of when nobody else here knows, and what surely is another day in English. */
+const ANOTHER = /(?<!\p{L})(?:(?:en|el día de) (?:su|mi|tu|el) cumpleaños|(?:an|am) (?:\p{L}+ )?geburtstag|le jour de (?:son|mon|l['’]) ?anniversaire|il giorno del (?:suo|mio) compleanno|no (?:dia do )?(?:seu |meu )?aniversário|janam ?din (?:par|pe|ko)|(?:after|before) (?:the|my|our|his|her|their) (?:exams?|wedding|interview|operation|surgery|funeral|holidays|trip|results))(?!\p{L})/iu;
+/** Is a word of when left in the sentence that stands neither in the day nor in the name that was read? For a reader that wrote an hour and no day. In doubt nobody is asked: "after work", "when I get home" and "at the Leela" are today. */
+export function whenUnread(said: string, what: string, whenLeft: typeof import('./says-when.ts').whenLeft): boolean {
+  const t = said.normalize('NFC').replace(/(?:,? (?:at|by))? \d{1,2}(?:[:.]\d{2})? ?(?:[ap]\.?m\b\.?|o['’]clock)|,? at \d{1,2}(?::\d{2})?(?!\d)/giu, '').replace(/[.!]+$/, '');
+  return (ANOTHER.test(t) && !ANOTHER.test(what)) || (whenLeft({ what: t }) === 'day' && !whenLeft({ what }));
 }

@@ -9,7 +9,7 @@ Our tests walk every one of these ways with a made-up fingerprint reader. They c
 ## Before you begin, once
 
 1. **The newest page is online.** [Deploy](going-online.md), `go`. What has stood there since 21 December is older than these ways.
-2. **Three invites:** `OWNER_KEY=... node workers/invite.ts https://vidura-app.pages.dev 3 14 check`. The word `check` keeps them out of the counts.
+2. **Three invites:** `OWNER_KEY=... node workers/invite.ts https://vidura.day 3 14 check`. The word `check` keeps them out of the counts.
 3. **Nothing real.** Only the sentences below. In walks 1 and 2 everything is deleted on purpose.
 4. **Pixel:** a fingerprint is set up, and Chrome is signed in to a Google account. **iPhone:** *Settings, your name, iCloud, Passwords* is on. **Windows:** a PIN or a fingerprint is set up under *Sign-in options*, and both Chrome and Edge are there. Paper and a pen.
 5. **Write down for each device:** its system, its browser with the version, and *where it offered to keep the fingerprint*. Half of all surprises come from there.
@@ -26,8 +26,8 @@ Our tests walk every one of these ways with a made-up fingerprint reader. They c
 | Say or type: Remind me to water the plants | Under the answer: “Lock this with your fingerprint” |
 | “Lock it”, and your finger. Note where the phone says it is kept | “Locked with your fingerprint. It opens on your other devices too, wherever you keep your passwords.” |
 | “Day”, your initial at the top, “Your devices”. Wait up to a minute | “Last locked copy:” and the hour |
-| Chrome: *Settings, Site settings, All sites, vidura-app.pages.dev, Delete* | |
-| Open vidura-app.pages.dev. It begins as for somebody new | “I have used Vidura before”, at the top |
+| Chrome: *Settings, Site settings, All sites, vidura.day, Delete* | |
+| Open vidura.day. It begins as for somebody new | “I have used Vidura before”, at the top |
 | Tap it, and your finger. **Count your taps and the seconds** | One tap, one touch, under 15 seconds. “Back. Everything is here up to” and the hour. The plants are under “Tasks” |
 
 **If it goes wrong.** “Your fingerprint cannot open your records here. A key on paper can.” means that the keeper gave no secret. Write down which keeper it was. That is the most useful thing this page can find.
@@ -36,7 +36,7 @@ Our tests walk every one of these ways with a made-up fingerprint reader. They c
 
 *Why second: another keeper, another browser, and the one that our tests can walk least.*
 
-As walk 1 with the second invite, in Safari. The lock is called “your face or fingerprint”. To wipe: *Settings, Apps, Safari, Advanced, Website Data*, find pages.dev, swipe, *Delete*.
+As walk 1 with the second invite, in Safari. The lock is called “your face or fingerprint”. To wipe: *Settings, Apps, Safari, Advanced, Website Data*, find vidura.day, swipe, *Delete*.
 
 Look out for: does the sheet for your face come **by itself** after “I have used Vidura before”? If it does not, “Use my face or fingerprint” must be there. Write down which it was.
 
@@ -49,7 +49,7 @@ Look out for: does the sheet for your face come **by itself** after “I have us
 | The third invite in Chrome, the same sentence, “Lock it”. If Windows asks where to keep it, take *This device* or *Windows Hello* | “Locked with this computer’s lock, on this device only.” and “Make a key on paper” |
 | “Make a key on paper”, “Show my key”. **Write it down by hand** | Eight groups of four. “This is the only time I can show it.” |
 | “I have written it down” | Under “Your devices”: “Key on paper” |
-| Open vidura-app.pages.dev in **Edge**. “I have used Vidura before”; close the sheet if one comes; “Use my key on paper” | |
+| Open vidura.day in **Edge**. “I have used Vidura before”; close the sheet if one comes; “Use my key on paper” | |
 | Type the key from your paper, in small letters and without the lines between. **Count the seconds** | “Back. Everything is here up to” |
 | Again with one wrong letter, after wiping Edge | “A letter or two are not right in that key. Look at it once more.” |
 | In Chrome, the bell | “Edge on Windows came in”, “With a key on paper” |
@@ -64,7 +64,7 @@ First empty the iPhone: your initial, “Your devices”, the row with “This o
 
 | Do | You must see |
 | --- | --- |
-| iPhone: vidura-app.pages.dev, “I have used Vidura before”. Close the sheet, “Use my other device” | A code, and “Point your other device’s camera at this.” |
+| iPhone: vidura.day, “I have used Vidura before”. Close the sheet, “Use my other device” | A code, and “Point your other device’s camera at this.” |
 | Pixel: the camera, and tap what it shows | It opens **in the browser where your records are**, with “This needs your lock.” |
 | Pixel: “Use my fingerprint” | “Is your new device here, showing this number?” and six digits |
 | Compare. Then “It is the same” on **both** | iPhone: “You are in. Your records are here.” Pixel: “It is in.” |
@@ -76,7 +76,7 @@ For the second round close Vidura on the iPhone again, and at the end let it in.
 
 *Why: a second device in one tap is our promise. And there is a side door that we know only from others.*
 
-1. **By Google's keeper.** Chrome on Windows, signed in to the **same Google account** as the Pixel. Leave walk 3 behind with “Close Vidura here”. Then vidura-app.pages.dev, “I have used Vidura before”. Chrome may ask once for the PIN of Google's keeper. You must see “Back.” and the plants. Count taps and seconds.
+1. **By Google's keeper.** Chrome on Windows, signed in to the **same Google account** as the Pixel. Leave walk 3 behind with “Close Vidura here”. Then vidura.day, “I have used Vidura before”. Chrome may ask once for the PIN of Google's keeper. You must see “Back.” and the plants. Count taps and seconds.
 2. **By the phone's own sheet.** Edge, wiped. “I have used Vidura before”, and in the sheet of Windows choose *iPhone, iPad or Android device*. Scan its code with the Pixel, and your finger there. **Two answers are right:** “Back.”, or “This computer’s lock cannot open your records here. A key on paper can.” Anything else is a finding. Write down which it was.
 3. **An office laptop.** Edge again, wiped. Close the sheet, “Use my other device”, and go on as in walk 4. Nothing may have to be installed, and nobody may have to sign in to anything.
 
@@ -112,7 +112,7 @@ A phone that is still signed in to your Google account can still use the fingerp
 
 ## Afterwards
 
-On one device of each life: your initial, “Forget everything”, and yes. Then delete the entries for vidura-app.pages.dev in Google's, Apple's and Windows' keepers, and tear up the paper.
+On one device of each life: your initial, “Forget everything”, and yes. Then delete the entries for vidura.day in Google's, Apple's and Windows' keepers, and tear up the paper.
 
 **What to send:** one line for each walk on the board, with no name and no address in it.
 

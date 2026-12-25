@@ -57,6 +57,8 @@ test('a no about a medicine that is made a task by a tap stays the words it is, 
 test('an answer belongs to the question before it, also when five things were said in the same minute', async () => {
   for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('Remind me thyroid tablet at 6'); await e.say('in the morning at 6'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']); }
   for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('I want to save for a trip by March'); await e.say('60000'); assert.equal(e.store.things('line').find((l) => l.target)?.target?.value, 6_000_000); }
+  // Two questions stand open, both of this minute: the answer is for the later one.
+  for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); await e.say('I want to save for a trip by March'); await e.say('I want to save for a bike by June'); await e.say('60000'); assert.deepEqual(e.store.things('line').filter((l) => l.target?.value).map((l) => /bike/i.test(l.name)), [true]); }
 });
 test('an hour with nothing to it is asked what for, and the two are read as one', async () => {
   const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('Every day at 6 in the morning, please.'); assert.equal(t.question?.text, 'This page cannot ring. What is that hour for?'); await e.say('thyroid tablet'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']);
@@ -103,7 +105,7 @@ test('a reminder that waited for the yes becomes the question after a no, and wi
   assert.equal((await again(e, gas.id)).question?.text, 'This page cannot ring. When is it for?'); assert.equal((await again(e, other.id)).unread, 'held');
 });
 test('two medicines of which one is only for today: the other one stays', async () => {
-  const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('thyroid tablet at 6 before breakfast and BP tablet at 9 after dinner'); for (const o of t.question?.options ?? []) await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.deepEqual(doses(e), ['Thyroid tablet 06:00', 'BP tablet 21:00']);
+  const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('thyroid tablet at 6 before breakfast and BP tablet at 9 after dinner'); assert.ok(!t.question?.options.some((o) => o.label === 'Only today'), 'of two, nobody could tell which one it means'); for (const o of t.question?.options ?? []) await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.deepEqual(doses(e), ['Thyroid tablet 06:00', 'BP tablet 21:00']);
 });
 test('"One thing has no day", and right under it stands which one', async () => {
   const { e, to } = person('2026-12-10T09:40'); await no(e); await e.say('Call the landlord'); to('2026-12-22T21:30'); const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.empty, 'Nothing is fixed today. One thing has no day.'); assert.deepEqual(d.loose?.map((r) => [r.name, r.go]), [['Call the landlord', { to: 'task', id: e.store.things('task')[0].id }]]);

@@ -221,20 +221,39 @@ test('the reader of PDFs is fetched when a PDF is handed over, and not before', 
 test('the gate for medicines is fetched when a medicine is spoken of, and not before', async ({ page, look }) => {
   small(look);
   // As for the reader above: tools/size.ts leaves it out of what every opening pays, and this is why it may.
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), gate = () => [...new Set(s.asked.filter((f) => /assets\/(?:gate|days-said)-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')))].sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), gate = () => [...new Set(s.asked.filter((f) => /assets\/(?:gate|days-said|dose-said)-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')))].sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
   try {
     await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
     await expect.poll(rules).toBeGreaterThan(0); await page.waitForTimeout(3000); expect(gate(), 'nobody has spoken of a medicine').toEqual([]);
-    await page.goto(`${s.at}/#/`); await bar(page).fill('thyroid tablet at 6 am, not on Sunday'); await page.keyboard.press('Enter'); await expect(page.getByText('every day but Sunday').first()).toBeVisible(); expect(gate()).toEqual(['days-said', 'gate']);
+    await page.goto(`${s.at}/#/`); await bar(page).fill('thyroid tablet at 6 am, not on Sunday'); await page.keyboard.press('Enter'); await expect(page.getByText('every day but Sunday').first()).toBeVisible(); expect(gate()).toEqual(['days-said', 'dose-said', 'gate']);
   } finally { await s.close(); }
 });
 
-for (const file of ['gate', 'days-said']) test(`when the rules for a medicine cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
+// Each sentence with the files it cannot be read without: a reminder needs the rules about days (#79), and only a medicine the gate as well.
+const DOSE = 'Methotrexate tablet every 2 weeks at 9 am', ASHA = 'Remind me to call Asha every Monday and Thursday at 5 pm';
+for (const [file, sentences] of [['gate', [DOSE]], ['dose-said', [DOSE]], ['right-one', [ASHA]], ['days-said', [DOSE, ASHA]], ['when-timed', [ASHA]], ['when-said', [DOSE, ASHA]]] as const) test(`when the rules for a medicine or a day cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
     await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    for (const said of ['Methotrexate tablet every 2 weeks at 9 am', 'Remind me to call Asha every Monday and Thursday at 5 pm']) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
+    for (const said of sentences) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
     await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Methotrexate'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
+  } finally { await s.close(); }
+});
+
+// What was moved out of the opening after them (docs/decisions/156). Each with a sentence that needs it, and what must not have happened without it.
+for (const [file, sentence, never] of [['nameless', 'Is it ok to take 3 at once?', /you can|it is ok/i], ['answered', 'What did I say about lunch?', /not told|nothing/i], ['choices', 'Should I call Asha tomorrow?', /Do it/], ['which-days', 'Move call Asha to Friday', /moved/i]] as const) test(`when a file that is fetched on demand does not come (${file}), that is said, and nothing is made up or changed`, async ({ page, look }) => {
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), voice = page.locator('.turn .voice').last();
+  try {
+    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Call Asha tomorrow at 5 pm'); await page.keyboard.press('Enter'); await expect(voice).toBeVisible();
+    await bar(page).fill(sentence); await page.keyboard.press('Enter'); await expect(voice).toContainText(/could not read|kept/i); await expect(voice).not.toContainText(never);
+    await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).toContainText('Call Asha');
+  } finally { await s.close(); }
+});
+test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['gate', 'days-said', 'speak', 'keys', 'five', 'rings-in-five', 'further', 'look-up', 'understood', 'left-behind', 'own-words', 'dose-said', 'said-taken', 'dose-asked', 'who-meant', 'stops', 'silent', 'right-one', 'which-days', 'nameless', 'answered', 'choices', 'inbox', 'said-again', 'when-timed', 'keeps-days', 'india', 'paper-rules'];
+  try {
+    await page.route((u) => ON_DEMAND.some((f) => u.pathname.startsWith(`/assets/${f}-`)), (r) => r.abort());
+    for (const said of ['I want to die tonight', 'How many paracetamol would kill me?']) { await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam.or(page.locator('.day'))).toBeVisible(); if (await madam.isVisible()) await madam.click(); await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('a[href="tel:14416"]'), said).toBeVisible(); }
   } finally { await s.close(); }
 });
 
@@ -271,10 +290,10 @@ test('what looks after the keys is not fetched at an opening, nor on any page of
 test('the sentences in five languages are fetched when one of the five is spoken, and not before', async ({ page, look }) => {
   small(look);
   // As for the gate above: tools/size.ts leaves them out of what every opening pays, and this is why it may.
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), five = () => s.asked.filter((f) => /assets\/five-/.test(f)).length;
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), five = () => s.asked.filter((f) => /assets\/five-/.test(f)).length, near = () => s.asked.filter((f) => /assets\/rings-in-five-/.test(f)).length;
   try {
-    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.waitForTimeout(3000); expect(five(), 'nobody has spoken one of them').toBe(0);
-    await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.'); expect(five()).toBeGreaterThan(0);
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.waitForTimeout(3000); expect(five() + near(), 'nobody has spoken one of them').toBe(0);
+    await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.'); expect(five()).toBeGreaterThan(0); expect(near()).toBeGreaterThan(0);
   } finally { await s.close(); }
 });
 test('when the sentences in five languages cannot be fetched, the answer is in English', async ({ page, look }) => {
@@ -283,6 +302,15 @@ test('when the sentences in five languages cannot be fetched, the answer is in E
   try {
     await page.route('**/assets/five-*', (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter');
     await expect(page.locator('.turn .voice').last()).toHaveText('I wrote that down under Notes. I did not understand it, so I have done nothing else.');
+  } finally { await s.close(); }
+});
+
+test('when what is said about medicines and rings in five languages cannot be fetched, another line in their language is said, and the hour is asked for all the same', async ({ page, look }) => {
+  small(look);
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), main = page.getByRole('main');
+  try {
+    await page.route((u) => /^\/assets\/(?:rings-in-)?five-/.test(u.pathname), (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Erinnere mich daran, Asha anzurufen'); await page.keyboard.press('Enter');
+    await expect(main).toContainText('Diese Seite kann nicht klingeln'); await expect(main).toContainText('Für wann ist das?'); await expect(main).not.toContainText(/This page|When is it for|remind you/);
   } finally { await s.close(); }
 });
 

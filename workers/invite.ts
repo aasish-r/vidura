@@ -1,5 +1,5 @@
 // Makes invites. Each code makes one vault.
-//   OWNER_KEY=... node workers/invite.ts https://vidura-app.pages.dev [how many] [good for how many days] [a word for this batch, such as friends]
+//   OWNER_KEY=... node workers/invite.ts https://vidura.day [how many] [good for how many days] [a word for this batch, such as friends]
 import { decode, encode } from '@vidura/sync/cbor';
 
 const [base, count = '1', days = '14', how = ''] = process.argv.slice(2);

@@ -1,7 +1,7 @@
 // The words in the say bar, whoever put them there: typed, heard, shared from another app, or an example that was tapped.
 // One rule: what somebody gave stays until they send it or take it out. New words go under it, and only an example that nobody has touched gives way.
 import { signal } from '@preact/signals';
-import { keep, mine } from '../keep.ts';
+import { holds, keep, mine } from '../keep.ts';
 import { listen as hear, type Trouble } from './speech.ts';
 import { spoke } from './spoken.ts';
 
@@ -57,8 +57,9 @@ export function add(words: string, isExample: boolean): Promise<void> {
   return set(under(before, words), undefined, isExample ? before : undefined);
 }
 
-/** The sentence is on its way. The drawer is emptied after `away`, so at every moment one of the two holds it. */
+/** The sentence is on its way. The drawer is emptied after `away`, and what is typed next is written after it too, so at every moment one of the two holds it. */
 export function sent(away: Promise<void>) {
+  holds(HERE, away);
   deaf(); example = undefined;
   gone = { text: draft.value, at: Date.now() }; again = undefined;
   if (heard) spoke();

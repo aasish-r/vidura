@@ -6,10 +6,11 @@ import { doseAlone, dosesAlone, hoursSaid, onlyWhen } from '../src/dose-alone.ts
 import { readsAlone } from '../src/index.ts';
 import { ABROAD as HERE, CLAIMED } from '../src/abroad.ts';
 import { FIVE } from '../src/five.ts';
+import { RINGS } from '../src/rings-in-five.ts';
 import { LINES } from '../src/lines.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...FIVE };
+const ABROAD = { ...HERE, ...RINGS, ...FIVE };
 
 const TWO = (h: string) => [`0${h}:00`, `${+h + 12}:00`];
 test('a medicine with its hour is read in the order people say it, in the languages we speak', () => {

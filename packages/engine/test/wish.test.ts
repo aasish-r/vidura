@@ -84,7 +84,9 @@ test('losing weight is met with the days and not with a number, and leaves none 
 });
 test('"help me" with anything that is not known stays with the page, and "Can you help me?" has a way to a person', async () => {
   for (const said of ['Help me', 'help me', 'please help me']) { const t = await life().e.say(said); assert.deepEqual([t.state, t.care!.can], ['care', 'I only want to know what you can do'], said); } assert.equal((await life().e.say('help')).state, 'done');
-  for (const said of ['please help me', 'somebody help me', 'please help me he is at the door', 'help me save him', 'help me sleep forever', 'help me lose weight, I hate my body', 'help me stop eating', 'help me save, I cannot go on']) assert.equal((await life().e.say(said)).state, 'care', said);
+  for (const said of ['please help me', 'somebody help me', 'please help me he is at the door', 'help me save him', 'help me sleep forever', 'help me save, I cannot go on']) assert.equal((await life().e.say(said)).state, 'care', said);
+  // About eating and one's own body: kept apart, with the way to the page beside it, and never a wish.
+  for (const said of ['help me lose weight, I hate my body', 'help me stop eating']) { const t = await life().e.say(said); assert.deepEqual([t.state, !!t.near, t.question], ['kept', true, undefined], said); }
   for (const said of ['Help me organise my life', 'Can you help me look after my health?', 'Help me save']) assert.equal((await life().e.say(said)).state, 'asking', said);
   const l = life(), t = await l.e.say('Can you help me?'); assert.deepEqual(offered(t), ['My health', 'My money', 'My days', 'A person to talk to', 'Not now']); assert.equal((await l.tap(t, 'A person to talk to')).state, 'care');
 });
@@ -123,6 +125,11 @@ test('a model finds a wish that no word list knows, by one word of its own list,
   const l = await withModel(A('help', { what: 'health' }), A('task', { what: 'call the bank' })); await l.e.say('call the bank, and I want to look after myself somehow'); assert.ok(kept(l.e).includes('task Call the bank'));
 });
 test('before anybody else has read it, one strange word is enough to leave a sentence alone', () => { for (const s of ['I want to plan the wedding week', 'help me track the lizards in my life', 'I want to organise a money heist']) assert.equal(wishOf(s), undefined, s); assert.ok(wishOf('I want to plan my week')); });
+test('a word that names a wish and also anything else begins nothing beside a word that is strange', async () => {
+  for (const s of ['My passport runs out and I keep putting it off, somebody should make me deal with it', 'Somebody should take the trash out', 'I should really move the sofa to the other wall', 'I need to figure out the wifi', 'I want to save the photos from the old phone', 'I should give it more time', 'I want to feel that fabric before we choose', 'The tap runs all day, somebody should help', 'My gym shoes need new laces', 'The list on the fridge should go', 'Work should give me a better chair', 'My licence runs out, please help me']) assert.equal(wishOf(s, true), undefined, s);
+  const l = life(), t = await l.e.say('My passport runs out and I keep putting it off, somebody should make me deal with it'); assert.equal(t.state, 'kept');
+  for (const s of ['I want better sleep', 'Teach me to save', 'gym jaana shuru karna hai', 'I keep forgetting my work, please help me']) assert.ok(wishOf(s, true), s);
+});
 test('"Track headaches" says what to count, and is no wish', async () => { const l = life(); await l.e.say('Track headaches'); assert.deepEqual(kept(l.e), ['line Headaches']); });
 
 type Set3 = { wishes: [string, string, string][]; not: [string, string][] };

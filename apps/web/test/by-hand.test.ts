@@ -5,7 +5,7 @@ import { own } from '../../../packages/engine/src/own-lock.ts';
 
 const read = (f: string): string => readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8');
 /** What the product can say, with the name of the lock on each kind of device put in. */
-const said = ['apps/web/src/copy.ts', 'packages/engine/src/lines.ts'].map(read).join('\n'), all = (['finger', 'face', 'computer'] as const).map((k) => own(said, k)).join('\n');
+const said = ['apps/web/src/copy.ts', 'packages/engine/src/lines.ts', 'packages/engine/src/further-lines.ts', 'packages/engine/src/keys-lines.ts'].map(read).join('\n'), all = (['finger', 'face', 'computer'] as const).map((k) => own(said, k)).join('\n');
 /** Made of a name and a line, or no words of a screen at all. */
 const MADE = /^(Words in these marks|(Edge|Chrome|Safari) on \w+( (came in|was shut out))?|your other devices|Back\.)$/;
 

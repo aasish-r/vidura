@@ -1,11 +1,11 @@
 // Everything kept in words: notes, the words of a day, and the search over all of it.
+import { listed } from '../called.ts';
 import { type Happening, type Id, isThing, type Thing, livedOn, isDose } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
 import { title } from '../commands.ts';
 import { spoken, upper } from '../format.ts';
 import { L } from '../lines.ts';
 import { best, type Hit, search } from '../look.ts';
-import { replyOf } from '../reply.ts';
 import type { NoteViews } from '../views/notes.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { asideWords } from './bell.ts';
@@ -24,8 +24,7 @@ const rest = (n: Thing): string => { const text = (n.text ?? '').trim(), first =
 export const noteViews: Impl<NoteViews> = {
   notes(c, { filter }) {
     const all = c.s.things('note').filter((t) => !t.with), shelves = new Map(all.map((n) => shelf(c, n)).filter((x) => !!x).map((x) => [x.key, x.name]));
-    // What brought up the care page stays on its day, and is not put in front of anyone here.
-    const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h) && replyOf(h)?.state !== 'care');
+    const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h));
     const noted = (n: Thing) => {
       const p = c.s.find(n.parent), s = shelf(c, n), fs = files(c, n.id), photos = fs.filter((x) => x.file?.type.startsWith('image/')).length, text = rest(n), task = p?.role === 'task' ? L.onTask(p.name) : undefined;
       return { id: n.id, day: n.made ? shortDate(c, livedOn(c.w, n.made)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [s && s.key !== 'tasks' ? s.name : undefined, task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || (outsider(c, n) ? L.sharedWithYou : L.aNote), own: false, go: { to: 'note' as const, id: n.id } };
@@ -55,7 +54,7 @@ export const noteViews: Impl<NoteViews> = {
     const theirs = (h: Hit) => !!outsider(c, h.r), hits = best(words, search(c, words, within ? { from: ['known'] } : {})).slice(0, 60), of = (from: Hit['from'] | 'shared') => hits.filter((h) => (from === 'shared' ? theirs(h) : h.from === from && !theirs(h))).sort((a, b) => (a.at + a.r.id < b.at + b.r.id ? -1 : 1));
     const row = (h: Hit): Row => {
       const go: Go | undefined = goTo(c, h.r), day = h.at === c.today ? 'today' : shortDate(c, h.at); if (h.from !== 'known') return { id: h.r.id, name: 'name' in h.r ? h.r.name : h.r.text ?? '', lead: day, ...(isDose(c.s, h.r) ? { dose: true as const } : {}), ...fromWhom(c, h.r), ...(go ? { go } : {}) };
-      const t = h.r as Thing, was = c.s.find(t.replaces); const note = [whence(c, t), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: t.id, name: t.name, ...(note ? { note } : {}), ...(go ? { go } : {}) };
+      const t = h.r as Thing, was = c.s.find(t.replaces); const note = [whence(c, t), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: t.id, name: listed(c, t), ...(note ? { note } : {}), ...(go ? { go } : {}) };
     };
     const odd = within ? [] : c.s.aside().filter((r) => !r.sealed && asideWords(c, r).toLowerCase().includes(words.trim().toLowerCase())).map((r): Row => ({ id: r.id, name: asideWords(c, r), go: { to: 'bell' } })); const groups = ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['shared', L.sharedWithYou], ['known', L.iKnow], ['record', L.inRecords]] as const).map(([from, title]) => ({ title, rows: of(from).map(row) })).concat({ title: L.notShown, rows: odd }).filter((g) => g.rows.length);
     return { line: hits.length + odd.length ? upper(L.foundIn(hits.length + odd.length)) : within ? L.foundNoneKnown(words.trim()) : L.foundNone(words.trim()), groups };

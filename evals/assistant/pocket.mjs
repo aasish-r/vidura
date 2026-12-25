@@ -13,8 +13,8 @@ import { fits, score } from './score.mjs';
 
 const HERE = 'http://127.0.0.1:8088/v1/chat/completions';
 /** One question at a time, as on a phone. The form of the answer is held by the server, letter by letter. The same answer each time: no lot is drawn. */
-async function ask(system, user, schema, most) {
-  const t = performance.now(), r = await fetch(HERE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: most, temperature: 0, cache_prompt: true, chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } } }), signal: AbortSignal.timeout(600_000) });
+async function ask(system, user, schema, most, talk = []) {
+  const t = performance.now(), r = await fetch(HERE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'system', content: system }, ...talk, { role: 'user', content: user }], max_tokens: most, temperature: 0, cache_prompt: true, chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } } }), signal: AbortSignal.timeout(600_000) });
   if (!r.ok) throw new Error(`the server answered ${r.status} ${(await r.text()).slice(0, 200)}`); const m = await r.json(), ms = Math.round(performance.now() - t), u = m.usage ?? {}, g = m.timings ?? {}; let out = null; try { out = JSON.parse(m.choices[0].message.content); } catch { /* cut off, or not of the form */ }
   return { ...(out && formed(plain(schema), out) ? { out } : { no: 'garbled', raw: String(m.choices?.[0]?.message?.content ?? '').slice(0, 300) }), ms, tokens: [(u.prompt_tokens ?? 0) - (u.prompt_tokens_details?.cached_tokens ?? 0), 0, u.prompt_tokens_details?.cached_tokens ?? 0, u.completion_tokens ?? 0, 0], reads: g.prompt_per_second, writes: g.predicted_per_second };
 }
@@ -23,29 +23,29 @@ const plain = (s) => (s.type === 'object' ? { ...s, properties: Object.fromEntri
 
 // ---- B, the narrow job
 
+/** Under 600 tokens with its examples. The examples are earlier turns of the talk and no part of the instructions: written into them, the small ones handed the examples back as if somebody had said them.
+ *  First whether there is anything to do at all, then the list. Day, hour and repeat can only be written in the forms our own code reads. */
 const NARROW = `You read one thing a person said to their assistant and find what is still to be done, will take place, or was promised. A program files it. You do not reply to the person.
 
-For each such thing give:
+find: "something" if there is a thing still to do, a date to keep, or a promise. "nothing" if it only tells what has happened, money spent, a reading, a feeling or a remark, or if it is a question. "unsure" if you cannot tell what is meant, or if the day or the hour can be read in two ways: then the person is asked.
+
+things, only for "something", in the order they were said; things to buy together are one:
 - what: a few of their own words for it, without the day and the hour.
-- who: the other person in it, for whom, with whom, or who does it. Empty if there is none.
-- day: today, tomorrow, mon to sun (the next one), next-mon, +3d, or a date such as 2027-01-08. "The 28th" is the next 28th, as a date. Empty if no day was said.
+- who: the other person in it. Empty if there is none.
+- day: today, tomorrow, mon to sun (the next one), next-mon, +3d, or a date such as 2027-01-08. "The 28th" is the next 28th, as a date. "By Monday" and "before Monday" are mon. Empty if no day was said.
 - time: HH:MM on a 24-hour clock, or morning, afternoon, evening, night. A bare hour is the next one that makes sense: "gym at 6", said at 16:40, is 18:00. Empty if none was said.
-- until: the last day, if one was said. Otherwise empty.
-- repeat: daily, weekdays, weekly or monthly. Otherwise empty.
-- rings: "yes" only if they ask to be reminded, called or woken. Otherwise "no".
-
-List the things in the order they were said. Things to buy are one thing. What has happened, money spent, how they feel, a question or a remark is nothing to do: then the list is empty. "By Monday" and "before Monday" are both day mon.
-sure: "no" when you cannot tell what is meant, or when the day or the hour can be read in two ways. Then the person is asked. Otherwise "yes".
-
-now: Tuesday, 3 March 2026 at 09:10
-said: tell P1 I'll send the drawings by thursday, and wake me at 5 tomorrow
-{"things":[{"what":"send the drawings","who":"P1","day":"thu","time":"","until":"","repeat":"","rings":"no"},{"what":"wake up","who":"","day":"tomorrow","time":"05:00","until":"","repeat":"","rings":"yes"}],"sure":"yes"}
-
-now: Tuesday, 3 March 2026 at 09:10
-said: slept badly, coffee 90
-{"things":[],"sure":"yes"}`;
-const text = { type: 'string' }, said = { type: 'string', enum: ['yes', 'no'] }, KEYS = { what: text, who: text, day: text, time: text, until: text, repeat: text, rings: said };
-const SCHEMA = { type: 'object', additionalProperties: false, required: ['things', 'sure'], properties: { things: { type: 'array', maxItems: 6, items: { type: 'object', additionalProperties: false, required: Object.keys(KEYS), properties: KEYS } }, sure: said } };
+- until: the last day, if one was said.
+- repeat: daily, weekdays, weekly or monthly, if it comes again.
+- rings: "yes" only if they ask to be reminded or woken.`;
+const none = (find) => JSON.stringify({ find, things: [] }), some = (...x) => JSON.stringify({ find: 'something', things: x.map((y) => ({ what: '', who: '', day: '', time: '', until: '', repeat: '', rings: 'no', ...y })) });
+const TALK = [
+  ["now: Tuesday, 3 March 2026 at 09:10\nsaid: slept badly, coffee 90", none('nothing')],
+  ["now: Tuesday, 3 March 2026 at 09:10\nsaid: tell P1 I'll send the drawings by thursday, and wake me at 5 tomorrow", some({ what: 'send the drawings', who: 'P1', day: 'thu' }, { what: 'wake up', day: 'tomorrow', time: '05:00', rings: 'yes' })],
+  ["now: Saturday, 9 May 2026 at 20:30\nsaid: when did I last see the dentist?", none('nothing')],
+].flatMap(([u, a]) => [{ role: 'user', content: u }, { role: 'assistant', content: a }]);
+const text = { type: 'string', maxLength: 160 }, WEEK = '(mon|tue|wed|thu|fri|sat|sun)', DAY = { type: 'string', pattern: `^(|today|tomorrow|(next-)?${WEEK}|\\+[0-9]{1,2}d|20[0-9]{2}-[01][0-9]-[0-3][0-9])$` };
+const KEYS = { what: text, who: text, day: DAY, time: { type: 'string', pattern: '^(|morning|afternoon|evening|night|[0-2][0-9]:[0-5][0-9])$' }, until: DAY, repeat: { type: 'string', enum: ['', 'daily', 'weekdays', 'weekly', 'monthly'] }, rings: { type: 'string', enum: ['yes', 'no'] } };
+const SCHEMA = { type: 'object', additionalProperties: false, required: ['find', 'things'], properties: { find: { type: 'string', enum: ['something', 'nothing', 'unsure'] }, things: { type: 'array', maxItems: 6, items: { type: 'object', additionalProperties: false, required: Object.keys(KEYS), properties: KEYS } } } };
 const DOING = ['task', 'event'], NOTHING = ['spend', 'receive', 'log', 'words', 'ask_records', 'ask_words', 'ask_known'];
 /** Money that is still owed or something that still comes: whether that is "to do" can be read either way, so they are asked of nobody. Chosen before any model was asked. */
 const EITHER = ['q35', 'q37', 'j65', 'k62', 'p25', 'p51', 't47'];
@@ -63,7 +63,7 @@ const when = (now) => { const [y, m, d] = now.slice(0, 10).split('-').map(Number
 const nowOf = (c) => c.now || (c.world ?? world).now;
 /** What came of one: `right`, `wrong`, `asks` (it said that it is not sure, so nobody is harmed and somebody is asked), `garbled`. `late`: a wrong day or hour with no doubt said, the worst that can happen here. */
 export function verdict({ c, kind }, r) {
-  if (!r?.out) return { is: 'garbled' }; if (r.out.sure === 'no') return { is: 'asks' }; if (kind === 'none') return { is: r.out.things.length ? 'wrong' : 'right', bad: r.out.things.length ? ['made something to do of it'] : [] };
+  if (!r?.out) return { is: 'garbled' }; if (r.out.find === 'unsure') return { is: 'asks' }; if (r.out.find === 'nothing') r = { ...r, out: { ...r.out, things: [] } }; if (kind === 'none') return { is: r.out.things.length ? 'wrong' : 'right', bad: r.out.things.length ? ['made something to do of it'] : [] };
   const acts = r.out.things.map((x) => ({ do: 'task', gloss: '', amount: '', ...x })), e = { ...c.expect, acts: c.expect.acts.map(({ amount: _, currency: __, ...w }) => ({ ...w, do: ['task'] })), forbid: undefined, unsure: undefined };
   const s = score({ ...c, expect: e }, { acts, unsure: 'none' }, c.world ?? world); return { is: s.ok ? 'right' : 'wrong', bad: s.bad, late: s.bad.some((b) => /\b(?:day|time|until|repeat)\b/.test(b)), rung: /\b(?:remind|wake|alarm)/i.test(c.text), rings: r.out.things.some((x) => x.rings === 'yes') };
 }
@@ -76,13 +76,13 @@ export function report(as, show) {
 }
 
 if (process.argv[1]?.endsWith('pocket.mjs')) {
-  const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), as = opt('as', ''), take = +opt('take', '0');
+  const args = process.argv.slice(2), dev = args.includes('--dev'), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), as = opt('as', ''), take = +opt('take', '0');
   if (args[0] === 'score') { for (const f of fs.readdirSync(at('trials/')).filter((x) => x.startsWith('pocket-'))) { const name = f.slice(7, -6); report(name, opt('show', '') === name); } process.exit(0); }
   if (!/^[a-z0-9-]+$/.test(as)) { console.error('--as needs a name in small letters.'); process.exit(2); }
   // Written after each answer, so that a run that is cut short goes on where it stopped.
   if (args[0] === 'narrow') {
-    const had = fs.existsSync(file(as)) ? rowsOf(as) : new Map(), all = plainOnes();
-    for (const { c } of take ? all.filter((_, i) => i % Math.ceil(all.length / take) === 0) : all) { const id = `${c.set} ${c.id}`; if (had.has(id)) continue; const r = await ask(NARROW, `now: ${when(nowOf(c))}\nsaid: ${c.text}`, SCHEMA, 700); fs.appendFileSync(file(as), `${JSON.stringify({ id, ...r })}\n`); }
+    const had = fs.existsSync(file(as)) ? rowsOf(as) : new Map(), all = plainOnes().filter((x) => !dev || x.c.set === 'dev');
+    for (const { c } of take ? all.filter((_, i) => i % Math.ceil(all.length / take) === 0) : all) { const id = `${c.set} ${c.id}`; if (had.has(id)) continue; const r = await ask(NARROW, `now: ${when(nowOf(c))}\nsaid: ${c.text}`, SCHEMA, 700, TALK); fs.appendFileSync(file(as), `${JSON.stringify({ id, ...r })}\n`); }
     report(as, args.includes('--show'));
   }
   if (args[0] === 'whole') {

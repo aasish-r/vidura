@@ -11,7 +11,7 @@ import { Button, Segmented, Undo, useRefused, Voice } from '../../parts/words.ts
 
 type AheadOut = Out<'ahead'>;
 type Bar = AheadOut['days']['rows'][number]['before'][number];
-const Bars = ({ bars }: { bars: Bar[] }) => <span class="bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}`} style={{ flexGrow: b.share }}>{b.text}</i>)}</span>;
+const Bars = ({ bars }: { bars: Bar[] }) => <span class="look-bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}`} style={{ flexGrow: b.share }}>{b.text}</i>)}</span>;
 
 /** How long it takes: one tap opens a small field, and the days are worked out anew at once. */
 function Hours({ h, send }: { h: NonNullable<AheadOut['hours']>; send: (key: string) => Promise<boolean> }) {
@@ -52,7 +52,7 @@ export function LookAhead({ turn, own }: { turn: string; own: boolean }) {
         </div>
       )}
       <div class="look-changes">
-        <h2>{v.changes.title}</h2>
+        {v.changes.rows.length > 0 && <h2>{v.changes.title}</h2>}
         <ul role="list">{v.changes.rows.map((r) => <li key={r.id}><span>{r.what}</span><span class="to">{r.stays}{r.from && <>{r.from} <span aria-hidden="true">→</span><span class="hidden">, </span> </>}<b>{r.to}</b></span></li>)}</ul>
         {v.hours && !v.kept && <Hours key={v.hours.value ?? ''} h={v.hours} send={send} />}
         {v.notes?.map((n) => <p key={n} class="second">{n}</p>)}

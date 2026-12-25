@@ -51,7 +51,7 @@ export interface FutureCard {
   label: Text; fits: boolean;
   when?: Text;                    // the stretch the rows are about: Tonight
   day: Row[];                     // how the stretch of day it touches would look
-  costs: Cost[];                  // drawn after "It costs". Empty means it costs nothing we can see
+  costs: Cost[];                  // drawn after "What changes". Empty means that nothing changes that we can see
   lines: { id: Id; name: Text; before: Text; after: Text; drawing?: Drawing }[];   // drawing: a short stretch of the line, bent or whole
   strip?: Strip;                  // the day it changes most, when that says more than words
   next?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself." Or what is not known about it: whether the money is there

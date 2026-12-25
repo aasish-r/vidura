@@ -12,9 +12,9 @@
   .lane-box, .lane-scale > div, .chart-box, .sub-words a, .sub-words a[aria-current] { border-color: Canvas; }
   .sub-words a[aria-current] { border-bottom-color: CanvasText; }
   /* A day in a look ahead: what is new is filled, what is taken is grey, what is free is only its edge. */
-  .bars i { border-color: CanvasText; background: Canvas; }
-  .bars .is-taken { background: GrayText; }
-  .bars .is-new { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .look-bars i { border-color: CanvasText; background: Canvas; }
+  .look-bars .is-taken { background: GrayText; }
+  .look-bars .is-new { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .look-chips [aria-pressed='true'] { border-color: Highlight; }
   .look-kept { outline: 1px solid CanvasText; }
   /* What is chosen. */

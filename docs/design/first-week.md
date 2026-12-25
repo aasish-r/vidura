@@ -168,7 +168,7 @@ Someone empties their head in one breath, and it lands in the right places while
 
 Today the two futures are two lists of words. The philosophy promises more: the Goa line "bends by ₹600 in one future and stays whole in the other". Nobody drew the bend.
 
-- Inside each future, under "It costs", draw the parts that exist: the `strip` for a day that moves, or a short length of the line for a goal that bends. Same component, 10 to 40 px high. Nothing new to learn.
+- Inside each future, under "What changes", draw the parts that exist: the `strip` for a day that moves, or a short length of the line for a goal that bends. Same component, 10 to 40 px high. Nothing new to learn.
 - Touching a future marks it with the 2 px edge and redraws only what differs, in 240 ms. With reduced motion it simply changes.
 - After the choice, the day itself shows what moved, with Undo. No further word about the cost.
 - **Bar:** a person can say what each way costs after five seconds, without reading aloud.

@@ -207,12 +207,12 @@ main > .card { margin-top: 16px; }
 .look-cols b { font: var(--type-meta-strong); color: var(--ink-2); }
 .look-cols b:last-child { color: var(--plan); }
 .look-days > .second { font: var(--type-meta); margin-top: 10px; }
-.bars { display: flex; gap: 2px; height: 1.5rem; }
-.bars i { flex: 1 1 0; min-width: 0; border: 1px solid var(--block-done); border-radius: 5px; background: var(--block-done); overflow: hidden; font: var(--type-label); line-height: calc(1.5rem - 2px); text-align: center; white-space: nowrap; text-overflow: clip; }
-.bars .is-free { background: var(--surface); border-color: var(--edge-button); }
-.bars .is-new { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
-.bars .is-moved { background: var(--ink-2); border-color: var(--ink-2); color: var(--on-attention-fill); }
-.bars .is-promise { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
+.look-bars { display: flex; gap: 2px; min-height: 1.5rem; }
+.look-bars i { flex: 1 1 0; min-width: 0; border: 1px solid var(--block-done); border-radius: 5px; background: var(--block-done); overflow: hidden; font: var(--type-label); padding-block: 3px; text-align: center; white-space: nowrap; text-overflow: clip; }
+.look-bars .is-free { background: var(--surface); border-color: var(--edge-button); }
+.look-bars .is-new { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
+.look-bars .is-moved { background: var(--ink-2); border-color: var(--ink-2); color: var(--on-attention-fill); }
+.look-bars .is-promise { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
 .look-changes { padding: 0 4px; }
 .look-changes h2 { font: var(--type-meta-strong); color: var(--plan); padding-bottom: 4px; }
 .look-changes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; border-top: 1px solid var(--rule); padding: 9px 0; font: var(--type-body); }
@@ -220,7 +220,7 @@ main > .card { margin-top: 16px; }
 .look-changes .to { color: var(--ink-firm); }
 .look-changes b { font-weight: 600; color: var(--ink); }
 .look-hours { border-top: 1px solid var(--rule); padding-top: 3px; font: var(--type-second); color: var(--ink-2); }
-.look-hours .inline { border: 0; background: none; padding: 6px 0; min-height: 32px; font: inherit; color: var(--ink); text-decoration: underline; }
+.look-hours .inline { border: 0; background: none; padding: 0; min-height: 44px; font: inherit; color: var(--ink); text-decoration: underline; }
 .look-hours form { display: flex; align-items: end; gap: 8px; padding: 4px 0 10px; }
 .look-hours .field { flex: 1; }
 .look-changes > .second { padding-top: 6px; }

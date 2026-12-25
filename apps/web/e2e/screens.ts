@@ -18,6 +18,8 @@ export const say = async (page: Page, words: string) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
+/** Their days before and after something is taken on. */
+export const ahead = async (page: Page, words = 'Take on the Meridian website, 44 hours, due the 24th') => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.look-ahead')).toBeVisible(); };
 /** The day of somebody whose first sentence made nothing: the first minute is over, and the day is empty. */
 export const emptyDay = async (page: Page) => { await say(page, 'What can you do?'); await page.goto('/#/'); await expect(page.locator('.day')).toBeVisible(); };
 /** `own`: a new person's records, which are empty, in place of the demo. `before`: done before the page is opened. */
@@ -32,6 +34,10 @@ export const PHONE: Shot[] = [
   { name: 'Say', act: (p) => p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click() },
   { name: 'Ask', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
   { name: 'Fit', act: async (p) => { await say(p, 'Asha wants to see a film tonight. Should I say yes?'); await p.getByRole('button', { name: /^Go/ }).click(); await expect(p.getByText('Moved off today')).toBeVisible(); } },
+  { name: 'BeforeYes', act: (p) => ahead(p) },
+  { name: 'BeforeYesHours', act: async (p) => { await ahead(p); await p.getByRole('button', { name: 'Change the hours' }).click(); } },
+  { name: 'BeforeYesAsks', act: (p) => ahead(p, 'Take on the Meridian website, due the 24th') },
+  { name: 'BeforeYesKept', act: async (p) => { await ahead(p); await p.getByRole('button', { name: 'Keep this plan' }).click(); await expect(p.locator('.look-kept')).toBeVisible(); } },
   { name: 'WhatNow', act: (p) => say(p, 'What now?') },
   { name: 'PlanWeek', act: async (p) => { await say(p, 'Plan my week.'); await expect(p.locator('.placed')).toBeVisible(); } },
   { name: 'AskAgain', act: (p) => say(p, 'Team drinks tonight. Should I go?') },
@@ -59,6 +65,7 @@ export const PHONE: Shot[] = [
   { name: 'NewBell', own: true, at: '#/bell' },
 ];
 export const LAPTOP: Shot[] = [
+  { name: 'WebBeforeYes', act: (p) => ahead(p) },
   { name: 'WebWeek' },
   { name: 'WebTasks', at: '#/tasks/personal' },
   { name: 'WebAsk', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },

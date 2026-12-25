@@ -67,5 +67,5 @@ export function saysIn(tongue: Tongue, today: Day): Says {
   say.day = (d, short) => { const far = d.slice(0, 7) !== today.slice(0, 7) && d > addDays(today, 14), key = `${short ? 's' : 'l'}${far ? 'm' : ''}`; if (!f.has(key)) f.set(key, new Intl.DateTimeFormat(LOCALE[tongue], { weekday: short ? 'short' : 'long', day: 'numeric', ...(far ? { month: short ? 'short' as const : 'long' as const } : {}), timeZone: 'UTC' })); return f.get(key)!.format(Date.parse(`${d}T12:00:00Z`)).replace(',', '').replace(/\.$/, ''); };
   say.last = (d) => { const n = +d.slice(8); return tongue !== 'en' || d.slice(0, 7) !== today.slice(0, 7) ? say.day(d, true) : `the ${n}${n > 10 && n < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`; };
   say.days = (n) => (n === 1 ? DAYS[i][0] : `${count(n, tongue).toLowerCase()} ${DAYS[i][1]}`);
-  const num = new Intl.NumberFormat(LOCALE[tongue], { maximumFractionDigits: 2 }); say.hours = (m) => (m === 60 ? HOURS[i][0] : `${num.format(m / 60)} ${HOURS[i][1]}`); say.tongue = tongue; return say;
+  const num = new Intl.NumberFormat(LOCALE[tongue], { maximumFractionDigits: 2 }); say.hours = (m) => (m < 60 ? `${m} min` : m === 60 ? HOURS[i][0] : `${num.format(m / 60)} ${HOURS[i][1]}`); say.tongue = tongue; return say;
 }

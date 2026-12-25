@@ -16,7 +16,7 @@ function Future({ f, size, led, level }: { f: FutureCard; size: 'large' | 'usual
       {size !== 'small' && f.day.length > 0 && <div class="stretch">{f.when && <p class="label">{f.when}</p>}{f.day.map((r) => <p key={r.id}>{inWords(r)}</p>)}{f.strip && <Strip strip={f.strip} />}</div>}
       {(f.costs.length > 0 || f.lines.length > 0) && (
         <div class="costs">
-          {f.costs.length > 0 && <Under class="it-costs">{COPY.itCosts}</Under>}
+          {f.costs.length > 0 && <Under class="what-changes">{COPY.whatChanges}</Under>}
           {f.costs.map((c) => <p key={c.text}>{c.text}</p>)}
           {f.lines.filter((l) => l.drawing).map((l) => <LineSpark key={l.id} drawing={l.drawing!} name={`${l.name}: ${l.before}, then ${l.after}`} />)}
         </div>

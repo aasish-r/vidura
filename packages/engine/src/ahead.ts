@@ -72,12 +72,12 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   // What it says. What somebody would notice most stands first: an older promise that breaks, then two things at one hour, then the day it is ready.
   const line: string[] = [], bad = a.moved.filter((m) => m.promised && (m.late || !m.to)), one = a.fresh[0], due = (f: Ahead['fresh'][number]): Day | undefined => (l.way === 'later' && later ? later : l.wants.find((w) => w.id === f.id)?.due);
   const readyDay = (f: Ahead['fresh'][number]): Day => { const p = f.pieces.at(-1)!; return (f.ready!.slice(11) === '00:00' ? p.start : f.ready!).slice(0, 10) as Day; };
-  if (no) line.push(say('asIs', { n: say.hours(a.free.before), d: say.day(a.free.until) }));
+  if (no) line.push(say('asIs', { n: say.hours(roughly(a.free.before)), d: say.day(a.free.until) }));
   else {
     for (const m of bad.slice(0, 2)) line.push(m.to ? say('breaks', { x: cap(use(m.id, m.name)), d: say.day(m.to.day), n: say.days(m.late!) }) : say('homeless', { x: use(m.id, m.name), d: say.day(m.promised!) }));
     if (a.clash.length) line.push(say('clash', { x: a.clash.map((x) => use(x.id, x.name)).join(', ') }));
     for (const f of a.fresh) {
-      const x = DOES.test(f.name) ? `“${cap(f.name)}”` : cap(f.name), d = due(f); if (f.unknown) line.push(say('ask', { d: say.day(a.free.until), n: say.hours(a.free.before) })); else if (f.none) line.push(say('noRoom', { x: f.name }));
+      const x = DOES.test(f.name) ? `“${cap(f.name)}”` : cap(f.name), d = due(f); if (f.unknown) line.push(say('ask', { d: say.day(a.free.until), n: say.hours(roughly(a.free.before)) })); else if (f.none) line.push(say('noRoom', { x: f.name }));
       else if (!f.ready) { const p = f.pieces[0], q = f.pieces.at(-1)!; line.push(f.pieces.length > 1 ? say('over', { x, n: say.days(f.pieces.length), a: say.day(p.start.slice(0, 10) as Day), b: say.day(q.start.slice(0, 10) as Day) }) : say('at', { x, d: say.day(p.start.slice(0, 10) as Day), a: clock(p.start), b: clock(endOf(p.start, p.minutes)) })); }
       else { const r = say.day(readyDay(f)); line.push(f.late ? say('late', { l: say.last(d!), x, d: r, n: say.days(f.late) }) : a.fresh.length === 1 && !a.moved.length && !a.clash.length ? (l.way === 'later' ? say('later', { l: say.last(d!), x, d: r }) : say('fits', { x, d: r })) : say('isReady', { x, d: r })); if (f.onLast && !f.late) line.push(say('lastDay')); }
     }
@@ -88,7 +88,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   if (!no) for (const f of a.fresh) { const d = due(f); if (f.ready) changes.push({ id: f.id, what: cap(f.name), ...(f.late && d ? { from: say.day(d, true), to: say.day(readyDay(f), true) } : { to: say('ready', { d: say.day(readyDay(f), true) }).toLowerCase().replace(say.day(readyDay(f), true).toLowerCase(), say.day(readyDay(f), true)) }) }); else if (f.none) changes.push({ id: f.id, what: cap(f.name), to: say('nowhere').toLowerCase() }); }
   for (const m of a.moved) { const same = m.to?.day === m.from.day; use(m.id, m.name); changes.push({ id: m.id, what: m.promised ? cap(say('promised', { x: m.name, d: say.day(m.promised, true) })) : cap(m.name), from: where(m.from, same), to: m.to ? where(m.to, same) : m.promised ? say('nowhere').toLowerCase() : say('out').toLowerCase() }); }
   for (const id of l.said.keep ?? []) { const p = a.days.flatMap((d) => d.before.map((q) => ({ q, d: d.day }))).find((x) => x.q.id && taskOf(x.q.id) === id); if (p && !moved.has(id) && !no) changes.push({ id, what: cap(use(id, p.q.name!)), stays: `${say('stays').toLowerCase()} `, to: say.day(p.d, true) }); }
-  const count = (m: number) => c.f.number(Math.floor(m / 15) / 4, 2); if (!unknown) changes.push({ id: 'free', what: say('freeUntil', { d: say.day(a.free.until) }), from: count(a.free.before), to: count(no ? a.free.before : a.free.after) });
+  const count = (m: number) => c.f.number(roughly(m) / 60, 1); if (!unknown) changes.push({ id: 'free', what: say('freeUntil', { d: say.day(a.free.until) }), from: count(a.free.before), to: count(no ? a.free.before : a.free.after) });
 
   const w = l.wants[0], timed = l.wants.length === 1 && !w.at && !no, g = timed && w.guessed ? tookBefore(c.s, w.name) : undefined, held = no ? [] : a.held.map((h) => use(h.id, h.name)), none = no ? [] : a.uncounted.slice(0, 3);
   for (const n of none) { const t = [...c.s.things('task')].find((x) => x.name === n); if (t) names.add(t.id); }
@@ -114,6 +114,8 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   };
   return { out, names: [...names] };
 }
+/** What is free is no exact figure: whole hours, and halves where there are few. Never more than there is. */
+const roughly = (m: number): number => (m >= 240 ? Math.floor(m / 60) * 60 : Math.floor(m / 30) * 30);
 const endOf = (w: Wall, n: number): Wall => { const t = Date.parse(`${w}:00Z`.replace(/(T\d\d:\d\d:\d\d):00Z$/, '$1Z')) + n * 60_000; return new Date(t).toISOString().slice(0, 16) as Wall; };
 /** Older promises that stand in the plan and could move, the one of the latest day first. */
 const promises = (c: Ctx, a: Ahead, due: Day): Id[] => [...new Set(a.days.flatMap((d) => d.before).flatMap((p) => { const r = p.id ? c.s.find(p.id) : undefined; return r?.role === 'task' && r.due && r.due.day <= due && r.give !== 'fixed' ? [r] : []; }))].sort((x, y) => (x.due!.day < y.due!.day ? 1 : -1)).map((t) => t.id).slice(0, 4);

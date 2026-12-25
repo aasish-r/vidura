@@ -1,66 +1,59 @@
 # The unblocker's page
 
-25 December, 02:50 UTC. Round 49 (01:05, `issue-108`). Round 48 was 00:05, `issue-86m`.
+25 December, 03:30 UTC. Round 50 (02:05, `issue-102`). Round 49 was 01:05, `issue-108`. The round of 03:05 is at work on #110.
 
 ## Measures
 
-| | Round 48 | Round 49 |
+| | Round 49 | Round 50 |
 | --- | --- | --- |
-| Runs waiting or going on GitHub at the start | 0 | 0 |
-| Newest commit of the stack | 350452d6 | **db58ad33**, green in all six kinds at the first try, 23 minutes |
-| `step9` waits for one word | more than 27 hours | **more than 29 hours** |
-| Last LEAD post on the board | 23 Dec 17:04 | the same |
-| A weekly or one-day tablet filed for every day, unasked (the reader's 14,205 plays, most with a slip of the model) | 836 | **319**; where the model itself gave a day or said weekly 618, now 17 |
-| A daily tablet that falls silent more often than before (the same plays) | | 0 |
+| Runs waiting or going on GitHub | 0 | 0 at its end |
+| `step9` waits for one word | more than 27 hours | **done at 02:48,** on the owner's word; it is db58ad33 now |
+| All six kinds on one commit | db58ad33, 23 minutes | **86dd099e**: five in 18 minutes at the first try, the engine at its second (#113), 32 in all |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke, it is empty. (2) True, and it is one word. (3) Not true any more.
-
-**The choke under the choke:** nobody joins, and asking on the board does not reach anybody. The owner had a notification at 00:06.
+**The LEAD's three beliefs:** (1) The queue: not the choke, it is empty between rounds. (2) True: `step9` stood 29 hours for one word. (3) Not true any more: the page branches are long inside.
 
 ## Done
 
-- **#108, proposals 056 and 058, on `build/issue-108` db58ad33,** on top of 350452d6. Each medicine has its own days, and the hour of the dinner is not the hour of the call. Whose words are whose has a file of its own, `own-words.ts`.
-- **057, the plain sentences:** without a model, two medicines with days of their own are two.
-- **An independent reader, five readings,** found some twenty faults of mine that all 1,700 tests had passed.
-- **#86 row 81:** `check` is red now and then by dice, on 350452d6 too. The seed is on the issue.
+- **#102 mended,** with the cause the other way round. #108 is joined under it.
+- **#109 written:** a restored copy and a hole. Player: `try/copied-holes`.
+- **#113 written, and `build/faster` f6976d91:** a random test was red once, and the script had thrown its seed away. It keeps it now.
+- **#110 written:** 059, 061 and 060 as one task, on `build/issue-110`.
 
 ## The critical path to the first testers
 
-1. One word of the LEAD: `git push origin c41b5d8b:refs/heads/build/step9`.
-2. Then one commit that holds all the rest: **db58ad33,** green in all six kinds; it includes 350452d6. Not bb9cf526 and not 6e868489: each has a fault that makes extra tablets ring.
-3. The private mend: the LEAD says who reads it and where it goes in.
+The owner's rulings are in the post of 03:00 on the board.
+
+1. **#110** (059, 061, 060), at work. Then **#86 row 72,** A, built on `build/issue-86m`.
+2. **The private mend:** a fresh reader, and it goes in before anything new goes online. The owner says whether a cloud agent may open the place where it lies.
+3. All six kinds green on one commit with these. Then going online is a yes, and no agent does it.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. **#86 row 72:** the LEAD chooses A or B. A is built on `build/issue-86m`, from 350452d6. Rows 79 to 81 go with it.
-6. **Proposals 059, 061 and 060, in this order** (060 is the rest of 057); #102, built on `build/issue-102` by the round of 02:05; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
-7. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
+5. #111 (`right-person-9b`), then #112 (`reminds` with `rings`).
+6. #109; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84; the other rows of #86 and #100.
+7. `wish`, after its paid run. `later-lines` last.
 8. The earlier finds played again, hunt 2, the saved life (#9).
 
 ## Chokes
 
 | Choke | Since | With |
 | --- | --- | --- |
-| All team sessions stopped, architect and L1 aside | 23 Dec 17:08 | the lead, the owner |
-| `step9`: read, green, and waits for one word | 23 Dec 20:51 | the lead |
-| The private mend waits for a reader | 24 Dec 07:05 | the lead |
-| #86 row 72, A or B | 24 Dec 23:43 | the lead |
-| Set thirteen is read and not named | 23 Dec 22:12 | the lead |
-| `wish`: recorded answers | 23 Dec 21:52 | M1, a paid run |
-| `right-person-9b` | 23 Dec 17:05 | C4 |
-| `reminds` with `rings` | 23 Dec 15:30 | I1, three rows |
-| How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | V4, with the next paid run |
-| "One said as the day appears", at most 3 seconds, red by itself now and then: a ruling is asked for (post of 19:46) | 24 Dec 09:43 | the lead |
-| The emulator's own launcher stops answering and covers the app: red without a fault of ours | 24 Dec 20:49 | the next round, if it comes again |
-| The simulated iPhone: 13 minutes to start in round 45, and no answer at all once in round 46. Green at the next run, engine in 17 minutes | 24 Dec 22:15 | whoever has it a third time |
+| The private mend: may a cloud agent open the place where it lies | 24 Dec 07:05 | the owner |
+| `wish`: recorded answers | 23 Dec 21:52 | a paid run |
+| How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
+| `check` red now and then by dice (#86 row 81) | 25 Dec | the next round |
+| A number said in words, red once (#113) | 25 Dec 02:55 | whoever sees it again, with the seed |
 
 ## For the next round
 
-- **Look first whether the LEAD or the owner has answered.** If not: **proposal 059 first** (Vitamin D is not Vitamin B12, two lines in `own-words.ts`), then 061, then 060. All three are about two medicines in one sentence, and none needs a slip of the model.
-- Base: `build/issue-108` db58ad33, and join `build/issue-102` when its round has closed it. Both start from 350452d6.
-- **The rest of 057, on the phone alone:** two hours a day, an hour that may be morning or evening, or a third thing in the sentence still give one button for two names. `dosesEach` in `own-words.ts` is the cut; what it cannot read has to be asked for each name.
-- **Left of #108:** two acts for one medicine (one for each hour) beside a Sunday are asked "every Sunday"; "Call Asha every Sunday at 9 pm. Tomorrow onwards, take Metformin every evening" too; "no Sundays" is lost for a task; "On Friday call Asha, and take Metformin at 8 pm" offers Friday first and "every day" second. The first three are as old as the base.
-- The earlier players: `try/putback`, `putback.ts` and `pb3.ts`. `sameMarks` and `wordsEach` have been read.
+- **86dd099e is a fast-forward of `step9` db58ad33.** `build/faster` f6976d91 (decision 073, and the seed) is to be joined with it.
+- `long.test.ts`, "a page is kept", has a time limit and was red once here, with three other suites beside it on four processors. Alone it was green three times of three. No fault was looked for.
+- `both-said.test.ts` takes some two minutes by itself on four processors.
 
 ## Learned
+
+- `npm test -- --help` plays every test. A command that only looks harmless ran unseen for a quarter of an hour.
+- When a new planted fault goes unnoticed, ask whether its line is needed at all. Here two lines became one rule, and it is less code.
+- Dice that compare by number call renumbered words lost. Compare the text as well before believing it.
+- A random test without its seed in the log has found something for nobody.
 
 - **Green tests and planted faults say nothing about a sentence nobody thought of.** The reader played 1,170 sentences on both commits and looked at the differences only. Each of my first four mends opened something new. Do it for every change to `resolve`, before the big runs.
 - A rule that says "in doubt take the whole sentence" and one that says "in doubt take its own words" are both wrong somewhere. In doubt: ask, and never file.

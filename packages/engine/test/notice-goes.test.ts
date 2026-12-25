@@ -40,7 +40,7 @@ test('a tablet that rang goes from the screen when it is taken, moved or deleted
 });
 test('what still has to be taken stays on the screen, however often the app is opened', async () => {
   const p = phone(...medicine('Telma', '07:00'), ...medicine('Pantop', '07:00')); await p.open(); p.to(`${D}T07:05`);
-  for (const at of ['07:05', '07:29', '07:31', '09:30', '15:00', '23:30']) { p.to(`${D}T${at}`); assert.equal((await p.open()).length, 1, at); }
+  for (const at of ['07:05', '07:29', '07:31', '09:30', '15:00', '23:30']) { p.to(`${D}T${at}`); assert.equal((await p.open()).length, 2, at); }
   await p.e.run({ do: 'tick', id: dose(p.e), done: true }); assert.equal((await p.open()).length, 1, 'one of the two is still to be taken'); await p.e.run({ do: 'tick', id: dose(p.e), done: true }); assert.deepEqual(await p.open(), [], 'and now none');
 });
 test('a tablet that was moved away and back is still to be taken, and its notice stays', async () => {

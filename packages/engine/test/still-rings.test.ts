@@ -30,6 +30,10 @@ test('told that it has ended: it is asked, nothing ends without a tap, and each 
 test('"Don\'t stop Metformin" and a question about it are asked nothing', async () => {
   for (const s of ["Don't stop Metformin", 'Is Metformin over?', 'The doctor told me to never stop Metformin']) for (const read of [true, false]) { const l = await life(read, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.doesNotMatch(l.q(t)?.text ?? '', /for good/, s); assert.equal(l.rings().length, 2); }
 });
+test('the box is empty and not the course over: nobody is asked whether the medicine ends', async () => {
+  for (const s of ['Metformin is finished in the box, order more', 'Metformin khatam ho gayi, aur mangao', 'The strip is over, buy Metformin', 'Metformin is finished, buy another strip']) for (const read of [true, false]) { const l = await life(read, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.doesNotMatch(l.q(t)?.text ?? '', /for good|hamesha/, `${read} ${s}: ${l.q(t)?.text}`); assert.deepEqual(l.rings(), ['Metformin', 'Telma']); }
+  for (const s of ['The doctor stopped Metformin, order Glycomet', 'The course of Metformin is finished, throw the box away']) { const l = await life(true, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.match(l.q(t)?.text ?? '', /for good/, s); }
+});
 test('whose it is counts: what is told of the one of Amma says nothing of mine', async () => {
   const l = await life(true, 'Telma|22:00', ...AMMA), s = "The doctor stopped Amma's Telma", t = await l.say(s, { do: 'remember', what: s }); assert.match(l.q(t)?.text ?? t.line!, /Amma's Telma/); await l.tap(t, 'good'); assert.deepEqual(l.rings(), ["Amma's Metformin", 'Telma']);
   const m = await life(true, 'Telma|22:00', ...AMMA), mine = 'My Telma gives me a rash', x = await m.say(mine, { do: 'remember', what: mine }); assert.match(x.line!, /Telma rings at 22:00/); assert.doesNotMatch(x.line!, /Amma/);

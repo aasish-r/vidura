@@ -59,6 +59,7 @@ export const L = {
     option: { mine: 'Yes, mine', 'not mine': 'Not mine', new: 'A new one', file: 'File it', leave: 'Leave it' } as Record<string, string>,
     twoBalances: (name: string, day: string) => `Two papers give ${name} a different balance for ${day}. Which one is right?`, thisPaper: (n: string) => `${n}, on this paper`, earlierPaper: (n: string) => `${n}, on the earlier one`,
   },
+  noBytes: 'That file lies on another device of yours, and not here.',
   giveAll: 'Everything I keep, made into files on this device. They are readable by anyone who has them.', giveAllSealed: 'Everything I keep, made into files on this device, except what is sealed. They are readable by anyone who has them.',
   forgetAll: (kind: 'phone' | 'web', joined: boolean, sent: boolean) => [
     joined ? `This ${kind === 'phone' ? 'phone' : 'device'} and the locked copy will both be empty, and so will your other devices when they next open. The server’s locked backups go within about 30 days.` : `This ${kind === 'phone' ? 'phone' : 'device'} will be empty. There is no other copy, so nobody can bring it back.`,

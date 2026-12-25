@@ -84,18 +84,34 @@ test('a version that raises FORMAT stops the app that is online: it asks for its
   b.e.stop(); const c = await make(next, b.sql, b.seeds); for (const x of [c, a, c]) await x.go(); assert.equal((await c.status()).stopped, undefined); for (const x of [a, c]) assert.deepEqual(await x.notes(), ['By the older one', 'From before', 'Of tomorrow', 'Said while it waits']); assert.equal(a.e.store.face(), c.e.store.face()); a.e.stop(); c.e.stop();
 });
 
+/** "No" as it is answered by the version that is online: a medicine that nobody had touched is not looked at (#86, row 72). */
+const UNTOUCHED: [string, string, string] = ['packages/engine/src/since-said.ts', 'if (!hours.length) return undefined;', "if (!hours.some((h) => h.now.state === 'dropped' || canon(h.now.rule) !== canon(h.said) || h.days.length || renamed(h))) return undefined;"], W = 'Remind me to take Zorbix every day at 9 pm and buy milk';
+/** Two linked devices of two versions. The question about one sentence is answered on both, or on one, while they are apart. */
+async function answered(first: Version, second: Version, on = [0, 1]) {
+  const time = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => time.now), m = meeting(), cut = { on: false };
+  const make = async (v: Version) => {
+    const e = v.engine.createEngine({ clock: () => ++time.now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), relay: async () => ({ ok: false, why: 'offline' }) as never });
+    const vault = await e.vault({ seeds: wallet() as never, host: 'app.example', clockwork: { now: () => time.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (cut.on) throw new Offline('cut'); }) as never }); return { e, vault, go: async () => { await vault.go().catch(() => {}); await e.idle(); } };
+  };
+  const a = await make(first), b = await make(second), round = async (n: number) => { for (let i = 0; i < n; i++) for (const x of [a, b]) { time.now += 60_000; await x.go(); } }; await a.vault.account.begin(server.invite()); await a.go(); await a.vault.account.newPaper(); await a.vault.account.wroteDown();
+  const secret = newLinkSecret(), [host, guest] = await Promise.all([a.vault.account.linkOther(secret), b.vault.account.linkHere(secret)]); await Promise.all([host.letIn(), guest.come()]); await a.e.say(W); await a.e.idle(); await round(2);
+  const id = b.e.store.between('2026-12-17', '2026-12-17').find((h) => h.act === 'said' && h.text === W)!.id; cut.on = true; for (const x of on.map((i) => [a, b][i])) { time.now += 60_000; assert.ok((await x.e.run({ do: 'choose', turn: id, key: 'no' })).ok); await x.e.idle(); } cut.on = false;
+  return { a, b, round };
+}
 test('two versions that even out an answer differently come to rest: neither corrects the other again and again (proposal 050)', async () => {
-  // One that does not know `less` and has no brake, as the one that is online. The brake of ours is enough.
-  const other = await version('here', [['packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)'], ['packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;']]), W = 'Remind me to take Zorbix every day at 9 pm and buy milk';
+  // One that does not know `less`, has no brake, and answers "No" without looking at a medicine that nobody had touched (#86, row 72), as the one that is online. The brake of ours is enough.
+  const other = await version('here', [['packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)'], ['packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;'], UNTOUCHED]);
   for (const [first, second] of [[other, ours], [ours, other]]) {
-    const time = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => time.now), m = meeting(), cut = { on: false };
-    const make = async (v: Version) => {
-      const e = v.engine.createEngine({ clock: () => ++time.now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), relay: async () => ({ ok: false, why: 'offline' }) as never });
-      const vault = await e.vault({ seeds: wallet() as never, host: 'app.example', clockwork: { now: () => time.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (cut.on) throw new Offline('cut'); }) as never }); return { e, vault, go: async () => { await vault.go().catch(() => {}); await e.idle(); } };
-    };
-    const a = await make(first), b = await make(second), round = async (n: number) => { for (let i = 0; i < n; i++) for (const x of [a, b]) { time.now += 60_000; await x.go(); } }; await a.vault.account.begin(server.invite()); await a.go(); await a.vault.account.newPaper(); await a.vault.account.wroteDown();
-    const secret = newLinkSecret(), [host, guest] = await Promise.all([a.vault.account.linkOther(secret), b.vault.account.linkHere(secret)]); await Promise.all([host.letIn(), guest.come()]); await a.e.say(W); await a.e.idle(); await round(2);
-    const id = b.e.store.between('2026-12-17', '2026-12-17').find((h) => h.act === 'said' && h.text === W)!.id; cut.on = true; for (const x of [a, b]) { time.now += 60_000; assert.ok((await x.e.run({ do: 'choose', turn: id, key: 'no' })).ok); await x.e.idle(); } cut.on = false;
+    const { a, b, round } = await answered(first, second);
     await round(6); const wrote = [a, b].map((x) => x.e.store.log.size); await round(6); assert.deepEqual([a, b].map((x) => x.e.store.log.size), wrote, 'nobody writes any more'); a.e.stop(); b.e.stop();
+  }
+});
+test('answered on the version that is online, a "No" about the medicine is not forgotten by ours: it rings once, and the milk stays (#86, row 72)', async () => {
+  const other = await version('here', [UNTOUCHED]);
+  for (const [first, second] of [[other, ours], [ours, other]]) for (const on of [[0], [1], [0, 1]]) {
+    const { a, b, round } = await answered(first, second, on); await round(4); for (const x of [a, b]) { assert.deepEqual(x.e.store.things('task').map((y) => y.name), ['Buy milk'], `${on}`); assert.deepEqual(x.e.store.things('rhythm').filter((y) => y.state !== 'dropped').map((y) => y.name), ['Take Zorbix'], `${on}`); }
+    // Not for a moment either: the other one would put it right again, and hide that two had rung.
+    for (const x of [a, b]) { const all = [...x.e.store.history.values()], old = all.flatMap((y) => y.ops.filter((o) => o.f === 'name' && o.v === 'Zorbix').map((o) => o.id)); assert.ok(old.length > 0); assert.ok(!all.some((y) => y.ops.some((o) => old.includes(o.id) && o.f === 'gone' && !o.v)), `${on}: what "No" had replaced came back`); }
+    a.e.stop(); b.e.stop();
   }
 });

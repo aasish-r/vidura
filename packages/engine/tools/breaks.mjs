@@ -76,7 +76,7 @@ const BREAKS = [
   ['the milk goes with the answer about the medicine', 'packages/engine/src/twins.ts', 'filter((i) => goes.has(i)); return of.length', 'filter(() => true); return of.length', 'held', 'what else the sentence held stays'],
   ['"No" to "Is it a medicine?" is said of the whole sentence', 'packages/engine/src/twins.ts', 'return names.size === 1 ? [...names][0] : undefined;', 'return undefined;', 'both-said', 'the milk of that sentence is on both'],
   ['a medicine that is none keeps its page', 'packages/engine/src/twins.ts', 'sameDose(r.name, name) && !marked)', 'false)', 'held', 'what else the sentence held stays'],
-  ['when devices meet, the answer about the medicine is forgotten', 'packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)', 'both-said', 'the milk of that sentence is on both'],
+  ['when devices meet, the answer about the medicine is forgotten', 'packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)', 'beside-online', 'is not forgotten by ours'],
   ["an answer after an Undo is taken for another device's Undo", 'packages/engine/src/turns.ts', '!out.has(y) || c.s.undone(y)', '!out.has(y)', 'held', 'taken back, and "Only today"'],
   ['an Undo of an answer that filed nothing takes the milk', 'packages/engine/src/turns.ts', '|| began.get(id)?.over ? said', '? said', 'held', 'taken back, and "Only today"'],
   ['"No" loses the second hour', 'packages/assistant/src/turn.ts', 'if (no) no.deeds!.push(plain);', 'void no;', 'held', 'keeps both hours'],

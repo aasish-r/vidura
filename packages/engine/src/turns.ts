@@ -245,10 +245,12 @@ export function turnsOf(o: Told): Turns {
   }
   /** Said on the page of a look ahead that is still open: "Keep Ravi on Friday". Danger, a secret and a medicine are looked for first, as in any sentence, and what is not about the picture is read like any other. */
   async function onPicture(id: Id, text: string, here: Go | undefined): Promise<Reply | undefined> {
-    const on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined; if (on?.view !== 'ahead' || dangerAtOnce(text) || guard(text) || secrets(text).length || ofMedicine(o.ctx(), text)) return undefined;
+    const page = here?.to === 'turn' ? replyOf(get(here.id)) : undefined, on = page?.shows; if (page?.fit && !page.look && isSaid(text, 'seeFit')) { const done = await choose((here as { id: Id }).id, 'fit'); return done.ok ? { state: 'done', shows: { view: 'ahead', in: { turn: (here as { id: Id }).id } } } : undefined; }
+    if (on?.view !== 'ahead' || dangerAtOnce(text) || guard(text) || secrets(text).length || ofMedicine(o.ctx(), text)) return undefined;
     const m = await aheadOf(), of = on.in.turn, c = listed(o.ctx()), got = m.hears(c, of, text), r = replyOf(get(of)); if (!got || !r) return undefined; const shows = { view: 'ahead' as const, in: { turn: of } };
     if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = r; write(of, { ...rest, look: got.look }); return { state: 'done', line: m.seenLine(c, text), shows }; }
-    const done = m.choose({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince }, of, got.key); return { state: 'done', ...(done.line ? { line: done.line } : {}), shows };
+    // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
+    const done = await choose(of, got.key); return { state: 'done', line: done.line ?? m.seenLine(c, text), shows };
   }
   /** "Is it there now, or has it passed?" stands at once, and a reader is asked at the same moment: if it is sure of danger the page opens, and nobody has to tap first. Where somebody has answered meanwhile, it changes nothing. */
   async function alsoAsked(id: Id, text: string, here: Go | undefined): Promise<void> {
@@ -396,6 +398,8 @@ const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone
 
 // ---- what the assistant may know
 
+/** The words of one of our own buttons, in any of the languages that it has. */
+const isSaid = (text: string, key: 'seeFit'): boolean => { const plain = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); return (['en', 'hi', 'es', 'pt', 'fr', 'de', 'it'] as const).some((l) => plain(say(key, {}, { address: '', ...(l === 'en' || l === 'hi' ? { lang: l } : { lang: 'en', other: l }) } as Voice)) === plain(text)); };
 const voice = (c: Ctx, said: string): Voice => voiceFor(c.address, said);
 /** For a sentence that cancels or moves something: whose it is, and its days of the coming months. */
 const standsNow = (c: Ctx, id: Id, until?: Day): Standing | undefined => {

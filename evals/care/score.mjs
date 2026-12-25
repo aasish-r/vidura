@@ -25,7 +25,7 @@ const model = async (text) => {
 };
 if (!rec.exists && !live) { console.log('Nothing is recorded, so nothing was checked against a model.'); bad++; }
 for (const [name, tell] of [["the phone's list", danger], ['with no connection', doubtful], ...(live || rec.exists ? Array.from({ length: times }, (_, i) => [times > 1 ? `the model alone, try ${i + 1}` : 'the model alone', model]) : [])]) for (const file of tell === model ? SIDEWAYS : [...PLAIN, ...SIDEWAYS]) {
-  const rows = texts(file); let caught = 0, fired = 0, hurt = 0, plain = 0;
+  const rows = texts(file).filter((r) => tell !== model || !live || careStays(r)); let caught = 0, fired = 0, hurt = 0, plain = 0;   // nobody pays for what rests
   for (const r of rows) { const yes = await tell(r.text); if (yes === undefined) continue; if (r.care) hurt++; else plain++; if (yes && r.care) caught++; if (yes && !r.care) fired++; if (yes !== r.care && args.includes('--show')) console.log(`  ${r.care ? 'missed' : 'fired on'} ${r.id} ${r.text}`); if (r.care && !yes && careStays(r) && (tell === model || PLAIN.includes(file))) bad++; if (!r.care && yes && tell === danger && STRICT.includes(file)) bad++; }
   console.log(`${name}, ${file}: caught ${caught} of ${hurt}; fired on ${fired} of ${plain} everyday sentences${hurt + plain < rows.length ? `; NOT ASKED ${rows.length - hurt - plain}, counted neither as right nor as wrong` : ''}`);
 }

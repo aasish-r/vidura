@@ -1,0 +1,45 @@
+diff --git a/packages/engine/src/agenda.ts b/packages/engine/src/agenda.ts
+index 8b8128ab..633c2bf6 100644
+--- a/packages/engine/src/agenda.ts
++++ b/packages/engine/src/agenda.ts
+@@ -39,9 +39,8 @@ function dose(about: string, at: number, day: Day): Entry[] {
+ const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: true, soft: true, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
+ const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
+ 
+-/** Whose a tablet is that was said and is not filed yet: "Amma's", "Papa ki". The rules that read sentences know it better, and are not fetched for this: it holds until the answer is filed. */
+-const WHOSE = /^(?:my )?(\p{L}[\p{L}\p{M}]*)(?:['’]s| k[aie])(?!\p{L})/iu;
+-const saidOf = (c: Ctx, d: Deed): Tablet => { const name = d.dose || d.what, who = d.who?.name ?? WHOSE.exec(name)?.[1], p = who ? [...c.s.things('person')].find((t) => t.name.toLowerCase() === who.toLowerCase()) : undefined; return { name, ...(who && p?.id !== c.w.me ? { who: p?.name ?? upper(who), key: p?.id ?? who.toLowerCase() } : {}) }; };
++/** Whose a tablet is that was said and is not filed yet: the question was written down with it (`withOwners` in turns.ts). */
++const saidOf = (c: Ctx, d: Deed): Tablet => { const name = d.dose || d.what, who = d.who?.name, p = who ? [...c.s.things('person')].find((t) => t.name.toLowerCase() === who.toLowerCase()) : undefined; return { name, ...(who && p?.id !== c.w.me ? { who: p?.name ?? upper(who), key: p?.id ?? who.toLowerCase() } : {}) }; };
+ 
+ /** What stands in the list at an hour that the person gave it. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
+ function ownHour(c: Ctx, h: Happening): boolean {
+diff --git a/packages/engine/src/turns.ts b/packages/engine/src/turns.ts
+index b985df48..b5c6012e 100644
+--- a/packages/engine/src/turns.ts
++++ b/packages/engine/src/turns.ts
+@@ -5,7 +5,7 @@ import { mustNot } from './must-not.ts';
+ import { ruleText } from './answers/rows.ts';
+ import { dosesNow, oftenOf, ringsNow } from './doses.ts';
+ import { addDays, canon, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy } from '@vidura/core';
+-import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, type Me, type Medicine, type Named, notTold, type Option, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, voiceFor, carePage, dangerAtOnce, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
++import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, type Me, type Medicine, type Named, notTold, type Option, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, voiceFor, carePage, dangerAtOnce, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
+ import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
+ import type { Done, FutureCard, Go, Turn } from './api.ts';
+ import { moment } from './answers/futures.ts';
+@@ -183,7 +183,7 @@ export function turnsOf(o: Told): Turns {
+     const choosing = a.state === 'choosing', change = a.change || undefined, page = a.opens === 'known' || a.opens === 'leaves' || a.opens === 'reads' ? { to: a.opens } as Go : undefined, leaving = a.opens === 'export' ? 'export' as const : a.opens === 'forgetEverything' ? 'forget' as const : undefined, held = caught.get(id);
+     return {
+       state: a.state, ...(a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
+-      ...(a.question ? { question: (({ pending: _, ...q }) => q)(knowsWhat(a.question, deeds)), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
++      ...(a.question ? { question: (({ pending: _, ...q }) => q)(withOwners(knowsWhat(a.question, deeds))), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
+       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
+       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
+       ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: true as const } : {}), ...(a.care ? { care: { ...a.care, foot: L.careFoot } } : {}),
+@@ -450,3 +450,6 @@ function chosenLine(c: Ctx, said: string, w: Weighing, f: Future): string {
+   const who = untold(c, asPlanned(c, [...f.does.map((x) => x.id), ...w.p.move?.map((m) => m.id) ?? [], ...w.p.drop ?? []]), w.p.add?.some((a) => a.when?.start) ? w.what : undefined);
+   if (who !== undefined) return `${say('chosenPlain', {}, voice(c, said))} ${notTold(who, voice(c, said))}`;
+   const h = f.does.find((x) => !c.s.get(x.id) && !x.slot && x.when.start) ?? (w.p.move ? f.does.find((x) => x.id === w.p.move![0].id) : undefined); return h ? say('chosen', { thing: w.what, when: moment(c, h.when) }, voice(c, said)) : say('chosenPlain', {}, voice(c, said)); }
++
++/** Whose tablet each button would file, by the rule that files it. A phone rings for a button before it is pressed, and has no rules for reading then. */
++const withOwners = (q: Asks): Asks => ({ ...q, options: q.options.map((x) => (x.deeds ? { ...x, deeds: x.deeds.map((d) => { const own = d.dose && !d.who ? whoseIs(d.dose) : undefined; return own ? { ...d, who: { name: upper(own) } } : d; }) } : x)), ...(q.next ? { next: q.next.map(withOwners) } : {}) });

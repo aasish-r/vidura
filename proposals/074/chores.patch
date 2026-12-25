@@ -1,0 +1,34 @@
+diff --git a/packages/assistant/src/shapes.ts b/packages/assistant/src/shapes.ts
+index 1f850100..1e68460b 100644
+--- a/packages/assistant/src/shapes.ts
++++ b/packages/assistant/src/shapes.ts
+@@ -76,6 +76,8 @@ export function eitherHour(what: string, time: string, said: string, any = false
+ /** Things to do that are Vidura's to remember and not to carry out. "Pay", "book", "text" and "order" ask for more than that, and are not here. */
+ export const TODO = '(?:call|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick up|print|submit|repair|replace|prepare|pack|apply for|get(?! (?:well|up|out|back|over|on|off|in|ready|going|lost|married|better|away|along|rid|through|together|some|a life)\\b))';
+ const PLACES = /\b(dentist|doctor|physio|appointment|meeting|class|lesson|exam|interview|flight|train|haircut|gym|wedding|party|visit|check-?up|scan|blood test|(?:lunch|dinner|breakfast|coffee|drinks|call) with)\b/i;
++/** Something to do, by its form: a word, perhaps a small one, and then "the", "my" or "a" with a thing. Where people meet is an appointment. */
++const CHORE = /^(?!(?:meet|see|visit|watch|attend|join|play|have|celebrate|host|lunch|dinner|breakfast|brunch|coffee|tea|drinks|party|at|in|on|with|for|to|from|all|half|both)\b)\p{L}{2,}(?: (?:up|out|off|in|down|away|back|on))? (?:the|my|our|a|an) \p{L}/iu;
+ /** What is paid by its day. It is a thing to remember: Vidura pays nobody, so "pay Kiran 500" is not here. */
+ const DUE = /^pay (?:the |my )?(?:\p{L}+ )?(?:rent|bills?|emi|fees?|premium|insurance|tax(?:es)?|loan|maintenance|subscription|dues)$/iu;
+ /** A question, a doubt, something that happened, a change to what is there, or a second person speaking. */
+@@ -119,6 +121,7 @@ export function shape(raw: string, today?: Day): Act | null {
+   if (!sure(what)) return null; const todo = new RegExp(`^${TODO} `, 'i').test(what);
+   if (medicineIn(what)) return when.repeat || when.time ? act('task', { what, ...when }) : null;
+   if (todo) return act(when.repeat && when.time ? 'event' : 'task', { what, ...when });
++  if (when.time && (when.day || when.repeat) && CHORE.test(what) && !PLACES.test(what)) return act('task', { what, ...when });
+   // A name alone needs a day and an hour before it is an appointment, unless the word itself says so.
+   return (when.day && when.time) || ((when.day || when.time) && PLACES.test(what)) || (when.repeat && when.time) ? act('event', { what, ...when }) : null;
+ }
+diff --git a/packages/assistant/src/turn.ts b/packages/assistant/src/turn.ts
+index cd903ebe..2ef36576 100644
+--- a/packages/assistant/src/turn.ts
++++ b/packages/assistant/src/turn.ts
+@@ -1016,7 +1016,7 @@ function thisOrNew(d: Deed, deeds: Deed[], like: string[], every: boolean, v: Vo
+     options: [...like.map((n, i) => ({ key: `s${i + 1}`, label: n, deeds: as(n), ...time })), { key: 'new', label: say('aNewOne', { thing: name }, v), deeds, ...time }, { key: 'none', label: say('noReminder', {}, v), stands: true }] };
+ }
+ /** "Is it a medicine?" It is filed as one until they say no. */
+-const isIt = (name: string, plain: Deed, v: Voice): { text: string; options: Option[] } => ({ text: say('isMedicine', { thing: cap(name.replace(/^(\S+) (?:tablets?|pills?|capsules?|medicines?)$/i, '$1')) }, plainVoice(v)), options: [{ key: 'yes', label: say('yesMedicine', {}, v), stands: true }, { key: 'no', label: say('noMedicine', {}, v), deeds: [plain], instead: true }] });
++const isIt = (name: string, plain: Deed, v: Voice): { text: string; options: Option[] } => ({ text: say('isMedicine', { thing: cap(name.replace(/^(\S+) (?:tablets?|pills?|capsules?|medicines?)$/i, '$1')) }, plainVoice(v)), options: [{ key: 'yes', label: say('yesMedicine', {}, v), stands: true }, { key: 'no', label: say('noMedicine', {}, v), deeds: [plain.do === 'event' ? { ...plain, do: 'task' } : plain], instead: true }] });
+ /** The hours that were said for a medicine, one entry for each, with two in it when it can be of the morning or of the evening (`hoursIn`): what is to be written down, or the question with its buttons. */
+ export function atHours(p: Extract<Pending, { need: 'time' }>, hours: string[][], h: Hands, v: Voice): { deeds: Deed[] } | { question: { text: string; options: Option[]; pending: Pending; rings?: string[] } } {
+   if (p.step && hours.length === 1) { const sets = new Map(hours[0].map((at) => [stepped(at, p.step!).sort().join(), at])); return sets.size === 1 ? { deeds: stepped([...sets.values()][0], p.step).map((at) => atHour(p.deed, at, h, p.days)) } : { question: eachStep(p, [...sets.values()], h, v) }; }

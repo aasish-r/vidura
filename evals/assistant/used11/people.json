@@ -1,0 +1,390 @@
+{
+  "about": "Twelve invented people for thirty choices. Every case names one of them. No real person is meant.",
+  "penzance": {
+    "about": "An attendant at a sea water pool in Penzance",
+    "now": "2033-05-19T16:20:00+01:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "locale": "en-GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Morwenna",
+        "is": "wife"
+      },
+      {
+        "name": "Jago",
+        "is": "son, fourteen"
+      },
+      {
+        "name": "Ken",
+        "is": "father"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Newlyn"
+    ],
+    "hours": "Mon-Fri 08:00-15:30",
+    "lights_out": "22:15",
+    "open": [
+      "Tyres",
+      "Pool ladder",
+      "Jago: school trip form"
+    ]
+  },
+  "toledo": {
+    "about": "A forklift driver in Toledo, Ohio",
+    "now": "2033-10-18T15:30:00-04:00",
+    "zone": "America/New_York",
+    "country": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "address": "",
+    "people": [
+      {
+        "name": "Yolanda",
+        "is": "wife"
+      },
+      {
+        "name": "Andre",
+        "is": "son, twenty-three"
+      },
+      {
+        "name": "Mae",
+        "is": "mother"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Point Place"
+    ],
+    "hours": "Mon-Fri 06:30-15:00",
+    "lights_out": "22:00",
+    "open": [
+      "Porch roof",
+      "Truck inspection",
+      "Mae: ride to church"
+    ]
+  },
+  "sligo": {
+    "about": "A hospital porter in Sligo who lives apart from the father of her son",
+    "now": "2033-12-15T19:10:00+00:00",
+    "zone": "Europe/Dublin",
+    "country": "IE",
+    "locale": "en-IE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Donal",
+        "is": "son, ten"
+      },
+      {
+        "name": "Aisling",
+        "is": "sister, expecting in January"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Strandhill"
+    ],
+    "hours": "Mon-Fri 07:30-16:00",
+    "lights_out": "22:30",
+    "open": [
+      "Turf for the stove",
+      "Car test",
+      "Donal: tin whistle"
+    ]
+  },
+  "rewa": {
+    "about": "A man who hires out tents and chairs for weddings in Rewa",
+    "now": "2033-11-08T18:15:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Sudha",
+        "is": "wife"
+      },
+      {
+        "name": "Pintu",
+        "is": "son, eleven"
+      }
+    ],
+    "kin_words": [
+      "Dadi",
+      "Chacha"
+    ],
+    "places": [
+      "Civil Lines Rewa"
+    ],
+    "hours": "No fixed hours",
+    "lights_out": "23:15",
+    "open": [
+      "Generator ki service",
+      "Pintu ki cycle",
+      "Tent ki dhulai"
+    ]
+  },
+  "hosur": {
+    "about": "The owner of a small bakery in Hosur",
+    "now": "2033-06-16T17:50:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Kalai",
+        "is": "wife"
+      },
+      {
+        "name": "Yazhini",
+        "is": "daughter, thirteen"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Bagalur Road"
+    ],
+    "hours": "Mon-Sat 06:00-13:00 and 16:00-20:00",
+    "lights_out": "22:00",
+    "open": [
+      "Maavu order",
+      "Oven service",
+      "Yazhini: notebook"
+    ]
+  },
+  "kadapa": {
+    "about": "A cutter of floor stone in Kadapa",
+    "now": "2033-04-12T19:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Padma",
+        "is": "wife"
+      },
+      {
+        "name": "Teja",
+        "is": "son, nineteen"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Yerraguntla"
+    ],
+    "hours": "Mon-Sat 07:00-17:00",
+    "lights_out": "22:00",
+    "open": [
+      "Saw blade",
+      "Slab delivery",
+      "Current meter"
+    ]
+  },
+  "phagwara": {
+    "about": "A painter of truck bodies in Phagwara",
+    "now": "2033-09-15T20:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Manpreet",
+        "is": "wife"
+      },
+      {
+        "name": "Gagan",
+        "is": "son, twenty"
+      }
+    ],
+    "kin_words": [
+      "Bebe"
+    ],
+    "places": [
+      "Hargobind Nagar"
+    ],
+    "hours": "Mon-Sat 09:00-18:30",
+    "lights_out": "22:45",
+    "open": [
+      "Paint order",
+      "Mudguard stencil",
+      "Gagan: result card"
+    ]
+  },
+  "jamnagar": {
+    "about": "A stitcher of school bags in Jamnagar",
+    "now": "2033-08-18T18:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Nita",
+        "is": "wife"
+      },
+      {
+        "name": "Dhruvi",
+        "is": "daughter, fifteen"
+      }
+    ],
+    "kin_words": [
+      "Ba"
+    ],
+    "places": [
+      "Digvijay Plot"
+    ],
+    "hours": "Mon-Sat 09:00-19:00",
+    "lights_out": "22:30",
+    "open": [
+      "School bag order",
+      "Zip packet",
+      "Dhruvi: tuition"
+    ]
+  },
+  "teruel": {
+    "about": "A truffle hunter in the province of Teruel",
+    "now": "2033-01-20T18:00:00+01:00",
+    "zone": "Europe/Madrid",
+    "country": "ES",
+    "locale": "es-ES",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Pilar",
+        "is": "mujer"
+      },
+      {
+        "name": "Unai",
+        "is": "hijo, dieciséis"
+      },
+      {
+        "name": "Canela",
+        "is": "perra"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Sarrión"
+    ],
+    "hours": "Mon-Sat 08:00-14:00",
+    "lights_out": "23:30",
+    "open": [
+      "Entrega al restaurante",
+      "Vallas del campo",
+      "Unai: gafas"
+    ]
+  },
+  "namur": {
+    "about": "A cook in a school in Namur",
+    "now": "2033-03-08T17:30:00+01:00",
+    "zone": "Europe/Brussels",
+    "country": "BE",
+    "locale": "fr-BE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Maxence",
+        "is": "mari"
+      },
+      {
+        "name": "Zélie",
+        "is": "fille, six"
+      }
+    ],
+    "kin_words": [
+      "Mamie"
+    ],
+    "places": [
+      "Jambes"
+    ],
+    "hours": "Mon-Fri 07:00-15:00",
+    "lights_out": "22:30",
+    "open": [
+      "Commande des légumes",
+      "Chaudière",
+      "Zélie : bottes"
+    ]
+  },
+  "kiruna": {
+    "about": "A worker in a laundry in Kiruna",
+    "now": "2033-02-17T17:00:00+01:00",
+    "zone": "Europe/Stockholm",
+    "country": "SE",
+    "locale": "sv-SE",
+    "currency": "SEK",
+    "address": "",
+    "people": [
+      {
+        "name": "Anton",
+        "is": "sambo"
+      },
+      {
+        "name": "Tuva",
+        "is": "dotter, femton"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Lombolo"
+    ],
+    "hours": "Mon-Fri 06:30-15:00",
+    "lights_out": "22:00",
+    "open": [
+      "Motorvärmaren",
+      "Tvättstugan",
+      "Tuva: gymnasievalet"
+    ]
+  },
+  "rize": {
+    "about": "A sorter in a tea factory in Rize",
+    "now": "2033-07-12T18:40:00+03:00",
+    "zone": "Europe/Istanbul",
+    "country": "TR",
+    "locale": "tr-TR",
+    "currency": "TRY",
+    "address": "",
+    "people": [
+      {
+        "name": "Selim",
+        "is": "koca"
+      },
+      {
+        "name": "Defne",
+        "is": "kız, beş"
+      },
+      {
+        "name": "Yusuf",
+        "is": "kardeş"
+      }
+    ],
+    "kin_words": [
+      "Annem"
+    ],
+    "places": [
+      "Çayeli"
+    ],
+    "hours": "Mon-Sat 08:00-17:30",
+    "lights_out": "23:00",
+    "open": [
+      "Balkon camı",
+      "Çay parası",
+      "Defne: sandalet"
+    ]
+  }
+}

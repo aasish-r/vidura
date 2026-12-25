@@ -116,7 +116,7 @@ export function SayBar() {
     // The caret goes into the bar, so that the keyboard opens. No sheet over it: what was just said has to be read.
     calm.current = true; area.current?.focus(); calm.current = false;
   };
-  const ring = async () => { if (!await allowRinging()) tell('silent'); };
+  const ring = async () => { if (await allowRinging() !== 'yes') tell('silent'); };
   /** The language is fetched after a yes, because it may cost the person's data. */
   const get = async () => { tell('fetching'); tell(await fetchSpeech() ? 'ready' : 'none'); };
   useEffect(() => { if (askedToSpeak.value) { askedToSpeak.value = false; if (!hearing.value) speak(); } }, [askedToSpeak.value]);

@@ -12,7 +12,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/used5/` | 90 sentences in seventeen languages and ways of writing, by seventeen more people. Used since they were run once on the fifth round. They stand outside `all`; `perfect.mjs` and `caught.mjs` read them. Answers are saved for the short form. It has a README of its own |
 | `assistant/used6/` | 90 sentences, 43 of them in the languages of India, 32 choices and 16 questions about nineteen more people. Used since the sixth round. Three keys were mended when it moved, and its README says which. Outside `all` as well, with saved answers for the short form |
 | `assistant/used7/` | 90 sentences, 32 choices and 16 questions about twenty-three more people. Used since the seventh round. The keys noted before the round were mended when it moved |
-| `assistant/release/` | Not here now. New release cases about people nobody has tuned on go there, with a README. **Do not tune on them.** The runners say so when there are none |
+| `assistant/release/` | 30 choices about thirteen people nobody has tuned on, and nothing else yet. **Do not tune on them.** Read `release/README.md` before you open the files |
 | `assistant/weigh.jsonl`, `recall.jsonl` | 21 choices and 26 questions, with the facts a good answer picks |
 | `assistant/samples.md` | 191 real answers, for a person to read and mark |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
@@ -21,6 +21,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/voice.mjs` | What code can check about the voice of a line |
 | `care/` | Sentences that speak of danger, and everyday ones that only sound like it. `cases` and `second` say it plainly. `doubt` and `third` say it sideways |
 | `guard/` | What Vidura is not for, and ordinary life that only looks like it: 370 and 510 sentences in four sets, written by a model that had not seen the code, and `plain` with 315 ordinary ones by the one who had. Both kinds of mistake are printed side by side |
+| `reader/` | An exam that asks what a reader knows after an answer to a choice. 34 invented lives, 92 answers, 58 of them with a planted fault. The right answers come from `packages/core`. It has a README of its own |
 | `masking/` | Lines with the exact words that must not leave the phone |
 
 ## Comparing ways: ask once, score as often as you like

@@ -42,7 +42,8 @@ for (const [name, { make, find, there }] of Object.entries(NAMED)) {
 }
 test('a night that was said without its hours breaks no page', async () => {
   const x = engine(); await x.say('Slept 7 hours', A('log', { what: 'slept', amount: '7 hours' })); for (const [view, inputs] of ALL) for (const input of inputs) await x.e.once(view as 'day', input as never);
-  assert.equal((await x.e.once('track', { page: 'body' })).groups[0].cards[0].name, 'Sleep');
+  // The card stands there from the moment it was asked for, also with nothing on it. So the hours are looked at, and not only its name.
+  const [card] = (await x.e.once('track', { page: 'body' })).groups[0].cards; assert.equal(card.name, 'Sleep'); assert.equal(card.value, '7h');
 });
 test('for any record: what is said again is kept, its old words are gone, and every device ends the same in any order', async () => {
   await fc.assert(fc.property(fc.constantFrom('address', 'reads:calendar', 'plan:x', 'sleep', 'known-7'), fc.integer({ min: 1, max: 4 }), fc.integer({ min: 0, max: 1e6 }), (id, times, seed) => {

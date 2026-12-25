@@ -63,9 +63,9 @@ object Opening {
             if (kept) tell(by("share"), reopened) else activity.runOnUiThread { Toast.makeText(app, R.string.not_shared, Toast.LENGTH_LONG).show() }
         }
     }
-    private fun copy(ctx: Context, uri: Uri): Boolean {
+    private fun copy(ctx: Context, uri: Uri): Boolean = Inbox.addFile(ctx, "application/pdf", MOST) {
         val name = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-        return (ctx.contentResolver.openInputStream(uri) ?: throw IOException()).use { Inbox.addFile(ctx, it, name ?: "shared.pdf", "application/pdf", MOST) }
+        (name ?: "shared.pdf") to (ctx.contentResolver.openInputStream(uri) ?: throw IOException())
     }
 
     @Synchronized

@@ -93,6 +93,31 @@ class OnTheEmulatorTest {
         Inbox.done(ctx, setOf("a")); assertEquals(1, Inbox.count(ctx))
     }
 
+    private val eight = "dose@2026-12-25T08:00#a"; private val evening = "dose@2026-12-25T20:00#b"
+    private fun marked() = Inbox.take(ctx).map { it.getJSONObject("body").getString("about") }
+
+    @Test fun twoTabletsTakenWhileTheAppIsClosedAreBothKept() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        Bell.set(ctx, agenda(entry("first", now - 1000, eight), entry("second", now - 1000, evening))); shows("both ring", eight, evening)
+        Bell.answer(ctx, "first", eight, "taken", closes = false); Thread.sleep(5); Bell.answer(ctx, "second", evening, "taken", closes = false)
+        assertEquals(listOf(eight, evening), marked())
+        Thread.sleep(5); Bell.answer(ctx, "second", evening, "taken", closes = false); assertEquals("pressed twice is one answer", listOf(eight, evening), marked())
+        Inbox.done(ctx, setOf(Inbox.take(ctx)[0].getString("id"))); assertEquals("the other one stays until it is read", listOf(evening), marked())
+        Bell.set(ctx, agenda(over = listOf(eight, evening)))
+    }
+
+    /** Until December 2026 a file was called after what stands before the first @, in hex. One may lie there when the app is updated. */
+    @Test fun anAnswerOfTheVersionBeforeIsReadAndIsTakenAwayAlone() {
+        val lock = Inbox.prepare(ctx); val dir = File(ctx.createDeviceProtectedStorageContext().filesDir, "inbox")
+        fun before(place: String, end: String, plain: ByteArray) { val name = place.toByteArray().joinToString("") { "%02x".format(it) } + end; File(dir, name).writeWhole(Envelope.close(plain, name) { Locks.wrapForInbox(lock, it) }) }
+        val old = Inbox.fact("reminder", "answered", JSONObject().put("about", eight), "reminder:$eight@1", 1); before("reminder:dose", ".fact", old.toString().toByteArray())
+        Inbox.add(ctx, Inbox.fact("reminder", "answered", JSONObject().put("about", evening), "reminder:$evening@2", 2))
+        assertEquals(listOf(eight, evening), marked())
+        Inbox.done(ctx, setOf("reminder:$eight@1")); assertEquals(listOf(evening), marked()); Inbox.done(ctx, setOf("reminder:$evening@2")); assertEquals(0, Inbox.count(ctx))
+        before("share:one", ".0", "%PDF".toByteArray()); before("share:one", ".fact", Inbox.fact("share", "file", JSONObject(), "share:one", 3).toString().toByteArray())
+        assertEquals("%PDF", String(Inbox.part(ctx, "share:one", 0).first!!)); Inbox.done(ctx, setOf("share:one")); assertEquals(null, Inbox.part(ctx, "share:one", 0).first); assertEquals(0, Inbox.count(ctx))
+    }
+
     @Test fun aNewerReadingTakesTheOlderOnesPlaceAndIsNotTakenAwayWithIt() {
         Inbox.add(ctx, Inbox.fact("sleep", "nights", JSONObject(), "sleep@1", 1)); Inbox.add(ctx, Inbox.fact("sleep", "nights", JSONObject(), "sleep@2", 2))
         assertEquals(listOf("sleep@2"), Inbox.take(ctx).map { it.getString("id") })
@@ -101,12 +126,12 @@ class OnTheEmulatorTest {
 
     @Test fun aSharedFileIsKeptWholeAndOneThatIsTooLargeIsNotKeptAtAll() {
         val file = Envelope.random((2 shl 20) + 77)
-        assertTrue(Inbox.addFile(ctx, file.inputStream(), "bill.pdf", "application/pdf", 3L shl 20))
+        assertTrue(Inbox.addFile(ctx, "application/pdf", 3L shl 20) { "bill.pdf" to file.inputStream() })
         val id = Inbox.take(ctx).single().getString("id"); var out = ByteArray(0); var n = 0
         while (true) { val (part, more) = Inbox.part(ctx, id, n++); out += part!!; if (!more) break }
         assertArrayEquals(file, out); assertEquals(3, n)
         Inbox.done(ctx, setOf(id)); assertEquals(null, Inbox.part(ctx, id, 0).first)
-        assertFalse(Inbox.addFile(ctx, file.inputStream(), "large.pdf", "application/pdf", 2L shl 20)); assertEquals(0, Inbox.count(ctx))
+        assertFalse(Inbox.addFile(ctx, "application/pdf", 2L shl 20) { "large.pdf" to file.inputStream() }); assertEquals(0, Inbox.count(ctx))
     }
 
     // ---- what rings ----
@@ -139,6 +164,18 @@ class OnTheEmulatorTest {
         assertEquals("nothing is filed", 0, Inbox.take(ctx).size)
         Thread.sleep(maxOf(0, now + 15_500 - System.currentTimeMillis())); Bell.ring(ctx); shows("the second ring", "pill")
         Bell.set(ctx, agenda(over = listOf("pill")))
+    }
+
+    @Test fun whatAndroidHoldsForALockedPhoneIsOnlyTheWordsForIt() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        val plain = entry("plain", now - 1000, "plain").put("title", "Call Asha about the loan").put("body", "16:00").put("locked", "A reminder, 16:00").put("buttons", JSONArray().put(JSONObject().put("key", "done").put("label", "Done")))
+        Bell.set(ctx, agenda(plain, entry("dose", now - 1000, "dose"))); shows("both ring", "plain", "dose")
+        for (s in notes.activeNotifications.filter { it.id == 1 }) {
+            val out = s.notification.publicVersion!!; val words = out.extras.keySet().mapNotNull { k -> out.extras.get(k) as? CharSequence }.map { it.toString() } + listOfNotNull(out.tickerText?.toString())
+            assertEquals(s.tag, if (s.tag == "plain") "A reminder, 16:00" else "Tablet, 08:00", out.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+            assertTrue("${s.tag}: $words", words.none { "Asha" in it || "Vitamin" in it }); assertEquals(s.tag, if (s.tag == "plain") 0 else 1, out.actions?.size ?: 0)
+        }
+        Bell.set(ctx, agenda(over = listOf("plain", "dose")))
     }
 
     // ---- what the phone knows ----

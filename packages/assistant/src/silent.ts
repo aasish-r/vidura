@@ -9,7 +9,6 @@ import { say, type Voice } from './lines.ts';
 
 const LINE = {
   off: ['{thing} is off now.', '{thing} abhi band hai.', '{thing} no suena ahora.', '{thing} não está tocando agora.', '{thing} ne sonne pas en ce moment.', '{thing} klingelt gerade nicht.', '{thing} ora non suona.'],
-  today: ['Today it rings at {at}.', 'Aaj {at} par bajegi.', 'Hoy suena a las {at}.', 'Hoje toca às {at}.', "Aujourd'hui, il sonne à {at}.", 'Heute klingelt es um {at}.', 'Oggi suona alle {at}.'],
   begin: ['Shall it start again?', 'Kya phir se shuru karun?', '¿Empieza otra vez?', 'Começa de novo?', 'On recommence ?', 'Soll es wieder anfangen?', 'Ricomincia?'],
 };
 export const lineOf = (all: string[], v: Voice, slots: Record<string, string>): string => all[(CLAIMED as readonly string[]).indexOf(v.other ?? '') + 2 - (v.other ? 0 : v.lang === 'hi' ? 0 : 1)].replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? '').replace(/^./u, (c) => c.toUpperCase());
@@ -20,7 +19,7 @@ const endsToo = (m: Medicine, h: Hands, v: Voice): string => { const all = same(
 const firstOf = (of: Medicine[], h: Hands): Day | undefined => { const all = of.filter((x) => x.at).map((x) => h.stands?.(x.id)?.first ?? '').sort(); return (all[0] || undefined) as Day | undefined; };
 const startsToo = (m: Medicine, h: Hands, v: Voice): string => { const mine = same(m, h.me.medicines ?? []), first = mine.some((x) => x.at && !x.daily) ? undefined : firstOf(mine, h); return first ? ` ${say('ringsOnly', { days: daysText({ do: 'task', what: '', repeat: 'daily', when: { day: first } }, h, v) }, { ...v, address: '' })}` : ''; };
 /** Today's was moved: it rings at another hour than the one it has every day, and that is said beside it (#86, row 22). */
-const todayToo = (m: Medicine, h: Hands, v: Voice): string => { const mine = same(m, h.me.medicines ?? []).filter((x) => x.at), at = mine.flatMap((x) => (x.doses ?? []).filter((d) => !d.took && d.at > h.me.now && d.at.slice(-5) !== x.at).map((d) => clockOf(h, d.at))); return at.length ? ` ${lineOf(LINE.today, v, { at: [...new Set(at)].sort().join(', ') })}` : ''; };
+const todayToo = (m: Medicine, h: Hands, v: Voice): string => { const mine = same(m, h.me.medicines ?? []).filter((x) => x.at), at = mine.flatMap((x) => (x.doses ?? []).filter((d) => !d.took && d.at > h.me.now && d.at.slice(-5) !== x.at).map((d) => clockOf(h, d.at))); return at.length ? ` ${say('todayAt', { at: [...new Set(at)].sort().join(', ') }, { ...v, address: '' })}` : ''; };
 /** "I changed nothing. Metformin rings at 20:00 as before." */
 export const ringsOn = (m: Medicine, h: Hands, v: Voice): string => say('ringsOn', { thing: m.name, times: [...new Set(same(m, h.me.medicines ?? []).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ') }, { ...v, address: '' }) + todayToo(m, h, v) + startsToo(m, h, v) + endsToo(m, h, v);
 /** It is left out for some days, or tonight, and says nothing until then: the day it rings next. Only for one that is every day's, where a gap can be nothing else. */

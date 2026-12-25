@@ -1,0 +1,16 @@
+{"way":"opus-medium","job":"weigh","id":"ew40","q":"081c94ef2b8968bc","round":0,"out":{"tongue":"Dutch","kind":"which","line":"","quote":""},"tokens":[143,0,6103,29,0],"ms":979,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew26","q":"a7ec1b0574ba8e73","round":0,"out":{"ok":true,"why":""},"tokens":[132,0,776,192,177],"ms":2761,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew18","q":"de896c33d33d286f","round":0,"out":{"ok":true,"why":""},"tokens":[102,0,776,14,0],"ms":771,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew29","q":"88fef34046ce61e6","round":0,"out":{"ok":true,"why":""},"tokens":[151,0,776,14,0],"ms":545,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew03","q":"f339347121860d93","round":0,"out":{"ok":true,"why":""},"tokens":[136,0,776,155,141],"ms":2026,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew27","q":"e6f35a82b6c05d85","round":0,"out":{"ok":true,"why":""},"tokens":[127,0,776,186,172],"ms":2140,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew20","q":"cf852a45cf0ec4f3","round":0,"out":{"ok":true,"why":""},"tokens":[184,0,776,187,173],"ms":2346,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew37","q":"2cf4e9e1f8c10c12","round":0,"out":{"ok":true,"why":""},"tokens":[129,0,776,177,163],"ms":2428,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew22","q":"9bd9d2ec5963f79b","round":0,"out":{"ok":true,"why":""},"tokens":[149,0,776,261,247],"ms":2902,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew40","q":"081c94ef2b8968bc","round":0,"out":{"ok":false,"why":"The line is empty: it leaves out that \"het\" is never named, and that \"we\" and \"dan maar\" suggest a shared choice made with some reluctance."},"tokens":[29,0,776,173,106],"ms":2246,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew15","q":"970dc981ff40a299","round":0,"out":{"ok":true,"why":""},"tokens":[171,0,776,216,202],"ms":2444,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew14","q":"1e0b8071c92087a4","round":0,"out":{"ok":true,"why":""},"tokens":[143,0,776,156,142],"ms":2401,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew32","q":"38ad6f79ccfd290b","round":0,"out":{"ok":true,"why":""},"tokens":[77,0,776,14,0],"ms":903,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew33","q":"89c475e9de92f5c3","round":0,"out":{"ok":true,"why":""},"tokens":[156,0,776,170,155],"ms":1929,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew05","q":"4b6a073ec18ca0bd","round":0,"out":{"ok":true,"why":""},"tokens":[123,0,776,152,138],"ms":1668,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew13","q":"641dd711c84c6cba","round":0,"out":{"ok":true,"why":""},"tokens":[120,0,776,247,232],"ms":2738,"tries":1}

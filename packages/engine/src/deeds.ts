@@ -76,7 +76,9 @@ class Filing {
     // How many are open from four in the morning to four: an hour before that is the night's of the day before.
     const nights = (all: string[]) => { const n = new Map<Day, number>(); for (const at of all) { const d = at.slice(11) < '04:00' ? addDays(at.slice(0, 10), -1) : at.slice(0, 10); n.set(d, (n.get(d) ?? 0) + 1); } return n; }, had = nights(open(c.today, until)), will = nights(now(c.today, until));
     // "10 pm today", then "Move it to 1 am", or the other way round: that night would have one too many (#86, row 26).
-    if (x.do === 'move' && (will.get(c.today) ?? 0) > (had.get(c.today) || 99)) return false;
+    if ((x.do === 'move' || !w.day) && (will.get(c.today) ?? 0) > (had.get(c.today) || 99)) return false;
+    // Taken at eight, and then "Move it to 1 am": it would ring again in the same night, and somebody takes a second one (#95, f).
+    if (!w.day && w.at && w.at < '04:00' && !had.get(c.today) && (will.get(c.today) ?? 0) > 0 && nights(open(c.today, c.today, true)).get(c.today)) return false;
     // "10 pm today", then "No, tomorrow 9 am": today would be silent, and tomorrow would have one too many (#86, row 21). Only where another day is named: "No, 1 am" of every day's moves no day.
     if (x.do === 'correct' && w.day && w.day !== c.today && [...had].some(([d, n]) => (will.get(d) ?? 0) < n) && [...will].some(([d, n]) => had.has(d) && n > had.get(d)!)) return false;
     // Put on a day that has a dose of its own, nothing is moved, and the day it was taken from still has its dose.

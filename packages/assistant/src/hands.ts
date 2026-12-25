@@ -123,7 +123,7 @@ export interface Hands {
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
   /** Shows their days before and after it, with nothing saved. False: this is no matter for that, and it is answered as before. */
-  ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id }[]): Promise<boolean>;
+  ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[] }[]): Promise<boolean>;
   /** What is promised for a day up to this one, the nearest first. */
   due?(until: Day): Promise<{ name: string; day: Day }[]>;
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;

@@ -1,6 +1,6 @@
 # 193 · Danger is known by groups of words, and the number follows the phone
 
-*Replaced the same day by the decision of #142: help for a body in danger rests. The numbers and the country of the phone stay in use for the page that stays.*
+*Replaced the same day by the decision of #142: help for a body in danger is not in `main` any more, and `harm.ts` with it ([what was kept](../kept.md)). The numbers and the country of the phone stay in use for the page that stays.*
 
 25 December 2026 · team C2, on the order of the lead
 
@@ -19,7 +19,7 @@
 
 **Security.** Nothing new is read, kept or sent. If it fails, the page opens once too often, or a note stands without the line.
 
-Held by: `packages/engine/test/hears.test.ts` "every sentence of the list"; `packages/engine/test/hears.test.ts` "one phone from India that travels"; `packages/engine/test/hears.test.ts` "has the way to the care page beside it"; `packages/assistant/test/care-kinds.test.ts` "no group of harm.ts is empty"
+Held by: `packages/engine/test/care-stays.test.ts` "the country the phone is in now, also when it travels"; `packages/engine/test/care-stays.test.ts` "in the language it was said in"
 
 **What would change our mind.** A second reader who tries sentences of their own and finds a whole kind missing.
 

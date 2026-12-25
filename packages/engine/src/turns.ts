@@ -5,7 +5,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, type Wall, goesBy } from '@vidura/core';
-import { type Deed, again, type Answer, askFirst, blank, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, say, sealed, secretKind, type Standing, type Sent, settle, surelyDanger, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
+import { type Deed, again, type Answer, askFirst, blank, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
@@ -43,7 +43,7 @@ export interface Told {
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
   /** Refuses by itself while words may not leave: see `Host`. */
-  relay?: Relay; locale: string; zone: string; zoneNow?(): string; /** This turn became the care page while somebody looks at it. */ brings?(id: Id): void;
+  relay?: Relay; locale: string; zone: string; zoneNow?(): string;
   /** What is to be stored for it. 'finger': the lock has to be opened first. 'none': there is no lock here. */
   seal(kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none' | 'offline'>;
   /** Is there a lock here at all? Only then is it offered. */
@@ -241,7 +241,7 @@ export function turnsOf(o: Told): Turns {
     let r: Reply; try { const seen = await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     for (const x of lent) began.delete(x); lent.clear();
-    closed(id); if (replyOf(get(id))?.pending?.need === 'still' && !isNoting(here) && o.may()) void alsoAsked(id, text, here); return draw(id);
+    closed(id); return draw(id);
   }
   /** Said on the page of a look ahead that is still open: "Keep Ravi on Friday". Danger, a secret and a medicine are looked for first, as in any sentence, and what is not about the picture is read like any other. */
   async function onPicture(id: Id, text: string, here: Go | undefined): Promise<Reply | undefined> {
@@ -251,11 +251,6 @@ export function turnsOf(o: Told): Turns {
     if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = r; write(of, { ...rest, look: got.look }); return { state: 'done', line: m.seenLine(c, text), shows }; }
     // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
     const done = await choose(of, got.key); return { state: 'done', line: done.line ?? m.seenLine(c, text), shows };
-  }
-  /** "Is it there now, or has it passed?" stands at once, and a reader is asked at the same moment: if it is sure of danger the page opens, and nobody has to tap first. Where somebody has answered meanwhile, it changes nothing. */
-  async function alsoAsked(id: Id, text: string, here: Go | undefined): Promise<void> {
-    const open = () => { const r = replyOf(get(id)); return r?.state === 'asking' && r.pending?.need === 'still' ? r : undefined; };
-    try { const { hands, kept } = handsFor(id, here, undefined, () => {}), sure = await surelyDanger(text, hands), r = open(); if (r && sure) o.brings?.(id); if (r) write(id, sure ? replyFor(id, carePage(text, hands, r.question?.options.some((x) => (x as Option).care === 'now')), kept, undefined, r) : { ...r }); } catch (fault) { failedAt(id, fault); }
   }
   /** "I do not keep those" is said of what is on record, and not of what was meant to be. So the record is read again after it was written. */
   function looked(id: Id, text: string, r: Reply, a: Pick<Answer, 'sealed'>): void {
@@ -308,7 +303,7 @@ export function turnsOf(o: Told): Turns {
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
     }
     // The quiet way to the care page, beside "Kept", or "More than that" to the question about all of a medicine. Nothing is waited for, the words stay as they are, and nobody is told.
-    if (h.text && ((key === 'care' && r.near) || (r.state === 'asking' && r.question?.options.some((x) => x.key === key && (x as Option).care)))) { const { hands, kept } = handsFor(id, undefined, at, () => {}), page = replyFor(id, carePage(h.text, hands, r.question?.options.some((x) => x.key === key && (x as Option).care === 'now')), kept, undefined, r); write(id, page); return { ok: true, ...(page.line ? { line: page.line } : {}) }; }
+    if (h.text && ((key === 'care' && r.near) || (r.state === 'asking' && r.question?.options.some((x) => x.key === key && (x as Option).care)))) { const { hands, kept } = handsFor(id, undefined, at, () => {}), page = replyFor(id, carePage(h.text, hands), kept, undefined, r); write(id, page); return { ok: true, ...(page.line ? { line: page.line } : {}) }; }
     if (r.weigh) return pickWay(id, key);
     // "See how it fits", on the answer to a task that is on the list already.
     if (key === 'fit' && r.fit && !r.look) { const m = await aheadOf(), l = m.fit(listed(o.ctx()), r); if (!l) return { ok: false }; write(id, { ...r, look: l, shows: { view: 'ahead', in: { turn: id } } }); return { ok: true }; }
@@ -449,10 +444,10 @@ function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']>; /** The button whose words they typed (#131). */ tap?: NonNullable<Me['tap']> };
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'over', 'todays', 'drops', 'works'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished'] as const satisfies (keyof Option)[];
+const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
-const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true, still: true, wish: true };
+const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true, wish: true };
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address', 'who_is'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */

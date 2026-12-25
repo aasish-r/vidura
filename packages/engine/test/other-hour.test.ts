@@ -123,3 +123,11 @@ test('a button for the evening one that is tapped when its hour is over moves no
 test('"every day" beside a daily one that was moved for one evening moves the daily one, and asks nothing', async () => {
   const l = life('10:00', ...medicine('Metformin', '20:00')); await l.say('move the Metformin tablet to 10 pm today'); assert.equal((await l.next())[0], '22T22:00'); const t = await l.say('Move the evening Metformin to 9 pm every day', A('move', { what: 'Metformin', time: '21:00' })); assert.deepEqual([t.state, l.hours(), (await l.next()).slice(0, 2)], ['done', ['21:00'], ['22T22:00', '23T21:00']], t.question?.text);
 });
+test('"Shaam wali Metformin raat 9 baje kar do" and "the 8 o\'clock Metformin": the evening one moves or it is asked, and the daily one stays (#86, rows 18 and 20)', async () => {
+  const move = A('move', { what: 'Metformin', time: '21:00' });
+  for (const words of ['Shaam wali Metformin raat 9 baje kar do', '8 baje wali Metformin raat 9 baje kar do', "Move the 8 o'clock Metformin to 9 pm"]) for (const by of [[], [move]]) {
+    const l = life('10:00', ...medicine('Metformin', '08:00')); await l.say('Take Metformin at 8 pm today'); const t = await l.say(words, ...by), how = `${words}, ${by.length}: ${t.line} ${t.question?.text}`; assert.deepEqual(l.hours(), ['08:00'], how); if (by.length && words.startsWith('Shaam')) assert.equal(t.state, 'done', how); assert.equal((await l.next())[0], t.state === 'done' ? '22T21:00' : '22T20:00', how);
+  }
+  // Two that ring every day: "the 8 o'clock one" is either of them.
+  const l = life('10:00', ...TWO()), t = await l.say("Move the 8 o'clock Metformin to 9 pm", move); assert.deepEqual([l.hours(), t.state], [['08:00', '20:00'], 'asking']);
+});

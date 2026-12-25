@@ -37,6 +37,8 @@ import { unwritten } from './loose.ts';
 import { doseTurn } from './dose-turn.ts';
 import { dangerIn, heavy } from './heavy.ts';
 import { harmless, howMany } from './how-many.ts';
+import { countOf, whoTook } from './taken.ts';
+import { ownerOf } from './alike.ts';
 import { usual } from './said-open.ts';
 import type * as Asked from './dose-asked.ts';
 import { hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
@@ -493,7 +495,14 @@ function eachOf(acts: Act[], taken: string[], meds: NonNullable<Me['medicines']>
 }
 /** A question and all that wait behind it, one after the other, and back again. */
 const inLine = ({ next, ...q }: Asks): Asks[] => [q, ...(next ?? []).flatMap(inLine)], asLine = ([q, ...next]: Asks[]): Asks => ({ ...q, ...(next.length ? { next } : {}) });
-async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
+/** "I took 3 tablets": three is how many. A reader writes it down as three o'clock or as a sum of money, and then a dose would be marked by an hour that nobody said (#84 c). */
+function noCount(r: Reading, said: string, h: Hands): Reading {
+  const meds = h.me.medicines ?? [], c = 'tier' in r ? undefined : countOf(said, meds.map((m) => m.name)); if (!c) return r;
+  const hours = hoursSaid(c.rest).flat(), pills = (x: string): boolean => saysMedicine(x) || unnamed(x) || meant(x, meds).length > 0;
+  return { ...r, acts: r.acts.map((x) => { if (!['log', 'done', 'spend'].includes(x.do) || !(pills(x.what) || pills(x.gloss))) return x; const sum = /^\D*(\d+)\D*$/.exec(x.amount)?.[1], much = !!x.amount && (sum ? +sum === c.n : !/\d/.test(x.amount)), hour = !!x.time && +x.time.slice(0, 2) % 12 === c.n % 12 && !hours.includes(x.time); return { ...x, ...(much ? { do: x.do === 'spend' ? 'log' as const : x.do, amount: '' } : {}), ...(hour ? { time: '' as Act['time'] } : {}) }; }) };
+}
+async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
+  const r = noCount(read, said, h);
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   // One question at a time, and each has its turn: one that is dropped takes its thing with it, and "Noted" would stand over a tablet that never rings (#116). What rings comes first, or it would be silent until the others are answered.
   const behind = (q: Asks) => { const all = p.question ? inLine(p.question) : [], same = JSON.stringify(q), at = q.rings ? all.filter((x) => x.rings).length : all.length; if (!all.some((x) => JSON.stringify(x) === same)) p.question = asLine([...all.slice(0, at), ...inLine(q), ...all.slice(at)]); };
@@ -583,6 +592,10 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (marks && !takes && found && (d.do === 'log' || d.do === 'done') && !a.amount) { p.line ??= say('nothingMarked', {}, plainVoice(v)); continue; }
     // "All my tablets": nobody can tell which, and one of them alone is not marked. It is said.
     if (takes && !found && (d.do === 'log' || d.do === 'done') && !a.amount && unnamed(d.what) && saysMedicine(d.what) && (h.me.medicines ?? []).some((m) => m.doses?.length) && ((f) => !f.not.length && !f.unsure)(marking!.askedFor(whole, (h.me.medicines ?? []).map((m) => m.name), h.me.today))) { p.line ??= say('nothingMarked', {}, plainVoice(v)); continue; }
+    // A reader wrote one's own medicine, and the words speak of a friend's, or of a tablet that is not on record: it is not written down as taken, and it is asked by its hour.
+    const same = takes && !found && (d.do === 'log' || d.do === 'done') && !a.amount && !d.who ? meds.find((m) => m.at && ownerOf(m.name) === undefined && fold(m.name) === fold(d.what)) : undefined; if (same && (whoTook(whole) === 'other' || !namedIn(whole, [same]).length)) {
+      const got = doseTurn({ ...d, do: 'log', id: same.id, dose: same.name, what: same.name, when: { ...when, day: when.day ?? h.me.today } }, said, h, v, true); if ('question' in got) { behind(got.question); p.asksMedicine = true; } else p.line ??= say('nothingMarked', {}, plainVoice(v)); continue;
+    }
     if (takes && found && (d.do === 'log' || d.do === 'done') && !a.amount) {
       const only = 'm' in found ? found.m : undefined, x = takes.of(only ?? { id: '', name: '' }), today = h.me.today, given = when.day, some = only ? [only] : 'ask' in found ? found.ask : [], leave = { key: 'leave', label: say('leaveIt', {}, v) };
       // "Skip it on Friday" is no record of what was, and is asked with its days.

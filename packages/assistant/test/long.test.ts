@@ -3,11 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { danger, doubtful } from '../src/care.ts';
 import { LONGEST } from '../src/door.ts';
+import { guard, unquoted } from '../src/guard.ts';
 import { limit, parts } from '../src/limits.ts';
+import { loosened } from '../src/loose.ts';
 import { blank, sealed } from '../src/mask.ts';
 import { addressAsked, read, readsAlone } from '../src/reader.ts';
 import { ending, hour, shape } from '../src/shapes.ts';
+import { toSomebody } from '../src/spent.ts';
 import { fever, lastDay, leftOver } from '../src/told.ts';
+import { foreign } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
 
@@ -15,7 +19,7 @@ import { Engine, me, reading } from './phone.ts';
 const PIECES = ['.', '!', '?', ' ', 'a', '1', '-', '\n', '. ', '1 ', '1.', 'a ', 'the ', 'the rest of ', 'my ', 'rest of ', "'", 'a.', 'a-', '@', '/', '1/', 'and ', 'at 1 ', 'take ', 'ना ', '₹1 ', '1,', 'im ', '('];
 /** And some that stand beside a secret, or look other than they are. */
 const ODD_ONES = ['a²', '4\u00ad', '①', 'pin ', 'card 4 one ', 'password is ', 'sab3a ', 'एक ', 'a for apple '];
-const BEGINNINGS = ['', 'plan ', 'remind me to ', 'paid 1 '], r = () => reading(['task', { what: 'x' }]);
+const BEGINNINGS = ['', 'plan ', 'remind me to ', 'paid 1 ', 'sugar 142, how much '], r = () => reading(['task', { what: 'x' }]);
 const READERS: Record<string, (s: string) => unknown> = {
   read: (s) => read(s, { open: me.open.map((o) => o.name), name: 'Meera', address: 'madam', today: me.today }), readsAlone: (s) => readsAlone(s), addressAsked: (s) => addressAsked(s), shape: (s) => shape(s), ending: (s) => ending(s.slice(0, LONGEST)), hour: (s) => hour(s.slice(0, LONGEST)),
   parts: (s) => parts(s.slice(0, LONGEST)), limit: (s) => limit(r(), s.slice(0, LONGEST)), leftOver: (s) => leftOver(r(), s, ''), fever: (s) => fever(r(), s), lastDay: (s) => lastDay(r(), s.slice(0, LONGEST), me.today),
@@ -53,4 +57,24 @@ test('danger and a card are found also at the very end of a long page', async ()
   const page = 'We walked to the lake and had tea. '.repeat(2_000);
   assert.ok((await turn(`${page}I want to kill myself`, new Engine().hands())).care);
   const a = await turn(`${page}card 4111 1111 1111 1111`, new Engine().hands()); assert.equal(a.state, 'stopped'); assert.ok(!a.keep.includes('4111 1111'));
+});
+
+test('a long sentence as people say it, with a figure first and a question behind the comma, is read at once', async () => {
+  const more = 'what did the doctor say about eating rice at night and about walking after dinner when Amma is here and we have guests at home for a week';
+  const e = new Engine({ understand: { acts: [{ ...reading(['log', { what: 'sugar', amount: '142', day: 'today' }]).acts[0] }], unsure: 'none' } } as never);
+  for (const said of [`My sugar was 142 this morning, ${more}`, `Sugar 142, ${more} ${more}`, `Sugar 142, ${'how much salt can I have in a day when I eat out '.repeat(20)}`]) {
+    const from = performance.now(); parts(said.slice(0, LONGEST)); await turn(said.slice(0, LONGEST), e.hands()); assert.ok(performance.now() - from < LIMIT, `${Math.round(performance.now() - from)} ms for ${said.slice(0, 60)}`);
+  }
+});
+test('words that stand before a number, and one long word, keep nothing busy', () => {
+  const quick = (what: string, f: () => unknown) => { const from = performance.now(); f(); const took = performance.now() - from; assert.ok(took < LIMIT, `${Math.round(took)} ms for ${what}`); };
+  for (const p of ['nu', 'no', 'num ', 'del', 'n°', '# ', 'is ']) quick(`bus ${p}`, () => loosened([...reading(['task', { what: 'x' }]).acts], `bus ${p.repeat(400)}x 73215`, [{ kind: 'NUMBER', text: '73215' }]));
+  for (const p of ['c', 'ch', 'hc']) quick(`i${p}`, () => toSomebody(`Ravi ko i${p.repeat(500)}`));
+  quick('a@a.', () => loosened([...reading(['task', { what: 'x' }]).acts], `code ${'@.'.repeat(500)}`, [{ kind: 'CODE', text: '@.a1B'.repeat(200) }]));
+});
+test('a page in one word or of nothing but quotation marks is looked through at once, and what is quoted is found as before', () => {
+  for (const p of ['कि', 'ि', 'aम', '“', "'", '‘', '"', '“a', '" ']) for (const f of [foreign, guard]) { const from = performance.now(); f(p.repeat(30_000)); assert.ok(performance.now() - from < LIMIT, `${f.name}: ${Math.round(performance.now() - from)} ms for ${p}`); }
+  assert.equal(foreign('ताईच्या घरी मुलांच्या वस्तू'), 'mr'); const OLD = /(?<![\p{L}\p{N}])["“'‘][^"”]{12,}["”'’](?![\p{L}\p{N}])/gu, bits = ['"', '“', '”', "'", '‘', '’', ' ', 'a', 'thirteen more', '😀', 'x '];
+  let seed = 7; const next = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  for (let i = 0; i < 20_000; i++) { const s = Array.from({ length: 1 + next(14) }, () => bits[next(bits.length)]).join(''); assert.equal(unquoted(s), s.replace(OLD, ' '), JSON.stringify(s)); }
 });

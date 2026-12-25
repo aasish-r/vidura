@@ -12,7 +12,7 @@ export type Kind = Wished['kind'];
 /** One way to begin. `label` stands on the button and `ask` is the question behind it. `ways`: what can be tapped there: a thing to count, or an activity whose days are asked next. `as`: how a short answer is read, as a whole sentence. */
 interface Way { label: LineKey; ask: LineKey; ways?: { key: string; label: LineKey; deed?: Partial<Deed> & Pick<Deed, 'do' | 'what'>; pick?: string }[]; as?: (said: string, h: Hands) => string | Deed[] | undefined; quiet?: true }
 
-const short = (s: string) => s.trim().replace(/[.!\s]+$/, ''), begins = (s: string, word: string) => (new RegExp(`^${word}\\b`, 'i').test(s) ? s : `${word} ${s}`), cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const short = (s: string) => s.trim().replace(/(?<![.!\s])[.!\s]+$/, ''), begins = (s: string, word: string) => (new RegExp(`^${word}\\b`, 'i').test(s) ? s : `${word} ${s}`), cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const activity = (name: string): Way => ({ label: 'wishMove', ask: 'wishWhen', as: (s) => begins(s, name) });
 /** The table. A new way to begin is one row here, its words in lines.ts, and its name in `KINDS`. */
 const WAYS: Record<string, Way> = {

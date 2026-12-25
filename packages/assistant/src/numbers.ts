@@ -388,7 +388,7 @@ function split(raw: string, at: number): Bit[] {
   if (/\d/.test(s) && UNSPACED.test(s)) { const bits: Bit[] = []; for (const m of s.matchAll(/[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+|[^\d]+/gu)) { const c = COUNTER.exec(m[0])?.[0].length ?? 0; if (c && c < m[0].length) bits.push(...split(m[0].slice(0, c), from + m.index), ...split(m[0].slice(c), from + m.index + c)); else if (m[0] !== s) bits.push(...split(m[0], from + m.index)); } if (bits.length) return bits; }
   if (/\d/.test(s)) {
     // "pin:4821", "lunch,340", "code=4821": the word and the number are two things. "Wattle!77" is one.
-    const cut = /^(\p{L}[\p{L}'’]*)([:=,/.]+)(.*\d.*)$/u.exec(s); if (cut) return [...split(cut[1], from), ...split(cut[3], from + cut[1].length + cut[2].length)];
+    const cut = /^(\p{L}[\p{L}'’]*)([:=,/.]+)([^\d\n\r\u2028\u2029]*\d.*)$/u.exec(s); if (cut) return [...split(cut[1], from), ...split(cut[3], from + cut[1].length + cut[2].length)];
     const n = s.replace(/\D/g, '').length; return [{ at: from, to: from + s.length, text: s, plain: s, digits: n, pure: /^\d+$/.test(s) }];
   }
   const part = [...s.matchAll(/[\p{L}\p{M}'’]+|[^\p{L}\p{M}'’]+/gu)], bits = part.filter((m) => /\p{L}/u.test(m[0])).map((m): Bit => { const w = counted(m[0]); return { at: from + m.index, to: from + m.index + m[0].length, text: m[0], plain: m[0], digits: w ? (w.two ? 2 : 1) : 0, pure: false, ...(w ? { words: w.langs } : {}) }; });

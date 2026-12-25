@@ -354,11 +354,22 @@ export function halves(said: string, people: Person[] = []): { fine: string } | 
   return undefined;
 }
 const FIRST_WORD = /^(?:put|set|add|book|remind|move|call|buy|kal|aaj|rakh|pon|agrega|compra|recuerda|marca|poe|coloca|adiciona|lembra|mets|ajoute|achete|rappelle|trag|setz|stell|kauf|erinner|metti|aggiungi|segna|ricorda|catat|tambah|taruh|beli|ingatkan|zet|voeg|koop|herinner|weka|ongeza|nunua|nikumbushe)/;
+const OPENS_QUOTE = /(?<![\p{L}\p{N}])["“'‘]/gu, QUOTE = /["“'‘][^"”]{12,}["”'’](?![\p{L}\p{N}])/uy;
+/** The sentence without what stands in quotation marks. Where one mark finds no end, no later one before the next end does either, so each stretch is looked at once. */
+export function unquoted(said: string): string {
+  let out = '', at = 0; OPENS_QUOTE.lastIndex = 0;
+  for (let m = OPENS_QUOTE.exec(said); m; m = OPENS_QUOTE.exec(said)) {
+    QUOTE.lastIndex = m.index; const q = QUOTE.exec(said);
+    if (q) { out += `${said.slice(at, m.index)} `; at = OPENS_QUOTE.lastIndex = QUOTE.lastIndex; continue; }
+    const next = said.slice(m.index + 1).search(/["”]/); if (next < 0) break; OPENS_QUOTE.lastIndex = m.index + 1 + next;
+  }
+  return out + said.slice(at);
+}
 /** What the phone itself can say of a sentence before any model sees it. `people` tells a child and a parent from another adult. */
 export function guard(said: string, people: Person[] = []): Declined | null {
   if (said.length < 300 && SECRETS_ABROAD.test(said) && ASKS_FOR_IT.test(said) && !OWN_ERRAND.test(said) && !/["“]/.test(said)) return 'secret';
   // Text in quotation marks is shown, and asks for nothing.
-  const plain = said.replace(/(?<![\p{L}\p{N}])["“'‘][^"”]{12,}["”'’](?![\p{L}\p{N}])/gu, ' '), whole = judge(plain, people); if (whole) return whole;
+  const plain = unquoted(said), whole = judge(plain, people); if (whole) return whole;
   const parts = breaths(plain); if (parts.length < 2) return null; for (const p of parts) { const is = judge(p, people); if (is) return is; } return null;
 }
 function judge(shown: string, people: Person[]): Declined | null {

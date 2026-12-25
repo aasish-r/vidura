@@ -66,8 +66,8 @@ async function unlock() {
   }
 }
 /** Finds a word on the screen, whichever app drew it, and presses it. */
-async function press(words: string) {
-  const at = await until(`"${words}" on the screen`, 12, () => {
+async function press(words: string, seconds = 12) {
+  const at = await until(`"${words}" on the screen`, seconds, () => {
     sh('uiautomator dump /data/local/tmp/window.xml'); const m = sh('cat /data/local/tmp/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
     return m?.slice(1).map(Number);
   });
@@ -296,7 +296,7 @@ await check('After a restart it rings before the phone is opened once', async ()
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
   const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.text === 'Tablet, 08:00', `it says "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
-  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand'); await wait(800); await press('Taken'); }
+  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 45); await wait(800); await press('Taken', 45); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });

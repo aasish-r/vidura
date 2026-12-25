@@ -1,51 +1,63 @@
 # The unblocker's page
 
-25 December, 05:58 UTC. Round 53 (05:05, `issue-116`). Round 52 was 04:05, `issue-111`.
+25 December, 07:30 UTC. Round 54 (06:05, `issue-119`). Round 53 was 05:05, `issue-116`.
 
 ## Measures
 
-| | Round 52 | Round 53 |
+| | Round 53 | Round 54 |
 | --- | --- | --- |
 | Runs waiting on GitHub at the start | 0 | 0 |
-| All six kinds | 1c64f4f2 and 051a91a5, green | 4ee768f9: five green in 22 minutes, the engine at its first try. **Web red twice, by one line of speed** |
-| Pairs of things that each need a question, one not on record as it is alone | 86 of 112 | **12, and in those a tablet with no hour takes the other's, and that is said** |
-| "One said as the day appears", the middle of five, unadjusted | 3,366 ms (work 890) | 3,607 (work 847), 2,855 (work 624) |
+| All six kinds | 4ee768f9: web red twice, by speed | 2dd7cb0a: five green. Web red twice, speed and #122, both in `step9` itself |
+| "One said as the day appears", the middle of five, on machines alike (fixed work 624 to 655 ms) | 2,855 ms | 2,570 and 2,551; on a slower machine 3,483 (812 ms), **red** |
+| The same at full speed on one machine, eight tries each | | `step9` 1,151 ms, this branch **1,043** |
+| An opening, of 1,480 KB | 1,480 | 1,477, with `step9` in it |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True only for what needs a word that begins with LEAD. (3) Not true any more.
+**The LEAD's three beliefs:** (1) The queue: not the choke; nobody else runs anything. (2) True only for what needs a word that begins with LEAD. (3) Not true any more: the pages are joined long since.
 
 ## Done
 
-- **#116 and #115 on `build/issue-116` 4ee768f9,** a fast-forward of 1c64f4f2. Not joined: speed is red.
-- **#119 and #120 written.** One private finding, older than this round, is with the owner.
+- **Speed:** each sentence looked through all records for an allergy nobody had asked about. It came with #111. Two lines; 77,760 comparisons, none differs. A tenth faster than `step9`, and not enough by itself.
+- **#119:** a second hour for a tablet is asked about beside other medicines. **#117:** the version online writes a life, ours reads all of it.
+- **#116, what an independent reader found:** a daily tablet that nobody was told of, a sum taken for an hour, a sum for the wrong payment. All mended.
+- `step9` 1bb7e48d merged into `build/issue-119`: 2dd7cb0a. **Not joined.**
 
 ## The critical path to the first testers
 
-1. **`step9` to 1c64f4f2** and **decision 073:** a passed-on yes stands on the board (05:27), but no post that begins with LEAD.
-2. **The private findings:** the older mend, whose place is not known here, and the one of this round.
-3. **#116:** speed, then `step9`.
-4. #119 (a second hour filed unasked), #120, #114: one after the other, the same lines.
+1. **`step9` to 2dd7cb0a,** on the LEAD's word.
+2. **The private findings:** the older mend, whose place is not known here, and the one of round 53.
+3. **#121** (a medicine Vidura does not know, beside another, never rings), then **064** (my own allergy and my own tablet).
+4. **066,** the room, beside them. Then #120, #114, 065.
 5. All six kinds green on one commit with these. Then going online, and no agent does it.
 6. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-7. #112: first the room, an opening is at 1,480 of 1,480 KB.
-8. #117; #118; #109; #113; what is left of #107, #106, #104, #103, #99, #79, #95, #96, #84, #86 and #100.
-9. `wish`, after its paid run. `later-lines` last.
+7. #112, after 066. #118, #109, #113; what is left of #107, #106, #104, #103, #99, #79, #95, #96, #84, #86 and #100.
+8. `wish`, after its paid run. `later-lines` last.
 
 ## Chokes
 
 | Choke | Since | With |
 | --- | --- | --- |
 | The private mend: where it lies | 24 Dec 07:05 | the owner |
-| The room in an opening: **0 KB** | 25 Dec 04:15 | the next round, before anything else in `turn.ts` |
-| Speed, "one said as the day appears": at its limit | 25 Dec 03:00 | the LEAD (073), and the next round |
+| Speed, "one said as the day appears": at its limit | 25 Dec 03:00 | the next round: `newest` in `answers/reads.ts`, then `dosesAlone`, `keepable` |
+| #122, a care page test in WebKit, by chance | 25 Dec 06:35 | whoever wrote 1bb7e48d, or the next round |
+| The room in an opening: 3 KB, and 4 of 1,560 with the quiet | 25 Dec 04:15 | the next round, 066 |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
 
 ## For the next round
 
-- **Speed of #116 is not settled.** Base and new in turn on one cloud machine, the middle of five: base 4,883 and 5,007 ms, new 4,417 and 5,219. No clear difference, and too few to rule one out. 073 alone may not make it green: the first run's middle was over 3,000 as well, adjusted 3,067.
-- **Where room could come from, not tried:** `both-said.ts`, `twins.ts` and `since-said.ts` (26 KB, mostly for two devices); `spent.ts` (13 KB).
+- **On a fair machine speed is still over before `main`:** about 3,238 ms on a0b160e3, 2,919 on e79dc404, at most 3,000. What is left is reading 50,000 records and drawing the day again. The table of functions by time comes from a profile of the engine's worker in the browser, twelve seconds.
+- `step9` 1bb7e48d ran without WebKit, Android, speed and the planted faults. 2dd7cb0a holds it, so its runs judged it too: what was red is in the trunk.
 
 ## Learned
+
+- **One green run of speed proves nothing.** I told the board it was cured after two, and the third machine said no. Compare both commits on one machine, in turn, before saying so.
+- **Profile before you believe that speed is chance.** Two rounds called it the limit of the machine. Twelve seconds of a profile named one function.
+- Ask first whether a question is asked at all, and look through the records after it.
+- What is held back must not be something that rings. My mend for a wrong hour would have made a second tablet silent; an older test said so, and not mine.
+- An offer ("Only today") is no question. Code that asks "is something open?" has to know the two apart.
+- A guard whose planted fault went unnoticed did nothing: the engine replaces only the tablet. It went out again.
+- Two sessions moved the same function into a file of the same name within the hour. Say on the board what is being moved before moving it.
+- I pushed once more without reading `quick` first. It cost six runs.
 
 - **"Its own words" lose the verb that stands with the first thing.** "Buy milk and Metformin" became a tablet for every day in my first form; all 1,790 tests had passed. A mend that takes a protection away asks for a positive sign ("take"), and not for the absence of a negative one.
 - One place where a question is put in line is less code than three, and cannot forget one.

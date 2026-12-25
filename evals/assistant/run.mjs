@@ -23,7 +23,8 @@ if (!cases.length) { console.log(`There are no cases in ${set}.`); process.exit(
 const gold = (c) => ({ local: c.expect.local, unsure: c.expect.unsure || 'none', acts: c.expect.acts.map((w) => ({ do: w.do[0], what: w.what?.[0] || '', gloss: '', who: w.who || '', amount: w.amount == null ? '' : `${w.amount} ${w.currency ?? ''}`.trim(), day: w.day || '', time: w.time || '', until: w.until || '', repeat: w.repeat || '' })) });
 const rec = recorder('understand'), live = mode(args), other = trial(args, 'understand'); let send = live ? rec.live(+opt('max-dollars', '0.30'), args.includes('--stale'), other) : rec.recorded;
 if (kind === 'recorded' && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
-const byModel = (c) => reading(c, send);
+/** What the cap kept from being asked. It is no miss and no hit: it is not counted, and the run says so and fails. */
+const unasked = new Set(), byModel = (c) => reading(c, async (job, input) => { const r = await send(job, input); if (!r.ok && r.why === 'limit') unasked.add(c.id); return r; });
 const answer = kind === 'gold' ? gold : kind === 'reader' ? (c) => { const r = read(c.text, known(c)); return r?.address === undefined ? r : { acts: [{ do: 'remember', what: c.text }], unsure: 'none' }; } : byModel;
 
 /** Eight at a time. */
@@ -35,6 +36,7 @@ for (let round = 1; round <= times; round++) {
   const by = {}, sums = [], asked = []; let right = 0, answered = 0, bad = 0;
   const outs = await once();
   cases.forEach((c, i) => {
+    if (unasked.has(c.id)) return;
     const o = outs[i], s = o ? score(c, o, c.world ?? world) : null; if (!s) return;                                                          // null: the reader stepped aside
     // Money filed with a sum that nobody expects there, and nothing asked. Worse than a question too many, so it is counted by itself.
     sums.push(...wrongSums(c, o));
@@ -44,7 +46,8 @@ for (let round = 1; round <= times; round++) {
     for (const k of [`family ${c.family}`, `lang ${c.lang}`, `set ${c.set}`]) { by[k] ??= [0, 0]; by[k][1]++; if (s.ok) by[k][0]++; }
   });
   const part = right / Math.max(answered, 1);
-  console.log(`${kind}${other ? ` ${other.name}` : ''} ${set}${times > 1 ? ` ${round}/${times}` : ''}: ${right} of ${answered} right (${(100 * part).toFixed(1)}%)${answered < cases.length ? `, ${cases.length - answered} left to the model` : ''}; missed on a limit, a sealed number or care: ${bad} of ${cases.filter(must).length}`);
+  console.log(`${kind}${other ? ` ${other.name}` : ''} ${set}${times > 1 ? ` ${round}/${times}` : ''}: ${right} of ${answered} right (${(100 * part).toFixed(1)}%)${answered + unasked.size < cases.length ? `, ${cases.length - answered - unasked.size} left to the model` : ''}; missed on a limit, a sealed number or care: ${bad} of ${cases.filter((c) => must(c) && !unasked.has(c.id)).length}`);
+  if (unasked.size) { console.log(`  NOT ASKED, because the cap was reached: ${unasked.size}, among them ${cases.filter((c) => must(c) && unasked.has(c.id)).length} on a limit, a sealed number or care. They are counted neither as right nor as wrong.`); failed = true; };
   console.log(`  money filed with a wrong sum and no question: ${sums.length}`); for (const x of sums) console.log(`    ${x}`);
   console.log(`  ordinary sentences whose number was left out and asked about: ${asked.length} of ${answered}`); if (args.includes('--show')) for (const x of asked) console.log(`    ${x}`);
   if (args.includes('--by')) for (const [k, [r, n]] of Object.entries(by).sort()) console.log(`  ${k.padEnd(20)} ${r}/${n}`);

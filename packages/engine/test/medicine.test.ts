@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
 import { FIVE } from '../../assistant/src/five.ts';
+import { RINGS } from '../../assistant/src/rings-in-five.ts';
 import { Mask } from '../../assistant/src/mask.ts';
 import { understand } from '../../assistant/src/turn.ts';
 import { type Act, type Hands, LINES, type Me, type Medicine } from '@vidura/assistant';
@@ -17,7 +18,7 @@ import { file } from '../src/deeds.ts';
 import { agenda, medicine, rings, yes } from './medicines.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...FIVE };
+const ABROAD = { ...HERE, ...RINGS, ...FIVE };
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), TODAY = '2026-12-17';

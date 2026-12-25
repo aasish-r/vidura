@@ -10,6 +10,7 @@
 3. **Nothing is marked when the taking has not happened or is not said to have:** will, nearly, almost, should have, spat out, if, whether, I wonder, not sure; bought, carried along, a habit. "I haven't taken it yet" is still to come and goes on ringing; "did not take it today" is left out. The answer says that nothing is marked and that it rings as before, and the sentence stands in the answer to "Did I take it?".
 4. **Somebody else's tablet never marks one's own,** in any script. Who is named beside it is enough for a question.
 5. **Of two hours a day it is the one that was said,** and otherwise it is asked.
+6. **Taken twice, or thrown up: the mark stands,** and one line beside it points to a pharmacist or a doctor, in C2's words. Nothing is said about the next dose. Without the mark the tablet would ring again, and that would be advice. Two hours that are over and unmarked are what "twice" meant, and get no line. The sentence stands before every later answer about that tablet.
 
 **Weighed**
 | | For | Against |
@@ -22,4 +23,4 @@
 
 **What would change our mind.** If people press "Taken" a second time after saying it, the words for a doubt are too many.
 
-Held by: `packages/engine/test/dose-mark.test.ts` "a day counts where it stands"; `packages/engine/test/dose-mark.test.ts` "where both days could be"; `packages/engine/test/dose-mark.test.ts` "of two that were taken both"; `packages/engine/test/dose-mark.test.ts` "a promise, a doubt"; `packages/engine/test/dose-mark.test.ts` "in any script"; `packages/engine/test/dose-mark.test.ts` "two hours a day"; `packages/engine/test/dose-table.test.ts` "for every medicine".
+Held by: `packages/engine/test/dose-mark.test.ts` "a day counts where it stands"; `packages/engine/test/dose-mark.test.ts` "where both days could be"; `packages/engine/test/dose-mark.test.ts` "of two that were taken both"; `packages/engine/test/dose-mark.test.ts` "a promise, a doubt"; `packages/engine/test/dose-mark.test.ts` "in any script"; `packages/engine/test/dose-mark.test.ts` "two hours a day"; `packages/engine/test/dose-mark.test.ts` "points to who can judge it"; `packages/engine/test/dose-table.test.ts` "for every medicine".

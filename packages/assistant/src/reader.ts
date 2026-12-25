@@ -2,6 +2,7 @@
 //   command: the whole sentence is one of a closed list. Safe to act on at once, online or not.
 //   pattern: a shape such as "lunch 400". Used only when the model cannot be reached, marked "as heard", and read again later,
 //            because shapes are fooled by sentences nobody thought of (evals/assistant/traps.txt).
+import { asksWhatICan } from './tongues.ts';
 import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
@@ -17,9 +18,9 @@ import { ending, JOINED, shape } from './shapes.ts';
 
 /** Things only the app can open or start. The engine turns each into a page or a command. */
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
-/** `days`: how often, taken out of the words before they were read. `over`: words about when that nobody understood. `lost`: no day is known, and it is asked. `dates`: several days that may be dates. All four from when-said.ts.
+/** `days`: how often, taken out of the words before they were read. `over`: words about when that nobody understood. `lost`: no day is known, and it is asked. `dates`: several days that may be dates. `could`: beside `lost`, the days it may be, and `both`: all of them were said. All from when-said.ts.
  *  `doses`: for each act its own words and the hours in them, as they were said. `wide`: they asked for a task to be made of it, so an hour that can be read two ways is asked whatever it is about. */
-export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true; days?: Rhythm; over?: string; lost?: true; dates?: number[];
+export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true; days?: Rhythm; over?: string; lost?: true; dates?: number[]; could?: Day[]; both?: true;
   /** Somebody says that they took it, and every word of that was understood. No rule for a new medicine looks at it. */
   took?: true;
   /** The total they said beside several sums, when the sums do not make it. */
@@ -31,13 +32,13 @@ const command = (a: Act | null, more: Partial<Read> = {}): Read => ({ acts: a ? 
 
 const COMMANDS: [RegExp, () => Read][] = [
   [/^(undo|undo (that|it|this|all|all of it|the last one)|put it back|take (that|it) back|wapas kar(o| do)|pehle jaisa kar do)$/, () => command(act('undo'))],
-  [/^(what now|what next|what should i do( now)?|now what|ab kya|ab kya karu+n?|abhi kya karu+n?|kya karu+n? ab)$/, () => command(act('plan_now'))],
+  [/^(what now|what next|what should i do( now)?|now what|ab kya|ab kya karu+n?|abhi kya karu+n?|kya karu+n? ab|(?:¿ ?)?y ahora qué|e agora|et maintenant|was jetzt|e adesso)$/, () => command(act('plan_now'))],
   [/^(plan|re-?plan|place) (my |the |this )?week$|^place them$|^(mera )?hafta plan kar(o| do)$/, () => command(act('plan_week', { day: 'this-week' }))],
   [/^(plan|re-?plan) (my )?next week$/, () => command(act('plan_week', { day: 'next-week' }))],
   [/^(plan|re-?plan) (my |the |rest of )*(today|evening|day)$|^aaj ka (din |baaki din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'today' }))],
   [/^(plan|re-?plan) tomorrow$|^kal ka (din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'tomorrow' }))],
-  [/^(what can (you|i) do|help|help me|what can i (say|ask)|kya kar sakte ho|tum kya karte ho)$/, () => command(act('help'), { opens: 'could' })],
   [/^what do you know about me$|^mere baare? mein kya jaante ho$/, () => command(act('ask_known'), { opens: 'known' })],
+  [/^(?:what|which|who|whom|is|are|am|does|do|can|could|may|should|kya|kaun|kis\w*)\b(?!.*\b(?:tests?|tablets?|pills?|medicines?|doctor|clinic|appointment|season|book|buy|pay|cost)\b).*(?:all?er[gjz]|intoleran)/, () => command(act('ask_known'))],
   [/^what (can|do) you read( about me)?$/, () => command(act('help', { what: 'reads' }), { opens: 'reads' })],
   [/^(what leaves (this|my) (phone|device|laptop|computer)( and when)?|what do you send|who can read (this|my (words|records)))$/, () => command(act('help', { what: 'leaves' }), { opens: 'leaves' })],
   [/^(give me everything|export (everything|my (data|records))|download (everything|my (data|records)))$/, () => command(act('help', { what: 'export' }), { opens: 'export' })],
@@ -130,7 +131,7 @@ const paidWith = (said: string): string => said.length > 160 || SOMEBODY_PAID.te
 /** "Call the bank after 3 pm": it is asked for at three. Not "10 minutes after 3 pm", and not "after the 3 pm meeting". */
 const fromHour = (said: string): string => said.replace(/(?<!\d |minutes? |mins? |hours? |hrs? |an |soon |right |just |only |shortly |bit |little |long |well |straight |directly |immediately |days? |weeks? |not |never |until |till )(?<![\p{L}\p{N}])(?:(?:any ?time |some ?time )?(?:after|from)|around|about)(?= \d{1,2}(?:[:.]\d\d ?(?:[ap]\.?m\.?)?| ?[ap]\.?m\.?)(?:[.!]*$|,? (?:tomorrow|on|every|this|next|please|pls)(?!\p{L})))/iu, 'at')
   // "At 3 pm tomorrow" is "tomorrow at 3 pm".
-  .replace(/(?<=\S) at (\d{1,2}(?:[:.]\d\d)? ?[ap]\.?m\.?) ((?:on |this |next )?(?:tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day))(?=[.!]*$)/iu, ' $2 at $1');
+  .replace(/(?<=\S) at (\d{1,2}(?:[:.]\d\d)? ?[ap]\.?m\.?) ((?:on |this |next )?(?:today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day))(?=[.!]*$)/iu, ' $2 at $1');
 /** "Call the bank before", at three: what stands before the hour belongs to when. Rather unread, and asked. */
 export const hangs = (what: string): boolean => /(?:^| )(?:before|until|till|after|since|from|than|past|around|about|between)$/i.test(what);
 const hanging = (x: Act | null): Act | null => (x && ['task', 'event'].includes(x.do) && x.time && hangs(x.what) ? null : x);
@@ -176,7 +177,8 @@ export const readsAlone = (raw: string, o: { open?: string[]; name?: string; add
 /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
 export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day; medicines?: Medicine[]; names?: string[] } = {}): Read | null {
   if (!isRequest(raw)) return null;
-  const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
+  const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ ?[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
+  if (asksWhatICan(s)) return command(act('help'), { opens: 'could' });
   for (const [re, make] of COMMANDS) if (re.test(s)) return make();
   const address = addressAsked(raw, o.name, o.address); if (address !== undefined) return command(null, { address });
   const dose = s.match(/^did i (?:already )?take (?!too |more |double )(?:my |the )?(it|(?:[\p{L}-]+ ){0,3}(?:tablets?|pills?|medicines?|capsules?|drops|syrup|insulin|inhaler|injection))(?: today| already| yet| this morning)?$/u); if (dose) return command(act('ask_records', { what: dose[1] === 'it' ? 'medicine' : dose[1], day: 'today' }));

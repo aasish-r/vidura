@@ -34,7 +34,7 @@ export function replyFrom(json: string): Reply {
   return { id: unb64(c.rawId ?? c.id), ...(data && data.length > 32 ? { flags: data[32] } : {}), ...(user ? { user: unb64(user) } : {}), ...(got?.first && got.second ? { prf: { first: unb64(got.first), second: unb64(got.second) } } : {}) };
 }
 
-export function androidPhone(host: string, bridge: Bridge = (globalThis as unknown as { Capacitor: Bridge }).Capacitor): Phone {
+export function androidPhone(host: string, bridge: Bridge = (globalThis as unknown as { Capacitor: Bridge }).Capacitor, also: readonly string[] = []): Phone {
   const call = <T = void>(plugin: string, method: string, o: object = {}) => bridge.nativePromise(plugin, method, o) as Promise<T>;
 
   const sheet: Sheet = {
@@ -117,7 +117,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
   };
 
   return {
-    kind: 'android', save, keys, speech, passkeys: passkeysOver(sheet, host),
+    kind: 'android', save, keys, speech, passkeys: passkeysOver(sheet, host, also),
     async start() { const s = await call<{ opened: Opened; facts: number; database: string }>('Shell', 'start'); return { opened: s.opened, facts: s.facts, database: unb64(s.database) }; },
     on(tell) { const l = bridge.addListener('Shell', 'nudge', (n) => tell(n as Nudge)); return () => { void l.remove(); }; },
     inbox: {

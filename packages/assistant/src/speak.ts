@@ -8,7 +8,8 @@ import { type Claimed, claimed, SPEAKS } from './abroad.ts';
 import { asThing, COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { atSight, type Careful, inDanger, kindOf, ours, unfit, words as carefulWords } from './careful.ts';
-import { askBack, empty, leavesOpen } from './nameless.ts';
+import { askBack } from './ask-back.ts';
+import { empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN, unended } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
@@ -20,6 +21,7 @@ import { amountsIn } from './amounts.ts';
 import { grief, lines, TENDER, tender } from './tender.ts';
 
 export { grief, lines, tender };
+export { setCosts } from './costs.ts';
 
 export type Send = <J extends JobName>(job: J, input: Input<J>, took?: Took[]) => Promise<Reply>;
 /** What is left of somebody: his room, her sarees. Only where the record knows of a death. */

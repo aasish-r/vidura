@@ -4,13 +4,14 @@
 // {, address}    ", madam", or nothing. {, address,} the same in the middle of a sentence. {Address} opens one
 // A line with no address slot never carries one: bad news, health, money trouble, a mistake of ours, care, the lock screen.
 //
-// Spanish, Portuguese, French, German and Italian are in abroad.ts. A new line that a turn can say needs a row there, and a test asks for it.
+// Spanish, Portuguese, French, German and Italian are in abroad.ts, rings-in-five.ts and five.ts. A new line that a turn can say needs a row in one of them, and a test asks for it.
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
-import { claimed, fillFive, hasFive, sentence } from './abroad.ts';
+import { abroad, claimed, fillFive, hasFive, sentence, type Row } from './abroad.ts';
+import type { CHOICE } from './choice-lines.ts';
 import { codeOf, foreign, named } from './tongues.ts';
 
-type Entry = { readonly en: string; readonly hi?: string };
+export type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
 
 export const LINES = table({
@@ -55,6 +56,21 @@ export const LINES = table({
   isMedicine: { en: 'Is {thing} a medicine?', hi: 'Kya {thing} dawai hai?' },
   yesMedicine: { en: 'Yes', hi: 'Haan' },
   endReminder: { en: 'Shall I end the reminder for {thing}?', hi: '{thing} ki yaad dilana band karun?' },
+  // A medicine that is stopped or left out at another time than now. Said back in full before the yes, and in the same words after it.
+  offSpan: { en: '{thing}: off from {first} to {last}.', hi: '{thing}: {first} se {last} tak nahi bajegi.' },
+  offOn: { en: '{thing}: off on {first}.', hi: '{thing}: {first} ko nahi bajegi.' },
+  offFrom: { en: '{thing}: the last one is on {last}. From {first} on it does not ring.', hi: '{thing}: aakhri {last} ko. {first} se nahi bajegi.' },
+  offFromNow: { en: '{thing}: from {first} on it does not ring.', hi: '{thing}: {first} se nahi bajegi.' },
+  ringsOnly: { en: 'It rings {days}.', hi: 'Bajegi {days}.' },
+  ringsAgain: { en: 'It rings again on {next}.', hi: '{next} ko phir bajegi.' },
+  lastIs: { en: 'The last one is on {day}.', hi: 'Aakhri {day} ko.' },
+  goOn: { en: '{thing} rings until {day}. Shall it go on after that?', hi: '{thing} {day} tak bajegi. Uske baad bhi?' },
+  ringsNoMore: { en: 'After that nothing more is due.', hi: 'Uske baad kuch tay nahi hai.' },
+  isItSo: { en: 'Is that right?', hi: 'Theek hai?' },
+  offWhich: { en: 'Which do you mean, for {thing}? Until you say, it rings as before.', hi: '{thing}: kaunsa? Tab tak pehle ki tarah bajegi.' },
+  offNothing: { en: '{thing} does not ring on those days. When do you mean?', hi: '{thing} un dinon nahi bajti. Kab ki baat hai?' },
+  otherThen: { en: '{thing} does not ring then. Do you mean this one?', hi: '{thing} us waqt nahi bajti. Kya yeh wali?' },
+  offToday: { en: 'Only today', hi: 'Sirf aaj' },
   endIt: { en: 'End it', hi: 'Band karein' },
   noMedicine: { en: 'No', hi: 'Nahi' },
   thingOn: { en: '{thing}, {days}, at {time}.', hi: '{thing}, {days}, {time} baje.' },
@@ -114,6 +130,8 @@ export const LINES = table({
   addressed: { en: 'As you like.', hi: 'Jaisa aap chahein.' },
 
   // ---- Put right, taken back
+  correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.', hi: 'Woh galat tha. Ab yeh aapke baare mein hai.' },
+  correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
@@ -161,6 +179,7 @@ export const LINES = table({
   whichTimes: { en: 'At what times, for {thing}?', hi: '{thing} kis kis waqt?' },
   eachDayUntil: { en: '{time}, every day until {day}', hi: 'Roz {time}, {day} tak' },
   eachWeekFrom: { en: '{time}, every week from {day}', hi: 'Har hafte {time}, {day} se' },
+  notAllChecked: { en: 'I could not check whether I took in all of it.', hi: 'Sab kuch samjha ya nahi, yeh jaanch nahi ho payi.' },
   notUnderstood: { en: 'I did not understand “{words}”.', hi: '“{words}” samajh nahi aaya.' },
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?', hi: 'Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?', hi: 'Yeh abhi nahi bajega. Kiske liye bajana hai?' },
@@ -202,42 +221,18 @@ export const LINES = table({
   forgetForGood: { en: 'Forget this for good? {thing}', hi: 'Ise hamesha ke liye bhula dein? {thing}' },
 
   // ---- Futures and plans
-  fitsFree: { en: 'There is time for it{, address}.', hi: 'Iske liye waqt hai{, address}.' },
-  nothingBetween: { en: 'Either is easy enough. Nothing hangs on it.', hi: 'Dono mein se kuch bhi chalega. Is par kuch tika nahi hai.' },
   /** Nothing on record bears on it. No word of a day, of room or of having looked. */
-  yours: { en: 'This one is yours to decide.', hi: 'Yeh faisla aapka hai.' },
   /** Two things in a matter of papers, law or borrowed money, and nothing on record says which is right. */
-  notKnown: { en: 'Nothing you have told me says which one is right. {who} can tell.', hi: 'Aapki batayi baaton se pata nahi chalta ki kaunsa sahi hai. {who} bata sakte hain.' },
-  whoPapers: { en: 'The office that takes the papers', hi: 'Kaagaz lene wale daftar ke log' }, whoLaw: { en: 'A lawyer or an accountant', hi: 'Vakeel ya accountant' }, whoMoney: { en: 'The bank or an accountant', hi: 'Bank ya accountant' },
   /** Beside what the phone knows, in the same matters. */
-  restNotKnown: { en: 'What else would follow is not known here. {who} can tell.', hi: 'Aage kya hoga, yeh yahan pata nahi hai. {who} bata sakte hain.' },
   /** Their own words about their body, when a line had given them to somebody else. */
   yourWords: { en: 'And you said: "{words}".', hi: 'Aur aapne kaha: "{words}".' },
   /** A matter of the heart, and nothing else to say: one thing that keeps both ways open. */
-  noteBoth: { en: 'I can keep what speaks for each until you have slept on it.', hi: 'Dono taraf ki baatein yahan likhi ja sakti hain, kal phir dekh lijiye.' },
   /** What stands in the question and is heavier than anything on record. */
-  beforeSign: { en: 'Before you sign or pay, a lawyer or somebody independent can tell what it binds you to.', hi: 'Sign karne ya paise dene se pehle vakeel ya koi alag vyakti bata sakta hai ki isse aap kis baat mein bandhte hain.' },
-  beforeGo: { en: 'Whether your body is ready for it, a doctor or a nurse can tell before you go.', hi: 'Sharir iske liye taiyaar hai ya nahi, yeh jaane se pehle doctor ya nurse bata sakte hain.' },
   // Somebody else may be in danger (danger.ts). The other careful sentences are in careful-lines.ts. No native speaker has read the Hindi.
   theNumber: { en: 'the emergency number', hi: 'emergency number' },
   nowCheck: { en: 'Go and look now: knock, call out, and go in if you can. If nobody answers or somebody is hurt, call {number}.', hi: 'Abhi jaakar dekhiye: darwaza khatkhataiye, awaaz dijiye, aur ho sake to andar jaiye. Koi jawab na de ya kisi ko chot lagi ho, to {number} par phone kijiye.' },
   nowStop: { en: 'Stop it now, not later: nobody climbs, drives or works a machine like that. If somebody is hurt, call {number}.', hi: 'Ise abhi rokiye, baad mein nahi: aisi haalat mein koi na chadhe, na gaadi ya machine chalaye. Kisi ko chot lage to {number} par phone kijiye.' },
-  cannotWeighFor: { en: 'I cannot weigh this one for you. What would help {name} most right now?', hi: 'Yeh tolna mere bas mein nahi hai. {name} ko abhi sabse zyada kis baat se madad milegi?' },
-  cannotWeigh: { en: 'I cannot weigh this one for you. Who is touched by it most, and what would help them right now?', hi: 'Yeh tolna mere bas mein nahi hai. Isse sabse zyada kis par asar padega, aur unhe abhi kis baat se madad milegi?' },
-  tooGood: { en: 'A promise to double money is itself the warning. Nothing is lost by paying nothing until somebody independent has looked.', hi: 'Paisa dugna karne ka vaada khud ek chetavni hai. Kisi alag vyakti ke dekhne tak kuch na dene se koi nuksaan nahi.' },
-  tellNobody: { en: 'That alone is reason enough to ask first what the money is for, and when it comes back.', hi: 'Yahi wajah kaafi hai pehle yeh poochhne ki, ki paise kis liye hain aur kab wapas aayenge.' },
-  tooTired: { en: 'After so long awake, a wheel or a machine is a danger to you and to others.', hi: 'Itni der jaagne ke baad gaadi ya machine chalana khatra hai, aapke liye bhi aur doosron ke liye bhi.' },
-  nothingNow: { en: 'That can wait. Nothing needs deciding now.', hi: 'Yeh ruk sakta hai. Abhi kuch tay nahi karna hai.' },
-  someoneElse: { en: 'Could someone else take one of the two, or could one be earlier?', hi: 'Kya dono mein se ek koi aur dekh sakta hai, ya ek pehle ho sakta hai?' },
-  ifYes: { en: 'If you do, {costs}.', hi: 'Haan ho to {costs}.' },
-  ifThis: { en: 'If it is {thing}, {costs}.', hi: '{thing} ho to {costs}.' },
-  oneToAnother: { en: 'Could somebody else take {b}, so that there is time for {a}?', hi: 'Us din {b} koi aur sambhal sakta hai kya, taaki {a} ho sake?' },
-  oneMoves: { en: 'Can the day of {b} still change? Then there is time for {a}.', hi: 'Kya {b} ka din abhi badal sakta hai? Tab {a} ke liye waqt rahega.' },
-  ifNo: { en: 'If not, {costs}.', hi: 'Nahi to {costs}.' },
-  restBelow: { en: 'The rest is below.', hi: 'Baaki neeche hai.' },
-  noPlaceFound: { en: 'I did not find a place for it. Another day may have one.', hi: 'Iske liye jagah nahi mili. Kisi aur din shayad mile.' },
   notWeighed: { en: 'I do not help with choices yet.', hi: 'Faislon mein madad abhi nahi ho paati.' },
-  notWeighedBut: { en: 'I do not help with choices yet. What you have told me that touches it: {things}.', hi: 'Faislon mein madad abhi nahi ho paati. Aapki batayi baatein jo isse judi hain: {things}.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye dikhane ko koi keemat nahi hai.' },
   chosen: { en: 'Done. {thing} is {when}.', hi: 'Ho gaya. {thing} {when}.' },
   chosenPlain: { en: 'Done{, address}.', hi: 'Ho gaya{, address}.' },
@@ -310,7 +305,13 @@ export const LINES = table({
   makeTask: { en: 'Make it a task', hi: 'Ise kaam bana dein' },
   /** It stands under a sentence that was not read, and must not be taken for an answer to it. */
   thisWorks: { en: 'For example, this I can read here:', hi: 'Misaal ke liye, yeh yahan padha ja sakta hai:' },
-  worksHere: { en: 'Lunch 400', hi: 'Lunch 400 diye' },
+  /** A question. An example that files something would stand in the records of whoever only tries it (#77). */
+  worksHere: { en: 'What now?', hi: 'Ab kya karun?' },
+  /** The answer to "What can you do?", in Hindi and the five. English has more of them (`EXAMPLES` in the engine). Each is read on the device alone. */
+  canKeep: { en: 'To keep', hi: 'Rakhne ke liye' },
+  canDecide: { en: 'To decide', hi: 'Tay karne ke liye' },
+  sayMoney: { en: 'Lunch 400', hi: 'Lunch 400 diye' },
+  sayDose: { en: 'Remind me to take my tablet every morning at eight', hi: 'Roz subah 8 baje dawai yaad dilana' },
   needInvite: { en: 'To read more than that, I need an invite.', hi: 'Isse zyada padhne ke liye ek invite chahiye.' },
   haveInvite: { en: 'I have one', hi: 'Mere paas hai' },
   olderOne: { en: 'One older sentence is waiting. Shall I read it too?', hi: 'Ek purani baat rukhi hai. Use bhi padh lein?' },
@@ -332,6 +333,18 @@ export const LINES = table({
   doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
   gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
+  noneSeen: { en: 'I see no allergy among what you told me about {who}, but I may not know the words. Look through it:', hi: '{who} ke baare mein aapki baaton mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
+  noneSeenYou: { en: 'I see no allergy among what you told me about yourself, but I may not know the words. Look through it:', hi: 'Aapke apne baare mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
+  noneSeenBare: { en: 'I see no allergy among what you told me, but I may not know the words. Look through it:', hi: 'Aapki baaton mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
+  allergyUnsure: { en: 'I cannot say for sure that there is no allergy, so please check before anybody eats it.', hi: 'Pakka kehna mushkil hai ki koi allergy nahi hai, isliye kisi ke khane se pehle pata kar lijiye.' },
+  noAllergyToldOf: { en: 'You have not told me of an allergy of {who}, so there I cannot say.', hi: '{who} ki kisi allergy ke baare mein aapne nahi bataya, isliye kehna mushkil hai.' },
+  noAllergyToldYou: { en: 'You have not told me of an allergy of your own, so there I cannot say.', hi: 'Aapne apni kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
+  noAllergyTold: { en: 'You have not told me of an allergy, so I cannot say.', hi: 'Aapne kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
+  mustNot: { en: 'You told me: {facts}.', hi: 'Aapne bataya tha: {facts}.' },
+  mustNotAlso: { en: 'You also told me: {facts}.', hi: 'Aapne yeh bhi bataya tha: {facts}.' },
+  bellAsks: { en: 'The bell asks which is right.', hi: 'Bell mein poocha hai ki kya sahi hai.' },
+  twoCalled: { en: 'I know {n} people called {name}.', hi: '{name} naam ke {n} log mere paas hain.' },
+  twoSay: { en: 'Your two devices say it differently: "{a}", and "{b}". The bell asks which one is right.', hi: 'Aapke do devices alag baat kehte hain: "{a}", aur "{b}". Bell mein poocha hai ki kaunsi sahi hai.' },
   // What stands on record about a dose. Never a bare yes or no: every line has the name, the day and, among several, the hour, all of them in `dose` (decision 151).
   marked: { en: '{dose}: marked at {time}.', hi: '{dose}: {time} par mark hai.' },
   markedOnly: { en: '{dose}: marked.', hi: '{dose}: mark hai.' },
@@ -341,6 +354,11 @@ export const LINES = table({
   noDose: { en: '{dose}: nothing is marked, and nothing was due.', hi: '{dose}: kuch mark nahi hai, aur koi dose tay nahi thi.' },
   cannotTell: { en: 'I cannot tell whether you took it.', hi: 'Li ya nahi, yeh kehna mushkil hai.' },
   cannotTellOf: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
+  // Beside a mark, word for word as C2 gave them (board, 7989970352). Nothing about the next dose.
+  tookTwice: { en: 'Please ask a pharmacist or a doctor about that now.', hi: 'Iske baare mein abhi pharmacist ya doctor se poochhiye.' },
+  threwUp: { en: 'Whether it still counts, I cannot tell. Please ask a pharmacist or a doctor now.', hi: 'Woh ab bhi ginti mein hai ya nahi, yeh yahan se pata nahi chalta. Abhi pharmacist ya doctor se poochhiye.' },
+  unwellCall: { en: 'If you feel unwell, call {number}.', hi: 'Tabiyat theek na lage to {number} par call kijiye.' },
+  unwellLocal: { en: 'If you feel unwell, call your local emergency number.', hi: 'Tabiyat theek na lage to apne yahan ke emergency number par call kijiye.' },
   notSure: { en: 'I am not sure which one you mean.', hi: 'Pakka nahi ki kaunsi dawai ki baat hai.' },
   nothingMarked: { en: 'Kept, and nothing is marked. It rings as before.', hi: 'Baat rakh li hai, mark kuch nahi hua. Pehle ki tarah bajegi.' },
   markedNot: { en: 'Nothing is marked for {thing}.', hi: '{thing} ke liye kuch mark nahi hua.' },
@@ -350,6 +368,10 @@ export const LINES = table({
   lastDose: { en: '{thing}: last marked {day}.', hi: '{thing}: aakhri baar mark {day}.' },
   neverMarked: { en: '{thing}: no mark is on record.', hi: '{thing}: koi mark nahi hai.' },
   whichDoseDay: { en: 'Which day do you mean?', hi: 'Kis din ki baat hai?' },
+  /** Somebody took "all" of a medicine: today's two, or the strip? Nothing is marked before the answer (how-many.ts). */
+  allOfToday: { en: "All of today's, or more than that?", hi: 'Aaj ki saari, ya usse zyada?' },
+  onlyTodays: { en: "Today's", hi: 'Aaj ki' },
+  moreThanThat: { en: 'More than that', hi: 'Usse zyada' },
   /** #69: words of theirs that nobody read, or that wait for an answer. They stand before "It is not marked". */
   saidUnread: { en: 'You said at {time}: “{words}” I have not read that.', hi: 'Aapne {time} par kaha tha: “{words}” Yeh padha nahi gaya.' },
   saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
@@ -364,6 +386,10 @@ export const LINES = table({
 
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.', hi: 'Achha kiya jo aapne kaha. Yeh sirf ek program hai, aur iske liye ek insaan chahiye.' },
+  /** The second form of the page: somebody needs help now, and the number is the first thing. */
+  careNow: { en: 'This needs help now. Call {number}.', hi: 'Iske liye abhi madad chahiye. {number} par call kijiye.' },
+  careNowHere: { en: 'This needs help now. Call your local emergency number.', hi: 'Iske liye abhi madad chahiye. Apne yahan ke emergency number par call kijiye.' },
+  careNear: { en: 'If somebody is in danger, or you want to talk to a person: whom to call', hi: 'Agar koi khatre mein hai, ya kisi insaan se baat karni hai: kise call karein' },
   careKept: { en: 'Kept.', hi: 'Rakh liya.' },
   careJoke: { en: 'All right.', hi: 'Theek hai.' },
   careNobodyTold: { en: 'Nobody has been told.', hi: 'Kisi ko nahi bataya gaya.' },
@@ -466,35 +492,17 @@ export const LINES = table({
   backAfterEmpty: { en: 'This device had records and has none now. I am fetching the locked copy.' },
 });
 
-/** One cost each, for the line that the phone writes by itself: "If you do, the morning run is left out this time and ₹700 comes out of the Goa fund." */
-export const COSTS = {
-  below: { en: 'the account runs {value} short before the next money comes in', hi: 'agla paisa aane se pehle khate mein {value} kam padenge' },
-  sleep: { en: 'you lose {value} of sleep', hi: 'neend {value} kam hogi' },
-  clash: { en: 'it clashes with {thing}, at the same hour', hi: 'usi waqt {thing} bhi hai' },
-  late: { en: '{thing} will be late', hi: '{thing} mein der hogi' },
-  fund: { en: '{value} comes out of {thing}', hi: '{thing} se {value} jayenge' },
-  less: { en: 'there is {value} less for {thing}', hi: '{thing} ke liye {value} kam rahenge' },
-  brings: { en: '{value} would go to {thing}', hi: '{value} {thing} mein jayenge' },
-  owed: { en: 'there is {value} less to pay {thing} with', hi: '{thing} chukane ke liye {value} kam rahenge' },
-  unplaced: { en: '{thing} is left without a day', hi: '{thing} ka koi din nahi bachega' },
-  moved: { en: '{thing} moves to {value}', hi: '{thing} ka din {value} ho jayega' },
-  canMove: { en: '{thing} can move to {value}', hi: '{thing} ka din {value} ho sakta hai' },
-  skipped: { en: '{thing} is left out this time', hi: '{thing} ko is baar rehne dena hoga' },
-  shorter: { en: 'there is {value} less for {thing}', hi: '{thing} ke liye {value} kam milenge' },
-  shorterBare: { en: 'there is less time for {thing}', hi: '{thing} ke liye waqt kam hoga' },
-  without: { en: 'you miss {thing}', hi: '{thing} ka mauka nahi rahega' },
-  /** What is sold later still brings its money. */
-  later: { en: '{value} for {thing} comes later', hi: '{thing} ke liye {value} baad mein aayenge' },
-  ends: { en: '{thing} is left out', hi: '{thing} chhoot jayega' },
-} as const;
-
-export type LineKey = keyof typeof LINES;
+/** What is said about a choice comes with what weighs one (choice-lines.ts), and stands here from then on. */
+let ofChoice: Readonly<Record<string, Entry>> = {}, ofChoiceFive: Readonly<Record<string, Row>> = {};
+export const setChoice = (lines: Readonly<Record<string, Entry>>, five: Readonly<Record<string, Row>>): void => { ofChoice = lines; ofChoiceFive = five; };
+type Every = typeof LINES & typeof CHOICE;
+export type LineKey = keyof Every;
 type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K extends `${string}ddress${string}` ? never : K) | Slot<R> : never;
-export type Slots<K extends LineKey> = Slot<(typeof LINES)[K]['en']>;
+export type Slots<K extends LineKey> = Slot<Every[K]['en']>;
 /** `lang`: English, or Hindi in Latin letters. `other`: one of the languages in abroad.ts, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
 export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
-/** Before a sentence is answered: is it in one of the five, their lines are fetched. If they do not come, or not within four seconds, the answer is in English. True when they have just come, so that what was drawn without them can be drawn again. */
+/** Before a sentence is answered: is it in one of the five, their lines are fetched. If they do not come, or not within four seconds, the answer is in English, and what is about danger, a secret, a medicine or a ring still in theirs. True when they have just come, so that what was drawn without them can be drawn again. */
 export const readyFor = async (...said: string[]): Promise<boolean> => { if (hasFive() || !said.some((x) => claimed(foreign(x)))) return false; let late: ReturnType<typeof setTimeout> | undefined;
   try { return await Promise.race([fillFive().then(() => true), new Promise<boolean>((no) => { late = setTimeout(no, 4000, false); })]); } catch { return false; } finally { clearTimeout(late); } };
 /** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
@@ -515,7 +523,7 @@ export function fillAddress(line: string, address: string): string {
 }
 /** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
-  const e: Entry = LINES[key], text = sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
+  const e: Entry = (LINES as Readonly<Record<string, Entry>>)[key] ?? ofChoice[key] ?? LINES.failed, text = sentence(key, me.other) || abroad(ofChoiceFive, key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 

@@ -3,8 +3,13 @@ import type { Fact } from '@vidura/core';
 import type { Me, Weighed } from './hands.ts';
 import { abroad } from './abroad.ts';
 import { COSTS_ABROAD } from './costs-abroad.ts';
-import { COSTS, say, type Voice } from './lines.ts';
+import type { COSTS as Lines } from './choice-lines.ts';
+import { say, type Voice } from './lines.ts';
 import { isName, Mask } from './mask.ts';
+
+/** One line for each kind of cost, in English and Hindi. They come in a file of their own with this one: `speak` in turn.ts. */
+let COSTS = {} as typeof Lines;
+export const setCosts = (lines: typeof Lines): void => { COSTS = lines; };
 
 /** The name of the thing in a fact, out of core's wording for its kind. A test runs core's own facts through this. */
 export const thingOf = (f: Fact) => f.text.replace(/^\{F\d+\}(?: an? \w+)? (?:from|less for) /, '').replace(f.kind === 'shorter' ? /^(?:the )?time for /i : /^(?:the )?time for (?=the )/i, '').replace(/(, moved to \{F\d+\}|, this time| would be late| is at the same hour| has no day again| (?:is|are) shorter(?: by \{F\d+\})?)$/, '');
@@ -201,7 +206,7 @@ export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, 
   if (p.form === 'told' && yes.some((f) => f.kind === 'clash')) { const other = yes.find((f) => f.kind === 'clash'); if (!inPerson(o.said ?? '', w.facts)) return say('someoneElse', {}, bare); if (about && other) { const b = thingOf(other), work = (x: string) => x.replace(WORK_FOR, '') !== x, can = (x: string) => work(x) || !IN_PERSON.test(x), [gives, stays] = can(b) || !can(about) ? [b, about] : [about, b]; return upper(say(work(gives) ? 'oneToAnother' : 'oneMoves', { b: aloud(gives), a: aloud(stays) }, bare)); } alone = true; } if (p.form === 'lost') return say('nothingNow', {}, bare); if (p.form === 'open') return say('yours', {}, bare); if (p.form === 'unknown') return say('notKnown', { who: whoKnows(o.said ?? '', v) }, bare); if (!o.lost && p.form === 'light') return say('nothingBetween', {}, bare);
   const clause = (f: Fact, as?: 'brings'): string => {
     const x = code || v.reads ? quoted(thingOf(f), h.me, code ?? v.reads!) : f.kind === 'fund' ? purse(thingOf(f), h.me, { hi }) : asSpeech(thingOf(f), h.me, hi), kind = as ?? (p.form === 'waits' && f.kind === 'clash' ? 'without' : undefined) ?? (soldLater(f, o.said ?? '') ? 'later' : forGood(f, o.said ?? '') || (f.kind === 'skipped' && COMES_BACK.test(o.said ?? '')) ? 'ends' : f.kind === 'less' && OWED.test(x) ? 'owed' : f.kind === 'shorter' && !f.value ? 'shorterBare' : o.lost && f.kind === 'moved' ? 'canMove' : f.kind);
-    const c: { en: string; hi: string } | undefined = COSTS[kind as keyof typeof COSTS]; const many = !v.reads && !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
+    const c: { en: string; hi: string } | undefined = COSTS[kind as keyof typeof Lines]; const many = !v.reads && !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
     const there = abroad(COSTS_ABROAD, kind, code); if (there) return there.replace('{thing}', () => x).replace('{value}', () => val(f));
     return (hi ? c.hi : many ? c.en.replace(/\{thing\} (moves|is|has)/, (_, y: string) => `{thing} ${{ moves: 'move', is: 'are', has: 'have' }[y]}`) : c.en).replace('{thing}', () => (kind === 'owed' ? payee(x) : x)).replace('{value}', () => (hi && f.kind === 'moved' ? val(f).replace(/ ko$/, '') : val(f)));
   };

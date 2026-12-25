@@ -5,10 +5,10 @@ import { setFive } from '../src/abroad.ts';
 import { atSight, inDanger, type Careful, kindOf, KINDS, ours as said7, unfit } from '../src/careful.ts';
 import * as WORDS from '../src/careful-lines.ts';
 import { FIVE } from '../src/five.ts';
-import { LINES, say, type Voice, voiceFor } from '../src/lines.ts';
+import { say, type Voice, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { choose } from '../src/speak.ts';
-import { Engine } from './phone.ts';
+import { Engine, LINES } from './phone.ts';
 
 setFive(FIVE);
 const ours = (k: Careful, v: Voice, country: string) => said7(k, v, country, WORDS);

@@ -13,19 +13,21 @@ const INCOME = { salary: 'Salary', 'money-in': 'Money in', interest: 'Interest' 
 export type Spot = LineId | keyof typeof HOLDING | keyof typeof INCOME | 'instalments';
 
 export class Draft {
-  readonly k: Known; private put = new Map<Id, Rec>(); private spots = new Map<string, ReturnType<Draft['seek']>>();
+  readonly k: Known; private put = new Map<Id, Rec>(); private dropped = new Set<Id>(); private spots = new Map<string, ReturnType<Draft['seek']>>();
   constructor(k: Known) { this.k = k; }
   get(id: Id): Rec | undefined { return this.put.get(id) ?? this.k.s.get(id); }
   thing(id: Id): Thing | undefined { const r = this.get(id); return r && isThing(r) ? r : undefined; }
   set(r: Rec): void { if (isThing(r)) this.spots.clear(); this.put.set(r.id, r); }
   /** An id to make something with. A forgotten one can never be used again, so a line she had forgotten and needs once more gets the next. */
   free(id: Id): Id { return this.k.s.next(id); }
-  records(): Rec[] { return [...this.put.values()]; }
+  /** Two records that turned out to be one payment: this one goes. */
+  drop(id: Id): void { this.put.delete(id); this.dropped.add(id); }
+  records(): Rec[] { return [...this.put.values(), ...[...this.dropped].filter((id) => !this.put.has(id)).map((id) => ({ id, gone: true }) as unknown as Rec)]; }
   *things(role?: Thing['role']): Generator<Thing> { for (const t of this.k.s.things(role)) if (!this.put.has(t.id)) yield t; for (const r of this.put.values()) if (isThing(r) && (!role || r.role === role)) yield r; }
   /** Everything done or planned on these days, with what this draft has changed. */
   between(a: Day, b: Day): Happening[] {
     const all = new Map(this.k.s.between(a, b).map((h) => [h.id, h])); for (const r of this.put.values()) if (!isThing(r)) { if (r.when.day >= a && r.when.day <= b) all.set(r.id, r); else all.delete(r.id); }
-    return [...all.values()];
+    for (const id of this.dropped) all.delete(id); return [...all.values()];
   }
   base(from?: Happening['from']) { return { by: this.k.me, via: 'read' as const, ...(from ? { from } : {}) }; }
 

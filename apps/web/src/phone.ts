@@ -11,9 +11,9 @@ import { speaksOften } from './say/spoken.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';
 
-declare const __HOST__: string;
+declare const __HOSTS__: string[];
 /** Passkeys belong to Vidura's address. In the shell the page's own is `localhost`, so there it is the one the app was built for. */
-export const phone: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOST__ : location.hostname);
+export const phone: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__);      // no build made this page: a test on Node
 
 /** The person asked to speak before the page was there, from the tile. The say bar takes it from here. */
 export const askedToSpeak = signal(false);

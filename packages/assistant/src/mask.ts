@@ -115,7 +115,7 @@ const STOP = list('the my our your his her their this that it me him them us you
 /** "Ved la ekta zop yet nahi": alone, in Marathi, and "one" in Bengali. */
 const ALONE = (word: string, text: string) => word === 'ekta' && (/^(?:mr|bn)$/.test(foreign(text) ?? '') || /(?<!\p{L})(?:la|udya|zop|aahe|ahe|nako|ami|amar|taka|khub|hobe|korbo|debo|nebo|jabo)(?!\p{L})/iu.test(text));
 /** "नवीन पंखा" is a new fan in Marathi and Hindi. Beside anything that is not a thing it is somebody. */
-const NEW = (word: string, next: string, text: string) => word === 'नवी' || (word === 'नवीन' && NEW_THING.test(next) && (!DOING.test(next) || WANTED.test(text)));
+const NEW = (word: string, next: string, text: string) => word === 'नवी' || (word === 'नवीन' && (NEW_THING.test(next) || (DOING.test(next) && WANTED.test(text))));
 const I_AM = (word: string, prev: string, next: string, text: string) => ALONE(word, text) || NEW(word, next, text) || /^niñ[oa]s?$/iu.test(word) || word === 'ben' && (/^(?:ik|je|jij)$/i.test(prev) || /^(?:ik|je|jij)$/i.test(next) || foreign(text) === 'tr' || /(?<!\p{L})\p{L}{2,}(?:[ıiuü]yor[ıu]?m|[yd]?[ıiuü]m)(?!\p{L})/iu.test(text) && /[ışğ]/i.test(text));
 
 /** "Insulin lena bhool gayi": to take, and no Lena. "Lena ko 500 diye" is her. */
@@ -128,7 +128,7 @@ const SPEAKS = /^(?:कहा|कहना|कहती|कहता|बोल�
 const WITHOUT = /^(?:k[aā]+g[a-z]*z(?:at|on|an|aan|ath)?|ka+ga+[jz]\p{L}*|tick?ets?|ticketan|helmets?|railing|papers?|documents?|visa|passport|licen[cs]e|insurance|receipt|bill|(?:seat ?)?belt|mask|chasham?a|chini|cheeni|namak|doodh|dawai|dawa|paise|paisa|matlab|wajah|ijaa?zat|permission|soche|pu+ch+e|bataye|bataaye|dekhe|khaye|khaaye|nahaye|soye|ruke|काग[\p{L}\p{M}]*|टिकट|हेलमेट|पैसे|बताए|पूछे|सोचे|खाए|चीनी|नमक|दवाई|दवा|वजह|मतलब|इजाज़?त)$/iu;
 /** "Bina ticket 500", "bina doodh laayi": a sum behind the thing, or that somebody brought it. */
 const HERS = /^\s*\S+\s+(?:₹\s*)?(?:\d{2}|\uE000)|^\s*\S+ (?:laa?yi|laa?ya|le aa?yi|le aa?ya)(?!\p{L})/iu;
-const NEW_THING = /^(?:पंखा|पंखे|घर|गाडी|गाड़ी|फोन|मोबाईल|मोबाइल|कपडे|कपड़े|साडी|साड़ी|नोकरी|नौकरी|शाळा|स्कूल|वर्ष|साल|पुस्तक|किताब|बूट|जूते|चष्मा|चश्मा|कार|बाइक|सायकल|साइकिल|काम|दुकान|टीव्ही|टीवी|फ्रिज)$/u;
+const NEW_THING = /^(?:पंखा|पंखे|कपडे|कपड़े|साडी|साड़ी|बूट|जूते|चष्मा|चश्मा|फ्रिज)$/u;
 /** Where somebody goes, or what they do: "नवीन घर आया" is Naveen who came home. With these it is a new one only where one is wanted or bought. */
 const DOING = /^(?:घर|गाडी|गाड़ी|फोन|मोबाईल|मोबाइल|नोकरी|नौकरी|शाळा|स्कूल|वर्ष|साल|पुस्तक|किताब|कार|बाइक|सायकल|साइकिल|काम|दुकान|टीव्ही|टीवी)$/u, WANTED = /(?<![\p{L}\p{M}])(?:लेना|लेनी|लेने|लाना|लानी|खरीद[\p{L}\p{M}]*|ख़रीद[\p{L}\p{M}]*|चाहिए|चाहिये|घ्याय[\p{L}\p{M}]*|घेणे|आणाय[\p{L}\p{M}]*|हवा|हवी|हवे|हवं|पाहिजे)(?![\p{L}\p{M}])/u;
 /** The signs that a name of the list is only a word here, for the few where the word is on every other page. Never that it might be one: where the sign is missing, it is hidden. */
@@ -228,7 +228,7 @@ export class Mask {
   /** Dates and hours are put into words ("17/12 of 2026"), long amounts keep their place as AMOUNT1, and any other long run is an account of some kind. */
   private long(text: string, hold: (t: string) => string): string {
     return swap(text, ascii(text), RUN, (run, at) => {
-      const money = /^\d+(?:\.\d{1,2})?$/.test(ascii(run)) && (/(?:₹|\brs\.?|\binr|€|£|\$)\s*$/i.test(text.slice(0, at)) || /^\s*(?:rupees|rs|inr|euros?|pounds|dollars)\b/i.test(text.slice(at + run.length))), parts = pieces(run);
+      const money = /^\d+(?:\.\d{1,2})?$/.test(ascii(run)) && (/(?:₹|\brs\.?|\binr|€|£|\$)\s*$/i.test(text.slice(0, at)) || /^\s*(?:rupees|rs|inr|euros?|pounds|dollars)\b/i.test(text.slice(at + run.length))), read = pieces(run), parts = text[at - 1] === '#' && read?.[0].kind === 'when' ? null : read;   // "folio #1/1/20" is a number and no date: as a date it was let through to the last gate, which held the whole request back (#91). "Table #4, 25/12/2026" keeps its day
       if (money) return hold(this.token('AMOUNT', run)); if (!parts) return hold(this.token(callable(ascii(run), text[at - 1]) ? 'PHONE' : 'ACCOUNT', run));
       // What we write in the place of a date is held, so that no later rule takes a piece out of our own words.
       let out = '', said = '', worded = ''; const close = () => { if (worded) { this.worded.set(worded, said); out += hold(worded); said = worded = ''; } };

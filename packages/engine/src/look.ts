@@ -2,17 +2,19 @@
 import { addDays, type Day, dayNo, fold, type Happening, type Id, isTask, isThing, match, near, pick, rank, type Rec, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Found, } from '@vidura/assistant';
 import { nameOf, nextDay, outsider, } from './answers/rows.ts';
+import { called, says } from './called.ts';
 import { replyOf } from './reply.ts';
 import { spoken, upper } from './format.ts';
 import { searchable } from './saved.ts';
+import { paysOf } from './pays.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Hit { r: Rec; at: Day; from: Found['from']; text: string; fold: string; day: Day; score: number }
 export const dayOf = (c: Ctx, r: Rec): Day => isThing(r) ? r.made ? livedOn(c.w, r.made) : c.today : r.when.day;
-/** What may be found. Words that brought up the care page are never quoted back, and what a person only asked is not something they told. */
+/** What may be found. Words that brought up the care page are not among the records that come here (hush.ts). What a person only asked is not something they told. */
 function kindOf(r: Rec): Hit['from'] | undefined {
   if (r.gone || r.sealed) return undefined;
-  if (!isThing(r)) return r.act === 'said' ? (r.reply?.state === 'care' || r.text?.trim().endsWith('?') ? undefined : 'said') : r.act === 'reading' || r.act === 'answer' ? undefined : r.text ? 'record' : undefined;
+  if (!isThing(r)) return r.act === 'said' ? (r.text?.trim().endsWith('?') ? undefined : 'said') : r.act === 'reading' || r.act === 'answer' ? undefined : r.text ? 'record' : undefined;
   if (r.role === 'known' && r.state === 'dropped') return undefined;            // replaced or taken back: history, and never used
   return r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : ['question', 'service', 'side', 'card'].includes(r.role) ? undefined : 'record';
 }
@@ -26,6 +28,8 @@ export function search(c: Ctx, words: string, o: { from?: Hit['from'][]; not?: I
   const holds = (h: Hit) => { const t = h.text.toLowerCase(); return long.length ? long.some(([w, f]) => ([...w].length >= 3 && t.includes(w)) || (f.length >= 3 && h.fold.includes(f))) : ws.some(([w]) => (t.match(/[\p{L}\p{M}\p{N}]+/gu) as string[] | null ?? []).includes(w)); };
   let found = take(c.sql && m.fts ? ids(m.fts) : [...c.s.things(), ...c.s.haps()], holds);
   if (!found.length) { const q = near(words); if (q) found = take(c.sql ? ids(q) : [...c.s.things(), ...c.s.haps()], (h) => ws.some(([, f]) => f.length >= 5 && share(f, h.fold) >= 0.6)); }
+  // A fact is found by the name of whom it is about as well, though its own words leave it out.
+  const had = new Set(found.map((h) => h.r.id)), of = new Set(c.s.things('person').filter((p) => p.id !== c.w.me && says(words, p.name)).map((p) => p.id)); if (of.size) found.push(...take(c.s.things('known').filter((t) => of.has(t.about ?? '') && !had.has(t.id)), () => true).map((h) => ({ ...h, text: called(c, h.r as Thing), fold: fold(called(c, h.r as Thing)) })));
   // The same words from the same day in the same order on every device.
   return rank(words, found.sort((a, b) => (a.r.id < b.r.id ? -1 : 1)));
 }
@@ -63,5 +67,8 @@ export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'):
   const things = s.things().filter((t) => (isTask(t) || t.role === 'rhythm' || t.role === 'goal' || t.role === 'project') && t.state !== 'done' && t.state !== 'dropped' && !goesBy(t.serves, 'sleep'));
   // A plan with words of its own, or a meeting from a calendar, is meant by name as well.
   const loose = s.between(c.today, addDays(c.today, 30)).filter((h) => h.act === 'do' && h.state === 'planned' && !h.thing && h.text), day = (id: Id) => { const t = s.find(id), h = t ? nextDay(c, t) : loose.find((x) => x.id === id); return h?.when.day; };
-  return choose([...things, ...loose.map((h) => asThing(h.id, h.text!))]).map((t) => ({ id: t.id, name: t.name, ...note(day(t.id)) }));
+  const all = choose([...things, ...loose.map((h) => asThing(h.id, h.text!))]).map((t) => ({ id: t.id, name: t.name, ...note(day(t.id)) }));
+  // Two rents on one day are told apart by what they cost.
+  const cost = (id: Id) => { const t = s.find(id), p = t && paysOf(c, t); return p ? c.f.money(p.n, p.unit) : undefined; }, next = (id: Id) => s.between(c.today, addDays(c.today, 62)).find((h) => h.thing === id && h.act === 'do' && h.state === 'planned')?.when.day;
+  return all.map((x) => { const p = all.some((y) => y !== x && y.name === x.name && y.note === x.note && cost(y.id) !== cost(x.id)) ? cost(x.id) : undefined; return p ? { ...x, note: [x.note ?? note(next(x.id)).note, p].filter(Boolean).join(', ') } : x; });
 }

@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { careScreen, LINES as NUMBERS } from '../src/care.ts';
-import { COSTS, count, fillAddress, LINES, say, tongue } from '../src/lines.ts';
+import { count, fillAddress, say, tongue } from '../src/lines.ts';
+import { COSTS } from '../src/choice-lines.ts';
+import { LINES } from './phone.ts';
 
 type Entry = { en: string; hi?: string };
 const all = Object.entries({ ...LINES, ...COSTS } as Record<string, Entry>).flatMap(([key, e]) => [{ key, lang: 'en', text: e.en }, ...(e.hi ? [{ key, lang: 'hi', text: e.hi }] : [])]);
@@ -30,7 +32,7 @@ test('the rules can fail', () => {
   for (const t of ['Well done!', 'You should rest.', 'Kept; moved.', 'Yes, madam, {, address}.', 'It fits — maybe.', 'One. Two. Three. Four.']) assert.ok(wrong(t).length, t);
 });
 test('bad news, health, money trouble, our own mistakes and care never carry an address', () => {
-  const plain = ['care', 'careKept', 'careJoke', 'careNobodyTold', 'corrected', 'correctedMove', 'rereadChanged', 'wrongFact', 'ifYes', 'ifNo', 'moneyReturned', 'dayDeath', 'dayBad', 'dayShortNight', 'meaning', 'medicine', 'reading', 'happened', 'taken', 'notMarked', 'notDueYet', 'failed', 'offline', 'slow', 'resting', 'readingsUsed', 'secretCaught', 'sealedCaught', 'guessWrong', 'guessBack', 'youOwe', 'forgotten', 'forgetForGood', 'forgetEverything', 'shutOut', 'back'];
+  const plain = ['care', 'careKept', 'careJoke', 'careNobodyTold', 'corrected', 'correctedMove', 'rereadChanged', 'wrongFact', 'ifYes', 'ifNo', 'moneyReturned', 'dayDeath', 'dayBad', 'dayShortNight', 'meaning', 'medicine', 'reading', 'happened', 'taken', 'twoSay', 'mustNot', 'mustNotAlso', 'noAllergyTold', 'noneSeen', 'noneSeenYou', 'noneSeenBare', 'bellAsks', 'twoCalled', 'correctedSelf', 'correctedPart', 'notMarked', 'notDueYet', 'failed', 'offline', 'slow', 'resting', 'readingsUsed', 'secretCaught', 'sealedCaught', 'guessWrong', 'guessBack', 'youOwe', 'forgotten', 'forgetForGood', 'forgetEverything', 'shutOut', 'back'];
   for (const k of plain) for (const l of all.filter((x) => x.key === k)) assert.doesNotMatch(l.text, /address/i, k);
 });
 test('a Hinglish line asks for the same words as the English one', () => {

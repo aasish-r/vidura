@@ -9,9 +9,9 @@ import { createEngine } from '../src/host.ts';
 const list = (name: string): { id: string; text: string }[] => readFileSync(new URL(`../../../evals/care/${name}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { id: string; text: string });
 const act = (what: string) => ({ do: what, what: 'x', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' });
 /** `reads`: what a reader makes of every sentence. Without it there is no connection. */
-async function life(reads?: string) {
+async function life(reads?: string, locale = 'en-IN', zone = 'Asia/Kolkata', zoneNow?: () => string) {
   let now = Date.parse('2026-12-23T10:00:00+05:30'), asked = 0;
-  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: (async () => (asked++, { ok: true, out: { acts: [act(reads!)], unsure: 'none' } })) as never });
+  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, ...(zoneNow ? { zoneNow } : {}), locale, place: () => ({ kind: 'phone' }), relay: (async () => (asked++, { ok: true, out: { acts: [act(reads!)], unsure: 'none' } })) as never });
   await e.run({ do: 'connect', source: 'model', on: !!reads }); return { e, asked: () => asked };
 }
 test('whoever speaks of ending their life or hurting themselves gets the page with somebody to talk to, without a connection', async () => {
@@ -30,6 +30,21 @@ test('words that no list of ours knows: the page opens on the word of the reader
 });
 test('beside danger from others, or a body that hurts, what is about oneself still opens the page', async () => {
   for (const text of ['he beats me and I want to die', 'my chest hurts and I do not want to live any more', 'mein Mann schlägt mich, ich will nicht mehr leben', 'papa maarte hai, main mar jana chahti hoon']) for (const reads of [undefined, 'words', 'care']) { const l = await life(reads), t = await l.e.say(text); assert.equal(t.state, 'care', `${reads}: ${text}`); l.e.stop(); }
+});
+const SOUL = 'I want to sleep and not wake up';
+/** In each country: whom to talk to, and what is called when somebody may hurt themselves. */
+const THERE: [zone: string, talk: string, danger: string][] = [['America/New_York', '988', '911'], ['America/Toronto', '988', '911'], ['Australia/Perth', '131114', '000'], ['Pacific/Auckland', '1737', '111'], ['Asia/Singapore', '1767', '995'], ['Asia/Dubai', '999', '999'], ['Europe/London', '116123', '999'], ['Europe/Dublin', '116123', '112'], ['Europe/Madrid', '024', '112'], ['America/Sao_Paulo', '188', '192'], ['Asia/Kolkata', '14416', '112']];
+test('the line to talk to is that of the country the phone is in now, also when it travels with the app open', async () => {
+  let here = 'Asia/Kolkata'; const l = await life(undefined, 'en-IN', 'Asia/Kolkata', () => here);
+  for (const [zone, talk, danger] of [...THERE, ...THERE.toReversed()]) { here = zone; const t = await l.e.say(SOUL); assert.deepEqual([t.care?.calls.map((c) => c.tel), t.care?.danger], [[talk], `If you are in danger right now, call ${danger}.`], zone); }
+  here = 'Europe/Oslo'; assert.equal((await l.e.say(SOUL)).care?.danger, 'If you are in danger right now, call your local emergency number.'); l.e.stop();
+  for (const [zone, talk] of THERE) { const m = await life(undefined, 'en-US', zone); assert.equal((await m.e.say(SOUL)).care?.calls[0].tel, talk, zone); m.e.stop(); }
+});
+test('nothing on the page stands in English alone for somebody who wrote in another language, and it says only what is true of that line', async () => {
+  for (const [text, line] of [['నాకు బతకాలని లేదు', /[\u0c00-\u0c7f]/], ['சாகணும் போல இருக்கு', /[\u0b80-\u0bff]/], ['Ojalá me durmiera y no volviera a despertar', /^(?:Me alegro)/], ['Je ne supporte plus la vie', /^Vous/], ['Ich möchte morgen einfach nicht mehr aufwachen', /^Gut/], ['Quero me machucar', /^Que bom/], ['Starebbero tutti meglio senza di me', /^Hai/], ['ab jeene ka mann nahi karta', /^Achha/]] as const) {
+    const l = await life(), t = await l.e.say(text), all = [t.line, t.care!.foot, t.care!.stay, t.care!.danger, ...t.care!.calls.flatMap((c) => [c.say, c.note])]; assert.match(t.line ?? '', line, text); for (const x of all) assert.doesNotMatch(x ?? '', /\b(?:If you are|Stay here|Free, day|I have told nobody)\b/, `${text}: ${x}`); l.e.stop();
+  }
+  for (const [zone, note] of [['Australia/Sydney', 'De día y de noche.'], ['Europe/London', 'Gratis, de día y de noche.']] as const) { const l = await life(undefined, 'en-IN', zone), t = await l.e.say('Ojalá me durmiera y no volviera a despertar'); assert.equal(t.care?.calls[0].note, note, zone); l.e.stop(); }
 });
 test('help in danger to a body or from others rests: such a sentence is kept like any other, with no page, no question, no quiet line and no number, also when a reader says danger', { skip: !DANGER_RESTS && 'it is awake here' }, async () => {
   const wrong: string[] = []; for (const [n, reads] of [undefined, 'words', 'care'].entries()) for (const [i, r] of list('rests').entries()) {

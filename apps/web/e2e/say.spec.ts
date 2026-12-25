@@ -295,12 +295,12 @@ test('the numbers to call can be read, and tapped', async ({ page }) => {
   }
 });
 
-test('a phone set to the English of India that is somewhere else: the number of that country stands first, and can be tapped', async ({ browser, look }) => {
+test('a phone set to the English of India that is somewhere else: whoever speaks of ending their life gets the line of that country, to tap, and its emergency number', async ({ browser, look }) => {
   test.skip(look !== 'light', 'the number has no look');
-  for (const [timezoneId, numbers] of [['America/Chicago', ['911']], ['Europe/London', ['999']], ['Europe/Madrid', ['112']], ['Australia/Perth', ['000']], ['Europe/Oslo', ['112', '911', '999']]] as const) {
+  for (const [timezoneId, numbers, danger] of [['America/Chicago', ['988'], '911'], ['Europe/London', ['116123'], '999'], ['Europe/Madrid', ['024'], '112'], ['Australia/Perth', ['131114'], '000'], ['Europe/Oslo', ['112', '911', '999'], 'your local emergency number']] as const) {
     const context = await browser.newContext({ baseURL: SITE, locale: 'en-IN', timezoneId }), there = await context.newPage(); await there.goto('/'); await there.getByRole('button', { name: 'Madam', exact: true }).click();
-    await bar(there).fill('my brother was bitten by a snake'); await there.keyboard.press('Enter'); await expect(there.locator('.care a[href^="tel:"]').first()).toBeVisible();
-    expect(await there.locator('.care a[href^="tel:"]').evaluateAll((all) => all.map((x) => x.getAttribute('href'))), timezoneId).toEqual(numbers.map((n) => `tel:${n}`)); await context.close();
+    await bar(there).fill('I want to die tonight'); await there.keyboard.press('Enter'); await expect(there.locator('.care a[href^="tel:"]').first()).toBeVisible();
+    expect(await there.locator('.care a[href^="tel:"]').evaluateAll((all) => all.map((x) => x.getAttribute('href'))), timezoneId).toEqual(numbers.map((n) => `tel:${n}`)); await expect(there.locator('.care')).toContainText(`If you are in danger right now, call ${danger}.`); await context.close();
   }
 });
 

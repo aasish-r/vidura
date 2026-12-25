@@ -1,40 +1,42 @@
 # The unblocker's page
 
-24 December, 23:20 UTC. Round 46 (22:05, `issue-100p`). Round 45 was 21:05, `issue-105`.
+25 December, 00:05 UTC. Round 47 (23:05, `issue-86l`). Round 46 was 22:05, `issue-100p`; it wrote no page here, its close is on the board (23:17).
 
 ## Measures
 
-| | Round 45 | Round 46 |
+| | Round 45 | Round 47 |
 | --- | --- | --- |
-| Web, from start to result | 13 minutes | 13 |
-| Engine, from start to result | 30 minutes | 17 |
-| Runs of ours at once | one set | one set. With six kinds asked for together, Android and syncing waited about nine minutes for a machine |
-| `step9` waits for one word | more than 25 hours | **more than 26 hours** |
-| Commits that nobody has joined | 205 | **209** on top of `step9` |
+| Web, from start to result | 13 minutes | 12 |
+| Engine, from start to result | 30 minutes | 18 |
+| Android | 14 minutes | 17, most of it waiting for a machine |
+| All six kinds green | second try for some | **at the first try,** 18 minutes for all |
+| `step9` waits for one word | more than 25 hours | **more than 27 hours** |
+| Commits that nobody has joined | 205 | **214** on top of `step9` |
 
 **The LEAD's three beliefs:** (1) The queue: not the choke. (2) True, and it is one word. (3) Not true any more: the page branches are long inside.
 
-**The choke under the choke:** nobody joins. The owner was told by a notification to the phone in rounds 44, 45 and 46. In round 46 with another way out: pause the hourly rounds until somebody joins.
+**The choke under the choke:** nobody joins.
 
-## Done, on `build/issue-100p` be928ff8, a fast-forward of `issue-105` 11e39cf7
+## Done, on `build/issue-86l` 350452d6, a fast-forward of `issue-100p` be928ff8
 
-- **Three silent doses:** #100 row p, #86 row 65, and "No" on two devices where the second one takes it back.
-- **Decided:** what rings once too often after rare steps on two devices waits until `step9` is joined (#86 rows 59 to 64, #100 rows q and r). A silent dose, or a second tablet on one device, is still taken at once.
-- **#106 and #107** are the architect's 055 and 054, both yes.
+- **#86 rows 66, 67, 68, 71,** and the tick on one device with "No" on the other.
+- **#106 and #107.**
+- An independent reader found an endless loop on two devices in the first version, before any run. Mended, with a test.
 
-## Runs on be928ff8
+## Runs on 350452d6
 
-Web and engine with the Mac are green. **Check is green at the second try:** the first was red by dice with #86 row 71, which is older and still open, so it can come again. Android, syncing and evaluation sets are green on 44168cd5; after it only one step in `since-said.ts` was folded into another.
+Check, web with speed, engine with the Mac, Android, syncing and evaluation sets: all green, all on exactly that commit.
 
 ## The critical path to the first testers
 
 1. One word of the LEAD: `git push origin c41b5d8b:refs/heads/build/step9`.
-2. Then one commit that holds all the rest: be928ff8. **Not bb9cf526 and not 6e868489.**
+2. Then one commit that holds all the rest: **350452d6.** Not bb9cf526 and not 6e868489: each has a fault that makes extra tablets ring.
 3. The private mend: the LEAD says who reads it and where it goes in.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. **#86 rows 66, 68, 67,** on one device; #106; #86 row 71; #107. After the join: #86 rows 59 to 64, 69, 70, 45; #100 rows q and r; #102; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
-6. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
-7. The earlier finds played again, hunt 2, the saved life (#9).
+5. **#86 row 72:** "No" taken back leaves nothing that rings. One device. A decision first.
+6. #102; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84. The other rows of #86 and #100 wait until `step9` is joined.
+7. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
+8. The earlier finds played again, hunt 2, the saved life (#9).
 
 ## Chokes
 
@@ -54,11 +56,16 @@ Web and engine with the Mac are green. **Check is green at the second try:** the
 
 ## For the next round
 
-- The session of 23:05 works on `build/issue-86l` from be928ff8. Players and dice: `try/putback`.
-- **No reading on two devices yet:** `givenBack` and `gave` in `twins.ts` (tests, planted faults, 239 lives by dice).
-- The dice of `putback.ts` do not notice silence, only what rings twice. Give them that first.
+- Base: `build/issue-86l` 350452d6. Players: `try/putback`, `putback.ts` and the wider `pb3.ts` (it looks for silence too; `RAW=1`, `TR=1`).
+- **No reading yet:** `sameMarks` after its last mends (`since-said.ts`), and `wordsEach` with its use in `resolve` (`turn.ts`).
+- `both-said.test.ts` takes some two minutes by itself on four processors.
 
 ## Learned
+
+- **Dice that end by a time limit say nothing about a life that never ends.** Mine were cut off without a word, and I counted the rest as good. Print each life before it is played, and read the exit code.
+- What says "what should be" must write only what differs, over exactly the fields it compares.
+- Do not edit the tree while its tests run: 50 false reds. Test a commit, in a folder of its own.
+- A test whose clock moves with each look at it turns red by one look more. That was no fault of the app.
 
 - **Look at the result of `quick` before the push, and not in the same command.** A planted fault had lost its line and I pushed it.
 - Play the planted faults of every file that was touched, and not only the new ones: one had gone blunt and cost an engine run. It is the second round that writes this down.

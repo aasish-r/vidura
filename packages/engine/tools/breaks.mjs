@@ -2122,7 +2122,7 @@ const BREAKS = [
   ["the server says no to a vault that nobody decided on", "packages/engine/src/host.ts", "heardOpens(r.opens, r.decided); else", "heardOpens(r.opens, true); else", "opens", "the app is updated, and nobody has used a link"],
   ["the first look at a long life leaves out what waits to be read", "packages/engine/src/look-first.ts", "...(said?.decided ? { medicines: said.words.includes('medicines') } : {}),", "", "opens", "the first page of a long life"],
   ["somebody reads that a line speaks of P1", "packages/engine/src/telling.ts", "said.replace(STOOD,", "said.replace(/(?!)/g,", "counting", "somebody who reads the words before they go"],
-  ["a dinner in London costs 600", "packages/engine/src/answers/first.ts", ".map((x) => asHere(c, x))", "", "abroad-first", "the first minute in "],
+  ["an example gives a weight in London without its unit", "packages/engine/src/answers/rows.ts", ".replace('Weight 64.1', 'Weight 64.1 kg')", "", "abroad-first", "the first minute in "],
   ["the last door stands open", "packages/engine/src/opens.ts", " : 'medicines are not open here';", " : undefined;", "opens", "the last door"],
   ["a dose is marked although nothing rings here", "packages/engine/src/opens.ts", "(cmd.do === 'tick' || ", "(", "opens", "a medicine from before"],
   ["the word of the server is forgotten with a restart", "packages/engine/src/host.ts", "o.sql?.transaction([keep('opens', next)]);", "", "opens", "the server says for whom"],

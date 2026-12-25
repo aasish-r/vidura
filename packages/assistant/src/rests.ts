@@ -2,7 +2,7 @@
 // Money said for something they plan stays an entry, and hangs on that plan. Any other sum is a note, or stands in the words of a task with its day.
 // Nothing here looks at a dose: how many tablets were taken is settled before (`noCount` in turn.ts), and an act about a medicine goes on as it is.
 import { fold, MONEY_RESTS, terms } from '@vidura/core';
-import { act, type Act, type Query, type Reading } from './acts.ts';
+import { type Act, act, type Query, type Reading } from './acts.ts';
 import { parseAmount, parseMeasure } from './amounts.ts';
 import { resolveWhen } from './days.ts';
 import type { Me, Named } from './hands.ts';
@@ -51,18 +51,23 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
   });
   return { ...r, acts, unsure: r.unsure === 'amount' && !acts.some((a) => MONEY.has(a.do)) ? 'none' : r.unsure };
 }
+/** It asks for a sum, whoever read it. */
+const HOW_MUCH = /^(?:so |and |ok |tell me )?(?:how much|what(?:'s| is| was) my|who owes|kitn[aei]|cu[aá]nto|quanto|combien|wie ?viel)(?!\p{L})|(?<!\p{L})kitn[aei](?!\p{L})/iu;
 const ASKS = /(?<!\p{L})(?:spen[dt]|spending|expenses?|budget|balance|kharch\p{L}*|kharid\p{L}*|money|paisa|paise|gast(?:o|é|ado|ei|os)|dépens\p{L}*|ausgegeben|ausgaben|speso|spes[ae]|खर्च\p{M}*|ఖర్చు)(?!\p{L})/iu;
 /** "How much did I spend?", "what is my balance?", "who owes me?": a question whose answer would be a sum. `plan`: the one it is about. */
 export function sumAsked(q: Query, said: string, me: Me): { plan?: Named; among?: Named[] } | undefined {
-  if (!MONEY_RESTS || (q.do !== 'ask_records' && q.do !== 'ask_words' && q.do !== 'ask_known')) return undefined; const all = `${said} ${q.what} ${q.gloss ?? ''}`;
+  // "What did I say about the Goa budget?" asks for their words, and is answered with them.
+  if (!MONEY_RESTS || (q.do !== 'ask_records' && !(q.do === 'ask_known' && HOW_MUCH.test(said.trim())))) return undefined; const own = !HOW_MUCH.test(said.trim()) && /^[\p{ASCII}\s₹€£’]*$/u.test(said); if (own && /(?<!\p{L})(?:when|where|did i say|told)(?!\p{L})/iu.test(said)) return undefined;
+  // Said in letters that these words are not in, the reader's English counts as well. "How did I sleep?" is about sleep, whatever a reader makes of it.
+  const all = own ? said : `${said} ${q.what} ${q.gloss ?? ''}`;
   const { one, among } = planIn(said, me); if (/(?<!\p{L})(?:gone into|cost|costs|paid|put into)(?!\p{L})/iu.test(all) && (one || among)) return { plan: one, among };
   if (!ASKS.test(all) && !(saysOwed(all) && /(?<!\p{L})(?:owe[sd]?|udh\p{L}*|debts?)(?!\p{L})/iu.test(all))) return undefined; return { plan: one, among };
 }
 /** Where no model reads: "How much did I spend on the website?" */
-export const askedSum = (said: string, me: Me): Reading | undefined => (/^(?:so |and |ok |tell me )?(?:how much|what(?:'s| is| was) my|kitn[aei]|cu[aá]nto|quanto|combien|wie ?viel)(?!\p{L})|(?<!\p{L})kitn[aei](?!\p{L})/iu.test(said.trim()) && sumAsked({ do: 'ask_records', what: '', when: {}, said }, said, me) ? { acts: [act('ask_records')], unsure: 'none' } : undefined);
+export const askedSum = (said: string, me: Me): Reading | undefined => (HOW_MUCH.test(said.trim()) && sumAsked({ do: 'ask_records', what: '', when: {}, said }, said, me) ? { acts: [act('ask_records')], unsure: 'none' } : undefined);
 /** Where no model reads: "It was 250, not 200", straight after money for a plan. */
 export const sumPutRight = (said: string, me: Me): Reading | undefined => { const m = me.last?.in ? /^(?:no,? |sorry,? )*(?:it was|it is|it's|make it) ([₹$€£]? ?\d+(?:,\d+)*(?:\.\d+)?)(?:,? (?:and )?not [₹$€£]? ?\d[\d,.]*)?[.!]*$/iu.exec(said.trim()) : null; return m ? { acts: [act('correct', { amount: m[1] })], unsure: 'none' } : undefined; };
-/** Where no model reads: "Spent 200 dollars on the website for my project". One sum, a word that says it was paid, and a plan that is named. Anything else is only kept. */
+/** Where no model reads: "Spent 200 on the website for my project". One sum, a word that says it was paid, and a plan that is named. Anything else is only kept. */
 export function sumFor(said: string, me: Me): Reading | undefined {
   const plain = said.trim().replace(/[.!]+$/, ''), m = /^(?:i |we |today i |maine |have |i have |i've )*(?:spent|paid|put|spend|pay)(?: about)? ([₹$€£]? ?\d[\d,]*(?:\.\d+)?k?(?: (?:rs|rupees?|dollars?|bucks|euros?|pounds?|usd|inr|eur|gbp|lakhs?|crores?))?) (?:more )?(?:on|for|into|to|towards) (?:the |my |our )?([^\d?]+)$/iu.exec(plain);
   // One thing and no more. "…and took my tablet" is a second one, and it would be lost in the name of the first.

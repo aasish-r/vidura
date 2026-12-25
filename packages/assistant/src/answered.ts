@@ -9,7 +9,6 @@ import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
 import type { Send } from './speak.ts';
 import { inPeril } from './danger.ts';
-import { grief, tender } from './tender.ts';
 import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
 import { owned } from './whose.ts';
 
@@ -37,7 +36,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     if (refusal && !w) return { ...a, state: 'done', line: refusal };
     // The file that weighs may not come. A danger that the phone sees by itself does not wait for it.
     const words = await speak().catch((e: unknown) => { if (inPeril(said)) return undefined; throw e; }); if (!words) return { ...care(a.keep, h, v, said), sent: a.sent };
-    const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); const often = h.me.tellsUsual && o.everyday && !refusal && !o.what && (o.tongue ?? 'English') === 'English' && (v.other ?? v.lang ?? 'en') === 'en' && !grief(said) && !tender(said) && !w?.tender && !w?.facts.some((f) => f.kind === 'below') ? (await import('./usually.ts').catch(() => undefined))?.usually(said)?.line ?? '' : '';
+    const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); const often = h.me.tellsUsual && o.everyday && !refusal && !o.what && (o.tongue ?? 'English') === 'English' && (v.other ?? v.lang ?? 'en') === 'en' && !words.grief(said) && !words.tender(said) && !words.weighty(said) && !words.stakes(said) && !w?.tender && !w?.facts.some((f) => f.kind === 'below') ? (await import('./usually.ts').catch(() => undefined))?.usually(said)?.line ?? '' : '';
     if (!w && !o.careful) return { ...a, state: 'done', line: [say('nothingToWeigh', {}, quiet), often].filter(Boolean).join(' ') };
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
     const more = w?.less && !refusal && !reason(o.why) && !o.careful && o.line && !o.line.includes(say('restBelow', {}, quiet)) ? say('restBelow', {}, quiet) : '', line = [first, refusal ?? reason(o.why) ?? o.line, more, often, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');

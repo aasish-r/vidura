@@ -163,11 +163,11 @@ export function turnsOf(o: Told): Turns {
       },
       async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes); if (b.is !== 'nothing') from(ids); return b; }); },
       async futures(q) {
-        const { cards, factIn, futures, lookBack, oftenLess, proposal, sayLess, waysFrom, weighed } = await choices(), c = listed(o.ctx(at)), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
+        const { cards, factIn, futures, proposal, waysFrom, weighed } = await choices(), back = o.looksBack ? await import('./came-true.ts').catch(() => undefined) : undefined, c = listed(o.ctx(at)), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
         Object.assign(kept, { weigh: w, at: i, cards: cards(c, w, fs, i), ...(fs.length > 2 ? { more: true as const } : {}), facts: x.facts.map((f) => ({ text: factIn(c, f), ...(f.about ? { about: f.about } : {}) })), ...(quote ? { quote: quote.id } : {}) });
         const { among } = w.spend ? givesWay(c.s, w.spend.unit, c.today) : {};
-        return { ...(o.looksBack ? sayLess(x, oftenLess(lookBack(c))) : x), ...(quote ? { earlier: quote } : {}), ...(among ? { among: among.map((t) => ({ id: t.id, name: t.name })) } : {}) };
+        return { ...(back ? back.sayLess(x, back.oftenLess(back.lookBack(c))) : x), ...(quote ? { earlier: quote } : {}), ...(among ? { among: among.map((t) => ({ id: t.id, name: t.name })) } : {}) };
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       askedEnd: (ids) => saidBefore(o.ctx(at), id).some((x) => ((replyOf(x)?.question?.options ?? []) as Option[]).some((y) => y.key === 'over' && y.deeds?.some((d) => !!d.id && ids.includes(d.id)))),
@@ -281,7 +281,7 @@ export function turnsOf(o: Told): Turns {
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
   async function pickWay(id: Id, key: string): Promise<Done> {
     // Looked up after the file has come: a second tap meanwhile finds what the first one chose.
-    const { cards, face, futures, toLookAt } = await choices(), h = get(id), r = replyOf(h); if (!h || !r?.weigh) return { ok: false };
+    const { cards, face, futures } = await choices(), back = o.looksBack ? await import('./came-true.ts').catch(() => undefined) : undefined, h = get(id), r = replyOf(h); if (!h || !r?.weigh) return { ok: false };
     const c = o.ctx(), w = r.weigh, fs = futures(c, w), now = Math.min(r.at ?? 0, fs.length - 2); if (r.chosen) return { ok: false, line: L.alreadyChosen };
     if (key === 'another') { const i = fs.length > 2 ? (now + 1) % (fs.length - 1) : now; write(h.id, { ...r, at: i, cards: cards(c, w, fs, i) }); return { ok: fs.length > 2 }; }
     const drawn = r.cards ?? [], card = drawn.find((x) => x.key === key), fresh = cards(c, w, fs, now); if (!card) return { ok: false };
@@ -293,7 +293,7 @@ export function turnsOf(o: Told): Turns {
       const extra = w.spend ? legsFor(x, w.what, w.spend.n, w.spend.unit, h.id, currencyOf(x.s, o.locale, o.zone)) : undefined, ids = idsFrom(x, h.id), next = toSave({ ...x, id: () => ids('do') }, f, { from: h.id }).map((n) => extra && !x.s.get(n.id) && !n.slot && n.effects.length ? { ...n, effects: extra.effects } : n);
       const ch = x.s.commit(x.w.me, [...(extra?.recs ?? []), ...next], { from: h.id, say: card.label }); return ch.ops.length ? ch.at : undefined;
     });
-    const costs = change && o.looksBack && r.everyday ? toLookAt(c, h.text ?? '', f) : [];
+    const costs = change && back && r.everyday ? back.toLookAt(c, h.text ?? '', f) : [];
     write(h.id, { ...r, state: 'done', chosen: key, line, ...(costs.length ? { named: costs } : {}), ...(change ? { change, shows: { view: 'changed', in: { change } } } : {}) }); return { ok: true, line, ...(change ? { change } : {}) };
   }
 

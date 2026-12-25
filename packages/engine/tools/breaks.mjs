@@ -20,9 +20,9 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 const BREAKS = [
   ['what usually happens is said to everybody', 'packages/assistant/src/answered.ts', 'h.me.tellsUsual && o.everyday', 'o.everyday', 'usually', 'nobody switched it on'],
   ['what usually happens is said beside a careful choice', 'packages/assistant/src/answered.ts', 'h.me.tellsUsual && o.everyday', 'h.me.tellsUsual', 'usually', 'nothing beside a careful choice'],
-  ['what usually happens is said on a hard day', 'packages/assistant/src/answered.ts', ' && !grief(said) && !tender(said)', '', 'usually', 'nothing on a hard day'],
+  ['what usually happens is said on a hard day', 'packages/assistant/src/answered.ts', ' && !words.grief(said) && !words.tender(said)', '', 'usually', 'nothing on a hard day'],
   ['what usually happens is said beside an illness', 'packages/assistant/src/usually.ts', 'NEVER.test(said) || ', '', 'usually', 'what it is not for'],
-  ['looking back is on for everybody', 'packages/engine/src/turns.ts', 'change && o.looksBack && r.everyday ?', 'change ?', 'came-true', 'nobody switched it on'],
+  ['looking back is on for everybody', 'packages/engine/src/turns.ts', 'change && back && r.everyday ? back.toLookAt(', "change ? (await import('./came-true.ts')).toLookAt(", 'came-true', 'nobody switched it on'],
   ['a careful choice is remembered', 'packages/assistant/src/answered.ts', '...(o.everyday ?', '...(true ?', 'came-true', 'only an everyday choice'],
   ['on a hard day a choice is remembered', 'packages/engine/src/came-true.ts', 'grief(said) || tender(said)', 'false', 'came-true', 'on a hard day'],
   ['the choice\'s own "left out" is taken for somebody\'s word', 'packages/core/src/hindsight.ts', '(s.regs.at(h.id, \'state\') ?? \'\') > since', 'true', '../core/hindsight', 'each kind of cost'],

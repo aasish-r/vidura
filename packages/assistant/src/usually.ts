@@ -1,7 +1,6 @@
 // What usually happens to people, said beside an everyday choice. Never about health, money trouble or a hard day, never about the person who asks, and never as what will happen.
 // Each line names the paper it rests on. What has no good source is not here. Left out, for one: that gifts somebody asked for please more, because nobody has repeated it and later papers of its first author were withdrawn over their data.
 // Fetched only when it is switched on (`tellsUsual` in the engine's host.ts), and only in English until C2 has worded the other languages.
-import { stakes, weighty } from './costs.ts';
 import { inPeril } from './danger.ts';
 import { saysMedicine } from './medicine.ts';
 
@@ -36,4 +35,4 @@ export const USUAL: Usual[] = [
 /** Beside none of these is anything said about people in general, whatever kind the choice was sorted as: the body, food and weight, drinking, illness, grief, a quarrel, money that is owed or lent, the law, being at the end. */
 const NEVER = /\b(?:chemo\w*|antibiotics?|tablets?|pills?|doctors?|hospital|surgery|operation|therap\w+|physio\w*|diet\w*|weight|calor\w+|eat\w*|fasting|drink\w*|drunk|alcohol|beer|wine|smok\w+|pregnan\w+|sick|ill|illness|pain|fever|depress\w+|anxi\w+|cry\w*|cannot go on|can['’]?t go on|died|dying|death|funeral|buried|cremat\w+|mourn\w*|(?:so|feel\w*|very) (?:low|down|sad|bad|tired|alone|empty)|sad|lonely|exhausted|overwhelm\w+|too much|hopeless|panic\w*|scared|afraid|ex|divorce\w*|fight|fought|loans?|debts?|owe\w*|lend|lent|borrow\w*|emi|rent|court|police|lawyer|visa|exam\w*)\b/i;
 /** The one line that fits what was asked, or none. Two that fit are a doubt, and then nothing is said. */
-export function usually(said: string): Usual | undefined { if (NEVER.test(said) || saysMedicine(said) || weighty(said) || stakes(said) || inPeril(said)) return undefined; const all = USUAL.filter((u) => u.fits.test(said) && !u.not?.test(said)); return all.length === 1 ? all[0] : undefined; }
+export function usually(said: string): Usual | undefined { if (NEVER.test(said) || saysMedicine(said) || inPeril(said)) return undefined; const all = USUAL.filter((u) => u.fits.test(said) && !u.not?.test(said)); return all.length === 1 ? all[0] : undefined; }

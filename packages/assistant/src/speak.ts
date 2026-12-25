@@ -21,7 +21,7 @@ import { amountsIn } from './amounts.ts';
 import { grief, lines, TENDER, tender } from './tender.ts';
 
 export { grief, lines, tender };
-export { setCosts } from './costs.ts';
+export { setCosts, stakes, weighty } from './costs.ts';
 
 export type Send = <J extends JobName>(job: J, input: Input<J>, took?: Took[]) => Promise<Reply>;
 /** What is left of somebody: his room, her sarees. Only where the record knows of a death. */

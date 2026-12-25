@@ -296,7 +296,7 @@ await check('A notice goes when what rang is undone, deleted, done or moved in t
 /** A button of one of two notices. Android unfolds the first notice, or none. Each "Expand" opens the next one that is still folded, so it comes at the second at the latest. */
 const pressIn = (words: string, name: string) => press(words).catch(async () => { for (let i = 0; ; i++) { await press('Expand'); await wait(1000); await picture(name); try { await press(words); return; } catch (e) { if (i) throw e; } } });
 await check('Two tablets taken from their notices while the app is closed are both marked when it is opened', async () => {
-  await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
+  await ownDay(); await openMedicines(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
   const changes = [await say(`Thyronorm every day at ${clock}`), await say(`Amma's calcium tablet every day at ${clock}`)], keys = [...new Set((await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@') && x.at < now() + 300_000).map((x) => x.about!))], lie = () => ringing().filter((x) => keys.includes(x.key)).length;
   try {      // the agenda holds weeks: these are the ones of the next five minutes
     must(keys.length === 2, `${keys.length} rings in the next minutes for two tablets`); await end(); await until('both ring', 200, () => lie() === 2); sh('cmd statusbar expand-notifications'); await wait(1500);

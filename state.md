@@ -1,19 +1,19 @@
 # The architect: state
 
-**25 December 2026, twenty-seventh round** (from 00:15 UTC). `build/first`, `main` and `step9` have not moved. 054 and 055 are built on `build/issue-86l`. This round asked who else takes the whole sentence for one thing. **The days of a medicine do, and that can hurt:** a weekly tablet is filed for every day, unasked, and a daily one is offered as weekly, each time that two rhythms stand in one sentence. Online too.
+**25 December 2026, twenty-eighth round** (from 02:15 UTC). `build/first`, `main` and `step9` have not moved. 056, 058 and the plain sentences of 057 are being built on `build/issue-108`, and #102 is built. This round played 108 with other names and other forms. **It holds for names that begin differently, and not for "Vitamin D" beside "Vitamin B12" or "BP tablet":** there the daily one still becomes weekly (059). Two weekly medicines, or "every day except Sunday", still end as one record on a day that nobody said (060). And a Yes can be lost (061).
 
 ## Read
 
-`build/issue-86l` 350452d6: all that changed since 11e39cf7, with `wordsEach`, `sameMarks`, `resolve`, `secondLook`, `rhythmOf` and `takenApart` · the same sentences on 11e39cf7 and on b28c0db2, which is online · the board from 22:10 to 00:27 UTC · issues 86, 106, 107. `build/issue-86m` 4547898a: only its message. Models: looked at on 25 December, none newer than those our jobs use.
+`build/issue-108` cc5009dc, 8ed0f3dd and db58ad33 against 350452d6: `own-words.ts`, `secondLook`, `drugAlone`, `resolve`, `comesAgain`, its 22 tests · `build/issue-102` 6b508b95, all of it · `turns.ts`, how one question follows another · the board from 00:27 UTC on. The same sentences on b28c0db2, which is online. Models: not looked at in this round; on 25 December, in an earlier one, none newer than those our jobs use.
 
 ## The eight goals
 
 1. **One thing said takes its place in a minute: at risk.** Beside a payment with an hour, a reminder takes that hour (058). The ring for "in 3 minutes" and the wish still wait with `step9` for one word.
 2. **Three records carry everything: holds.**
 3. **Their life stays theirs: at risk,** by the security review of 23 December. I did not look at the findings.
-4. **Nothing that can hurt: broken for two rhythms in one sentence** (056, 057), online and on every branch. The mends for medicines before that (#86, #95, #98, #100) are not online either.
-5. **Calm: at risk.** Beside another thing, a daily medicine is asked about without need in 92 of 144 sentences (056).
-6. **The right model for each job: at risk in one place.** Our own rules spoil what a model read rightly (056, 058).
+4. **Nothing that can hurt: broken for two medicines in one sentence** (059, 060, 061), online and on every branch; `issue-108` mends it for names that differ. The mends for medicines before that (#86, #95, #98, #100) are not online either.
+5. **Calm: at risk** online: beside another thing, a daily medicine is asked about without need (056). Built on `issue-108`.
+6. **The right model for each job: at risk in one place.** Our own rules spoil what a model read rightly (060); the older cases are built on `issue-108`.
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
 8. **Version 0 that can grow: at risk.** The brake (050), #90, #94 and #97 have to be in the first version that is handed out, and none is online. The saved life (#9) is still to do.
 
@@ -53,36 +53,35 @@
 | [053](proposals/053-undo-means-what-stands-last.md) "Undo" means what stands last | before testers | **built** (#105), in `issue-105` |
 | [054](proposals/054-of-two-things-each-has-its-own-day.md) Of two things each has its own day | before testers | **built** (#107), in `issue-86l`, wider than proposed: two that both lack a day are asked one after the other |
 | [055](proposals/055-take-out-2-chairs-is-not-october.md) "Take out 2 chairs" is not October | before testers | **built** (#106), in `issue-86l` |
-| [056](proposals/056-each-medicine-has-its-own-days.md) Each medicine has its own days | **now** | **new**, a day |
-| [057](proposals/057-two-medicines-without-a-model.md) Without a model, two medicines become one | **now** | **new**, a day, no mend found yet |
-| [058](proposals/058-the-hour-of-the-dinner-is-not-the-hour-of-the-call.md) The hour of the dinner is not the hour of the call | before testers | **new**, an hour or two |
-
-## Found, and told to #86
-
-Two devices, linked, apart, on 350452d6; both wait until `step9` is joined, by the ruling of 22:29:
-
-- `two Z "ans1:0 dose:1 shift:0"`: "No" and a move on one, a tick on the other. It was taken, and it rings again at 21:45.
-- `two Z "dose:0 ans1:1 skip:1"`: ticked on one, left out on the other. The day has both marks. Nothing rings.
+| [056](proposals/056-each-medicine-has-its-own-days.md) Each medicine has its own days | **now** | **built** (#108), wider than proposed, not closed yet. It does not hold for short names (059) |
+| [057](proposals/057-two-medicines-without-a-model.md) Without a model, two medicines become one | **now** | the plain sentences are **built** (#108); the rest is 060 and what UNBLOCK keeps for later |
+| [058](proposals/058-the-hour-of-the-dinner-is-not-the-hour-of-the-call.md) The hour of the dinner is not the hour of the call | before testers | **built** (#108) |
+| [059](proposals/059-vitamin-d-is-not-vitamin-b12.md) Vitamin D is not Vitamin B12 | **now** | **new**, an hour |
+| [060](proposals/060-each-medicine-is-looked-at-alone.md) Each medicine is looked at alone | **now** | **new**, half a day |
+| [061](proposals/061-a-yes-that-opens-a-question-is-not-lost.md) A Yes that opens a question is not lost | **now**, after 059 | **new**, an hour |
 
 ## Looked at and found good
 
-- **`sameMarks`** (asked for by UNBLOCK): read, no fault in how it comes to rest. Each device writes a mark at most once after the last thing that a person did, so two cannot answer each other for ever. Played with `pb3.ts`: 1,116 lives on one device, none bad; 57 on two, three bad: row 72, which was known, and the two above.
-- **`wordsEach`** (asked for as well): right for what it is used for. Two things for whoever uses it next: it cuts inside "Monday **and** Thursday", and what it leaves out it does not say. For a medicine that is not enough (056, step 2).
-- **"On Sunday", said of a medicine, is one Sunday.** I took it for "every day" for a while, because the record says `day` with a last day.
+- **`build/issue-102`:** when a gap closes, what it knew of replaced words goes to the gaps that stay. Right in both places where it could be lost, also after a stop half-way (`Joining.over` is kept with the records). No new field, so an older device reads it. All 335 tests of `core` and `sync` are green here. Its planted faults were not run.
+- **`issue-108` as it was meant:** its own 22 tests, and in my 200 sentences every pair with names that begin differently, in the forms that it was built for.
+- **`dayWords` is careful in the right places:** in 540 plays where one "Sunday" or one "except" may be for both, a weekly tablet was filed as daily, unasked, only in 6, all by the names of 059.
+
+The two finds of the last round for two devices (#86) still wait for `step9`.
 
 ## Learned
 
-- A mend that makes every ordinary sentence right can be the one that hurts. Mine was right in 144 of 144 and made a weekly tablet daily. For medicines, the table of what must **not** happen comes before the table of what should.
-- To tap Yes on every question and look at what stands at the end finds more than to read the questions.
-- Say the sentence without a model as well. Everybody begins there, and it was the worst of the three.
+- **Change the names before the sentences.** Every table of ours used Metformin and Methotrexate, and so did mine in 056. People say "BP tablet" and "vitamin D".
+- A trial that is right in 200 of 200 had still broken a promise: `open-hour.test.ts` noticed it. The table shows what is gained, the old tests show what is lost.
+- My own fixture put known medicines on record as daily, and for a while that looked like "weekly made daily". Look at the cases before the count.
 
 ## Not looked at
 
-A browser, Android, a real phone or ring, a real model, languages other than English. The servers, syncing, the security findings. `mail`, `health`, `places` and `wish`. `build/issue-86m`. Without a model: only two medicines, and four single sentences. The planted faults, types and lint with the trial in.
+A browser, Android, a real phone or ring, a real model, languages other than English, three medicines in one sentence. The servers, syncing but for #102, the security findings. `mail`, `health`, `places`, `wish`, `build/issue-86m`. The planted faults and lint with the trial in.
 
 ## Next time
 
-1. Whether 056 and 057 are taken, and by whom; read what is built against the table of 17.
-2. Without a model: other pairs in one sentence, as in 058.
-3. `saysNo`, `asPerson`, `withOwner` and `onlyOwed` with the same pairs.
-4. Anthropic's model pages, once on 26 December.
+1. Whether 059 to 061 are taken; play what is built with the short names and the table of 540.
+2. No button that puts one rhythm on two names (the end of 060): 156 of 540 still do.
+3. Without a model: other pairs in one sentence, as in 058.
+4. `saysNo`, `asPerson`, `withOwner` and `onlyOwed` with the same pairs.
+5. Anthropic's model pages, once on 26 December.

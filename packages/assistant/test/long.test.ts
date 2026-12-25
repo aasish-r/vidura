@@ -83,3 +83,11 @@ test('a page in one word or of nothing but quotation marks is looked through at 
   let seed = 7; const next = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
   for (let i = 0; i < 20_000; i++) { const s = Array.from({ length: 1 + next(14) }, () => bits[next(bits.length)]).join(''); assert.equal(unquoted(s), s.replace(OLD, ' '), JSON.stringify(s)); }
 });
+test('small words said over and over, as somebody who hesitates does, keep nothing busy', async () => {
+  const rows: [string, string, string][] = [['i ', 'think i have ', 'lunch'], ['ask ', 'our a ', 'x'], ['haan ', 'haan ji ', 'x'], ['', 'so so ', '500 left x'], ['only 500 left', ' pada in the n', '; x'], ['please ', 'then also okay ', 'x'], ['kill ', 'all the ', 'x'], ['remind me to ', 'muje ', 'x'], ['all', ' os meus i miei', ' x'],
+    ['remind me when Amma reaches home', ' jaye jaye', ' x'], ['yoga on monday', ' o monday', ' x'], ['site dot com', '/h/h', ' x'], ['400 from ', 'my mere ', 'purse'], ["i've got ", "i've got ", '500 left x']];
+  for (const [before, row, after] of rows) {
+    const said = `${before}${row.repeat(Math.floor(1000 / row.length))}${after}`, from = performance.now(); guard(said); loosened([...reading(['task', { what: said }]).acts], said, []); await turn(said, new Engine().hands()); await turn(said, new Engine({ understand: { acts: reading(['spend', { what: said.slice(0, 200), amount: '400' }]).acts, unsure: 'none' } } as never).hands());
+    const took = performance.now() - from; assert.ok(took < 2 * LIMIT, `${Math.round(took)} ms for ${JSON.stringify(before + row)}`);
+  }
+});

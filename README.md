@@ -27,5 +27,9 @@ Each state three times: `phone-light`, `phone-dark`, `wide`.
 | `17-ravi-told` | "Ravi's draft, 4 hours, by Wednesday" was said on that page |
 | `18-and-a-dentist` | "Dentist on Monday at 11 am" as well |
 | `19-nothing-else-said` | "Nothing else" |
+| `20-accounts-no-length` | "The yearly accounts by Thursday": what is missing is asked |
+| `21-it-takes-10-hours` | "It takes 10 hours", said next, is about the accounts |
+| `22-not-understood` | A sentence that was not understood is named, and "It fits" is not said |
+| `23-undo-said` | "undo" after Ravi was told |
 
 Pictures 10 to 15 are of `build/look-waits`, an empty app and the real clock of the day. 16 to 19 are of `build/look-empty`, with the lead's four changes in it.

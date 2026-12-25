@@ -303,7 +303,7 @@ const BREAKS = [
   ['one\'s own medicine is written down for a tablet that is not on record', 'packages/assistant/src/turn.ts', "if (same && (whoTook(whole) === 'other'", "if (false && (whoTook(whole) === 'other'", 'who-meant', 'is written down as no other medicine'],
   ['five tablets are a dose like any other', 'packages/assistant/src/how-many.ts', "?.n ?? 0) >= 5) ask = true;", "?.n ?? 0) >= 5) ask = false;", 'who-meant', 'five is how many'],
   ['"All of today\'s" says nothing about five tablets', 'packages/assistant/src/todays.ts', "if (!named.length && !otherName(said) && countOf(said)", "if (false && countOf(said)", 'who-meant', 'five is how many'],
-  ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "counted0 = noCount(read, said, h)", "counted0 = read", 'who-meant', 'two to four can be one dose'],
+  ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "rested(noCount(read, said, h), said, h.me)", "rested(read, said, h.me)", 'who-meant', 'two to four can be one dose'],
   ['three tablets are the one that is due', 'packages/assistant/src/who-meant.ts', " || (countOf(said)?.n ?? 0) > 1)", ")", 'who-meant', 'two to four can be one dose'],
   ['"my Telma 40 tablet" is forty of them', 'packages/assistant/src/taken.ts', "if (n < 2 || named(front) || (/^\\d\\d/.test(x) && /^\\p{L}{4,}$/u.test(front) &&", "if (n < 2 || (false &&", 'who-meant', 'may look like'],
   ['"Metformin tonight" beside one that was taken is taken as well', 'packages/assistant/src/who-meant.ts', "if (at && marks && !d.left && AHEAD.test(", "if (false && AHEAD.test(", 'who-meant', 'the one for later in the evening'],

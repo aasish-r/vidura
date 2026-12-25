@@ -61,9 +61,11 @@ export function sumAsked(q: Query, said: string, me: Me): { plan?: Named; among?
 /** Where no model reads: "How much did I spend on the website?" */
 export const askedSum = (said: string, me: Me): Reading | undefined => (/^(?:so |and |ok |tell me )?(?:how much|what(?:'s| is| was) my|kitn[aei]|cu[aá]nto|quanto|combien|wie ?viel)(?!\p{L})|(?<!\p{L})kitn[aei](?!\p{L})/iu.test(said.trim()) && sumAsked({ do: 'ask_records', what: '', when: {}, said }, said, me) ? { acts: [act('ask_records')], unsure: 'none' } : undefined);
 /** Where no model reads: "It was 250, not 200", straight after money for a plan. */
-export const sumPutRight = (said: string, me: Me): Reading | undefined => { const m = me.last?.in ? /^(?:no,? |sorry,? )*(?:it was|it is|it's|make it) ([₹$€£]? ?\d[\d,]*(?:\.\d+)?)(?:,? (?:and )?not [₹$€£]? ?\d[\d,.]*)?[.!]*$/iu.exec(said.trim()) : null; return m ? { acts: [act('correct', { amount: m[1] })], unsure: 'none' } : undefined; };
+export const sumPutRight = (said: string, me: Me): Reading | undefined => { const m = me.last?.in ? /^(?:no,? |sorry,? )*(?:it was|it is|it's|make it) ([₹$€£]? ?\d+(?:,\d+)*(?:\.\d+)?)(?:,? (?:and )?not [₹$€£]? ?\d[\d,.]*)?[.!]*$/iu.exec(said.trim()) : null; return m ? { acts: [act('correct', { amount: m[1] })], unsure: 'none' } : undefined; };
 /** Where no model reads: "Spent 200 dollars on the website for my project". One sum, a word that says it was paid, and a plan that is named. Anything else is only kept. */
 export function sumFor(said: string, me: Me): Reading | undefined {
   const plain = said.trim().replace(/[.!]+$/, ''), m = /^(?:i |we |today i |maine |have |i have |i've )*(?:spent|paid|put|spend|pay)(?: about)? ([₹$€£]? ?\d[\d,]*(?:\.\d+)?k?(?: (?:rs|rupees?|dollars?|bucks|euros?|pounds?|usd|inr|eur|gbp|lakhs?|crores?))?) (?:more )?(?:on|for|into|to|towards) (?:the |my |our )?([^\d?]+)$/iu.exec(plain);
+  // One thing and no more. "…and took my tablet" is a second one, and it would be lost in the name of the first.
+  if (m && (/[,;:]|(?<!\p{L})(?:and|then|also|but|aur|plus|took|take|taken)(?!\p{L})/iu.test(m[2]) || saysMedicine(said) || namesOne(said) || namedIn(said, me.medicines ?? []).length)) return undefined;
   return m && !/(?<!\p{L})(?:tomorrow|next|will|not|never)(?!\p{L})/iu.test(plain) ? { acts: [act('spend', { what: m[2].trim(), amount: m[1] })], unsure: 'none' } : undefined;
 }

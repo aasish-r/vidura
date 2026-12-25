@@ -100,7 +100,7 @@ test('on the phone alone nothing is filed unasked where a part is not wholly und
 // What an independent reader found on 99502776, each with one slip of the reader or none.
 const milk: Some = { what: 'Buy milk' };
 test('one day that stands with the other thing makes no tablet for every day', async () => {
-  for (const said of ['On Sunday call Asha at 9 pm and take Methotrexate at 8 pm', 'Call Asha every day at 9 pm, and on Sunday, take Methotrexate at 8 pm', 'Tomorrow call Asha at 9 pm and take Methotrexate at 8 pm', 'On 5 January call Asha at 9 pm and take Methotrexate at 8 pm', 'Next Sunday call Asha at 9 pm and take Methotrexate at 8 pm']) for (const m of [{ time: '' }, { repeat: 'weekly' }, { repeat: 'daily' }, { repeat: 'daily', day: '' }, { repeat: 'weekly', day: '' }] as Partial<Act>[]) {
+  for (const said of ['On Sunday call Asha at 9 pm and take Methotrexate at 8 pm', 'Call Asha every day at 9 pm, and on Sunday, take Methotrexate at 8 pm', 'Tomorrow call Asha at 9 pm and take Methotrexate at 8 pm', 'On 5 January call Asha at 9 pm and take Methotrexate at 8 pm', 'Next Sunday call Asha at 9 pm and take Methotrexate at 8 pm', 'Call Asha at 9 pm and take Methotrexate at 8 pm next Sunday']) for (const m of [{ time: '' }, { repeat: 'weekly' }, { repeat: 'daily' }, { repeat: 'daily', day: '' }, { repeat: 'weekly', day: '' }] as Partial<Act>[]) {
     const t = await read(said, call(said.includes('every day') ? 'daily' : '', { day: said.includes('every day') ? '' : 'sun' }), { what: 'Methotrexate', day: 'sun', time: '20:00', ...m }); assert.notEqual(t.of(/Metho/i), 'daily', `${said} ${JSON.stringify(m)}: ${(await t.turn()).line}`);
   }
 });
@@ -131,5 +131,13 @@ test('only what stands behind the last thing may be meant for all of them', () =
 test('a task that is said to be for every day keeps every day, whatever days the thing beside it has', async () => {
   const cat = M('Feed the cat', 'daily', { time: '09:00' });
   for (const when of ['on weekdays', 'every other day', 'every 3 days', 'every day except Sundays']) { const said = `Feed the cat every day at 9 am and call Asha ${when} at 9 pm`, t = await read(said, cat, call('daily')); assert.equal(t.of(/cat/), 'daily', said); }
+  const one = await read('Feed the cat every single day at 9 am and call Asha on weekdays at 9 pm', cat, call('daily')); assert.equal(one.of(/cat/), 'daily');
   const t = await read('Take Methotrexate Sunday evenings at 8 pm and feed the cat every day at 9 am', M('Methotrexate', '', {}), cat); assert.equal(t.of(/cat/), 'daily');
+});
+test('a date that begins the sentence is asked for the tablet and never filed, and one further on is the other thing\'s', async () => {
+  for (const said of ['Tomorrow call Asha at 9 pm and take Metformin at 8 pm', 'On 5 January call Asha at 9 pm and take Metformin at 8 pm']) { const t = await read(said, call('', { day: 'tomorrow' }), M('Metformin', 'daily')), q = (await t.turn()).question; assert.equal(t.of(/Metf/i), 'nothing', said); assert.match(q?.text ?? '', /Metformin/); assert.match(q!.options[1].label, /every day/); }
+  for (const [said, day] of [['On Friday call Asha at 9 pm, and take Metformin every evening at 8 pm', 'fri'], ['Take Metformin every evening at 8 pm, and call Asha at 9 pm on Friday', 'fri'], ['Take Metformin at 8 pm and call Asha tomorrow at 9 pm', 'tomorrow'], ['Take Metformin at 8 pm and call Asha on Friday at 9 pm', 'fri']] as const) { const c = call('', { day }), m = M('Metformin', 'daily'), t = await read(said, ...(said.startsWith('On') ? [c, m] : [m, c])); assert.equal(t.of(/Metf/i), 'daily', `${said}: ${(await t.turn()).question?.text}`); }
+});
+test('a course keeps its days beside something that comes every week', async () => {
+  for (const [n, last] of [['10 days', '2027-01-01'], ['5 days', '2026-12-27']]) { const t = await read(`Take Metformin every day at 8 pm for ${n} and call Asha every Sunday at 9 pm`, M('Metformin', 'daily', { until: last }), call('weekly')); await t.yes(); assert.equal(t.of(/Metf/i), '0,1,2,3,4,5,6'.slice(0, n === '5 days' ? 0 : undefined) || '0,4,5,6', `${n}: ${t.asked.join(' / ')}`); }
 });

@@ -1,5 +1,5 @@
 // What a browser can do. For the rest it says `cannot`, and the screens say so in turn.
-import type { Bytes, Leave, Phone, SourceName, Speech, Trouble } from './index.ts';
+import type { Bytes, Leave, Opened, Phone, Reached, Reminders, SourceName, Speech, Trouble } from './index.ts';
 import { SOURCES } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 
@@ -71,18 +71,47 @@ const speech: Speech = {
   languages: async () => undefined, speaks: async () => {},
 };
 
+// ---- ringing ----
+
+/** Not on an iPhone or an iPad yet: there only an icon on the Home Screen can ring, and nobody has tried it with one. */
+const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+/** THE SWITCH, off: nobody is asked, and no hour goes to the server, until a person has tried it with a real browser. `localStorage.rings = 'try'` turns it on in one browser, for that trial and for the tests. */
+const RINGS: boolean = false, tried = (): boolean => { try { return localStorage.getItem('rings') === 'try'; } catch { return false; } };
+const canRing = () => (RINGS || tried()) && 'Notification' in globalThis && 'PushManager' in globalThis && 'serviceWorker' in navigator && !apple();
+const files = async () => (canRing() ? navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined);
+const where = (s: PushSubscription | null | undefined): Reached | null => { const key = s?.getKey('p256dh'), auth = s?.getKey('auth'); return s && key && auth ? { url: s.endpoint, key: new Uint8Array(key), auth: new Uint8Array(auth) } : null; };
+const ring = (): Leave => (!canRing() ? 'cannot' : Notification.permission === 'granted' ? 'yes' : Notification.permission === 'denied' ? 'no' : 'ask');
+const reminders: Reminders = {
+  leave: async () => ({ ring: ring(), exact: false }),
+  // Asked from the tap itself, before anything is waited for, or a browser does not show its question.
+  ask: async () => { if (canRing()) await Notification.requestPermission().catch(() => {}); return { ring: ring(), exact: false }; },
+  set: async () => {},                                                     // the engine leaves the hours at the server
+  async reach(key) {
+    // The files are kept only after the first visit, and they are what is woken.
+    const it = await files() ? await Promise.race([navigator.serviceWorker.ready, new Promise<undefined>((no) => { setTimeout(no, 10_000); })]) : undefined; if (!it) return null;
+    const old = await it.pushManager.getSubscription(), had = old?.options.applicationServerKey; if (old && had && new Uint8Array(had).join() !== key.join()) await old.unsubscribe();      // it was made for another server
+    return it.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array(key) }).then(where, () => null);
+  },
+  reached: async () => (ring() === 'yes' ? where(await (await files())?.pushManager.getSubscription()) : null),
+};
+/** The app was opened by a tap on a ring: the address says where that leads, and is made plain again. */
+function opened(): Opened {
+  const m = /^#ring=(.*)$/.exec(location.hash); if (!m) return { by: 'person' };
+  history.replaceState(history.state, '', location.pathname + location.search); try { return { by: 'reminder', entry: '', go: decodeURIComponent(m[1]) }; } catch { return { by: 'person' }; }
+}
+
 // ---- the rest ----
 
 const none = () => Object.fromEntries(SOURCES.map((s) => [s, 'cannot'])) as Record<SourceName, Leave>;
 
 export const webPhone = (host: string, also: readonly string[] = []): Phone => ({
   kind: 'web',
-  start: async () => ({ opened: { by: 'person' }, facts: 0 }),
-  on: () => () => {},
+  start: async () => ({ opened: opened(), facts: 0 }),
+  // A ring was tapped while a window was open: the thread that showed it says so.
+  on(hear) { const got = ({ data }: MessageEvent<{ ring?: unknown }>) => { if (typeof data?.ring === 'string') hear({ is: 'opened', opened: { by: 'reminder', entry: '', go: data.ring } }); }, w = canRing() ? navigator.serviceWorker : undefined; w?.addEventListener('message', got); return () => { w?.removeEventListener('message', got); }; },
   speech, passkeys: passkeysOver(sheet, host, also),
   inbox: { take: async () => [], done: async () => {}, bytes: async () => null },
-  // A page that is closed cannot ring. The server can wake a browser with a locked message, and that is sync's work (`remind`).
-  reminders: { leave: async () => ({ ring: 'cannot', exact: false }), ask: async () => ({ ring: 'cannot', exact: false }), set: async () => {} },
+  reminders,
   sources: { leave: async () => none(), ask: async () => none(), read: async () => ({ facts: [], refused: [] }), follow: async () => {} },
   copy: (secret) => navigator.clipboard.writeText(secret),
   tile: async () => 'cannot', offerTile: async () => 'cannot', save: async () => 'cannot',

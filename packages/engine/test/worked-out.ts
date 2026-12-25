@@ -44,3 +44,5 @@ export const AS_IT_IS: Record<string, unknown[]> = {
     ["newer",null,"From a later Vidura", "from a later vidura"],
   ],
 };
+/** Format 2 (docs/decisions/162) changed none of the three: only what is set aside, and so the number. */
+AS_IT_IS['1.2'] = AS_IT_IS['1.1'];

@@ -8,7 +8,7 @@ export const SECRETS: Record<string, string[]> = {
   'look.yml/look': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'usage.yml/usage': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'android.yml/release': ['ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'],
-  'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY'],
+  'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY', 'GEMINI_API_KEY'],
 };
 /** The GitHub environment that holds the secrets of each job, and says from which branch they may be taken. What stands in the workflow itself says nothing: a branch can change it. */
 export const PLACES: Record<string, string> = { 'deploy.yml/room': 'reading', 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'deploy.yml/live': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
@@ -59,6 +59,8 @@ export function faults(name: string, yaml: string): string[] {
     if (/\bnpm exec\b|\b(pnpm|yarn|bunx?) /.test(r)) say('packages come only through npm ci');
     if (/\$\{\{[^}]*\b(github\.event|github\.head_ref|github\.ref_name|inputs)\b/.test(r) && !action) say('text from outside stands inside a command. Hand it over in env');
   }
+  // Every team pushes to main. A run there that the next push cuts off never ends, and nobody learns whether main is sound.
+  if (/^\s+push:/m.test(head) && /^concurrency:.*cancel-in-progress: *['"]?true\b/m.test(head)) say("is cut off on main by the next push. Say cancel-in-progress: \"${{ github.ref != 'refs/heads/main' }}\"");
   // A branch comes and goes, and a rule that names it goes on without a word: a run on `main` was cut off by every push, because the rule that spares a run named two branches that were gone.
   const named = [...text.matchAll(/\bref_name\s*[!=]=\s*'([^']+)'|(?<![\w/])(?:refs\/(?:heads|remotes\/origin)|origin)\/([\w./*-]+)|(?<=[\s|'"[,])((?:build|trial)\/[\w-]+)(?=[|)'",\]])/g)].map((m) => m[1] ?? m[2] ?? m[3]).concat([...text.matchAll(/\bbranches:\s*\[([^\]]*)\]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().replace(/^['"]|['"]$/g, ''))));
   for (const b of new Set(named)) if (b && b !== 'main' && !b.includes('*') && !NOTEBOOKS.includes(b)) say(`names the branch ${b}. Only main and the notebooks stay`);

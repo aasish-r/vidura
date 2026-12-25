@@ -112,7 +112,8 @@ export interface Inbox {
 export interface Entry {
   id: string;                    // the same id is the same ring, however often the agenda is written
   at: number; until: number;     // after `until` it is not shown any more, for example when the phone was off. Milliseconds
-  exact: boolean;                // to the minute, for medicines. Everything else may be up to an hour late and saves the battery
+  exact: boolean;                // to the minute: every hour that the person gave. Only what Vidura thought of by itself may be up to an hour late, and saves the battery
+  soft?: true;                   // as quiet as what is not exact. How loud a ring is does not hang on how exact it is: a medicine is loud, a thing on the list is not
   about?: string;                // what it is about. One answer to a ring ends every other ring about the same thing, at once and without opening the records
   title: string; body?: string;  // shown on an open phone. If the person lets the phone show everything while locked, it shows this there too: put nothing in it that must never be seen
   locked: string;                // all that a locked screen may show: "Tablet, 08:00". Never an illness, an amount or a form of address
@@ -128,8 +129,9 @@ export interface Circle { id: string; lat: number; lon: number; metres: number; 
  *  come: on coming in after having been away. go: on leaving. there: on being there. `from`: not before this moment. `evening`: the words said since when, so a Wi-Fi that was gone for long after that may count as having been out. */
 export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'there'; from: number; evening?: true; title: string; body: string }
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
- *  over: things that need no answer any more. A ring about one of them is taken off the screen. */
-export interface Agenda { entries: Entry[]; over: string[]; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] } }
+ *  over: things that need no answer any more. A ring about one of them is taken off the screen.
+ *  rang: of all that rang since then, only the ids in `entries` and in `open` still stand. The notice of any other goes: what was undone or deleted leaves nothing behind that could be named in `over`. */
+export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] }; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] } }
 
 export interface Reminders {
   /** exact: false means "around eight", and the app should say so. */
@@ -137,7 +139,11 @@ export interface Reminders {
   /** Shows the system's question. Ask after a sentence that has a time in it, never at the first start. */
   ask(): Promise<{ ring: Leave; exact: boolean }>;
   set(agenda: Agenda): Promise<void>;
+  /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
+  reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
 }
+/** `url`: at the browser's maker. `key`, `auth`: what a text is locked with, so that only this browser opens it. */
+export interface Reached { url: string; key: Bytes; auth: Bytes }
 
 // ---- what the phone already knows ----
 

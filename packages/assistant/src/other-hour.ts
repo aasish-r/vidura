@@ -44,7 +44,8 @@ type Single = { id: string; day: NonNullable<Deed['when']['day']>; at: Dose['at'
 const singles = (h: Hands, names: Set<string>): Single[] => [...new Map((h.me.medicines ?? []).filter((m) => names.has(fold(m.name))).map((m) => [m.id, m])).values()].flatMap((m) => (h.stands?.(m.id)?.turns ?? []).flatMap((t) => (t.at && t.at.slice(-5) !== m.at ? [{ id: t.id, day: t.day, at: t.at }] : []))).sort((a, b) => (a.at < b.at ? -1 : 1));
 /** The ones that the words mean by an hour or by a part of the day. `not`: the hour it goes to, which is no word for where it is. Undefined: they say neither. */
 function meantBy<T extends { at: string }>(all: T[], said: string, not?: string): T[] | undefined {
-  const from = not ? said.replace(/(?<!\p{L})(?:to|instead|ko)(?!\p{L}).*$/iu, '') : said, hours = hoursIn(from).filter((x) => !not || from !== said || !x.includes(not)); if (hours.length) return all.filter((x) => hours.some((y) => y.includes(x.at.slice(-5))));
+  // "Shaam wali Metformin raat 9 baje kar do": what stands before "wali" says which one (#86, row 18).
+  const from = not ? /^.*?(?<!\p{L})(?:wali|vali|waali|वाली)(?!\p{L}|\p{M})/iu.exec(said)?.[0] ?? said.replace(/(?<!\p{L})(?:to|instead|ko)(?!\p{L}).*$/iu, '') : said, hours = hoursIn(from).filter((x) => !not || from !== said || !x.includes(not)); if (hours.length) return all.filter((x) => hours.some((y) => y.includes(x.at.slice(-5))));
   const part = partSaid(from); return part && (!not || from !== said) ? all.filter((x) => { const n = +x.at.slice(-5, -3); return part === 'morning' ? n >= 4 && n < 12 : part === 'afternoon' ? n >= 11 && n < 18 : n >= 16 || n < 4; }) : undefined;
 }
 /** Which dose or which hour is stopped, left out, moved or put right (#73). The hour or the part of the day that was said chooses it. Where that is not clear it is asked, and nothing is taken for it that is only near. */

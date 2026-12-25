@@ -9,6 +9,12 @@
 .dot.past { border-color: var(--ink-2); }
 .guide { position: absolute; width: 0; border-left: 2px dotted var(--edge); margin-left: -1px; }
 
+/* The lab's own range: the grey of an empty part, and a quiet edge, so that it is seen without colour. */
+.lab-band { position: absolute; top: -8px; bottom: -8px; min-width: 2px; background: var(--track); border-inline: 1px solid var(--edge); }
+.labs-card .lane-box { background: var(--canvas); }
+.labs-card .lab-band { background: var(--surface); }
+.open-paper { padding-top: 14px; }
+
 .lanes { --lane-tall: 420px; display: flex; gap: 0; padding: 0 16px; }
 .track-goals .lanes { --lane-tall: 490px; }
 .lane-scale { flex: none; width: 36px; display: flex; flex-direction: column; justify-content: flex-end; font: var(--type-chart); color: var(--ink-2); }
@@ -29,7 +35,7 @@
 .lane figcaption a::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius-lane); }
 .lane figcaption a:focus-visible { outline: none; }
 .lane figcaption a:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -2px; }
-.lane figcaption strong { color: var(--ink); font-weight: 600; }
+.lane figcaption strong { color: var(--ink); font-weight: 600; min-width: 0; overflow-wrap: break-word; }     /* one long word breaks before it leaves its lane */
 .lane-box { position: relative; height: var(--lane-tall); border-block: 8px solid transparent; background: var(--surface); border-radius: var(--radius-lane); }
 .lane-in { position: absolute; inset: 0 24% 0 26%; }
 .lane-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--plan); }
@@ -176,6 +182,17 @@
 .handed { display: grid; gap: 8px; max-height: max(96px, calc(100dvh - var(--keyboard) - 180px)); overflow-y: auto; padding-bottom: 10px; }
 .handed .question { margin: 0; }
 .handed .question h2 { overflow-wrap: anywhere; }
+.read-values { margin-top: 10px; }
+/* However many rows there are, what can be answered stays in sight. */
+@media (min-height: 640px) { .handed .with-rows > .stack { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 10px 0 14px; background: var(--surface); } }
+.with-rows > .stack { display: flex; flex-wrap: wrap; gap: 8px; }
+.with-rows > .stack .button { flex: 1 1 9rem; }
+.read-value { display: block; }
+.read-value .row-in { width: 100%; min-height: 48px; padding-block: 6px; text-align: start; }
+.read-value .right { text-align: end; color: var(--ink); font: var(--type-body); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.read-value .right .note { display: block; font: var(--type-meta); color: var(--ink-2); }
+.read-value.left-out .name, .read-value.left-out .right { color: var(--ink-2); }
+.read-value .fix { display: grid; gap: 10px; padding: 4px 0 14px; }
 .handed-one { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 8px 8px 16px; background: var(--surface); border-radius: var(--radius-card); }
 .handed-one p { flex: 1; min-width: 180px; overflow-wrap: anywhere; }
 .handed-one p .second { display: block; }
@@ -186,7 +203,7 @@
   .bars .bar, .bars .no-bar { grid-row: 2; grid-column: 1 / -1; }
   .bars li { row-gap: 4px; }
   .shares { grid-template-columns: minmax(0, 1fr); }
-  .lane-row { grid-auto-columns: minmax(84%, 1fr); }
+  .lane-row, .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84%, 1fr); }     /* named twice: the rule for five lanes and more is the stronger one (#133) */
   .lane-scale { width: 60px; }
   /* Three names do not fit under the weeks, and one on a second row would stand under the wrong week. */
   .weeks p span:not(:first-child, :last-child) { display: none; }

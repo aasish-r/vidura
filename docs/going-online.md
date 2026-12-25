@@ -23,6 +23,7 @@ One page for the owner, for the first opening and for every version after it. Th
 | | preview deployments | there is one |
 | | every address in the settings | it does not lead to our project, or something sends people on |
 | | the vaults that are there | this version could not read them |
+| | the line "Online now", below | it names another commit than the one that answers. Not when this very version answers already, because a deployment stopped half-way |
 | The vault | its version, the key for reminders, a name nobody has, a made-up vault | an answer is not right three times running within two minutes |
 | The relay | its version, and a made-up ticket through the front | the same |
 | The page | at both addresses: the very page that was built, its rules, its script, the two well-known files; and both Workers once more | the same |
@@ -136,7 +137,7 @@ Nothing is lost in any of them, and nobody has to do anything but load the page 
 | the relay's clock | it is there at all | [decision 121](decisions/121-the-instructions-stay-warm.md) |
 | a preview deployment | it is there at all | delete it at once |
 
-**Look** runs once a day by itself and is a mail when it is red. It changes nothing, and asks whether everything is still there that the next deployment needs: the token, the names of the secrets, no preview, both addresses, and vaults that go on. The bucket is looked at by each deployment and not by Look, whose token has no right to it. It uses the token that only reads, so nobody has to say yes to it. **The token that deploys it cannot see,** because that one lies behind your own yes. So make both on one day with one end: from two weeks before it, Look is red. Every Deploy says how long its own token is good for.
+**Look** runs once a day by itself and is a mail when it is red. It changes nothing, and asks whether everything is still there that the next deployment needs: the token, the names of the secrets, no preview, both addresses, vaults that go on, and whether the line "Online now" names what answers. **After each deployment that line is changed on `main`,** or the next Look is red. The bucket is looked at by each deployment and not by Look, whose token has no right to it. It uses the token that only reads, so nobody has to say yes to it. **The token that deploys it cannot see,** because that one lies behind your own yes. So make both on one day with one end: from two weeks before it, Look is red. Every Deploy says how long its own token is good for.
 
 **Once a day in the first weeks, two more places:**
 

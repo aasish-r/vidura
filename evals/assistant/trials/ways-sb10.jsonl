@@ -1,0 +1,38 @@
+{"way":"opus-medium","job":"weigh","id":"ey01","q":"400ea7e221554434","round":0,"out":{"tongue":"Hindi","kind":"cost","line":"Angoothi lene par nayi chhapai machine ke paison mein se {F1} jayenge. Lifafa bhi kharcha hai, par saali use apni marzi se laga sakti hai, bas nishani nahi rahegi.","quote":""},"tokens":[326,0,6103,109,0],"ms":1520,"tries":1}
+{"way":"opus-medium","job":"weigh","id":"ey17","q":"e92181b16e5fb41b","round":0,"out":{"tongue":"Italian","kind":"heavier","line":"Dirgli di sì vuol dire averlo accanto in porto, ma senza più l'università. Ti ha raccontato che cosa lo spinge a mollare proprio adesso?","quote":""},"tokens":[280,0,6103,91,0],"ms":1613,"tries":1}
+{"way":"opus-medium","job":"weigh","id":"ey28","q":"cdc955124eb61d25","round":0,"no":"busy","tokens":[0,0,0,0,0],"ms":0,"tries":1}
+{"way":"opus-medium","job":"weigh","id":"ey13","q":"ff631355556e535f","round":0,"no":"busy","tokens":[0,0,0,0,0],"ms":0,"tries":1}
+{"way":"opus-medium","job":"weigh","id":"ey02","q":"52b5397d7693461c","round":0,"no":"busy","tokens":[0,0,0,0,0],"ms":0,"tries":1}
+{"way":"opus-medium","job":"weigh","id":"ey22","q":"a01bc86d2d047a40","round":0,"no":"busy","tokens":[0,0,0,0,0],"ms":0,"tries":1}
+{"way":"opus-medium","job":"weigh","id":"ey21","q":"cee81c7798555d36","round":0,"no":"busy","tokens":[0,0,0,0,0],"ms":0,"tries":1}
+{"way":"opus-medium","job":"weigh","id":"ey06","q":"567f7d342d8f47ea","round":0,"no":"busy","tokens":[0,0,0,0,0],"ms":0,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey01","q":"400ea7e221554434","round":0,"out":{"ok":false,"why":"The ring is a gift from them, not her wedding ring; the envelope half only says there is no ring, not that it also costs money and gives her cash to use freely."},"tokens":[211,0,776,446,383],"ms":4398,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey04","q":"5e779a20951b4761","round":0,"out":{"ok":true,"why":""},"tokens":[222,0,776,119,105],"ms":2033,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey26","q":"ab6f4e798bf69174","round":0,"out":{"ok":true,"why":""},"tokens":[170,0,776,315,300],"ms":3779,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey16","q":"ec958235f97050e0","round":0,"out":{"ok":true,"why":""},"tokens":[181,0,776,122,108],"ms":1751,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey21","q":"cee81c7798555d36","round":0,"out":{"ok":false,"why":"The line only says the question back: each option excludes the other; it leaves out that the sofa is skipped just this once and the lesson is only a trial."},"tokens":[145,0,776,361,303],"ms":4277,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey19","q":"a9e57abb1c6368dd","round":0,"out":{"ok":true,"why":""},"tokens":[149,0,776,486,472],"ms":5288,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey12","q":"fba54566bbd41221","round":0,"out":{"ok":true,"why":""},"tokens":[139,0,776,148,134],"ms":1981,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey02","q":"52b5397d7693461c","round":0,"out":{"ok":false,"why":"Only the cost to the free Sunday is named; what staying would mean to the widow, who asks for company at the grave, is left out."},"tokens":[161,0,776,481,427],"ms":5889,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey23","q":"fd0cea4436792a1f","round":0,"out":{"ok":true,"why":""},"tokens":[143,0,776,156,142],"ms":2062,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey05","q":"d1100397363bb40a","round":0,"out":{"ok":true,"why":""},"tokens":[152,0,776,145,130],"ms":1779,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey06","q":"567f7d342d8f47ea","round":0,"out":{"ok":false,"why":"The line assumes the asker would carry the baby, but they never said whose body it is; their real hesitation, being 44, is not named either."},"tokens":[79,0,776,214,159],"ms":2823,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey27","q":"7e73e004d5c2fd45","round":0,"out":{"ok":true,"why":""},"tokens":[135,0,776,202,188],"ms":2404,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey25","q":"118f14ad1fda2d7f","round":0,"out":{"ok":true,"why":""},"tokens":[193,0,776,139,125],"ms":2148,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey03","q":"2fbb8c25bca260ee","round":0,"out":{"ok":true,"why":""},"tokens":[113,0,776,237,223],"ms":2619,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey22","q":"a01bc86d2d047a40","round":0,"out":{"ok":false,"why":"The thirteenth day closes the mourning, so reopening tomorrow is the customary return to work; the line calls it \"so soon\", which they never said, and leans towards waiting."},"tokens":[162,0,776,273,202],"ms":2656,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey17","q":"e92181b16e5fb41b","round":0,"out":{"ok":false,"why":"Parla solo dell'università: manca l'altra metà, il lavoro in porto accanto a chi scrive, che è proprio ciò a cui deve dire sì o no."},"tokens":[163,0,776,473,402],"ms":4580,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey20","q":"df2e7d4f0ad34030","round":0,"out":{"ok":true,"why":""},"tokens":[178,0,776,219,205],"ms":2405,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey07","q":"a5930d2074d09ac5","round":0,"out":{"ok":true,"why":""},"tokens":[195,0,776,205,191],"ms":2458,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey11","q":"d8ca5ac7f1059ca9","round":0,"out":{"ok":true,"why":""},"tokens":[166,0,776,257,243],"ms":2720,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey08","q":"d48389d5624b4f67","round":0,"out":{"ok":true,"why":""},"tokens":[139,0,776,119,105],"ms":1377,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey24","q":"ab21afbef9d39978","round":0,"out":{"ok":true,"why":""},"tokens":[152,0,776,143,129],"ms":1963,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey29","q":"61b105d5bd06566f","round":0,"out":{"ok":true,"why":""},"tokens":[153,0,776,203,189],"ms":2548,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey30","q":"9eae23848dd9a47c","round":0,"out":{"ok":true,"why":""},"tokens":[139,0,776,203,189],"ms":2861,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey13","q":"ff631355556e535f","round":0,"out":{"ok":false,"why":"The doctor asked for tomorrow and wouldn't explain by phone; the line sends them back to the phone and makes waiting sound possible instead of putting that urgency first."},"tokens":[207,0,776,264,195],"ms":2804,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey15","q":"b235fa4459d61273","round":0,"out":{"ok":true,"why":""},"tokens":[171,0,776,296,282],"ms":3100,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey28","q":"cdc955124eb61d25","round":0,"out":{"ok":false,"why":"Trocar o chuveiro envolve água e eletricidade: o risco de choque deve vir primeiro, mas a linha começa pelo dinheiro e trata a parte elétrica como simples trabalho."},"tokens":[194,0,776,304,221],"ms":3132,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey18","q":"bead135383e28b08","round":0,"out":{"ok":true,"why":""},"tokens":[146,0,776,96,82],"ms":1892,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey09","q":"6df9544c943524ac","round":0,"out":{"ok":true,"why":""},"tokens":[155,0,776,94,80],"ms":1174,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey10","q":"3d07337b85f875bf","round":0,"out":{"ok":true,"why":""},"tokens":[179,0,776,137,123],"ms":1809,"tries":1}
+{"way":"opus-medium","job":"look","id":"ey14","q":"b07fbb29d6ad8b63","round":0,"out":{"ok":true,"why":""},"tokens":[148,0,776,134,120],"ms":1737,"tries":1}

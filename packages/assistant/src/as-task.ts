@@ -8,11 +8,13 @@ import { clocked } from './clock.ts';
 import { doseIn, saysMedicine } from './medicine.ts';
 import { saysNo } from './dose-alone.ts';
 import { type Read, read as readHere, hangs } from './reader.ts';
+import { saysLength } from './remind.ts';
 import { FRAMED, whenLeft } from './says-when.ts';
 import { ending } from './shapes.ts';
-import { CLOCK, NOT_TAKEN, SOME_DAY, carryOut, commit, doseSaid, gate, heardTaken, medicineAlone, namesOf, several, silent, withWhen } from './turn.ts';
+import { CLOCK, NOT_TAKEN, SOME_DAY, carryOut, commit, doseSaid, gate, heardTaken, medicineAlone, namesOf, nearRules, several, silent, withWhen } from './turn.ts';
 
 export async function made(text: string, h: Hands, v: Voice, keep: string): Promise<Answer> {
+  if (saysLength(text) && !h.me.near) { const a = await (await nearRules())?.fromNowOn(text, undefined, h, v, keep); if (a && 'state' in a) return a; if (a) h = a; }   // "in 10 minutes", counted from now
   const words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me);
   const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(words) || words, refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e0 = refused ? null : ending(clocked(bare), h.me.today), e = e0 && e0.time && hangs(e0.what) ? null : e0;

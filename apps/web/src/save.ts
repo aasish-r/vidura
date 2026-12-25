@@ -6,6 +6,10 @@ import { run } from './engine.ts';
 import { phone } from './phone.ts';
 
 /** What is on its way now, in bytes. Without a size it is still being made. A life of many years takes a while, and nobody sits before a page that says nothing (parts/saving.tsx). */
+/** Shows a paper that was handed over: a browser opens it beside this page, and a phone asks where to put it. Answers with what to tell the person, or with nothing. */
+export async function openPaper(id: string): Promise<string> {
+  const d = await run({ do: 'open', id }); if (!d.file) return d.line ?? COPY.notSaved; return saveFile(d.file);
+}
 export const saving = signal<{ done?: number; size?: number; stop?: () => void } | undefined>(undefined);
 
 /** Makes a file and saves it. Answers with what to tell the person. Nothing, when they closed the phone's sheet: they know that. */

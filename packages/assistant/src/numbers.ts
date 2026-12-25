@@ -170,6 +170,10 @@ function weigh(phrase: string): { n: number; scaled: boolean; indian: boolean } 
   let langs = TONGUES; for (const w of all) { const m = means(w); if (m.has('')) return null; langs = langs.filter((l) => m.has(l) || LINKS[l].has(w)); if (!langs.length) return null; }
   let one: { n: number; scaled: boolean; indian: boolean } | null = null; for (const l of langs) { const x = inOne(all, l); if (!x) continue; if (one && one.n !== x.n) return null; one ??= { ...x, indian: !LINKS[l].size }; } return one;
 }
+/** What it is worth in one of these languages, if all of them that can read it agree. For a place where the words beside it say already that a number is meant. */
+export function worthIn(phrase: string, langs: string[]): number | undefined {
+  needWhole(phrase); const all = phrase.toLowerCase().replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, ' ').trim().split(/\s+/), n = new Set(langs.flatMap((l) => inOne(all, l)?.n ?? [])); return n.size === 1 ? [...n][0] : undefined;
+}
 /** The languages this phrase can be read in as a number, by the tables above. */
 export const readIn = (phrase: string): string[] => { const all = phrase.toLowerCase().split(/[\s-]+/); return Object.keys(LINKS).filter((l) => inOne(all, l)); };
 /** The number words of such a language, for somebody who looks for a slip of spelling beside one. */
@@ -197,6 +201,8 @@ function everywhere(): Wide {
   wide = { has: (k) => by.has(k), get: (k) => { const had = seen.get(k); if (had) return had; const s = by.get(k); if (!s) return undefined; const all = s.split(' '), x = { langs: new Set(all.map((l) => l.replace('2', ''))), two: all.every((l) => l.endsWith('2')) }; seen.set(k, x); return x; } };
   return wide;
 }
+/** The small numbers that stand in a text as words, in any language of the table: "hon e bara sju" has a seven. */
+export const smallSaid = (text: string): Set<number> => { const here = new Set((text.match(/[\p{L}\p{M}'’]{3,}/gu) ?? []).map(plainly)), out = new Set<number>(); for (const all of Object.values(DIGITS)) all.split('|').forEach((ws, i) => { if (ws.split(' ').some((x) => x.length > 2 && here.has(plainly(x)))) out.add(i); }); return out; };
 /** Is it a word for a number in some language of the table? */
 export const digitWord = (w: string): boolean => { needWhole(w); return everywhere().has(plainly(w)); };
 /** Might there be a number in it that was said piece by piece? Three words in a row that could be a piece. Asked before anything dear is made ready. */

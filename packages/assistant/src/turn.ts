@@ -155,11 +155,13 @@ async function answered(said: string, h: Hands): Promise<Answer> {
 
   const mask = new Mask(h.me), sent: Answer['sent'] = [];
   // Nothing was named, and no sentence before this one can have named it: no model is needed to ask.
-  if (!weighs && !h.me.last && !advice(text) && await ofNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
+  if (!weighs && !h.me.last && !advice(text) && await ofNothing(mask.hide(text)) && !warnsOf(text, h)) return ask({ need: 'what', said: text }, v, nothing(keep));
   const got = await understand(text, h, mask, sent);
   if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
   return onRecord(warned(await unread(text, weighs, here, got, h, mask, v, keep, sent), text, h), text, h, quiet);
 }
+/** "Should I give Kiran a Snickers?" A capital is hidden like a name, and then nothing seems to be named. Somebody was, and something stands on record that they must not have: it is no question about nothing. */
+const warnsOf = (said: string, h: Hands): boolean => !!h.never?.({ do: 'choice', what: said, when: {}, said }, 'unread')?.warn.length;
 /** Nobody read it, because there is no model, or it was late, or the day's share is used. What somebody named in it must not have stands on record all the same, and is shown word for word. Nothing is judged and nothing is weighed. */
 function onRecord(a: Answer, said: string, h: Hands, quiet: Voice): Answer {
   if (a.care || a.state === 'stopped') return a; const n = h.never?.({ do: 'choice', what: said, when: {}, said }, 'unread'), warn = n?.warn.filter((w) => !a.line?.includes(w) && !a.question?.text.includes(w)) ?? [], looks = !!n?.likely && !n.warn.length; if (!n || (!warn.length && !looks)) return a;
@@ -493,7 +495,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (a.do === 'plan_now') { p.now = true; continue; }
     if (a.do === 'help') { p.help = a; continue; }
     if (a.do === 'cannot') { p.cannot.push(a); continue; }
-    if (a.do === 'choice' && (await nothingNamed()).nameless({ what: mask.hide(a.what), gloss: mask.hide(a.gloss) }, mask.hide(said), h.me.last ? mask.hide(h.me.last.text) : '')) { wonder(aboutWhat(said, v), [], { need: 'what', said }); continue; }
+    if (a.do === 'choice' && (await nothingNamed()).nameless({ what: mask.hide(a.what), gloss: mask.hide(a.gloss) }, mask.hide(said), h.me.last ? mask.hide(h.me.last.text) : '') && !warnsOf(said, h)) { wonder(aboutWhat(said, v), [], { need: 'what', said }); continue; }
     if (a.do === 'choice' || a.do === 'ask_records' || a.do === 'ask_words' || a.do === 'ask_known') { p.queries.push({ do: a.do, said, ...base }); continue; }
     if (a.do === 'plan_day' || a.do === 'plan_week') { p.deeds.push({ do: a.do, ...base }); continue; }
     if (a.do === 'care' || !isWrite(a.do)) continue;
@@ -1112,7 +1114,7 @@ function refuse(a: Act, said: string, deeds: Deed[], h: Hands, v: Voice): string
 /** Every line there is, the warnings first. Where none was seen, it is said that these words are not all there are, and there is something to look through. "Not told" only where nothing could mean them. */
 export function neverLine(n: MustNot, v: Voice): string {
   const { warn, lifted, asked, twins, look, others } = n, told = (others ?? []).filter((o) => o.who), names = told.filter((o) => o.look).map((o) => cap(o.who!)).join(', '), one = (o: { who?: string; me?: true; look: boolean }): string => (o.look ? (o.me ? say('noneSeenYou', {}, v) : o.who ? say('noneSeen', { who: cap(o.who) }, v) : say('noneSeenBare', {}, v)) : others ? o.who ? say('noAllergyToldOf', { who: cap(o.who) }, v) : say('noAllergyToldYou', {}, v) : say('noAllergyTold', {}, v)), all = (x: string[]) => x.map((t) => `“${t}”`).join(', ');
-  return [!others && !warn.length && !lifted.length && !(n.unsure && !look) ? one({ ...look, look: !!look }) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '',
+  return [!others && !warn.length && !lifted.length && !(n.unsure && !look) ? one({ ...look, look: !!look }) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '', n.inside && warn.length ? say('notInside', {}, v) : '',
     twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, v) : '', asked ? say('bellAsks', {}, v) : '', ...told.filter((o) => !o.look && !n.unsure).map(one), ...(others ?? []).filter((o) => !o.who && (o.look || !n.unsure)).map((o) => one({ ...o, me: true })), n.unsure ? say('allergyUnsure', {}, v) : '', names ? one({ who: names, look: true }) : '', onlyEnglish(v)].filter(Boolean).join(' ');
 }
 

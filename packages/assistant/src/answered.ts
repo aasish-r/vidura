@@ -19,7 +19,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     // Giving or eating is not weighed while a warning stands: the warning is the answer.
     const never = refusal ? undefined : h.never?.(choice); if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     const w = await h.futures(choice);
-    // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.
+    // Something stands on record that may be a warning in words nobody here knows. And what is said below speaks of the question alone: that nothing told bears on it, nobody here can know (#118).
     if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     if (!w) return { ...a, state: 'done', line: refusal ?? say('nothingToWeigh', {}, quiet) };
     // It stands on record and has no word of what was asked. It is told first, and the choice is weighed all the same.
@@ -28,7 +28,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     h.step({ state: 'choosing' });
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
     const o = await (await speak()).weigh(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);
-    if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
+    if (o.what && !refusal) { const back = ask({ need: 'what', said }, v, a); return first && back.question ? { ...back, question: { ...back.question, text: `${first} ${back.question.text}` } } : back; }
     const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue)].filter(Boolean).join(' ');
     if (o.bare) return { ...a, state: 'done', line };
     return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
@@ -38,7 +38,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
   const meds = h.me.medicines ?? [], rules = meds.length || saysMedicine(said) || namesOne(said) ? await doseRules() : undefined; if (meds.length && !rules) return { ...a, state: 'kept', line: say('failed', {}, quiet), again: true };
   const tells = !!rules?.asksTook(said) && (rules.askedOf(owned(said), meds).length > 0 || q.some((x) => saysMedicine(`${x.what} ${usual(said, meds)}`))), dosing = tells ? rules!.daysAsked(usual(said, meds), h.me.today, h.me.now) : undefined, w = q[0].when;
-  const mine = tells ? [] : namedIn(owned(said), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) seen.must ??= l.must; };
+  const mine = tells ? [] : namedIn(owned(said), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) { seen.must ??= l.must; if (l.inside) seen.inside = true; } };
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it, and no yes and no no stands in it: only what is on record, with its name, its day and its hour (decision 151).
   if (dosing) {
     const last = !h.me.doseDay && rules!.asksWhen(said, dosing), days = h.me.doseDay ? [h.me.doseDay] : dosing.days.length ? dosing.days : [w.day ?? h.me.today];
@@ -57,7 +57,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   }
   const { gap } = seen.missing.length ? await speak() : { gap: undefined };
   /** What somebody must not have, word for word and before whatever is said next. */
-  const first = (): string => (seen.must?.length ? neverLine({ warn: seen.must, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '');
+  const first = (): string => (seen.must?.length ? neverLine({ warn: seen.must, lifted: [], asked: false, ...(seen.inside ? { inside: true as const } : {}) }, { ...quiet, reads: undefined, other: v.other } as Voice) : '');
   if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [first(), nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await (await speak()).recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;

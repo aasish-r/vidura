@@ -1384,6 +1384,12 @@ const BREAKS = [
   ['a warning without a word of the question counts as none seen', 'packages/engine/src/must-not.ts', 'if (own.length || !hard.length) { hard = own;', 'if (own.length || hard) { hard = own;', 'must-not', 'has no word of what is asked'],
   ['"never forget" takes a warning back', 'packages/engine/src/warning.ts', 'bare(text).replace(KEEP, \' \')', 'bare(text)', 'must-not', 'takes nothing back'],
   ['every lunch waits until fifty thousand records were looked through', 'packages/engine/src/must-not.ts', "as === 'unread' && !(askish(q.said) ||", "as === 'unread' && !c && !(askish(q.said) ||", 'must-not', 'looks through no record'],
+  ['a cake that is got or sent brings no allergy', 'packages/engine/src/must-not.ts', '&& hands(whole)) || dish(whole) || bodily(whole))', '&& !hands) || bodily(whole))', 'must-not', 'something is offered to somebody'],
+  ["a cake in the airport's place: what nobody eats brings an allergy", 'packages/engine/src/must-not.ts', 'else if (plain) return undefined;', 'else if (!q) return undefined;', 'must-not', 'something is offered to somebody'],
+  ['nobody says that what is in a cake is not known', 'packages/engine/src/must-not.ts', 'const inside = !about &&', 'const inside = about &&', 'must-not', 'something is offered to somebody'],
+  ['what is named is said to be unknown', 'packages/engine/src/must-not.ts', "as === 'unread') && !hard.some(", "as === 'unread') || !hard.some(", 'must-not', 'something is offered to somebody'],
+  ['a cake with a capital is no thing that was named', 'packages/assistant/src/turn.ts', "mask.hide(h.me.last.text) : '') && !warnsOf(said, h))", "mask.hide(h.me.last.text) : ''))", 'must-not', 'something is offered to somebody'],
+  ['whoever comes for dinner has no allergy', 'packages/engine/src/warning.ts', 'com(?:e|es|ing) (?:over |here', 'comx(?:e|es|ing) (?:over |here', 'must-not', 'somebody comes for dinner'],
   ['something to do for somebody allergic looks nowhere', 'packages/engine/src/must-not.ts', "as === 'task' ? !names.length && !he :", "as === 'task' ? !he :", 'must-not', 'to be done for somebody'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
   // "Nothing was changed", also when the disk is gone (025)

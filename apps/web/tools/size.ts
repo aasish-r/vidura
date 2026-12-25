@@ -40,10 +40,13 @@ const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
   { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
+  { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 5_000, without: [PAPER] },
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
   { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 48_000, files: 2, bare: true },
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 75_000, without: [PAPER, GATE, NAMELESS] },
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 10_000 },
+  { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, most: 3_000 },
+  { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, most: 40_000 },
   { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 46_000 },
   { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 68_000, quiet: true },

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, create, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, ownerId, paperHolder, parseRecovery, paperName, prove, rand, signIn, unb64, utf8, TooNew } from '@vidura/crypto';
-import { sign } from '../../crypto/src/identity.ts';
+import { kemFile, sign } from '../../crypto/src/identity.ts';
 import { opMsg } from '../../crypto/src/rules.ts';
 import { type Change, type Thing, packChange } from '@vidura/core';
 import { Account, Copied, Declined, Forgotten, KeyLost, LinkFailed, Refused, Removed, SaidNo, type Seeds, Shut, Unopenable } from '../src/account.ts';
@@ -356,4 +356,17 @@ test('the no of the first device looks to the server like its yes, and the ring 
   // Whoever photographed the code leaves a no in the place of the last note. The person has said yes, and the device is in.
   const { t, phone } = await ready(), laptop = await t.device(), secret = newLinkSecret(), [old, fresh] = await Promise.all([phone.account.linkOther(secret), laptop.account.linkHere(secret)]);
   await old.letIn(); const { call } = t.transport; t.transport.call = (async (c: Call, body: never, as?: Pass) => (c === 'linkGet' ? { body: sealNote(secret, 'old3', utf8('no')) } : call.call(t.transport, c, body, as))) as typeof call; await fresh.come(); assert.ok(laptop.account.vault);
+});
+test('a start needs no file for locking a key to a holder, and one that does not come is no connection: no key is called another’s, and nobody is named for it', async () => {
+  const { bring } = kemFile, away = () => { kemFile.here = undefined; kemFile.bring = async () => { throw new TypeError('not there'); }; }, back = () => { kemFile.here = undefined; kemFile.bring = bring; };
+  try {
+    const t = new Town(), a = await t.device(), b = await t.device(), c = await t.device(); await a.account.begin(t.server.invite()); await onPaper(a); await t.link(a, b); await t.link(a, c); await a.account.refresh(); await b.account.refresh();
+    away(); const again = await t.device(a.store, a.wallet); assert.ok(equal(again.account.lock.key, a.account.lock.key));
+    back(); await b.account.remove([c.account.holders.find((h) => h.me)!.id]); const { epoch } = again.account.lock;
+    away(); await assert.rejects(again.account.refresh(), Offline); assert.equal(again.account.strange, undefined); assert.equal(again.account.lock.epoch, epoch, 'and nothing is half done');
+    back(); await again.account.refresh(); assert.equal(again.account.lock.epoch, epoch + 1); assert.ok(equal(again.account.lock.key, b.account.lock.key));
+    away(); assert.equal((await t.device(a.store, a.wallet)).account.lock.epoch, epoch + 1, 'the new key is kept too');
+    // Spoiled, or of another device: then the wrap in the ring is opened, as before.
+    for (const bad of [rand(72), b.store.slot('key')!, new Uint8Array(3)]) { a.store.write({ slots: { key: bad } }); away(); await assert.rejects(t.device(a.store, a.wallet), Offline); back(); assert.ok(equal((await t.device(a.store, a.wallet)).account.lock.key, b.account.lock.key)); }
+  } finally { back(); }
 });

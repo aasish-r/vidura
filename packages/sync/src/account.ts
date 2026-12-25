@@ -14,8 +14,8 @@
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
   type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, equal, hasSpare, holder, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
-  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unpackRing, utf8,
+  deviceId, digits, equal, hasSpare, holder, kem, known, keepKey, keptKey, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unb64, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
 import { tagOf } from './merge.ts';
@@ -195,8 +195,8 @@ export class Account {
       const ring = unpackRing(kept), me = text(mine), entry = ring.members.get(me);
       // Two seeds: this device was stopped while it changed from one to the other. The store says which of them it is.
       for (let at = 0; at + 32 <= seeds.length; at += 32) {
-        const seed = seeds.slice(at, at + 32), h = await holder(seed); if (entry?.sign !== b64(h.signPub)) continue;
-        const lock = await Lock.open(ring, me, h);
+        if (!entry) break; const seed = seeds.slice(at, at + 32), h = known(seed, unb64(entry.kem)); if (entry.sign !== b64(h.signPub)) continue;
+        const slot = s.store.slot('key'), key = slot && keptKey(ring, h, slot), lock = key ? new Lock(ring, key) : await Lock.open(ring, me, h); if (!key) s.store.write({ slots: { key: keepKey(ring, h, lock.key) } });
         if (seeds.length > 32 && !s.store.slot('coming')) try { await s.seeds.save('vault', seed); } catch { /* the next start does it */ }
         return new Account(s, me, h, seed, lock);
       }
@@ -205,7 +205,7 @@ export class Account {
     if (s.store.slot('vault')) throw new KeyLost('no key');
     const fresh = newDeviceSeed(), h = await holder(fresh), g = await create(h, 'device', idFor(s.seeds, fresh), (s.now ?? Date.now)());
     await s.seeds.save('vault', fresh);
-    s.store.write({ slots: { me: utf8(g.me), 'ring.vault': packRing(g.state), 'new.vault': cbor([g.op]), 'ring.sealed': null, 'new.sealed': null, coming: null, opens: null } });
+    s.store.write({ slots: { me: utf8(g.me), key: keepKey(g.state, h, g.key), 'ring.vault': packRing(g.state), 'new.vault': cbor([g.op]), 'ring.sealed': null, 'new.sealed': null, coming: null, opens: null } });
     return new Account(s, g.me, h, fresh, new Lock(g.state, g.key));
   }
 
@@ -355,6 +355,7 @@ export class Account {
   #signed(): number[] { const b = this.#s.store.slot('signed'); return b ? decode(b) as number[] : []; }
   /** Is the key of this ring really there for this device, and does it lead back to the one it has? The one who made it could have written anything into another's place. */
   async #fits(r: Ring): Promise<boolean> {
+    await kem();                                                                       // a file that did not come is no other key, and nobody is named for it
     try { const { key } = await Lock.open(r, this.#me, this.#holder); return equal(keyOf(r, key, this.#lock.epoch), this.#lock.key); } catch { return false; }
   }
   /** One write for both rings, and believed only after it. */
@@ -362,7 +363,7 @@ export class Account {
     const lock = now.vault === this.#lock.ring ? this.#lock : await Lock.open(now.vault, this.#me, this.#holder);
     const { n } = this.#lock.ring, hour = this.now(), heard = new Map(now.vault.told.flatMap((t): [number, number][] => { const at = t.n > n ? hour : this.#heard.get(t.n); return at === undefined ? [] : [[t.n, at]]; }));
     if (now.vault.n > n) slots = { ...slots, heard: cbor([...heard]) };
-    this.#s.store.write({ slots: { ...slots, 'ring.vault': packRing(now.vault), 'ring.sealed': now.sealed ? packRing(now.sealed) : null } });
+    this.#s.store.write({ slots: { ...slots, ...(lock === this.#lock ? {} : { key: keepKey(now.vault, this.#holder, lock.key) }), 'ring.vault': packRing(now.vault), 'ring.sealed': now.sealed ? packRing(now.sealed) : null } });
     this.#lock = lock; this.#sealed = now.sealed; this.#heard = heard;
   }
   /**
@@ -431,6 +432,7 @@ export class Account {
    * Works offline for a holder this device has heard of. A phone that lost its own key to them gets a new one here.
    */
   async unlock(by: PasskeyAnswer | string): Promise<boolean> {
+    await kem();
     this.shut();
     const secret = typeof by === 'string' ? parseRecovery(by) : null, of = async (w: Which) => (typeof by === 'string' ? secret && await paperHolder(secret, w) : by.prf && await passkeyHolder(by.prf, w)), h = await of('sealed'), mine = await of('vault');
     if (!h || !mine) return false;
@@ -668,7 +670,7 @@ export class Account {
   /** From here on this device is `next`. One write says so. Before it the old key counts, after it the new one, and both are there. */
   async #become(vault: Bytes, next: { seed: Bytes; h: Holder; id: string }, rings: Rings, sealed?: { seed: Bytes; h: Holder }): Promise<void> {
     const lock = await Lock.open(rings.vault, next.id, next.h);
-    this.#s.store.write({ slots: { me: utf8(next.id), vault, token: null, coming: null, opens: null, wrote: null, began: null, heard: null, strange: null, hollow: null, signed: null, 'ring.vault': packRing(rings.vault), 'ring.sealed': rings.sealed ? packRing(rings.sealed) : null, 'new.vault': null, 'new.sealed': null } });
+    this.#s.store.write({ slots: { me: utf8(next.id), key: keepKey(rings.vault, next.h, lock.key), vault, token: null, coming: null, opens: null, wrote: null, began: null, heard: null, strange: null, hollow: null, signed: null, 'ring.vault': packRing(rings.vault), 'ring.sealed': rings.sealed ? packRing(rings.sealed) : null, 'new.vault': null, 'new.sealed': null } });
     this.#me = next.id; this.#holder = next.h; this.#seed = next.seed; this.#lock = lock; this.#vault = vault; this.#token = null; this.#sealed = rings.sealed; this.#lost = false; this.#fresh = null; this.#heard = new Map();
     // This device is in. If it is stopped here, the next start tidies the first, and a passkey or a paper key puts back the second.
     try { await this.#s.seeds.save('vault', next.seed); } catch { /* the next start does it */ }

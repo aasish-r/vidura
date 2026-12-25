@@ -9,6 +9,7 @@ import { L } from './lines.ts';
 import { own, type OwnLock } from './own-lock.ts';
 import type { Vault } from './vault.ts';
 
+const guests = () => import('./guest-lines.ts').then((m) => m.G);
 /** What the browser or the phone gave back after a finger, a face or a code. The same shape as in packages/phone. `prf` opens the vault: it is passed on at once and kept nowhere. */
 export interface Touched { credential: Bytes; host: string; vault: Bytes; stays?: boolean; prf?: { vault: Bytes; sealed: Bytes } }
 export type KeyStep =
@@ -170,14 +171,15 @@ export function keysOf(o: KeysOf) {
       case 'renew': { try { await account.renew(true); } finally { shut(v); } o.changed('joined'); await v.go(); return { ok: true, line: K.renewed }; }
       case 'wrote': {
         // Without a connection it is remembered, and done with the next round.
-        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: K.tooLate }; if (!(e instanceof Offline || e instanceof Resting) || !account.remembered) throw e; }
+        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: (await guests()).tooLate }; if (!(e instanceof Offline || e instanceof Resting) || !account.remembered) throw e; }
         o.changed('ring'); void v.go(); return { ok: true };
       }
       case 'have': {
-        const e = o.eight.get(); if (!e) return { ok: false, line: K.eightWrong }; if (tagOf(e.salt, lastOf(s.last)) !== e.tag) return { ok: false, line: K.eightWrong };
-        try { await account.wroteDown(e.id); } finally { shut(v); } o.eight.set(undefined); o.changed('ring'); void v.go(); return { ok: true, line: K.eightGood };
+        const G = await guests();
+        const e = o.eight.get(); if (!e) return { ok: false, line: G.eightWrong }; if (tagOf(e.salt, lastOf(s.last)) !== e.tag) return { ok: false, line: G.eightWrong };
+        try { await account.wroteDown(e.id); } finally { shut(v); } o.eight.set(undefined); o.changed('ring'); void v.go(); return { ok: true, line: G.eightGood };
       }
-      case 'haveNot': { const e = o.eight.get(); if (e) o.eight.set(e.noes ? undefined : { ...e, noes: 1, after: account.now() + 3 * 864e5 }); o.changed('ring'); return { ok: true, line: K.eightNo }; }
+      case 'haveNot': { const G = await guests(), e = o.eight.get(); if (e) o.eight.set(e.noes ? undefined : { ...e, noes: 1, after: account.now() + 3 * 864e5 }); o.changed('ring'); return { ok: true, line: G.eightNo }; }
       case 'goOn': return await v.goOn() ? { ok: true, line: K.wentOn } : { ok: false, line: L.keys.failed };
       case 'again': return await v.again() ? { ok: true, line: K.again } : { ok: false, line: K.still };
       case 'enter': {
@@ -205,11 +207,11 @@ export function keysOf(o: KeysOf) {
       case 'whether': { const mine = linking; if (mine?.side !== 'new' || !mine.no) return { ok: false }; const no = await mine.no().catch(() => false); if (!no || linking !== mine || mine.said) return { ok: false }; end(); return { ok: false, line: K.saidNo }; }
       case 'remove': {
         const kind = account.holders.find((h) => h.id === s.id)?.kind, key = account.keyBehind(s.id); let whole: boolean;
-        if (key && !s.key) return { ok: false, line: L.keys.keyToo };
+        if (key && !s.key) return { ok: false, line: L.keys.keyToo }; const both = key && s.key === 'goes' ? (await guests()).shutOutBoth : undefined;
         try { whole = await account.remove(key && s.key === 'goes' ? [s.id, key] : [s.id]); } finally { shut(v); }
-        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? key && s.key === 'goes' ? K.shutOutBoth : K.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: K.sealedLeft };
+        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? both ?? K.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: K.sealedLeft };
       }
-      case 'vouch': { try { await account.vouch(s.id, s.number); shut(v); } catch (e) { if (!(e instanceof NotThat)) shut(v); throw e; } o.changed('ring'); void v.go(); return { ok: true, line: K.vouched }; }
+      case 'vouch': { const G = await guests(); try { await account.vouch(s.id, s.number); shut(v); } catch (e) { if (!(e instanceof NotThat)) shut(v); throw e; } o.changed('ring'); void v.go(); return { ok: true, line: G.vouched }; }
       case 'hear': { await v.go(); return { ok: true }; }
       case 'keep': { try { return await o.settle(s.kind, s.key) ? { ok: true, line: K.chosen } : { ok: false, line: K.sealedLost }; } finally { shut(v); } }
       case 'afresh': { try { await account.sealAnew(); } finally { shut(v); } o.changed('ring'); void v.go(); return account.sealedGone ? { ok: false, line: L.keys.failed } : { ok: true, line: K.begunAfresh }; }
@@ -220,8 +222,8 @@ export function keysOf(o: KeysOf) {
   const worded = (b: KeyBack): KeyBack => (b.line ? { ...b, line: own(b.line, o.own) } : b), told = async (s: KeyStep): Promise<KeyBack> => {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
-        if (e instanceof NotThat) return { ok: false, line: e.alike ? K.alike : K.notThat };
-        if (e instanceof Refused && e.why === 'near') return { ok: false, line: K.near(mine(await o.vault())) };
+        if (e instanceof NotThat) return { ok: false, line: (await guests())[e.alike ? 'alike' : 'notThat'] };
+        if (e instanceof Refused && e.why === 'near') return { ok: false, line: (await guests()).near(mine(await o.vault())) };
         if (e instanceof CameIn) { o.changed('ring'); return { ok: false, line: L.keys.cameWith(o.nameOf(e.ids[0])) }; }
         if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? K.updateApp : K.update, outdated: true };
         return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}) };

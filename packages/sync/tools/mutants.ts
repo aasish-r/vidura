@@ -143,6 +143,9 @@ export const MUTANTS: Mutant[] = [
   m('server', SESSION, 'and the vault', "lp('vidura/1/sign-in', utf8(host), vault, key, challenge)", "lp('vidura/1/sign-in', utf8(host), key, challenge)"),
   m('account', LINK, 'the new device cannot change its keys after it saw the other side', 'equal(commit, commitment(secret, entry))', 'commit.length === 32'),
   m('crypto', LINK, 'the digits come from everything that was said', 'said.old1, said.new1, said.old2, said.new2)', "new Uint8Array(1))"),
+  m('crypto', RING, 'a kept key is the one that the ring names', 'return equal(commitTo(s.ring, s.epoch, key), s.commit) ? key : undefined } catch', 'return key } catch'),
+  m('account', ACCOUNT, 'a kept file that did not come is no other key', 'async #fits(r: Ring): Promise<boolean> {\n    await kem(); ', 'async #fits(r: Ring): Promise<boolean> {\n    '),
+  m('account', ACCOUNT, 'a kept key is used, and the wrap is not opened at every start', 'key = slot && keptKey(ring, h, slot)', 'key = undefined as Bytes | undefined'),
   m('account', ACCOUNT, 'a new device joins only the vault it was shown', "if (got.vault.ring !== ring || (sealedRing && got.sealed?.ring !== sealedRing)) throw new LinkFailed('another vault');", ''),
   m('account', LINK, 'not even half a secret leaves the device', "derive(secret, 'vidura/1/lookup').slice(0, 16)", 'secret.slice(0, 16)'),
   // ---- the server in memory, which plays the Worker's part ----

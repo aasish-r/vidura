@@ -180,7 +180,7 @@ export const fits = <K extends Call>(call: K, body: unknown): body is In<K> => S
 // ---- the way there ----
 
 /** The network is not there, or the request did not come back. */
-export class Offline extends Error {}
+export { Offline } from '@vidura/crypto/server';
 /** The server asked for a rest: a daily limit, or too many at once. */
 export class Resting extends Error { readonly after?: number; constructor(afterMs?: number) { super('resting'); this.after = afterMs; } }
 /** The session has ended. Sign in again. */

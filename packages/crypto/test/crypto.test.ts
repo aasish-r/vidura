@@ -261,3 +261,9 @@ test('base64url: what is read is what was written, and there is one way to write
   }
   for (const s of ['A', 'AAAAA', 'A+', 'A/', 'é']) assert.throws(() => unb64(s), s)
 })
+test('the key that a device keeps beside its ring opens with its own seed, for this ring and this key of it, and only when it is the key the ring names', async () => {
+  const a = await holder(), b = await holder(), g = await R.create(a), kept = R.keepKey(g.state, a, g.key), next = await R.remove(R.apply(g.state, await R.add(g.state, a, g.me, g.key, R.memberEntry(g.state.ring, b, 'device', 'AAAAAAAAAAAAAAAAAAAAAA'))), a, g.me, g.key, ['AAAAAAAAAAAAAAAAAAAAAA']);
+  assert.deepEqual(R.keptKey(g.state, a, kept), g.key); assert.equal(R.keptKey(g.state, b, kept), undefined, 'another holder'); assert.equal(R.keptKey(g.state, a, R.keepKey(g.state, a, rand(32))), undefined, 'not the key that the ring names');
+  assert.equal(R.keptKey({ ...g.state, epoch: 2 }, a, kept), undefined, 'another key of the ring'); assert.equal(R.keptKey((await R.create(a)).state, a, kept), undefined, 'another ring'); const spoiled = kept.slice(); spoiled[30] ^= 1; for (const x of [spoiled, new Uint8Array(0), rand(24)]) assert.equal(R.keptKey(g.state, a, x), undefined);
+  assert.notDeepEqual(next.key, g.key); assert.ok(!Buffer.from(kept).includes(Buffer.from(g.key)), 'and it does not lie there in the open');
+});

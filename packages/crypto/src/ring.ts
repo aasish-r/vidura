@@ -93,6 +93,15 @@ export function keyOf(s: Ring, current: Bytes, epoch: number): Bytes {
   return key
 }
 
+/** The newest key of the ring, to keep on this device beside the ring. It opens with this holder's own seed, which leads to that key anyway: from the seed, by the wrap in the ring. So the wrap
+ *  need not be opened at every start. */
+const keptPlace = (s: Ring) => lp('vidura/1/kept-key', unb64(s.ring), u32(s.epoch))
+export const keepKey = (s: Ring, h: Holder, key: Bytes): Bytes => { const nonce = rand(24); return concat(nonce, xchacha20poly1305(derive(h.kemSeed, 'vidura/1/kept-key'), nonce, keptPlace(s)).encrypt(key)) }
+/** undefined: it is another holder's, of another key of the ring, or spoiled. Then the wrap is opened. It has to be the very key that the ring names. */
+export function keptKey(s: Ring, h: Holder, kept: Bytes): Bytes | undefined {
+  try { const key = xchacha20poly1305(derive(h.kemSeed, 'vidura/1/kept-key'), kept.subarray(0, 24), keptPlace(s)).decrypt(kept.subarray(24)); return equal(commitTo(s.ring, s.epoch, key), s.commit) ? key : undefined } catch { return undefined }
+}
+
 /** Locked under a key this device has not been told about. Fetch the ring and try again. */
 export class NewerKey extends Error {}
 

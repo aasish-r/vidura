@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { sealed } from '@vidura/assistant';
+import { blank, sealed } from '@vidura/assistant';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
 import { nodeSql } from './node-sql.ts';
@@ -31,5 +31,11 @@ test('beside such words no reminder is silent, and nobody is refused: it rings, 
 test('who pins something has said no PIN, and a PIN beside the same words still stops', async () => {
   for (const s of ['Remind me to pin the notice on the board at 6 pm', 'Remind me to pin the message in the group at 10:30', 'Bowling with Kiran at 7 pm, ten pin', 'Pin the 3 photos on Friday at 6 pm', "Remind me to pin Asha's saree at 7 pm", 'notice board par pin kar do 6 baje']) assert.deepEqual(sealed(s), [], s);
   for (const s of ['my pin is 1030', 'my pin is 6 pm', 'pin 4471', 'pin it 4471', 'pin it 47 and 11 blue', 'Remind me to pin it four four seven one', 'please pin the number 44 71', 'pin kar do 4471', 'to pin the card use 4 4 7 1', 'change pin to 1030 at 6 pm', 'the pin is 9', 'remind me to pin the notice, my pin is 9', 'my atm pin is ten thirty']) assert.ok(sealed(s).some((h) => !h.doubt), s);
+  for (const s of ['pin lagao 4471 rs', 'atm pin laga do ₹4471', 'atm ka pin lagao 4471 rs', 'remind me to pin my locker number rs 4471']) assert.ok(sealed(s).some((h) => !h.doubt), s);
   for (const s of ['pin my birthday backwards', "pin my mother's birth year"]) assert.ok(sealed(s).length, s);
+});
+test('an hour straight beside the name of a secret is asked about, and said as an hour it is one', async () => {
+  for (const s of ['atm pin 12:45', 'new atm pin 12:45', 'remember atm pin 23:59', 'PIN 12:45 for the HDFC card', 'sim pin 09:31', 'mera atm pin 12:45 hai', 'locker code 12:45', 'door code 12:45', 'el pin de la tarjeta 12:45', 'mon code 12:45', '12:45 is my atm pin', '12:45 mera atm pin hai', 'pin for my hdfc card 12:45']) { const { e } = life(), a = await e.say(s); assert.ok(a.doubt, s); assert.doesNotMatch(JSON.stringify([...e.store.recs.values()]), /\d\d:\d\d(?!:|\+)(?=[^"]*pin)|pin[^"]*\d\d:\d\d/i, s); e.stop(); }
+  for (let m = 0; m < 1440; m += 7) { const h = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, s = [`atm pin ${h}`, `locker code ${h}`, `${h} is my card pin`, `mera pin ${h} hai`, `otp ${h}`, `el pin ${h}`][m % 6], left = blank(s); assert.ok(sealed(s).length && !left.includes(h), `${s} -> ${left}`); }
+  for (const s of ['change my atm pin at 10:30', 'remind me at 12:45 to change my pin', 'change my pin 10:30 am', 'pin the photos up at 9', 'meeting 12:45, then the bank']) assert.deepEqual(sealed(s), [], s);
 });

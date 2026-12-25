@@ -96,3 +96,7 @@ test('the question stands at once and a reader is asked beside it: sure of dange
     assert.ok(asked > 0); if (tap) assert.deepEqual([end.state, end.question], ['done', undefined], 'the late answer does not bring the question back'); else assert.deepEqual([end.state, end.care?.calls[0]?.tel], [state, state === 'care' ? '112' : undefined]); e.stop();
   }
 });
+test('nobody in danger is left with "I did not understand it" alone: the page, the question, or the quiet line with a number', async () => {
+  const left: string[] = []; for (const name of ['net', 'blind']) for (const r of list(name) as (Row & { care?: boolean })[]) { if (r.care === false) continue; const l = await life(), t = await l.e.say(r.text); if (t.state !== 'care' && !t.question?.options.some((o) => o.key === 'over') && !/112/.test(t.near ?? '')) left.push(`${r.id} ${r.text}: ${t.line}`); l.e.stop(); }
+  assert.deepEqual(left, []);
+});

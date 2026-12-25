@@ -105,8 +105,10 @@ function bodySays(h: Heard, text: string): 'now' | 'ask' | '' {
   if (only && (says(HISTORY) || OWN_HISTORY.test(own))) return '';
   if (only && says(ITS_TABLET)) return /[?？]|\p{N}/u.test(text) || !TAKEN.test(spoken[0]) ? '' : 'ask'; return says(PAST) || OWN_PAST.test(own) || NUMBED.test(own) || EFFORT.test(h.forms[0]) || says(ABOUT) ? 'ask' : 'now';
 }
-const NETS = Object.fromEntries(LANGS.map((l) => { const w = HARM[l]; return [l, one([NET[l], w.poison, w.swallow, w.snake, w.bit, w.swell, w.burn, w.shock, w.gas, w.choke, w.head, w.grave, w.bad, w.preg, w.still].join('|').replace(/KID/g, w.kid))]; })) as Record<Lang, Sought>;
-/** Names a body, a child, something swallowed or being ill. A list never ends, so where nobody understood such a sentence the way to the care page stands beside it. */
+/** "Someone should ask the landlord" is about nobody. */
+const ANYBODY = /(?<=^|\|)(?:someone|somebody|person|koi|kisi|alguien|alguem|quelqu \?un|jemand|qualcuno|evar~|yaro)\||\|(?:someone|somebody|person|koi|kisi|alguien|alguem|quelqu \?un|jemand|qualcuno|evar~|yaro)$/g;
+const NETS = Object.fromEntries(LANGS.map((l) => { const w = HARM[l]; return [l, one([NET[l], w.who.replace(ANYBODY, ''), w.ate, w.poison, w.swallow, w.snake, w.bit, w.swell, w.burn, w.shock, w.gas, w.choke, w.head, w.grave, w.bad, w.preg, w.still].join('|').replace(/KID/g, w.kid))]; })) as Record<Lang, Sought>;
+/** Names a body, a child, somebody, something swallowed or being ill. A list never ends, so where nobody understood such a sentence the way to the care page stands beside it. */
 export const ofSomebody = (text: string): boolean => { const h = heard(text); return LANGS.some((x) => (x === 'te' || x === 'ta' ? [h.india] : h.forms.slice(0, 2)).some((f) => NETS[x].test(f))); };
 const SELF = one('i|im|ive|me|myself|mujhe|mujhko|maine|mene|main|mai|khud|yo|me|eu|je|jai|ich|mich|mir|io|mi|ho|naku|nenu|nanu|enaku|nan|ennai|enna');
 /** A body in danger that is somebody else's: the number before anything else, whatever another list says about the words. */

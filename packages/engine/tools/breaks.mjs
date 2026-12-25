@@ -1743,6 +1743,13 @@ const BREAKS = [
   ['two things that were cancelled are "both kept" (068)', 'packages/assistant/src/confirm.ts', '[\'move\', \'done\', \'drop\', \'forget\'].includes(d.do)', '[\'move\', \'done\'].includes(d.do)', 'still-rings', 'said as they were done'],
   ['what is not on the list is lost beside what was done (068)', 'packages/assistant/src/turn.ts', 'if (p.absent && p.deeds.length && a.line)', 'if (false)', 'still-rings', 'said as they were done'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
+  // Whose it is, and what stands already (#118)
+  ['only the hour goes to somebody else, and the medicine stays', 'packages/engine/src/deeds.ts', 'this.change(doses.filter((t) => sameDose(doseName(c.s, t), name))', 'this.change(doses.filter((t) => t.id === r.id)', 'right-person', 'the medicine and its hour go together'],
+  ['a medicine goes over to somebody who has that one already', 'packages/engine/src/deeds.ts', '|| doses.some((t) => sameDose(t.name, next))) return;', ') return;', 'right-person', 'one that is there already'],
+  ['"not mine" makes it mine', 'packages/assistant/src/turn.ts', '/^(?:no|it|is|was|s|that', '/^(?:no|not|it|is|was|s|that', 'right-person', 'one that is there already'],
+  ['a day put right cannot be taken back beside a sum', 'packages/engine/src/deeds.ts', 'if (!x.money) { this.change([next]); return; }', '', 'right-person', 'either is taken back alone'],
+  ['a correction that changes nothing forgets what it was about', 'packages/engine/src/turns.ts', ' ?? stands,', ',', 'right-person', 'the next one is still about it'],
+  ['the changed row does not stand below the answer', 'packages/engine/src/answers/said.ts', '...changedIds(c, id, true)', '...changedIds(c, id)', 'right-person', 'stands below the answer'],
   // "Nothing was changed", also when the disk is gone (025)
   ['the disk is gone, and nobody is told', 'packages/engine/src/host.ts', 'vault?.reopened(); } catch { drift(); }', 'vault?.reopened(); } catch { /* */ }', 'adrift', 'takes nothing and gives nothing'],
   ['half of a change is drawn', 'packages/engine/src/host.ts', 'soon = undefined; if (adrift) return;', 'soon = undefined;', 'adrift', 'takes nothing and gives nothing'],

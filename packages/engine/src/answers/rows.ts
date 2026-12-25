@@ -62,6 +62,8 @@ export function medicineRow(c: Ctx, h: Happening): Row {
   const due = !h.when.start || h.when.start <= c.now;
   return { ...base, tone: due ? 'attention' : 'plan', ...(due ? { right: 'not marked', tick: 'open' as const, mark: 'Taken' } : {}) };   // before its hour nobody marks it by a slip
 }
+/** An event that was read from a calendar. It belongs there: Vidura shows it and plans around it, and never changes it (#140). What it does with its own copy alone would only hide that the meeting still stands. */
+export const inCalendar = (h: Happening | undefined): boolean => !!h && h.via === 'read' && h.id.startsWith('cal:');
 /** A row of the day. */
 export function dayRow(c: Ctx, h: Happening): Row {
   if (isDose(c.s, h)) return medicineRow(c, h);
@@ -70,6 +72,8 @@ export function dayRow(c: Ctx, h: Happening): Row {
   if (h.state === 'planned' && t?.role === 'task' && t.state === 'done' && h.when.day < c.today) return { ...row, tone: 'done', tick: 'done' };
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
+  // A meeting is over when it is over. Nobody is asked whether it was done.
+  if (inCalendar(h)) { row.tone = 'theirs'; if (h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); } return row; }
   if (h.state === 'done') { const right = cameTo(c, h); return { ...row, tone: 'done', ...(right ? { right } : {}), ...(t?.role === 'task' ? { tick: 'done' as const } : {}) }; }
   if (h.state === 'skipped') return { ...row, tone: 'done', right: 'left out' };
   if (x && x[1] <= c.w.now && h.when.day < c.today && t?.role === 'rhythm') return { ...row, tick: 'open' };   // a routine on a day that is over: it can still be marked, and nothing is said about it

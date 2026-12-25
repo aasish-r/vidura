@@ -106,6 +106,7 @@ export const LINES = table({
   onlyOrOn: { en: 'Only then, or from then on?', hi: 'Sirf tab, ya tab se aage bhi?' },
   onlyThen: { en: 'Only {day}', hi: 'Sirf {day}' },
   fromThen: { en: 'From {day} on', hi: '{day} se aage sab' },
+  inCalendar: { en: '{thing} stands in your calendar, and I change nothing there. Change it there, and I follow.', hi: '{thing} aapke calendar mein hai, wahan ka kuch yahan se nahi badalta. Wahan badal dijiye, yahan bhi badal jayega.' },
   notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },

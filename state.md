@@ -1,5 +1,24 @@
 # The unblocker's page
 
+## The 21:05 round, closed 22:00 UTC, 25 December
+
+| | Before | After |
+| --- | --- | --- |
+| Jobs waiting on GitHub | 45 at 21:05, 27 of them "Evaluation sets" on `main` | 15 at 21:18, 8 at 21:57 |
+| "Evaluation sets" on `main` | no group: five more jobs with every push, none replaced | only the newest waiting run stays, none that has begun is cut |
+| "Take Metformin and Xyzol every day", Xyzol unknown | Xyzol never rang; two known names became one tablet | each asked, each rings: a2bd3941, #121 closed |
+| The owner's tickets | up to date | up to date, no reply is waiting |
+
+- **Critical path:** K1, V1 `resting`; V4 `look-empty`, C2's second cut, C4 `one-medicine-undo` (a condition for going online) in any gap. Then all six kinds green on one commit, and the security findings.
+- **First thing next round:** the runs on a2bd3941. The start of the engine stands at 0.29 of 0.3 and is red by chance; the keeper has it, and only the cuts of C2 and V1 help.
+- **Free to take:** #151 (two medicines with "except Sunday", "for 10 days" or an hour: the second never rings), #147, #114 point 1.
+- **GitHub:** "Models for a pocket" of 16:02 still holds places. M1 was asked at 19:40.
+- `build/issue-121b` is wholly in `main`; `tidy.yml` takes it.
+- **Learned:** my first form was green in 22 tests and four planted faults, and made a medicine vanish with "except Sunday". The reader found it in four minutes. A mend that lets a sentence into an older road inherits what that road loses.
+- **Learned:** `main` moved four times while I checked. For medicines the whole check has to stand on the commit that is pushed: ask for `main` on the board for ten minutes at the second try, not the third.
+
+---
+
 ## The 20:05 round, 25 December
 
 | | Before | After |

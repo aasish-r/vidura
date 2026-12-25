@@ -1,22 +1,21 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
-import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, goesBy, type Happening, haveOwe, history, type Id, isDose, isMoney, judge, livedOn, nextBucket, path, type Rule, type StepDay, sameDose, spending, standing, startOf, type Thing } from '@vidura/core';
-import { UNSORTED } from '@vidura/money';
-import type { Line, Row } from '../api.ts';
-import { inWords, spoken, upper, weekday } from '../format.ts';
+import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, judge, livedOn, path, type Rule, type StepDay, sameDose, standing, startOf, type Thing } from '@vidura/core';
+import type { Row } from '../api.ts';
+import { inWords, spoken, upper, } from '../format.ts';
 import { P } from '../further-lines.ts';
-import { EXAMPLES, L, to } from '../lines.ts';
+import { L, to } from '../lines.ts';
 import { stillTested } from '../tested.ts';
 import type { Card, Drawing, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { weekOf } from './day.ts';
-import { clearsIn, type Dated, daysRead, draw, held, long, ofDay, oldBalance, type Stretch, shortDate, sixMonths } from './drawing.ts';
-import { labLine, paperNote, reportPage } from './lab.ts';
+import { type Dated, daysRead, draw, held, long, ofDay, type Stretch, shortDate, sixMonths } from './drawing.ts';
+import { labLine, reportPage } from './lab.ts';
 import { isLabLine } from './lab-records.ts';
-import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
+import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, taskRow } from './rows.ts';
 import { standingText } from './standing.ts';
-import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
+import { courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 
 // ---- a line
 
@@ -68,22 +67,7 @@ function listOf(c: Ctx, t: Thing): { when: string; value: string }[] {
 
 // ---- money
 
-/** What an entry was, seen from the person: where the money went, or where it came from. */
-function kindOf(c: Ctx, h: Happening): { kind: string; n: number; unit: string; saved?: true } | undefined {
-  const s = spent(h); if (!s) { const back = h.effects.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); return back && { kind: c.s.find(back.thing)!.name, n: back.n!, unit: back.unit! }; }
-  const refund = h.effects.find((e) => e.kind === 'moves' && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); if (refund) return { kind: P.refund(c.s.find(refund.thing)!.name), n: refund.n!, unit: refund.unit! };
-  const into = c.s.find(s.into), k = into?.line?.kind, from = c.s.find(h.effects.find((e) => e.kind === 'moves' && e.n! < 0)?.thing);
-  if ((into?.line?.kind === 'loan' && into.about && !from?.line?.kind) || (from?.line?.kind === 'loan' && from.about && !k)) return { ...s, kind: P.owed };   // no money went from one to the other
-  return { ...s, ...(k === 'fund' ? { saved: true as const } : {}), kind: k === 'fund' ? P.saved : k === 'loan' ? into!.about ? P.lent : P.paidBack : k === 'account' ? from?.line?.kind === 'income' ? from.name : from?.line?.kind === 'loan' ? P.borrowed : P.moneyIn : into?.name ?? '' };
-}
-const isEntry = (c: Ctx, h: Happening, line: Id | undefined): boolean => h.act === 'do' && h.state === 'done' && h.effects.some((e) => e.kind === 'moves' && isMoney(e.unit) && (line === undefined ? c.s.find(e.thing)?.line : line === 'spending' ? c.s.find(e.thing)?.line?.kind === 'spend' : e.thing === line));
 
-/** A payment that no kind is known for: the spending line it waits on. */
-const sortedInto = (c: Ctx, h: Happening): Thing | undefined => h.effects.filter((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0).map((e) => c.s.find(e.thing)).find((t) => t?.line?.kind === 'spend' && new RegExp(`^(line:)?${UNSORTED}([-~]|$)`).test(t.id));
-/** The three kinds this person uses most, to choose from. Anything else can be said. */
-function usualKinds(c: Ctx): { key: string; label: string }[] {
-  const unit = spending(c.s, c.today, c.today).unit; return c.s.things('line').filter((t) => t.line!.kind === 'spend' && t.line!.unit === unit && !t.with && t.parent && !t.id.includes(UNSORTED)).map((t) => ({ t, n: c.s.touching(t.id).filter((h) => h.state === 'done').length })).filter((x) => x.n).sort((a, b) => b.n - a.n || (a.t.id < b.t.id ? -1 : 1)).slice(0, 3).map(({ t }) => ({ key: t.id, label: t.name }));
-}
 /** What waits for an answer and would change this line: a question about something on it, or one that would spend what goes into it. */
 function asksOn(c: Ctx, t: Thing): Row[] {
   const spends = (q: Thing) => q.question!.ways.some((w) => w.add?.some((a) => a.spend)), about = (q: Thing) => { const h = c.s.get(q.question!.of ?? ''); return h && !('role' in h) ? h.effects.some((e) => e.thing === t.id) : h?.id === t.id; };
@@ -97,10 +81,6 @@ export function notPromised(c: Ctx, days = 45): { n: number; unit: string; day: 
   let v = at.v, low = v; const all = committed(c.s, a.id, c.today, addDays(c.today, days)).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
   for (const x of all) { v += x.n; low = Math.min(low, v); }
   return low > 0 ? { n: low, unit: a.line!.unit, day: at.read, since: at.day > at.read } : undefined;
-}
-function oweNote(c: Ctx, t: Thing, v: number): string | undefined {
-  const next = committed(c.s, t.id, c.today, addDays(c.today, 60)).find((x) => x.n > 0); if (next && next.n >= -v) return P.dueOn(long(c, next.day));
-  const m = clearsIn(c, t, v); return m && P.clears(`${c.f.month(m, { long: true })} ${m.slice(0, 4)}`);
 }
 
 /** How much time a line's own page shows: up to its target, or half a year behind it, and never months before its first day. */
@@ -145,7 +125,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'health'> = {
     const t = c.s.find(id), report = t?.role === 'file' ? reportPage(c, t) : undefined; if (report) return report; if (t?.line && isLabLine(t)) return labLine(c, t); if (!t?.line) return { title: '', text: P.noneYet, list: [] };
     const up = c.s.find(t.parent), over = stretchOf(c, t);
     const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, few = !held(t) && readings(c, t) < 3, drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : few ? undefined : draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 });
-    const step = stepOf(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), money = isMoney(t.line.unit), mine = [...c.s.touching(t.id)].some((h) => isEntry(c, h, t.id)), note = t.line.unit === 'dose' && c.medicines === 'still' && c.s.things('rhythm').some((r) => r.state !== 'dropped' && !!r.rule && r.serves === t.id) ? L.medicines.here : held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
+    const step = stepOf(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), note = t.line.unit === 'dose' && c.medicines === 'still' && c.s.things('rhythm').some((r) => r.state !== 'dropped' && !!r.rule && r.serves === t.id) ? L.medicines.here : held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
     // Up to the clock's own date: at 00:40 the dose of 00:30 is due, though the day is still yesterday's.
     const dose = t.line.unit === 'dose', mineToo = (r: Thing | Happening) => isDose(c.s, r) && sameDose(doseName(c.s, r), t.name), doses = dose && c.medicines !== 'still' ? c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && mineToo(h) && (h.when.day <= c.today || (h.when.start ?? '9') <= c.now)) : [];
     const next = dose && !doses.some((h) => h.state === 'planned' && (h.when.start ?? '') <= c.now) ? c.s.things('rhythm').filter((x) => x.state !== 'dropped' && mineToo(x) && (x.holder === undefined || x.holder === c.w.me)).flatMap((x) => earlyDose(c, x) ?? []).sort((x, y) => (x.when.start! < y.when.start! ? -1 : 1))[0] : undefined;

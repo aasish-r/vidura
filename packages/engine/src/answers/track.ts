@@ -1,16 +1,14 @@
-import { addDays, bucketOf, committed, type Day, dayNo, type Happening, haveOwe, history, isDose, isMoney, ledger, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy } from '@vidura/core';
+import { addDays, bucketOf, committed, type Day, dayNo, history, isDose, isMoney, nextBucket, path, spending, standing, type Thing, } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
-import type { Bar, Card, TrackViews } from '../views/track.ts';
+import type { Card, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { inWords, spoken, upper, weekday } from '../format.ts';
+import { inWords, } from '../format.ts';
 import { P } from '../further-lines.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
-import { weekOf } from './day.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, oldBalance, shortDate, sixMonths } from './drawing.ts';
-import { labCards } from './lab.ts';
 import { isLabLine } from './lab-records.ts';
 import { standingText } from './standing.ts';
-import { ends, goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
+import { goTo, medicineRow, suggest, } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
 const under = (c: Ctx, id: string, t: Thing): boolean => { const up = c.s.find(t.parent); return t.parent === id || (!!up && under(c, id, up)); };
@@ -39,24 +37,6 @@ export const young = (c: Ctx, t: Thing): boolean => !held(t) && (daysRead(c, t)[
 const monthlyInto = (c: Ctx, t: Thing): number | undefined => c.s.things('rhythm').find((r) => r.state !== 'dropped' && r.rule?.freq === 'month' && !r.rule.every && r.does?.some((e) => e.thing === t.id && e.n! > 0))?.does?.find((e) => e.thing === t.id)?.n;
 /** Payments that already have a day, as dated marks on the line they land on. */
 const dueOn = (c: Ctx, t: Thing, to: Day): Dated[] => committed(c.s, t.id, c.today, to).filter((x) => x.n > 0 && x.day < to).map((x) => { const n = c.f.money(x.n, t.line!.unit), when = shortDate(c, x.day); return { day: x.day, ahead: true as const, when, name: n, text: `${when} · ${x.name}, ${n}` }; });
-/** All spending as one line: each point is the seven days up to it, so that a week that has only begun is never set beside a whole one. */
-function spendingDrawing(c: Ctx): Card['drawing'] {
-  const over = sixMonths(c.today), t = c.s.find('spending') ?? c.s.things('line').find((x) => x.line!.kind === 'spend'); if (!t) return undefined;
-  const points = []; for (let d = c.today; d >= over.from; d = addDays(d, -7)) points.unshift({ day: d, v: spending(c.s, addDays(d, -6), d).total, seen: 1 });
-  const marks = spendKinds(c.s).filter((k) => !k.with).flatMap((k) => dueOn(c, k, over.to).map((m) => ({ ...m, name: k.name }))).sort((a, b) => (a.day + a.text < b.day + b.text ? -1 : 1));
-  const d = draw(c, t, over, { points, unit: spending(c.s, c.today, c.today).unit, marks }); if (!d) return undefined;
-  const last = d.lived.at(-1)!.at(-1)!; return { ...d, said: [P.eachWeek(last.value), ...(d.gaps ?? []).map((g) => g.said)].join(' ') };
-}
-/** What goes into the one fund each month: the figure above the line and the line itself are both that, and what the fund holds stands under it. A month in which nothing went in has no point. */
-function putAway(c: Ctx, t: Thing, k: Card): Card {
-  const over = sixMonths(c.today), u = t.line!.unit, by = new Map<Day, { day: Day; v: number }>();
-  for (const h of c.s.touching(t.id)) if (h.state === 'done' && h.when.day >= over.from && h.when.day <= c.today) for (const e of h.effects) if (e.thing === t.id && e.kind === 'moves' && e.n! > 0) { const m = monthStart(h.when.day), x = by.get(m); by.set(m, { day: x && x.day > h.when.day ? x.day : h.when.day, v: (x?.v ?? 0) + e.n! }); }
-  const { drawing: _, ...rest } = k, last = [...by.keys()].sort().at(-1), usual = monthlyInto(c, t)!, points = [];
-  for (let m = [...by.keys()].sort()[0]; m && m <= last!; m = nextBucket(m, 'month')) points.push({ day: by.get(m)?.day ?? m, v: by.get(m)?.v ?? null, seen: 1 });
-  if (last === monthStart(c.today) && points.at(-1)!.day < c.today) points.push({ ...points.at(-1)!, day: c.today });
-  const same = !last || by.get(last)!.v === usual, value = same ? P.aMonth(c.f.money(usual, u)) : P.inMonth(c.f.money(by.get(last)!.v, u), c.f.month(last)), d = points.length ? draw(c, t, over, { points, span: 1, marks: dueOn(c, t, over.to) }) : undefined;
-  return { ...rest, name: P.putAway, value, note: [k.value, oldBalance(c, t)].filter(Boolean).join(', '), ...(d ? { drawing: { ...d, said: `${value}. ${d.said}` } } : {}) };
-}
 /** Something counted when it is mentioned. A month with nothing noted says so; it is never drawn as a zero. */
 function countCard(c: Ctx, t: Thing): Card | undefined {
   const all = c.s.touching(t.id).filter((h) => h.state === 'done').sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day)), last = all.at(-1); if (!last) return undefined;
@@ -102,33 +82,12 @@ export function courseLine(c: Ctx, lines: Thing[], alone = false): Line | undefi
   return P.onCourse(on.length, alone ? undefined : on[0].t.name, to(c.address));
 }
 
-/** December beside other months up to the same day of the month: a part of a month is never set against a whole one. */
-export function monthLine(c: Ctx): Line | undefined {
-  const start = monthStart(c.today), now = spending(c.s, start, c.today); if (now.total === null) return undefined;
-  const same: ReturnType<typeof spending>[] = []; let m = start;
-  for (let i = 0; i < 6; i++) { m = monthStart(addDays(m, -1)); const end = addDays(m, +c.today.slice(8) - 1), x = spending(c.s, m, end < nextBucket(m, 'month') ? end : addDays(nextBucket(m, 'month'), -1)); if (x.total !== null) same.push(x); }
-  if (same.length < 2) { const entries = now.by.flatMap((k) => c.s.touching(k.t.id).filter((h) => h.state === 'done' && h.when.day >= start)); if (same.length || entries.length !== 1) return undefined;
-    const e = spent(entries[0])!; return P.firstMoney([c.f.money(e.n, e.unit), c.s.find(e.into)?.name.toLowerCase(), spoken(c.f, entries[0].when.day, c.today)].filter(Boolean).join(', ')); }
-  const mean = (f: (x: (typeof same)[number]) => number) => same.reduce((n, x) => n + f(x), 0) / same.length, usual = mean((x) => x.total!), by = now.total - usual;
-  if (Math.abs(by) < usual * 0.1) return undefined;
-  const why = now.by.map((k) => ({ name: k.t.name, d: k.v - mean((x) => x.by.find((q) => q.t.id === k.t.id)?.v ?? 0) })).sort((a, b) => (b.d - a.d) * Math.sign(by))[0];
-  return P.overUsual(c.f.month(c.today, { long: true }), c.f.money(Math.round(Math.abs(by)), now.unit, { paise: false }), by > 0, why && why.d / by >= 0.75 ? why.name : undefined, to(c.address));
-}
 /** Where a month went, largest first. One function, so that the money page, the fund and the entries show the same bars. */
 export function whereItWent(c: Ctx, from: Day, until: Day): NonNullable<Card['bars']> {
   const { by } = spending(c.s, from, until), most = Math.max(...by.map((k) => k.v), 1);
   return by.map((k) => ({ label: k.t.name, share: Math.max(0, k.v / most), text: c.f.money(k.v, k.t.line!.unit) }));
 }
-export const spendingText = (c: Ctx): string | undefined => { const { total, unit } = spending(c.s, monthStart(c.today), c.today); return total === null ? undefined : `${c.f.money(total, unit)} in ${c.f.month(c.today)}`; };
 
-/** Money that repeats leads to where it can be ended, and not to the line it is counted in. */
-const pageOfTurn = (c: Ctx, h: Happening): Pick<Row, 'go'> => { const t = c.s.find(h.thing), go = t && ends(t) ? { to: 'task' as const, id: t.id } : t?.role === 'task' ? goTo(c, t) : undefined; return go ? { go } : {}; };
-/** What is already committed to leave or arrive, soonest first. Nothing is forecast. */
-export function comingMoney(c: Ctx, days = 45): Row[] {
-  const accounts = c.s.things().filter((t) => t.line?.kind === 'account' && mineAlone(t));
-  return accounts.flatMap((a) => committed(c.s, a.id, c.today, addDays(c.today, days)).filter((x) => x.n < 0).map((x, i) => ({ id: `${a.id}:${x.day}:${i}`, name: x.name, right: c.f.money(-x.n, a.line!.unit), note: c.f.day(x.day, { from: c.today }), tone: 'plan' as const, day: x.day, ...pageOfTurn(c, x.h) })))
-    .sort((x, y) => (x.day < y.day ? -1 : 1)).map(({ day: _, ...row }) => row);
-}
 
 /** Medicines for today, from their rhythms. "Not marked" is never "not taken". */
 export function medicinesToday(c: Ctx): Row[] {
@@ -142,47 +101,7 @@ function medicineCard(c: Ctx): Row[] {
   return [...today, ...loose.map((t) => ({ id: t.id, name: t.name, right: t.text ?? P.whenNeeded, go: { to: 'line' as const, id: t.id } }))];
 }
 
-function bodyLine(c: Ctx, lines: Thing[]): Line | undefined {
-  const counted = lines.find((t) => t.line!.shape === 'sum' && t.line!.unit === 'count' && standing(c.s, t, c.today)?.n);
-  if (counted) { const n = standing(c.s, counted, c.today)!.v, name = counted.name.toLowerCase(); return P.countThisMonth(n, name, name.endsWith('s') ? name : `${name}s`); }
-  // What a person never asked to follow is not spoken of, their weight least of all.
-  const asked = lines.filter((t) => t.via === 'said' && t.decimals === undefined && t.line!.unit !== 'cycle' && t.line!.shape !== 'sum' && t.line!.shape !== 'max'), from = addDays(c.today, -75), month = c.f.month(from, { long: true });
-  const moved = asked.flatMap((t) => {
-    const u = t.line!.unit, ps = history(c.s, t, 'day', from, c.today).filter((p) => p.v !== null), then = ps.filter((p) => c.f.month(p.day, { long: true }) === month), late = ps.filter((p) => p.day > addDays(c.today, -28)), mean = (xs: typeof ps) => xs.reduce((n, p) => n + p.v!, 0) / xs.length;
-    if (ps.length < 3 || !then.length || !late.length || month === c.f.month(c.today, { long: true })) return [];
-    const level = t.line!.shape === 'level', was = level ? then[0].v! : mean(then), is = level ? late.at(-1)!.v! : mean(late), time = u === 'min', by = time ? Math.round((is - was) / 5) * 5 : is - was;
-    if (Math.abs(by) < (time ? 10 : was * (level ? 0.01 : 0.05))) return [];
-    return [{ name: t.name, by: time ? `${inWords(Math.abs(by))} minutes` : c.f.amount(level ? Math.abs(by) : Math.round(Math.abs(by) / (was >= 1000 ? 100 : 1)) * (was >= 1000 ? 100 : 1), u), how: time ? by < 0 ? 'shorter' as const : 'longer' as const : by < 0 ? 'lower' as const : 'higher' as const }];
-  });
-  return moved.length ? P.bodyMoved(moved.slice(0, 2), month) : undefined;
-}
-/** Appointments and checks: health tasks, and health things that repeat rarely. What still needs a day comes first. `days`: only what is that near. */
-export function comingBody(c: Ctx, days = 400): Row[] {
-  const until = addDays(c.today, days), tasks = c.s.things('task').filter((t) => t.page === 'body' && t.state !== 'done' && t.state !== 'dropped').map((t) => ({ key: nextDay(c, t)?.when.day ?? '', row: { ...taskRow(c, t), ...(nextDay(c, t) ? {} : { right: P.noDayFor, tone: 'attention' as const }) } }));
-  const checks = c.s.things('rhythm').filter((t) => t.page === 'body').flatMap((t) => { const h = c.s.between(c.today, addDays(c.today, 400)).find((x) => x.thing === t.id && x.state === 'planned'); return h ? [{ key: h.when.day, row: { id: h.id, name: t.name, right: `due in ${c.f.month(h.when.day, { long: true })}` } }] : []; });
-  return [...tasks, ...checks].filter((x) => x.key <= until).sort((a, b) => (`${a.key} ${a.row.id}` < `${b.key} ${b.row.id}` ? -1 : 1)).map((x) => x.row);
-}
 
-/** Where a week went: every minute once, and what nobody saw as its own part. The hours shown add up to the hours of the week. */
-export function weekTime(c: Ctx, from: Day, until: Day): { hours: number; bars: Bar[]; work: Bar[]; seen: boolean } {
-  const kinds = c.s.things('line').filter((t) => t.line!.kind === 'time' && !t.parent && !t.serves).sort((a, b) => (goesBy(a.id, 'worktime') ? -1 : goesBy(b.id, 'worktime') ? 1 : a.id < b.id ? -1 : 1)), top = [...c.s.things('line').filter((t) => goesBy(t.id, 'sleep')), ...kinds];
-  const all = ledger(c.s, from, until, c.w.zone, (h) => top.find((t) => h.effects.some((e) => e.thing === t.id && e.kind === 'reads'))?.id, top.map((t) => t.id));
-  // Sleep first and the rest by size, as a person looks for it. What nobody saw is always last.
-  const parts: { label: string; n: number; unseen?: true }[] = [...top.map((t) => ({ label: t.name, n: all[t.id], first: goesBy(t.id, 'sleep') })).filter((x) => x.n).sort((a, b) => Number(b.first) - Number(a.first) || Math.round(b.n / 60) - Math.round(a.n / 60) || (a.label < b.label ? -1 : 1)).map(({ label, n }) => ({ label, n })), ...(all.unseen ? [{ label: P.notSeen, n: all.unseen, unseen: true as const }] : [])];
-  const shown = wholeHours(parts.map((p) => p.n)), most = Math.max(...parts.map((p) => p.n), 1);
-  const inside = c.s.things('line').filter((t) => t.line!.unit === 'min' && !kinds.includes(t) && !goesBy(t.id, 'sleep') && !t.serves), sub = new Map<Thing, number>();
-  for (const h of c.s.between(from, until)) if (h.state === 'done' && h.effects.some((e) => goesBy(e.thing, 'worktime'))) for (const e of h.effects) { const t = inside.find((x) => x.id === e.thing); if (t && e.unit === 'min') sub.set(t, (sub.get(t) ?? 0) + e.n!); }
-  const w = [...sub].sort((a, b) => b[1] - a[1] || (a[0].id < b[0].id ? -1 : 1)), wh = wholeHours(w.map((x) => x[1]));
-  return { hours: all.total / 60, seen: parts.some((p) => !p.unseen), bars: parts.map((p, i) => ({ label: p.label, share: p.n / most, text: hoursText(c, shown[i], p.n), ...(p.unseen ? { unseen: true as const } : {}) })), work: w.map(([t, n], i) => ({ label: t.name, share: n / w.reduce((all, x) => all + x[1], 0), text: hoursText(c, wh[i], n) })) };
-}
-/** Something shorter than an hour was still seen, so it is given in minutes and never as 0h. */
-const hoursText = (c: Ctx, hours: number, minutes: number): string => (hours ? `${hours}h` : c.f.minutes(minutes));
-/** Hours that add up: round down, then give the hours left over to the largest remainders. */
-export function wholeHours(minutes: number[]): number[] {
-  const total = Math.round(minutes.reduce((a, b) => a + b, 0) / 60), out = minutes.map((m) => Math.floor(m / 60)); let left = total - out.reduce((a, b) => a + b, 0);
-  for (const { i } of minutes.map((m, i) => ({ i, r: m % 60 })).sort((a, b) => b.r - a.r || a.i - b.i)) { if (left <= 0) break; if (minutes[i] % 60) { out[i]++; left--; } }
-  return out;
-}
 
 /** One page. Lines under the goal they serve, the medicines that are due today, and below them what somebody asked to count, as it was said last: a name, a figure and its day, and no sentence about it. */
 export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
@@ -196,5 +115,5 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
 /** The last figure of a line of their own, and its day. */
 function ownRow(c: Ctx, t: Thing): Row {
   const last = c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day <= c.today && h.effects.some((e) => e.thing === t.id && e.n !== undefined)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)).at(-1), n = last?.effects.find((e) => e.thing === t.id)?.n;
-  return { id: t.id, name: t.name, ...(n === undefined ? { right: P.nothingOnIt } : { right: c.f.amount(n, t.line!.unit, { decimals: t.decimals }), note: c.f.day(last!.when.day, { from: c.today }) }), go: { to: 'line', id: t.id } };
+  return { id: t.id, name: t.name, ...(n === undefined ? { right: P.nothingOnIt } : { right: t.line!.unit === 'cycle' ? P.dayOne : c.f.amount(n, t.line!.unit, { decimals: t.decimals }), note: c.f.day(last!.when.day, { from: c.today }) }), go: { to: 'line', id: t.id } };
 }

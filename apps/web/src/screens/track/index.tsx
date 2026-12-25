@@ -4,8 +4,8 @@ import type { Done, Go, Out, Row } from '@vidura/engine';
 import { COPY, NAMES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
-import { Bars, Chart, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../parts/drawing.tsx';
-import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
+import { Bars, Chart, Lane, Lanes, LineSpark, } from '../../parts/drawing.tsx';
+import { BackBar, Page, TopBar } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
@@ -21,11 +21,11 @@ export const Examples = ({ of }: { of: string[] }) => (of.length ? <ul role="lis
 
 /** A line with too few readings, or one balance that never moved, is a row: its name, and what there is. */
 const cardRow = (k: CardOf): Row => ({ id: k.id, name: k.name, go: k.go, ...(k.tooFew ? { note: k.tooFew, right: [k.value, k.note].filter(Boolean).join(', ') } : { right: k.value, ...(k.note ? { note: k.note } : {}) }) });
-const isLane = (k: CardOf) => !!k.drawing && !k.weeks && !k.tooFew;
+const isLane = (k: CardOf) => !!k.drawing && !k.tooFew;
 
 /** Everything that can be drawn, side by side under its goal, and the rest as rows. */
 function AllLanes({ groups }: { groups: Track['groups'] }) {
-  const drawn = groups.map((g) => ({ ...g, cards: g.cards.filter(isLane) })).filter((g) => g.cards.length), all = drawn.flatMap((g) => g.cards), rows = groups.flatMap((g) => g.cards).filter((k) => !isLane(k) && !k.weeks);
+  const drawn = groups.map((g) => ({ ...g, cards: g.cards.filter(isLane) })).filter((g) => g.cards.length), all = drawn.flatMap((g) => g.cards), rows = groups.flatMap((g) => g.cards).filter((k) => !isLane(k));
   return (
     <>
       {all[0]?.drawing && <Lanes of={all[0].drawing} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{all.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} />)}</Lanes>}

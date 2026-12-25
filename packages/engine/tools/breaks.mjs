@@ -1395,6 +1395,10 @@ const BREAKS = [
   ['every medicine is said to ring on', 'packages/engine/src/must-not.ts', '&& near(stuff(m.name, name).filter((w) => !KIND.test(w)), words);', '&& words.length > 0;', 'must-not', 'a warning told after the medicine rings'],
   ['"not allowed penicillin" is no warning', 'packages/engine/src/warning.ts', '(MAY_BAR.test(t) && BARRED.test(t))', '(MAY_BAR.test(t) && !BARRED)', 'must-not', 'are warnings, and pets, a car'],
   ['not to take the car is a warning', 'packages/engine/src/warning.ts', '(MAY_BAR.test(t) && BARRED.test(t))', 'MAY_BAR.test(t)', 'must-not', 'are warnings, and pets, a car'],
+  ['an allergy that a correction does not mention is lost', 'packages/engine/src/deeds.ts', 'if (!x.who && this.besideOld(x, r)) return;', '', 'must-not', 'the nuts stay, and that is said'],
+  ['only the hour goes to somebody else, and the medicine stays', 'packages/engine/src/deeds.ts', 'this.change(doses.filter((t) => sameDose(doseName(c.s, t), name))', 'this.change(doses.filter((t) => t.id === r.id)', 'must-not', 'the medicine and its hours go together'],
+  ['a medicine comes to somebody who must not have it, and nothing is said', 'packages/assistant/src/turn.ts', "d.do === 'event' || d.do === 'correct').flatMap", "d.do === 'event').flatMap", 'must-not', 'the medicine and its hours go together'],
+  ['"not mine" makes it mine', 'packages/assistant/src/turn.ts', '/^(?:no|it|is|was|s|that', '/^(?:no|not|it|is|was|s|that', 'must-not', 'the medicine and its hours go together'],
   ['something to do for somebody allergic looks nowhere', 'packages/engine/src/must-not.ts', "as === 'task' ? !names.length && !he :", "as === 'task' ? !he :", 'must-not', 'to be done for somebody'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
   // "Nothing was changed", also when the disk is gone (025)

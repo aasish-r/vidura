@@ -450,6 +450,12 @@ const NEW = new Set<string>(['task', 'event', 'spend', 'receive']);
 const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember', 'correct']);
 /** "No, with Arjun" names somebody, and "with" is no new name for the lunch. */
 const BARE = /^(?:(?:no|not|it|was|is|it's|its|that|that's|this|with|for|to|from|of|by|and|the|sorry|i mean|actually)(?:[ ,.]+|$))*$/i;
+const MINE = /(?<![\p{L}])(?:me|myself|mine|my|mer[aei]|mujhe|m[ií]o|meu|minha|moi|mir|meine?s?)(?![\p{L}])/iu;
+/** "No, that is mine", "No, Divya's Aspirin": whose it is, and nothing else. "Not mine" says nobody. */
+const saysWhose = (said: string, name: string, thing: string): boolean => {
+  const out = new Set(`${name} ${thing}`.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []), words = (said.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []);
+  return words.every((w) => out.has(w) || MINE.test(w) || /^(?:no|it|is|was|s|that|this|for|the|sorry|actually|belongs|to|one|nahi|yeh|woh|hai|ki|ka|ke|liye|es|para|c|est|pour|das|ist|f[uü]r|e|per|é)$/u.test(w));
+};
 const ITSELF = /^(?:(?:no|it|it's|that|that's|is|was|about|for|actually),? ?)*(?:me|myself|mine|mujhe|mujhko|main|mer[aei]|yo|mí|eu|mim|ich|mir|moi|io)[.! ]*$/i;
 /** One act for each medicine that was taken. A reader makes one of "the BP and thyroid tablets", or leaves one out, and then one of the two would be marked and nobody would say so. */
 function eachOf(acts: Act[], taken: string[], meds: NonNullable<Me['medicines']>, rules: typeof Asked): Act[] {
@@ -535,6 +541,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
     // "10 pm today", then "No, every day at 9": that one evening is not every day, and which hour of it is meant nobody said. Nothing is changed, and the hours that ring are named.
     const its = !near && wholeOf(d, said, h.me); if (its) { p.line ??= (await stands()).standsAs(its, h, v); continue; }
+    if (near && d.do === 'correct' && d.who && !when.day && !when.at && !d.repeat && saysWhose(said, d.who.name, near.name)) { p.deeds.push({ do: 'correct', id: near.id, what: '', who: MINE.test(said) ? { name: '', self: true } : d.who, when: {}, picked: true }); continue; }
     if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
     // "Took insulin 10 units": how much of it was taken, and no reading of a body. It is the dose that is due.
     const portion = (d.do === 'log' || d.do === 'done') && tookIt(said) && (saysMedicine(said) || namedIn(said, meds).length > 0) && (plainWords(a.amount).match(/[\p{L}\p{M}]+/gu) ?? []).some((w) => isMeasure(w) || saysMedicine(w));
@@ -1017,7 +1024,12 @@ const LAST_DAY = /(?<!\p{L})(?:last day|last date of (?:the|each|every) month|en
 const ONLY_START = /^\s*(?:(?:and )?(?:from|starting|beginning)(?: (?:from|in|with))? \p{L}+(?: \d{4})?(?: on(?:wards?)?)?|(?:desde|a partir de|à partir de|dès|ab|da) \p{L}+|\p{L}+ se)[.!]*\s*$/iu;
 /** Something to do for somebody who must not have it, or a medicine of one's own that one must not have. It is filed all the same, and what stands on record is said once, word for word. Every road to a record leads through `commit`, so a yes to a question brings it too (proposal 064). */
 function against(deeds: Deed[], said: string, h: Hands): string[] {
-  return [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => {
+  return [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event' || d.do === 'correct').flatMap((d) => {
+    // A medicine that is put right comes to somebody else, or in the place of another one: it is as if it were filed now.
+    if (d.do === 'correct') {
+      const m = h.me.medicines?.find((x) => x.id === d.id), name = d.what || m?.name.replace(/^.+?['’]s /u, '') || ''; if (!m || !(d.who || d.what) || (!d.who && /['’]s /u.test(m.name))) return [];
+      return (d.who && !d.who.self ? h.never?.({ do: 'choice', what: name, who: d.who, when: {}, said }, 'task') : h.never?.({ do: 'choice', what: name, when: {}, said: name }, 'own'))?.warn ?? [];
+    }
     const who = d.who && !d.who.self ? d.who : undefined, q: Query = { do: 'choice', what: d.what, ...(who ? { who } : {}), when: {}, said };
     return [...h.never?.(q, 'task')?.warn ?? [], ...(d.dose && !who ? h.never?.({ ...q, what: d.dose }, 'own')?.warn ?? [] : [])];
   }))];

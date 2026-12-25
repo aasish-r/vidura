@@ -7,7 +7,7 @@ import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
 import { filedFor } from './must-not.ts';
-import { unsettled, warns } from './warning.ts';
+import { lifts, near, stuff, unsettled, warns, within } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { nameOf } from './answers/rows.ts';
@@ -59,7 +59,7 @@ class Filing {
   medicineOf(x: Deed): string | undefined { const r = x.id ? this.c.s.get(x.id) : undefined, name = isDose(this.c.s, r) ? doseName(this.c.s, r!) : x.dose || (x.repeat && x.when.at && (x.do === 'task' || x.do === 'event') ? medicineIn(x.what) : undefined); return name && fold(name.trim()); }
   /** The same for a medicine. An hour that is said rings, no medicine comes to have two doses at one minute, and a correction gives none the name of another one. */
   private keepsDose(x: Deed, name: string): boolean {
-    const { c } = this, w = x.when; if (x.do === 'correct' && x.what && this.notItsName(x.what, name)) return false;
+    const { c } = this, w = x.when; if (onlyWhose(x)) return true; if (x.do === 'correct' && x.what && this.notItsName(x.what, name)) return false;
     // With two hours a day, other words and an hour are one of the two ("the first dose", in any language), and no new name: the other hour would be lost.
     if (x.do === 'correct' && x.what && w.at && fold(x.what.trim()) !== name && c.s.things('rhythm').filter((t) => t.state !== 'dropped' && isDose(c.s, t) && fold(doseName(c.s, t).trim()) === name && t.rule?.until !== t.rule?.from && (t.rule?.until ?? '9') >= c.today).length > 1) return false;
     const gone = new Set(this.gone.map((r) => r.id)), until = addDays(c.today, 40), open = dosesOf(c.s, name, [...c.s.things('rhythm')], [], new Set()), now = dosesOf(c.s, name, [...this.d.things('rhythm')], this.d.records(), gone); if (twice(now(c.today, until)) > twice(open(c.today, until))) return false;
@@ -532,8 +532,21 @@ class Filing {
     const r = x.do === 'correct' && x.who && x.what && x.id ? this.c.s.get(x.id) : undefined, from = r?.from?.[0]?.id; if (!r) return false;
     return warns(x.what!) || [r, ...(from ? this.c.s.witnessedBy(from) : [])].some((y) => isThing(y) && y.role === 'known');
   }
+  /** "Allergic to nuts and milk", and then "No, he is allergic to milk and eggs": of the nuts nothing was said, and nobody knows whether they are taken back. So the old warnings stay, the new one stands beside them, and the answer names what stayed (#118). Other words altogether, "No, milk", put it right as before. */
+  private besideOld(x: Deed, r: Rec): boolean {
+    if (!x.what || !isThing(r) || r.role !== 'known' || r.sealed || !warns(x.what) || lifts(x.what)) return false; const from = r.from?.[0]?.id, whose = this.c.s.find(r.about ?? '')?.name ?? '';
+    const all = [r, ...(from ? this.c.s.witnessedBy(from) : [])].filter((t, i, a): t is Thing => isThing(t) && t.role === 'known' && t.state !== 'dropped' && !t.gone && t.about === r.about && warns(t.name) && a.findIndex((y) => y.id === t.id) === i), of = (s: string) => stuff(s, whose).filter((w) => !DEGREE.test(w)), next = of(x.what);
+    const lost = all.filter((t) => !within(of(t.name), next)); if (!lost.length || !all.some((t) => near(of(t.name), next))) return false;
+    this.put(this.thing('known', upper(x.what), { about: r.about ?? this.c.w.me })); this.now = upper(x.what); this.rest = all.map((t) => called(this.c, t)); return true;
+  }
+  /** "Amma's Aspirin", and then "No, that is mine": the medicine, its hours and its name go to whoever it is, all of them or none. Not where they have one of that name already: two would become one (#118). */
+  private doseOf(r: Rec, who: Who): void {
+    const { c } = this, name = doseName(c.s, r), was = c.s.find((isThing(r) ? r.about : undefined) ?? '')?.name, now = who.self ? c.w.me : this.person(who, true), to = now ? this.d.thing(now)?.name : undefined; if (!now || (!who.self && !to)) return;
+    const bare = was ? [was, was.split(/\s+/)[0]].reduce((s, n) => (/^['’]s /u.test(s.slice(n.length)) && s.startsWith(n) ? upper(s.slice(n.length + 3)) : s), name) : name, next = who.self ? bare : `${to}'s ${bare}`, doses = [...c.s.things()].filter((t) => t.state !== 'dropped' && isDose(c.s, t)); if (sameDose(next, name) || doses.some((t) => sameDose(t.name, next))) return;
+    this.change(doses.filter((t) => sameDose(doseName(c.s, t), name)).map((t) => { const { about: _, ...rest } = t; return { ...rest, name: next, ...(who.self ? {} : { about: now }) }; }));
+  }
   private correct(x: Deed): void {
-    const { c } = this, id = x.id, rec = id ? c.s.get(id) : undefined; if (!id || !rec) return; const w = x.when, r = x.who ? this.others(rec, x.who) : rec;
+    const { c } = this, id = x.id, rec = id ? c.s.get(id) : undefined; if (!id || !rec) return; if (onlyWhose(x) && isDose(c.s, rec)) { const t = isThing(rec) ? rec : rec.thing ? c.s.find(rec.thing) : undefined; if (t) this.doseOf(t, x.who!); return; } const w = x.when, r = x.who ? this.others(rec, x.who) : rec; if (!x.who && this.besideOld(x, r)) return;
     if (x.who && !x.what && !x.money && !x.measure && !w.day && !w.at && !x.repeat) { if (r !== rec) this.change([r]); return; }
     const own = isThing(r) && x.replaces && x.when.at && !x.what ? this.hours(doseName(c.s, r)).find((t) => t.id === x.replaces && (!x.repeat || (x.repeat === 'daily' && !x.days && !w.day && !w.untilDay && t.rule!.freq === 'day' && (t.rule!.every ?? 1) === 1 && !t.rule!.until))) : undefined; if (own) { this.atHour(own, { ...own.rule!, at: x.when.at! }); return; }
     if (x.repeat && !isDose(c.s, r) && (isThing(r) ? r.role === 'task' : !r.thing && r.state === 'planned')) { this.often(x, isThing(r) ? r : undefined, isThing(r) ? this.planOf(id) : r); return; }
@@ -554,6 +567,10 @@ class Filing {
     this.put({ ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
   }
 }
+/** Whose it is was put right, and nothing else. */
+const onlyWhose = (x: Deed): boolean => x.do === 'correct' && !!x.who && !x.what && !x.money && !x.measure && !x.when.day && !x.when.at && !x.repeat;
+/** How bad it is, and not what it is of. */
+const DEGREE = /^(?:mild\p{L}*|slight\p{L}*|bad\p{L}*|severe\p{L}*|serious\p{L}*|strong\p{L}*|deadly|bit|little|kind|sort|maybe|think|remember|he|she|no)$/u;
 /** What an account is called, when the words name one and nothing else: "my HDFC account", "bank balance". Empty: just the account. */
 const accountSaid = (what: string): string | undefined => /^(?:(?:my|the|our|mer[aei]|mere) )*((?:[\p{L}\d&.-]+ ){0,3}?)(?:(?:bank )?account(?: balance)?|(?:bank )?khaa?t[ae]|bank(?: balance)?|(?:account )?balance)$/iu.exec(what.trim().replace(/\s+/g, ' '))?.[1].trim().toLowerCase();
 const OWN_KIND = /^(?:salary|savings?|current|main|joint|own|home|business|personal)$/;

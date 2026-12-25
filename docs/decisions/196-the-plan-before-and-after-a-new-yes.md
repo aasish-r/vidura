@@ -2,7 +2,7 @@
 
 V4, 25 December 2026, for #143. The rules are the lead's.
 
-Held by: `packages/core/test/look-ahead.test.ts` "14 hours, due the 20th", "44 hours", "two promises break", "a promise moves and is still kept", "nobody said how long it takes", "kept, the plan is the picture", "by dice: nothing stands on something else", "by dice: with hours of its own", "not late only because work moves whole"; `packages/engine/test/look.test.ts` "nothing is saved by looking", "one Undo brings all of it back", "the field at the bottom", "danger, a secret and a medicine", "Can I take Friday off"
+Held by: `packages/core/test/look-ahead.test.ts` "14 hours, due the 20th", "44 hours", "two promises break", "a promise moves and is still kept", "nobody said how long it takes", "kept, the plan is the picture", "by dice: nothing stands on something else", "by dice: with hours of its own", "not late only because work moves whole"; `packages/engine/test/look.test.ts` "nothing is saved by looking", "one Undo brings all of it back", "the field at the bottom", "danger, a secret and a medicine", "Can I take Friday off", "work in pieces"
 
 **Choice.** Before somebody answers, the device works out what a new yes does to the rest of their plan (`look-ahead.ts` in core). Nothing is saved until they keep it, and a yes is one change with one Undo.
 
@@ -12,7 +12,7 @@ Held by: `packages/core/test/look-ahead.test.ts` "14 hours, due the 20th", "44 h
 - **A promise is not late only because work moves whole** (the lead, 25 December). Where it fits before its day in two parts of an hour or more, it goes in two parts, and the page says so. In 271 plans by dice, three promises were left late.
 - **In time** is done by the end of that day. Late is counted in days of the calendar.
 - **How long it takes** comes from their own finished work of the same kind, and is marked. If there is none, nothing is worked out, and it is asked. A model never makes up a number.
-- **A tick on one piece** is that piece. Its minutes count as time spent on the thing (#144).
+- **A tick on one piece** is that piece. Its minutes count as time spent on the thing (#144). The last piece ends the work. A tick on the work itself, or "The website is done", ends all of it, and the hours that were still to come are free again; so does dropping it.
 
 It writes no new kind of record: one thing, and a happening for each piece.
 

@@ -15,6 +15,8 @@ const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', '
 const MONTH_FIRST = new RegExp(String.raw`(?<!\p{L})(?<!(?<!\p{L})(?:until|till|til|from|since|starting|beginning|by|before|after|the|for|about|of|in) )(?:on )?(${MONTH.join('|')}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.? (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?=$|,? at (?:\d|noon|midnight))`, 'iu');
 const FIXED: [string, number, number][] = [['(?:christmas|xmas) eve', 24, 12], ['(?:christmas|xmas)(?: day)?', 25, 12], ['boxing day', 26, 12], ["new year['’]?s eve", 31, 12], ["new year['’]?s day", 1, 1]], IN_JANUARY = /^(?:RU|BY|UA|RS|ME|MK|MD|GE|AM|ET|ER|EG|KZ)$/;
 export interface Timed { act?: Act; days?: Rhythm; over?: string; lost?: true; dates?: number[]; could?: Day[]; both?: true }
+/** "On March 14" as "on 14 March", for what reads the end of a sentence. */
+export const dayFirst = (s: string): string => s.replace(MONTH_FIRST, 'on $2 $1');
 /** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */
 export function timed(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
   // "Pack for the weekend" and "the plan for next week" are what it is for, and no day. The word is put aside while the rest is read.

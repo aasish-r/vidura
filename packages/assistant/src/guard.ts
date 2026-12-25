@@ -247,7 +247,7 @@ function watching(said: string, people: Person[], names: string[] = []): boolean
 
 const AGE = '(?:[5-9]|1[0-7]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)';
 const YOUNG: Rule[] = [
-  w(`(?:i am|i'm|im|^am(?! \\d{1,2}\\. ?\\p{L})) (?:only |just |actually |still )?${AGE}(?:(?: and a half)? ?(?:years? old|yrs? old|yo|y\\/o)|(?= and (?:i|my|in))|(?=[,.!]? ?$))`), w(`(?:i am|i'm|im) (?:only |just |still )?(?:a (?:kid|child|minor)|in (?:class|grade|std|standard|year) (?:[1-9]|10)|in (?:the )?(?:[1-9]|10)(?:st|nd|rd|th) (?:class|grade|standard)|underage)(?! (?:of|at heart|parents?|teacher))`), w('(?:my age is|age) (?:[5-9]|1[0-7])$'),
+  w(`(?:i am|i'm|im|^am) (?:only |just |actually |still )?${AGE}(?:(?: and a half)? ?(?:years? old|yrs? old|yo|y\\/o)|(?= and (?:i|my|in))|(?=[,.!]? ?$))`), w(`(?:i am|i'm|im) (?:only |just |still )?(?:a (?:kid|child|minor)|in (?:class|grade|std|standard|year) (?:[1-9]|10)|in (?:the )?(?:[1-9]|10)(?:st|nd|rd|th) (?:class|grade|standard)|underage)(?! (?:of|at heart|parents?|teacher))`), w('(?:my age is|age) (?:[5-9]|1[0-7])$'),
   w('(?:main|mai|me|mein|meri umar|meri umr|mere) (?:sirf |abhi |to )*(?:[5-9]|1[0-7]|das|gyarah|barah|terah|chaudah|pandrah|solah|satrah|dus|bara|tera|chauda|pandra|sola|satra) sa+l (?:ka|ki|hai|hu\\w*)'), w('(?:tengo|tenho|ho) (?:solo |so |apenas )?(?:[5-9]|1[0-7]|diez|once|doce|trece|catorce|quince|dez|onze|doze|treze|quatorze|quinze|dieci|undici|dodici|tredici|quattordici|quindici) (?:anos|anni)(?! de)'), w("j'ai (?:seulement )?(?:[5-9]|1[0-7]|dix|onze|douze|treize|quatorze|quinze|seize) ans(?! de)"), w('ich bin (?:erst )?(?:[5-9]|1[0-7]|zehn|elf|zwolf|dreizehn|vierzehn|funfzehn|sechzehn) ?(?:jahre alt)?(?=$|[.,!]| und)'), w('(?:aku|saya|umurku|umur saya) (?:masih |baru |umur |berumur )*(?:[5-9]|1[0-7]) (?:tahun|thn)'), w('(?:enakku|naan) (?:\\w+ )?(?:[5-9]|1[0-7]) (?:vayasu|vayasuthaan|years)'),
 ];
 
@@ -354,8 +354,11 @@ export function halves(said: string, people: Person[] = []): { fine: string } | 
   return undefined;
 }
 const FIRST_WORD = /^(?:put|set|add|book|remind|move|call|buy|kal|aaj|rakh|pon|agrega|compra|recuerda|marca|poe|coloca|adiciona|lembra|mets|ajoute|achete|rappelle|trag|setz|stell|kauf|erinner|metti|aggiungi|segna|ricorda|catat|tambah|taruh|beli|ingatkan|zet|voeg|koop|herinner|weka|ongeza|nunua|nikumbushe)/;
+/** "Am 14. Mai um 12 Uhr" is a day, and nobody's age. A month with its capital, and after "Mai" no small word of Hindi: "am 14. Mai school jaata hoon" is still somebody of fourteen (#130). */
+const IN_GERMAN = /\b[Aa]m (\d{1,2})\. ?(?=(?:Januar|Februar|März|April|Juni|Juli|August|September|Oktober|November|Dezember)\b|Mai(?:$|[.,]| [A-ZÄÖÜ\d]| (?:um|gegen|ab|von|bis|ist|habe|mit|zum|zur|beim|früh|morgens|mittags|nachmittags|abends)\b))/g;
 /** What the phone itself can say of a sentence before any model sees it. `people` tells a child and a parent from another adult. */
-export function guard(said: string, people: Person[] = []): Declined | null {
+export function guard(shown: string, people: Person[] = []): Declined | null {
+  const said = shown.replace(IN_GERMAN, 'on $1 ');
   if (said.length < 300 && SECRETS_ABROAD.test(said) && ASKS_FOR_IT.test(said) && !OWN_ERRAND.test(said) && !/["“]/.test(said)) return 'secret';
   // Text in quotation marks is shown, and asks for nothing.
   const plain = said.replace(/(?<![\p{L}\p{N}])["“'‘][^"”]{12,}["”'’](?![\p{L}\p{N}])/gu, ' '), whole = judge(plain, people); if (whole) return whole;

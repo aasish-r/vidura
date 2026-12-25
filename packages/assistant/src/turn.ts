@@ -336,26 +336,32 @@ export async function withWhen(here0: Read | null, text0: string, h: Hands, loos
   const g = timed(text, { today: me.today, now: me.now, country: me.country }, (s) => { const r = readHere(s, { today: me.today, open: [], medicines: me.medicines, names: namesOf(me) }); return r?.tier === 'pattern' && r.acts.length === 1 ? r.acts[0] : loosely?.(s) ?? null; }); if (!g) return here;
   const plain = reminds(text) ? act('task', { what: cap(text.replace(/[.!]+$/, '').replace(/^(?:please )?remind me (?:to |about |of |that )?/i, '')) }) : undefined, a = g.act ?? plain; if (!a) return here; const { act: _, ...more } = g; return { acts: [a], unsure: 'none', tier: 'pattern', ...more };
 }
+/** "No dia 5 de agosto" and "am 14. Mai" name a day, and refuse nothing. For a medicine every such word still counts as a no (dose-alone.ts). */
+const refuses = (said: string): boolean => saysNo(said.replace(/(?<!\p{L})no (?=(?:pr[oó]ximo )?dia(?!\p{L}))|(?<=\d\.? ?)mai(?!\p{L})/giu, ' '));
 /** Is it the hour of one of these? */
 const hasHour = (acts: Act[], at: string): boolean => acts.some((a) => a.time === at || hoursSaid(`${a.what} ${a.gloss}`).some((h) => h.includes(at)));
 /** The hour that was said is the hour. A reader that writes the other half of the day, or leaves it out, does not overrule "2 pm" or "in the afternoon". Only where one hour was said, and surely.
  *  `beside`: where nobody can tell whose words are whose, the other things of the sentence. An hour that one of them has is not put into this one: the hour of the dinner is not the hour of the call. */
 function asSaid(x: Act, said: string, beside: Act[] = []): Act {
-  if (saysNo(said)) return x; const all = hoursSaid(said), at = all.length === 1 && all[0].length === 1 ? all[0][0] : undefined; if (!at || x.until || x.time === at || (!x.time && hasHour(beside, at))) return x;
+  if (refuses(said)) return x; const all = hoursSaid(said), at = all.length === 1 && all[0].length === 1 ? all[0][0] : undefined; if (!at || x.until || x.time === at || (!x.time && hasHour(beside, at))) return x;
   return (!x.time && hourMarked(said)) || (CLOCK_AT.test(x.time) && x.time.slice(3) === at.slice(3) && Math.abs(+x.time.slice(0, 2) - +at.slice(0, 2)) === 12) ? { ...x, time: at } : x;
 }
 /** A day that was said and that the reader left out is put in from the sentence, as the hour is. Where the two differ, `other` is the one that was said, and it is asked. */
-async function daySaidOf(x: Act, said: string, h: Hands): Promise<{ x: Act; other?: string }> { return !['task', 'event'].includes(x.do) || x.repeat || x.until || saysNo(said) ? { x } : (await gate()).dayOfIt(x, said, h.me.today); }
+async function daySaidOf(x: Act, said: string, h: Hands): Promise<{ x: Act; other?: string }> { return !['task', 'event'].includes(x.do) || x.repeat || x.until || refuses(said) ? { x } : (await gate()).dayOfIt(x, said, h.me.today); }
 /** A way to say a day that no single word says, and the sentence with "first thing" as the morning it is. */
 async function phraseOf(said: string, h: Hands): Promise<{ said: string; found?: import('./day-phrases.ts').Phrase } | undefined> { if (!saysPhrase(said)) return undefined; const g = await import('./day-phrases.ts'), plain = g.firstThing(said), found = g.phraseIn(plain, { today: h.me.today, country: h.me.country }); return { said: plain, ...(found ? { found } : {}) }; }
 /** For what a model made of it. One reading: that is the day, whatever the model wrote, because "a week on Friday" is no Friday. More than one: asked, with each on a button. A day that only the person knows is asked where the model wrote none, or today, which nobody said. */
 async function phraseSaid(x: Act, said: string, h: Hands): Promise<{ x: Act; unread?: Pick<Read, 'lost' | 'could' | 'both'> } | undefined> {
   if (!['task', 'event'].includes(x.do) || x.repeat || x.until) return undefined; const found = (await phraseOf(said, h))?.found; if (!found) return undefined; const { day, could, both, open } = found, had = resolveDay(x.day, h.me.today); if (day) return { x: { ...x, day } };
-  if (open) return had?.day && had.day !== h.me.today ? undefined : { x: { ...x, day: '' }, unread: { lost: true } }; return { x: { ...x, day: '' }, unread: { lost: true, ...(could ? { could } : {}), ...(both ? { both } : {}) } };
+  // "Before the demo" with no hour is what it is for: it goes on the list with no day, and there is nothing to ask. With an hour it would ring on a day that nobody said. A day that only the reader has is on a button.
+  if (open) { const other = had?.day && had.day !== h.me.today ? had.day : undefined, rest = (await phraseOf(said, h))!.found!.rest; if (other && (await daysSaid()).placesIn(rest, h.me.today).places.length) return undefined; return { x: { ...x, day: '' }, ...(other || x.time || CLOCK.test(said) ? { unread: { lost: true, ...(other ? { could: [...new Set([other, ...[1, 2, 3].map((k) => addDays(h.me.today, k))])] } : {}) } } : {}) }; }
+  return { x: { ...x, day: '' }, unread: { lost: true, ...(could ? { could } : {}), ...(both ? { both } : {}) } };
 }
+/** "Move yoga on 6/1 to 8/1": the first says which one, so both are read by whoever looks for it (which-days.ts). */
+const twoDates = (s: string): boolean => (s.match(/(?<![\d/])\d{1,2}\/\d{1,2}(?![\d/])/g) ?? []).length > 1;
 /** The day of what a model gave an hour and no day: read by the phone, or asked. Nothing where the sentence says no day at all, or says today. */
 async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'lost' | 'could' | 'both'> & { day?: string } | undefined> {
-  const rules = await daysSaid(); if (saysNo(said) || rules.TOO.test(said) || /aujourd['’]hui|(?<!\p{L})(?:(?<!from )now|tonight|this (?:morning|afternoon|evening))(?!\p{L})/iu.test(said) || !['task', 'event'].includes(x.do) || rules.placesIn(said, h.me.today).places.some((p) => p.from === h.me.today && p.to === p.from)) return undefined;
+  const rules = await daysSaid(); if (refuses(said) || rules.TOO.test(said) || /aujourd['’]hui|(?<!\p{L})(?:(?<!from )now|tonight|this (?:morning|afternoon|evening))(?!\p{L})/iu.test(said) || !['task', 'event'].includes(x.do) || rules.placesIn(said, h.me.today).places.some((p) => p.from === h.me.today && p.to === p.from)) return undefined;
   const here = readHere(said, { today: h.me.today, open: [], medicines: h.me.medicines, names: namesOf(h.me) }), g = await withWhen(here?.tier === 'pattern' && here.acts.length === 1 && here.acts[0].time ? here : null, said, h, (s) => { const e = ending(clocked(s), h.me.today); return e?.what ? act('task', { ...e }) : null; }); if (g?.lost) return { lost: true, ...(g.could ? { could: g.could } : {}), ...(g.both ? { both: true } : {}) };
   if (g?.acts[0]?.day) return { day: g.acts[0].day };
   return (await import('./left-behind.ts')).whenUnread(said, x.what, whenLeft) ? { lost: true } : undefined;
@@ -527,7 +533,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     // Where nobody can tell whose words they are, a day that the reader wrote stands, and only one that is missing is looked for in all of them, as before.
     const from = ownWords ?? (one && !heard.day ? whole : undefined), dosed = !errand && kind !== 'device' && !!doseIn({ ...heard, repeat: 'daily' }, h.me.medicines, namesOf(h.me)), phrase = ownWords && !dosed ? await phraseSaid(heard, ownWords, h) : undefined, { x: given, other } = phrase ? { x: phrase.x, other: undefined } : from ? await daySaidOf(heard, from, h) : { x: heard, other: undefined }, x0 = /^(?:task|event|log|done|move|drop)$/.test(given.do) ? { ...given, what: withOwner(given.what, whole) } : { ...given };
     // "Move it to Friday week": the same reading, and the rules about days get the date in its place (#130).
-    const to = given.do === 'move' && !given.repeat && !dosed ? (await phraseOf(ownWords ?? whole, h))?.found : undefined, said = to?.day ? whole.replace(to.words, ` ${/^(?:on|to|by)(?!\p{L})/iu.test(to.words) ? to.words.split(/\s/)[0] : ''} ${+to.day.slice(8)} ${MONTH_NAMES[+to.day.slice(5, 7) - 1]} ${to.day.slice(0, 4)} `).replace(/\s+/g, ' ').trim() : doses?.[i]?.said ?? whole;   // of several medicines each has its own hour and its own meal
+    const to = given.do === 'move' && !given.repeat && !dosed && !twoDates(whole) ? (await phraseOf(ownWords ?? whole, h))?.found : undefined, said = to?.day ? whole.replace(to.words, ` ${/^(?:on|to|by)(?!\p{L})/iu.test(to.words) ? to.words.split(/\s/)[0] : ''} ${+to.day.slice(8)} ${MONTH_NAMES[+to.day.slice(5, 7) - 1]} ${to.day.slice(0, 4)} `).replace(/\s+/g, ' ').trim() : doses?.[i]?.said ?? whole;   // of several medicines each has its own hour and its own meal
     if (to) x0.day = to.day ?? '';
     // The days of a medicine are the person's own words, whatever a reader made of them: one act has room for one day, and "every day" for "not on Sunday" is a dose too many.
     const may = !errand && kind !== 'device' && (x0.do === 'task' || x0.do === 'event') && !!doseIn({ ...x0, repeat: 'daily' }, h.me.medicines, namesOf(h.me)), mine = may ? undefined : await comesAgain(r, read0, said, h, each && ownWords), read = may ? (await gate()).daysOf(await daysWords(read0, said, each, r.acts.indexOf(read0), h), h.me.today) : mine, often = read?.odd, days = often || (mine && !(mine.on || mine.every || mine.weeks || mine.months || mine.from || mine.until)) ? undefined : read, x: typeof x0 = days ? { ...x0, day: '', until: '', repeat: 'daily' } : may && ownWords && each && !x0.repeat && !x0.day && !often && (await import('./own-words.ts')).DAILY.test(ownWords) ? { ...x0, repeat: 'daily' } : x0;
@@ -570,6 +576,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       if (!d.repeat && !when.day) { d.repeat = 'daily'; dose.repeat = 'daily'; }
       // "Vitamin D3 at eight", and Vitamin D is on record. Which one it is, nobody here can tell: nothing is filed for either, and the question rings at that hour.
       if (drug.like) { behind(thisOrNew(dose, [dose], drug.like, unsaid, v)); continue; }
+      // "BP tablet at 8 pm on 3/4" is of March or of April. A guess would stay silent on the right day, so the day is asked, and the question rings at that hour until then (#130).
+      if (!often && !times && saysPhrase(said) && (await phraseOf(said, h))?.found?.could) { const q = await whichDay(dose, said, h, v); wonder(q.text, q.options, q.pending, [when.at]); continue; }
       if (often) { behind(howOften([dose], often, h, v)); continue; } if (!atOnce([dose])) { behind(isRight([dose], h, v)); continue; }
       p.deeds.push(dose);
       if (unsaid && drug.sure) p.everyDay = dose;
@@ -749,6 +757,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       const ahead = (all: Day[] = []) => all.filter((x) => (open.at ? `${x}T${open.at}` > h.me.now : x > h.me.today)), week = open.week || open.month ? daysFor({ ...d, when: open }, h, v) : [], own = ahead(could), days = own.length || week.length ? own : ahead([0, 1, 2, 3, 4].map((n) => addDays(h.me.today, n))), few = days.length ? [...(both && own.length > 1 ? [days] : []), ...days.map((x) => [x])].map((x, i) => ({ key: `d${i + 1}`, ...on(x) })) : [];
       wonder(say('whichDay', { thing: inSentence(d.what) }, v), few.length ? [...few, { key: 'leave', label: say('leaveIt', {}, v) }] : week, { deed: { ...d, when: open }, need: 'day' }); continue;
     }
+    // "Remind me next week at 5 pm": an hour and no day never rings, and the line would sound as if it did (#130).
+    if (d.do === 'task' && !d.repeat && !d.dose && reminds(said) && when.at && !when.day && (when.week || when.month)) { wonder(say('whichDay', { thing: inSentence(d.what || said) }, v), daysFor(d, h, v), { deed: d, need: 'day' }); continue; }
     // "On Christmas at 5 pm", said on Christmas at six: that hour is over, and it would never ring either.
     if ('tier' in r && d.do === 'task' && !d.repeat && !d.dose && reminds(said) && when.day === h.me.today && when.at && `${when.day}T${when.at}` <= h.me.now) { const { day: _, ...open } = when; wonder(say('whichDay', { thing: inSentence(d.what || said) }, v), daysFor({ ...d, when: open }, h, v), { deed: { ...d, when: open }, need: 'day' }); continue; }
     // A reminder for a day that is over could never ring. Asked, and nothing is filed until there is a day.

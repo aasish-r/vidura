@@ -12,6 +12,8 @@ const WD = '(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tues?|wed|thurs?|fri'
 const END = String.raw`(?=$|[,.!;?]|\s+(?:at|by|around|about|to|in the|from|for|with|and|because|please|if|so|morning|afternoon|evening|night|noon|remind|\d)(?!\p{L}))`, L = '(?<![\\p{L}\\d/.-])';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], at = (w: string): number => DAYS.indexOf(w.toLowerCase().slice(0, 3)), num = (w: string): number => (/^an?$/i.test(w) ? 1 : +w || HOURS().get(w.toLowerCase()) || 0);
 const iso = (y: number, m: number, d: number): Day | undefined => { const t = new Date(Date.UTC(y, m - 1, d)); return m >= 1 && m <= 12 && d >= 1 && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) as Day : undefined; };
+/** "The plan for next week", "the talk about Friday": what it is of, and not when it is. */
+const ABOUT = String.raw`(?<!(?<!\p{L})(?:plan|prepare|review|discuss|for|about|of) (?:the )?)`;
 /** Events of the same day, as far as anybody can tell: "gym at 6 pm after work" is today and asked nothing. Anything else that somebody waits for is on a day that only they know. */
 const TODAYS = 'work|lunch|dinner|breakfast|brunch|supper|tea|coffee|meals?|food|meetings?|calls?|gym|yoga|class(?:es)?|lectures?|lessons?|school|college|office|tuition|run|jog|walk|bath|shower|nap|sleep|games?|match(?:es)?|films?|movies?|shows?|news|episode|traffic|rain|prayers?|puja|namaz|sessions?|workouts?|practice|rehearsal|stand-?ups?|appointments?|shift|bus|kids?|children|baby|dishes|laundry|guests?|sun|dark|bedtime|sunset|sunrise|deadline|rush|break|visitors?|delivery|plumber|electrician|maid|cook|nurse|doctor|dentist|bell|market|shops?|bank';
 const OUR = "(?:the|my|our|his|her|their|your|this|\\p{Lu}[\\p{L}]*['’]s)";
@@ -39,7 +41,7 @@ export function phraseIn(said: string, o: { today: Day; country?: string }): Phr
     [new RegExp(String.raw`${L}(?:on )?(?:the )?(${DL})(?: of)? (${MONTH})(?!\p{L})${END}`, 'iu'), (m) => list(m[1], monthOf(m[2]))],
     [new RegExp(String.raw`${L}(?:on )?(${MONTH})\.? (?:the )?(${DL})(?!\s*(?:[ap]\.?m|o'?clock|:))${END}`, 'iu'), (m) => list(m[2], monthOf(m[1]))],
     [new RegExp(String.raw`${L}on the (\d{1,2}${NTH}(?:\s*,\s*(?:the )?\d{1,2}${NTH})*,?\s+(?:and|or|&)\s+(?:the )?\d{1,2}${NTH})${END}`, 'iu'), (m) => list(m[1])],
-    [new RegExp(String.raw`${L}(?:on )?(${WD})(?:,)? (and|or) (?:on )?(${WD})${END}`, 'iu'), (m) => ({ could: [next(at(m[1])), next(at(m[3]))].sort() as Day[], ...(/and/i.test(m[2]) ? { both: true as const, weekly: true as const } : {}) })],
+    [new RegExp(String.raw`(?<!(?<!\p{L})(?:about|for|of|between|like|love|prefer) )${L}(?:on )?(${WD})(?:,)? (and|or) (?:on )?(${WD})${END}`, 'iu'), (m) => ({ could: [next(at(m[1])), next(at(m[3]))].sort() as Day[], ...(/and/i.test(m[2]) ? { both: true as const, weekly: true as const } : {}) })],
     // Counted in weeks: "a week on Friday", "two weeks from Friday", "Friday week", "a week tomorrow".
     [new RegExp(String.raw`(?<!(?:once|twice|thrice|times?|days?|nights?|hours?|hrs?|minutes?|mins?|each|every|per|of|\d) )${L}(?:in )?(${N}) (weeks?|fortnights?)(?: (?:on|from|after|this|come))? (today|now|tomorrow|${WD})(?!['’]s)${END}`, 'iu'), (m) => { const k = num(m[1]) * (/^f/i.test(m[2]) ? 2 : 1), w = m[3].toLowerCase(); return !k ? undefined : w === 'today' || w === 'now' ? { day: addDays(today, 7 * k), like: today } : w === 'tomorrow' ? { day: addDays(today, 7 * k + 1), like: addDays(today, 1) } : on(at(w), k); }],
     [new RegExp(String.raw`${L}(?:on )?(today|tomorrow|${WD}) (week|fortnight)${END}`, 'iu'), (m) => { const k = /^f/i.test(m[2]) ? 2 : 1, w = m[1].toLowerCase(); return w === 'today' ? { day: addDays(today, 7 * k), like: today } : w === 'tomorrow' ? { day: addDays(today, 7 * k + 1), like: addDays(today, 1) } : on(at(w), k); }],
@@ -58,6 +60,11 @@ export function phraseIn(said: string, o: { today: Day; country?: string }): Phr
       if (/year$/.test(what)) { const yy = y + far; return many(end ? [iso(yy, 12, 31), iso(yy, 12, 30), iso(yy, 12, 29)] : mid ? [iso(yy, 6, 30), iso(yy, 7, 1)] : [1, 2, 3].map((d) => iso(yy < y || iso(yy, 1, 3)! < today ? yy + 1 : yy, 1, d))); }
       const of = (yy: number, mm: number): (Day | undefined)[] => { const e = last(yy, mm); return how === 'end' ? [e, addDays(e, -1), addDays(e, -2)] : end ? [addDays(e, -6), addDays(e, -3), e] : (mid ? [15, 14, 16] : [1, 2, 3]).map((d) => iso(yy, mm, d)); }, [yy, mm] = monthIn(what, (a, b) => of(a, b).every((d) => d! < today)); return many(of(yy, mm));
     }],
+    // "Monday next week", "next week on Monday": the one of the week that begins next Monday.
+    [new RegExp(String.raw`${ABOUT}${L}(?:(?:on )?(${WD}),? (?:of |in )?next week|next week,? (?:on )?(${WD}))${END}`, 'iu'), (m) => { const i = at(m[1] ?? m[2]); return { day: addDays(monday, 7 + ((i + 6) % 7)), like: next(i) }; }],
+    [new RegExp(String.raw`${ABOUT}${L}(?:in |during )?the week after next${END}`, 'iu'), () => ({ could: [0, 1, 2, 3, 4].map((k) => addDays(monday, 14 + k)) })],
+    [new RegExp(String.raw`${ABOUT}${L}later (?:on )?(?:this|in the) week${END}`, 'iu'), () => many([1, 2, 3, 4, 5, 6].map((k) => addDays(today, k)).filter((d) => d < addDays(monday, 7)))],
+    [new RegExp(String.raw`${ABOUT}${L}in the new year${END}`, 'iu'), () => ({ open: true })],
     // Which Friday? "This coming Friday" is the first that comes. "The following Friday" and "Friday next" are said of two.
     [new RegExp(String.raw`${L}(?:on )?(?:this |the )coming (${WD})${END}`, 'iu'), (m) => ({ day: next(at(m[1])) })],
     [new RegExp(String.raw`${L}(?:on )?(?:the following (${WD})|(${WD}) next)${END}`, 'iu'), (m) => { const d = next(at(m[1] ?? m[2])); return { could: [d, addDays(d, 7)] }; }],

@@ -153,8 +153,9 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
   };
   port.addEventListener('message', (e) => { hear(e.data as Ask); }); port.start?.();
   return {
+    /** What was said while there was no engine goes first: somebody waits for it, and the pages stand there as they were first drawn. */
     shell: { load: (which) => seed(which), async save(which, s) { await seed(which, s); }, prove: () => new Promise((said) => { const n = ++asked; locks.set(n, said); tell({ k: 'lock', n }); }) },
-    attach(e) { engine = e; shown = undefined; glimpsed = undefined; sent = undefined; for (const h of held.values()) begin(h); for (const m of waiting.splice(0)) hear(m); },
+    attach(e) { engine = e; shown = undefined; glimpsed = undefined; sent = undefined; const all = waiting.splice(0), said = all.filter((m) => m.k === 'say'); for (const m of said) hear(m); for (const h of held.values()) begin(h); for (const m of all) if (m.k !== 'say') hear(m); },
     /** What to show while there is no engine. Open elsewhere: questions wait. Will not open at all: they are refused, so that no screen waits for ever. */
     say(s) { shown = s; if (shut(s)) for (const m of waiting.splice(0)) refuse(m); for (const h of held.values()) if (h.ask.k === 'status') { h.last = canon(s); tell({ k: 'draw', n: h.ask.n, out: s }); } },
     /** While the records are read: the state as far as it is known, and the days around today. Whatever is asked or said meanwhile waits for the engine. Today goes along before anybody asks. */

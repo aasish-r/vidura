@@ -6,6 +6,7 @@ export { grief, tender } from './tender.ts';
 export { low, quotable } from './low.ts';
 export { type Input, type Job, type JobName, jobs, LIMITS, WAITS, written } from './jobs.ts';
 export { practise } from './practice.ts';
+export { comeWith } from './turn.ts';
 export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, readyFor, voiceFor } from './lines.ts';
 export { blank, type Known, leaks, Mask, type Person, sealed } from './mask.ts';
 export { fillIndia, lacksIndia, needsIndia, NoTable, setIndia } from './numbers.ts';

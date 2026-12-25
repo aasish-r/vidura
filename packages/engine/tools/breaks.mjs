@@ -1492,7 +1492,7 @@ const BREAKS = [
   ['a medicine comes to somebody who must not have it, and nothing is said', 'packages/assistant/src/turn.ts', "d.do === 'event' || d.do === 'correct').flatMap", "d.do === 'event').flatMap", 'must-not', 'the medicine and its hours go together'],
   ['"not mine" makes it mine', 'packages/assistant/src/turn.ts', '/^(?:no|it|is|was|s|that', '/^(?:no|not|it|is|was|s|that', 'must-not', 'the medicine and its hours go together'],
   ['a day put right cannot be taken back beside a sum', 'packages/engine/src/deeds.ts', 'if (!x.money) { this.change([next]); return; }', '', 'right-person', 'either is taken back alone'],
-  ['a correction that changes nothing forgets what it was about', 'packages/engine/src/turns.ts', '?? (stands && isDose(s, stands) ? undefined : stands)', '', 'right-person', 'the next one is still about it'],
+  ['a correction that changes nothing forgets what it was about', 'packages/engine/src/turns.ts', ' ?? stands,', ',', 'right-person', 'the next one is still about it'],
   ['the changed row does not stand below the answer', 'packages/engine/src/answers/said.ts', '...changedIds(c, id, true)', '...changedIds(c, id)', 'right-person', 'stands below the answer'],
   ['"Stop it" takes the allergy away and the tablet rings on', 'packages/assistant/src/turn.ts', 'offered.length && !another ?', 'offered.length > 99 && !another ?', 'must-not', 'the allergy stands whatever is said'],
   ['"my mother\'s" is mine', 'packages/assistant/src/turn.ts', 'who: ITSELF.test(d.who.name) ? {', 'who: MINE.test(said) || d.who ? {', 'must-not', 'the medicine and its hours go together'],

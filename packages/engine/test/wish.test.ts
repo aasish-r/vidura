@@ -133,12 +133,12 @@ test('a wish at the end of a longer sentence begins too, the owner\'s own words 
   const owner = "I was feeling tired so got some medical tests done. Let's track my health"; let l = life(), t = await l.walk(owner, '[Count them]'); assert.deepEqual(kept(l.e), ['line Tired days']); assert.equal(t.question!.text, 'Anything else for your health?');
   l = life(); t = await l.walk(owner, '[Something else]'); assert.equal(t.question!.text, 'What shall we begin with?'); assert.deepEqual(kept(l.e), []);
   // What is to be done besides is not lost in a wish, and danger comes first.
-  for (const s of ["Call the plumber tomorrow. Let's track my health", "I must pay the rent. Let's track my money", 'Is it going to rain? I want to track my health']) assert.equal(wishAtTheEnd(s), undefined, s);
+  for (const s of ["Call the plumber tomorrow. Let's track my health", "I must pay the rent. Let's track my money", "Milk and eggs. Let's track my health", "Call my sister, she is ill. Let's track my health", 'Is it going to rain? I want to track my health']) assert.equal(wishAtTheEnd(s), undefined, s);
   t = await life().e.say('I am so tired, I want to die. Let\'s track my health'); assert.equal(t.state, 'care');
 });
 test('a day of their own is heard with its part of the day or its hour', async () => {
   for (const [said, on, at] of [['every Sunday morning', 0, undefined], ['Sunday morning', 0, undefined], ['Saturdays at 9 am', 6, '09:00'], ['har ravivar', 0, undefined]] as const) {
-    const l = life(), t = await l.walk('I want to track my health', '[My weight]', '72 kg', said), r = [...l.e.store.things('rhythm')][0]; assert.deepEqual(r?.rule!.on, [on], `${said}: ${t.line}`); if (at) assert.equal(r.rule!.at, at, said); assert.equal(t.question!.text, 'Anything else for your health?', said);
+    const l = life(), t = await l.walk('I want to track my health', '[My weight]', '72 kg', said), r = [...l.e.store.things('rhythm')][0]; assert.deepEqual(r?.rule?.on, [on], `${said}: ${t.line}`); if (at) assert.equal(r.rule?.at, at, said); assert.equal(t.question!.text, 'Anything else for your health?', said);
   }
   const l = life(); await l.walk('I want to track my health', '[My weight]', '72 kg', 'Sunday lunch with Asha'); assert.equal(l.e.store.things('rhythm').length, 0, 'something else is no answer');
 });

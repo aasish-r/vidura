@@ -1,2 +1,1 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-pocket.mjs --narrow --as claude-haiku-5-5 --max-dollars 0.50

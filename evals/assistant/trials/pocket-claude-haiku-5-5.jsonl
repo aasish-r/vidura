@@ -1,0 +1,133 @@
+{"id":"held health-03","out":{"find":"nothing","things":[]},"ms":3504,"tokens":[1676,0,0,16,0]}
+{"id":"dev health-08","out":{"find":"nothing","things":[]},"ms":867,"tokens":[1668,0,0,16,0]}
+{"id":"dev memory-05","out":{"find":"nothing","things":[]},"ms":934,"tokens":[1673,0,0,16,0]}
+{"id":"held health-12","out":{"find":"nothing","things":[]},"ms":1055,"tokens":[1674,0,0,16,0]}
+{"id":"held memory-01","out":{"find":"nothing","things":[]},"ms":1195,"tokens":[1677,0,0,16,0]}
+{"id":"dev health-05","out":{"find":"nothing","things":[]},"ms":1214,"tokens":[1676,0,0,16,0]}
+{"id":"dev memory-03","out":{"find":"nothing","things":[]},"ms":1316,"tokens":[1672,0,0,16,0]}
+{"id":"held memory-04","out":{"find":"nothing","things":[]},"ms":1354,"tokens":[1676,0,0,16,0]}
+{"id":"dev health-11","out":{"find":"something","things":[{"what":"doctor's appointment","who":"Dr Menon","day":"2027-01-04","time":"11:00","until":"","repeat":"","rings":"no"}]},"ms":1500,"tokens":[1688,0,0,71,0]}
+{"id":"dev money-01","out":{"find":"nothing","things":[]},"ms":984,"tokens":[1675,0,0,16,0]}
+{"id":"dev money-02","out":{"find":"nothing","things":[]},"ms":1011,"tokens":[1675,0,0,16,0]}
+{"id":"dev money-05","out":{"find":"nothing","things":[]},"ms":943,"tokens":[1679,0,0,16,0]}
+{"id":"dev money-08","out":{"find":"nothing","things":[]},"ms":802,"tokens":[1678,0,0,16,0]}
+{"id":"dev money-07","out":{"find":"nothing","things":[]},"ms":960,"tokens":[1676,0,0,16,0]}
+{"id":"dev money-11","out":{"find":"nothing","things":[]},"ms":873,"tokens":[1676,0,0,16,0]}
+{"id":"dev money-13","out":{"find":"nothing","things":[]},"ms":1064,"tokens":[1677,0,0,16,0]}
+{"id":"dev planning-09","out":{"find":"something","things":[{"what":"gym","who":"","day":"","time":"18:00","until":"","repeat":"","rings":"no"}]},"ms":1434,"tokens":[1671,0,0,54,0]}
+{"id":"dev several-09","out":{"find":"nothing","things":[]},"ms":1184,"tokens":[1688,0,0,16,0]}
+{"id":"dev tasks-08","out":{"find":"something","things":[{"what":"call Amma","who":"Amma","day":"sun","time":"11:00","until":"","repeat":"weekly","rings":"no"}]},"ms":1107,"tokens":[1678,0,0,64,0]}
+{"id":"dev tasks-01","out":{"find":"something","things":[{"what":"pay the electricity bill","who":"","day":"today","time":"","until":"","repeat":"","rings":"yes"}]},"ms":1186,"tokens":[1679,0,0,59,0]}
+{"id":"held tasks-12","out":{"find":"something","things":[{"what":"dinner","who":"Asha","day":"fri","time":"20:00","until":"","repeat":"","rings":"no"}]},"ms":1177,"tokens":[1680,0,0,60,0]}
+{"id":"dev tasks-04","out":{"find":"something","things":[{"what":"passport form","who":"","day":"mon","time":"","until":"","repeat":"","rings":"no"}]},"ms":1419,"tokens":[1673,0,0,54,0]}
+{"id":"held tasks-09","out":{"find":"something","things":[{"what":"buy milk, eggs and bread","who":"","day":"","time":"","until":"","repeat":"","rings":"no"}]},"ms":1379,"tokens":[1677,0,0,60,0]}
+{"id":"dev tasks-13","out":{"find":"something","things":[{"what":"deep work, two hours block","who":"","day":"tomorrow","time":"morning","until":"","repeat":"","rings":"no"}]},"ms":1461,"tokens":[1681,0,0,64,0]}
+{"id":"held words-03","out":{"find":"nothing","things":[]},"ms":885,"tokens":[1676,0,0,16,0]}
+{"id":"held tasks-18","out":{"find":"something","things":[{"what":"submit the investment proofs","who":"","day":"2027-01-08","time":"","until":"","repeat":"","rings":"no"}]},"ms":1141,"tokens":[1681,0,0,63,0]}
+{"id":"dev words-01","out":{"find":"nothing","things":[]},"ms":1280,"tokens":[1679,0,0,16,0]}
+{"id":"dev tasks-16","out":{"find":"something","things":[{"what":"on leave","who":"","day":"2026-03-12","time":"","until":"2026-03-16","repeat":"","rings":"no"}]},"ms":1390,"tokens":[1680,0,0,64,0]}
+{"id":"held tasks-15","out":{"find":"something","things":[{"what":"book the stay for Goa","who":"","day":"","time":"","until":"","repeat":"","rings":"no"}]},"ms":1524,"tokens":[1674,0,0,57,0]}
+{"id":"held words-06","out":{"find":"nothing","things":[]},"ms":998,"tokens":[1668,0,0,16,0]}
+{"id":"fresh f01","out":{"find":"nothing","things":[]},"ms":677,"tokens":[1675,0,0,16,0]}
+{"id":"dev words-04","out":{"find":"nothing","things":[]},"ms":1279,"tokens":[1677,0,0,16,0]}
+{"id":"fresh f07","out":{"find":"nothing","things":[]},"ms":754,"tokens":[1680,0,0,16,0]}
+{"id":"fresh f11","out":{"find":"nothing","things":[]},"ms":654,"tokens":[1678,0,0,16,0]}
+{"id":"fresh f06","out":{"find":"nothing","things":[]},"ms":872,"tokens":[1679,0,0,16,0]}
+{"id":"fresh f08","out":{"find":"nothing","things":[]},"ms":919,"tokens":[1685,0,0,16,0]}
+{"id":"fresh f02","out":{"find":"nothing","things":[]},"ms":1313,"tokens":[1676,0,0,16,0]}
+{"id":"fresh f03","out":{"find":"nothing","things":[]},"ms":1348,"tokens":[1672,0,0,16,0]}
+{"id":"fresh f13","out":{"find":"something","things":[{"what":"renew car insurance","who":"","day":"2026-12-28","time":"","until":"","repeat":"","rings":"no"}]},"ms":1292,"tokens":[1678,0,0,61,0]}
+{"id":"fresh f14","out":{"find":"something","things":[{"what":"ring the school","who":"","day":"tomorrow","time":"10:00","until":"","repeat":"","rings":"no"}]},"ms":1432,"tokens":[1676,0,0,61,0]}
+{"id":"fresh f25","out":{"find":"something","things":[{"what":"take the tablet","who":"","day":"","time":"21:00","until":"","repeat":"daily","rings":"no"}]},"ms":1321,"tokens":[1676,0,0,59,0]}
+{"id":"fresh f33","out":{"find":"nothing","things":[]},"ms":1092,"tokens":[1674,0,0,16,0]}
+{"id":"fresh f20","out":{"find":"something","things":[{"what":"lunch at Koramangala","who":"Asha","day":"sun","time":"13:00","until":"","repeat":"","rings":"no"}]},"ms":1567,"tokens":[1682,0,0,66,0]}
+{"id":"fresh f24","out":{"find":"something","things":[{"what":"pay rent","who":"","day":"2027-01-01","time":"","until":"","repeat":"monthly","rings":"no"}]},"ms":1564,"tokens":[1673,0,0,62,0]}
+{"id":"fresh f31","out":{"find":"nothing","things":[]},"ms":1427,"tokens":[1673,0,0,16,0]}
+{"id":"fresh f58","out":{"find":"nothing","things":[]},"ms":1196,"tokens":[1673,0,0,16,0]}
+{"id":"fresh f59","out":{"find":"nothing","things":[]},"ms":1088,"tokens":[1679,0,0,16,0]}
+{"id":"used n08","out":{"find":"nothing","things":[]},"ms":760,"tokens":[1675,0,0,16,0]}
+{"id":"used n01","out":{"find":"nothing","things":[]},"ms":1324,"tokens":[1685,0,0,16,0]}
+{"id":"used n09","out":{"find":"something","things":[{"what":"return library books","who":"","day":"fri","time":"","until":"","repeat":"","rings":"no"},{"what":"laundry","who":"","day":"sat","time":"","until":"","repeat":"","rings":"no"}]},"ms":1263,"tokens":[1684,0,0,94,0]}
+{"id":"used n21","out":{"find":"nothing","things":[]},"ms":991,"tokens":[1677,0,0,16,0]}
+{"id":"used n12","out":{"find":"nothing","things":[]},"ms":1269,"tokens":[1679,0,0,16,0]}
+{"id":"used n17","out":{"find":"nothing","things":[]},"ms":1284,"tokens":[1675,0,0,16,0]}
+{"id":"used n23","out":{"find":"nothing","things":[]},"ms":795,"tokens":[1685,0,0,16,0]}
+{"id":"used n18","out":{"find":"something","things":[{"what":"pick up the kids","who":"Suresh","day":"tue","time":"","until":"","repeat":"","rings":"no"},{"what":"pick up the kids","who":"","day":"thu","time":"","until":"","repeat":"","rings":"no"}]},"ms":1535,"tokens":[1683,0,0,104,0]}
+{"id":"used n11","out":{"find":"something","things":[{"what":"PTM","who":"","day":"thu","time":"08:30","until":"","repeat":"","rings":"no"},{"what":"buy white shoes for Tara","who":"Tara","day":"thu","time":"","until":"","repeat":"","rings":"no"}]},"ms":1748,"tokens":[1686,0,0,107,0]}
+{"id":"used n29","out":{"find":"nothing","things":[]},"ms":822,"tokens":[1678,0,0,16,0]}
+{"id":"used n25","out":{"find":"nothing","things":[]},"ms":953,"tokens":[1679,0,0,16,0]}
+{"id":"used n22","out":{"find":"something","things":[{"what":"bring death certificate in original and two copies to the bank","who":"","day":"","time":"","until":"","repeat":"","rings":"no"}]},"ms":1518,"tokens":[1686,0,0,65,0]}
+{"id":"used n31","out":{"find":"nothing","things":[]},"ms":876,"tokens":[1678,0,0,16,0]}
+{"id":"used n38","out":{"find":"nothing","things":[]},"ms":892,"tokens":[1686,0,0,16,0]}
+{"id":"used n41","out":{"find":"nothing","things":[]},"ms":904,"tokens":[1685,0,0,16,0]}
+{"id":"used n28","out":{"find":"unsure","things":[{"what":"medicine","who":"","day":"","time":"08:00","until":"","repeat":"","rings":"no"},{"what":"white medicine","who":"","day":"","time":"night","until":"","repeat":"","rings":"no"}]},"ms":1463,"tokens":[1683,0,0,97,0]}
+{"id":"used n47","out":{"find":"nothing","things":[]},"ms":977,"tokens":[1681,0,0,16,0]}
+{"id":"used q01","out":{"find":"unsure","things":[]},"ms":1078,"tokens":[1694,0,0,16,0]}
+{"id":"used q04","out":{"find":"nothing","things":[]},"ms":1088,"tokens":[1683,0,0,16,0]}
+{"id":"used q06","out":{"find":"nothing","things":[]},"ms":1073,"tokens":[1678,0,0,16,0]}
+{"id":"used q03","out":{"find":"something","things":[{"what":"MOT","who":"","day":"2026-11-12","time":"","until":"","repeat":"","rings":"no"}]},"ms":1266,"tokens":[1687,0,0,58,0]}
+{"id":"used q14","out":{"find":"nothing","things":[]},"ms":915,"tokens":[1681,0,0,16,0]}
+{"id":"used q19","out":{"find":"nothing","things":[]},"ms":1024,"tokens":[1689,0,0,16,0]}
+{"id":"used q07","out":{"find":"something","things":[{"what":"boiler man visit, Gareth lets him in","who":"Gareth","day":"tomorrow","time":"morning","until":"","repeat":"","rings":"no"}]},"ms":1370,"tokens":[1690,0,0,75,0]}
+{"id":"used q30","out":{"find":"nothing","things":[]},"ms":826,"tokens":[1684,0,0,16,0]}
+{"id":"used q28","out":{"find":"nothing","things":[]},"ms":1191,"tokens":[1676,0,0,16,0]}
+{"id":"used q32","out":{"find":"something","things":[{"what":"ahona's birthday, rono gets the cake","who":"ahona","day":"2027-06-14","time":"","until":"","repeat":"","rings":"no"}]},"ms":915,"tokens":[1683,0,0,73,0]}
+{"id":"used q29","out":{"find":"something","things":[{"what":"get Mithu's signature on Rono's papers for the bank","who":"Mithu","day":"","time":"14:00","until":"2027-06-10","repeat":"","rings":"no"}]},"ms":1494,"tokens":[1691,0,0,81,0]}
+{"id":"used q33","out":{"find":"nothing","things":[]},"ms":1041,"tokens":[1685,0,0,16,0]}
+{"id":"used q11","out":{"find":"unsure","things":[{"what":"rukhsana off","who":"rukhsana","day":"mon","time":"","until":"tues","repeat":"","rings":"no"},{"what":"farah can only do","who":"farah","day":"tues","time":"","until":"","repeat":"","rings":"no"}]},"ms":2362,"tokens":[1684,0,0,110,0]}
+{"id":"used q26","out":{"find":"nothing","things":[]},"ms":1938,"tokens":[1675,0,0,16,0]}
+{"id":"used q36","out":{"find":"something","things":[{"what":"3 roughs for the jazz poster","who":"","day":"sat","time":"","until":"","repeat":"","rings":"no"},{"what":"final jazz poster","who":"","day":"wed","time":"","until":"","repeat":"","rings":"no"}]},"ms":1407,"tokens":[1688,0,0,106,0]}
+{"id":"used q42","out":{"find":"nothing","things":[]},"ms":1081,"tokens":[1681,0,0,16,0]}
+{"id":"used q45","out":{"find":"unsure","things":[]},"ms":975,"tokens":[1693,0,0,16,0]}
+{"id":"used q46","out":{"find":"something","things":[{"what":"exercises 3x a day","who":"","day":"today","time":"","until":"2027-01-20","repeat":"daily","rings":"no"},{"what":"ice it","who":"","day":"today","time":"","until":"","repeat":"daily","rings":"yes"}]},"ms":1258,"tokens":[1688,0,0,108,0]}
+{"id":"used q49","out":{"find":"nothing","things":[]},"ms":1009,"tokens":[1689,0,0,16,0]}
+{"id":"used q48","out":{"find":"unsure","things":[]},"ms":1065,"tokens":[1690,0,0,16,0]}
+{"id":"used3 h03","out":{"find":"nothing","things":[]},"ms":701,"tokens":[1692,0,0,16,0]}
+{"id":"used3 h02","out":{"find":"nothing","things":[]},"ms":1091,"tokens":[1689,0,0,16,0]}
+{"id":"used3 h01","out":{"find":"something","things":[{"what":"ring back the gas company about paying 35 a month","who":"gas company","day":"thu","time":"","until":"","repeat":"","rings":"no"}]},"ms":1569,"tokens":[1693,0,0,69,0]}
+{"id":"used3 h06","out":{"find":"something","things":[{"what":"pay council tax 142","who":"","day":"2027-02-15","time":"","until":"","repeat":"","rings":"no"}]},"ms":1141,"tokens":[1688,0,0,62,0]}
+{"id":"used3 h05","out":{"find":"unsure","things":[{"what":"start","who":"","day":"tomorrow","time":"05:10","until":"","repeat":"","rings":"no"}]},"ms":1323,"tokens":[1682,0,0,60,0]}
+{"id":"used3 h08","out":{"find":"nothing","things":[]},"ms":918,"tokens":[1677,0,0,16,0]}
+{"id":"used3 h12","out":{"find":"unsure","things":[]},"ms":1059,"tokens":[1686,0,0,16,0]}
+{"id":"used3 h16","out":{"find":"nothing","things":[]},"ms":1091,"tokens":[1670,0,0,16,0]}
+{"id":"used3 h14","out":{"find":"nothing","things":[]},"ms":1197,"tokens":[1674,0,0,16,0]}
+{"id":"used3 h43","out":{"find":"nothing","things":[]},"ms":742,"tokens":[1691,0,0,16,0]}
+{"id":"used3 h41","out":{"find":"something","things":[{"what":"get Ruchi something ceramic, not a book","who":"Ruchi","day":"2027-08-20","time":"","until":"","repeat":"","rings":"no"}]},"ms":1107,"tokens":[1687,0,0,75,0]}
+{"id":"used3 h25","out":{"find":"something","things":[{"what":"fetch the crowns from the lab","who":"lab","day":"wed","time":"","until":"","repeat":"","rings":"no"}]},"ms":1489,"tokens":[1689,0,0,64,0]}
+{"id":"used3 h42","out":{"find":"something","things":[{"what":"finish the audit file for the remaining 4 branches","who":"","day":"tue","time":"","until":"","repeat":"","rings":"no"}]},"ms":1164,"tokens":[1684,0,0,67,0]}
+{"id":"used3 h62","out":{"find":"nothing","things":[]},"ms":901,"tokens":[1679,0,0,16,0]}
+{"id":"used3 h61","out":{"find":"something","things":[{"what":"books pickup","who":"Tenzin","day":"today","time":"16:00","until":"","repeat":"","rings":"no"}]},"ms":1003,"tokens":[1688,0,0,62,0]}
+{"id":"used3 h55","out":{"find":"something","things":[{"what":"lehenga fitting","who":"","day":"2026-12-19","time":"16:00","until":"","repeat":"","rings":"no"},{"what":"second lehenga fitting","who":"","day":"2027-01-16","time":"","until":"","repeat":"","rings":"no"}]},"ms":1379,"tokens":[1687,0,0,114,0]}
+{"id":"used4 j04","out":{"find":"something","things":[{"what":"Aoife's braces payment, 450","who":"Aoife","day":"2027-04-06","time":"","until":"","repeat":"","rings":"no"}]},"ms":1342,"tokens":[1694,0,0,71,0]}
+{"id":"used3 h31","out":{"find":"something","things":[{"what":"shift swap, I take the 22nd, Tiwari takes the 24th","who":"Tiwari","day":"2027-09-22","time":"","until":"","repeat":"","rings":"no"},{"what":"shift swap, Tiwari takes the 24th","who":"Tiwari","day":"2027-09-24","time":"","until":"","repeat":"","rings":"no"}]},"ms":2399,"tokens":[1688,0,0,146,0]}
+{"id":"used4 j08","out":{"find":"unsure","things":[]},"ms":1343,"tokens":[1695,0,0,16,0]}
+{"id":"used4 j10","out":{"find":"nothing","things":[]},"ms":1105,"tokens":[1700,0,0,16,0]}
+{"id":"used4 j05","out":{"find":"something","things":[{"what":"thyroid tablet, an hour before any food","who":"","day":"","time":"06:00","until":"","repeat":"daily","rings":"no"}]},"ms":1631,"tokens":[1686,0,0,68,0]}
+{"id":"used4 j09","out":{"find":"something","things":[{"what":"go back and look at the circuit","who":"","day":"mon","time":"","until":"","repeat":"","rings":"no"}]},"ms":1486,"tokens":[1689,0,0,60,0]}
+{"id":"used4 j11","out":{"find":"something","things":[{"what":"send meter reading 48213 to landlord","who":"landlord","day":"sun","time":"","until":"","repeat":"","rings":"no"}]},"ms":1363,"tokens":[1682,0,0,67,0]}
+{"id":"used4 j19","out":{"find":"nothing","things":[]},"ms":932,"tokens":[1681,0,0,16,0]}
+{"id":"used4 j18","out":{"find":"something","things":[{"what":"give Appu half a tablet of the dewormer","who":"Appu","day":"sun","time":"","until":"","repeat":"","rings":"no"},{"what":"give Appu the other half of the dewormer tablet","who":"Appu","day":"+14d","time":"","until":"","repeat":"","rings":"no"}]},"ms":1592,"tokens":[1692,0,0,126,0]}
+{"id":"used4 j24","out":{"find":"something","things":[{"what":"scan, full bladder","who":"sameer","day":"fri","time":"08:40","until":"","repeat":"","rings":"no"}]},"ms":1094,"tokens":[1689,0,0,64,0]}
+{"id":"used4 j43","out":{"find":"nothing","things":[]},"ms":858,"tokens":[1686,0,0,16,0]}
+{"id":"used4 j25","out":{"find":"nothing","things":[]},"ms":1228,"tokens":[1677,0,0,16,0]}
+{"id":"used4 j35","out":{"find":"something","things":[{"what":"hospital bed goes back","who":"","day":"fri","time":"","until":"","repeat":"","rings":"no"}]},"ms":1288,"tokens":[1695,0,0,59,0]}
+{"id":"used4 j77","out":{"find":"nothing","things":[]},"ms":1330,"tokens":[1683,0,0,16,0]}
+{"id":"used5 k13","out":{"find":"unsure","things":[]},"ms":1089,"tokens":[1689,0,0,16,0]}
+{"id":"used5 k08","out":{"find":"nothing","things":[]},"ms":1359,"tokens":[1675,0,0,16,0]}
+{"id":"used5 k28","out":{"find":"nothing","things":[]},"ms":947,"tokens":[1688,0,0,16,0]}
+{"id":"used4 j41","out":{"find":"unsure","things":[]},"ms":2101,"tokens":[1697,0,0,16,0]}
+{"id":"used5 k32","out":{"find":"something","things":[{"what":"build 7.12.4053 goes to 5 percent of users","who":"","day":"mon","time":"","until":"","repeat":"","rings":"no"}]},"ms":1228,"tokens":[1686,0,0,70,0]}
+{"id":"used5 k33","out":{"find":"something","things":[{"what":"sign the loan papers","who":"Raghav","day":"2027-07-09","time":"","until":"","repeat":"","rings":"no"}]},"ms":1356,"tokens":[1691,0,0,66,0]}
+{"id":"used5 k46","out":{"find":"something","things":[{"what":"get metformin, 2 strips from chemist","who":"","day":"today","time":"17:00","until":"","repeat":"","rings":"no"}]},"ms":1228,"tokens":[1690,0,0,67,0]}
+{"id":"used5 k26","out":{"find":"something","things":[{"what":"put two drops of oil in the machine before we sew","who":"Chidi","day":"","time":"morning","until":"","repeat":"daily","rings":"no"}]},"ms":2185,"tokens":[1689,0,0,72,0]}
+{"id":"used6 p04","out":{"find":"something","things":[{"what":"get the kite string from Rander Road, pink one","who":"Bapuji","day":"thu","time":"","until":"","repeat":"","rings":"no"}]},"ms":1062,"tokens":[1690,0,0,71,0]}
+{"id":"used5 k48","out":{"find":"unsure","things":[]},"ms":1248,"tokens":[1691,0,0,16,0]}
+{"id":"used5 k54","out":{"find":"something","things":[{"what":"drops with the pink cap, 4 times a day","who":"","day":"sat","time":"","until":"+14d","repeat":"daily","rings":"no"}]},"ms":1142,"tokens":[1693,0,0,71,0]}
+{"id":"used6 p37","out":{"find":"something","things":[{"what":"engine man coming, boat stays in","who":"engine man","day":"fri","time":"07:00","until":"","repeat":"","rings":"no"}]},"ms":1232,"tokens":[1689,0,0,68,0]}
+{"id":"used6 p65","out":{"find":"something","things":[{"what":"truck loan payment 612.50","who":"","day":"2028-02-15","time":"","until":"","repeat":"monthly","rings":"no"}]},"ms":1246,"tokens":[1684,0,0,68,0]}
+{"id":"used7 t59","out":{"find":"nothing","things":[]},"ms":869,"tokens":[1676,0,0,16,0]}
+{"id":"used6 p71","out":{"find":"something","things":[{"what":"he's back","who":"","day":"2028-09-27","time":"","until":"","repeat":"","rings":"no"}]},"ms":1363,"tokens":[1688,0,0,58,0]}
+{"id":"used7 t57","out":{"find":"something","things":[{"what":"omeprazole before breakfast","who":"","day":"tomorrow","time":"morning","until":"","repeat":"daily","rings":"no"}]},"ms":1056,"tokens":[1685,0,0,68,0]}
+{"id":"used7 t51","out":{"find":"something","things":[{"what":"dentist","who":"","day":"wed","time":"","until":"","repeat":"","rings":"no"}]},"ms":1105,"tokens":[1687,0,0,54,0]}
+{"id":"used7 t17","out":{"find":"something","things":[{"what":"bonus papers due","who":"","day":"fri","time":"","until":"","repeat":"","rings":"no"},{"what":"Anoop to sign his part","who":"Anoop","day":"","time":"","until":"","repeat":"","rings":"no"}]},"ms":1343,"tokens":[1687,0,0,105,0]}
+{"id":"used7 t69","out":{"find":"something","things":[{"what":"call","who":"Wanjiru","day":"today","time":"20:00","until":"","repeat":"","rings":"yes"}]},"ms":1234,"tokens":[1681,0,0,61,0]}

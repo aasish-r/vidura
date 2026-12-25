@@ -4,7 +4,7 @@
 
 **In one line.** None of them can take over today's whole reading. A narrow job, only what is to be done and by when, is another matter: the two that need a laptop are right on about nine sentences of ten, and the two that fit a phone on about seven and a half.
 
-**What was asked.** Open models in 4-bit, with the maker's own 4-bit files except for the smallest. Invented sentences of the used sets only, one answer each, no lot drawn, no thinking, on processors without a graphics card. No paid call. `evals/assistant/pocket.mjs`; engine and models are pinned in `evals/assistant/pocket/`.
+**What was asked.** Open models in 4-bit, with the maker's own 4-bit files except for the smallest. Invented sentences of the used sets only, one answer each, no lot drawn, no thinking, on processors without a graphics card. Haiku alone was paid for, and it thinks a little. `evals/assistant/pocket.mjs`; engine and models are pinned in `evals/assistant/pocket/`.
 
 ## A. Today's whole reading, 453 sentences
 
@@ -29,6 +29,7 @@ Instructions of 551 tokens with their examples. 65 plain English sentences with 
 
 | | To do: right | sure and wrong | of these a wrong day or hour | Nothing to do: right | says it is unsure, of 133 | Both together |
 | --- | --- | --- | --- | --- | --- | --- |
+| *claude-haiku-5-5, low, for comparison* | *52 of 65, 80% (69 to 88)* | *4* | *1* | *66 of 68* | *11* | *89% (82 to 93)* |
 | gemma-4-26B-A4B | **58 of 65**, 89% (79 to 95) | 7 | 1 | 62 of 68 | 5 | 90% (84 to 94) |
 | gemma-4-12B | 56 of 65, 86% (76 to 93) | 9 | **0** | **67 of 68** | 0 | 92% (87 to 96) |
 | gemma-4-E2B | 51 of 65, 78% (67 to 87) | 14 | 7 | 60 of 68 | 8 | 83% (76 to 89) |
@@ -36,12 +37,13 @@ Instructions of 551 tokens with their examples. 65 plain English sentences with 
 | LFM3-1.7B | 46 of 65, 71% (59 to 80) | 19 | 17 | 32 of 68 | 8 | 59% (50 to 67) |
 | functiongemma-270m | 12 of 65, 18% (11 to 30) | 53 | 42 | 0 of 68 | 0 | 9% (5 to 15) |
 
-- **None of them says that it is unsure when it is wrong.** On the 65, not one asked. All the doubts were about sentences with nothing to do. A second reader "in doubt" would never be called where it is needed.
+- **None of the open ones says that it is unsure when it is wrong.** On the 65, not one asked. All their doubts were about sentences with nothing to do. A second reader "in doubt" would never be called where it is needed.
+- **That is the difference to Haiku, and not how often it is right.** Haiku asks in 9 of the 65 and is wrong and sure in 4, where the open ones are wrong and sure in 7 to 53. What it asks about is what is hard: "medicine at 8 and 8, the white one only at night", "auction sheet by 6 tomorrow".
 - **The larger ones leave out, the smaller ones make up.** What 12B and 26B miss is mostly a date told in passing: "I'm on leave from 12 to 16 March" was nothing to do for the 26B. LFM3 and the smallest give a wrong day.
 - **Some wrong days could be put right by code:** three of E2B's seven are a date in the year that is over.
 - **Rings:** only three sentences ask for one. Nothing can be said about it.
 - **The wording decides as much as the model.** With the examples inside the instructions, E2B and LFM3 handed them back as if somebody had said them. With the examples as earlier turns, and days that can only be written in our forms, that was gone. It was changed once, on `dev` sentences. After that only the form of the answer was closed against "there is something" with an empty list, and the 16 answers of that kind (13 of E4B, 3 of E2B) were asked again.
-- **claude-haiku-5-5** has no saved answers for B, and no paid run was made for it. Without it nobody can say whether B is easy or these models are good.
+- **claude-haiku-5-5** was asked the same 133 sentences once, with the same instructions and examples, after the lead's yes. Its maker holds the form of the answer, but not the forms of a day letter by letter. The job is not easy for it either.
 
 ## Speed, on these machines only
 

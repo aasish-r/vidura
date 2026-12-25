@@ -82,10 +82,12 @@ export function dateOf(day: number, month: number | undefined, today: Day): Day 
 }
 const END = re(`${TILL} (?:the |el |le |il |zum |o |dia )?(?:(\\d{1,2})(?:st|nd|rd|th|er)?(?: (?:of |de )?(\\p{L}{3,}))?|(\\p{L}{3,}) (\\d{1,2})(?:st|nd|rd|th)?)(?: (\\d{4}))?|(\\d{1,2}) (?:tareekh|tarikh|(\\p{L}{3,})) tak`), LAST = re(`${TILL} (today|tonight|tomorrow|hoy|manana|hoje|amanha|heute|morgen|oggi|domani)|(aaj|kal) tak`);
 const DATED = /(?<=(?<!\p{L})(?:except|excluding|but|not|excepto|exceto|salvo|menos|sauf|außer|ausser|tranne|eccetto)(?: for)?(?: (?:on|el|le|la|il|am|em|na|no|den|dem))? )(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|(?:segunda|ter[cç]a|quarta|quinta|sexta)(?:-feira)?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|(?:luned|marted|mercoled|gioved|venerd)[iì]|sabato|domenica),? (?=(?:(?:the|den|dem|dia|día|le|el|il) )?\d{1,2}(?:st|nd|rd|th|er|\.)? (?:(?:of|de) )?(?:jan|feb|f[eé]v|mar|m[aä]r|apr|abr|avr|may|mai|mag|jun|juin|giu|jul|juil|lug|aug|ago|ao[uû]|sep|set|oct|okt|out|ott|nov|dec|dez|dic|d[eé]c|ene|gen|jän)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}* \d)/giu;
+/** "Sunday evenings" are all of them. */
+const EVENINGS = /(?<!\p{L})(?<!(?:every|each|and|or|to|next|this|last|,) )(?:on )?(?=(?:mon|tues|wednes|thurs|fri|satur|sun)day (?:mornings|afternoons|evenings|nights)(?!\p{L}))/giu;
 /** What the sentence says about its days, or nothing. Two answers that do not go together are `odd`. */
 export function rhythmIn(raw: string, today: Day): Said | undefined {
   // "Except Friday 1 January" is that one day, and not every Friday.
-  const said = raw.normalize('NFC').replace(DATED, '');
+  const said = raw.normalize('NFC').replace(DATED, '').replace(EVENINGS, 'every ');
   const at: { from: number; to: number }[] = [], many = new Set<number>(); let line = '';
   // Each word in small plain letters, and each day as one sign, with the place it came from.
   for (const m of said.matchAll(/[\p{L}\p{M}\p{N}:.]*[\p{L}\p{M}\p{N}]|[,&/–-]/gu)) { const d = /^sat$/i.test(m[0]) && /^\s+ba?je/i.test(said.slice(m.index + m[0].length)) ? undefined : dayOf(m[0]), plain = bare(m[0]).replace(/[^\p{L}\p{N}:.,&/–-]/gu, ''), w = d ? `D${d.i}` : /^[\s-]?ends?\b/i.test(said.slice(m.index + m[0].length)) ? plain : unitOf(plain) ?? plain; if (!w) continue; for (const x of w.split(' ')) { if (line) { line += ' '; at.push({ from: m.index, to: m.index }); } if (d?.many || (d && ALWAYS.test(bare(m[0])) && /(?:^| )los $/.test(line.endsWith(' ') ? line : `${line} `))) many.add(line.length); for (let i = 0; i < x.length; i++) at.push({ from: m.index, to: m.index + m[0].length }); line += x; } }

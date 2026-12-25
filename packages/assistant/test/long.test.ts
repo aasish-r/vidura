@@ -6,6 +6,7 @@ import { LONGEST } from '../src/door.ts';
 import { limit, parts } from '../src/limits.ts';
 import { blank, leaks, Mask, sealed } from '../src/mask.ts';
 import { addressAsked, read, readsAlone } from '../src/reader.ts';
+import { rows } from '../src/numbers.ts';
 import { ending, hour, shape } from '../src/shapes.ts';
 import { fever, lastDay, leftOver } from '../src/told.ts';
 import { turn } from '../src/turn.ts';
@@ -59,4 +60,6 @@ test('hiding and the last gate take twice the time for twice the row of figures 
     const pair = () => { const one = least(() => f(page(p, 12_000)), 2), two = least(() => f(page(p, 24_000)), 2); return { one, two, off: two > 20 && two / one > 3 }; }; let t = pair(); for (let i = 0; i < 6 && t.off; i++) t = pair();
     assert.ok(!t.off, `${name}, ${JSON.stringify(p)}: ${t.one.toFixed(1)} ms, and ${t.two.toFixed(1)} ms for twice as much`);
   }
+  // The rest of the way hides a row that is walked again from each of its words, so the reader of rows is measured alone: four times the row, and sixteen times the work if it did.
+  const walk = (n: number) => least(() => rows(page('do ', n)), 3), far = () => walk(24_000) > 8 * walk(6_000); let again = far(); for (let i = 0; i < 6 && again; i++) again = far(); assert.ok(!again, 'a row is walked once');
 });

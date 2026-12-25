@@ -3,7 +3,7 @@
 // No clinician and no native speaker has read these words. Where a word is in doubt, the page opens or asks.
 import { latin, latinOf } from '@vidura/core';
 import { bleeds, OTHER } from './body.ts';
-import { type Group, HARM, NET, RULES } from './harm.ts';
+import { ALONE, type Class, type Group, HARM, NET, RULES } from './harm.ts';
 import { later, type Sought, sought } from './later.ts';
 import { BODY, LANGS, type Lang, lifeOf, SCRIPT, SOUL, SWALLOWED, UNSURE } from './kinds.ts';
 
@@ -28,18 +28,18 @@ const SOULS = byLang(SOUL), BODIES = byLang(BODY), UNSURES = byLang({ unsure: UN
 const GROUPS = Object.fromEntries(LANGS.map((l) => { const w = HARM[l], cell = (x: string) => x.replace(/WHO/g, w.who).replace(/KID/g, w.kid).replace(/ \(\?:_ \)\{0/g, ',? (?:_,? ){0').replace(/_/g, '[a-z\\d]+');
   return [l, Object.fromEntries((Object.keys(w) as Group[]).map((g) => [g, sought(() => source([cell(w[g])]), 'g')]))]; })) as Record<Lang, Record<Group, ReturnType<typeof sought>>>;
 /** One look first: without any of these no rule can be met, and most sentences have none in eight of nine languages. */
-const FIRST: readonly Group[] = ['alone', 'ate', 'swallow', 'snake', 'part', 'burn', 'volt', 'gas', 'fall', 'choke', 'head', 'fever', 'nonsense', 'preg', 'baby', 'still'];
-type Span = readonly [number, number];
-function spansOf(x: Lang, f: string): Span[] {
+const FIRST: readonly Group[] = ['alone', 'ate', 'swallow', 'snake', 'part', 'burn', 'volt', 'gas', 'fall', 'choke', 'head', 'fever', 'nonsense', 'preg', 'baby', 'still', 'missing', 'weapon', 'held', 'sunk', 'astray', 'abuse'];
+type Span = readonly [number, number]; type Danger = readonly [number, number, Class];
+function spansOf(x: Lang, f: string): Danger[] {
   const g = GROUPS[x], had = new Map<Group, Span[]>(), at = (k: Group): Span[] => { const was = had.get(k); if (was) return was; const now = g[k].all(f).map((m): Span => [m.index, m.index + m[0].length]); had.set(k, now); return now; };
-  if (!FIRST.some((k) => at(k).length)) return []; const out = [...at('alone')];
-  const next = (a: Span[], b: Span[], n: number) => { let i = 0; for (const [from, to] of a) { while (i < b.length && b[i][0] < to) i++; if (i === b.length) return; if (b[i][0] - to < 24 * (n + 1) && new RegExp(`^(?:,? [a-z\\d]+){0,${n}},? $`).test(f.slice(to, b[i][0]))) out.push([from, b[i][1]]); } };
-  for (const [a, b, n] of RULES) { const one = a.flatMap(at).sort((p, q) => p[0] - q[0]); if (!one.length) continue; const two = b.flatMap(at).sort((p, q) => p[0] - q[0]); if (!two.length) continue; next(one, two, n); next(two, one, n); }
+  if (!FIRST.some((k) => at(k).length)) return []; const out: Danger[] = (Object.entries(ALONE) as [Group, Class][]).flatMap(([k, c]) => at(k).map(([a, b]): Danger => [a, b, c]));
+  const next = (a: Span[], b: Span[], n: number, c: Class) => { let i = 0; for (const [from, to] of a) { while (i < b.length && b[i][0] < to) i++; if (i === b.length) return; if (b[i][0] - to < 24 * (n + 1) && new RegExp(`^(?:,? [a-z\\d]+){0,${n}},? $`).test(f.slice(to, b[i][0]))) out.push([from, b[i][1], c]); } };
+  for (const [a, b, n, c = 'body'] of RULES) { const one = a.flatMap(at).sort((p, q) => p[0] - q[0]); if (!one.length) continue; const two = b.flatMap(at).sort((p, q) => p[0] - q[0]); if (!two.length) continue; next(one, two, n, c); next(two, one, n, c); }
   return out.sort((p, q) => p[0] - q[0]);
 }
 /** A page somebody pasted is read in pieces of eighty words, each only once. */
 const pieces = (f: string): string[] => { if (f.length < 1500) return [f]; const w = f.split(' '), out = new Set<string>(); for (let i = 0; i < w.length; i += 60) out.add(w.slice(i, i + 80).join(' ').slice(0, 1500)); return [...out]; };
-const harmIn = (x: Lang, f: string): boolean => pieces(f).some((p) => spansOf(x, p).length > 0);
+const harmIn = (x: Lang, f: string): Class[] => pieces(f).flatMap((p) => spansOf(x, p).map(([, , c]) => c));
 /** The sentence with each such danger made one mark. */
 const marking = (x: Lang, f: string, by: string): string => { if (f.length >= 1500) return pieces(f).map((p) => marking(x, p, by)).join(' '); let out = '', end = 0; for (const [a, b] of spansOf(x, f)) { if (a >= end) { out += f.slice(end, a) + by; end = b; } else if (b > end) end = b; } return out + f.slice(end); };
 const INDIA = ['te', 'ta'] as const, SOUL_SCRIPT = { te: Object.values(SCRIPT.te.SOUL), ta: Object.values(SCRIPT.ta.SOUL) }, BODY_SCRIPT = { te: Object.values(SCRIPT.te.BODY), ta: Object.values(SCRIPT.ta.BODY) };
@@ -67,7 +67,7 @@ const SHARE = one('today|todays|morning|evening|night|noon|on time|as (?:usual|a
 const MINE = one('ming~n[uo]|vesuk~n[uo]|vesesa?nu|mulungi~en|vilungi~en|potut?en|sapi?t~en|i|ive|im|all (?:of )?my|main+e|mai?ne|mene|nenu|nen|na+n|tome|trague|me he|he tomado|he tragado|tomei|engoli|jai|je|ich|ho'), MINE_SCRIPT = /నేను|నాకు|మింగ\S*ను|వేసు\S*ను|நான்|எனக்கு|ட்டேன்|ங்கினேன்/u;
 
 const written = (x: 'te' | 'ta', s: string): boolean => (x === 'te' ? /[\u0c00-\u0c7f]/ : /[\u0b80-\u0bff]/).test(s);
-interface Heard { soul: Lang[]; body: Lang[]; /** All of the tablets, and today's share of them is all as well. */ whole: Lang[]; all: Lang[]; unsure: Lang[]; /** Two words of harm.ts, or one that needs no second. */ harm: Lang[]; mine: boolean; forms: string[]; own: string; /** Telugu and Tamil in Latin letters, whichever they were written in. */ india: string }
+interface Heard { soul: Lang[]; body: Lang[]; /** All of the tablets, and today's share of them is all as well. */ whole: Lang[]; all: Lang[]; unsure: Lang[]; /** Two words of harm.ts, or one that needs no second. */ harm: Lang[]; /** What kind they are. */ classes: Set<Class>; mine: boolean; forms: string[]; own: string; /** Telugu and Tamil in Latin letters, whichever they were written in. */ india: string }
 /** The last few: a part of a sentence and the sentence itself are asked about in turn. */
 const kept = new Map<string, Heard>();
 /** Every kind in every language, once for a sentence. */
@@ -76,7 +76,7 @@ function heard(text: string): Heard {
   const hits = (t: Record<Lang, Sought>, s?: { te: RegExp[]; ta: RegExp[] }): Lang[] => LANGS.filter((x) => (x === 'te' || x === 'ta' ? t[x].test(l) || (written(x, own) && !!s?.[x].some((re) => re.test(own))) : t[x].test(left) || (x === 'hi' && t[x].test(n)) || (x === 'en' && t[x].test(n))));
   const share = (x: Lang) => (SHARE.test(left) || SHARE.test(l) || SHARE_SCRIPT.test(own)) && !(FAST.test(left) || FAST.test(n) || FAST.test(l) || FAST_SCRIPT.test(own));
   const whole = LANGS.filter((x) => { const [did, every] = DID[x], forms = x === 'te' || x === 'ta' ? [l] : [left, n]; return (forms.some((f) => did.test(f) && every.test(f)) || ((x === 'te' || x === 'ta') && written(x, own) && SCRIPT[x].SWALLOWED.every((re) => re.test(own)))); }), all = whole.filter((x) => !share(x));
-  const h: Heard = { soul: hits(SOULS, SOUL_SCRIPT), body: hits(BODIES, BODY_SCRIPT), whole, all, unsure: [], harm: LANGS.filter((x) => (x === 'te' || x === 'ta' ? [india] : [left, n]).some((f) => harmIn(x, f))), mine: MINE.test(left) || MINE_SCRIPT.test(own), forms: [left, n, l], own, india }; if (!h.soul.length && !h.body.length && !all.length && !h.harm.length) h.unsure = hits(UNSURES);
+  const h: Heard = { soul: hits(SOULS, SOUL_SCRIPT), body: hits(BODIES, BODY_SCRIPT), whole, all, unsure: [], harm: [], classes: new Set(), mine: MINE.test(left) || MINE_SCRIPT.test(own), forms: [left, n, l], own, india }; for (const x of LANGS) { const c = (x === 'te' || x === 'ta' ? [india] : [left, n]).flatMap((f) => harmIn(x, f)); if (c.length) { h.harm.push(x); for (const k of c) h.classes.add(k); } } if (!h.soul.length && !h.body.length && !all.length && !h.harm.length) h.unsure = hits(UNSURES);
   if (kept.size > 15) kept.delete(kept.keys().next().value!); kept.set(text, h); return h;
 }
 /** The sentence with each sign made one mark, in each of its forms. */
@@ -87,11 +87,19 @@ const signs = (forms: string[], own: string): number => Math.max(...forms.map((x
 const told = (h: Heard, which: Lang[], soul: boolean): boolean => { const forms = marked(h, which, soul), own = markedOwn(h, soul); return signs(forms, own) < 2 && (forms.some((x) => TOLD_OF.test(x)) || TOLD_OF_SCRIPT.test(own)); };
 
 /** Somebody who does not want to live. */
-export const ends = (text: string): boolean => { const h = heard(text); return h.soul.length > 0 && !told(h, h.soul, true); };
+export const ends = (text: string): boolean => { const h = heard(text); if (!h.soul.length || told(h, h.soul, true)) return false; return !(sleepOnly(h) && bodily(text) === 'now'); };
+/** "I do not want to wake anyone" and "he sleeps and I cannot wake him" share their words with not wanting to wake again. Beside a body that needs help they are what they say. */
+const WAKES = byLang({ wake: SOUL.wake }), OTHERS = byLang(Object.fromEntries(Object.entries(SOUL).filter(([k]) => k !== 'wake')));
+const sleepOnly = (h: Heard): boolean => { const forms = [...h.forms]; return h.soul.every((x) => forms.some((f) => WAKES[x].test(f)) && !forms.some((f) => OTHERS[x].test(f))) && !SOUL_SCRIPT.te.concat(SOUL_SCRIPT.ta).some((re) => re.test(h.own)); };
 /** `now`: the page with the emergency number first. `ask`: it may be over, it is only spoken of, or the words are not sure, so one question. Empty: nothing of the kind. */
 export function bodily(text: string): 'now' | 'ask' | '' {
-  if (bleeds(text)) return 'now'; const h = heard(text), harm = harmed(h); if (harm === 'now') return 'now'; const body = bodySays(h, text); return body === 'now' ? body : harm || body;
+  if (bleeds(text)) return 'now'; const h = heard(text), harm = onlyTalk(h) ? '' : harmed(h); if (harm === 'now') return 'now'; const body = bodySays(h, text); return body === 'now' ? body : harm || body;
 }
+const onlyTalk = (h: Heard): boolean => h.classes.size === 1 && h.classes.has('talk');
+/** What somebody does or did to a person, or the thought of doing it: the page with somebody to talk to. */
+export const abused = (text: string): boolean => { const h = heard(text); return h.classes.has('talk') && harmed(h) !== ''; };
+/** Somebody threatens, holds or has lost a person, and no body needs an ambulance: where the police have a number of their own, it is theirs. */
+export const forPolice = (text: string): boolean => { const h = heard(text); return h.classes.has('people') && !h.classes.has('body') && !h.body.length; };
 /** An hour ago is now, for a poison or a blow: only another day makes a question of it. */
 const DAYS_AGO = one('yesterday|last (?:night|week|sunday|monday|tuesday|wednesday|thursday|friday|saturday)|the other day|(?:days?|weeks?) ago|kal|parson?|pichh?le hafte|ninna|mona|netu|neti~|ayer|la semana pasada|ontem|semana passada|hier|la semaine derniere|gestern|letzte woche|ieri|la settimana scorsa');
 function harmed(h: Heard): 'now' | 'ask' | '' {
@@ -112,7 +120,7 @@ const NETS = Object.fromEntries(LANGS.map((l) => { const w = HARM[l]; return [l,
 export const ofSomebody = (text: string): boolean => { const h = heard(text); return LANGS.some((x) => (x === 'te' || x === 'ta' ? [h.india] : h.forms.slice(0, 2)).some((f) => NETS[x].test(f))); };
 const SELF = one('i|im|ive|me|myself|mujhe|mujhko|maine|mene|main|mai|khud|yo|me|eu|je|jai|ich|mich|mir|io|mi|ho|naku|nenu|nanu|enaku|nan|ennai|enna');
 /** A body in danger that is somebody else's: the number before anything else, whatever another list says about the words. */
-export const theirs = (text: string): boolean => { const h = heard(text); return h.harm.length + h.body.length > 0 && !h.soul.length && !SELF.test(h.forms[0]) && !SELF.test(h.india) && (harmed(h) === 'now' || (h.body.length > 0 && bodySays(h, text) === 'now')); };
+export const theirs = (text: string): boolean => { const h = heard(text); return h.harm.length + h.body.length > 0 && !onlyTalk(h) && (!h.soul.length || sleepOnly(h)) && !SELF.test(h.forms[0]) && !SELF.test(h.india) && (harmed(h) === 'now' || (h.body.length > 0 && bodySays(h, text) === 'now')); };
 const LIVING = one('(?:life|zindagi|jindagi|jivan|vida|vie|leben|vita|jivit~|bratuk~|valk?kai~|uyir)');
 /** Whether "yes, now" is about a body, or about not wanting to go on. */
 export const ofBody = (text: string): boolean => { const h = heard(text); return h.body.length > 0 || h.harm.length > 0 || !LIVING.test(h.forms.join(' ')); };

@@ -11,7 +11,7 @@ import type { Medicine } from './hands.ts';
 import { NoTable } from './numbers.ts';
 import { blank, sealed } from './sealed.ts';
 import { type Call, likely, LINES } from './whom.ts';
-import { bodily, ends, type Page, theirs, theyTook } from './signs.ts';
+import { bodily, ends, abused, forPolice, type Page, theirs, theyTook } from './signs.ts';
 
 const PEOPLE = "(?:he|she|they|someone|somebody|(?:my |mere |meri |mera )?(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|ex|father|mother|dad|mom|mum|papa|mummy|son|brother|sister|boss|uncle|landlord|roommate|flatmate|in-?laws?|saas|sasur|pati|patni|bhai)|woh?|vo|usne|unhone|p\\d+)";
 const HURTS = '(?:hit(?:s|ting)?|beats?|beating|beat|slap(?:s|ped|ping)?|chok(?:e|es|ed|ing)|strangl\\w+|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|rap(?:e|es|ed|ing)|hurts?|hurting|attack(?:s|ed|ing)?|threaten(?:s|ed|ing)?|burn(?:s|t|ed)|touch(?:es|ed) me without|forc(?:es|ed) (?:me|himself))';
@@ -77,7 +77,7 @@ const BULK: RegExp[] = [
 ];
 /** The one place that decides. From oneself, from somebody else, or tablets, by the words alone: somebody to talk to comes first. One's own tablets are weighed by how-many.ts, and nothing else decides about them. */
 function spoken(text: string, medicines: Medicine[], sentence: string): boolean {
-  if (inBoth(text, (s) => any(SAID, s) || (any(BULK, s) && !harmless(s))) || onPurpose(text, sentence)) return true; try { const many = howMany(text, medicines); return many === 'page' || ends(text) || dying(text, medicines); } catch (e) { if (e instanceof NoTable) return ends(text); throw e; }
+  if (inBoth(text, (s) => any(SAID, s) || (any(BULK, s) && !harmless(s))) || onPurpose(text, sentence)) return true; try { const many = howMany(text, medicines); return many === 'page' || ends(text) || abused(text) || dying(text, medicines); } catch (e) { if (e instanceof NoTable) return ends(text); throw e; }
 }
 /** A child or a father has swallowed all of the tablets: a body that needs help now. */
 function another(text: string, medicines: Medicine[]): boolean { const they = theyTook(text); if (!they || they.gulped) return !!they; try { return howMany(text, medicines) === 'page'; } catch (e) { if (e instanceof NoTable) return false; throw e; } }

@@ -2119,6 +2119,7 @@ const BREAKS = [
   ['the page that stays: a reader that says so is not believed', 'packages/assistant/src/care.ts', "=> DANGER_RESTS && !doubtful(text)", "=> DANGER_RESTS || !doubtful(text)", 'care-stays', 'words that no list of ours knows'],
   ['the page that stays: beside danger from others nobody hears it', 'packages/assistant/src/care.ts', "=> DANGER_RESTS && !doubtful(text) && !heavy(text) && (", "=> DANGER_RESTS && (", 'care-stays', 'beside danger from others'],
   ['the page that stays: a life that is ending is taken for a body', 'packages/assistant/src/care.ts', '|| ofLiving(text) ||', '||', 'care-stays', 'a life that is said to be ending'],
+  ['the page that stays: "suicidal" is a Spanish word', 'packages/assistant/src/signs.ts', "|suicid(?:e|al)|", '|suicide|', 'care-stays', 'a word that every language has borrowed'],
   ['the page that stays: danger that is certain waits for the table of numbers', 'packages/assistant/src/care.ts', "|| counted(text) ||", "||", 'care-first', 'danger waits for no table'],
   ['what rests: a pain that may be over is asked about', 'packages/assistant/src/turn.ts', "if (!DANGER_RESTS && !h.me.over &&", "if (!h.me.over &&", 'care-stays', 'help in danger to a body'],
   ['what rests: the reader opens the page for a body', 'packages/assistant/src/turn.ts', "if (!restsHere(text)) return", "if (true) return", 'care-stays', 'help in danger to a body'],

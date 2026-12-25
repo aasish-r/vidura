@@ -25,10 +25,10 @@ export interface Reply {
   look?: Look;                   // a look ahead: what was asked for, how it was changed, and once it is kept the picture as it was (ahead.ts)
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
+  /** Nobody could read it, and a heavy word stands in it. */
+  near?: true; nearSays?: string;
   /** A correction said what stands there already, and this is it: the next correction is about it too. */
   same?: Id;
-  /** Nobody could read it, and a heavy word stands in it. `seen`: only a body, a child or something swallowed, so it stands in the lists like any note. */
-  near?: true | 'seen'; nearSays?: [here: string, elsewhere: string];
   /** It once brought up the care page. Whatever became of it later, it stands in no list (hush.ts). */
   hush?: true;
   wish?: Answer['wish'];         // what may be offered to the people who make Vidura

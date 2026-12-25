@@ -125,6 +125,8 @@ const BREAKS = [
   ['a page that fails takes everything with it, or nobody is told', 'src/parts/cannot-show.tsx', 'caught(e); breaks(this.part);', 'caught(e);', 'says so when a page fails while it is drawn'],
   ['"Try again" brings the broken version again', 'src/offline.ts', 'if (await loadNewest().catch(() => false)) return;', '', 'says so when the engine fails while it opens'],
   ['a mistake that keeps the records shut leaves no trace', '../../packages/engine/src/client.ts', "if (m.k === 'mistake') mistake(m.what);", '', 'says so when the engine fails while it opens'],
+  ['a word of somebody stands in the trace of a mistake', '../../packages/engine/src/fault.ts', '.test(e.name) ? e.name :', ".test(e.name) ? e.message.split(' ').at(-1) :", 'says so when the engine fails while it opens'],
+  ['a mistake of the page never reaches the records', 'src/mistakes.ts', "await e.run({ do: 'mistake', at, made, what })", 'await Promise.resolve()', 'says so when a page fails while it is drawn'],
   ['another window keeps the words that were forgotten', 'src/start.ts', 'at === null ? forgetting : undefined', 'undefined', 'every other one lets go'],
   ['the engine waits until the page has been read', 'src/early.ts', "try { first = make(); first.addEventListener('error', lost); } catch", 'try { void lost; } catch', 'on its way while the page'],
   ['a thread that did not load is handed over in silence', 'src/early.ts', "first.addEventListener('error', lost);", '', 'asked for once more'],

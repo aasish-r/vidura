@@ -409,7 +409,7 @@ export class Store {
     const now = (this.recs.get(o.id) as unknown as Record<string, unknown> | undefined)?.[o.f], over = new Set(o.over ?? []), dead = new Set(cur?.dead ?? []);
     const standing: Version[] = cur?.at ? [versionOf(cur, now), ...(cur.more ?? [])] : [];
     if (this.halfway) for (const s of over) this.halfway.add(wordAt(s, o.id, o.f));
-    for (const g of this.gaps) for (const s of over) { const word = wordAt(s, o.id, o.f); if (inGap(g, s) && !g.over?.includes(word)) { g.over = [...g.over ?? [], word]; this.dirty.seen = true; } }
+    if (this.gaps.length) this.replaced([...over].map((s) => wordAt(s, o.id, o.f)));
     for (const s of over) if (!standing.some((x) => x.at === s)) dead.add(s);
     if (!dead.delete(at)) standing.push(mine);
     const left = standing.filter((x) => !over.has(x.at)).sort((a, b) => (a.at < b.at ? 1 : -1)), [top, ...more] = left;
@@ -602,8 +602,15 @@ export class Store {
     for (const d of devices) if (d !== this.device && !this.gaps.some((g) => g.id === id && g.d === d)) this.gaps.push({ id, d, from: this.seen.get(d) ?? '' });
     this.dirty.seen = true;
   }
-  /** Only these are still lacking: the others came with a snapshot. */
-  lacking(ids: string[]): void { this.gaps = this.gaps.filter((g) => ids.includes(g.id)); this.dirty.seen = true; }
+  /** Only these are still lacking: the others came with a snapshot. What a gap that closes knew of replaced words goes to those that stay, or another device takes this one for one that never had them (#102). */
+  lacking(ids: string[]): void {
+    const closed = this.gaps.filter((g) => !ids.includes(g.id)); this.gaps = this.gaps.filter((g) => ids.includes(g.id)); this.dirty.seen = true;
+    this.replaced(closed.flatMap((g) => g.over ?? []));
+  }
+  /** Someone replaced these words, each as `wordAt` writes it: every gap that they lie in remembers it. */
+  replaced(words: Iterable<string>): void {
+    for (const word of words) for (const g of this.gaps) if (inGap(g, word.slice(0, word.indexOf(' '))) && !g.over?.includes(word)) { g.over = [...g.over ?? [], word]; this.dirty.seen = true; }
+  }
   /** Every change up to these stamps has been taken in, device by device, but for `gaps`. */
   saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
     this.dirty.seen = true;

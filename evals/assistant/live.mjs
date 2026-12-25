@@ -6,7 +6,7 @@ import { body, reply, units, worst } from '../../packages/assistant/src/relay.ts
 import { at } from './phone.mjs';
 
 /** Dollars for all runs together, on this machine. Raising it is a decision, so it is not an option of the command. */
-const CEILING = 3;
+const CEILING = 12;
 const LEDGER = at('.spent.json');                 // not committed
 const spent = () => (fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, 'utf8')).units : 0);
 const add = (n) => fs.writeFileSync(LEDGER, JSON.stringify({ units: spent() + n }));

@@ -381,6 +381,16 @@ test('their days are taken back after "Only today" was: every day has its old ho
 test('a sentence of more than a month ago is put back, and what "No" had replaced stays away (#86, row 68)', async () => {
   const l = await zorbix(); await l.no(); l.to('10:00', addDays(DAY, 20)); const gone = await l.undo(l.told); l.to('10:00', addDays(DAY, 35)); await l.undo(gone); assert.equal(l.rules(), 'Take Zorbix 21:00'); assert.deepEqual(l.e.store.things('task').map((x) => x.name), ['Buy milk']);
 });
+test('"No" is taken back and nobody had touched the medicine: every hour of it rings again, and with "No" put back it rings once (#86, row 72)', async () => {
+  for (const at of [['21:00'], ['09:00', '21:00']]) for (const between of [false, true]) {
+    const l = await life('08:00'), t = await l.say(`Remind me to ${at.map((x) => `take Zorbix every day at ${x}`).join(' and ')} and buy milk`, ...at.map((time) => A('task', { what: 'take Zorbix', time, repeat: 'daily' })), A('task', { what: 'buy milk' })), told = l.e.store.causedBy(t.id)[0].at;
+    const undo = async (change: string) => { const u = await l.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined, 'nobody has changed it since'); return u.change!; }, is = (name: string, how: string) => { assert.deepEqual(l.e.store.things('rhythm').map((x) => `${x.name} ${x.rule!.at}`).sort(), at.map((x) => `${name} ${x}`), `${at}, ${between}, ${how}`); assert.deepEqual(l.e.store.things('task').map((x) => x.name), ['Buy milk'], how); };
+    is('Zorbix', 'said'); const no = (await l.tap(t.id, 'No')).change!; is('Take Zorbix', 'no medicine');
+    // The sentence taken back and put back in between: what "No" had replaced was taken off once more then, and it is still "No" that took it off.
+    if (between) { await undo(await undo(told)); is('Take Zorbix', 'the sentence put back'); }
+    let last = no; for (let i = 0; i < 4; i++) { last = await undo(last); is(i % 2 ? 'Take Zorbix' : 'Zorbix', `${i}`); if (i % 2 === 0) assert.deepEqual(await l.next(at.length), at.map((x) => `23T${x}`), `${i}`); }
+  }
+});
 test('set anew in the evening and then moved to an hour that is still to come: the line names the day it rings (#86, row 71)', async () => {
   const l = await life('20:10', ...ONE()), s = await l.say('Stop Metformin', A('drop', { what: 'Metformin' })); if (s.question) await l.tap(s.id, s.question.options.find((x) => /Stop it for good|^Yes/.test(x.label))!.label); await l.say('Metformin every day at 8 pm', A('task', { what: 'Metformin', repeat: 'daily', time: '20:00' })); assert.deepEqual(await l.next(1), ['24T20:00']);
   assert.equal((await l.say('Move Metformin to 9 pm every day', A('move', { what: 'Metformin', time: '21:00' }))).line, 'Metformin is now 21:00. It rings again on Thu 24 Dec.'); assert.deepEqual(await l.next(1), ['24T21:00']);

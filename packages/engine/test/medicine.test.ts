@@ -94,7 +94,8 @@ test('no to "is that a medicine?" makes it an ordinary plan, yes changes nothing
     const { e, say } = life(), was = e.store.between('2026-12-18', '2026-12-18').length, t = await say('Take Korvanil every day at eight in the evening', daily('Korvanil', '20:00')); assert.deepEqual(t.question?.options.map((o) => o.label), ['Yes', 'No']); assert.match(t.line!, /Korvanil/);
     const d = await e.run({ do: 'choose', turn: t.id, key }); assert.ok(d.ok && d.change, 'there is something to take back'); const after = await e.once('turn', { id: t.id }); assert.equal(after.question, undefined);
     assert.deepEqual(await tonight(e), key === 'yes' ? ['20:00', '20:30'] : []); if (key === 'no') assert.equal((await agenda(e)).entries.filter((x) => x.title === 'Take Korvanil' && x.at === ist(TODAY, '20:00')).length, 1); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was + 1, 'one thing, and not two');
-    await e.run({ do: 'undo', change: d.change! }); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was); assert.deepEqual(await tonight(e), []);
+    await e.run({ do: 'undo', change: d.change! }); // "No" taken back brings the medicine back as it was before the answer (#86 row 72, answer A). Until then this said that nothing rings.
+    assert.equal(e.store.between('2026-12-18', '2026-12-18').length, key === 'yes' ? was : was + 1); assert.deepEqual(await tonight(e), key === 'yes' ? [] : ['20:00', '20:30']); if (key === 'no') assert.equal((await agenda(e)).entries.filter((x) => x.title === 'Take Korvanil').length, 0, 'and not beside the plan');
   }
 });
 test('a reading, a test or an illness marks no medicine as taken', async () => {

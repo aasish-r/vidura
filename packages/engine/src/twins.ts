@@ -77,7 +77,7 @@ export function putBack(c: Ctx, at: Stamp, back: Change[]): void {
     const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less), stands = (x: Change, i: Id) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i); c.s.agree(id, stands, 'vidura');
     // After a month nobody can see any more what the sentence wrote, and `agree` does nothing. But the answer names what it had taken off, and what was just lifted out goes again, or two would ring (row 68).
     const all = causedBy(c, id); if (c.s.undone(r.change) || !all.some((x) => x.old)) continue;
-    const went = new Set((r.less ?? []).flatMap((l) => l.ids)), lifted = new Set(back.flatMap((x) => x.ops.flatMap((o) => (o.f === 'gone' && !o.v && went.has(o.id) && !c.s.isOff(o.id) && !all.some((y) => stands(y, o.id) && y.ops.some((z) => z.id === o.id)) ? [o.id] : []))));
+    const went = new Set((r.less ?? []).flatMap((l) => l.ids)), lifted = new Set(back.flatMap((x) => x.ops.flatMap((o) => (o.f === 'gone' && !o.v && went.has(o.id) && !c.s.isOff(o.id) && !all.some((y) => stands(y, o.id) && y.ops.some((z) => z.id === o.id && z.f !== 'gone')) ? [o.id] : []))));
     if (lifted.size) c.s.commit('vidura', [...lifted].map((i) => ({ id: i, gone: true as const })), { say: EVENED });
   }
 }

@@ -1,55 +1,58 @@
 # The unblocker's page
 
-25 December, 04:45 UTC. Round 51 (03:05, `issue-110`). Round 50 was 02:05, `issue-102`.
+25 December, 05:25 UTC. Round 52 (04:05, `issue-111`). Round 51 was 03:05, `issue-110`.
 
 ## Measures
 
-| | Round 50 | Round 51 |
+| | Round 51 | Round 52 |
 | --- | --- | --- |
-| Runs waiting or going on GitHub at the start | 0 waiting | 0 waiting, 4 going |
-| All six kinds on one commit | 86dd099e, 32 minutes, the engine at its second try | **b58abf82, 19 minutes,** at the first try |
-| `step9` | db58ad33 | **b58abf82**, which holds #110 |
-| Two medicines in one sentence, the reader's 4,194 plays: became right, became wrong | | 767, 26 |
-| Of these, one for every day, unasked and wrong | 25 | **16** |
+| Runs waiting on GitHub | 0 | 0, but for our own |
+| All six kinds | b58abf82, 19 minutes | 051a91a5: five in 18 minutes, the engine red by two blunt planted faults; engine and `check` then green on **1c64f4f2** in 16, where only two tests differ |
+| An opening may read 1,480 KB | 1,476 | **1,479 with all of #111,** which alone adds 41 |
+| The reader's 3,184 plays against `step9` | | nothing worse left that is known; what is older is in #118 |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True until 02:48; the answers come now, through the sessions of other agents and not as LEAD posts. (3) Not true any more.
+**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True only for what needs a word that begins with LEAD: 073. (3) Not true any more.
 
 ## Done
 
-- **#110 on `build/issue-110` b58abf82:** 059, 061, 060. An independent reader found five new faults on its first form, 15c966a7; all are mended or stand in #114.
-- **#86 row 72 on top of it, `build/issue-86n` a4259bf4.** On 0636cfac two older planted faults had gone blunt, 12 tries of 12. Both guards are still needed where one phone has the version that is online, and the tests play that now. Engine and `check` are green on a4259bf4, the other four on 0636cfac: between them only tests differ.
-- **#114 written:** what is left of two medicines in one sentence.
-- `build/faster`: the seed (f6976d91) is in. **Decision 073 (47bc8ed0): the owner said yes in the session of this round, after it had closed.** It goes in with #111; it joins without a conflict.
+- **#111 on `build/issue-111` 1c64f4f2,** with `build/issue-86n` a4259bf4 (row 72) in it. It had stood still since 23 December, 17:05.
+- **The room:** three files that only a move, an end, a mark or a medicine needs (decision 155). No limit was raised, and what warns of an allergy stays in every opening.
+- **#116, #117, #118 written.** 062 and 063 are answered.
 
 ## The critical path to the first testers
 
-1. **#111 with row 72 (A, the owner's yes) and decision 073,** on `build/issue-111`: the round of 04:05 has its runs going.
-2. `step9` to it, when it is green.
-3. **The private mend:** a fresh reader. The place where it lies has not been found from a cloud machine; the owner was asked at 03:29.
+1. **`step9` to `build/issue-111`,** for the LEAD.
+2. **The private mend:** where it lies has not been found from a cloud machine. The list of drafts is empty from here.
+3. **#116** (a second question lost), then **#114**.
 4. All six kinds green on one commit with these. Then going online, and no agent does it.
 5. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-6. #112 (`reminds` with `rings`). It begins with the room: an opening has 2 KB left (post of 04:31).
-7. #114; #109; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84; the other rows of #86 and #100.
+6. **#112** (`reminds` with `rings`): **first the room,** 1 KB is left.
+7. #117; #118; #109; #113; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84; the other rows of #86 and #100.
 8. `wish`, after its paid run. `later-lines` last.
-9. The earlier finds played again, hunt 2, the saved life (#9).
 
 ## Chokes
 
 | Choke | Since | With |
 | --- | --- | --- |
 | The private mend: where it lies | 24 Dec 07:05 | the owner |
+| **The room in an opening: 1 KB for #112, #114 and #116** | 25 Dec 04:15 | whoever takes one of them |
+| Decision 073: a word that begins with LEAD | 25 Dec 03:00 | the LEAD |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
-| `check` red now and then by dice (#86 row 81) | 25 Dec | the next round |
 | A number said in words, red once (#113) | 25 Dec 02:55 | whoever sees it again, with the seed |
 
 ## For the next round
 
-- **#114 on `build/issue-111`:** the lines about medicines stand in `dose-said.ts` there.
-- The whole `npm test` takes 8 minutes alone on four processors. Beside `quick`, the Workers and a reader it did not end in 10.
-- `both-said.test.ts` takes some two minutes by itself.
+- **Where room could come from, not tried:** `both-said.ts`, `twins.ts` and `since-said.ts` (26 KB, mostly for two devices); `spent.ts` (13 KB, a sum read without a model).
+- The module sizes of a build: a small Vite plugin in `generateBundle` that adds up `modules[].renderedLength` tells in 20 seconds who is in every opening.
 
 ## Learned
+
+- **Weigh a stopped branch before merging it by hand:** the size of an opening said in 20 seconds what the merge would cost, and I looked after it.
+- A worktree with a link to another folder's `node_modules` tests that other folder's `packages/`. Give each its own `npm ci`, nine seconds.
+- **Take the room from what harms nobody by its absence,** and not from the largest part: that was the warnings.
+- An old branch that its own three readers had passed still lost an allergy. A fourth reader, who compared 3,184 plays with `step9`, found it in nine minutes.
+- Two planted faults went blunt by the join. One guard was still needed and only its test had gone soft: play the fault with other words before taking a guard out.
 
 - **After joining a branch, play the planted faults of every file it touches in the whole list, and not only its own.** Mine were green in 15 of 15, and two others had gone blunt.
 - When a mend makes an older guard idle between two devices of today, try one of today beside the version that is online, before believing that the guard is useless. `answered()` in `beside-online.test.ts` does it.

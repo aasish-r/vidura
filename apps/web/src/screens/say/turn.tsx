@@ -19,6 +19,7 @@ import { back, go, place } from '../../router.ts';
 import { answers, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
+import { ForAdults, WentWrong } from '../you/makers.tsx';
 import { opens } from '../left.ts';
 import { LookAhead } from './ahead.tsx';
 
@@ -216,6 +217,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
+      {!care && !t.near && !t.apart && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong /></>}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { arrived } from './arrival.ts';
+import './arrival.ts';
 import 'virtual:tokens.css';
 import './look/base.css';
 import './look/parts.css';
@@ -12,6 +12,7 @@ import { render } from 'preact';
 import { App } from './app.tsx';
 import { useInvite } from './screens/keys/link.tsx';
 import { connect, engine } from './engine.ts';
+import { startInvite } from './invited.ts';
 import { startKeys } from './keys.ts';
 import { keepFiles } from './offline.ts';
 import { joinPhone } from './phone.ts';
@@ -38,7 +39,7 @@ followKeyboard();
 startKeys();
 takeDrops();
 void connect(() => opening);
-if (arrived.invite) void useInvite(arrived.invite);
+startInvite(useInvite);
 // Words shared from another app come after a half-written sentence is back in the bar. `offer` puts them under it.
 void resume().then(() => joinPhone(engine, (words) => offer(words, 'shared')));
 void putBackRewrites();

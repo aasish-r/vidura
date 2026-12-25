@@ -55,6 +55,12 @@ export const COPY = {
     again: 'Look again', on: 'On', notYet: 'Not yet', turnOff: (name: string) => `Nothing has come from ${name} yet. Turn it off`, soFar: (what: string) => `${what} so far`,
     names: { calendar: 'calendar', sleep: 'sleep', steps: 'steps', weight: 'weight', cycle: 'cycle', exercise: 'exercise', screen: 'screen time' },
   }, whatWent: 'What went, and when',
+  /** An early version says so itself (issue 138). `page`: behind the initial. */
+  early: { page: 'An early version: what it cannot do yet, and the terms', wrong: 'Tell us what went wrong' },
+  /** Beside the owner's own words, which stand in first-page.ts. `locked` and `asks` were held against the code and approved with the page. `adults`: once, under the first answer, for somebody who came without an invite. `is`: behind the initial. */
+  story: { why: 'Why this name?', locked: 'Your records are locked, and we can’t open them.', asks: 'Nothing goes to an AI before you say yes.', adults: 'For adults. An early version.', terms: 'What it cannot do yet, and the terms', is: 'Vidura is software that uses AI. It is for adults, 18 and over.' },
+  /** The page of an invite, approved by the owner on 25 December 2026. `kept`: behind the initial, after "Not now". */
+  invite: { have: 'You have an invite.', adults: 'Vidura is for adults, 18 and over.', early: 'This is an early version.', alone: 'Please do not rely on it alone.', copy: 'With the invite, a locked copy of your records is kept on our server, so that your other devices can have them. We can’t open it.', use: 'I am 18 or over. Use my invite', notNow: 'Not now', kept: 'Not used yet' },
   makers: { next: 'What goes next', went: 'What went to the people who make Vidura', all: 'Read the questions', wish: 'It is a wish: something Vidura cannot do', look: 'Show me what goes', thisGoes: 'This is all that goes, with the month, whether it is a wish and your first line this month, and where you use Vidura. Read it: I do not recognise every name. Change it as you like.', send: 'Send it', leave: 'Leave it' },
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
   saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', 

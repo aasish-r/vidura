@@ -7,6 +7,9 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['work the owner took out goes to main in the history of a branch', 'tools/safe/kept.ts', '.filter((c) => mine.has(c))', '.filter((c) => !c)', 'tools/safe/test/kept.test.ts', 'on its way to main'],
+  ['a set that a branch turned red is only a line', 'tools/safe/sets.ts', 'return { stop: true,', 'return { stop: false,', 'tools/safe/test/sets.test.ts', 'turned red stops the push'],
+  ['a set of the workflow is not played, and nobody says so', 'tools/safe/sets.ts', '!plain.includes(l)', '!l', 'tools/safe/test/sets.test.ts', 'those of the workflow'],
   ['a set that broke off counts as one without stale answers', 'tools/safe/stale.ts', '? undefined : 0', '? 0 : 0', 'tools/safe/test/stale.test.ts', 'broke off'],
   ['a branch makes saved answers stale, and nobody hears of it', 'tools/safe/stale.ts', 'n > 0)', 'n > 1e9)', 'tools/safe/test/stale.test.ts', 'only what this branch made stale'],
   ['a planted fault whose test has changed is not tried', 'tools/safe/changed.ts', '.some((f) => set.has(f))', '.slice(0, 1).some((f) => set.has(f))', 'tools/safe/test/changed.test.ts', 'its file or its test'],
@@ -41,7 +44,7 @@ const BREAKS = [
   ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a file that found no room is called saved', 'packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'packages/phone/test/phone.test.ts', 'a file goes out whole and in order, and one that breaks off '],
-  ['everybody\'s browser asks to ring before anybody has tried it', 'packages/phone/src/web.ts', 'const RINGS: boolean = false', 'const RINGS: boolean = true', 'packages/phone/test/phone.test.ts', 'ringing in a browser is switched off'],
+  ['everybody\'s browser asks to ring before anybody has tried it', 'packages/phone/src/web.ts', 'const RINGS: boolean = WHERE_IT_RINGS.browser', 'const RINGS: boolean = true', 'packages/phone/test/phone.test.ts', 'ringing in a browser is switched off'],
   ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
   ['the line may name another version than the one online', 'workers/online.ts', 'if (!line.startsWith(commit)) throw', 'if (!line) throw', 'workers/shared/test/online.unit.test.ts', 'the line that names what is online'],
   ['a deployment that stopped half-way cannot be started again', 'workers/online.ts', 'if (named && commit === again) return', 'if (named && !commit) return', 'workers/shared/test/online.unit.test.ts', 'the line that names what is online'],

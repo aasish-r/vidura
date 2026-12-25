@@ -39,7 +39,7 @@ export function dayWords(x: Act, whole: string, each: Own | undefined, i: number
   const own = each?.[i]; if (!own) return whole; const said = daysOf(own, today), some = !!said && !!(said.on || said.every || said.weeks || said.months || said.odd);
   if (!some && !DAILY.test(own) && !(x.repeat === 'daily' && SPAN.test(own))) return whole;
   // "Every evening" beside a Sunday that begins or ends the sentence may be the evening of each Sunday.
-  const rest = whole.replace(own, '').replace(/[\s,;.]+(?:and|aur|then)?\s*$/iu, '');
+  const rest = whole.replace(own, '').replace(/(?<![\s,;.])[\s,;.]+(?:and|aur|then)?\s*$/iu, '');
   if (!some && !SURELY.test(own) && AROUND.test(rest) && daysOf(rest, today)) return whole;
   if ((!some && (/^(?:weekly|monthly)$/.test(x.repeat) || (!!x.day && x.day !== 'today' && !said?.from))) || (x.until && !said?.until && !SPAN.test(own))) return whole;
   // "Methotrexate every Sunday, and Folic acid every day except Sunday": the exception is said of every day, so it is none of what has days of its own (#110).

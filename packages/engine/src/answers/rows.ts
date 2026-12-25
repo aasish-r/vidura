@@ -3,6 +3,7 @@ import { addDays, type Day, dayNo, doseName, type Happening, instant, isDose, is
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday, tonight } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
+import { inTens } from '../place.ts';
 import type { Ctx } from '../views/types.ts';
 
 /** The name under a row that somebody else wrote. */
@@ -141,9 +142,11 @@ export function strip(c: Ctx, day: string): Strip {
   const free = bar.reduce((a, x) => a + (x ? 0 : 1), 0);
   return { parts, spoken: `${c.f.minutes(Math.round(free / 30) * 30)} free` };
 }
+/** An example as somebody says it where this person is: nobody in London pays 600 for a dinner, and a weight in the United States is in pounds. */
+export const asHere = (c: Ctx, x: string): string => { const y = inTens(c.country) ? x.replace('22,000', '2,200').replace(/(?<![\d,])([46])00(?![\d,])/, '$10') : x; return c.country === 'US' ? y.replace('Weight 64.1', 'Weight 141 lb') : c.country === 'GB' ? y.replace('Weight 64.1', 'Weight 64.1 kg') : y; };
 /** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself: a list, because to ask the rules would mean to load them before the first day. */
 export function suggest(c: Ctx, given: string[], alone: string[] = []): string[] {
   const all = c.medicines ? given.filter((x) => x !== EXAMPLES.dose) : given;
-  const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named;
-  return [...new Set([...named.filter((x) => EXAMPLES.here.includes(x)), ...alone])];
+  const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named.map((x) => asHere(c, x));
+  return [...new Set([...named.filter((x) => EXAMPLES.here.includes(x)), ...alone])].map((x) => asHere(c, x));
 }

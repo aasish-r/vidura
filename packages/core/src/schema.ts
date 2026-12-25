@@ -16,7 +16,7 @@ export type Clock = string;      // '19:30'
 export type Unit = 'min' | 'm' | 'g' | 'count' | (string & {}); // always whole numbers. Money: the ISO code, and n counts its smallest unit (INR: paise)
 
 export interface Source {
-  id: Id; as: 'statement' | 'bank mail' | 'app' | 'shop mail' | 'said' | 'note' | 'device' | 'helper';   // app: a payment app's own statement
+  id: Id; as: 'statement' | 'bank mail' | 'app' | 'shop mail' | 'said' | 'note' | 'device' | 'helper' | 'lab';   // app: a payment app's own statement
   n?: number; unit?: Unit;       // the amount this one gave, and its currency when that is not the record's own: then the record holds an estimate
   ref?: string; words?: string;  // the bank's number for it, and the words as printed. A stranger's text: shown, compared, never sent to a model
   at?: string;                   // the day this one gives for a payment that was made, and the minute if it prints one: "2026-12-16 14:05". A mail that only announces a payment has none
@@ -76,6 +76,7 @@ export interface Thing extends Base {
   replaces?: Id;                 // the earlier step, known line or rhythm it took over from
   // measuring
   line?: { unit: Unit; shape: 'level' | 'sum' | 'mean' | 'max'; kind?: 'account' | 'loan' | 'fund' | 'spend' | 'income' | 'time' | 'body'; start?: number };
+  decimals?: number;             // how many digits of this line's figures stand behind the point: the values of a lab. A field of its own, because an older version writes `line` whole (docs/decisions/162)
   ends?: string[];               // account or card: the last digits its papers print, so that a statement finds it. Never more than four each, never sent to a model
   target?: Target;
   takesSpare?: true;             // unplanned spending comes out of this fund's next deposit
@@ -113,11 +114,15 @@ export interface Happening extends Base {
   reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then
   /** said: what left for it, from each device, and what came back. See taken.ts. */
   [sent: `sent_${string}`]: unknown;
+  /** reading: one value of a lab's report, as the lab printed it. The figure itself is the effect. It is marked with format 2, because an older version knows no unit with a point in it (docs/decisions/162). */
+  lab?: LabValue;
   /** A place that may bring its hour forward, and never puts it off: `when.start` stands behind it and rings by itself, so an older version that does not know this
    *  field rings by the hour. Not looked at by `sound`: a place that cannot be read may cost the place and never the reminder. Read it with `byPlace` in places.ts. */
   byPlace?: ByPlace;
   effects: Effect[];
 }
+/** `test`: our own short name for what was measured. `word`: a result in words, or one with "<" before it, which is no point on a line. `unit`: as it is shown. `range`: the lab's own, as printed; `lo` and `hi` in the unit of the effect. `out`: outside it, by the lab's own figures or mark. `crit`: the lab marks it as critical, in its own words, on `page`. `dated`: the day is the one of the report, because no other was printed. */
+export interface LabValue { test: string; name: string; decimals?: number; word?: string; unit?: string; range?: string; lo?: number; hi?: number; out?: 'above' | 'below' | 'marked'; crit?: string; page?: number; dated?: 'reported' }
 /** come: on coming in after having been away. go: on leaving. there: on being there. Where the place is stands in the place and nowhere else.
  *  `from`: not before this clock time, so many days before the day of the hour. Counted from the hour, because whoever moves the hour, an older version too, knows nothing of this field.
  *  It is always written: the minute it was said when nothing else was. `said`: the words gave it, as "after dinner" does.
@@ -178,12 +183,12 @@ const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Che
   };
 };
 const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { format: num, from: list(like({ id: str })), made: wall, with: str, about: str };
-const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
+const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
   needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
   line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
-const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}) });
-/** The newest `format` this version understands. */
-export const FORMAT = 1;
+const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}), lab: like({ test: str, name: str }, { word: str, unit: str, range: str, lo: num, hi: num, decimals: num }) });
+/** The newest `format` this version understands. 2: a figure with a point in it (`decimals`), on the values of a lab's report and on their lines. */
+export const FORMAT = 2;
 /** A newer Vidura wrote it, and says that this one would misread it. It is kept as it is until this one is updated. */
 export const tooNew = (r: Rec): boolean => typeof r.format === 'number' && r.format > FORMAT;
 /** Can this record be read at all? A newer version, a bad paper or half a transfer can leave one that is not the shape every page relies on. */

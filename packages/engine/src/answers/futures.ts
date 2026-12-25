@@ -58,4 +58,4 @@ export function futureCard(c: Ctx, f: Future, key: string, o: CardOptions = {}):
   };
 }
 /** Where a line would stand on its date. */
-const ends = (c: Ctx, t: Thing, v: number): string => { const u = t.line!.unit; return `${isMoney(u) ? c.f.money(v, u) : c.f.amount(v, u)}${t.target ? ` by ${c.f.day(t.target.by, { long: true }).replace(/^\S+ /, '')}` : ''}`; };
+const ends = (c: Ctx, t: Thing, v: number): string => { const u = t.line!.unit; return `${isMoney(u) ? c.f.money(v, u) : c.f.amount(v, u, { decimals: t.decimals })}${t.target ? ` by ${c.f.day(t.target.by, { long: true }).replace(/^\S+ /, '')}` : ''}`; };

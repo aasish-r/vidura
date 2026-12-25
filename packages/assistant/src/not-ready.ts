@@ -10,6 +10,7 @@ import { claimed, CLAIMED } from './abroad.ts';
 import { plainVoice } from './confirm.ts';
 import { guard } from './guard.ts';
 import { type Voice, voiceFor } from './lines.ts';
+import { tell } from './wish-lines.ts';
 
 /** What somebody must not have is kept as what is known of them, whoever may take which tablet. In the languages Vidura answers in. */
 const MUST_NOT = /(?<!\p{L})(?:al+[ei]rg\p{L}*|intoleran\p{L}*|(?:bad|severe|terrible) reaction|reacts? (?:badly )?to|must not|must never|mustn't|(?:can ?not|can't|should never) have|(?:nearly|almost) (?:killed|died)|poison\p{L}*)|एलर्जी|అలెర్జీ/iu;
@@ -33,8 +34,10 @@ const inTheirs = (w: Words, v: Voice): string => w[claimed(v.other) ? 2 + CLAIME
 /** `kept`: the words lie in Notes. A question is only answered. */
 export const notReadyLine = (kept: boolean, v: Voice): string => `${inTheirs(LATER, v)}${kept ? ` ${inTheirs(IN_NOTES, v)}` : ''}`;
 /** What an answer may still ask. A way to begin with a medicine is not offered, and no question about one is asked: undefined says that there is nothing left of it. */
-export function without(a: Answer, me: Me): Answer | undefined {
+export function without(a: Answer, me: Me, v: Voice): Answer | undefined {
   const { question: q } = a; if (!q || a.care) return a; const wish = q.pending?.need === 'wish' ? { ...q, options: q.options.filter((o) => !(o.pending?.need === 'wish' && o.pending.pick === 'medicine')) } : q;
+  // A wish about health, and a medicine was the only way to begin: that no record is kept is said, and nothing is asked (#142).
+  if (q.pending?.need === 'wish' && q.pending.kind === 'health' && !q.pending.pick && wish.options.every((o) => o.drops)) return { ...a, state: 'done', question: undefined, line: tell('wishNoRecord', v) };
   return asksOne(wish, me) || (wish.pending?.need === 'wish' && wish.pending.pick === 'medicine') ? undefined : { ...a, question: wish };
 }
 
@@ -50,8 +53,8 @@ export async function notReady(said: string, h: Hands, keep: string, way: Way, a
 /** The last word on a sentence. It has gone the whole way before that, past everything that looks for danger and past the model, and `commit` has filed no medicine of it. */
 export async function lastWord(a: Answer, said: string, h: Hands, way: Way, settled: boolean): Promise<Answer> {
   // The care page never comes here: `turn.ts` lets it go before this file is asked for, so danger waits for no file.
-  if (a.state === 'stopped' || a.question?.options.some((o) => o.care || o.todays)) return a;
-  const v = plainVoice(voiceFor(h.me.address, said)), behind = (x: Answer): Answer => (x.beside ? x : { ...told(x, true, v), state: x.question || x.near ? x.state : 'done' }), left = without(a, h.me);
+  const v = plainVoice(voiceFor(h.me.address, said)); if (a.state === 'stopped' || a.question?.options.some((o) => o.care || o.todays)) return a.question?.pending?.need === 'wish' ? without(a, h.me, v) ?? a : a;
+  const behind = (x: Answer): Answer => (x.beside ? x : { ...told(x, true, v), state: x.question || x.near ? x.state : 'done' }), left = without(a, h.me, v);
   const about = !settled && !h.me.noting && !way.lists(said.trim()) && (speaksOfOne(said, h.me) || a.deeds.some((d) => /^(?:note|words|task|event)$/.test(d.do) && speaksOfOne(d.what, h.me))); if (left && !about) return left;
   // Something else of it was filed, or it was declined for a reason of its own: that stays, and the line stands behind it.
   if (a.change || settled) return behind({ ...a, question: left?.question }); const b = await notReady(said, h, a.keep, way, a); return !left?.question && a.line && (way.wants(said, h.me) || guard(said, h.me.people)) ? { ...b, line: `${a.line} ${b.line}` } : b;

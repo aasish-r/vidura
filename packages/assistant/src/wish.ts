@@ -165,7 +165,7 @@ export function wishAsks(p: Wished, said: Voice): Asks {
   // Nobody is helped to a number here. No aim is asked for, weighing is not among the buttons, and nothing follows it either (C2).
   if (p.pick === 'slim') return { text: text('wishSlim'), options: [...['move', 'meals', 'bed'].map((w) => button(p.kind as 'health', w, v, ['slim'])), no], pending: go(p.kind, undefined, ['slim']) };
   if (p.pick === 'drink') return { text: text('wishDrink'), options: [...KINDS.health.ways.map((w) => button('health', w, v, ['slim'])), no], pending: go('health', undefined, ['slim']) };
-  const way = p.pick ? WAYS[p.pick] : undefined; if (!way && HEALTH_RESTS && p.kind === 'health') return { text: text('wishNoRecord'), options: [button('health', 'medicine', v, p.had), no], pending: p }; if (!way) return { text: text('wishBegin'), options: [...KINDS[p.kind].ways.map((w) => button(p.kind as 'health', w, v, p.had)), no], pending: p };
+  const way = p.pick ? WAYS[p.pick] : undefined; if (!way && HEALTH_RESTS && p.kind === 'health') return { text: [tell('wishNoRecord', v), text('wishRemindOne')].join(' '), options: [button('health', 'medicine', v, p.had), no], pending: p }; if (!way) return { text: text('wishBegin'), options: [...KINDS[p.kind].ways.map((w) => button(p.kind as 'health', w, v, p.had)), no], pending: p };
   return { text: tell(p.at ? 'wishWhichAt' : way.ask, v), options: [...(way.ways ?? []).map((w): Option => ({ key: w.key, label: tell(w.label, v), ...(w.pick ? { pending: go(p.kind, w.pick, p.had) } : { deeds: [{ when: {}, ...w.deed! }], wished: p }) })), no], pending: p };
 }
 /** What a short answer to such a question says as a whole sentence, or what it is on record. Undefined: it stands for itself. */

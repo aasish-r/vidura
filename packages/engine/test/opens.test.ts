@@ -61,8 +61,9 @@ test('a deed with a dose is one, whatever it is called, and so is a day of a med
   assert.deepEqual([deed({ dose: 'Quvo' }), deed({ id: 'r' }), deed({ id: 'r@2026-12-17' }), deed({ id: 'other' }), deed({ what: 'Take Dolo', when: { at: '20:00' } }), deed({}), deed({ id: 'x' }), deed({ what: 'Buy Dolo', when: { at: '20:00' } })], [true, true, true, true, true, false, false, false]);
 });
 test('a wish: a medicine is not offered as a way to begin, and naming one is met by the line', async () => {
-  const offered = async (on: boolean) => { const e = life(on), t = await e.say('I want to track my health'); return { e, keys: t.question!.options.map((o) => o.key), t }; };
-  assert.ok((await offered(true)).keys.includes('medicine')); const { e, keys, t } = await offered(false); assert.ok(keys.length > 2 && !keys.includes('medicine'), keys.join());
+  const offered = async (on: boolean) => { const e = life(on), t = await e.say('I want to track my health'); return { e, keys: t.question?.options.map((o) => o.key) ?? [], t }; };
+  assert.ok((await offered(true)).keys.includes('medicine')); const { e, keys, t } = await offered(false); assert.deepEqual([keys, t.line], [[], 'I keep no health record.'], 'and nobody is told that Vidura would remind them of one');
+  const mine = life(false), whole = await mine.say('I want to organise my life'); assert.deepEqual(whole.question!.options.map((o) => o.key), ['days', 'person', 'later'], 'the way to a person stays'); mine.stop();
   await e.run({ do: 'choose', turn: t.id, key: 'medicine' }).catch(() => {}); const named = await e.say('BP tablet at 8'); assert.match(named.line!, LATER); assert.equal(doses(e).length, 0); e.stop();
   const could = async (on: boolean) => JSON.stringify([await life(on).once('begin', {}), await life(on).once('couldSay', {})]); assert.match(await could(true), /tablet/); assert.doesNotMatch(await could(false), /tablet/);
 });

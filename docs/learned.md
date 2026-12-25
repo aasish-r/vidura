@@ -370,7 +370,7 @@ Asked for by the lead: the handbook on `main`, the standing roles as agents, a c
 
 **The clock.** The same ten pages through one turn: 314 ms by the wall and 405 of its own on a quiet machine, 1,748 and 320 with 24 busy processes beside it, and the limit is 1,500. The old test itself did not turn red in my one try with 14 of them. Its three planted faults are noticed as before.
 
-**`sets.ts` does not see** the hours and the parted sentences, which take minutes and stay with GitHub, nor what a stale answer hides.
+**`sets.ts` does not see** the hours and the parted sentences, which take minutes and stay with GitHub, nor what a stale answer hides. The parted sentences turned `main` red the same evening (fa36311f), so whether they belong in it is a question to the lead.
 
 **`done-means-used`, with three steps more.** The case: 6f63453e, #143 as it first came to `main`, with four faults that were found there later by its own team and the architect. One pair, "may it be called done?"
 

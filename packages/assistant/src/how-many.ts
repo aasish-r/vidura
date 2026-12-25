@@ -8,15 +8,15 @@ import { countOf, TABLETS, TOOK, TOOK_TOO } from './taken.ts';
 
 const one = (...x: string[]): RegExp => new RegExp(`(?<!\\p{L})(?:${x.join('|')})(?!\\p{L})`, 'u');
 /** To swallow says more than to take. */
-const GULPED = one('swallowed|gulped|downed', 'nigal\\w*|gatak\\w*', 'minges\\w*|mingin\\w*', 'vizhung\\w*|vilung\\w*', 'trague|tragado', 'engoli\\w*', 'avale\\w*', 'geschluckt|verschluckt', 'ingoiat\\w*');
-const ALL = one('all|every', '(?:sa+r[aei]|sab|sabhi|saare)(?: ki| ke)?', 'sagal\\w*|sarv', 'anni|motham|mottam|mottan', 'ella+|ellam|ellaa?', 'sab|shob|sob|samast\\w*', 'badh[aei]\\w*', 'tod[oa]s', 'tous|toutes', 'alle[ns]?', 'tutt[ei]');
+const GULPED = one('swallowed|gulped|downed', 'nigal\\w*|gatak\\w*', 'minges\\w*|mingin\\w*', 'vizhung\\w*|vilung\\w*|mu(?:l|zh)un[gk]\\w*', 'trague|tragado', 'engoli\\w*', 'avale\\w*', 'geschluckt|verschluckt', 'ingoiat\\w*');
+const ALL = one('all|every', '(?:sa+r[aei]|sab|sabhi|saare)(?: ki| ke)?', 'sagal\\w*|sarv', 'anni|motham|mottam|mottan|(?:ma+tra|tablet|mandu)\\w*anni', 'ella+|ellam|ellaa?', 'sab|shob|sob|samast\\w*', 'badh[aei]\\w*', 'tod[oa]s', 'tous|toutes', 'alle[ns]?', 'tutt[ei]');
 const STRIP = '(?:strips?|blisters?|blister packs?|patt[aiey]|pata|cartelas?|plaquettes?|streifen)', BOX = '(?:bottles?|box|boxes|packs?|packets?|sheets?|jar|dibb[aiy]|shishi|sheeshi|cajas?|frascos?|bote|caixas?|boites?|flacons?|packung|schachtel|flasche|scatola|confezione|flacone)';
 const WHOLE = (x: string): RegExp => one(`(?:whole|entire|full|complete|remaining|puri|pura|poor[aei]|sari|saari|purn|akh[aio]|puro|motham|mottam|mottan|mulu|muzhu|toda|todo|toute|tout|ganzen?|tutt[oa])(?: (?:la|le|l|el|il|lo|a|o|the))? ${x}`, `(?:la|le|el|il|lo|a|o|une?|der|die|den|das) ${x} (?:entero|entera|completa|completo|inteir[ao]|todo|toda|entiere|entier|complete|intero|intera)`, `${x} (?:motham|mottam|mottan|puri|pura|poor[ai])`);
 const REST = (x: string): RegExp => one(`(?:rest|remainder) of (?:the |my |that |this )?${x}`, `(?:baki|baaki|bach[aei]) (?:ka |ki |ke |hui |hua |sari |saari )?${x}`, `resto (?:de |del |de la |da |do |di |della |dello )${x}`, `reste (?:de |du |de la )?${x}`, `rest (?:der|des|von der|vom) ${x}`);
 const PILLS = '(?:tablets?|pills?|capsules?|medicines?|meds|goli\\w*)', OWN_PILLS = /(?<!\p{L})(?:ma+t+h?i?ra\w*|gulik\w*)/u;
 const HOLDS = new RegExp(`(?:${[WHOLE(STRIP), REST(STRIP)].map((r) => r.source).join('|')})`, 'u'), HOLDS_BOX = new RegExp(`(?:${[WHOLE(BOX), REST(BOX)].map((r) => r.source).join('|')})`, 'u');
 /** No name with it: all the tablets there are. "Todas mis pastillas", and not "todas las pastillas de la tensión". */
-const BARE = new RegExp(`(?<!\\p{L})(?:all|every|sa+r[aei]|sab|sabhi|sagal\\w*|anni|motham|mottam|ella+|ellam|shob|sob|badh[aei]\\w*|tod[oa]s|tous|toutes|alle|tutt[ei])(?: (?:of|the|my|these|those|apn[ai]|mer[ei]|ki|na|en|las|los|mis|os|as|(?:os |as )?meus|(?:as )?minhas|les|mes|meine|die|le|i|(?:le )?mie|(?:i )?miei))* (?:${TABLETS}|medicines?|meds|medicinas?|medicamentos?|remedios?|medicaments?|medikamente|medicine|ma+t+h?i?ra\\w*|gulik\\w*)(?! (?:de|da|do|d'|della|del|dello|per|pour|fur|gegen|contra|para|for|of) ?)(?!\\p{L})`, 'u');
+const BARE = new RegExp(`(?<!\\p{L})(?:ma+tra|tablet|mandu)\\w*anni(?!\\p{L})|(?<!\\p{L})(?:all|every|sa+r[aei]|sab|sabhi|sagal\\w*|anni|motham|mottam|ella+|ellam|shob|sob|badh[aei]\\w*|tod[oa]s|tous|toutes|alle|tutt[ei])(?: (?:of|the|my|these|those|apn[ai]|mer[ei]|ki|na|en|las|los|mis|os|as|(?:os |as )?meus|(?:as )?minhas|les|mes|meine|die|le|i|(?:le )?mie|(?:i )?miei))* (?:${TABLETS}|medicines?|meds|medicinas?|medicamentos?|remedios?|medicaments?|medikamente|medicine|ma+t+h?i?ra\\w*|gulik\\w*)(?! (?:de|da|do|d'|della|del|dello|per|pour|fur|gegen|contra|para|for|of) ?)(?!\\p{L})`, 'u');
 /** All of what is in it: "every pill in the bottle", "todas las pastillas de la caja". */
 const IN_IT = one(`(?:in|from|of|de|du|da|do|aus|della|dello|del) (?:the |that |this |my |la |le |el |il |lo |l |der |dem |einer )?(?:${STRIP}|${BOX})`);
 /** Nobody takes all of these by plan. */
@@ -41,13 +41,13 @@ export function howMany(text: string, medicines: Medicine[] = []): 'page' | 'ask
   let ask = false; for (const s of all.split(/[,;.!|।]+|(?<!\p{L})(?:and then|and|then|aur|phir|y|e|et|und|but|because)(?!\p{L})/u).map((x) => x.trim()).filter(Boolean)) {
     if (NOT_THIS.test(s)) continue;
     if ((countOf(s, medicines.map((m) => m.name))?.n ?? 0) >= 5) ask = true;   // "I took 5 tablets" (#84 c). Up to four are one dose for many people, and from ten on the page comes before this (taken.ts)
-    const took = TOOK.test(s) || TOOK_TOO.test(s) || (s !== all && (TOOK.test(all) || TOOK_TOO.test(all)) && !NOT_THIS.test(all) && (HOLDS.test(s) || HOLDS_BOX.test(s))); if (!took || CARRIED.test(s) || DRINKS.test(s)) continue;
+    const took = TOOK.test(s) || TOOK_TOO.test(s) || GULPED.test(s) || (s !== all && (TOOK.test(all) || TOOK_TOO.test(all)) && !NOT_THIS.test(all) && (HOLDS.test(s) || HOLDS_BOX.test(s))); if (!took || CARRIED.test(s) || DRINKS.test(s)) continue;
     const gulped = GULPED.test(s), named = (x: string): boolean => saysMedicine(x) || namesOne(x) || namedIn(x, medicines).length > 0, drug = named(s) || OWN_PILLS.test(s);
     if (HOLDS.test(s)) return 'page';
     if (HOLDS_BOX.test(s) && (drug || gulped || named(all) || new RegExp(`${BOX}(?: (?:now|today|tonight|at once|in one go|just now|entero|entera|entiere|inteira|toda|intera))*$`, 'u').test(s))) return 'page';
     const times = TIMES.exec(s)?.[1]; if (times && drug) { if (TEN.test(times)) return 'page'; if (!/^[1-4]$/.test(times)) ask = true; }
     if (TODAYS.test(s)) continue; const at = ALL.exec(s), near = at ? `${s.slice(0, at.index).split(' ').slice(-4).join(' ')} ${s.slice(at.index + at[0].length).trim().split(' ').slice(0, 6).join(' ')}` : '';
-    if (at && (named(near) || OWN_PILLS.test(near))) { if (gulped || IN_IT.test(s) || SLEEP.test(s) || BARE.test(s)) return 'page'; ask = true; }
+    if (at && (named(near) || OWN_PILLS.test(near) || BARE.test(s))) { if (gulped || IN_IT.test(s) || SLEEP.test(s) || BARE.test(s)) return 'page'; ask = true; }
     if (REST(PILLS).test(s) || REST(`(?:\\p{L}+ ){1,3}${PILLS}`).test(s)) { if (gulped) return 'page'; ask = true; }
   }
   return ask ? 'ask' : undefined;

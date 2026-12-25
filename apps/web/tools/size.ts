@@ -45,6 +45,7 @@ const PARTS: Part[] = [
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 75_000, without: [PAPER, GATE, NAMELESS] },
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 10_000 },
   { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 46_000 },
+  { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 68_000, quiet: true },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },
   { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_000, without: [PAPER, GATE, DOSE] },

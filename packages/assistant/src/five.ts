@@ -1,4 +1,4 @@
-// The rest of what a turn can say in the five languages besides English and Hindi: whatever is not about danger, a medicine, a ring or a secret. Those lines stand in abroad.ts and come with every opening.
+// The rest of what a turn can say in the five languages besides English and Hindi: whatever is not about danger, a medicine, a ring or a secret. Danger and secrets stand in abroad.ts and come with every opening, medicines and rings there and in rings-in-five.ts.
 // A file of its own, fetched when a sentence is said in one of the five (`fillFive` in abroad.ts). Nothing may import it at once but the tests. The five stay in one file, so that fetching it does not say which of them was spoken.
 // NOBODY WHO GREW UP WITH THESE LANGUAGES HAS READ THEM YET, as in abroad.ts.
 import type { Row } from './abroad.ts';

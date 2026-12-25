@@ -7,7 +7,7 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
-  ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v5\.1\.0/, '@v5', 'tools/safe/test/workflows.test.ts'],
+  ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v[\d.]+/, '@v5', 'tools/safe/test/workflows.test.ts'],
   ['the build gets the signing key', '.github/workflows/android.yml', "env: { BUILD_NUMBER: '${{ github.run_number }}' }", "env: { KEY: '${{ secrets.ANDROID_KEYSTORE }}' }", 'tools/safe/test/workflows.test.ts'],
   ['the pictures are drawn with the right to write', '.github/workflows/shots.yml', 'permissions: { contents: read }', 'permissions: { contents: write }', 'tools/safe/test/workflows.test.ts'],
   ['a secret is taken from any branch', '.github/workflows/look.yml', '    environment: reading\n', '', 'tools/safe/test/workflows.test.ts'],

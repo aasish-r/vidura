@@ -44,7 +44,7 @@ test('when, and not what', () => {
   for (const said of ['Remind me to water the plants every day at 6 in the morning, please', 'Yoga every Monday at 7 in the evening']) assert.ok(readsAlone(said), said);
 });
 test('the sentence to try after a no is one that this device reads, in every language it is offered in', () => {
-  const all = [LINES.worksHere.en, LINES.worksHere.hi, ...ABROAD.worksHere]; assert.equal(all.length, CLAIMED.length + 2); for (const said of all) assert.ok(readsAlone(said), said);
+  for (const k of ['worksHere', 'sayMoney', 'sayDose'] as const) { const all = [LINES[k].en, LINES[k].hi, ...ABROAD[k]]; assert.equal(all.length, CLAIMED.length + 2); for (const said of all) assert.ok(readsAlone(said), said); }
 });
 const SHANTA = 'Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please';
 const each = (said: string) => dosesAlone(said)?.map((d) => [d.act.what, d.hours]);

@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['an empty box is taken for the end of a medicine', 'packages/assistant/src/still-rings.ts', ' && !boxEmpty(said)', '', 'still-rings', 'the box is empty'],
+  ['a medicine that was stopped is taken for an empty box', 'packages/assistant/src/still-rings.ts', ' && !STOPPED.test(said)', '', 'still-rings', 'the box is empty'],
   ['a closed browser rings at the old hour', 'packages/engine/src/browser-rings.ts', 'drop = there.filter((x) => !want.has(x))', 'drop = there.filter(() => false)', 'browser-rings', 'while the browser is closed'],
   ['one that was closed puts back what the others have moved', 'packages/engine/src/browser-rings.ts', 'await v.go(); if (!o.ready()) return;', '', 'browser-rings', 'takes it in first'],
   ['what waits already is asked for again and again', 'packages/engine/src/browser-rings.ts', 'return was?.all === all &&', 'return (false as boolean) &&', 'browser-rings', 'is not written again'],

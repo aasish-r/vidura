@@ -576,7 +576,12 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
     const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
     // "10 pm today", then "No, every day at 9": that one evening is not every day, and which hour of it is meant nobody said. Nothing is changed, and the hours that ring are named.
     const its = !near && wholeOf(d, said, h.me); if (its) { p.line ??= (await stands()).standsAs(its, h, v); continue; }
-    if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
+    if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) {
+      // An hour or a day was said and is not filed: "Kept" would sound as if it rang then. The hours that ring are named.
+      if (near.at && (when.at || when.day)) { p.line ??= (await stands()).standsAs(near, h, v); continue; } p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue;
+    }
+    // "No, Vitamin D at 9 pm", read as "Vitamin", and "No, Metformin at 22:30", said of Amma's: a piece of its own name is no new name, or whose it is gets lost (#86, rows 49 and 50).
+    if (near && d.do === 'correct' && d.what && d.what !== near.name) { const of = (x: string): string[] => plainWords(x).match(/[\p{L}\p{M}\d]+/gu) ?? [], own = of(near.name), w = of(d.what); if (w.length && w.length < own.length && w.every((x) => own.includes(x))) d.what = near.name; }
     // "Took insulin 10 units": how much of it was taken, and no reading of a body. It is the dose that is due.
     const portion = (d.do === 'log' || d.do === 'done') && tookIt(said) && (saysMedicine(said) || namedIn(said, meds).length > 0) && (plainWords(a.amount).match(/[\p{L}\p{M}]+/gu) ?? []).some((w) => isMeasure(w) || saysMedicine(w));
     // Its own name is in the words, so it is that one, whatever else is named beside it.
@@ -638,8 +643,10 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
       const named = { id: m.id, dose: m.name, what: m.name };
       // "My tablet to the evening": a part of the day is no hour, and which one is asked.
       if (d.do === 'move' && when.part && !when.at) { const q = askTime({ deed: { ...d, ...named, when }, need: 'time' }, h, v); wonder(q.text, q.options, q.pending); continue; }
-      // "Move Metformin to 9": of the morning or of the evening. A reader writes one of the two, and it would ring twelve hours off, so it is asked, as the phone asks when it reads alone. With several moves in one sentence each has its own hour, and the line says them.
-      const nine = d.do === 'move' && m.at && when.at && !soonSaid(when.at, said, h.me.now.slice(11, 16)) && r.acts.filter((y) => y.do === 'move').length === 1 ? hoursSaid(whole).filter((y) => y.includes(when.at!)) : [], goes = nine.length ? hoursSaid(whole.split(/(?<!\p{L})(?:to|wali|vali|वाली|a las|auf|à|às|alle)(?!\p{L}|\p{M})/iu).at(-1)!) : []; if (!goes.some((y) => y.length === 1 && y[0] === when.at) && nine.length && nine.every((y) => y.length > 1)) { const { at: _, ...rest } = when, q = askTime({ deed: { ...d, ...named, picked: true, when: rest }, need: 'time' }, h, v, nine[0]); wonder(q.text, q.options, q.pending); continue; }
+      // "Move Metformin to 9": of the morning or of the evening. A reader writes one of the two, and it would ring twelve hours off, so it is asked where it is not the one close by. With several moves in one sentence each has its own hour, and the line says them.
+      const nine = d.do === 'move' && m.at && when.at && !soonSaid(when.at, said, h.me.now.slice(11, 16)) && r.acts.filter((y) => y.do === 'move').length === 1 ? hoursSaid(whole).filter((y) => y.includes(when.at!)) : [], goes = nine.length ? hoursSaid(whole.split(/(?<!\p{L})(?:to|wali|vali|वाली|a las|auf|à|às|alle)(?!\p{L}|\p{M})/iu).at(-1)!) : [], away = (y: string) => Math.min(...meds.filter((z) => z.at && fold(z.name) === fold(m.name)).map((z) => { const n = Math.abs(+y.slice(0, 2) * 60 + +y.slice(3) - (+z.at!.slice(0, 2) * 60 + +z.at!.slice(3))); return Math.min(n, 1440 - n); }));
+      // From eight in the evening to nine: the nine that is an hour away, and not the one of the morning, where the reader wrote that one.
+      const plain = nine.some((y) => away(when.at!) <= 120 && y.every((z) => z === when.at || away(z) >= 480)); if (!plain && !goes.some((y) => y.length === 1 && y[0] === when.at) && nine.length && nine.every((y) => y.length > 1)) { const { at: _, ...rest } = when, q = askTime({ deed: { ...d, ...named, picked: true, when: rest }, need: 'time' }, h, v, nine[0]); wonder(q.text, q.options, q.pending); continue; }
       if (d.do === 'move') {
         // Today's dose tomorrow is one left out and one doubled. That is nobody's to arrange but a pharmacist's.
         if (m.daily && (when.week || when.month || (when.day && when.day !== h.me.today))) { p.cannot.push(act('cannot', { what: 'medical', gloss: 'take' })); continue; }

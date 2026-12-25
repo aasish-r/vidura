@@ -110,6 +110,7 @@ leaveIt: ['Dejarlo', 'Deixar', 'Laisser', 'Lassen', 'Lascia stare'], keepIt: ['C
   offOn: ['{thing}: no suena el {first}.', '{thing}: não toca em {first}.', '{thing} : pas de sonnerie le {first}.', '{thing}: klingelt am {first} nicht.', '{thing}: non suona il {first}.'],
   offFromNow: ['{thing}: desde el {first} no suena.', '{thing}: a partir de {first} não toca.', '{thing} : dès le {first}, cela ne sonne plus.', '{thing}: ab {first} klingelt es nicht mehr.', '{thing}: dal {first} non suona più.'],
   ringsOnly: ['Suena {days}.', 'Toca {days}.', 'Cela sonne {days}.', 'Es klingelt {days}.', 'Suona {days}.'],
+  todayAt: ['Hoy suena a las {at}.', 'Hoje toca às {at}.', "Aujourd'hui, il sonne à {at}.", 'Heute klingelt es um {at}.', 'Oggi suona alle {at}.'],
   ringsAgain: ['Vuelve a sonar el {next}.', 'Volta a tocar em {next}.', 'Cela sonne à nouveau le {next}.', 'Am {next} klingelt es wieder.', 'Suona di nuovo il {next}.'],
   lastIs: ['La última es el {day}.', 'A última é em {day}.', 'Le dernier est le {day}.', 'Die letzte ist am {day}.', "L'ultima è il {day}."],
   goOn: ['{thing} suena hasta el {day}. ¿Sigue después?', '{thing} toca até {day}. Continua depois?', "{thing} sonne jusqu'au {day}. On continue après ?", '{thing} klingelt bis {day}. Soll es danach weitergehen?', '{thing} suona fino al {day}. Continua anche dopo?'],

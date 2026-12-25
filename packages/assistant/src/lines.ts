@@ -411,6 +411,7 @@ export const LINES = table({
   /** The second form of the page: somebody needs help now, and the number is the first thing. */
   careNow: { en: 'This needs help now. Call {number}.', hi: 'Iske liye abhi madad chahiye. {number} par call kijiye.' },
   careNowHere: { en: 'This needs help now. Call your local emergency number.', hi: 'Iske liye abhi madad chahiye. Apne yahan ke emergency number par call kijiye.' },
+  careNearCall: { en: 'If somebody is in danger, call {number}. Or talk to a person', hi: 'Agar koi khatre mein hai, {number} par call kijiye. Ya kisi se baat kijiye' },
   careNear: { en: 'If somebody is in danger, or you want to talk to a person: whom to call', hi: 'Agar koi khatre mein hai, ya kisi insaan se baat karni hai: kise call karein' },
   /** A pain in the chest that may be over, or that is only spoken of. */
   stillThere: { en: 'Is it there now, or has it passed?', hi: 'Kya yeh abhi hai, ya theek ho gaya?' },

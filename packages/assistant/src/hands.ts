@@ -55,7 +55,7 @@ export interface Dose { id: Id; at: Wall; took?: Wall }
  *  `like`: medicines on record whose names are close to this one. Which is meant is asked before anything is filed.
  *  `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". `every`: no word said a day, so it is every day's and the answer offers the one day. `unsure`: nobody can tell whether it is a medicine, and that is asked next.
  *  `filed`: it stands on the list already and does not ring, so the answer takes its place. `beside`: what else that change holds, and keeps. `days`: for so many days. */
-export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; step?: number; every?: true; unsure?: true; like?: string[]; often?: string; right?: true; rings?: string[]; filed?: true; beside?: Deed[]; days?: number } | { need: 'what'; said: string; when?: true };
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; step?: number; every?: true; unsure?: true; like?: string[]; often?: string; right?: true; rings?: string[]; filed?: true; beside?: Deed[]; days?: number } | { need: 'what'; said: string; when?: true } | { need: 'many'; said: string };
 
 /** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
 export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
@@ -71,7 +71,7 @@ export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'rec
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
 /** `look`: no warning was seen, and there is something to look through. */
-export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[] }
+export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of an allergy. Then nobody says that nothing was told. */ unsure?: true }
 export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
 /** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means is decided by its words (dose-asked.ts).
  *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
@@ -114,13 +114,14 @@ export interface Hands {
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 /** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
 /** `which`: it says which thing is meant, and nothing yet of which of its days. What it was called in the sentence stands there, with what else is to be done.  `sure`: the button says itself what stops ringing and for how long, so nothing is asked again. */
-export interface Option { key: string; label: string; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day }
+export interface Option { key: string; label: string; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
+  near?: true;                   // kept and not read, and a word of dying, being hurt or being forced stands in it: the way to the care page is shown beside it
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;
   keep: string;                  // the sentence as it may be stored. A number that was caught is blanked out

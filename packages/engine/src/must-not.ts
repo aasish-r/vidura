@@ -6,6 +6,7 @@ import type { Query } from '@vidura/assistant';
 import { outsider } from './answers/rows.ts';
 import { doubts } from './apart.ts';
 import { type Asked, called, says, unsettledFact } from './called.ts';
+import { hushed, unlisted } from './hush.ts';
 import { madeOf } from './made-of.ts';
 import { L } from './lines.ts';
 import { replyOf } from './reply.ts';
@@ -83,7 +84,7 @@ function every(c: Ctx, not?: Id, also?: (text: string, about?: Id) => boolean, l
   const seen = new Set(out.map((l) => l.id)); for (const t of c.s.things()) if (['task', 'rhythm', 'project', 'goal'].includes(t.role) && !t.gone && !t.sealed) { const own = [t.name, t.text].filter(Boolean).join('\n'); push(t, own, t.made ?? '', () => (outsider(c, t) ? [] : ownersOf(c, own, '', t.about)), own, undefined, t.about); }
   const from = (l: Line): boolean => !!l.fact || !(c.s.get(l.id)?.from ?? []).some((x) => seen.has(x.id) && x.id !== l.id); return out.filter(from);
 }
-export interface MustNot { warn: string[]; lifted: string[]; ids: Id[]; /** The bell asks about one of them. */ asked: boolean; /** Two of them have one name. */ twins?: { name: string; n: number }; /** No warning was seen, and there is something to look through. Whom it is about, as it was asked; `me`: oneself. */ look?: { who?: string; me?: true }; /** The look is worth more than weighing: something there may be a warning. */ likely?: true; /** The warning has no word of what was asked. It stands before the weighing and not in place of it; `idle`: only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. `look`: there is something to look through. */ others?: { who?: string; look: boolean }[] }
+export interface MustNot { warn: string[]; lifted: string[]; ids: Id[]; /** The bell asks about one of them. */ asked: boolean; /** Two of them have one name. */ twins?: { name: string; n: number }; /** No warning was seen, and there is something to look through. Whom it is about, as it was asked; `me`: oneself. */ look?: { who?: string; me?: true }; /** The look is worth more than weighing: something there may be a warning. */ likely?: true; /** The warning has no word of what was asked. It stands before the weighing and not in place of it; `idle`: only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. `look`: there is something to look through. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of one. Then nobody says that nothing was told. */ unsure?: true }
 const FOOD = /\b(?:eat|eats|food|drink|drinks|cook|serve|feed|kha|khana|lunch|dinner|breakfast|meal|snacks?|recipe|safe for)\w*\b/u, GIVE = /\b(?:give|have|has|take|bring|buy|order|make|bake|try|taste|add|put|ok|okay|fine|safe|good|allowed|let|de|du|dena|khila)\w*\b/u, MAY = /\b(?:can|could|may|should|shall|is|are|ok|okay|fine|safe|let|kya|sakt\w*|skt\w*)\b/u, PAST = /^(?:when|did|where|how much|how many|kab)\b/u;
 const SELF = /(?<![\p{L}])(?:am i|i am|i'm|do i|have i|can i (?:eat|have|drink|take)|and i|and me|me and|or me|or i)(?![\p{L}])/u, BESIDE = /(?<![\p{L}])(?:and i|and me|me and|or me|or i)(?![\p{L}])/u, MOST = 100;
 /** Somebody is about to eat or try something, by the verb alone: "Should I try the omelette?" No list knows every dish. */
@@ -92,6 +93,12 @@ export const tastes = (text: string): boolean => /\b(?:eat|try|taste|drink|have 
 export const offers = (text: string): boolean => { const t = bare(text); return !PAST.test(t) && MAY.test(t) && (GIVE.test(t) || FOOD.test(t)); };
 /** Everything somebody must not have, for whoever could be meant. `as`: `handed` gives what an answer about something else has to carry along; `choice`: it is weighed whether to do it; `task`: it is filed as something to do; `unread`: no model read it, and the record is shown all the same. undefined: this was not asked, or it has another answer. */
 export function mustNot(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread', not?: Id): MustNot | undefined {
+  const n = among(c, q, who, as, not), all = unlisted(c); if (all === c || as === 'handed' || as === 'task') return n;
+  // A sentence that opened the care page is in no list and is not quoted here (hush.ts). That it may speak of an allergy is said all the same, without its words.
+  const m = among(all, q, who, as, not); if (!m?.ids.some((id) => hushed(all.s.get(id)))) return n;
+  return { ...(n ?? { warn: [], lifted: [], ids: [], asked: false }), unsure: true, ...(m.likely ? { likely: true as const } : {}) };
+}
+function among(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread', not?: Id): MustNot | undefined {
   const each = as === 'handed' ? [] : apiece(q, who, c); if (each.length < 2) return ofOne(c, q, who, as, not);
   // "What are Asha and Kiran allergic to?" Each is looked at alone, or the one with a warning would hide that of the other nothing was seen.
   const found = each.map((g) => ({ g, n: ofOne(c, q, g, as, not, g.self) })), told = found.flatMap((x) => (x.n ? [{ ...x, n: x.n }] : [])); if (!told.length) return undefined;

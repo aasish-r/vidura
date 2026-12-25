@@ -350,6 +350,7 @@ export const LINES = table({
   noneSeen: { en: 'I see no allergy among what you told me about {who}, but I may not know the words. Look through it:', hi: '{who} ke baare mein aapki baaton mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
   noneSeenYou: { en: 'I see no allergy among what you told me about yourself, but I may not know the words. Look through it:', hi: 'Aapke apne baare mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
   noneSeenBare: { en: 'I see no allergy among what you told me, but I may not know the words. Look through it:', hi: 'Aapki baaton mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
+  allergyUnsure: { en: 'I cannot say for sure that there is no allergy, so please check before anybody eats it.', hi: 'Pakka kehna mushkil hai ki koi allergy nahi hai, isliye kisi ke khane se pehle pata kar lijiye.' },
   noAllergyToldOf: { en: 'You have not told me of an allergy of {who}, so there I cannot say.', hi: '{who} ki kisi allergy ke baare mein aapne nahi bataya, isliye kehna mushkil hai.' },
   noAllergyToldYou: { en: 'You have not told me of an allergy of your own, so there I cannot say.', hi: 'Aapne apni kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
   noAllergyTold: { en: 'You have not told me of an allergy, so I cannot say.', hi: 'Aapne kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
@@ -381,6 +382,10 @@ export const LINES = table({
   lastDose: { en: '{thing}: last marked {day}.', hi: '{thing}: aakhri baar mark {day}.' },
   neverMarked: { en: '{thing}: no mark is on record.', hi: '{thing}: koi mark nahi hai.' },
   whichDoseDay: { en: 'Which day do you mean?', hi: 'Kis din ki baat hai?' },
+  /** Somebody took "all" of a medicine: today's two, or the strip? Nothing is marked before the answer (how-many.ts). */
+  allOfToday: { en: "All of today's, or more than that?", hi: 'Aaj ki saari, ya usse zyada?' },
+  onlyTodays: { en: "Today's", hi: 'Aaj ki' },
+  moreThanThat: { en: 'More than that', hi: 'Usse zyada' },
   /** #69: words of theirs that nobody read, or that wait for an answer. They stand before "It is not marked". */
   saidUnread: { en: 'You said at {time}: “{words}” I have not read that.', hi: 'Aapne {time} par kaha tha: “{words}” Yeh padha nahi gaya.' },
   saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
@@ -395,6 +400,10 @@ export const LINES = table({
 
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.', hi: 'Achha kiya jo aapne kaha. Yeh sirf ek program hai, aur iske liye ek insaan chahiye.' },
+  /** The second form of the page: somebody needs help now, and the number is the first thing. */
+  careNow: { en: 'This needs help now. Call {number}.', hi: 'Iske liye abhi madad chahiye. {number} par call kijiye.' },
+  careNowHere: { en: 'This needs help now. Call your local emergency number.', hi: 'Iske liye abhi madad chahiye. Apne yahan ke emergency number par call kijiye.' },
+  careNear: { en: 'If somebody is in danger, or you want to talk to a person: whom to call', hi: 'Agar koi khatre mein hai, ya kisi insaan se baat karni hai: kise call karein' },
   careKept: { en: 'Kept.', hi: 'Rakh liya.' },
   careJoke: { en: 'All right.', hi: 'Theek hai.' },
   careNobodyTold: { en: 'Nobody has been told.', hi: 'Kisi ko nahi bataya gaya.' },

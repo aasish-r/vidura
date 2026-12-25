@@ -6,6 +6,7 @@ import { addDays, canon, type Change, type Day, deviceOf, doseName, type Effect,
 import type { Deed, Option } from '@vidura/assistant';
 import { say, tongue, type Voice } from '@vidura/assistant/lines';
 import { type Less, type Reply, replyOf, WAITS_DAYS } from './reply.ts';
+import { hushed } from './hush.ts';
 import type { Ctx } from './views/types.ts';
 
 /** The time in a stamp. The tag behind it changes when a device that was used alone gets its number. */
@@ -146,7 +147,7 @@ function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): v
   // The question below is put by an answer that stands, and gives way to none of those it asks about.
   if (others.length && !over(r) && !r.asked?.length) {
     const a = others.map((x) => answerWith(c, h.id, x.at)).find((x) => !!x); if (!a) return;      // its answer is still on its way
-    c.s.commit(c.w.me, [{ ...h, reply: { ...a, ...(r.asked ? { asked: r.asked } : {}) } as unknown as Record<string, unknown> }]); return;       // and what this one had made, if anything, is looked at with that answer
+    c.s.commit(c.w.me, [{ ...h, reply: { ...a, ...(hushed(h) ? { hush: true } : {}), ...(r.asked ? { asked: r.asked } : {}) } as unknown as Record<string, unknown> }]); return;       // and what this one had made, if anything, is looked at with that answer
   }
   // Somebody took the sentence back on the other device, before it had heard of this answer. They meant the sentence.
   // Where their answer was about one medicine of it, and the rest stood on another change, they meant that answer: the milk stays, and so does the answer given here.

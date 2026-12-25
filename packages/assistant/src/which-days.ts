@@ -1,16 +1,17 @@
-// Which days of a thing are cancelled or moved, once it is known which thing. A file of its own, fetched when somebody does that (decision 155): it says nothing about a medicine, and when it does not come nothing is changed, as when `right-one.ts` does not.
-// It was a part of turn.ts, and uses what stands there.
+// Which of its days somebody means who moves, ends or marks a thing that comes again (#75, 11 to 13). It was a part of turn.ts, and uses what stands there.
+// A file of its own, fetched with right-one.ts, which it asks. When it does not come nothing is changed.
 import { addDays, type Day, dow, fold } from '@vidura/core';
-import type { Deed } from './acts.ts';
+import { type Deed } from './acts.ts';
 import { cap, plainVoice, whenText } from './confirm.ts';
-import type { Hands, Named, Option, Pending } from './hands.ts';
+import { type Hands, type Named, type Option, type Pending } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { rhythmText } from './rhythm.ts';
-import { type Beside, exceptIn, fromThen, leftOutOf, movedFrom, spanOf, type Standing, takenOff } from './right-one.ts';
-import { daysSaid, type Plan, whichDay } from './turn.ts';
+import { type Beside, type Standing } from './right-one.ts';
+import { daysSaid, type Plan, rightOne, whichDay } from './turn.ts';
 
 /** Which days of a thing are cancelled or moved, once it is known which thing. A sentence that names it comes here, and so does a tap on "Yoga, Friday" when two fitted: the days are decided the same way, and said the same way. True: it is settled, asked or said. Otherwise `d` goes on as it is. */
 export async function whichDays(d: Deed, when: Deed['when'], one: Named, how: Standing | undefined, said: string, h: Hands, v: Voice, p: Pick<Plan, 'deeds' | 'also' | 'line' | 'lost'>, wonder: (text: string, options: Option[], pending?: Pending) => void, called: Beside, bad = false): Promise<boolean> {
+  const { exceptIn, fromThen, leftOutOf, movedFrom, spanOf, takenOff } = await rightOne();
   const date = (x: string) => whenText({ day: x as Day }, h, v), spell = (w: Deed['when']) => (w.untilDay ? rhythmText({ ...(w.day ? { from: w.day } : {}), until: w.untilDay }, v.other ?? v.lang ?? 'en', date) : whenText(w, h, v) || date(h.me.today));
   const absent = (w: Deed['when']) => { p.also = [...p.also ?? [], { thing: cap(one.name), day: spell(w) }]; }, leaveIt = { key: 'leave', label: say('leaveIt', {}, v) }, mine = { ...d, id: one.id, what: one.name };
   // "Move yoga to 8 pm except on 6 January", "Cancel yoga except on 8 January": the day that is left out is never the one that goes. What cannot be filed is said back.

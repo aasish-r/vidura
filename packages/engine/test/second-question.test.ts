@@ -123,3 +123,7 @@ test('a sum that is typed goes to the last question that it can answer, and is n
   const t = await e.say('Paid Kiran'); await e.idle(); if (!/How much/.test((await e.once('turn', { id: t.id })).question?.text ?? '')) e.change(() => { const h = e.store.get(t.id) as { id: string }; e.store.commit('meera', [{ ...h, reply: { state: 'asking', question: { text: 'How much was it?', options: [] }, pending: { need: 'amount', deed: { do: 'spend', what: 'Kiran', when: { day: '2026-12-23' } } } } } as never]); });
   await e.run({ do: 'choose', turn: id, key: day }); await e.idle(); assert.match((await e.once('turn', { id })).question!.text, /Asha/); await e.say('500'); await e.idle(); assert.ok(holds(e).some((x) => /Kiran done 2026-12-23 -50000/.test(x)), holds(e).join(' / '));
 });
+test('a sum is no answer to a question when something else was said after it, also within the same minute', async () => {
+  // Sixteen times: were the order of a minute left to chance, half of them would go wrong.
+  for (let i = 0; i < 16; i++) { const e = await life([THINGS[4].act]); await e.say('I paid the plumber'); await e.idle(); await e.run({ do: 'connect', source: 'model', on: false }); await e.say('Lunch 90'); await e.idle(); await e.say('640'); await e.idle(); assert.ok(!stands(e, THINGS[4]).length, holds(e).join(' / ')); }
+});

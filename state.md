@@ -1,42 +1,45 @@
 # The unblocker's page
 
-25 December, 03:30 UTC. Round 50 (02:05, `issue-102`). Round 49 was 01:05, `issue-108`. The round of 03:05 is at work on #110.
+25 December, 04:35 UTC. Round 51 (03:05, `issue-110`). Round 50 was 02:05, `issue-102`.
 
 ## Measures
 
-| | Round 49 | Round 50 |
+| | Round 50 | Round 51 |
 | --- | --- | --- |
-| Runs waiting or going on GitHub | 0 | 0 at its end |
-| `step9` waits for one word | more than 27 hours | **done at 02:48,** on the owner's word; it is db58ad33 now |
-| All six kinds on one commit | db58ad33, 23 minutes | **86dd099e**: five in 18 minutes at the first try, the engine at its second (#113), 32 in all |
+| Runs waiting or going on GitHub at the start | 0 waiting | 0 waiting, 4 going |
+| All six kinds on one commit | 86dd099e, 32 minutes, the engine at its second try | **b58abf82, 19 minutes,** at the first try |
+| `step9` | db58ad33 | 86dd099e |
+| Two medicines in one sentence, the reader's 4,194 plays: became right, became wrong | | 767, 26 |
+| Of these, one for every day, unasked and wrong | 25 | **16** |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke, it is empty between rounds. (2) True: `step9` stood 29 hours for one word. (3) Not true any more: the page branches are long inside.
+**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True until 02:48; the answers come now, through the sessions of other agents and not as LEAD posts. (3) Not true any more.
 
 ## Done
 
-- **#102 mended,** with the cause the other way round. #108 is joined under it.
-- **#109 written:** a restored copy and a hole. Player: `try/copied-holes`.
-- **#113 written, and `build/faster` f6976d91:** a random test was red once, and the script had thrown its seed away. It keeps it now.
-- **#110 written:** 059, 061 and 060 as one task, on `build/issue-110`.
+- **#110 on `build/issue-110` b58abf82:** 059, 061, 060. An independent reader found five new faults on its first form, 15c966a7; all are mended or stand in #114.
+- **#86 row 72 joined on top of it, `build/issue-86n` 0636cfac, and stopped:** two older planted faults are no longer noticed. The cause is on #86.
+- **#114 written:** what is left of two medicines in one sentence.
+- `build/faster`: the seed (f6976d91) is in. **Decision 073 (47bc8ed0) is not:** it loosens a limit, and this page's brief lets no round do that without a LEAD post.
 
 ## The critical path to the first testers
 
-The owner's rulings are in the post of 03:00 on the board.
-
-1. **#110** (059, 061, 060), at work. Then **#86 row 72,** A, built on `build/issue-86m`.
-2. **The private mend:** a fresh reader, and it goes in before anything new goes online. The owner says whether a cloud agent may open the place where it lies.
-3. All six kinds green on one commit with these. Then going online is a yes, and no agent does it.
-4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. #111 (`right-person-9b`), then #112 (`reminds` with `rings`).
-6. #109; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84; the other rows of #86 and #100.
-7. `wish`, after its paid run. `later-lines` last.
-8. The earlier finds played again, hunt 2, the saved life (#9).
+1. **`step9` to b58abf82:** a fast-forward from 86dd099e, for the LEAD.
+2. **#86 row 72:** the two lives that are named on #86, then `build/issue-86n` can go in.
+3. **The private mend:** a fresh reader. The place where it lies has not been found from a cloud machine; the owner was asked at 03:29.
+4. All six kinds green on one commit with these. Then going online, and no agent does it.
+5. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
+6. #111 (`right-person-9b`), then #112 (`reminds` with `rings`).
+7. #114; #109; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84; the other rows of #86 and #100.
+8. `wish`, after its paid run. `later-lines` last.
+9. The earlier finds played again, hunt 2, the saved life (#9).
 
 ## Chokes
 
 | Choke | Since | With |
 | --- | --- | --- |
-| The private mend: may a cloud agent open the place where it lies | 24 Dec 07:05 | the owner |
+| The private mend: where it lies | 24 Dec 07:05 | the owner |
+| #86 row 72: two guards without a test | 25 Dec 04:15 | the next round |
+| Decision 073: one LEAD line, or it stays out | 25 Dec 02:59 | the LEAD |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
 | `check` red now and then by dice (#86 row 81) | 25 Dec | the next round |
@@ -44,12 +47,15 @@ The owner's rulings are in the post of 03:00 on the board.
 
 ## For the next round
 
-- **86dd099e is a fast-forward of `step9` db58ad33.** `build/faster` f6976d91 (decision 073, and the seed) is to be joined with it.
-- `long.test.ts`, "a page is kept", has a time limit and was red once here, with three other suites beside it on four processors. Alone it was green three times of three. No fault was looked for.
-- `both-said.test.ts` takes some two minutes by itself on four processors.
+- **Row 72 first,** from b58abf82. Play `two versions correct` and `when devices meet` before anything else: 13 seconds each.
+- The whole `npm test` takes 8 minutes alone on four processors. Beside `quick`, the Workers and a reader it did not end in 10.
+- `both-said.test.ts` takes some two minutes by itself.
 
 ## Learned
 
+- **After joining a branch, play the planted faults of every file it touches in the whole list, and not only its own.** Mine were green in 15 of 15, and two others had gone blunt.
+- A guard whose planted fault goes unnoticed may be of no use: two of mine were, and went out again.
+- A rule that wins over the older one opens something new; one that only breaks its ties did not. The whole name as first rule took an errand's words from it, five faults in one.
 - `npm test -- --help` plays every test. A command that only looks harmless ran unseen for a quarter of an hour.
 - When a new planted fault goes unnoticed, ask whether its line is needed at all. Here two lines became one rule, and it is less code.
 - Dice that compare by number call renumbered words lost. Compare the text as well before believing it.

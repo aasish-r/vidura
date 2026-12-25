@@ -2,6 +2,7 @@
 // It brings no rules of its own about days: whoever fetches it has them already and hands them over, so no file grows by it.
 import type { Day } from '@vidura/core';
 import type { Act } from './acts.ts';
+import type { Rhythm } from './rhythm.ts';
 
 /** The rules about days and hours (days-said.ts). */
 type Days = Pick<typeof import('./days-said.ts'), 'placesIn' | 'TOO' | 'bare' | 'daySaid' | 'partOf' | 'clocked'>;
@@ -48,16 +49,34 @@ export function whenUnread(said: string, what: string, whenLeft: typeof import('
   return (ANOTHER.test(t) && !ANOTHER.test(what)) || (whenLeft({ what: t }) === 'day' && !whenLeft({ what }));
 }
 
-const TOGETHER = /(?<=[,;])\s+|(?<=[.!?])\s+(?=\p{Lu})|\s+(?=(?:and|then|aur|phir)\s)/iu, OPENS = /^(?:(?:and|then|aur|phir|also)\s+)+/iu;
+/** "Mondays and Thursdays", "at 8 am and 8 pm", "Monday, Wednesday and Friday": a list of days or hours is one piece. A day that opens something new, "and Thursday call Asha", is none. */
+const LISTED = String.raw`(?!(?:(?:and|aur)\s+)?(?:(?:on|at)\s+)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|\d{1,2}(?:st|nd|rd|th|:\d\d|\s?[ap]\.?m)\.?)(?=\s*(?:[,;.]|$|(?:and|aur|at|every|each)\s)))`;
+const TOGETHER = new RegExp(String.raw`(?<=[,;])\s+${LISTED}|(?<=[.!?])\s+(?=\p{Lu})|\s+${LISTED}(?=(?:and|then|aur|phir)\s)`, 'iu'), OPENS = /^(?:(?:and|then|aur|phir|also)\s+)+/iu;
 /** Of several things said in one breath, the words that belong to each: "paid 900 for dinner on Monday, and remind me to call Asha at 5 pm" says Monday of the dinner and nothing of the call (#107).
- *  It is cut at commas, full stops and "and", and each piece goes to the one whose name it shares most words with. Nothing where that is not sure: then nobody may take a day out of it. */
-export function wordsEach(said: string, acts: Act[]): (string | undefined)[] {
+ *  It is cut at commas, full stops and "and", and each piece goes to the one whose name it shares most words with. Nothing where that is not sure: then nobody may take a day out of it.
+ *  `tail`: what stands behind the last of them and names none, "both on Sundays". It goes with the last one, and may be meant for all. */
+export function wordsEach(said: string, acts: Act[]): Own {
   const stems = (x: string) => new Set((x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/\p{L}+|\d+/gu) ?? []).filter((w) => !SMALL.test(w) && (w.length > 2 || /\d/.test(w))).map((w) => w.slice(0, 5)));
-  const names = acts.map((a) => stems([a.what, a.who, a.gloss, a.amount].join(' '))), none = acts.map(() => undefined), own: string[][] = acts.map(() => []); let last = -1, loose = false;
+  const names = acts.map((a) => stems([a.what, a.who, a.gloss, a.amount].join(' '))), none = acts.map(() => undefined), own: string[][] = acts.map(() => []), tail: string[] = []; let last = -1, loose = false;
   for (const piece of said.normalize('NFC').split(TOGETHER)) {
     const has = stems(piece), points = names.map((n) => [...n].filter((w) => has.has(w)).length), most = Math.max(...points), i = points.indexOf(most);
-    if (!most) { if (last < 0) return none; loose = true; own[last].push(piece); continue; }                  // "on January 9, at 5 pm": it goes on with the one before
+    if (!most) { if (last < 0) return none; loose = true; own[last].push(piece); tail.push(piece); continue; }                  // "on January 9, at 5 pm": it goes on with the one before
     if (points.lastIndexOf(most) !== i || (loose && i !== last)) return none; own[i].push(piece); last = i; loose = false;
   }
-  return own.map((x) => (x.length ? x.join(' ').replace(OPENS, '').replace(/[,;.\s]+$/, '') : undefined));
+  return Object.assign(own.map((x) => (x.length ? x.join(' ').replace(OPENS, '').replace(/[,;.\s]+$/, '') : undefined)), { last, tail: tail.join(' ') });
+}
+/** The words of each act of a reader, in their order. */
+export type Own = (string | undefined)[] & { last?: number; tail?: string };
+/** Every day, said in so many words. */
+export const DAILY = /(?<!\p{L})(?:daily|(?:every|each) ?(?:day|morning|evening|night|afternoon)|everyday|roz|rozana|rozaana|har (?:din|roz|subah|shaam|raat))(?!\p{L})(?! (?:but|except))/iu;
+/** What takes days away or ends them. It may be meant for all that was said before it, wherever it stands. */
+const LESS = /(?<!\p{L})(?:except|excluding|but|not|skip\p{L}*|only|unless|until|till|til|up to|from|starting|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?)|chhod\p{L}*|nahi+n?|sirf|tak)(?!\p{L})/iu;
+/** The words that say on which days a medicine rings, of several things said in one breath. Its own ones count alone only where they say how often themselves, where the reader says no more than they do, and where nothing stands behind that may be meant for all.
+ *  Else it is the whole sentence, and it is asked: "Every Sunday call Asha at 9 pm and take Methotrexate at 8 pm" is no tablet for every day. */
+export function dayWords(x: Act, whole: string, each: Own | undefined, i: number, today: Day, daysOf: (said: string, today: Day) => Rhythm & { odd?: string } | undefined): string {
+  const own = each?.[i]; if (!own) return whole; const said = daysOf(own, today), some = !!said && !!(said.on || said.every || said.weeks || said.months || said.odd);
+  if (!some && !DAILY.test(own)) return whole;
+  if ((!some && (/^(?:weekly|monthly)$/.test(x.repeat) || (!!x.day && x.day !== 'today' && !said?.from))) || (x.until && !said?.until)) return whole;
+  if (LESS.test(whole.replace(own, ' ')) && !LESS.test(own)) return whole;
+  return each.tail && i !== each.last && (DAILY.test(each.tail) || daysOf(each.tail, today)) ? whole : own;
 }

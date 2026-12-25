@@ -1,0 +1,81 @@
+// Several things said in one breath, a medicine among them: each has its own days and its own hour (#108, proposals 056 and 058). Read by a stand-in for the model, rightly or with a slip, on Wednesday 23 December at 15:26.
+// A weekly tablet that is filed for every day is the worst there is here, so nothing may file one unasked; and a daily one must not fall silent on six days of seven.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Act } from '@vidura/assistant';
+import { createEngine } from '../src/host.ts';
+
+type Some = Partial<Act> & Pick<Act, 'what'>;
+const DAYS = Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(2026, 11, 24 + i)).toISOString().slice(0, 10)), wd = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay();
+async function read(said: string, ...acts: Some[]) {
+  let first = true; const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
+  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: first ? [act({ do: 'note', what: 'a first line' })] : acts.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  await e.run({ do: 'connect', source: 'model', on: true }); await e.say('Note: a first line'); first = false; const { id } = await e.say(said); await e.idle();
+  /** How it stands in the four weeks from tomorrow: every day, on these days of the week, on one day, or not at all. */
+  const of = (name: RegExp) => {
+    const ids = new Set([...e.store.recs.values()].flatMap((x) => ('name' in x && typeof x.name === 'string' && name.test(x.name) ? [x.id] : [])));
+    const on = [...new Set(e.store.between(DAYS[0], DAYS[27]).filter((x) => x.thing && ids.has(x.thing) && x.state === 'planned').map((x) => (x.when.start ?? x.when.day ?? '').slice(0, 10)))].filter((d) => DAYS.includes(d));
+    return !on.length ? 'nothing' : on.length === 28 ? 'daily' : on.length === 1 ? on[0] : [...new Set(on.map(wd))].sort().join();
+  };
+  const at = (name: RegExp) => [...new Set(e.store.between('2026-12-23', DAYS[27]).filter((x) => x.thing && name.test(e.store.find(x.thing)?.name ?? '')).flatMap((x) => (x.when.start ? [x.when.start.slice(11, 16)] : [])))].join();
+  const turn = () => e.once('turn', { id }), asked: string[] = [];
+  /** Yes to each question about a medicine, as somebody in a hurry does. */
+  const yes = async () => { for (let i = 0; i < 6; i++) { const q = (await turn()).question; if (!q) return; asked.push(q.text); await e.run({ do: 'choose', turn: id, key: q.options[0].key }); await e.idle(); } assert.fail(`it asks without end: ${asked.join(' / ')}`); };
+  return { e, of, at, turn, yes, asked };
+}
+const M = (what: string, repeat: Act['repeat'], m: Partial<Act> = {}): Some => ({ what, time: '20:00', repeat, ...(repeat === 'weekly' ? { day: 'sun' as Act['day'] } : {}), ...m });
+const call = (repeat: Act['repeat'], m: Partial<Act> = {}): Some => M('Call Asha', repeat, { time: '21:00', ...m });
+
+test('where one "Sunday" may be meant for both, no weekly tablet is filed for every day, whatever the reader made of it', async () => {
+  for (const said of [
+    'Remind me every Sunday to call Asha at 9 pm, and to take Methotrexate at 8 pm', 'Every Sunday call Asha at 9 pm and take Methotrexate at 8 pm', 'Every Sunday, call Asha at 9 pm and take Methotrexate at 8 pm',
+    'Every Sunday take Methotrexate at 8 pm and call Asha at 9 pm', 'Take Methotrexate at 8 pm and call Asha at 9 pm. Both on Sundays', 'Take Methotrexate at 8 pm and call Asha at 9 pm, both on Sundays',
+    'Take Methotrexate at 8 pm and call Asha at 9 pm every Sunday', 'Take Methotrexate at 8 pm, and call Asha at 9 pm, every Sunday', 'Call Asha at 9 pm and take Methotrexate at 8 pm every Sunday',
+    'Call Asha at 9 pm and take Methotrexate at 8 pm. Both every Sunday', 'On Sundays call Asha at 9 pm and take Methotrexate at 8 pm', 'On Sundays, take Methotrexate at 8 pm and call Asha at 9 pm',
+    'Remind me on Sundays to call Asha at 9 pm and to take Methotrexate at 8 pm', 'Every Sunday I call Asha at 9 pm, then take Methotrexate at 8 pm', 'Sundays: call Asha at 9 pm, take Methotrexate at 8 pm',
+    'Har Sunday call Asha at 9 pm aur take Methotrexate at 8 pm', 'Call Asha every Sunday at 9 pm, and take Methotrexate at 8 pm',
+  ]) for (const repeat of ['weekly', 'daily', ''] as const) {
+    const t = await read(said, ...(/Asha.*Metho/.test(said) ? [call('weekly'), M('Methotrexate', repeat)] : [M('Methotrexate', repeat), call('weekly')]));
+    assert.equal(t.of(/Metho/i), 'nothing', `${said} (${repeat}): filed unasked`); assert.ok((await t.turn()).question, `${said} (${repeat}): nothing is asked`);
+    await t.yes(); assert.equal(t.of(/Metho/i), '0', `${said} (${repeat}): ${t.asked.join(' / ')}`);
+  }
+});
+test('of a daily and a weekly medicine each keeps its own days, also with a Yes to each question', async () => {
+  for (const day of ['Metformin', 'Thyronorm', 'Amlodipine']) for (const week of ['Methotrexate', 'Alendronate', 'Vitamin D']) for (const turned of [false, true]) for (const comma of ['', ',']) {
+    const d = `${day} every day at 8 pm`, w = `${week} every Sunday at 8 pm`, said = `Take ${turned ? w : d}${comma} and ${turned ? d : w}`, acts = [M(day, 'daily'), M(week, 'weekly')], t = await read(said, ...(turned ? acts.reverse() : acts));
+    await t.yes(); assert.equal(t.of(new RegExp(day, 'i')), 'daily', `${said}: ${t.asked.join(' / ')}`); assert.equal(t.of(new RegExp(week, 'i')), '0', `${said}: ${t.asked.join(' / ')}`); assert.ok(t.asked.every((x) => !x.startsWith(`${day},`)), said);
+  }
+});
+test('a medicine for every day is filed as that beside anything with days of its own, and nothing is asked', async () => {
+  for (const [other, act] of [['pay the rent every month on the 5th', M('Pay the rent', 'monthly', { day: '2027-01-05', time: '' })], ['call Asha every Sunday at 9 pm', call('weekly')], ['go to the gym on Mondays and Thursdays at 6 pm', M('Go to the gym', 'weekly', { day: 'mon', time: '18:00' })], ['meet Kiran on Friday at 5 pm', M('Meet Kiran', '', { day: 'fri', time: '17:00' })]] as [string, Some][])
+    for (const said of [`Take Metformin every day at 8 pm, and ${other}`, `Take Metformin every day at 8 pm and ${other}`, `Take Metformin at 8 pm daily. ${other[0].toUpperCase()}${other.slice(1)}`]) { const t = await read(said, M('Metformin', 'daily'), act), v = await t.turn(); assert.equal(v.question, undefined, `${said}: ${v.question?.text}`); assert.equal(t.of(/Metformin/), 'daily', said); }
+});
+test('what may take a day away from both, or end both, is asked and never dropped', async () => {
+  for (const [said, wrong] of [['Take Metformin every day at 8 pm and call Asha at 9 pm, both except Sunday', 'daily'], ['Take Metformin every day at 8 pm and call Asha every day at 9 pm, but not on Sundays', 'daily'], ['Take Metformin every day at 8 pm and call Asha every day at 9 pm until Friday', 'daily']] as const) {
+    const t = await read(said, M('Metformin', 'daily'), call('daily')); assert.notEqual(t.of(/Metformin/), wrong, `${said}: ${(await t.turn()).line}`); assert.ok((await t.turn()).question, said);
+  }
+});
+test('where the reader has more than the words beside the medicine, the whole sentence is read and asked', async () => {
+  const t = await read('Take Methotrexate every evening at 8 pm and call Asha at 9 pm every Sunday', M('Methotrexate', 'weekly'), call('weekly')); assert.equal(t.of(/Metho/i), 'nothing'); assert.ok((await t.turn()).question);
+});
+
+const paid: Some = { do: 'spend', what: 'dinner', amount: '900', day: 'yesterday', time: '20:00' }, shop: Some = { do: 'note', what: 'the shop closes at 9 pm' }, slept: Some = { do: 'log', what: 'slept', day: 'yesterday', time: '23:00' };
+test('the hour of one thing is no hour of the other, not in what is filed and not on a button', async () => {
+  for (const [front, act, hour] of [['Paid 900 for dinner at 8 pm yesterday', paid, '20:00'], ['Note: the shop closes at 9 pm', shop, '21:00'], ['Slept at 11 pm yesterday', slept, '23:00'], ['Had tea with Kiran at 5 pm', { do: 'log', what: 'tea with Kiran', time: '17:00' }, '17:00']] as [string, Some, string][])
+    for (const [task, own] of [['call Asha on Friday', { what: 'Call Asha', day: 'fri' }], ['buy milk', { what: 'Buy milk' }], ['water the plants every Sunday', { what: 'Water the plants', repeat: 'weekly', day: 'sun' }]] as [string, Some][])
+      for (const turned of [false, true]) {
+        const said = turned ? `Remind me to ${task}. ${front}` : `${front}, and remind me to ${task}`, t = await read(said, ...(turned ? [own, act] : [act, own])), v = await t.turn(), name = new RegExp(own.what, 'i');
+        assert.equal(t.at(name), '', `${said}: ${t.at(name)}`); assert.ok(v.question, `${said}: an hour is asked for`); assert.ok(v.question!.options.every((o) => !o.label.includes(hour)), `${said}: ${v.question!.options.map((o) => o.label).join()}`);
+      }
+});
+test('an hour that a reader left out is still put in from the words beside its own thing', async () => {
+  const a = await read('Paid 900 for dinner yesterday, and remind me to call Asha on Friday at 5 pm', { ...paid, time: '' }, { what: 'Call Asha', day: 'fri' }); assert.equal(a.at(/Asha/), '17:00');
+  const b = await read('At 5 pm remind me to call Asha, and paid 900 for dinner', { what: 'Call Asha' }, { ...paid, day: 'today', time: '' }); assert.equal(b.at(/Asha/), '17:00');
+});
+test('of two things that come again, each comes on all of its days', async () => {
+  for (const [said, a, b, first, second] of [
+    ['Gym on Mondays and Thursdays at 6 pm, and call Amma every Sunday at 5 pm', M('Gym', 'weekly', { day: 'mon', time: '18:00' }), M('Call Amma', 'weekly', { time: '17:00' }), '1,4', '0'],
+    ['Yoga every Tuesday and Friday at 7 am and pay the maid every Saturday', M('Yoga', 'weekly', { day: 'tue', time: '07:00' }), M('Pay the maid', 'weekly', { day: 'sat', time: '' }), '2,5', '6'],
+    ['Call Amma every Sunday at 5 pm, and gym every Monday, Wednesday and Friday at 6 pm', M('Call Amma', 'weekly', { time: '17:00' }), M('Gym', 'weekly', { day: 'mon', time: '18:00' }), '0', '1,3,5'],
+  ] as [string, Some, Some, string, string][]) { const t = await read(said, a, b); assert.equal(t.of(new RegExp(a.what, 'i')), first, said); assert.equal(t.of(new RegExp(b.what, 'i')), second, said); }
+});

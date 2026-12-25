@@ -7,8 +7,7 @@ import { P } from '../further-lines.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
 import { weekOf } from './day.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, oldBalance, shortDate, sixMonths } from './drawing.ts';
-import { labCards } from './lab.ts';
-import { isLabLine } from './lab-records.ts';
+import { isLabLine, labCards } from './lab.ts';
 import { standingText } from './standing.ts';
 import { ends, goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
 

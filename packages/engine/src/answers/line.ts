@@ -13,8 +13,7 @@ import { standingText } from './standing.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
-import { labLine, paperNote, reportPage } from './lab.ts';
-import { isLabLine } from './lab-records.ts';
+import { isLabLine, labLine, paperNote, reportPage } from './lab.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 

@@ -1,19 +1,31 @@
 // The values of a lab on the pages: what they are, on which day, and the lab's own range beside them. Nothing here says what a value means, and no word or colour of it judges one.
-import { addDays, type Day, type Id, type Thing } from '@vidura/core';
+import { addDays, type Day, type Happening, type Id, isThing, type LabValue, type Thing } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken, upper } from '../format.ts';
 import { P } from '../further-lines.ts';
 import type { Card } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { draw, long } from './drawing.ts';
-import { isLabLine, type Value, valuesOf, valuesOn } from './lab-records.ts';
 
+type Value = Happening & { lab: LabValue };
+/** The page of a whole report has the address of its paper. */
+export const isValue = (r: unknown): r is Value => !!r && typeof r === 'object' && 'lab' in r && !!(r as Value).lab;
 /** Labs write "13.0 - 17.0". Said, it is "13.0 to 17.0". */
 export const plainRange = (s: string): string => s.replace(/^([\d.,]+)\s*[-–—−]\s*([\d.,]+)$/, '$1 to $2').replace(/^<\s*(?=\d)/, 'below ').replace(/^>\s*(?=\d)/, 'above ');
 /** A value as it is read out: "11.2 g/dL", "<0.01 µIU/mL", "Non-reactive". */
 export function labFigure(c: Ctx, r: { n?: number; word?: string; unit?: string }): string { return r.word !== undefined ? [r.word, r.unit].filter(Boolean).join(' ') : c.f.amount(r.n ?? 0, r.unit ?? '', { decimals: 6 }); }
 export const figureOf = (c: Ctx, h: Value): string => { const e = h.effects.find((x) => x.n !== undefined); return h.lab.word !== undefined || !e ? labFigure(c, h.lab) : c.f.amount(e.n!, e.unit ?? '', { decimals: h.lab.decimals }); };
 
+/** The values of a paper, in the order in which they stand there as far as the records know it. */
+export const valuesOf = (c: Ctx, paper: Id): Value[] => c.s.witnessedBy(paper).filter((r) => !isThing(r) && isValue(r) && r.state === 'done') as Value[];
+/** Everything that was ever read of a line, the newest first. */
+export const valuesOn = (c: Ctx, line: Id): Value[] => (c.s.touching(line).filter((h) => isValue(h) && h.state === 'done') as Value[]).sort((a, b) => (a.when.day < b.when.day ? 1 : a.when.day > b.when.day ? -1 : a.id < b.id ? 1 : -1));
+export const isLabLine = (t: Thing): boolean => t.decimals !== undefined;
+/** What belongs to a paper and goes with it: its values, and a line on which nothing else ever stood. */
+export function goesWithPaper(c: Ctx, paper: Id): Id[] {
+  const mine = valuesOf(c, paper), ids = new Set(mine.map((h) => h.id)), lines = new Set(mine.flatMap((h) => h.effects.map((e) => e.thing)));
+  return [...ids, ...[...lines].filter((l) => { const t = c.s.find(l); return !!t && isLabLine(t) && c.s.touching(l).every((h) => ids.has(h.id)); })];
+}
 const paperOf = (c: Ctx, h: Value): Thing | undefined => c.s.find(h.from?.find((x) => x.as === 'lab')?.id);
 export const whoseIt = (c: Ctx, t: { about?: Id }): string | undefined => (t.about && t.about !== c.w.me ? c.s.find(t.about)?.name : undefined);
 const range = (h: Value): string | undefined => (h.lab.range ? P.lab.range(plainRange(h.lab.range)) : undefined);

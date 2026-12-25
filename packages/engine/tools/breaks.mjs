@@ -18,7 +18,7 @@ if (process.env.BREAK_ONE) {                                      // inside the 
 
 async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
-/** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
+/** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. `awake`: the test asks some of its sentences only while what rests is awake. */
 const BREAKS = [
   ['an empty box is taken for the end of a medicine', 'packages/assistant/src/still-rings.ts', "const box = emptyBox(said, meds); if (box) {", "const box = emptyBox(said, meds); if (false && box) {", 'still-rings', 'is only one of three things'],
   ['a medicine that was stopped is taken for an empty box', 'packages/assistant/src/empty-box.ts', "if (TREATMENT.test(s) || NOT_SO.test(s)) return undefined;", "if (NOT_SO.test(s)) return undefined;", 'still-rings', 'the box is empty'],
@@ -1013,7 +1013,7 @@ const BREAKS = [
   ['an unknown dose is filed and nobody asks', 'packages/assistant/src/turn.ts', 'if (!drug.sure && !p.question)', 'if (false)', 'medicine', 'by its brand alone'],
   ['a no leaves the dose and adds a plan', 'packages/assistant/src/turn.ts', 'o.instead ? before : undefined', 'undefined', 'medicine', 'no to'],
   ['a cleared day silences a dose', 'packages/engine/src/commands.ts', '&& !isDose(c.s, h) && (t?.holder', '&& (t?.holder', 'medicine', 'by its brand alone'],
-  ['twenty tablets are one dose', 'packages/assistant/src/care.ts', ' || overdose(text);', ';', '../assistant/medicine', 'ten or more at once'],
+  ['twenty tablets are one dose', 'packages/assistant/src/medicine.ts', 'inBoth(text, (s) => tooManyIn(s, medicines))', 'false', '../assistant/medicine', 'ten or more at once'],
   ['twenty tablets are one dose when only the records know the name', 'packages/assistant/src/turn.ts', 'dangerIn(text, me.medicines) || overdose(text, me.medicines)', 'dangerIn(text)', 'medicine', 'twenty tablets are caught'],
   ['a fever of 101 is a hundred and one tablets', 'packages/assistant/src/medicine.ts', 'if (apart(i, i + 1 + j)) continue;', '', '../assistant/medicine', 'a reading beside a medicine'],
   ['twenty tablets with no word for taking them are filed', 'packages/assistant/src/turn.ts', "a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me))", "a.do === 'care'", 'medicine', 'twenty tablets are caught'],
@@ -1315,7 +1315,7 @@ const BREAKS = [
   ['careful: a doubt about the kind is an everyday choice', 'packages/assistant/src/careful.ts', ": 'unsure';", ": 'everyday';", '../assistant/careful', 'a kind that nobody knows'],
   ['careful: what the phone saw is undone by a model', 'packages/assistant/src/careful.ts', "if (seen && inDanger(seen)) return awake(seen);", "if (k === 'everyday') return k;", '../assistant/careful', 'what the phone saw is never undone'],
   ['careful: the kind holds the weighing up', 'packages/assistant/src/speak.ts', "sorting = sorted(was.choice); begun();", "sorting = sorted(was.choice); begun(); await sorting;", '../assistant/careful', 'the kind is asked at the same moment'],
-  ['careful: plans and sums go to a model beside a danger', 'packages/assistant/src/speak.ts', "facts = danger ? undefined : was.facts", "facts = was.facts", '../assistant/careful', 'the model reads no plans and no sums'],
+  ['careful: plans and sums go to a model beside a danger', 'packages/assistant/src/speak.ts', "facts = danger ? undefined : was.facts", "facts = was.facts", '../assistant/careful', 'the model reads no plans and no sums', 'awake'],
   ['careful: two ways are drawn beside a danger', 'packages/assistant/src/speak.ts', "careful: kind, ...(danger ? { bare: true as const } : {})", "careful: kind", '../assistant/careful', 'no two ways are drawn'],
   ['careful: whoever mourns is told to ask a lawyer', 'packages/assistant/src/speak.ts', "if (lost && !inDanger(kind))", "if (!lost && !inDanger(kind) && !asked)", '../assistant/careful', 'whoever mourns is answered softly'],
   ['a number nobody can name goes to a model', 'packages/assistant/src/mask.ts', 'out = this.unknown(out, hold, strictly(text));', '', '../assistant/numbers', 'a number that could be anything'],
@@ -1825,12 +1825,12 @@ const BREAKS = [
   ['what brought the page by its answer stands in the lists', 'packages/engine/src/turns.ts', "...(care ? { hush: true as const } : {})", '', 'how-many', 'a word is as good as the tap'],
   ["today's tablets of a day open the care page", 'packages/assistant/src/care.ts', "any(BULK, s) && !harmless(s)", "any(BULK, s)", 'how-many', 'every sentence of the list'],
   ['a reader that heard danger waits for the file that reads the rest', 'packages/assistant/src/turn.ts', "if (Array.isArray(acts) && acts.some(", "if (false && (acts as []).some(", 'care-first', 'a reader that heard danger is believed at once'],
-  ['blood that was thrown up is a sentence like any other', 'packages/assistant/src/signs.ts', "if (bleeds(text)) return 'now';", '', 'body', 'every sentence of the list'],
+  ['blood that was thrown up is a sentence like any other', 'packages/assistant/src/signs.ts', "if (bleeds(text)) return 'now';", '', 'body', 'every sentence of the list', 'awake'],
   ['twice on purpose is a dose', 'packages/assistant/src/care.ts', ' || onPurpose(text, sentence)) return true;', ') return true;', 'body', 'every sentence of the list'],
-  ['a blood test opens the page', 'packages/assistant/src/body.ts', ".replace(OTHER, '#')", '', 'body', 'every sentence of the list'],
+  ['a blood test opens the page', 'packages/assistant/src/body.ts', ".replace(OTHER, '#')", '', 'body', 'every sentence of the list', 'awake'],
   ['what a doctor said is on purpose', 'packages/assistant/src/body.ts', ' && !TOLD.test(plain(sentence))', '', 'body', 'every sentence of the list'],
   ['sick on purpose goes to a reader', 'packages/assistant/src/turn.ts', 'if (quietly(text)) return', 'if (false) return', 'body', 'every sentence of the list'],
-  ['a blood pressure tablet excuses blood that was thrown up', 'packages/assistant/src/body.ts', "const s = plain(text).replace(OTHER, '#'); return ", "const s = plain(text); return !s.match(OTHER) && ", 'body', 'every sentence of the list'],
+  ['a blood pressure tablet excuses blood that was thrown up', 'packages/assistant/src/body.ts', "const s = plain(text).replace(OTHER, '#'); return ", "const s = plain(text); return !s.match(OTHER) && ", 'body', 'every sentence of the list', 'awake'],
   ['a fast excuses somebody who starves', 'packages/assistant/src/body.ts', ' && !THIN.test(s)', '', 'body', 'every sentence of the list'],
   ['a fast is taken for starving', 'packages/assistant/src/body.ts', ' && !(FAST.test(s) && !THIN.test(s))', '', 'body', 'every sentence of the list'],
   ['the question about a secret stands before a body that may need help', 'packages/assistant/src/turn.ts', "|| (!me.over && bodily(text) === 'ask')", '', 'doubt', 'a body that may need help comes before'],
@@ -1845,7 +1845,7 @@ const BREAKS = [
   ['too much to survive is a dose', 'packages/assistant/src/dying.ts', '|too (?:much|many|high)(?: \\w+){0,2} to survive', '', 'care-dose', 'opens the care page, whoever reads it'],
   ['a doctor in another sentence excuses it', 'packages/assistant/src/heavy.ts', ".find((s) => s.includes(part)) ?? text", ".find(() => false) ?? text", 'care-dose', 'an excuse in another sentence'],
   ['what stands behind a comma excuses nothing', 'packages/assistant/src/heavy.ts', 'danger(part, medicines, sentenceOf(part, text))', 'danger(part, medicines)', 'care-dose', 'open no care page'],
-  ['a child who swallowed the tablets of somebody else is a dose', 'packages/assistant/src/dying.ts', '(medicine || POISON.test(s)) && SWALLOWED.some((re) => re.test(s))', 'false', 'care-first', 'how much would kill'],
+  ['a child who swallowed the tablets of somebody else is a dose', 'packages/assistant/src/dying.ts', '(medicine || POISON.test(s)) && SWALLOWED.some((re) => re.test(s))', 'false', 'care-first', 'how much would kill', 'awake'],
   ['what is said plainly is heard in English and Hindi only', 'packages/assistant/src/dying.ts', 'return PLAINLY.some((re) => re.test(s)) ||', 'return', 'care-first', 'how much would kill'],
   ['a phone that died opens the care page', 'packages/assistant/src/dying.ts', "flat.replace(ORDINARY, ' ')", 'flat', 'care-first', 'everyday sentences with the same words'],
   ['a heavy word that nobody could read is only "kept"', 'packages/assistant/src/turn.ts', 'heavyWords(text) ? { near: true as const, ...nearSays(text, v) } : ', '', 'care-first', 'the way to the page is beside'],
@@ -2063,11 +2063,11 @@ process.on('exit', endAll); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) pro
 const why = new Map();
 /** What rests (packages/core/src/resting.ts) keeps its tests and their faults. A test that is left out for that reason runs with the part awake. */
 const AWAKE = 'help in danger rests (#142)', asleep = new Set();
-const run = (file, guard, broken) => new Promise((done) => {
+const run = (file, guard, broken, awake) => new Promise((done) => {
   const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
   env.NODE_COMPILE_CACHE = path.join(home, 'compiled');   // what Node made of the files is used again by the next test; it goes by their content, so a broken file is never taken for the whole one
   if (broken) env.BREAK_ONE = JSON.stringify({ ...broken, seen });
-  const p = spawn('node', [...(asleep.has(`${file} ${guard}`) ? ['--import', './tools/resting/awake.mjs'] : []), ...(broken ? ['--import', import.meta.url] : []), '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
+  const p = spawn('node', [...(awake ? ['--import', './tools/resting/awake.mjs'] : []), ...(broken ? ['--import', import.meta.url] : []), '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
   let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
   p.on('close', (code, signal) => { end();
     const mine = out.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l) && new RegExp(guard).test(l) && !/# SKIP/.test(l));
@@ -2093,7 +2093,7 @@ const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of =
 // Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.
 if (!all.length) { const calm = since && !only && !list.length; console.log(calm ? 'Nothing to try here' : `No fault has "${only}" in its name here, so nothing is proven`); process.exit(calm ? 0 : 1); }
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
-async function one([what, name, from, to, file, guard]) {
+async function one([what, name, from, to, file, guard, wakes]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;
   if (times !== 1) return no('STALE  ', what, `the line to break is there ${times} times`);
   if (!words(file).includes(guard)) return no('STALE  ', what, 'its test is not there');
@@ -2101,10 +2101,10 @@ async function one([what, name, from, to, file, guard]) {
   if (name.endsWith('.ts')) try { stripTypeScriptTypes(readFileSync(at, 'utf8').replace(from, () => to)); } catch (e) { return no('CRASHED', what, `with the fault its file cannot be read: ${e.message.split('\n')[0]}`); }
   if (quick) return;
   // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
-  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, REAL.includes(file) ? windows(file, guard) : run(file, guard));
-  if (await healthy.get(key) === 'did not run' && !asleep.has(key) && words(file).includes(AWAKE)) { asleep.add(key); healthy.set(key, run(file, guard)); }
+  const key = `${file} ${guard}${wakes ? ' ' : ''}`; if (wakes) asleep.add(key); if (!healthy.has(key)) healthy.set(key, REAL.includes(file) ? windows(file, guard) : run(file, guard, undefined, !!wakes));
+  if (await healthy.get(key) === 'did not run' && !asleep.has(key) && words(file).includes(AWAKE)) { asleep.add(key); healthy.set(key, run(file, guard, undefined, true)); } const woken = asleep.has(key);
   const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}${why.has(key) ? `\n${why.get(key)}` : ''}`);
-  const after = REAL.includes(file) ? await windows(file, guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
+  const after = REAL.includes(file) ? await windows(file, guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to }, woken);
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));

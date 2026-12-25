@@ -21,13 +21,14 @@ export class Door extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS note(name BLOB PRIMARY KEY, note BLOB NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS box(name BLOB NOT NULL, slot TEXT NOT NULL, until INTEGER NOT NULL, body BLOB, PRIMARY KEY(name, slot)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS way(code BLOB PRIMARY KEY, how TEXT NOT NULL) STRICT, WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS opens(code BLOB PRIMARY KEY, what TEXT NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS people(month TEXT NOT NULL, step INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(month, step)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS moved(month TEXT NOT NULL, what TEXT NOT NULL, how TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(month, what, how)) STRICT, WITHOUT ROWID;`);
   }
 
   /** `how`: a word of the owner's for a whole batch, such as `friends`. It says which way people come, and goes with the invite. */
-  async invite(codes: Uint8Array[], until: number, how = ''): Promise<void> {
-    for (const c of codes) { this.sql.exec('INSERT OR IGNORE INTO invite(code, until, ring) VALUES(?, ?, NULL)', buf(c), until); if (how) this.sql.exec('INSERT OR IGNORE INTO way(code, how) VALUES(?, ?)', buf(c), how); }
+  async invite(codes: Uint8Array[], until: number, how = '', opens: string[] = []): Promise<void> {
+    for (const c of codes) { this.sql.exec('INSERT OR IGNORE INTO invite(code, until, ring) VALUES(?, ?, NULL)', buf(c), until); if (how) this.sql.exec('INSERT OR IGNORE INTO way(code, how) VALUES(?, ?)', buf(c), how); for (const w of opens) this.sql.exec('INSERT OR IGNORE INTO opens(code, what) VALUES(?, ?)', buf(c), w); }
     if (how !== CHECK) this.count('invited', how, codes.length);
     await this.wake(until);
   }
@@ -42,6 +43,11 @@ export class Door extends DurableObject<Env> {
     await this.wake(now + TIMES.spentCode);
     return true;
   }
+
+  /** What this code opens for the vault that it makes. */
+  opensOf(code: Uint8Array): string[] { return this.sql.exec<{ what: string }>('SELECT what FROM opens WHERE code = ?', buf(code)).toArray().map((r) => r.what); }
+  /** The same code for a vault that exists already. It is spent like any other, once and for one vault; one that opens nothing stays as it was. */
+  async openFor(code: Uint8Array, ring: Uint8Array): Promise<string[] | null> { const what = this.opensOf(code); return what.length && await this.redeem(code, ring) ? what : null; }
 
   find(name: Uint8Array): Uint8Array | null {
     const row = this.sql.exec<{ note: ArrayBuffer }>('SELECT note FROM note WHERE name = ?', buf(name)).toArray()[0];
@@ -118,7 +124,7 @@ export class Door extends DurableObject<Env> {
   override async alarm(): Promise<void> {
     const now = Date.now();
     this.sql.exec('DELETE FROM invite WHERE until <= ?', now);
-    this.sql.exec('DELETE FROM way WHERE code NOT IN (SELECT code FROM invite)');
+    for (const t of ['way', 'opens']) this.sql.exec(`DELETE FROM ${t} WHERE code NOT IN (SELECT code FROM invite)`);
     this.sql.exec('DELETE FROM box WHERE until <= ?', now);
     const next = this.sql.exec<{ at: number | null }>('SELECT min(until) AS at FROM (SELECT until FROM invite UNION ALL SELECT until FROM box)').one().at;
     if (next !== null) await this.ctx.storage.setAlarm(next);

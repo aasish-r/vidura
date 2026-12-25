@@ -138,7 +138,8 @@ export function strip(c: Ctx, day: string): Strip {
   return { parts, spoken: `${c.f.minutes(Math.round(free / 30) * 30)} free` };
 }
 /** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself: a list, because to ask the rules would mean to load them before the first day. */
-export function suggest(c: Ctx, all: string[], alone: string[] = []): string[] {
+export function suggest(c: Ctx, given: string[], alone: string[] = []): string[] {
+  const all = c.medicines ? given.filter((x) => x !== EXAMPLES.dose) : given;
   const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named;
   return [...new Set([...named.filter((x) => EXAMPLES.here.includes(x)), ...alone])];
 }

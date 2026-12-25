@@ -24,7 +24,7 @@ export interface Reply {
   care?: Turn['care']; sealedKind?: string;
   /** Nobody could read it, and a heavy word stands in it. */
   near?: true;
-  /** A correction said what stands there already, and this is it: the next correction is about it too. */
+  /** A correction said what stands there already, and this is it: the next correction is about it too. Or a warning was told, and this medicine rings on. */
   same?: Id;
   /** It once brought up the care page. Whatever became of it later, it stands in no list (hush.ts). */
   hush?: true;

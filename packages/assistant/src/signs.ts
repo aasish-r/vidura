@@ -114,6 +114,8 @@ const SELF = one('i|im|ive|me|myself|mujhe|mujhko|maine|mene|main|mai|khud|yo|me
 /** A body in danger that is somebody else's: the number before anything else, whatever another list says about the words. */
 export const theirs = (text: string): boolean => { const h = heard(text); return h.harm.length + h.body.length > 0 && !h.soul.length && !SELF.test(h.forms[0]) && !SELF.test(h.india) && (harmed(h) === 'now' || (h.body.length > 0 && bodySays(h, text) === 'now')); };
 const LIVING = one('(?:life|zindagi|jindagi|jivan|vida|vie|leben|vita|jivit~|bratuk~|valk?kai~|uyir)');
+/** Not sure, and it is their life that is spoken of and no body: "my life is ending". */
+export const ofLiving = (text: string): boolean => { const h = heard(text); return h.unsure.length > 0 && LIVING.test(h.forms.join(' ')); };
 /** Whether "yes, now" is about a body, or about not wanting to go on. */
 export const ofBody = (text: string): boolean => { const h = heard(text); return h.body.length > 0 || h.harm.length > 0 || !LIVING.test(h.forms.join(' ')); };
 /** All of the tablets, and it was not the one who says it: a child, a father. `gulped`: swallowed, and not only taken. One's own are weighed by how-many.ts alone. */

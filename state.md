@@ -1,6 +1,6 @@
 # The unblocker's page
 
-25 December, 04:35 UTC. Round 51 (03:05, `issue-110`). Round 50 was 02:05, `issue-102`.
+25 December, 04:45 UTC. Round 51 (03:05, `issue-110`). Round 50 was 02:05, `issue-102`.
 
 ## Measures
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Runs waiting or going on GitHub at the start | 0 waiting | 0 waiting, 4 going |
 | All six kinds on one commit | 86dd099e, 32 minutes, the engine at its second try | **b58abf82, 19 minutes,** at the first try |
-| `step9` | db58ad33 | 86dd099e |
+| `step9` | db58ad33 | **b58abf82**, which holds #110 |
 | Two medicines in one sentence, the reader's 4,194 plays: became right, became wrong | | 767, 26 |
 | Of these, one for every day, unasked and wrong | 25 | **16** |
 
@@ -17,18 +17,18 @@
 ## Done
 
 - **#110 on `build/issue-110` b58abf82:** 059, 061, 060. An independent reader found five new faults on its first form, 15c966a7; all are mended or stand in #114.
-- **#86 row 72 joined on top of it, `build/issue-86n` 0636cfac, and stopped:** two older planted faults are no longer noticed. The cause is on #86.
+- **#86 row 72 on top of it, `build/issue-86n` a4259bf4.** On 0636cfac two older planted faults had gone blunt, 12 tries of 12. Both guards are still needed where one phone has the version that is online, and the tests play that now. Engine and `check` are green on a4259bf4, the other four on 0636cfac: between them only tests differ.
 - **#114 written:** what is left of two medicines in one sentence.
 - `build/faster`: the seed (f6976d91) is in. **Decision 073 (47bc8ed0) is not:** it loosens a limit, and this page's brief lets no round do that without a LEAD post.
 
 ## The critical path to the first testers
 
-1. **`step9` to b58abf82:** a fast-forward from 86dd099e, for the LEAD.
-2. **#86 row 72:** the two lives that are named on #86, then `build/issue-86n` can go in.
+1. **#111 with row 72,** on `build/issue-111`: the round of 04:05 has its runs going.
+2. `step9` to it, when it is green.
 3. **The private mend:** a fresh reader. The place where it lies has not been found from a cloud machine; the owner was asked at 03:29.
 4. All six kinds green on one commit with these. Then going online, and no agent does it.
 5. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-6. #111 (`right-person-9b`), then #112 (`reminds` with `rings`).
+6. #112 (`reminds` with `rings`). It begins with the room: an opening has 2 KB left (post of 04:31).
 7. #114; #109; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84; the other rows of #86 and #100.
 8. `wish`, after its paid run. `later-lines` last.
 9. The earlier finds played again, hunt 2, the saved life (#9).
@@ -38,7 +38,6 @@
 | Choke | Since | With |
 | --- | --- | --- |
 | The private mend: where it lies | 24 Dec 07:05 | the owner |
-| #86 row 72: two guards without a test | 25 Dec 04:15 | the next round |
 | Decision 073: one LEAD line, or it stays out | 25 Dec 02:59 | the LEAD |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
@@ -47,13 +46,14 @@
 
 ## For the next round
 
-- **Row 72 first,** from b58abf82. Play `two versions correct` and `when devices meet` before anything else: 13 seconds each.
+- **#114 on `build/issue-111`:** the lines about medicines stand in `dose-said.ts` there.
 - The whole `npm test` takes 8 minutes alone on four processors. Beside `quick`, the Workers and a reader it did not end in 10.
 - `both-said.test.ts` takes some two minutes by itself.
 
 ## Learned
 
 - **After joining a branch, play the planted faults of every file it touches in the whole list, and not only its own.** Mine were green in 15 of 15, and two others had gone blunt.
+- When a mend makes an older guard idle between two devices of today, try one of today beside the version that is online, before believing that the guard is useless. `answered()` in `beside-online.test.ts` does it.
 - A guard whose planted fault goes unnoticed may be of no use: two of mine were, and went out again.
 - A rule that wins over the older one opens something new; one that only breaks its ties did not. The whole name as first rule took an errand's words from it, five faults in one.
 - `npm test -- --help` plays every test. A command that only looks harmless ran unseen for a quarter of an hour.

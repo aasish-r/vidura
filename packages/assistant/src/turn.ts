@@ -271,6 +271,13 @@ const todays = async (said: string, h: Hands, v: Voice): Promise<Answer> => (awa
 /** They took the way to the page that stood beside "Kept". */
 /** `now`: the tap said that the body needs help now. */
 export const carePage = (said: string, h: Hands): Answer => care(blank(said), h, voiceFor(h.me.address, said));
+/** After the tap. */
+export const putIt = async (said: string, h: Hands) => (await import('./appointment.ts')).fileIt(said, h);
+/** "Add the appointment: Fri 18, 17:00", for a page in English that stands already (appointment.ts). */
+export async function putOn(said: string, h: Hands): Promise<string | undefined> {
+  if (pageFor(said, voiceFor(h.me.address, said)) !== 'en') return undefined; const d = await (await import('./appointment.ts')).appointment(said, h); if (!d?.when.day) return undefined;
+  const day = h.f.day(d.when.day, { from: h.me.today }); return `Add the appointment: ${d.when.at ? `${day}, ${h.f.clock(d.when.at)}` : day}`;
+}
 
 /** An answer from a table of ours waits for the model, where one may be asked. If that says care, it wins. If it says nothing, or anything else, the table is right. */
 async function heardFirst(text: string, h: Hands, v: Voice, keep: string, ours: Answer): Promise<Answer> { const sent: Answer['sent'] = [], got = await understand(text, h, new Mask(h.me), sent); return heardCare(got) ? { ...care(keep, h, v), sent } : { ...ours, sent }; }

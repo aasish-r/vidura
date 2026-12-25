@@ -37,7 +37,7 @@ const BREAKS = [
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "v?.said && v.state !== 'reading'", 'v?.said', ' Ask$'],
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || (trouble && !coming))', 'failed.value)', 'cannot be opened are said'],
   ['an address without its record is opened', 'src/routes.ts', 'else if (NEEDED.has(field)) return', 'else if (field === LEFT_OUT) return', 'leads nowhere'],
-  ['the number to call is not written out', 'src/screens/say/turn.tsx', '{COPY.call(c.tel)}', '{c.name}', 'numbers to call'],
+  ['the number to call is not written out', 'src/screens/say/turn.tsx', '{c.say ?? COPY.call(c.tel)}', '{c.name}', 'numbers to call'],
   ['a paper is answered with the wrong option', 'src/parts/paper.tsx', 'void pick(o.key)', 'void pick(asks.options[0].key)', 'waits in the bell'],
   ['the ground stops at the bar', 'src/look/parts.css', 'inset: 0 -100vw;', 'inset: 0;', 'on its side'],
   ['a page never gets its records', 'src/engine.ts', 'remember(key, out); draw({ key, out });', 'void out;', ' Said$'],
@@ -97,6 +97,7 @@ const BREAKS = [
   ["nobody says that the store's program did not come", '../../packages/engine/src/worker.ts', "page.say(nothingYet(start, { trouble: 'broken' })); throw e;", 'throw e;', 'does not come at all'],
   ['whoever has been here waits for the records before anything is drawn', 'src/engine.ts', 'if (yes) been.value = true;', 'void yes;', 'the page is there at once for somebody who has begun'],
   ['the bar is called something else than it shows', 'src/say/say-bar.tsx', 'aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`}', 'aria-label={COPY.ask}', 'whatever shows words is called by them'],
+  ['the button to call stays English', 'src/screens/say/turn.tsx', 'c.say ?? COPY.call(c.tel)', 'COPY.call(c.tel)', 'the whole page in those letters'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy
   ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],

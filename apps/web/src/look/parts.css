@@ -19,7 +19,8 @@
 .how-many { font: var(--type-label); font-weight: 400; color: var(--ink-2); }
 
 /* ---- Words ---- */
-.voice { font: var(--type-voice); text-wrap: pretty; }
+/* A script without an italic of its own stands upright: a slant the browser makes up is hard to read. */
+.voice { font: var(--type-voice); font-synthesis-style: none; text-wrap: pretty; }
 .voice-first { font: var(--type-voice-first); }
 .line, .day-line { padding: 10px 20px 6px; }
 .title { padding: 4px 20px 12px; display: grid; gap: 4px; }

@@ -1,0 +1,8 @@
+import {eng} from '../077/lib.mts'; const F=process.argv[2]; const J=(x:any)=>JSON.stringify(x);
+const hold=(l:any)=>(l.e.store as any).commit('me',[{by:'me',via:'said',made:'2026-12-27T09:00',id:'hrs',role:'rhythm',name:'Work',parent:'work',give:'hold',state:'open',rule:{freq:'week',on:[1,2,3,4,5],from:'2026-12-28',at:'10:00',minutes:480}}]);
+for (const h of [false,true]) for (const s of ['Can I take Friday off?','Take on the Meridian website, 44 hours, due the 8th']) { const l=await eng(F); if(h)hold(l); const t=await l.say(s); console.log(`\nhours ${h?'known (example life)':'not known'}: "${s}" → ${t.line??''} ${t.shows?.view??''}`); if(t.shows?.view==='ahead'){const v=await l.view('ahead',{turn:t.id}); console.log(v.line,'|',v.days.note); v.days.rows.filter((d:any)=>/After:.*website/.test(d.spoken)).forEach((d:any)=>console.log('  ',d.spoken));} l.e.stop(); }
+// life of the bell row: kept, undone, not now, said again
+const l=await eng(F); const row=async(w:string)=>console.log(w.padEnd(34),J((await l.view('bell')).tasks.map((x:any)=>[x.name,x.right])),(await l.agenda()).length);
+const t=await l.say('Take on the Meridian website, 14 hours, due the 8th'); await row('opened'); await l.say('Take on the Meridian website, 20 hours, due the 8th'); await row('asked twice'); const v=await l.view('ahead',{turn:t.id}); const d=await l.e.run({do:'choose',turn:t.id,key:v.keep.key}); await row('kept'); await l.e.run({do:'undo',change:d.change}); await row('undone');
+for(const x of l.recs().filter((r:any)=>r.reply?.look)) { await l.e.run({do:'choose',turn:x.id,key:'no'}); await l.e.run({do:'choose',turn:x.id,key:'leave'}); } await row('Not now');
+process.exit(0)

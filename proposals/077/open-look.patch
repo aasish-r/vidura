@@ -1,0 +1,88 @@
+diff --git a/packages/engine/src/agenda.ts b/packages/engine/src/agenda.ts
+index 6460e9c9..1723c8d6 100644
+--- a/packages/engine/src/agenda.ts
++++ b/packages/engine/src/agenda.ts
+@@ -111,6 +111,7 @@ export function agendaOf(c: Ctx): Agenda {
+   };
+   for (const t of c.s.things()) if (t.role === 'task' && t.due && t.due.day >= before && t.state !== 'done' && t.state !== 'dropped' && (t.holder === undefined || t.holder === c.w.me))
+     ends(t.id, t.due.day, t.due.at ? wall(t.due.day, t.due.at) : wall(addDays(t.due.day, 1), '00:00'), { title: t.name, body: L.lastDayToday, locked: L.oneEnds, buttons: [{ key: 'done', label: t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done' }] }, { to: 'task', id: t.id });
++  for (const x of waiting(c).looks) ends(`look@${x.id}`, x.due, wall(addDays(x.due, 1), '00:00'), { title: x.name, body: L.lastDayToday, locked: L.oneAnswer, buttons: [] }, { to: 'turn', id: x.id });
+   for (const q of waiting(c).questions) if (q.question?.expires) ends(q.id, minWall(wallMin(q.question.expires) - 1).slice(0, 10), q.question.expires, { title: q.name, locked: L.oneAnswer, buttons: [] }, { to: 'bell' });
+ 
+   // What a tablet's ring says hangs on what else rings at that minute. One that rings only after an answer changes nothing about the ones that are filed: the difference is in its own words.
+diff --git a/packages/engine/src/answers/bell.ts b/packages/engine/src/answers/bell.ts
+index e0f6e2d4..6c1786de 100644
+--- a/packages/engine/src/answers/bell.ts
++++ b/packages/engine/src/answers/bell.ts
+@@ -12,6 +12,7 @@ import { title } from '../commands.ts';
+ import { BOTH, notes } from '../both-said.ts';
+ import { futureCard } from './futures.ts';
+ import { taskRow } from './rows.ts';
++import { openLooks } from '../look-open.ts';
+ 
+ export const ASIDE = 'aside';
+ /** What a record that cannot be worked out was: its own words, or else the sentence it came from. */
+@@ -30,12 +31,13 @@ const both = (c: Ctx) => notes(c).filter((q) => q.state === 'open' && !(q.questi
+   return [{ id: q.id, title: L.bothSaid(t.name, more), asks: { paper: q.id, key: BOTH, text: L.countOnce, options: [{ key: 'one', label: L.isOne }, { key: 'two', label: L.areTwo }] } }];
+ });
+ /** What waits for the person. The count on the bell and the list behind it both come from here. */
+-export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: ReturnType<NonNullable<Ctx['papers']>>; apart: string[]; count: number } {
++export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: ReturnType<NonNullable<Ctx['papers']>>; apart: string[]; looks: ReturnType<typeof openLooks>; count: number } {
+   const questions = c.s.things('question').filter((t) => t.state === 'open' && t.question?.kind !== BOTH && !(t.question?.expires && t.question.expires <= c.now)).sort((a, b) => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1));
+   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
+   // Kinds that two devices sealed without knowing of each other. Only the name of the kind stands here, and never a value.
+   const papers = [...c.papers?.() ?? [], ...askApart(c), ...unread(c), ...both(c)], apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1);
+-  return { questions, tasks, papers, apart, count: questions.length + tasks.length + papers.length + apart.length + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
++  const looks = openLooks(c);
++  return { questions, tasks, papers, apart, looks, count: looks.length + questions.length + tasks.length + papers.length + apart.length + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
+ }
+ /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */
+ export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
+@@ -53,12 +55,12 @@ function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.ques
+ const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
+ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
+   bell(c) {
+-    const { questions, tasks, papers, apart } = waiting(c), n = questions.length + tasks.length + papers.length + apart.length + (c.ends && !c.ends.read ? 1 : 0), decided = c.s.things('question').filter((t) => t.state === 'done' && t.question?.kind !== BOTH && !!t.closed && livedOn(c.w, t.closed) === c.today);
++    const { questions, tasks, papers, apart, looks } = waiting(c), n = looks.length + questions.length + tasks.length + papers.length + apart.length + (c.ends && !c.ends.read ? 1 : 0), decided = c.s.things('question').filter((t) => t.state === 'done' && t.question?.kind !== BOTH && !!t.closed && livedOn(c.w, t.closed) === c.today);
+     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
+     return {
+       ...(c.ends ? { notice: { text: c.medicines === 'still' ? L.medicines.silent : c.ends.read ? L.medicines.ended(c.f.day(c.ends.day, { long: true })) : L.medicines.ends(c.f.day(c.ends.day, { long: true })), ...(c.ends.read ? { go: { to: 'health' as const } } : { tap: { turn: READ, key: 'read', label: L.medicines.read } }) } } : c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
+       ...(c.place.told ? { told: { rows: c.place.told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
+-      line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...apart.map((k) => ({ id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...tasks.map((t) => taskRow(c, t))],
++      line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...apart.map((k) => ({ id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...tasks.map((t) => taskRow(c, t)), ...looks.map((x) => ({ id: `look:${x.id}`, name: x.name, right: x.due === c.today ? 'today, last day' : x.due < c.today ? `was due ${c.f.day(x.due, { from: c.today })}` : L.lookOpen(c.f.day(x.due, { from: c.today })), tone: 'attention' as const, go: { to: 'turn' as const, id: x.id } }))],
+       questions: [
+         ...papers.map((p) => ({ ...p, futures: [] })),
+         ...questions.map((q) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}),
+diff --git a/packages/engine/src/lines.ts b/packages/engine/src/lines.ts
+index c8bf6457..4dce8133 100644
+--- a/packages/engine/src/lines.ts
++++ b/packages/engine/src/lines.ts
+@@ -160,7 +160,7 @@ export const L = {
+   pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
+   atWork: (n: number, today: string[], a: string) => `${upper(inWords(n))} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
+   sideEmpty: 'Nothing waiting on this side.',
+-  lastDayToday: 'Today is the last day.',
++  lookOpen: (d: string) => `not in your plan yet, by ${d}`, lastDayToday: 'Today is the last day.',
+   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
+   anotherTablet: (at: string, tablet: boolean) => `Another ${tablet ? 'tablet' : 'medicine'}, ${at}`,
+   othersTablet: (at: string, tablet: boolean) => `A ${tablet ? 'tablet' : 'medicine'} for somebody else, ${at}`, yours: 'Yours', somebody: 'Somebody else', tookIt: (which?: string) => `Taken${which ? `: ${which}` : ''}`,
+diff --git a/packages/engine/src/look-open.ts b/packages/engine/src/look-open.ts
+new file mode 100644
+index 00000000..e248f344
+--- /dev/null
++++ b/packages/engine/src/look-open.ts
+@@ -0,0 +1,14 @@
++// A look ahead that nobody has answered. Nothing of it is in the plan, so it waits in the bell, and on its last day it rings as the thing itself would (#143).
++import { addDays, type Day, type Id, isThing } from '@vidura/core';
++import type { Reply } from './reply.ts';
++import type { Ctx } from './views/types.ts';
++
++/** Until the day after its last day. Of two about one thing the later one counts, and none once the thing stands in the plan. */
++export function openLooks(c: Ctx): { id: Id; name: string; due: Day }[] {
++  const out = new Map<string, { id: Id; name: string; due: Day }>(), there = new Set([...c.s.things('task')].map((t) => t.name.toLowerCase()));
++  for (const h of c.s.between(addDays(c.today, -90), c.today)) {
++    const r = (h as { reply?: Reply }).reply, l = r?.look; if (isThing(h) || !l || l.left || (l.kept && r.change && !c.s.undone(r.change as never))) continue;
++    for (const w of l.wants) { const due = w.due ?? w.at?.at(-1)?.start.slice(0, 10) as Day | undefined; if (due && due >= addDays(c.today, -1) && !there.has(w.name.toLowerCase())) out.set(w.name.toLowerCase(), { id: h.id, name: w.name, due }); }
++  }
++  return [...out.values()].sort((a, b) => (a.due + a.id < b.due + b.id ? -1 : 1));
++}

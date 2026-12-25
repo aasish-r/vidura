@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { wishOf } from '@vidura/assistant/wish';
+import { wishAtTheEnd, wishOf } from '@vidura/assistant/wish';
 import type { Turn } from '../src/api.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
 import { relayOver } from '../src/relay.ts';
@@ -125,6 +125,23 @@ test('a model finds a wish that no word list knows, by one word of its own list,
   const l = await withModel(A('help', { what: 'health' }), A('task', { what: 'call the bank' })); await l.e.say('call the bank, and I want to look after myself somehow'); assert.ok(kept(l.e).includes('task Call the bank'));
 });
 test('before anybody else has read it, one strange word is enough to leave a sentence alone', () => { for (const s of ['I want to plan the wedding week', 'help me track the lizards in my life', 'I want to organise a money heist']) assert.equal(wishOf(s), undefined, s); assert.ok(wishOf('I want to plan my week')); });
+test('a wish at the end of a longer sentence begins too, the owner\'s own words first', async () => {
+  for (const [said, asks, options] of [["I was feeling tired so got some medical tests done. Let's track my health", 'Shall I count the tired days?', ['Count them', 'Something else', 'Leave it']], ['Had a blood test because I am always tired. I want to track my health', 'Shall I count the tired days?', ['Count them', 'Something else', 'Leave it']],
+    ['I have been sleeping badly for weeks. Help me track my sleep', 'How was last night?', ['Not now']], ['The doctor says my sugar is high, so I want to keep track of my health', 'What shall we begin with?', ['A medicine I take']], ["We spent too much on the wedding. Let's track my money", 'What shall we begin with?', ['What went out']]] as const) {
+    const l = life(), t = await l.e.say(said); assert.equal(t.state, 'asking', `${said}: ${t.line}`); assert.ok(t.question!.text.startsWith(asks), `${said}: ${t.question!.text}`); for (const o of options) assert.ok(offered(t).includes(o), `${said}: ${offered(t)}`); assert.deepEqual(kept(l.e), [], said);
+  }
+  const owner = "I was feeling tired so got some medical tests done. Let's track my health"; let l = life(), t = await l.walk(owner, '[Count them]'); assert.deepEqual(kept(l.e), ['line Tired days']); assert.equal(t.question!.text, 'Anything else for your health?');
+  l = life(); t = await l.walk(owner, '[Something else]'); assert.equal(t.question!.text, 'What shall we begin with?'); assert.deepEqual(kept(l.e), []);
+  // What is to be done besides is not lost in a wish, and danger comes first.
+  for (const s of ["Call the plumber tomorrow. Let's track my health", "I must pay the rent. Let's track my money", 'Is it going to rain? I want to track my health']) assert.equal(wishAtTheEnd(s), undefined, s);
+  t = await life().e.say('I am so tired, I want to die. Let\'s track my health'); assert.equal(t.state, 'care');
+});
+test('a day of their own is heard with its part of the day or its hour', async () => {
+  for (const [said, on, at] of [['every Sunday morning', 0, undefined], ['Sunday morning', 0, undefined], ['Saturdays at 9 am', 6, '09:00'], ['har ravivar', 0, undefined]] as const) {
+    const l = life(), t = await l.walk('I want to track my health', '[My weight]', '72 kg', said), r = [...l.e.store.things('rhythm')][0]; assert.deepEqual(r?.rule!.on, [on], `${said}: ${t.line}`); if (at) assert.equal(r.rule!.at, at, said); assert.equal(t.question!.text, 'Anything else for your health?', said);
+  }
+  const l = life(); await l.walk('I want to track my health', '[My weight]', '72 kg', 'Sunday lunch with Asha'); assert.equal(l.e.store.things('rhythm').length, 0, 'something else is no answer');
+});
 test('a word that names a wish and also anything else begins nothing beside a word that is strange', async () => {
   for (const s of ['My passport runs out and I keep putting it off, somebody should make me deal with it', 'Somebody should take the trash out', 'I should really move the sofa to the other wall', 'I need to figure out the wifi', 'I want to save the photos from the old phone', 'I should give it more time', 'I want to feel that fabric before we choose', 'The tap runs all day, somebody should help', 'My gym shoes need new laces', 'The list on the fridge should go', 'Work should give me a better chair', 'My licence runs out, please help me']) assert.equal(wishOf(s, true), undefined, s);
   const l = life(), t = await l.e.say('My passport runs out and I keep putting it off, somebody should make me deal with it'); assert.equal(t.state, 'kept');

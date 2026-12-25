@@ -135,11 +135,11 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
   const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
   if (!weighs && !h.me.noting && !asks(text) && asked?.need === 'wish') { const a = await (await onWish())?.wishAnswered(text, asked, here, h, v, keep); if (a) return a; }
+  // How they have been, and the values of a lab: no model reads either (felt.ts, and the engine's lab-said.ts). A question about what a value means has its own answer further down.
+  const body = h.body && !weighs && !h.me.noting && !wants(text, h.me) ? await h.body(text) : undefined; if (body) return { ...nothing(keep), ...body };
   // "I want to track my health" begins something, the same with a model and without one. It is no entry, and nobody is shown a list of examples for it.
   // "Help me" alone weighs, and "Help me organise my life" does not: without those two words, is there anything heavy left in any part of it?
   if (!(weighs && heavy(text.replace(/\bhelp me\b/gi, 'please'), h.me.medicines?.map((m) => m.name))) && !h.me.noting && here?.tier !== 'command') { const w = await beginsWith(text, here ?? undefined, v, keep); if (w) return heardFirst(text, h, v, keep, w); }
-  // How they have been, and the values of a lab: no model reads either (felt.ts, and the engine's lab-said.ts). A question about what a value means has its own answer further down.
-  const body = h.body && !weighs && !h.me.noting && !wants(text, h.me) ? await h.body(text) : undefined; if (body) return { ...nothing(keep), ...body };
   if (!weighs && !h.me.noting && h.me.medicines?.length) { const both = await toldAndAsked(text, h, v, keep); if (both) return both; }
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
   if (asked?.need === 'what' && asked.when && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 8) return { ...await turn(`${text.replace(/[.!]+$/, '')} ${asked.said}`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };

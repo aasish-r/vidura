@@ -17,7 +17,7 @@ export const LINES = table({
   // ---- Kept
   kept: { en: 'Kept.', hi: 'Rakh liya.' },
   noted: { en: 'Noted.', hi: 'Likh liya.' },
-  fileBeside: { en: 'I have kept {thing} with it, but I could not read what is in it. I can read lab reports, and bank and card statements.', hi: 'Iske saath {thing} bhi rakh li hai, par usmein kya likha hai, yeh padha nahi ja saka. Lab report, aur bank aur card ke statement padhe ja sakte hain.' },
+  fileBeside: { en: 'I have kept {thing} with it, but I could not read what is in it. I can read bank and card statements.', hi: 'Iske saath {thing} bhi rakh li hai, par usmein kya likha hai, yeh padha nahi ja saka. Bank aur card ke statement padhe ja sakte hain.' },
   // What a lab measured, and how somebody has been. Only the lab's own range, named as the lab's, and never what it means.
   reportRead: { en: 'I have read {thing}: {n} results of {day}. Look them over, and they count when you say so.', hi: '{thing} padh li: {day} ke {n} result. Ek baar dekh lein, aapke kehne par hi gine jayenge.' },
   reportReadOne: { en: 'I have read {thing}: one result of {day}. Look it over, and it counts when you say so.', hi: '{thing} padh li: {day} ka ek result. Ek baar dekh lein, aapke kehne par hi gina jayega.' },

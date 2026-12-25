@@ -1,10 +1,11 @@
 // "I want to use you to track my health" is a wish and no entry. It is answered with one question that begins something: docs/decisions/164-a-wish-begins-something.md.
 // Read here, on the device and without a model. Every word of the sentence has to be known, so "I want to pay the health insurance" is no wish: nobody knows "pay" and "insurance" here.
 import { addDays, type Day, dow, latinOf } from '@vidura/core';
-import type { Deed } from './acts.ts';
+import type { Deed, Part } from './acts.ts';
 import { parseAmount, parseMeasure } from './amounts.ts';
 import type { Asks, Hands, Option, Wished } from './hands.ts';
 import { onlyEnglish, type Voice } from './lines.ts';
+import { hoursIn } from './which.ts';
 import { tell, type WishLine as LineKey } from './wish-lines.ts';
 
 export type Kind = Wished['kind'];
@@ -102,6 +103,14 @@ const LESS = /(?<!\p{L})(?:end|ending|finish\w*|over|los(?:e|t|ing)|out of|rid o
 const heavy = (said: string, about?: Iterable<string>): boolean => { const s = plainly(bare(said)); if (HEAVY.test(s) || (LIFE.test(s) && !ORDERS.some((re) => re.test(bare(said))))) return true; return !!about && LESS.test(s) && ![...about].every((x) => ['owe', 'out', 'save', 'money', 'slim', 'drink'].includes(x)); };
 /** An answer to one of our questions that is more than an answer. */
 export const weighty = (said: string): boolean => heavy(said, ['health']);
+/** What is told before a wish and asks for nothing: "The doctor says my sugar is high." An order, a day to come or a figure in it is something to be done, and then the whole sentence waits for somebody who reads all of it. */
+const TELLS = /(?<!\p{L})(?:i|im|ive|we|weve|my|our|he|she|it|its|was|were|had|been|got|am|is|are|have|has|says?|said|told|thi|tha|the|hai|hain|hoon|raha|rahi|gaya|gayi|undi|unnadu|unnanu)(?!\p{L})/u, ORDERS_ALSO = /(?<!\p{L})(?:remind|call|ring|buy|pay|book|order|send|add|note|write|put|move|cancel|remember|dont forget|must|should|have to|need to|needs to|want|please|tell|ask|check|tomorrow|tonight|next|will|going to|due|kal|parso|karna|repu|yaad)(?!\p{L})/u;
+/** A wish at the end of a longer sentence: "I was feeling tired so got some medical tests done. Let's track my health". Only what ends it is read as the wish, by the strict rules, and what is told before it stays in the words that are kept. */
+export function wishAtTheEnd(said: string): ReturnType<typeof wishOf> {
+  if (said.length > 200 || heavy(said)) return undefined; const cut = [...said.matchAll(/[.!।;]\s+|,?\s+(?:so|and so|hence|therefore|isliye|is liye|and now|anduke)\s+|,\s+/giu)].map((m) => [m.index, m.index + m[0].length]);
+  for (const [a, b] of cut.reverse()) { const before = bare(said.slice(0, a)), w = wishOf(said.slice(b)); if (w?.known && before) return !/[\d?]/.test(said.slice(0, a)) && TELLS.test(before) && !ORDERS_ALSO.test(before) ? w : undefined; }
+  return undefined;
+}
 /** What is left of a sentence without the words that any wish has. Whoever looks for danger looks at this, too. */
 export const besides = (said: string): string => said.replace(/\b(?:help me(?: to)?|i (?:want|need|would like|wish) to|i['’]d like to|can you|could you|please|use you to|vidura)\b/gi, ' ').replace(/\s+/g, ' ').trim();
 interface Heard { other: boolean; about: Set<string>; plain: Set<string>; does: boolean; wants: boolean; job: boolean; odd: number }
@@ -151,6 +160,8 @@ const kindOf = (about: string): Kind => (['health', 'drink', 'medicine', 'weight
 const quietly = (v: Voice): Voice => ({ ...v, address: '' });
 const go = (kind: Kind, pick: string | undefined, had: string[] | undefined): Wished => ({ need: 'wish', kind, ...(pick ? { pick } : {}), ...(had ? { had } : {}) });
 const button = (kind: Exclude<Kind, 'life'>, way: string, v: Voice, had?: string[]): Option => ({ key: way, label: tell(WAYS[way].label, v), pending: go(kind, way, had) });
+/** Beside what they told of a feeling: the way to anything else for their health. */
+export const wishElse = (v: Voice): Option => ({ key: 'else', label: tell('wishElse', quietly(v)), pending: go('health', undefined, undefined) });
 /** The question that belongs to where they stand. */
 export function wishAsks(p: Wished, said: Voice): Asks {
   const v = quietly(said), no: Option = { key: 'later', label: tell('wishNotNow', v), drops: true }, english = p.pick ? '' : onlyEnglish(v), text = (k: LineKey) => [tell(k, v), english].filter(Boolean).join(' ');
@@ -181,12 +192,14 @@ export function wishMore(p: Wished, said: Voice, today: Day): Asks | undefined {
   return { text: tell(KINDS[kind].more, v), options: [...KINDS[kind].ways.filter((w) => w !== from).map((w) => button(kind, w, v, [from])), { key: 'enough', label: tell('wishEnough', v), drops: true }], pending: go(kind, undefined, [from]) };
 }
 /** Once a week, from the next such day on. */
-const weekly = (what: string, on: number, today: Day): Deed => ({ do: 'task', what, when: { day: addDays(today, (on - dow(today) + 7) % 7 || 7) }, repeat: 'weekly' });
+const weekly = (what: string, on: number, today: Day, at: { at?: string; part?: Part } = {}): Deed => ({ do: 'task', what, when: { day: addDays(today, (on - dow(today) + 7) % 7 || 7), ...at }, repeat: 'weekly' });
+const PARTS_OF_DAY: [Part, RegExp][] = [['morning', /^(?:mornings?|subah|savere|udayam)$/], ['afternoon', /^(?:afternoons?|dopahar|madhyahnam)$/], ['evening', /^(?:evenings?|shaam|sham|sayantram)$/], ['night', /^(?:nights?|raat|ratri)$/]];
 const WEEKDAYS = [/^(?:sun|ravivar|itvar|adivaram)/, /^(?:mon|somvar|somavaram)/, /^(?:tue|mangal)/, /^(?:wed|budh)/, /^(?:thu|guruvar|brihaspati)/, /^(?:fri|shukra)/, /^(?:sat|shani)/];
-/** "Fridays", in place of the button. */
+/** "Fridays", "every Sunday morning", "Saturday at 9 am", in place of the button. Anything else in it, and it is no answer to this. */
 export function wishWeekly(p: Wished, text: string, said: Voice, today: Day): Deed | undefined {
-  const w = bare(text).split(' ').filter((x) => !/^(?:ask|me|on|every|each|yes|please|har|ko|better)$/.test(x)), yes = /^(?:yes|yeah|ok|okay|haan?|ji|sure)\b/.test(bare(text)); if (w.length > 1 && !yes) return undefined; const on = w.length ? WEEKDAYS.findIndex((re) => re.test(w[0])) : -1; if (on < 0 && !yes) return undefined;
-  return weekly(tell(p.pick === 'sleep' ? 'wishTellSleep' : 'wishTellWeight', quietly(said)), Math.max(on, 0), today);
+  const hours = hoursIn(text), all = bare(text).split(' ').filter((x) => !/^(?:ask|me|on|every|each|yes|please|har|ko|better|in|the)$/.test(x)), yes = /^(?:yes|yeah|ok|okay|haan?|ji|sure)\b/.test(bare(text)); if (hours.length > 1 || (hours[0]?.length ?? 0) > 1) return undefined;
+  const part = PARTS_OF_DAY.find(([, re]) => all.some((x) => re.test(x)))?.[0], w = all.filter((x) => !PARTS_OF_DAY.some(([, re]) => re.test(x)) && !(hours.length && /^(?:\d{1,4}(?:am|pm)?|am|pm|at|around|by|baje|a|m|p|o|clock|oclock)$/.test(x))); if (w.length > 1 && !yes) return undefined; const on = w.length ? WEEKDAYS.findIndex((re) => re.test(w[0])) : -1; if (on < 0 && !yes) return undefined;
+  return weekly(tell(p.pick === 'sleep' ? 'wishTellSleep' : 'wishTellWeight', quietly(said)), Math.max(on, 0), today, hours.length ? { at: hours[0][0] } : part ? { part } : {});
 }
 export const wishQuiet = (p: Wished, v: Voice): string => (p.asks !== 'open' && p.pick && WAYS[p.pick]?.quiet ? tell('wishNoAsking', quietly(v)) : '');
 export const wishNo = (text: string): boolean => /^(?:no|not (?:now|today|yet|sure|really)|(?:i )?(?:do not|don'?t|dont) (?:know|want (?:to|any|this)|think so)|(?:i am |i'?m |im )?not sure(?: yet)?|no idea|dunno|maybe(?: later)?|hmm+|pata nahi|pata nahin|teliyadu|telidu|later|never ?mind|nothing(?: else)?|nope|nah|no thanks?|no thank you|that(?:'?s| is) all|enough|skip|leave it|forget it|cancel|abhi nahi|baad mein|nahi|kuch nahi|rehne do|bas|vaddu|ippudu (?:vaddu|kadu)|tarvata|taruvata)[.!\s]*$/i.test(latinOf(text).trim());

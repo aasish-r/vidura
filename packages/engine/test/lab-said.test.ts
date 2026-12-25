@@ -18,7 +18,7 @@ const lines = (e: Host) => [...e.store.things('line')].filter((t) => t.decimals 
 
 test('the case: the paper and the sentence are answered together, with one question, and nothing is put on today', async () => {
   const { e, sent } = await ready(), d = await hand(e), t = await e.say(CASE); assert.deepEqual(sent, []);
-  assert.equal(t.line, 'I have read report.pdf: 24 results of Sat 19. Look them over, and they count when you say so.'); assert.equal(t.question!.text, 'Shall I count the tired days?'); assert.deepEqual(t.question!.options.map((o) => o.label), ['Count them', 'Leave it']); assert.deepEqual([lines(e), tasks(e), did(e)], [[], [], []]);
+  assert.equal(t.line, 'I have read report.pdf: 24 results of Sat 19. Look them over, and they count when you say so.'); assert.equal(t.question!.text, 'Shall I count the tired days?'); assert.deepEqual(t.question!.options.map((o) => o.label), ['Count them', 'Something else', 'Leave it']); assert.deepEqual([lines(e), tasks(e), did(e)], [[], [], []]);
   await keep(e, d); const paper = [...e.store.things('file')][0]; assert.ok(paper.from?.some((x) => x.id === t.id), 'the paper knows the sentence, also once it is filed');
   assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'yes' })).ok); assert.deepEqual(lines(e), ['Tired days']); assert.deepEqual(did(e), [['Tired days', '2026-12-19']], 'before the test, and not today'); const b = await e.once('track', { page: 'body' }); assert.ok(b.groups.flatMap((g) => g.cards).some((c) => c.name === 'Tired days')); assert.deepEqual(sent, []);
 });

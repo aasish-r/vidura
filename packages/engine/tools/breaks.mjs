@@ -1819,7 +1819,7 @@ const BREAKS = [
   ["an answer that filed nothing does not say that medicines are being tested", "packages/engine/src/answers/said.ts", "(!!r.medicine || ", "(false || ", "tested", "every answer about a medicine says"],
   ["every answer says that medicines are being tested", "packages/engine/src/answers/said.ts", "stillTested(r.state !== 'reading' && r.state !== 'care' && (", "stillTested(r.state !== 'reading' && (true || ", "tested", "nothing else says it"],
   ["the line about testing is in English for everybody", "packages/engine/src/tested.ts", "...(v ?? { lang: 'en' as const })", "lang: 'en' as const", "tested", "in the language of the sentence"],
-  ["every ring says that medicines are being tested", "packages/engine/src/agenda.ts", "about, title: text, locked: text, buttons", "about, title: text, body: 'Vidura is still being tested.', locked: text, buttons", "tested", "no ring and no locked screen"],
+  ["every ring says that medicines are being tested", "packages/engine/src/tablets.ts", "return { title: line, locked: line, ...(body ? { body } : {}),", "return { title: line, locked: line, body: 'Vidura is still being tested.',", "tested", "no ring and no locked screen"],
   ["nobody is asked to keep the usual alarm", "packages/engine/src/tested.ts", "testing: first ? ", "testing: false ? ", "tested", "with the first medicine, and only then"],
   ["every medicine asks to keep the usual alarm", "packages/engine/src/answers/said.ts", "own.length > 0 && !c.s.things", "own.length > 0 || !c.s.things", "tested", "with the first medicine, and only then"],
 ];

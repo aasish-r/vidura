@@ -140,6 +140,13 @@ export function medicinesToday(c: Ctx): Row[] {
   return c.s.between(c.today, c.today).filter((h) => h.act === 'do' && isDose(c.s, h)).map((h) => medicineRow(c, h));
 }
 
+/** The card "Medicines today", for somebody who has one due. A medicine with an hour is asked about today. The ones for when they are needed stand beside it, and never alone: nothing waits for them. */
+function medicineCard(c: Ctx): Row[] {
+  const today = medicinesToday(c); if (!today.length) return [];
+  const loose = c.s.things('line').filter((t) => t.page === 'body' && mineAlone(t) && t.line!.unit === 'dose' && t.state !== 'dropped' && !c.s.things('rhythm').some((r) => r.serves === t.id && r.state !== 'dropped'));
+  return [...today, ...loose.map((t) => ({ id: t.id, name: t.name, right: t.text ?? P.whenNeeded, go: { to: 'line' as const, id: t.id } }))];
+}
+
 function bodyLine(c: Ctx, lines: Thing[]): Line | undefined {
   const counted = lines.find((t) => t.line!.shape === 'sum' && t.line!.unit === 'count' && standing(c.s, t, c.today)?.n);
   if (counted) { const n = standing(c.s, counted, c.today)!.v, name = counted.name.toLowerCase(); return P.countThisMonth(n, name, name.endsWith('s') ? name : `${name}s`); }
@@ -187,7 +194,7 @@ const PAGES: Page[] = ['goals', 'money', 'body', 'time'];
 export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
   track(c, { page }) {
     const all = new Map(PAGES.map((p) => { const t = trackPage(c, p), mine = pinned(c, p); return [p, mine.length ? { ...t, groups: [...t.groups, { name: P.keptCards, cards: mine }], examples: [] } : t]; }));
-    const pages = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.length || t.rows.length || t.coming.length || t.medicines?.length || !!t.labs; }), at = page ?? pages[0] ?? 'goals';
+    const pages = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.length || t.rows.length || t.coming.length || t.medicines?.length || !!t.labs; }), at = page === 'body' && !pages.includes(page) ? 'goals' : page ?? pages[0] ?? 'goals';   // An old way to the medicines on Body leads to where they stand now.
     return { ...all.get(at)!, page: at, pages };
   },
 };
@@ -198,8 +205,8 @@ function trackPage(c: Ctx, page: Page): Track {
   const cards = (ts: Thing[]) => ts.map((t) => lineCard(c, t) ?? (page === 'body' && t.via === 'said' ? { id: t.id, name: t.name, value: P.nothingOnIt, go: { to: 'line' as const, id: t.id } } : undefined)).filter((x): x is Card => !!x), empty = { groups: [], rows: [], coming: [], examples: suggest(c, EXAMPLES[page]) }, goals = goalsWithLines(c), aimed = new Set(goals.flatMap((g) => g.lines));
   if (page === 'goals') {
     const groups = goals.map(({ g, lines }) => ({ name: g.name, go: goTo(c, g)!, cards: cards(lines) })).filter((g) => g.cards.length), drawn = new Set(groups.map((g) => g.name));
-    const line = groups.length ? courseLine(c, goals.flatMap((x) => x.lines)) : P.noLines, bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name));
-    return { ...empty, groups, ...(line ? { line } : {}), rows: bare.map((g) => ({ id: g.id, name: g.name, go: goTo(c, g)! })), examples: groups.length ? [] : suggest(c, EXAMPLES.goals) };
+    const medicines = medicineCard(c), line = groups.length ? courseLine(c, goals.flatMap((x) => x.lines)) : medicines.length ? undefined : P.noLines, bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name));
+    return { ...empty, groups, ...(line ? { line } : {}), ...(medicines.length ? { medicines } : {}), rows: bare.map((g) => ({ id: g.id, name: g.name, go: goTo(c, g)! })), examples: groups.length || medicines.length ? [] : suggest(c, EXAMPLES.goals) };
   }
   if (page === 'money') {
     const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), have = haveOwe(c.s, c.today), line = monthLine(c), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && !aimed.has(t));
@@ -211,12 +218,10 @@ function trackPage(c: Ctx, page: Page): Track {
   }
   if (page === 'body') {
     const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), all = cards(lines.filter((t) => !aimed.has(t))), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');
-    const known = kept.filter((t) => t.role === 'known'), papers = kept.filter((t) => t.role === 'file').length, doses = kept.filter((t) => t.line), note = upper([...known.map((t) => t.name.split(',')[0]), ...(doses.length ? ['medicines'] : []), ...(papers ? ['papers'] : [])].join(', ')), today = medicinesToday(c);
-    // A medicine with an hour is asked about today. The ones for when they are needed stand beside it, and never alone: nothing waits for them.
-    const loose = today.length ? doses.filter((t) => !c.s.things('rhythm').some((r) => r.serves === t.id && r.state !== 'dropped')).map((t) => ({ id: t.id, name: t.name, right: t.text ?? P.whenNeeded, go: { to: 'line' as const, id: t.id } })) : [];
+    const known = kept.filter((t) => t.role === 'known'), papers = kept.filter((t) => t.role === 'file').length, doses = kept.filter((t) => t.line), note = upper([...known.map((t) => t.name.split(',')[0]), ...(doses.length ? ['medicines'] : []), ...(papers ? ['papers'] : [])].join(', '));
     const record: Row[] = !kept.length ? [] : papers === kept.length ? [{ id: 'health', name: P.papersKept, right: String(papers), go: { to: 'health' } }] : [{ id: 'health', name: P.healthRecord, note, go: { to: 'health' } }];
     const labs = labCards(c, c.s.things('line').filter((t) => t.page === 'body' && mineAlone(t) && t.state !== 'dropped'));
-    return { ...empty, ...(line ? { line } : {}), ...(labs ? { labs } : {}), groups: all.length ? [{ cards: all }] : [], medicines: [...today, ...loose], rows: record, coming: comingBody(c, 90), examples: all.length || kept.length || labs ? [] : suggest(c, EXAMPLES.body) };
+    return { ...empty, ...(line ? { line } : {}), ...(labs ? { labs } : {}), groups: all.length ? [{ cards: all }] : [], rows: record, coming: comingBody(c, 90), examples: all.length || kept.length || labs ? [] : suggest(c, EXAMPLES.body) };
   }
   const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), week = last.seen ? last : weekTime(c, mon, c.today), name = last.seen ? 'Last week' : 'This week so far', span = last.seen ? P.lastWeek : P.soFar;
   const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || goesBy(t.id, 'screen')))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });

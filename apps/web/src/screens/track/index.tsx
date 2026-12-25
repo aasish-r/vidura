@@ -35,7 +35,7 @@ function AllLanes({ groups }: { groups: Track['groups'] }) {
   );
 }
 
-const Goals = ({ v }: { v: Track }) => <><AllLanes groups={v.groups} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
+const Goals = ({ v }: { v: Track }) => <><div class="cards"><RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} /></div><AllLanes groups={v.groups} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
 
 function Money({ v }: { v: Track }) {
   const lines = v.groups.filter((g) => !g.name), drawn = lines.some((g) => g.cards.some(isLane));
@@ -64,7 +64,6 @@ function Body({ v }: { v: Track }) {
       ))}
       {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
       {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
-      <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
       <RowCard title={COPY.comingUp} rows={v.coming} />
       {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
     </div>

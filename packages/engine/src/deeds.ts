@@ -242,7 +242,7 @@ class Filing {
     const away = !!had && this.waiting(name, day).some((h) => h.thing === had.id && h.when.start !== wall(day, rule.at!));
     if (had && !away) { this.lift(had.id, from); return; }
     // One medicine at one hour is one record. It stands with another last day, or without one: that day is put right, and what was left out rings again. A second record beside it would ring for two, and a mark would close only one.
-    const stands = x.repeat ? this.hours(name).find((t) => (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from && facts({ ...t.rule!, until: undefined }) === facts({ ...rule, until: undefined }) && t.rule!.from <= rule.from) : undefined; if (stands) { const { until: _, ...on } = stands.rule!; this.put({ ...stands, rule: { ...on, ...(rule.until ? { until: rule.until } : {}) } }); this.lift(stands.id, from); return; }
+    const stands = x.repeat ? this.hours(name).find((t) => (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from && facts({ ...t.rule!, until: undefined }) === facts({ ...rule, until: undefined }) && t.rule!.from <= rule.from) : undefined; if (stands) { const { until: _, ...on } = stands.rule!; if (stands.rule!.until !== rule.until) this.put({ ...stands, rule: { ...on, ...(rule.until ? { until: rule.until } : {}) } }); this.lift(stands.id, from); return; }
     // The same medicine at the same hour, and now on other days: the rule is changed. A second one beside it would go on ringing on the day that was just left out.
     // "Instead of 21:00": that very hour goes, and its record goes on with the new one, so that what was taken stays with it.
     const old = x.replaces ? this.hours(name).find((t) => t.id === x.replaces) : undefined; if (old) { this.atHour(old, rule); return; }

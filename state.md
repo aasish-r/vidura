@@ -2,6 +2,37 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 16 · 25 December 2026
+
+**Commits:** `trial/next` b28c0db2, the same as in round 15. One answer on the private board was new, and it speaks of `build/step9`, so that branch was looked at too: 1bb7e48d, 487 commits further. It holds all of `trial/next`.
+
+**Open findings:** critical 0 · high 6 · medium 15 · low 14. One is new this round, a high one, and it is only in a branch that is not joined. None was closed: `trial/next` has not moved. Details went to the owner. **Because of the high and medium ones, `trial/next` cannot become `build/first` yet.** The mends that wait in branches of their own are not in `build/step9` either.
+
+**Looked at closely**
+- Some of the open findings, tried again on both commits: numbers said in words, what is said by somebody in danger, medicines that are stopped, words that nobody said, long chains of records.
+- What is new in `build/step9`: what is done with a sentence that brought up the care page, the store and the syncing where something is missing, the filing of statements, long sentences.
+- GitHub's settings as far as this machine may see them.
+
+**Held when tried**
+- On `build/step9` a sentence that brought up the care page stood in no view, with a model, offline first, and after a question.
+- Sentences of about 7,900 signs took at most 0.3 seconds.
+- A statement of 3,000 entries is filed as fast as before. One of 6,000 is turned away as too big.
+- The project's own tests on `build/step9` that I ran: 2,348 of the packages and 265 of the servers in Cloudflare's runtime, all green.
+- No package has a known weakness, and every action from outside is pinned to a commit.
+
+**Read and not run**
+- What changed in linking, in the workflows and in the page's text about privacy. The servers, the ciphers and the Android app are the same on both commits.
+
+**Not looked at**
+- Area 7, sharing: it is not in the first release.
+- The open findings about keys, the servers, the Android app and the measuring were not tried again, because their code has not changed.
+- Most of the 487 commits were not read line by line.
+- The browser tests, the planted faults, types and lint were not run.
+- No browser, no phone, no emulator, no live service, no real model.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends as soon as they are in `trial/next`, or in the branch that takes its place. Then syncing where no device has everything against a server that lies, the windows of one browser, and the app on an emulator.
+
 ## Round 15 · 23 December 2026
 
 **Commit:** `trial/next` b28c0db2, eleven steps after the last round's 7b66fe03.

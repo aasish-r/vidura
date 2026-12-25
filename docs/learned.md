@@ -313,6 +313,7 @@ Asked for by the lead: the handbook on `main`, the standing roles as agents, a c
 | Built, green, and no app calls it: the bucket for files, #127 | check: `tools/safe/called.ts` |
 | Two decisions with one number: 143, 149 and 161 on the 23rd | check: `tools/safe/held.ts` |
 | A rule in a workflow names branches that are gone, so runs on `main` were cut off | check: `tools/safe/workflows.ts` |
+| Runs on `main` were spared by a mend in four workflows, and three were missed: `check`, the code scan and `money` were still cut off by every push | check: `tools/safe/workflows.ts`. It found the third by itself |
 | Two suites on one port turn each other red (22nd), a server left behind keeps the next one out (23rd) | mended: `tabs`, `apple` and `papers` take any free port. The walk's own ports stay fixed |
 | Two sessions mend the same thing, at least eight times | rule in `AGENTS.md` |
 | A branch is joined by its name and had moved | rule in `AGENTS.md` |

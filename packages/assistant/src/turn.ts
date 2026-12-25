@@ -1103,6 +1103,7 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
   // Nothing was written. A medicine that rings goes on as it did, and that is said with its hours.
   const still = !done.change && !done.cannot && deeds.length === 1 && deeds[0].do === 'correct' ? h.me.medicines?.filter((m) => m.at && (m.id === deeds[0].id || (!!deeds[0].dose && fold(m.name) === fold(deeds[0].dose)))) ?? [] : [];
   if (still.length) return { ...nothing(keep), state: 'done', sent, line: say('ringsOn', { thing: still[0].name, times: [...new Set(still.map((m) => h.f.clock(`${h.me.today}T${m.at}`)))].join(', ') }, plainVoice(v)) };
+  if (!done.change && done.same && deeds.length === 1) return { ...nothing(keep), state: 'done', sent, line: say('standsSo', {}, plainVoice(v)), ...(deeds[0].id ? { same: deeds[0].id } : {}) };
   if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
   if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
   const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent, ...(must.length ? { must } : {}) }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');

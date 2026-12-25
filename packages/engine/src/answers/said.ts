@@ -24,7 +24,7 @@ export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter(
 /** The records a sentence made, and the changes it caused. */
 const made = (c: Ctx, id: Id): Rec[] => c.s.witnessedBy(id).filter((r) => r.id !== id);
 export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: made(c, id), changed: causedBy(c, id) });
-const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'lasts' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
+const changedIds = (c: Ctx, id: Id, whose = false): Id[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'lasts' || o.f === 'state' || (whose && (o.f === 'about' || o.f === 'text'))).map((o) => o.id)))].filter((x) => x !== id);
 /** Something was said back that is worth opening again. "Kept." is not, also where a model read the sentence and found nothing but words in it. */
 const hasAnswer = (h: Happening): boolean => { const r = replyOf(h); return !!r?.lost || !!r?.line && r.state !== 'kept' && !(r.state === 'done' && !!r.deeds?.length && r.deeds.every((d) => d.do === 'words')); };
 /** Kept as words and as nothing else: no record, no change, no answer. */
@@ -48,7 +48,7 @@ export function folded(rs: Rec[]): Rec[] {
 const madeBy = (c: Ctx, id: Id): Rec[] => folded(made(c, id));
 /** The rows of what a sentence made or changed. */
 export const becameRows = (c: Ctx, id: Id): Row[] => {
-  const made = madeBy(c, id), there = new Set(made.map((r) => r.id)), all = [...there, ...changedIds(c, id).filter((x) => { const h = c.s.get(x); return !(h && !isThing(h) && h.state === 'planned' && h.thing && there.has(h.thing)); })];
+  const made = madeBy(c, id), there = new Set(made.map((r) => r.id)), all = [...there, ...changedIds(c, id, true).filter((x) => { const h = c.s.get(x); return !(h && isThing(h) && h.line && isDose(c.s, h)) && !(h && !isThing(h) && h.state === 'planned' && h.thing && there.has(h.thing)); })];
   return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? c.s.touching(r.id).some((h) => h.thing === r.id && h.state === 'planned' && !!h.byPlace) ? placeRow(c, r) : taskRow(c, r) : { id: r.id, name: r.name, note: L.kinds[r.role] ?? r.role, ...(isDose(c.s, r) ? { dose: true as const } : {}), ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
 };
 export const atText = (c: Ctx, h: Happening): string => `${h.when.day === c.today || dayNo(c.today) - dayNo(h.when.day) < 7 ? c.f.day(h.when.day, { long: true }).split(/,? /)[0] : c.f.day(h.when.day, { from: c.today })}${h.when.start ? `, ${c.f.clock(h.when.start)}` : ''}`;

@@ -1423,6 +1423,9 @@ const BREAKS = [
   ['only the hour goes to somebody else, and the medicine stays', 'packages/engine/src/deeds.ts', 'this.change(doses.filter((t) => sameDose(doseName(c.s, t), name))', 'this.change(doses.filter((t) => t.id === r.id)', 'must-not', 'the medicine and its hours go together'],
   ['a medicine comes to somebody who must not have it, and nothing is said', 'packages/assistant/src/turn.ts', "d.do === 'event' || d.do === 'correct').flatMap", "d.do === 'event').flatMap", 'must-not', 'the medicine and its hours go together'],
   ['"not mine" makes it mine', 'packages/assistant/src/turn.ts', '/^(?:no|it|is|was|s|that', '/^(?:no|not|it|is|was|s|that', 'must-not', 'the medicine and its hours go together'],
+  ['a day put right cannot be taken back beside a sum', 'packages/engine/src/deeds.ts', 'if (!x.money) { this.change([next]); return; }', '', 'right-person', 'either is taken back alone'],
+  ['a correction that changes nothing forgets what it was about', 'packages/engine/src/turns.ts', 'same = !touched && r?.same', 'same = touched && r?.same', 'right-person', 'the next one is still about it'],
+  ['the changed row does not stand below the answer', 'packages/engine/src/answers/said.ts', '...changedIds(c, id, true)', '...changedIds(c, id)', 'right-person', 'stands below the answer'],
   ['something to do for somebody allergic looks nowhere', 'packages/engine/src/must-not.ts', "as === 'task' ? !names.length && !he :", "as === 'task' ? !he :", 'must-not', 'to be done for somebody'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
   // "Nothing was changed", also when the disk is gone (025)

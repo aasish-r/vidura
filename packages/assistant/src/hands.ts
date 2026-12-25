@@ -102,7 +102,7 @@ export interface Hands {
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
   pays?(d: Deed): Paying[];
   /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. `now` and `rest`: a correction reached the one, and not the others of the same sentence. */
-  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[] }>;   // `untold`: whom it touches and nobody told; empty: several.
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[]; same?: true }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
   /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
   undo(yes?: string): Promise<Back>;
@@ -130,6 +130,7 @@ export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
   near?: true;                   // kept and not read, and a word of dying, being hurt or being forced stands in it: the way to the care page is shown beside it
+  same?: Id;                     // a correction that said what stands there already: what it was about
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;
   keep: string;                  // the sentence as it may be stored. A number that was caught is blanked out

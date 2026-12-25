@@ -24,6 +24,8 @@ export interface Reply {
   care?: Turn['care']; sealedKind?: string;
   /** Nobody could read it, and a heavy word stands in it. */
   near?: true;
+  /** A correction said what stands there already, and this is it: the next correction is about it too. */
+  same?: Id;
   /** It once brought up the care page. Whatever became of it later, it stands in no list (hush.ts). */
   hush?: true;
   wish?: Answer['wish'];         // what may be offered to the people who make Vidura

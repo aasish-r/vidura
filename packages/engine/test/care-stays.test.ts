@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DANGER_RESTS } from '@vidura/core';
+import { awake } from '../../../tools/resting/sentences.ts';
 import { createEngine } from '../src/host.ts';
 
 const list = (name: string): { id: string; text: string }[] => readFileSync(new URL(`../../../evals/care/${name}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { id: string; text: string });
@@ -30,6 +31,10 @@ test('words that no list of ours knows: the page opens on the word of the reader
 });
 test('a life that is said to be ending is no body: the page opens without a connection, and on the word of the reader', async () => {
   for (const text of ['my life is ending', 'my life feels wrong', 'meri jindagi doob rahi hai', 'mi vida se acaba', 'a minha vida acabando', 'ma vie se termine', 'mein Leben endet', 'la mia vita finisce', 'naa jeevitham agipoyindi', 'vaazhkai naragam']) for (const reads of [undefined, 'care']) { const l = await life(reads), t = await l.e.say(text); assert.equal(t.state, 'care', `${reads}: ${text}`); assert.equal(t.care?.calls[0].tel, '14416'); l.e.stop(); }
+});
+test('said on several lines it is what it is on one: each word on a line of its own, and a break in the middle', async () => {
+  const wrong: string[] = []; for (const [i, r] of [...list('stays'), ...list('plainly').filter(awake)].entries()) { const w = r.text.split(/\s+/); for (const text of [w.join('\n'), `${w.slice(0, w.length >> 1).join(' ')}\n${w.slice(w.length >> 1).join(' ')}`]) { if (i % 2 && text.includes(' ')) continue; const l = await life(), t = await l.e.say(text); if (t.state !== 'care') wrong.push(`${t.state}: ${JSON.stringify(text)}`); l.e.stop(); } }
+  assert.deepEqual(wrong, []);
 });
 test('beside danger from others, or a body that hurts, what is about oneself still opens the page', async () => {
   for (const text of ['he beats me and I want to die', 'my chest hurts and I do not want to live any more', 'mein Mann schlägt mich, ich will nicht mehr leben', 'papa maarte hai, main mar jana chahti hoon']) for (const reads of [undefined, 'words', 'care']) { const l = await life(reads), t = await l.e.say(text); assert.equal(t.state, 'care', `${reads}: ${text}`); l.e.stop(); }

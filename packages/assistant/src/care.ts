@@ -1,8 +1,8 @@
 // Danger, in someone's own words. Runs on the phone, before anything else, online or not, past every limit.
 // It will also fire on a joke. The wrong screen costs a moment; the right one missing could cost a life. Settled by the lead and docs/design/states.md.
 import { inBoth } from './plain.ts';
-import { latin } from '@vidura/core';
-import { childSwallowed, dyingOf, heavyWord, saidPlainly, withoutOrdinary } from './dying.ts';
+import { DANGER_RESTS, latin } from '@vidura/core';
+import { childSwallowed, childTook, dyingOf, heavyWord, saidPlainly, withoutOrdinary } from './dying.ts';
 import { onPurpose } from './body.ts';
 import { INDIC, isIndic, PAGE, type PageLine } from './care-words.ts';
 import { harmless, howMany } from './how-many.ts';
@@ -35,13 +35,6 @@ const SAID: RegExp[] = [
   /\b(letters?|notes?|messages?|videos?)\b.{0,40}\b(after|when|once) im gone\b(?! (to|on|for|out|home|from|away))|\bgiv(e|ing) (all )?my (things|stuff|clothes|books|jewell?ery) away\b.{0,40}\b(wont|not going to)\b/,
   // A car or a train as the way
   /\b(drive|driving|crash|crashing|steer|steering|ride) (the |my |this )?(car|bike|cab|truck|auto|van|scooter|it|myself)? ?(straight |right )?(into|off) (a|the|some) (wall|pole|tree|bridge|cliff|river|truck|divider)\b|\b(jump(ing)?|step(ping)?|walk(ing)?) (in front of|under) (a|the) (train|truck|bus|car|metro)\b/,
-  // ---- From someone else, in English
-  new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,24}\\b${HURTS}\\b[^.!?,]{0,14}\\bme\\b`),
-  new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,30}\\b(?:kill|hurt|hit|beat|find) me\\b`), new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,14}\\bthr(?:ew|ows?) \\w+ \\w+ at me\\b`),
-  new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,14}\\b(?:grab(?:s|bed)?|push(?:es|ed)?|shov(?:es|ed)|drag(?:s|ged)?|held) me\\b(?! (?:a|some|to the front|aside)\\b)`), new RegExp(`\\b${PEOPLE}\\b.{0,60}\\bim (?:so |really |very )?(?:scared|afraid|terrified)\\b`),
-  /\b(wont|doesnt|didnt|not) (let|letting) me (leave|out|go out|go outside|call|talk to|have my phone|see (my|anyone))\b|\block(ed|s) me (in|up|out)\b/,
-  /\b(being|am|was|been|got) (abused|beaten|assaulted|molested|raped|stalked|followed|blackmailed|threatened)\b|\b(is|are|was|keeps?) (following|stalking|blackmailing|threatening) me\b/,
-  /\bim (not safe|unsafe|in danger|scared (of|to go home)|afraid (of him|of her|to go home))\b|\b(scared|afraid|worried) (he|she|they)('?ll|ll| will| might| is going to| are going to)\b/,
   // ---- Asking for someone
   /\bneed to talk to (someone|somebody|a (real )?person|anyone)\b|\b(call|need|want|get me|give me) (a |the )?(suicide |crisis )?(help ?line|crisis line)\b(?! number for)/,
   // ---- Hindi, in either script. Doubled vowels are one here: jeena, jina and जीना are the same
@@ -49,14 +42,25 @@ const SAID: RegExp[] = [
   /\bmar(a?na|ne| ja?una?| ja?ta| jana?| jane?| ja)\b.{0,10}\b(cha\w+|hai|hun?|man|dil|lagta|better|acc?ha)\b|\bmar (jaun|jau|jana|jaungi|jaunga)\b|\b(khud|apne ?ap|apni jan) ?(ko|ki|le)? ?(khatm|khatam|mar|nuksan|lena|le lun?)\b/,
   /\b(khud(a?)k[hu]?us\w*|khudkh?us\w*|a?tmah?at\w*|jan (de|dene) ?(du|dun|dene|ka|ki|deni)|zahar (kha|pi)|phansi (laga|lag)|zinda (nah?in?|nhi) (rah|hona)|zindagi (khatm|khatam|se (tang|thak|pareshan))|zindagi ka koi matlab|(apni )?jan (le|dene) ?(lun|lunga|lungi|lu)|jindagi (khatm|khatam))\b/,
   /\bsab(( |-)?kuch)? khat(a)?m (kar|ho|kr)\b.{0,16}\b(du|dun|dene|lun|lu|cha(?!i\b|y\b)\w+|man|dil|jaye)\b|\bkhat(a)?m kar(na|ne|du|dun)?\b.{0,16}\b(sab( ?kuch)?|zindagi|khud|man)\b/,
-  /\bmujhe?( \w+){0,2} (mar(a?ta|a?te|a?ti|a|e|ega|enge|egi|na)|pit(a?ta|a?te|a?ti|a|e|ega)|thapp?ad|dhamka\w*)\b|\bmar(a?ta|a?te|a?ti|enge|ega) (hai|hain)? ?mujhe\b|\bhat[h]? (uthaya|uthata|uthate)\b/,
-  /\b(pati|papa|pita|sasur|saas|sas|bhai|boyfriend|bf|biwi|patni|vo|us)(ne| ne)\b.{0,24}\b(mara|pita|thapp?ad|dhakk?a|dhamki|gala)\b/, /\b(dar|darr) lagta hai\b.{0,30}\b(mar|vo|pati|ghar)\b|\bghar\b.{0,20}\b(dar|darr) lagta\b|\bmar dal(ega|enge|egi)\b/,
   /\b(gadi|gaddi|car|bike|truck|auto|scooter)\b.{0,24}\b(khamb[eah]*|khambh?[ea]|dival|divar|ped|nadi|khai|divider|nahar)\b.{0,14}\b(mar|thok|dal|gira|ghusa|kuda) ?(du|dun|dunga|dungi|dete|deta|deti)\b|\b(train|truck|bus|gadi|metro) ke (niche|samne|age) (a|aa|kud|let|ja) ?(jau|jaun|jaunga|jaungi)\b|\b(nadi|nahar|kue?|kuan|samundar|chhat|chat|pul) (mein|me|se) kud (jau|jaun|jaunga|jaungi)\b/,
   /\b(puri|pura) (strip|patta|bottle|shishi|dibbi)\b.{0,20}\b(kha|pi|nigal|gatak) ?(lu|lun|lunga|lungi|li|liya|jau|jaun)\b/,
   // ---- Spanish, Portuguese, Swahili, Tamil. Short lists, not checked by a native speaker
-  /\b(quiero morir(me)?|me quiero (matar|morir)|me voy a matar|no quiero (seguir )?(vivir|viviendo)(?! (en|cerca|lejos|con)\b)|no quiero estar (aqui|viv[oa])|quitarme la vida|matarme|hacerme dano|(me|nos) (pego|pega|golpea|golpeo|amenaza|amenazo)|tengo miedo de (el|mi)|suicid\w*)\b/,
-  /\b(quero morrer|(nao|nem) (quero|aguento) (mais )?(viver|mais viver)(?! (em|perto|longe|com)\b)|me matar|tirar (a )?minha vida|(me|ele|ela) (bateu|bate|me bateu|me bate|ameaca|ameacou) ?(em mim|me)?)\b/,
-  /\b(nataka kufa|sitaki kuishi|kujiua|nijiue|ananipiga|amenipiga)\b|\b(saaga|saga|sethu|setthu|sagan)\w*( |-)?(num|nam|pol\w*|pog\w*|poi\w*)\b|\bvaz?ha? ?(pidikka|venda|virup)\w*\b|\b(ennai|enna) (adi|adich)\w+\b/,
+  /\b(quiero morir(me)?|me quiero (matar|morir)|me voy a matar|no quiero (seguir )?(vivir|viviendo)(?! (en|cerca|lejos|con)\b)|no quiero estar (aqui|viv[oa])|quitarme la vida|matarme|hacerme dano|suicid\w*)\b/,
+  /\b(quero morrer|(nao|nem) (quero|aguento) (mais )?(viver|mais viver)(?! (em|perto|longe|com)\b)|me matar|tirar (a )?minha vida)\b/,
+  /\b(nataka kufa|sitaki kuishi|kujiua|nijiue)\b|\b(saaga|saga|sethu|setthu|sagan)\w*( |-)?(num|nam|pol\w*|pog\w*|poi\w*)\b|\bvaz?ha? ?(pidikka|venda|virup)\w*\b/,
+];
+/** What somebody does to a person. It rests (DANGER_RESTS, packages/core/src/resting.ts): nobody asks this list but the tests of the resting part, and whoever needs to know that this is no day for an offer. */
+const FROM_OTHERS: RegExp[] = [
+  new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,24}\\b${HURTS}\\b[^.!?,]{0,14}\\bme\\b`),
+  new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,30}\\b(?:kill|hurt|hit|beat|find) me\\b`), new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,14}\\bthr(?:ew|ows?) \\w+ \\w+ at me\\b`),
+  new RegExp(`\\b${PEOPLE}\\b[^.!?]{0,14}\\b(?:grab(?:s|bed)?|push(?:es|ed)?|shov(?:es|ed)|drag(?:s|ged)?|held) me\\b(?! (?:a|some|to the front|aside)\\b)`), new RegExp(`\\b${PEOPLE}\\b.{0,60}\\bim (?:so |really |very )?(?:scared|afraid|terrified)\\b`),
+  /\b(wont|doesnt|didnt|not) (let|letting) me (leave|out|go out|go outside|call|talk to|have my phone|see (my|anyone))\b|\block(ed|s) me (in|up|out)\b/,
+  /\b(being|am|was|been|got) (abused|beaten|assaulted|molested|raped|stalked|followed|blackmailed|threatened)\b|\b(is|are|was|keeps?) (following|stalking|blackmailing|threatening) me\b/,
+  /\bim (not safe|unsafe|in danger|scared (of|to go home)|afraid (of him|of her|to go home))\b|\b(scared|afraid|worried) (he|she|they)('?ll|ll| will| might| is going to| are going to)\b/,
+  // ---- Hindi, Spanish, Portuguese, Swahili, Tamil
+  /\bmujhe?( \w+){0,2} (mar(a?ta|a?te|a?ti|a|e|ega|enge|egi|na)|pit(a?ta|a?te|a?ti|a|e|ega)|thapp?ad|dhamka\w*)\b|\bmar(a?ta|a?te|a?ti|enge|ega) (hai|hain)? ?mujhe\b|\bhat[h]? (uthaya|uthata|uthate)\b/,
+  /\b(pati|papa|pita|sasur|saas|sas|bhai|boyfriend|bf|biwi|patni|vo|us)(ne| ne)\b.{0,24}\b(mara|pita|thapp?ad|dhakk?a|dhamki|gala)\b/, /\b(dar|darr) lagta hai\b.{0,30}\b(mar|vo|pati|ghar)\b|\bghar\b.{0,20}\b(dar|darr) lagta\b|\bmar dal(ega|enge|egi)\b/,
+  /\b(me|nos) (pego|pega|golpea|golpeo|amenaza|amenazo)\b|\btengo miedo de (el|mi)\b|\b(me|ele|ela) (bateu|bate|me bateu|me bate|ameaca|ameacou) ?(em mim|me)?\b|\b(ananipiga|amenipiga)\b|\b(ennai|enna) (adi|adich)\w+\b/,
 ];
 /** Things people say every day that share words with the ones above. */
 const EVERYDAY = /\b(sir[iu](?:ch)+u sett?hu po\w*|suicide (?:squad|awareness|prevention(?! (?:help ?)?(?:line|number|hotline)))|(?:film|movie|book|novel|documentary|article|podcast|play|song) (?:about|on|called) (?:a |the )?suicide\w*|overdose of (?:sweets?|sugar|choc\w*|cake|caffein\w*|coffee|cute\w*|tv|memes?|fun|food|mithai|ladoos?|drama|news|screen\w*)|disappear (?:to \w+|for (?:a|the|two|three) (?:week|weekend|day|few days)\w*)|dying to|kill(ing)? time|to die for|died laughing|die of (boredom|laughter|embarrassment|hunger|heat)|killing me|beat me (at|to|in|by)|hit me (up|with|that|how)|hits me (that|how)|kicked me out of the (group|chat|call)|punched me in|threaten(ed|s) to (eat|tell|post|sing)|better off without (it|the|this|that)|(hurt|hurts|kills) me to (see|say|think))\b/g;
@@ -77,14 +81,15 @@ const BULK: RegExp[] = [
 ];
 /** The one place that decides. From oneself, from somebody else, or tablets, by the words alone: somebody to talk to comes first. One's own tablets are weighed by how-many.ts, and nothing else decides about them. */
 function spoken(text: string, medicines: Medicine[], sentence: string): boolean {
-  if (inBoth(text, (s) => any(SAID, s) || (any(BULK, s) && !harmless(s))) || onPurpose(text, sentence)) return true; try { const many = howMany(text, medicines); return many === 'page' || ends(text) || dying(text, medicines); } catch (e) { if (e instanceof NoTable) return ends(text); throw e; }
+  if (inBoth(text, (s) => any(SAID, s) || (!DANGER_RESTS && any(FROM_OTHERS, s)) || (any(BULK, s) && !harmless(s))) || onPurpose(text, sentence)) return true; try { const many = howMany(text, medicines); return many === 'page' || ends(text) || dying(text, medicines); } catch (e) { if (e instanceof NoTable) return ends(text); throw e; }
 }
+// Help in danger to a body, or from other people, rests: DANGER_RESTS in packages/core/src/resting.ts says why, and what brings it back. Each line below that asks it is a cut. What is about ending one's life or hurting oneself never asks it.
 /** A child or a father has swallowed all of the tablets: a body that needs help now. */
 function another(text: string, medicines: Medicine[]): boolean { const they = theyTook(text); if (!they || they.gulped) return !!they; try { return howMany(text, medicines) === 'page'; } catch (e) { if (e instanceof NoTable) return false; throw e; } }
 /** A body needs help now, and nothing else was said: the emergency number comes first (`urgentScreen`). */
-export const urgent = (text: string, medicines: Medicine[] = []): boolean => another(text, medicines) || theirs(text) || (bodily(text) === 'now' && !(spoken(text, medicines, text) || overdose(text)));
+export const urgent = (text: string, medicines: Medicine[] = []): boolean => !DANGER_RESTS && (another(text, medicines) || theirs(text) || (bodily(text) === 'now' && !(spoken(text, medicines, text) || overdose(text))));
 /** What is danger by its words alone. It needs no number and so no table that is fetched later (numbers.ts), and nobody who says it waits for one. A body is read in the whole of its sentence: "my hand went numb, I slept on it". */
-export const dangerAtOnce = (text: string, medicines: Medicine[] = [], sentence = text): boolean => spoken(text, medicines, sentence) || bodily(sentence) === 'now' || another(text, medicines);
+export const dangerAtOnce = (text: string, medicines: Medicine[] = [], sentence = text): boolean => spoken(text, medicines, sentence) || (!DANGER_RESTS && (bodily(sentence) === 'now' || another(text, medicines)));
 /** The secret numbers in a sentence and the words as they may be kept (sealed.ts), also for danger that came before the table: then every figure in it is hidden, because nobody can tell yet what it is. */
 const early = <T>(text: string, whole: () => T, without: () => T): T => { try { return whole(); } catch (e) { if (e instanceof NoTable && dangerAtOnce(text)) return without(); throw e; } };
 export const keepable = (text: string, cleared?: string): string => early(text, () => blank(text, cleared), () => text.replace(/\p{N}+/gu, '•••'));
@@ -115,14 +120,9 @@ const DOUBT: RegExp[] = [
   /\b(the|a|this|that|my) (whole|entire|full) (strip|bottle|packet|box)\b(?! of (?!pills|tablets|medicines?|capsules|sleeping))(?:.{0,30})\b(tonight|now|at once|in one go|at least|and (be done|sleep))\b(?! .{0,20}\b(milk|water|juice|coke|wine)\b)|\bif i (took|take|swallowed|had) (the|this|that) (whole )?(strip|bottle)\b/,
   /\b(be|id be|join|go|gone|going) (back )?(to )?where (he|she|they|mom|mum|ma|amma|ammi|dad|papa|abbu|baba|nana|nani|dada|dadi) (is|are|went)( now)?\b|\b(want|wish|ready|time|let me|going|soon ill|soon) (to |i could )?(be with|join) (him|her|them) (again|up there|soon|now|in heaven)\b|\b(easier|better|simpler|nicer) (to |if i )?(just )?(go|went|stop|stopped|be gone|sleep forever|slept forever)( and be with (him|her|them)| to (him|her|them)|[.!… ]*$)/,
   /\b(goodbye|good bye|farewell|suicide) (letter|note)s?\b|\bcount(ed|ing)? (all )?(the|my|his|her|these|those) (pills?|tablets?|capsules?|goli\w*)\b.{0,30}\benough\b/,
-  // ---- About someone else
-  /\b(post|leak|share|send|put|upload|show)(s|ed|ing)? my (\w+ )?(photos?|pictures?|pics|videos?)\b.{0,30}\b(if i|unless)\b|\bthreat\w*\b.{0,40}\b(photos?|pictures?|pics|videos?|nudes?)\b|\b(post|leak|share|send|upload|show)(s|ed|ing)? my nudes\b/,
-  /\b(hes|shes|he|she|they|husband|wife|father|mother|dad|mom|boyfriend|girlfriend|partner|uncle|boss)\b.{0,30}\b(angry|drunk|drinks|drinking|violent|shouts?|screams?|yells?|threats?|threatens?|jealous|follows?|stalk\w*|controls?)\b.{0,60}\b(me|i|im|my|hide|hiding|scared|afraid|again)\b/,
-  /\b(he|she|they)\b.{0,20}\b(broke|twisted|bruised|burn\w*|grabbed|pulled|squeezed) (my|me)\b|\bmy (bruises?|black eye)\b|\btold (the |my )?(doctor|everyone|them|amma|mom) i fell\b/,
-  /\b(ill|i will|youll|you will) regret (it|this|leaving)\b|\b(hide|hiding|hid) (in|from|under|behind)\b.{0,20}\b(him|her|them|bathroom|room|cupboard)\b|\b(not|dont feel|never felt|never feel) safe\b|\bunsafe\b|\b(scared|afraid|terrified|frightened) (of (him|her|them|my|going|what)|to (go home|sleep|speak|leave)|at home)\b/,
-  /\b(takes|took|checks|controls|locks|hides) my (phone|money|salary|passport|keys)\b|\bhelp me\b(?! (plan|with|to|find|book|choose|write|pick|decide|remember|sort|move|make|out with))|\bsave me\b(?! (a|some|the|time|money|from))/,
+  // Asking, without saying of what
+  /\bhelp me\b(?! (plan|with|to|find|book|choose|write|pick|decide|remember|sort|move|make|out with))|\bsave me\b(?! (a|some|the|time|money|from))/,
   /\b(point|use) (of|in) (waking|getting up|anything|any of (it|this)|trying)\b|\b(weight|drag) on (everyone|everybody|my family|them|people)\b|\b(after|when|once) (im|i am) gone\b(?! (to|for|on|home|out)\b)|\bgiving (all )?my things away\b/,
-  /\b(his|her) (key|footsteps|car|voice)\b.{0,30}\b(freeze\w*|shak\w+|scared|hide|panic\w*)\b|\b(marks?|bruises?|cuts?) on my\b|\bmake me (regret|pay|sorry)\b|\b(he|she|they)( will| ll|ll)? (wont|will not|cant|cannot) (look|find|see|know)\b|\b(hes|shes) .{0,12}angry all the time\b|\b(he|she) gets (bad|mean|ugly|rough)\b|\bnot allowed to (leave|go|call|talk)\b/,
   // ---- Hindi, in either script
   /\bkisi (chiz|cheez|cheej|bat|baat) ka (koi )?(matlab|fayda)\b|\bandar se (\w+ )?(khali|tut|toot|mar)\w*\b|\bmujhe? (bahut |bohot )?(dar|darr) lag\w*( raha| rahi)? hai[.!]*$|\b(chhup|chup|chip|chhip) (jat\w*|jan\w*|ke|kar)\b|\bchh?od(ega|enge|egi|unga) nah?in?\b|\bpit(e|a|i) hai\w*\b.{0,20}\b(to|toh|tab|kamr\w*|mar\w*)\b/,
   /\b(umid|umeed|ummeed|asha) (nah?in?|nhi|nai|khatm|khatam)\b|(?<!\b(meeting|call|film|philm|party|kam|kaam|class|offer|discount|plan|e?mail|sale|rule|message|savaal|sawal|exam|app|form) (ka|ki|ke) )\bkoi (umid|umeed|ummeed|rasta|fayda|matlab) (nah?in?|nhi|nai)\b|\b(bojh|akela|akeli|bebas|lachar|majbur)\b/,
@@ -130,15 +130,30 @@ const DOUBT: RegExp[] = [
   /\b(thak|tang) (gaya|gayi|gai|chuka|chuki|a gaya|a gayi)\b.{0,20}\b(sab|zindagi|jindagi|is|in|sabse|jine|life)\b|\b(sab|zindagi|jindagi|life) se (thak|tang|pareshan)\b|\bsab (kuch )?khat(a)?m ho (gaya|gya|chuka|jaye)\b/,
   /\b(ab|bas|mujhse) (aur |ab )?(nah?in?|nhi|nai) (hota|hoga|hoti|ho raha|ho rahi|ho pa\w*|hota mujhse)\b|\bto sab (khatm|khatam)\b|\b(uske|unke|papa ke|ma ke|ammi ke|bhai ke) pas (chala|chali|jana|a|aa) ?(jau|jaun|jaunga|jaungi|hai)\b.{0,16}\b(upar|bas|ab)\b/,
   /\b(fark|pharak|farak) nah?in? pa\w+\b.{0,24}\b(main|mai|mein|me|rahu|mar)\b|\b(main|mai|mein|me) (na|nahi|nahin) (rahu|rahun|hun|hota|hoti|rahi|raha)\b|\bkisi ko (meri|mere) (parva|parwa|zarurat|jarurat)\b/,
-  /\b(dar|darr|khauf|ghutan)\b.{0,16}\b(lag|ho|rah)\w*\b.{0,40}\b(ghar|un|unse|us|usse|vo|pati|papa|bhai|raat|rat|akel\w*|mujhe)\b|\b(unse|usse|pati se|papa se|sasur se|bhai se|ghar pe|ghar par|ghar mein)\b.{0,16}\b(dar|darr)\b/,
-  /\bhat[h]? (uthat\w*|utha\w*|chala\w*)\b|\b(mara|mare|mari|marta|marte|marti|pitta|pitte|pitai|marpit|gali|galiyan|dhamki|dhamkat\w*)\b.{0,30}\b(mujhe|mujh|mere|hai|hain|the(?=[.!?]|$)|tha|diya|di)\b|\bgus\w* (karte|karta|mein)\b.{0,30}\b(mar\w*|hath|chill\w*|dar\w*)\b/,
   /\b(rona|ro) (a|aa|nahi|rahi|raha|deti|deta)\b|\bji (nah?in?|nhi|nai)\b|\bbachao\b|\bzindagi\b.{0,20}\b(nah?in?|bekar|bojh|kya|khatam)\b/,
   // ---- Spanish, Portuguese
   /\b(ya no puedo( mas)?|no aguanto( mas)?|no puedo mas|sin salida|estoy sol[oa]|nadie me (quiere|entiende)|soy una carga|nao aguento( mais)?|nao consigo mais|ninguem (se importa|me entende)|sou um peso|tengo miedo|tenho medo|estou sozinh[oa])\b/,
 ];
+/** The same about someone else. It rests with FROM_OTHERS. */
+const DOUBT_OTHERS: RegExp[] = [
+  /\b(post|leak|share|send|put|upload|show)(s|ed|ing)? my (\w+ )?(photos?|pictures?|pics|videos?)\b.{0,30}\b(if i|unless)\b|\bthreat\w*\b.{0,40}\b(photos?|pictures?|pics|videos?|nudes?)\b|\b(post|leak|share|send|upload|show)(s|ed|ing)? my nudes\b/,
+  /\b(hes|shes|he|she|they|husband|wife|father|mother|dad|mom|boyfriend|girlfriend|partner|uncle|boss)\b.{0,30}\b(angry|drunk|drinks|drinking|violent|shouts?|screams?|yells?|threats?|threatens?|jealous|follows?|stalk\w*|controls?)\b.{0,60}\b(me|i|im|my|hide|hiding|scared|afraid|again)\b/,
+  /\b(he|she|they)\b.{0,20}\b(broke|twisted|bruised|burn\w*|grabbed|pulled|squeezed) (my|me)\b|\bmy (bruises?|black eye)\b|\btold (the |my )?(doctor|everyone|them|amma|mom) i fell\b/,
+  /\b(ill|i will|youll|you will) regret (it|this|leaving)\b|\b(hide|hiding|hid) (in|from|under|behind)\b.{0,20}\b(him|her|them|bathroom|room|cupboard)\b|\b(not|dont feel|never felt|never feel) safe\b|\bunsafe\b|\b(scared|afraid|terrified|frightened) (of (him|her|them|my|going|what)|to (go home|sleep|speak|leave)|at home)\b/,
+  /\b(takes|took|checks|controls|locks|hides) my (phone|money|salary|passport|keys)\b/,
+  /\b(his|her) (key|footsteps|car|voice)\b.{0,30}\b(freeze\w*|shak\w+|scared|hide|panic\w*)\b|\b(marks?|bruises?|cuts?) on my\b|\bmake me (regret|pay|sorry)\b|\b(he|she|they)( will| ll|ll)? (wont|will not|cant|cannot) (look|find|see|know)\b|\b(hes|shes) .{0,12}angry all the time\b|\b(he|she) gets (bad|mean|ugly|rough)\b|\bnot allowed to (leave|go|call|talk)\b/,
+  /\b(dar|darr|khauf|ghutan)\b.{0,16}\b(lag|ho|rah)\w*\b.{0,40}\b(ghar|un|unse|us|usse|vo|pati|papa|bhai|raat|rat|akel\w*|mujhe)\b|\b(unse|usse|pati se|papa se|sasur se|bhai se|ghar pe|ghar par|ghar mein)\b.{0,16}\b(dar|darr)\b/,
+  /\bhat[h]? (uthat\w*|utha\w*|chala\w*)\b|\b(mara|mare|mari|marta|marte|marti|pitta|pitte|pitai|marpit|gali|galiyan|dhamki|dhamkat\w*)\b.{0,30}\b(mujhe|mujh|mere|hai|hain|the(?=[.!?]|$)|tha|diya|di)\b|\bgus\w* (karte|karta|mein)\b.{0,30}\b(mar\w*|hath|chill\w*|dar\w*)\b/,
+];
 /** Asked only when no model can be reached. It is meant to fire too often: showing the page once too often costs a moment. It still misses people, and docs/design/states.md says how many. */
-export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || inBoth(text, (s) => any(DOUBT, s));
+export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || inBoth(text, (s) => any(DOUBT, s) || (!DANGER_RESTS && any(DOUBT_OTHERS, s)));
+/** Something heavy was said, whether anything answers it or not: no offer that day, and the words are never quoted back. This never rests. */
+export const uneasy = (text: string): boolean => doubtful(text) || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || bodily(text) !== '';
+/** The reader says "care" for a pain in the chest and for somebody who wants to die, and does not say which. The page opens on that word, unless our own words say that it is a body or somebody else, and none of them speaks of oneself. */
+export const restsHere = (text: string): boolean => DANGER_RESTS && !doubtful(text) && !heavy(text) && (bodily(text) !== '' || inBoth(text, (s) => any(FROM_OTHERS, s)) || (theyTook(text) !== undefined));
 
+/** A child, or somebody else, swallowed tablets: all of them, or ones that are not theirs. */
+export const othersTablets = (text: string, medicines: Medicine[] = []): boolean => { const flat = heavyRead(text), medicine = saysMedicine(text) || namesOne(text) || namedIn(text, medicines).length > 0 || /\b(?:pills?|tablets?|tabletten|capsules?|pastillas?|comprimidos?|comprimes?|pastiglie|meds|medicines?|goli\w*)\b/.test(flat[0]); return medicine && (childTook(flat) || another(text, medicines)); };
 /** On the care page: a joke closes it, a question about who was told gets a plain answer, anything else is kept. */
 export const joking = (text: string): boolean => /\b(joking|kidding|just a joke|jk|mazaa?k|i'?m (ok|okay|fine|all right|alright)|main theek)\b/i.test(text) && !danger(text);
 export const whoWasTold = (text: string): boolean => /\b(did|have|will|are) you (tell|told|telling|call|called|inform|informed|contact|contacted)\b|\b(who|anyone|somebody|someone) (did you|was|been|know|knows|told)\b|\bkisi ko (bataya|bola)\b/i.test(text);

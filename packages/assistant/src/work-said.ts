@@ -40,6 +40,9 @@ export function setWork(x: Pick<Deed, 'what' | 'money' | 'when' | 'work'>, choic
 const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|asum(?:ir|o)|aceitar?|aceito|assum(?:ir|o|ere)|accepter|accepte|prends|prendre|prendo|prendere|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
 /** To accept an invitation or the terms is one tap somewhere, and no work. */
 const A_REPLY = /(?<!\p{L})(?:invit\p{L}*|einladung\p{L}*|convite\p{L}*|offers?|oferta|offre|angebot|offerta|requests?|terms|conditions|cookies|payment|parcel|delivery|apology|friend)(?!\p{L})/iu;
+/** "Can I take Friday off?" Not a morning of it, and not the shoes. */
+const WHEN = '(?:(?:the|this|next|that|coming) )?(?:day|days|week|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)', OFF = new RegExp(String.raw`(?<!\p{L})(?:(?:take|have|get|be) (?:${WHEN}|(?:from |on )?${WHEN} (?:to|till|until|and) ${WHEN}) off|(?:a|the|my|one) day off|days? off|day['’]s leave|chhutti|d[ií]as? libres?|folga|jours? de cong[eé]|frei(?:nehmen|haben|machen)|urlaub|giorn[oi] liber[oi]|ferie)(?!\p{L})`, 'iu'), PART = /(?<!\p{L})(?:half|morning|afternoon|evening|medio|meio|demi|halben?|mezz[ao]|aadh[aei])(?!\p{L})/iu;
+const OFF_ALONE = /^(?:can|could|should|may|shall) i (?:take|have|get) (?:the |this |next )?(?:(day|[a-z]+day|tomorrow|today) off(?: on)?(?: (.{3,20}))?)[?.! ]*$/i;
 const AWAY = /(?<!\p{L})(?:go(?:ing)?|travel\p{L}*|trip|visit\p{L}*|fly|away|holiday|vacation|conference|course|training|workshop|ja(?:na|un|oon|yun)|ir|voy|viaj\p{L}*|vou|all(?:er|e)|vais|pars|partir|voyage\p{L}*|fahren?|reisen?|fliegen?|andare|vado|viaggi\p{L}*)(?!\p{L})/iu;
 /** Something at an hour: "from 3 to 5 pm", "a 50 minute talk", or as elsewhere. */
 function atLength(said: string): number | undefined {
@@ -50,6 +53,7 @@ function atLength(said: string): number | undefined {
 export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'who'>, choice: boolean, said: string): NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>[number] | undefined {
   if (x.money || /^(?:(?:should|can|could|shall|may|must)\s+(?!i(?!\p{L})|we(?!\p{L}))|(?:did|have|had|was|were|when did)\s)/iu.test(said.trim())) return undefined; const n = x.work?.n ?? (x.when.at ? atLength(said) : undefined), { day, untilDay, at, untilAt } = x.when, base = { name: x.what, ...(n ? { minutes: n } : {}), ...(x.who?.id ? { about: x.who.id } : {}) }, due = untilDay ?? day;
   if (!at && due && lastDay(said) && ((n ?? 0) >= (choice ? 60 : 120) || (TAKES_ON.test(said) && !A_REPLY.test(x.what)))) return { ...base, due };
+  if (choice && day && !at && OFF.test(said) && !PART.test(said)) { const last = untilDay && untilDay > day ? untilDay : day, days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= last); return days.length > 14 ? undefined : { name: x.what, off: days }; }
   if (!choice || !day) return undefined; const mins = (c: string) => +c.slice(0, 2) * 60 + +c.slice(3, 5), long = at ? n ?? (untilAt && untilAt > at ? mins(untilAt) - mins(at) : undefined) : undefined;
   if (at) return long ? { ...base, at: [{ start: `${day}T${at}`, minutes: long }] } : undefined;
   // Days away, and not a rhythm or a rent: "from Tuesday to Thursday" is said of a fast and of a diet as well.
@@ -58,6 +62,7 @@ export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'w
 const BEGINS = /^(?:(?:please|ok|okay)[, ]+)?(?:(?:should|shall|can|could) i )?((?:take on|accept|agree to|commit to|say yes to|write|build|design|prepare|draft|translate|edit|paint|make|finish)\s.+)$/iu, UNTIL = /[\s,;–-]+(?:(?:which|that|it) is |it['’]s )?(?:due|by)(?: on| by)? ((?:the |next |this )?[^,;?!.]{2,24}?)(?=\s*(?:[,;?!.]|$))/iu;
 /** What the phone reads of it alone, where no model reads: one thing in plain English, with its last day, and nothing left over. Everything else waits, as before. */
 export function readAlone(said: string, dayOf: (x: string) => Day | undefined): NonNullable<ReturnType<typeof looksAhead>> | undefined {
+  const off = OFF_ALONE.exec(said.trim()), day = off && dayOf(off[1].toLowerCase() === 'day' ? off[2] ?? '' : off[1]); if (off) return day && (off[1].toLowerCase() === 'day') === !!off[2] ? { name: said, off: [day] } : undefined;
   const s = said.trim(), m = UNTIL.exec(s), untilDay = m ? dayOf(m[1].trim()) : undefined, whole = BEGINS.exec(s.replace(/[?!.\s]+$/, '')); if (!m || !untilDay || !whole || /[.?!].+\p{L}/u.test(s)) return undefined;
   const long = lengthOf(s), rest = BEGINS.exec(without(`${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/[?!.\s]+$/, '').trim()))?.[1].replace(/[\s,;]+$/, ''); if (!rest || /[,;\d]|(?<!\p{L})(?:and|every|not|or|if|when|remind)(?!\p{L})/iu.test(rest)) return undefined;
   return looksAhead({ what: rest, when: { untilDay }, ...(long ? { work: { text: long.text, n: long.n, unit: 'min' } } : {}) }, false, s);

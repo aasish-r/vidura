@@ -23,7 +23,3 @@ export const PAPERS_REST = true;
  *  Words about ending one's life or hurting oneself do NOT rest: they never ask this constant, and a test holds that.
  *  To bring it back: this constant, and what `build/resting-danger` (C2) lists in #142. */
 export const DANGER_RESTS = true;
-/** Time: the page of the 168 hours of a week (Track, Time), with screen time and what was worked in all.
- *  Stays connected: hours that belong to a project. They stand on the page of that project, and #144 builds on them.
- *  To bring it back: this constant, and the picture of Time in the hello. */
-export const TIME_RESTS = true;

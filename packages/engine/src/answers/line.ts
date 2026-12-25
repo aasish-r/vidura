@@ -1,5 +1,5 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
-import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, judge, livedOn, path, type Rule, type StepDay, sameDose, standing, startOf, type Thing } from '@vidura/core';
+import { addDays, canGive, type Day, doseName, givesWay, goal, type Happening, history, type Id, isDose, isMoney, judge, livedOn, path, type Rule, type StepDay, sameDose, standing, startOf, type Thing } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { inWords, spoken, upper, } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -73,14 +73,6 @@ function asksOn(c: Ctx, t: Thing): Row[] {
   const spends = (q: Thing) => q.question!.ways.some((w) => w.add?.some((a) => a.spend)), about = (q: Thing) => { const h = c.s.get(q.question!.of ?? ''); return h && !('role' in h) ? h.effects.some((e) => e.thing === t.id) : h?.id === t.id; };
   const gives = givesWay(c.s, t.line!.unit, c.today).one?.id === t.id;
   return waiting(c).questions.filter((q) => (gives && spends(q)) || about(q)).map((q) => ({ id: q.id, name: q.name, right: P.yourCall, tone: 'attention', go: { to: 'bell' } }));
-}
-const inUse = (c: Ctx): Thing | undefined => { const a = c.s.find('account'); return a?.line ? a : haveOwe(c.s, c.today).have.find((x) => x.t.line!.kind === 'account')?.t; };
-/** What stays in the account they use after everything already decided, at its lowest point in the next weeks. Nothing is forecast, so it is "before everyday spending". */
-export function notPromised(c: Ctx, days = 45): { n: number; unit: string; day: Day; since: boolean } | undefined {
-  const a = inUse(c), at = a && fresh(c.s, a, c.today); if (!a || !at) return undefined;    // an old balance says nothing about today, however new the entries on it are
-  let v = at.v, low = v; const all = committed(c.s, a.id, c.today, addDays(c.today, days)).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
-  for (const x of all) { v += x.n; low = Math.min(low, v); }
-  return low > 0 ? { n: low, unit: a.line!.unit, day: at.read, since: at.day > at.read } : undefined;
 }
 
 /** How much time a line's own page shows: up to its target, or half a year behind it, and never months before its first day. */

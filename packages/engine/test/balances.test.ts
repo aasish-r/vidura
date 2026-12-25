@@ -45,3 +45,10 @@ test('an investment is not picked, and what it would cost is still shown', async
   }
   const { t } = await ask('Should I buy the headphones from Tarang tomorrow for 2,000?', 'headphones', '2,000'); assert.equal(t.state, 'choosing'); assert.ok(!/invest/.test(JSON.stringify(t.line)));
 });
+test('a payment that cannot be read and names the account: nobody says that the money is there', async () => {
+  const e = life('2026-12-14', []), me = e.ctx().w.me, next = async () => (await e.say('Should I buy a coat for 20,000?')).futures![0].next; assert.equal(await next(), undefined, 'with everything read the balance counts');
+  // As another device would hand it over: past every rule of this one.
+  const odd = { act: 'do', by: 'me', via: 'read', state: 'planned', text: 'Rent', when: { day: '2026-12-20' }, effects: [{ thing: 'account', kind: 'moves', n: 'a lot', unit: 'INR' }] }, { at } = new Store('zzzz', () => Date.parse('2026-12-17T11:12:00Z')).commit(me, [{ id: 'x', role: 'note', name: 'x', by: me, via: 'said' }]);
+  e.change(() => { e.store.receive({ at, by: me, ops: Object.entries(odd).map(([f, v]) => ({ id: 'odd', f, v })) }); });
+  assert.ok(e.store.aside().some((r) => r.id === 'odd'), 'it is set aside'); assert.match((await next())!, /do not know whether the money is there/);
+});

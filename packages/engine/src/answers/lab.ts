@@ -40,5 +40,3 @@ function drawn(c: Ctx, t: Thing, all: Value[], first: Day) {
   if (new Set(all.filter((x) => x.effects.length).map((x) => x.when.day)).size < 2) return undefined; const { lo, hi, range } = all[0].lab;
   return draw(c, t, over(c, first), { per: 'day', ...(lo !== undefined || hi !== undefined ? { band: { lo, hi, text: P.lab.bandIs(plainRange(range ?? '')) } } : {}) });
 }
-/** What the health record says beside a paper that was read. */
-export const paperNote = (c: Ctx, paper: Thing): string | undefined => { const all = valuesOf(c, paper.id); return all.length ? `${long(c, all[0].when.day)}, ${P.lab.values(all.length)}` : undefined; };

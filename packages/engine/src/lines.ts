@@ -239,7 +239,7 @@ export const L = {
     answer: (yes: boolean) => yes ? 'Yes' : 'No', turned: 'turned round by chance', goes: (day: string) => `It goes on ${day} or later, unless you hold it back.`, with: (month: string, on: 'android' | 'iphone' | 'web') => [month && `began in ${month}`, { android: 'on the Android app', iphone: 'on an iPhone', web: 'in a browser' }[on]].filter(Boolean).join(', '),
   },
   tell: {
-    title: 'Tell the people who make Vidura', goes: 'You see the words before they go, with names and numbers swapped out. With them go the month and whether you use the Android app, an iPhone or a browser. Your records and your name do not.', note: 'They read every line and cannot answer, because they do not know who wrote it.', sent: 'Sent. I cannot tell you if or when something comes of it.',
+    title: 'Tell the people who make Vidura', goes: 'You see the words before they go, with names and numbers swapped out. With them go the month and whether you use the Android app, an iPhone or a browser. Your records and your name do not.', note: 'The people who make Vidura read every line and cannot answer, because they do not know who wrote it.', sent: 'Sent. I cannot tell you if or when something comes of it.',
     many: 'Five this month have gone. This one is kept here.', full: 'Nothing more can go today. Your words are still in the box.', offline: 'I could not reach the server. Your words are still in the box.', empty: 'There is nothing to send yet.',
     sealed: 'There is a number or a password in it that I do not pass on. Take it out, and the rest can go.', misuse: 'I pass nothing like that on. Your words are still in the box.',
     medicine: 'It has to do with a medicine, and I pass nothing like that on. Take that part out, and the rest can go.',

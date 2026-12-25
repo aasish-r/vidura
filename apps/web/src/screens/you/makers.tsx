@@ -1,6 +1,7 @@
 // The part of "What leaves" that goes to the people who make Vidura: one answer a week, and a line by a tap. The engine picks, words and sends;
 // here it is only shown. docs/measuring/how.md has the reasons.
 import { useSignal } from '@preact/signals';
+import { useEffect, useRef } from 'preact/hooks';
 import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
@@ -47,9 +48,13 @@ export function TellForm({ note, max, start, done }: { note?: string; max: numbe
 }
 export const TellMakers = ({ v }: { v: NonNullable<Leaves['tell']> }) => <section class="gutter group makers"><h2 class="label">{v.title}</h2><TellForm note={v.note} max={v.max} /></section>;
 
-function Form({ done }: { done: (line: string) => void }) { const t = useView('leaves', {})?.tell; return t ? <TellForm note={`${t.goes} ${t.note}`} max={t.max} done={done} /> : null; }
+/** It takes the cursor, or what is typed next would land in the bar below and be filed. */
+function Form({ done }: { done: (line: string) => void }) {
+  const t = useView('leaves', {})?.tell, box = useRef<HTMLDivElement>(null); useEffect(() => { box.current?.querySelector('textarea')?.focus(); }, [!!t]);
+  return <div ref={box}>{t && <TellForm note={`${t.goes} ${t.note}`} max={t.max} done={done} />}</div>;
+}
 /** One tap away under every answer and behind the initial. Only somebody with an invite has a way to send. */
 export function WentWrong() {
-  const open = useSignal(false), said = useSignal(''); if ((status.value?.sync ?? 'none') === 'none') return null;
+  const open = useSignal(false), said = useSignal(''); if (!status.value?.tells) return null;
   return <div class="gutter makers went-wrong">{open.value ? <Form done={(line) => { open.value = false; said.value = line; }} /> : <Button look="text" class="quiet" onClick={() => { said.value = ''; open.value = true; }}>{COPY.early.wrong}</Button>}{said.value && <p class="second">{said.value}</p>}</div>;
 }

@@ -1,11 +1,12 @@
 // A note may be as long as somebody likes, also one that came from another app. What looks through all notes takes the time of their length and no more.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { own } from '../../../tools/safe/own-time.ts';
 import { createEngine } from '../src/host.ts';
 import type { Fact } from '../src/phone.ts';
 import { lifts, warns } from '../src/warning.ts';
 
-const own = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; }, LIMIT = 2000;
+const LIMIT = 2000;
 test('a long note of any words is looked through at once, and the first sentence after it is answered', async () => {
   for (const words of ['no o ', 'nahi kha ', 'give ', 'react ', 'no A for ', 'allergy ', 'he can ']) {
     const text = words.repeat(Math.floor(100_000 / words.length)), from = own(), now = Date.parse('2026-12-28T09:00:00+05:30');

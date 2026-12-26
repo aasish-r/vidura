@@ -27,11 +27,12 @@
 | --- | --- | --- |
 | "stop telma start ecosprin 9pm", "Telma at 9 am without Metformin", "Telma 9 am until 5 Jan then stop" (#164, rows 1, 2, 8) | "Nothing rings for this" | asked about the tablet that is wanted, by its name |
 | "Take Telma at 9 pm without food" | silent, on `main` too | asked, with "without food" named |
-| What still had to go into the version | nine commits of six teams, each with its own run | one commit, f08720d1 |
+| What still had to go into the version | the commits of eight teams, each with its own run | one commit, 61300b05, not in `main` |
 | Whole rounds at GitHub before the version | two planned, V1's and then the join's | one judges both (the LEAD's yes) |
 | The owner's tickets | two `TICKET` lines open | carried over, no reply is waiting |
 
-- **First thing next round:** is f08720d1 in `main`? Then, in this order: H1 `whole-pack` c04303ae, #114 points 2 and 4 (12aaf7be), C2's narrow #159, J, K and L of #167.
+- **Stopped by the owner's word, 07:35 UTC.** The version stays on `build/join-0405` 61300b05 and is **not in `main`**. On it Check and the engine's whole list are green; web, Android, syncing and the sets were cancelled there. They were green on 4da250d1, before three small changes to the app.
+- **First step for whoever goes on, after the owner's word:** those four on 61300b05, then `tools/team/push`. Behind it wait H1 `whole-pack`, #114 points 2 and 4, C2's narrow #159, J, K and L of #167.
 - **Open in #164:** rows 3 to 7 and 9, and what the reader found that is older (the last comment there).
 - **Known and accepted for this version:** three rare orders of marking and moving a dose, #166. A red in `lives` with exactly those steps stands.
 - **Learned:** a rule that lets a tablet through again needs a name that is one. "Without reminder" was offered as a ring, because the word was unknown and stood where a name stands.

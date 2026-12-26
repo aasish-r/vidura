@@ -64,8 +64,11 @@ function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels }: Past): Act[] {
   for (const f of new Set([...Object.keys(r), ...Object.keys(regs)])) if (f !== 'id') first[f] ??= { v: f === 'gone' ? isOff(c, id) || undefined : r[f], src: regs[f]?.src ?? '0' };
   const lay = Object.entries(first).filter(([f, x]) => f !== 'gone' && x.v !== undefined), every: Record<string, unknown> = Object.fromEntries(lay.map(([f, x]) => [f, x.v])), stands = lay.filter(([, x]) => !back(x.src));
   // An Undo of what no change tells of here gives back what lay under it, with its own time. So both devices play the same, whichever of them saw it.
-  for (const x of seen) if (x.undoes && !cancels(x) && !back(x.at)) for (const o of x.ops) if (o.id === id && o.f !== 'gone' && o.v !== undefined) stands.push([o.f, { v: o.v, src: o.src ?? '0' }]);
-  const base = Object.fromEntries(stands), up = first.gone, off = !!up && back(up.src) !== !!up.v;     // taken off, or put there by something that was taken back
+  // Where it puts the day back, the day stands: ticked, taken back, ticked and taken back before the link, and the last Undo taken back after it. The other device has only a day that is off, and this is all it hears of the second tick.
+  // Where it takes the day off, only what it takes back is gone, and `back` knows that: another mark on the same day holds.
+  let up = first.gone;
+  for (const x of seen) if (x.undoes && !cancels(x) && !back(x.at)) for (const o of x.ops) if (o.id === id) { if (o.f === 'gone' && !o.v) up = { v: undefined, src: o.src ?? '0' }; else if (o.f !== 'gone' && o.v !== undefined) stands.push([o.f, { v: o.v, src: o.src ?? '0' }]); }
+  const base = Object.fromEntries(stands), off = !!up && back(up.src) !== !!up.v;     // taken off, or put there by something that was taken back
   let out: Act[] = (base.act || base.did) && !off ? [{ at: [...MARK.map((f) => base[f]?.src ?? '0'), up?.v ? '0' : up?.src ?? '0'].sort().at(-1)!, t, set: Object.fromEntries(Object.entries(base).map(([f, x]) => [f, x.v])) }] : [];
   for (const x of seen) {
     // No deed, but it lies there from then on: whoever marks a day anew that was taken off writes only what differs from it (#100, row j).

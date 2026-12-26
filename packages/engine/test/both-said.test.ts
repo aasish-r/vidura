@@ -359,13 +359,14 @@ test('marked, taken back and put back several times before the link: both device
 // What a second reader found, as steps: a digit is the device, the first two or three are told apart and `link1` joins the second to the first. Each in every order of who stays.
 const orders = (n: number): number[][] => (n === 1 ? [[0]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, i) => [...o.slice(0, i), n - 1, ...o.slice(i)])));
 const steps = async (order: number[], what: string): Promise<{ states: string[][]; rings: number[] }> => {
-  const t = await town(order.length), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = order.map((_, i) => `name${i}`.padEnd(16, '0')).sort((a, b) => (of(a) < of(b) ? -1 : 1)), done: string[][] = order.map(() => []), linked = new Set<number>(); let min = 0;
+  const t = await town(order.length), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = order.map((_, i) => `name${i}`.padEnd(16, '0')).sort((a, b) => (of(a) < of(b) ? -1 : 1)), done: string[][] = order.map(() => []), undone: string[][] = order.map(() => []), linked = new Set<number>(); let min = 0;
   for (const i of order.keys()) await t.say(i, DAILY, undefined, sorted[order[i]]); t.at(`${D}T19:00`);
   const link = async (i: number) => { if (linked.has(i)) return; linked.add(i); for (const x of t.all) x.cut = false; await t.link(i); t.cut(); };
   for (const step of what.split(' ')) {
     min += 2; const i = +step.slice(-1), e = t.e[i], act = step.slice(0, -1), day = () => e.store.between(D, D).find((h) => h.slot)!; t.at(`${D}T19:${String(min).padStart(2, '0')}`);
     if (act === 'link') await link(i); else if (act === 'tick') done[i].push(await tick(e, D)); else if (act === 'untick') assert.ok((await e.run({ do: 'tick', id: day().id, done: false })).ok);
-    else if (act === 'undo') assert.ok((await e.run({ do: 'undo', change: done[i].pop()! })).ok); else done[i].push((await t.say(i, act === 'skip' ? 'Skip Metformin today' : 'Move Metformin to 10 pm today', act === 'skip' ? skip : later)).change!);
+    else if (act === 'undo') { const u = await e.run({ do: 'undo', change: done[i].pop()! }); assert.ok(u.ok); undone[i].push(u.change!); } else if (act === 'redo') { const u = await e.run({ do: 'undo', change: undone[i].pop()! }); assert.ok(u.ok); done[i].push(u.change!); }
+    else done[i].push((await t.say(i, act === 'skip' ? 'Skip Metformin today' : 'Move Metformin to 10 pm today', act === 'skip' ? skip : later)).change!);
   }
   for (const i of order.keys()) if (i) await link(i); for (const x of t.all) x.cut = false; await t.meet(); const out = { states: t.e.map((e) => doses(e, D)), rings: await Promise.all(t.e.map(async (e) => (await rings(e, D)).length)) }; t.stop(); return out;
 };
@@ -383,6 +384,7 @@ for (const [name, rows] of [
   ['taken back on one, taken on the other, and then moved on the first: it was taken', [['tick0 undo0 tick1 move0 link1', 'done'], ['tick0 undo0 tick1 skip0 link1', 'done']]],
   ['marked twice and taken back twice, and the move on the other one holds', [['tick0 undo0 tick0 move1 link1 undo0', '22:00 planned'], ['tick0 undo0 tick0 skip1 link1 undo0', '20:00 skipped']]],
   ['ticked and taken back on one, left out on the other, and that taken back and moved after the link', [['tick1 skip0 undo1 link1 undo0 move0', '22:00 planned']]],
+  ['ticked, taken back, ticked and taken back before the link, and the last Undo is taken back after it: it was taken', [['tick0 undo0 tick0 undo0 link1 redo0', 'done'], ['tick1 undo1 tick1 undo1 link1 redo1', 'done'], ['tick0 undo0 tick0 undo0 link1 redo0 link2', 'done'], ['tick1 undo1 tick1 undo1 link1 redo1 link2', 'done']]],
   ['taken back on one, and marked again on another', [['tick0 link2 undo0 link1 tick2', 'done']]],
 ] as [string, [string, string][]][]) test(`by steps: ${name}`, async () => {
   for (const [what, want] of rows) for (const order of orders(/2/.test(what) ? 3 : 2)) { const got = await steps(order, what); for (const [i, x] of got.states.entries()) { assert.equal(x.length, 1); assert.ok(x[0].endsWith(want), `${what}, ${order.join('')}: ${x[0]}`); assert.equal(got.rings[i], want.endsWith('planned') ? 2 : 0, `${what}, ${order.join('')}`); } }

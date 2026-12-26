@@ -324,6 +324,8 @@ const BREAKS = [
   ['a tick that was put back over a move that was not is lost', 'packages/engine/src/both-said.ts', "(base.act || base.did) && !off ?", "base.act && !off ?", 'both-said', 'put back alone'],
   ['one early dose holds up every other medicine', 'packages/engine/src/both-said.ts', 'if (canon(rec.when) !== canon(rec.did))', 'if (false)', 'both-said', 'no other medicine is held up'],
   ['two devices write against each other for ever', 'packages/engine/src/both-said.ts', "?? ''; if (seen.some(", "?? ''; if (now && seen.some(", 'both-said', 'come to rest'],
+  ['a day that an Undo puts back stays off on the other device', 'packages/engine/src/both-said.ts', "if (o.f === 'gone' && !o.v) up = { v: undefined, src: o.src ?? '0' }; else ", '', 'both-said', 'the last Undo is taken back after it'],
+  ['an Undo that takes a day off takes the other marks on it along', 'packages/engine/src/both-said.ts', "if (o.f === 'gone' && !o.v) up = { v: undefined,", "if (o.f === 'gone') up = { v: o.v,", 'both-said', 'the tick is put back alone'],
   ['what an Undo gives back is not heard on the other device', 'packages/engine/src/both-said.ts', "if (x.undoes && !cancels(x) && !back(x.at))", "if (false)", 'both-said', 'gives back the move below it'],
   ['a dose that was moved long ago, and is still to come, falls back', 'packages/engine/src/both-said.ts', "if (raw(c, x) && !isOff(c, x)) of.add(", "if (false) of.add(", 'both-said', 'moved long ago'],
   ['an Undo that is taken back itself does nothing', 'packages/engine/src/both-said.ts', ".some((u) => !back(u, [...seen, at]))", ".length > 0", 'both-said', 'an Undo that is taken back itself'],

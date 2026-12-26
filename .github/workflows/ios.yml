@@ -52,6 +52,10 @@ jobs:
             grep -q 'failed to initialize for UI testing' build/try.log && ! grep -Eq "^Test Case .* failed" build/try.log || exit 1
             echo "::warning::Apple's test runner did not begin (try $n)"
           done; exit 1
+      # A walk can be green although the app fell over on the way and was started again.
+      - name: Did it stay on its feet
+        if: ${{ !cancelled() }}
+        run: n=$(find ~/Library/Logs/DiagnosticReports -name 'Vidura-*.ips' | wc -l); echo "The app ended by itself $n times"; [ "$n" -eq 0 ]
       - name: Break one rule at a time
         if: inputs.breaks
         timeout-minutes: 40

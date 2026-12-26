@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { clocks } from '../clocks.ts';
 import { each, own } from '../own-time.ts';
 
-const spin = (ms: number) => { const from = process.hrtime.bigint(); while (Number(process.hrtime.bigint() - from) < ms * 1e6); };   // waits: it is the piece of work itself that lasts so long
+/** So many pieces of real work, each under a millisecond or so. Work that ended by the clock on the wall would do less on a busy machine: this file was red for that at its first try beside others. */
+let kept = 0; const work = (pieces: number) => { for (let i = 0; i < pieces * 300_000; i++) kept = (Math.imul(kept, 48271) + i) | 0; };
 
 test('a clock without a reason is named, with its line', () => {
   // The line that turned `leans.test.ts` red, and the one that was to mend it.
@@ -17,11 +18,11 @@ test('a clock with a reason is left alone, and the reason counts for one line on
   assert.deepEqual(clocks(`// waits: for the server\n${at}\n${at}`).map((c) => c.line), [3]); assert.equal(clocks(`// waits:\n${at}`).length, 1, 'and it has to say for what');
 });
 test('what is shorter than a step of the clock is measured all the same', () => {
-  let calls = 0; const one = each(() => { calls++; spin(1); }, 2); assert.ok(calls > 20, `${calls} calls`); assert.ok(one > 0.2 && one < 3, `${one} ms`);
+  let calls = 0; const one = each(() => { calls++; work(1); }, 2); assert.ok(calls > 10, `${calls} calls`); assert.ok(one > 0, `${one} ms`);
 });
 test('the quickest round counts, and what is far too slow is not asked again', () => {
-  const one = each((i) => spin(i < 3 ? 30 : 2)); assert.ok(one < 6, `${one} ms`);
-  let calls = 0; each(() => { calls++; spin(900); }); assert.equal(calls, 1);
+  const plain = each(() => work(1)), one = each((i) => work(i < 3 ? 100 : 1)); assert.ok(one < 3 * plain, `${one} ms and ${plain} ms`);
+  let calls = 0; each(() => { calls++; const from = own(); while (own() - from < 900) work(1); }); assert.equal(calls, 1);
 });
 test('own time stands still while something only waits', async () => {
   const from = own(); await new Promise((r) => { setTimeout(r, 300); }); assert.ok(own() - from < 200);

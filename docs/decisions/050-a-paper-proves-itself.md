@@ -1,5 +1,7 @@
 # 050 · A paper proves itself, or it is not read
 
+**It rests since 26 December 2026:** files are kept and not read ([206](206-files-are-kept-and-not-read.md)).
+
 **Choice.** A statement is filed only when its own numbers add up: each line moves the running balance to the next one printed, a card's lines lead from the old total to the new one, an app's lines reach its printed totals. If they do not, Vidura says she could not read it. She never files "most of it". Reading is done on the device with pdf.js, which gives words and places; our code finds the columns.
 
 **Weighed**
@@ -13,7 +15,7 @@
 - **Its question costs nothing to show.** The bell asks for it at every change and every minute, so it is kept until the answers or the records change, and it is worked out without laying one line beside one payment. A tick with any paper waiting stays under 100 ms. A paper is counted before it asks: one that holds more than a change can carry asks nothing, because an endless question is worse than a refusal.
 - **pdf.js is built with one place made stricter** (`packages/money/pdf-own.ts`): a table that says which letters a code stands for may give no code more than 512, and all of them together four million. Time can be ended from outside, memory cannot: a browser ends the whole page. A build with pdf.js as it comes does not end, and neither does one with a version in which that place looks different.
 - Sums prove amounts and not days. So the days are checked on their own: none after today, all inside the printed period, in one direction, thirteen months at most. Whether 03/04 is April or March is settled by the whole paper, or asked. The packed parts of a PDF carry a checksum. If it is wrong, the paper is read but nothing is filed without asking, because some programs write a wrong one on a good file.
-- A paper printed without an opening balance cannot prove its first line. That line is counted as unread and said so. Held by: `packages/engine/test/papers.test.ts` "a line of a paper that could not be proved"
+- A paper printed without an opening balance cannot prove its first line. That line is counted as unread and said so.
 - A payment app's paper without totals proves nothing, so it may only explain payments that share a reference with the bank.
 - Pictures of statements are refused. There is no text in them to check.
 

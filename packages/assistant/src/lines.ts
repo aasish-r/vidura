@@ -18,7 +18,7 @@ export const LINES = table({
   // ---- Kept
   kept: { en: 'Kept.', hi: 'Rakh liya.' },
   noted: { en: 'Noted.', hi: 'Likh liya.' },
-  fileBeside: { en: 'I have kept {thing} with it, but I could not read what is in it. I can read bank and card statements.', hi: 'Iske saath {thing} bhi rakh li hai, par usmein kya likha hai, yeh padha nahi ja saka. Bank aur card ke statement padhe ja sakte hain.' },
+  fileBeside: { en: 'I have kept {thing} with it. I keep files and do not read them.', hi: 'Iske saath {thing} bhi rakh li hai. Files rakhi jaati hain, padhi nahi jaati.' },
   hereItIs: { en: 'Here it is.', hi: 'Yeh raha.' },
   noteKept: { en: 'Kept as a note.', hi: 'Note mein rakh liya.' },
   thing: { en: '{thing}, {when}.', hi: '{thing}, {when}.' },
@@ -483,7 +483,6 @@ export const LINES = table({
   askKeep: { en: 'What is here is only in this browser, and Safari clears a page that is not touched for seven days. A key on paper brings it back.' },
   askPaper: { en: 'What is here goes when this device goes. A key on paper brings it back on another one.' },
   askMeetings: { en: 'Meetings can come from your calendar. I read it here, and copy only what is on your day.' },
-  askStatement: { en: 'You have typed {n} payments. A statement from your bank could do that.' },
   askCalendar: { en: 'Doctor\'s appointments can come from your calendar. I read it here, and copy only what is on your day.' },
   askHealth: { en: 'Sleep and steps can come from your phone\'s health hub.' },
   askTile: { en: '“Say it” can stand among your phone\'s quick settings. One press there, and I listen.' },

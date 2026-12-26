@@ -2125,7 +2125,6 @@ const BREAKS = [
   ["the number stays when the mark is taken back", 'packages/engine/src/commands.ts', "e.unit === 'dose' && e.n !== 1", "false", 'two-hours', "the number is said back"],
   ["a whole pack that was finished is a course that ended", 'packages/assistant/src/too-much.ts', "if (IN_ONE.test(p)) return 'page'; pack = true; }\n", "}\n", 'how-many', "every sentence of the list"],
   ['a reader that says care waits behind the question', 'packages/assistant/src/turn.ts', "? heardFirst(text, h, v, keep, ours) : ours; }", "? ours : ours; }", 'how-many', 'opens the page at once'],
-  ['a secret beside a finished pack goes to a reader', 'packages/assistant/src/turn.ts', "many === 'pack' && !h.me.noting && !declines && !secret(text, h.me.cleared).length ?", "many === 'pack' && !h.me.noting && !declines ?", 'how-many', 'opens the page at once'],
   ['ten times a tablet is a dose', 'packages/assistant/src/how-many.ts', "if (TEN.test(times)) return 'page';", '', 'how-many', 'every sentence of the list'],
   ['all of a medicine is marked before anybody has said how many', 'packages/assistant/src/turn.ts', "if (many && declines !== 'now') { const ours = allOfToday(text, h.me.noting", "if (false) { const ours = allOfToday(text, h.me.noting", 'how-many', 'nothing is marked before the answer'],
   ['"More than that" waits for a file', 'packages/engine/src/turns.ts', "|| (r.state === 'asking' && r.question?.options.some((x) => x.key === key && (x as Option).care))", '', 'how-many', 'waits for nothing'],

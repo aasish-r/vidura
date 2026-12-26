@@ -15,7 +15,7 @@ import { shortDate } from './drawing.ts';
 import { cardLines, cardSent, factRow, factText, facts, live, ON_CARD, usedIn, } from './known.ts';
 import { copied } from './first.ts';
 import { someNames } from './line.ts';
-import { came, handed, readable, } from './reads.ts';
+import { atGoogle, came, handed, readable, } from './reads.ts';
 import { goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';
 
@@ -112,7 +112,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
 
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && sentOf(h).length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
-    return { title: P.whatLeavesTitle(c.place.kind), promises: P.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: P.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
+    return { title: P.whatLeavesTitle(c.place.kind), promises: P.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(atGoogle(c) ? { google: true as const } : {}), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: P.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
   recovery(c) {

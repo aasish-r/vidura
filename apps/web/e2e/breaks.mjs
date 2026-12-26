@@ -246,7 +246,7 @@ const BREAKS = [
   ['an invite is used up before the yes', 'src/invited.ts', "void keep('invite', code); }", "void keep('invite', code); void use(code); }", 'an invite is not used before the yes'],
   ['"Not now" throws the invite away', 'src/invited.ts', "void keep('invite', code); }", '}', 'an invite is not used before the yes'],
   ['the page of an invite stands over the answer to a hard sentence', 'src/invited.ts', 'at = now; askingInvite.value = false;', 'at = now;', 'a sentence said while an invite waits'],
-  ['the engine waits for the page, because two files have one name', 'vite.config.ts', "!!f.facadeModuleId?.endsWith('/src/early.ts')", "f.isEntry && f.name === 'early'", 'the engine is on its way while the page'],
+  ['the engine waits for the page, because two files have one name', 'vite.config.ts', "!!f.facadeModuleId?.endsWith('/src/early.ts')", "f.isEntry && f.name === 'early' && !f.facadeModuleId?.endsWith('/src/early.ts')", 'the engine is on its way while the page'],
 
   // These need the server too. They run in the workflow's job "world".
   // Every change of the box leaks, not only the first: that one may be from before the sentence, and then no word has left.

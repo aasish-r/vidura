@@ -6,7 +6,7 @@ on:
       only: { description: 'Only these tests, for example ViduraTests or ViduraUITests/WalkTests', type: string, default: '' }
       breaks: { description: 'Then break one rule at a time, and see the tests notice', type: boolean, default: false }
       archive: { description: 'Only the app for a real iPhone, unsigned: what would be uploaded', type: boolean, default: false }
-      mac: { description: 'Which Mac. The Intel one comes at once and is slow; the other one is quick and sometimes does not come', type: choice, options: [macos-26-intel, macos-26], default: macos-26-intel }
+      mac: { description: 'Which Mac. The Intel one is slow, and a walk that waits for a ring may fail there for that alone', type: choice, options: [macos-26, macos-26-intel], default: macos-26 }
 permissions: { contents: read }
 concurrency: { group: 'ios-${{ github.ref }}-${{ inputs.archive }}', cancel-in-progress: true }
 jobs:

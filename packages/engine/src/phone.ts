@@ -9,7 +9,7 @@ export type What =
   | { source: 'share'; kind: 'text'; body: { text: string } }
   | { source: 'share'; kind: 'file'; body: { name: string; type: string; size: number } }
   // From here on a fact is all its source says about a stretch of time. What it leaves out is not there any more, or is not known.
-  | { source: 'calendar'; kind: 'events'; body: Stretch & { events: CalendarEvent[] } }
+  | { source: 'calendar'; kind: 'events'; body: Stretch & { events: CalendarEvent[]; /** Read by a browser from Google, and not by the phone. */ by?: 'google'; /** There was more than was taken. */ cut?: true } }
   | { source: 'sleep'; kind: 'nights'; body: Stretch & { nights: { from: number; to: number; asleep: number }[] } }
   | { source: 'steps'; kind: 'days'; body: Stretch & { days: { day: string; steps: number }[] } }
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }

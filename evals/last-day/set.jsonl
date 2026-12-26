@@ -102,3 +102,62 @@
 {"text": "Submit the essay before midnight on Friday", "want": "no task"}
 {"text": "Remind me to send the invoice before Friday", "want": "task", "name": "Send the invoice", "by": "2026-12-24"}
 {"text": "Report Thursday tak khatam karna hai yaad dilana", "want": "task", "name": "Report khatam karna", "by": "2026-12-24"}
+{"text": "finish the quarterly deck by monday", "want": "task", "name": "Finish the quarterly deck", "by": "2026-12-28"}
+{"text": "need to send the rent agreement to the landlord before friday", "want": "task", "name": "Send the rent agreement to the landlord", "by": "2026-12-24"}
+{"text": "get passport photos clicked next week", "want": "task", "name": "Get passport photos clicked", "week": "2026-12-28"}
+{"text": "wrap the gifts before thursday evening", "want": "task", "name": "Wrap the gifts", "by": "2026-12-24"}
+{"text": "gotta mail the signed form until wednesday", "want": "task", "name": "Mail the signed form", "by": "2026-12-30"}
+{"text": "complete the safety training before new year", "want": "task", "name": "Complete the safety training", "by": "2026-12-31"}
+{"text": "send invoice to the client by eod tomorrow", "want": "task", "name": "Send invoice to the client", "by": "2026-12-24"}
+{"text": "reply to the college about admission before 4th", "want": "task", "name": "Reply to the college about admission", "by": "2027-01-03"}
+{"text": "order the cake for sunday by tmrw", "want": "task", "name": "Order the cake for sunday", "by": "2026-12-24"}
+{"text": "kal tak bijli ka bill bharna hai", "want": "task", "name": "Bijli ka bill bharna", "by": "2026-12-24"}
+{"text": "friday se pehle report bhejni hai", "want": "task", "name": "Report bhejna", "by": "2026-12-24"}
+{"text": "somwar ko bank jaana hai", "want": "task", "name": "Bank jaana", "on": "2026-12-28"}
+{"text": "parso gas cylinder book karna hai", "want": "task", "name": "Gas cylinder book karna", "on": "2026-12-25"}
+{"text": "agle hafte tak gaadi ki servicing karani hai", "want": "task", "name": "Gaadi ki servicing karwana", "by": "2027-01-03"}
+{"text": "shanivar ko darzi se kapde lene hai", "want": "task", "name": "Darzi se kapde lene", "on": "2026-12-26"}
+{"text": "mahine ke end tak maintenance dena hai", "want": "task", "name": "Maintenance dena", "by": "2026-12-31"}
+{"text": "5 tarikh se pehle pan card update karwana h", "want": "task", "name": "Pan card update karwana", "by": "2027-01-04"}
+{"text": "sunday ko ghar ki safai karni hai", "want": "task", "name": "Ghar ki safai karna", "on": "2026-12-27"}
+{"text": "i finished the report on monday", "want": "no task"}
+{"text": "paid the electricity bill yesterday", "want": "no task"}
+{"text": "we submitted the forms before the deadline on friday", "want": "no task"}
+{"text": "sent the invoice last week", "want": "no task"}
+{"text": "my brother has to submit his thesis by friday", "want": "no task"}
+{"text": "priya needs to pay her fees before monday", "want": "no task"}
+{"text": "the neighbour is returning our ladder on sunday", "want": "no task"}
+{"text": "dad will book the tickets tomorrow", "want": "no task"}
+{"text": "do i have to file the return by 31st", "want": "no task"}
+{"text": "when is the last date to renew the licence", "want": "no task"}
+{"text": "can the rent wait until monday", "want": "no task"}
+{"text": "should i send the deck before thursday", "want": "no task"}
+{"text": "not sure if i need to submit anything by friday", "want": "no task"}
+{"text": "maybe i will repaint the room next week", "want": "no task"}
+{"text": "might go to the bank on tuesday", "want": "no task"}
+{"text": "i dont have to pay the fees until march", "want": "no task"}
+{"text": "no need to call the electrician tomorrow", "want": "no task"}
+{"text": "book fair on friday", "want": "no task"}
+{"text": "return flight on 2 january", "want": "no task"}
+{"text": "call centre interview on monday", "want": "no task"}
+{"text": "pay day is on the 31st", "want": "no task"}
+{"text": "file storage plan expires on 30th", "want": "no task"}
+{"text": "clean energy seminar next tuesday", "want": "no task"}
+{"text": "take amoxicillin twice a day till sunday", "want": "no task"}
+{"text": "finish the antibiotic course by monday", "want": "no task"}
+{"text": "one tablet of pantoprazole before breakfast until friday", "want": "no task"}
+{"text": "if it rains on saturday move the party indoors", "want": "no task"}
+{"text": "if the client approves send the contract by monday", "want": "no task"}
+{"text": "in case the parcel doesnt come by friday i will complain", "want": "no task"}
+{"text": "maine kal hi bill bhar diya tha", "want": "no task"}
+{"text": "pichle hafte form jama kar diya", "want": "no task"}
+{"text": "bhai ko friday tak paise dene hai uske dost ko", "want": "no task"}
+{"text": "didi somwar ko bank jayegi", "want": "no task"}
+{"text": "kya mujhe 31 tak tax bharna hai", "want": "no task"}
+{"text": "pata nahi shanivar ko office jaana padega ya nahi", "want": "no task"}
+{"text": "kal mandir nahi jaana hai", "want": "no task"}
+{"text": "shukravar ko kitab mela hai", "want": "no task"}
+{"text": "monday tak dawai ka course poora karna hai", "want": "no task"}
+{"text": "agar chhutti mili to sunday ko gaon jayenge", "want": "no task"}
+{"text": "papa ko parso tak goli khani hai", "want": "no task"}
+{"text": "shayad agle hafte naya phone lunga", "want": "no task"}

@@ -16,38 +16,41 @@ function date(n: number, month: number | undefined, today: Day): Day | undefined
 }
 const N: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10, ek: 1, do: 2, teen: 3, char: 4, paanch: 5, das: 10 };
 /** One day, by its name. `week`: only the week was said. */
-function named(words: string, today: Day): { day: Day; week?: true } | undefined {
+function named(words: string, today: Day): { day: Day; week?: true; end?: true } | undefined {
   const w = words.toLowerCase().replace(/^(?:the|this|coming|is|iss) (?!week(?!end))/, '').trim(), toSunday = (7 - dow(today)) % 7, monday = addDays(today, toSunday + 1); let m: RegExpMatchArray | null;
   if (/^(?:today|tonight|aaj|eod|end of (?:the )?day)$/.test(w)) return { day: today }; if (/^(?:tomorrow|tmrw|tmw|kal)$/.test(w)) return { day: addDays(today, 1) }; if (/^(?:the )?day after tomorrow$|^parso+n?$/.test(w)) return { day: addDays(today, 2) };
   if (/^(?:the )?(?:end of (?:the |this )?week|this week|is hafte|iss hafte)$/.test(w)) return { day: addDays(today, toSunday), week: true }; if (/^(?:next week|(?:the )?end of next week|agle hafte|agle hafta)$/.test(w)) return { day: addDays(monday, 6), week: true };
-  if (w === 'weekend') return { day: addDays(today, (5 - dow(today) + 7) % 7) };
+  if (w === 'weekend') return { day: addDays(today, (5 - dow(today) + 7) % 7), end: true };                   // its last day before it. "This weekend" is two days, and is read where those are
+  if (/^(?:new year(?:['’]?s)?(?: day)?)$/.test(w)) return { day: `${+today.slice(0, 4) + 1}-01-01` };
   if (/^(?:end of (?:the |this )?month|month[ -]?end|is mahine|mahine ke (?:end|ant|aakhir))$/.test(w)) { const y = +today.slice(0, 4), mo = +today.slice(5, 7); return { day: addDays(`${mo === 12 ? y + 1 : y}-${String((mo % 12) + 1).padStart(2, '0')}-01`, -1) }; }
-  if ((m = w.match(/^(?:(next|agle) )?([\p{L}\p{M}]+)$/u))) { const d = dayOf(m[2]); if (d && !d.many) return { day: m[1] ? addDays(monday, (d.i + 6) % 7) : addDays(today, ((d.i - dow(today) + 7) % 7) || 7) }; return undefined; }
-  if ((m = w.match(/^([\p{L}]+),? (.+)$/u)) && dayOf(m[1]) && /\d/.test(m[2])) return named(m[2], today);                // "Thursday 31 December"
+  m = w.match(/^(?:(next|agle) )?([\p{L}\p{M}]+)$/u); if (m) { const d = dayOf(m[2]); if (d && !d.many) return { day: m[1] ? addDays(monday, (d.i + 6) % 7) : addDays(today, ((d.i - dow(today) + 7) % 7) || 7) }; return undefined; }
+  m = w.match(/^([\p{L}]+),? (.+)$/u); if (m && dayOf(m[1]) && /\d/.test(m[2])) return named(m[2], today);                // "Thursday 31 December"
   const at = (n: string, month?: string) => { const mo = month === undefined ? undefined : monthOf(month); if (month !== undefined && !mo) return undefined; const day = date(+n, mo, today); return day ? { day } : undefined; };
-  if ((m = w.match(/^(\d{1,2})(?:st|nd|rd|th)?(?: of)? (\p{L}{3,})$/u))) return /^(?:tarikh|tareekh|taareekh)$/.test(m[2]) ? at(m[1]) : at(m[1], m[2]); if ((m = w.match(/^(\p{L}{3,}) (?:the )?(\d{1,2})(?:st|nd|rd|th)?$/u))) return at(m[2], m[1]);
-  if ((m = w.match(/^(\d{1,2})(?:st|nd|rd|th)$/))) return at(m[1]); return undefined;
+  m = w.match(/^(\d{1,2})(?:st|nd|rd|th)?(?: of)? (\p{L}{3,})$/u); if (m) return /^(?:tarikh|tareekh|taareekh)$/.test(m[2]) ? at(m[1]) : at(m[1], m[2]); m = w.match(/^(\p{L}{3,}) (?:the )?(\d{1,2})(?:st|nd|rd|th)?$/u); if (m) return at(m[2], m[1]);
+  m = w.match(/^(\d{1,2})(?:st|nd|rd|th)$/); if (m) return at(m[1]); return undefined;
 }
 const after = (words: string, today: Day): Day | undefined => { const m = words.toLowerCase().match(/^(\d{1,2}|\p{L}+) (days?|weeks?|din|dino|hafte|hafton)$/u), n = m && (+m[1] || N[m[1]]); return n ? addDays(today, n * (/^(?:w|h)/.test(m[2]) ? 7 : 1)) : undefined; };
 const BY = String.raw`(?:by|before|until|till|til|latest by|no later than|not later than|due|due by|due on|for|within|in|on)`;
 /** The words behind it are taken from the end, the longest that say a day. */
 function ending(t: string, today: Day): { what: string; when: When } | undefined {
   const w = t.split(' '); for (let k = Math.min(7, w.length - 1); k > 0; k--) {
-    const tail = w.slice(-k).join(' '), m = tail.match(new RegExp(`^(?:(${BY}) )?(.+)$`, 'i'))!, how = m[1]?.toLowerCase(), what = w.slice(0, -k).join(' ').replace(/,$/, '');
+    const tail = w.slice(-k).join(' ').replace(/^((?:by|before|until|till|til) )(?:(?:eod|end of (?:the )?day)(?: on)? (?=\S)|(?:the )?(?:morning|evening|night) (?:of|on) )/i, '$1').replace(/^(?:by|before|until|till|til) (\S.*) (?:afternoon|evening|night)$/i, 'by $1').replace(/^(by|before|until|till|til) (\S.*) morning$/i, '$1 $2'), m = tail.match(new RegExp(`^(?:(${BY}) )?(.+)$`, 'i'))!, how = m[1]?.toLowerCase(), what = w.slice(0, -k).join(' ').replace(/,$/, '');
     if (how === 'in' || how === 'within') { const day = after(m[2], today); if (day) return { what, when: how === 'in' ? { on: day } : { by: day } }; continue; }
-    const d = named(m[2], today); if (!d) continue; if (/(?<!\p{L})(?:by|before|until|till|til|for|within|in|on|the|a|an|this|next|of|at|from|since|after|to|with)$/iu.test(what)) return undefined; if (d.week && (!how || how === 'on')) return { what, when: /next/i.test(m[2]) ? { week: true } : { by: d.day } };
+    const d = named(m[2], today); if (!d) continue; if (/(?<!\p{L})(?:by|before|until|till|til|for|within|in|on|the|a|an|this|next|of|at|from|since|after|to|with)$/iu.test(what)) return undefined; if (d.end && (!how || how === 'on' || how === 'for')) return undefined; if (d.week && (!how || how === 'on')) return { what, when: /next/i.test(m[2]) ? { week: true } : { by: d.day } };
     // Before Friday: Thursday is its last day. Before today there is none.
-    if (how === 'before') { const day = d.week ? addDays(d.day, -7) : addDays(d.day, -1); return day >= today ? { what, when: { by: day } } : undefined; }
+    if (how === 'before') { const day = d.end ? d.day : d.week ? addDays(d.day, -7) : addDays(d.day, -1); return day >= today ? { what, when: { by: day } } : undefined; }
     if (how === 'for' && /^(?:book|order|reserve|schedule|arrange|plan|buy)\b/i.test(what)) return undefined;                 // "Book a table for Friday": then it is, and not then it is to be done
     return { what, when: !how || how === 'on' ? { on: d.day } : { by: d.day } };
   } return undefined;
 }
 /** What somebody has to do, as it stands when it is still to be done. */
-const DO = 'finish|complete|send|call|write|prepare|book|pay|review|submit|draft|edit|email|message|text|order|buy|design|build|make|upload|update|sign|print|reply to|respond to|answer|confirm|arrange|organi[sz]e|register|apply for|renew|translate|correct|proofread|record|publish|deliver|collect|return|fill in|fill out|fill|hand in|turn in|pick up|drop off|sort out|set up|clear|close|clean|fix|repair|replace|pack|study|revise|learn|memori[sz]e|practi[sc]e|research|choose|test|check|file|share|invite|post|ship|install|paint|wrap|knit|sew|bake|cook|assemble|read';
-const LEAD = /^(?:please |pls |plz )?(?:(?:i|we) (?:really |still |also )?(?:need to|have to|must|has to|got to|want to|should|ought to)|(?:i|we)['’]ve got to|need to|have to|must|got to|gotta|remember to|don['’]?t forget to|make sure (?:to|i)) /i;
+const DO = 'finish|complete|send|call|write|prepare|book|pay|review|submit|draft|edit|email|message|text|order|buy|design|build|make|upload|update|sign|print|reply to|respond to|answer|confirm|arrange|organi[sz]e|register|apply for|renew|translate|correct|proofread|record|publish|deliver|collect|return|fill in|fill out|fill|hand in|turn in|pick up|drop off|sort out|set up|clear|close|clean|fix|repair|replace|pack|study|revise|learn|memori[sz]e|practi[sc]e|research|choose|test|check|file|share|invite|post|ship|install|paint|wrap|mail|get(?! (?:well|up|out|back|over|on|off|in|ready|going|lost|married|better|away|along|rid|through|together|some|a life|to|the|it)\\b)|knit|sew|bake|cook|assemble|read';
+const LEAD = /^(?:please |pls |plz )?(?:(?:i|we) (?:really |still |also )?(?:need to|have to|must|has to|got to|want to|should|ought to)|(?:i|we)['’]?ve (?:got )?to|need to|have to|must|got to|gotta|remember to|don['’]?t forget to|make sure (?:to|i)) /i;
 const FIRST = new RegExp(`^(?:${DO}) `, 'i');
 /** The same word names a thing: "Book club on Thursday", "Order arrives by Friday", "Email from the bank". Then nothing is to be done. */
-const THING = /^(?:book|review|report|order|call|text|email|message|test|design|draft|check|post|paint|record|file|study|answer|update|sign|research|practi[sc]e|build|print|cook|pack|share|return|collect|close|clear|fill|record|delivery?|invite|register|ship) (?:is|was|are|were|has|had|will|from|with|at|about|by|on|due|comes?|coming|arriv\w*|ends?|starts?|opens?|closes?|lands?|ships?|clubs?|fair|shop|launch|meetings?|results?|scores?|dates?|days?|week|times?|cards?|numbers?|reviews?|sessions?|class(?:es)?|centre|center|room|night|party|mode|ready|done|in|out|off|back|over|delayed|late|cancell?ed|expected)\b/i;
+const THING = /^(?:book|review|report|order|call|text|email|message|test|design|draft|check|post|paint|record|file|study|answer|update|sign|research|practi[sc]e|build|print|cook|pack|share|return|collect|close|clear|fill|record|delivery?|invite|register|ship) (?:is|was|are|were|has|had|will|from|with|at|about|by|on|due|comes?|coming|arriv\w*|ends?|starts?|opens?|closes?|lands?|ships?|clubs?|fair|shop|launch|meetings?|results?|scores?|dates?|days?|week|times?|cards?|numbers?|reviews?|sessions?|class(?:es)?|centre|center|room|night|party|mode|ready|done|in|out|off|back|over|delayed|late|cancell?ed|expected|energy|water|air|storage|drinks|options|list|number|sheet)\b/i;
+/** The name of something that is on, or a thing that does something by itself: "Clean energy seminar", "File storage plan expires". */
+const EVENT = /(?<!\b(?:the|my|our|a|an|for|to|this) (?:\p{L}+ )?)(?<!\p{L})(?:seminar|workshop|webinar|conference|interview|flight|train|festival|concert|match|class|meeting|exam|party|wedding|course|fair|show|talk|session|review|launch)$|(?<!\p{L})(?:expires?|lapses?|ends|starts|begins|opens|closes|arrives|comes|leaves|lands|renews|happens|falls|goes live|is on)$/iu;
 /** Another subject, a question, a denial, a doubt, something that was, or a second thing said. */
 const NOT = /[?;:"“”‘]|(?<!\p{L})(?:if|when|unless|because|but|or|not|never|no longer|can|could|would|will|shall|should|may|might|did|does|is|are|was|were|has|had|been|already|maybe|perhaps|instead|it|that|this|them|him|he|she|they|you|i|we|us|me|every|daily|each|before|until|till|after|by|midnight|noon|and (?:then|call|send|pay|finish|write|remind))(?!\p{L})/iu;
 /** A figure is a sum, a number of somebody or an hour, unless it counts pages. */
@@ -59,20 +62,25 @@ const unnamed = (what: string): boolean => { const m = /^(?:finish|complete) (?:
 const fine = (what: string): boolean => what.length <= 90 && !/\d/.test(what.replace(COUNTS, '')) && !NOT.test(what) && !HEALS.test(what) && !remedyIn(what) && !unnamed(what);
 
 /** The Hindi way: what is to be done stands at the end, and "tak" behind its last day. As it is said, and as its name has it. */
+const KARNA = /^(\S+) (?:karna|karni|karne|karo|kar do|kar dena|kar deni|kar lena|kar leni|kar lo|kardo|krna|krni|kro)$/, KARANA = /^(\S+) (?:karana|karani|karane|karwana|karwani|karwane|karvana|karvani|kara lena|karwa lena)$/;
 const HINDI: [RegExp, string][] = [
-  [/^(khatam|khatm|poora|pura|complete|finish|taiyar|taiyaar|tayyar|ready|submit|review|book|call|phone|pay|email|mail|send|print|sign|update|upload|renew|jama|saaf|theek|thik|confirm|order|draft|edit|check|clean|pack|prepare|bharti) (?:karna|karni|karne|karo|kar do|kar dena|kar deni|kar lena|kar leni|kar lo|kardo|kar|krna|krni|kro)$/, 'karna'],
   [/^(?:bhejna|bhejni|bhejne|bhejo|bhej do|bhej dena|bhej deni)$/, 'bhejna'], [/^(?:likhna|likhni|likhne|likho|likh do|likh lena|likh leni)$/, 'likhna'], [/^(?:bharna|bharni|bharne|bharo|bhar do|bhar dena)$/, 'bharna'], [/^(?:banana|banani|banane|banao|bana do|bana lena)$/, 'banana'],
-  [/^(?:padhna|padhni|padhne|padho|padh lena|padh leni)$/, 'padhna'], [/^(?:kharidna|kharidni|kharidne|kharid lena|kharid lo)$/, 'kharidna'], [/^(?:chukana|chukani|chukane|chuka dena)$/, 'chukana'], [/^(?:lautana|lautani|lautane|lauta dena|lauta do)$/, 'lautana'],
+  [/^(?:padhna|padhni|padhne|padho|padh lena|padh leni)$/, 'padhna'], [/^(?:kharidna|kharidni|kharidne|kharid lena|kharid lo)$/, 'kharidna'], [/^(?:chukana|chukani|chukane|chuka dena)$/, 'chukana'], [/^(?:lautana|lautani|lautane|lauta dena|lauta do)$/, 'lautana'], [/^(?:jaana|jana)$/, 'jaana'],
+  [KARNA, 'karna'], [KARANA, 'karwana'],
 ];
+/** "Dena" and "lena" are said of tablets as well. So only of money that is due, and of what is fetched from somebody. */
+const GIVE = /(?<!\p{L})(?:paise|paisa|rent|kiraya|bill|fees?|emi|maintenance|advance|deposit|kist|chanda) (?:dena|deni|dene|de dena|de do)$/iu, FETCH = /(?<!\p{L})se \S+ (?:lena|leni|lene|le lena|lana|lani|lane|le aana)$/iu;
 const HINDI_NOT = /(?<!\p{L})(?:nahi+n?|na|mat|kya|agar|ne|kab|kaun|shayad|chuka|chuki|tha|thi|the|gaya|gayi|gaye|diya|di|liya|li|wo|woh|usko|use|unko|tum|aap|kiya|ki thi)(?!\p{L})/iu;
 function hindi(t: string, today: Day): { what: string; when: When } | undefined {
-  const s = t.replace(/^(?:mujhe|mujhko|hame|hamein|humein|humko) /i, '').replace(/(?: hai| hain| h)?(?: yaar| please)?$/i, ''), w = s.split(' '); if (HINDI_NOT.test(s)) return undefined;
+  const s = t.replace(/^(?:mujhe|mujhko|hame|hamein|humein|humko) /i, '').replace(/(?: hai| hain| h)?(?: yaar| please)?$/i, ''), w = s.split(' '); if (HINDI_NOT.test(s) || /(?<!\p{L})(?:band|shuru|chalu|kam|zyada|khana|khani|khane|peena|peeni)(?!\p{L})/iu.test(s)) return undefined;
   for (const k of [3, 2, 1]) {
-    const end = w.slice(-k).join(' ').toLowerCase(), v = HINDI.find(([re]) => re.test(end)); if (!v || w.length <= k) continue; const does = v[1] === 'karna' ? `${v[0].exec(end)![1]} karna` : v[1], rest = w.slice(0, -k);
-    for (let i = 0; i < rest.length; i++) if (/^(?:tak|ko|ke pehle|se pehle)$/i.test(rest[i])) for (let n = Math.min(4, i); n > 0; n--) {
-      const d = named(rest.slice(i - n, i).join(' '), today); if (!d) continue; const thing = [...rest.slice(0, i - n), ...rest.slice(i + 1)].join(' ').trim(); if (!thing || /(?<!\p{L})(?:tak|se|baad)(?!\p{L})/iu.test(thing)) return undefined;
-      return { what: `${thing} ${does}`, when: /^tak$/i.test(rest[i]) ? { by: d.day } : { on: d.day } };
+    const end = w.slice(-k).join(' ').toLowerCase(), v = HINDI.find(([re]) => re.test(end)), as = v ? /^kar/.test(v[1]) ? `${v[0].exec(end)![1]} ${v[1]}` : v[1] : k === 1 && (GIVE.test(s) || FETCH.test(s)) ? end : undefined; if (!as || w.length <= k) continue; const rest = w.slice(0, -k), low = rest.map((x) => x.toLowerCase());
+    const out = (from: number, to: number, when: When) => { const thing = [...rest.slice(0, from), ...rest.slice(to)].join(' ').trim(); return !(thing || /^\S+ kar/.test(as)) || /(?<!\p{L})(?:tak|baad|pehle|subah|shaam|sham|dopahar|raat)(?!\p{L})/iu.test(thing) ? undefined : { what: `${thing} ${as}`.trim(), when }; };
+    for (let i = 1; i < rest.length; i++) {
+      const before = low[i] === 'pehle' && /^(?:se|ke)$/.test(low[i - 1]), at = before ? i - 1 : i; if (!before && low[i] !== 'tak' && low[i] !== 'ko') continue;
+      for (let n = Math.min(4, at); n > 0; n--) { const d = named(rest.slice(at - n, at).join(' '), today); if (!d) continue; const day = before ? addDays(d.day, d.end || d.week ? 0 : -1) : d.day; return day < today || (low[i] === 'ko' && (d.week || d.end)) ? undefined : out(at - n, i + 1, low[i] === 'ko' ? { on: day } : { by: day }); }
     }
+    if (/^(?:aaj|kal|parso)$/.test(low[0]) && rest.length > 1) return out(0, 1, { on: named(low[0], today)!.day });
   } return undefined;
 }
 /** Somebody wants to be reminded: a last day is enough for that, because it rings on it. */
@@ -84,7 +92,7 @@ export function byDay(raw: string, today?: Day): Act | null {
   if (!today || !isRequest(raw) || raw.length > 140) return null; const all = raw.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/,? (?:please|pls|plz)$/i, ''), asks = REMIND.test(all), t = all.replace(REMIND, ''), said = t.replace(LEAD, '').replace(/^(?:please|pls|plz) /i, '');
   const front = FRONT.exec(said), e = FIRST.test(said) ? ending(said, today) : front ? ending(`${front[2].replace(/^please /i, '')} ${front[1]}`, today) : undefined, h = e ? undefined : hindi(t, today), x = e ?? h; if (!x || !fine(x.what) || HEALS.test(t)) return null;
   // "Read the contract on Thursday" is as often what was done. A last day can only be ahead.
-  if (e && (THING.test(e.what) || !/^\S+(?: (?:to|in|out|up|off|for))? \S/.test(e.what) || (/^read /i.test(e.what) && 'on' in e.when))) return null;
+  if (e && (THING.test(e.what) || EVENT.test(e.what) || !/^\S+(?: (?:to|in|out|up|off|for))? \S/.test(e.what) || (/^read /i.test(e.what) && 'on' in e.when))) return null;
   if (asks && !('by' in x.when)) return null;                      // "Remind me on Thursday" wants an hour, and is asked for it
   const first = e && all !== said ? 1 : 0, what = first || front || h ? x.what[0].toUpperCase() + x.what.slice(1) : x.what;
   return act('task', { what, ...('by' in x.when ? { until: x.when.by } : { day: 'on' in x.when ? x.when.on : 'next-week' }) });

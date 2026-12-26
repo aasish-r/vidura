@@ -77,6 +77,8 @@ export function eitherHour(what: string, time: string, said: string, any = false
 /** Things to do that are Vidura's to remember and not to carry out. "Pay", "book", "text" and "order" ask for more than that, and are not here. */
 export const TODO = '(?:call(?! with )|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick up|print|submit|repair|replace|prepare|pack|apply for|get(?! (?:well|up|out|back|over|on|off|in|ready|going|lost|married|better|away|along|rid|through|together|some|a life)\\b))';
 const PLACES = /\b(dentist|doctor|physio|appointment|meeting|class|lesson|exam|interview|flight|train|haircut|gym|wedding|party|visit|check-?up|scan|blood test|(?:lunch|dinner|breakfast|coffee|drinks|call) with)\b/i;
+/** "Return flight", "Call centre interview": it is on, and nothing is to be returned or called. */
+const ON = /^\p{L}+ (?!(?:the|my|our|a|an|for|to) )(?:\p{L}+ )?(?:flight|train|interview|meeting|class|exam|party|wedding|seminar|workshop|webinar|conference|concert|festival)$/iu;
 /** Something to do, by its form: a word, perhaps a small one, and then "the", "my" or "a" with a thing: "take out the bins". It rings, as every task with an hour does. Where people meet is an appointment, and rings only
  *  when that is asked for. "In" and "on" say mostly where something is ("Concert in the park"), so they count only behind a word that takes them ("bring in the washing"). */
 const CHORE = /^(?!(?:meet|see|visit|watch|attend|join|play|have|celebrate|host|lunch|dinner|breakfast|brunch|coffee|tea|drinks|party|at|in|on|with|for|to|from|all|half|both)\b)(?:\p{L}{2,}(?: (?:up|out|off|down|away|back|over|through))?|(?:put|turn|switch|bring|hand|take|fill|check|log|work) (?:in|on)) (?:the|my|our|a|an) \p{L}/iu;
@@ -121,7 +123,7 @@ function plainly(raw: string, today?: Day): Act | null {
   m = t.match(/^(?:make a |take a )?note:\s*(\S.{1,300})$/iu);
   if (m) return act('note', { what: raw.trim().slice(raw.trim().indexOf(':') + 1).trim() });
   const e = ending(ordered(t), today); if (!e) return null; const { what, ...when } = e; if (DUE.test(what)) return act('task', { what, ...when });
-  if (!sure(what)) return null; const todo = new RegExp(`^${TODO} `, 'i').test(what);
+  if (!sure(what)) return null; const todo = new RegExp(`^${TODO} `, 'i').test(what) && !ON.test(what);
   if (medicineIn(what)) return when.repeat || when.time ? act('task', { what, ...when }) : null;
   if (todo) return act(when.repeat && when.time ? 'event' : 'task', { what, ...when });
   if (when.time && (when.day || when.repeat) && CHORE.test(what) && !PLACES.test(what)) return act('task', { what, ...when });

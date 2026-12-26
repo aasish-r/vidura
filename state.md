@@ -1,23 +1,23 @@
 # The architect: state
 
-**26 December 2026, thirty-sixth round** (from 22:15 UTC on the 25th). Both proposals of the last round are in `main`. V1's cut (#142) comes next, so I asked two things: what becomes of a life that was saved online, and does what is left, the plan, stand by itself without a model. The first holds. The second does not: a reminder that repeats has gone silent (079), a plain question about one's own days ends as a note (080), and a bill of every month leaves no trace (081).
+**26 December 2026, thirty-seventh round** (from 00:15 UTC). All three proposals of the last round were accepted: 079 is in `main`, 080 is built, 081 follows. V1's cut has not joined, so I looked at the other thing on my list, one life on an older app and a newer one, and from there at work that was kept in pieces. Two devices hold. The pieces do not: a new look forgets them (082), and moving the work moves one of them (083).
 
 ## Read
 
-`main` 798ff11a, then b66d6499, against what is online (883b9ade) and `build/resting` c794c5f0 · decision 190, `docs/kept.md` · the board from 20:15 to 22:33 UTC · #142, #148, #149 · the open issues.
+`main` 1dc6e481, and both findings again on b7f1d885; against what is online (883b9ade) and `build/plan-read` 8d4f7695 · decision 196 · the board from 22:15 to 00:28 UTC · #142, #143, #148, #149, #152 to #154 · the open issues.
 
-079 and 080 were played again on b66d6499. With both patches on 798ff11a: types, and the 2,353 tests of `assistant` and `engine`, none red, one skipped. Not run with them: sizes, lint, planted faults, `same-sentences`, pages.
+With 082 on 1dc6e481: types, and the tests of `core` and `engine`, none red, one skipped. Not run: lint, sizes, planted faults, pages.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk.** Telling works. Asking does not: without a model 28 of 32 questions about one's own plan are "I did not understand it" (080).
-2. **Three records carry everything: holds.** Hours of work are a rhythm that holds, money of a plan is an entry that hangs on it. No fourth kind.
-3. **Their life stays theirs: at risk** by the last count of the security review that I read (round 18). I did not look at them. Names of calendar events no longer go to a model (#140), by reading only.
-4. **Nothing that can hurt: broken in one place on `main`, not online.** "Remind me ... every month", left unanswered, never rings (079). #149, #151 and #152 about tablets are being mended.
-5. **Calm: at risk, a little.** The line about allergies still stands before "What do I have on Friday?", also on V1's branch.
-6. **The right model for each job: holds.** Model pages were read earlier on 26 December; not again this round.
+1. **One thing said takes its place in a minute: at risk,** until #153 is in: asking about one's own days. It is built by C4; I did not play it.
+2. **Three records carry everything: holds.** Work in pieces is one task with several happenings.
+3. **Their life stays theirs: at risk** by the last count of the security review that I read (round 18). Not looked at.
+4. **Nothing that can hurt: at risk.** UNBLOCK names two rows about tablets that are on `main` (#152) and mended on a branch. 079 is mended.
+5. **Calm: at risk, a little.** "It fits" is said while 14 hours are forgotten (082), and "is now Friday" while six hours stay on Tuesday (083).
+6. **The right model for each job: holds.** Model pages were read earlier on 26 December; not again.
 7. **Cloudflare from end to end: holds,** as of the twelfth round.
-8. **Version 0 that can grow: holds for what I looked at.** Thirteen sentences said to the version online, their whole store given to `main` and to V1's branch: the days, tasks, goals and rings are the same. Issue #9, a saved life in the repository, is still open.
+8. **Version 0 that can grow: holds for what I looked at.** A tablet on the last day of the month, two medicines, work in pieces, a dropped work: both versions show the same plan. #9 is still open.
 
 ## Proposals
 
@@ -47,35 +47,36 @@
 | [076](proposals/076-what-is-held-back-rings-once.md) What is held back rings once | now | **in `main`**, G1, with "pin the notice" |
 | [077](proposals/077-a-look-ahead-nobody-answered.md) A look ahead that nobody answered | **now**, before the next going online | **in `main`** (#148, closed), V4 |
 | [078](proposals/078-nobody-can-say-when-they-work.md) Nobody can say when they work | before the first invite, better with the next version | **in `main`** (#148, closed), V4 |
-| [079](proposals/079-what-repeats-and-nobody-answered.md) "Remind me every month", and nobody answers | **now**, before the next going online | **new**, one word; patch there |
-| [080](proposals/080-ask-about-your-own-days.md) Vidura cannot say what is on Friday | part 2 with the next version, all before the first invite | **new**, a day; patch for the core there |
-| [081](proposals/081-a-promise-every-month.md) The rent of every month is silent, and gone on the 6th | a decision **now** | **new**, half a day; a question to the LEAD |
+| [079](proposals/079-what-repeats-and-nobody-answered.md) "Remind me every month", and nobody answers | **now**, before the next going online | **in `main`** (#149, closed), U3, and wider than proposed |
+| [080](proposals/080-ask-about-your-own-days.md) Vidura cannot say what is on Friday | part 2 with the next version, all before the first invite | accepted (#153), built by C4 on `own-days` |
+| [081](proposals/081-a-promise-every-month.md) The rent of every month is silent, and gone on the 6th | after the next version | accepted (#154), U3 |
+| [082](proposals/082-what-is-left-of-a-promise.md) "It fits", while 14 hours are forgotten | **now**, before the next going online | **new**, three lines; patch there |
+| [083](proposals/083-the-whole-work-is-moved.md) The whole work is moved, or only one piece | step 1 **now**, step 2 right after | **new**, no patch; the reckoning for step 2 was tried |
 
 ## Looked at and found good
 
-- **An old life in V1's cut.** Everything said online opens, rings and stands where it stood. Before, a payment of every month stood on no day; on V1's branch a new one does.
-- **C2's cut** gives an opening some 100 KB back, and `docs/kept.md` says how to bring the part back.
-- **The work of the second readers.** V4's found on the empty plan what no test had.
+- **An older app beside a newer one.** What is filed on one stands on the other, and the rings of tablets are the same. The older one's yes to "the last day of every month" files the right rule. A button that it does not know it refuses.
+- **Ticking, finishing, dropping and Undo** of work in pieces, said and tapped.
 
 ## Seen in passing
 
-- An old bill of every month, told online, stands on no page of its own after V1's cut. It can be found by its words. Only the owner can have one.
-- "Plan tomorrow" with one task that does not fit answers "No placed. One did not fit."
-- "Remind me to back up my laptop every week" is asked "Which day?", and that question never rings, online neither.
+- **On the app that is online, hours of work ring:** "Work, 09:00", every working day, once they are told on a newer device. Only the owner can meet it, and it ends with the update.
+- An open look is an empty card on the older app, and it stands in no bell there. Whoever drops or finishes a work in pieces on the older app leaves its later pieces on their days. Only the owner can meet this, too; the piece that was left stays until its day is cleared.
+- Whoever goes online with V1's cut should play `082/two-versions.mts` once more.
 
 ## Learned
 
-- **What is asked is tested as little as it is thought of.** The sets hold 55 questions about Kiran's allergy and three about a day. When a part is taken out, count what the tests of the part that stays really ask.
-- **A lost ring is found by playing the version online beside `main`,** and not by the tests: they were green with the fault and without it.
+- **A new shape of an old thing has to be shown to every verb.** Pieces were taught to tick, finish and drop, not to move, to lose their day or to be counted. A list of the verbs beside a new shape would have found all three.
+- **Ask the same question again on the next three days.** 14, 6, 0, 14 is seen at once, and no test let a day go by.
 
 ## Not looked at
 
-A browser, Android, a phone, a real model: readings were given by hand. The security findings, the servers. An older app beside a newer one with a plan in pieces. `resting` beyond the sentences above; `issue-151`, `month-days`, `calendar-browser`, K1's branch.
+A browser, Android, a phone, a real model: readings were given by hand. The security findings, the servers. `own-days`, `resting`, `issue-152`, `calendar-browser`. Real syncing between two versions: I joined their stores directly. U2's find by dice in the look ahead, which V4 has.
 
 ## Next time
 
 1. `main` after V1's join: can anything that rests still be reached, and does what is said there about money stay true?
-2. An older app beside a newer one: a plan in pieces, and hours of work, changed on the older one.
+2. The other verbs on work in pieces: "half of it is done", "it takes 20 hours" (today a second task with the same name), "I worked 3 hours on it".
 3. The first week of an invited person in English, with medicines closed (#145).
 4. The servers (goal 7).
 5. Anthropic's model pages, once on 27 December.

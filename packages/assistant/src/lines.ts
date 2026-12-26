@@ -105,6 +105,8 @@ export const LINES = table({
   paidAlready: { en: '{amount}, {thing}: is it paid already?', hi: '{amount}, {thing}: kya de diye?' },
   isPaid: { en: 'Paid already', hi: 'De diye' },
   toPay: { en: 'To pay {day}', hi: '{day} dene hain' },
+  partNow: { en: '{when} now holds the {n} of {day}.', hi: '{day} ke {n} ab {when} ko hain.' },
+  partStays: { en: 'The rest stays: {list}.', hi: 'Baaki wahi hai: {list}.' },
   noDayNow: { en: '{thing} has no day now.', hi: '{thing} ka ab koi din nahi.' },
   done: { en: '{thing}, done.', hi: '{thing}, ho gaya.' },
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },

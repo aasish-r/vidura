@@ -38,6 +38,11 @@ export function whenText(w: When, h: Speaker, v: Voice): string {
   return day;
 }
 
+/** "Friday now holds the 8 hours of Monday. 6 hours stay on Tuesday." Never that the whole work is somewhere where a part of it is. */
+export function partLine(p: { to: string; n: number; from: string; stays: { day: string; n: number }[] }, h: Speaker, v: Voice): string {
+  const len = (n: number): string => (n < 60 ? `${n} min` : v.other ? `${Math.round(n / 15) / 4} h` : v.lang === 'hi' ? `${Math.round(n / 15) / 4} ghante` : n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`), day = (d: string): string => whenText({ day: d as Day }, h, v);
+  return `${say('partNow', { when: cap(day(p.to)), n: len(p.n), day: day(p.from) }, v)} ${say('partStays', { list: p.stays.map((x) => `${day(x.day)}: ${len(x.n)}`).join(', ') }, v)}`;
+}
 /** "Metformin: off from Tue 5 Jan to Thu 7 Jan. It rings again on Fri 8 Jan." The same before the yes and after it. */
 export function offLine(d: Deed, thing: string, h: Speaker, v: Voice): string {
   const s = d.pause!.says!, quiet = { ...v, address: '' }, day = dayIn(h, v);
@@ -111,7 +116,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
       if (!when) return d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }
-    case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
+    case 'move': return when ? say('moved', { thing, when }, v) : d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);
     case 'drop': if (d.pause?.says) return offLine(d, d.pause.at ? `${thing}, ${h.f.clock(`${h.me.today}T${d.pause.at}`)}` : thing, h, v); if (d.from) return say('droppedFrom', { thing, day: when || whenText({ day: d.from }, h, v) }, v); if (d.turns && d.when.untilDay) return say('droppedDay', { thing, day: rhythmText({ ...(d.when.day ? { from: d.when.day } : {}), until: d.when.untilDay }, v.other ?? v.lang ?? 'en', (x) => whenText({ day: x }, h, v)) }, v); return d.when.day || (d.turns && when) ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
     case 'log': if (d.flow) return say(d.flow === 'in' ? 'putIn' : 'tookOut', { thing, amount: amount || h.f.money(parseAmount(d.measure!.text, h.me.currency)!.minor, parseAmount(d.measure!.text, h.me.currency)!.currency), day }, v); if (d.turn && d.dose && !d.left) return say('doseTaken', { thing: d.when.day && d.when.day < h.me.today ? `${cap(d.dose)}, ${whenText({ day: d.when.day }, h, v)}` : cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);

@@ -648,7 +648,7 @@ const BREAKS = [
   ["Papa's tablet, in another script, marks one's own", 'packages/assistant/src/turn.ts', 'if (x.other) {', 'if (false) {', 'dose-mark', 'in any script'],
   ['the later of two hours is marked for the morning', 'packages/assistant/src/turn.ts', 'fit.length ? fit : hours).map', 'hours.slice(-1)).map', 'dose-mark', 'two hours a day'],
   ['"forgot it yesterday but took it now" is left out', 'packages/assistant/src/dose-mark.ts', '!own[k].meds.length && states[k]; k++', 'false; k++', 'dose-mark', 'left out and taken in one'],
-  ['a tablet that is on record in Hindi letters is denied in English', 'packages/assistant/src/dose-asked.ts', 'whoseIn(n) === own);', 'ownerOf(n) === own);', 'dose-table', 'for every medicine'],
+  ['a tablet that is on record in Hindi letters is denied in English', 'packages/assistant/src/dose-asked.ts', 'whoseIn(n) === own);', "whoseIn(n.replace(/[\\u0900-\\u097f]+/gu, ' ')) === own);", 'dose-table', 'for every medicine'],
   ['the clock counts its minute from the opening', 'packages/engine/src/minute.ts', '60_000 - (now % 60_000) + 25', '60_000', 'small-true', 'turns with the clock'],
   ['one minute that fails stops the clock', 'packages/engine/src/minute.ts', '{ next(); call(); }', '{ call(); next(); }', 'small-true', 'turns with the clock'],
   ['at noon the evening is given away', 'packages/engine/src/lines.ts', "clock >= '12:00' && clock < '17:00'", 'false', 'small-true', 'the rest of the day'],

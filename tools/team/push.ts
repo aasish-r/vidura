@@ -5,7 +5,10 @@
 // It ends by itself at that hour, at most three hours after the post. Earlier, with a line:   HOLD main over
 // The newest of these lines counts. Whom the hold is for pushes with `--for '#151'`. `--look` only says how it stands.
 // Whoever writes one looks at once whether it was understood: `tools/team/push --look`. When the board or the newest such line cannot be read, nothing is pushed. It never forces, and it pushes nothing that does not hold the newest `main`.
+//
+// Before that it asks for the planted faults on everything the branch has touched, everybody's: green for exactly this commit, from `tools/team/faults` or from GitHub. A branch of tests, tools or words alone passes.
 import { spawnSync } from 'node:child_process';
+import { type Missing, missing, repoOf } from './faults.ts';
 
 export interface Post { body: string; created_at: string; user: { login: string } }
 export interface Hold { until: number; why: string }
@@ -41,10 +44,12 @@ function board(repo: string, now: number): Post[] {
 
 if (import.meta.main) {
   const args = process.argv.slice(2), at = args.indexOf('--for'), word = at < 0 ? undefined : args.splice(at, 2)[1], look = args.includes('--look'); if (at >= 0 && !word || args.some((a) => a !== '--look')) stop(2, 'tools/team/push [--for <word of the hold>] [--look]');
-  const repo = process.env.BOARD ?? /[:/]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(run('git', 'remote', 'get-url', 'origin').out)?.[1] ?? stop(2, 'Which repository? There is no remote "origin".');
+  const repo = repoOf('.') ?? stop(2, 'Which repository? There is no remote "origin".');
   if (!look) {
     if (!run('git', 'fetch', '--quiet', 'origin', 'main').ok) stop(2, 'main could not be fetched. Nothing was pushed.');
     if (!run('git', 'merge-base', '--is-ancestor', 'FETCH_HEAD', 'HEAD').ok) stop(3, 'main has moved on. Merge origin/main, look at what met, and come back. Nothing was pushed.');
+    let open: Missing[]; try { open = missing(run('git', 'rev-parse', '--show-toplevel').out, repo, run('git', 'rev-parse', 'HEAD').out, run('git', 'rev-parse', 'FETCH_HEAD').out); } catch (e) { open = stop(2, `The planted faults could not be counted: ${(e as Error).message}. Nothing was pushed.`); }
+    if (open.length) stop(4, 'Planted faults stand on what this branch has touched, and no green run of them is known for this commit:', ...open.map((o) => `  ${o.list.name}: ${o.n}${o.red ? ', RED at the last try' : ''}`), 'Play them: tools/team/faults. An unnoticed one is a question about the app first. Nothing was pushed.');
   }
   const sha = run('git', 'rev-parse', 'HEAD').out, now = Date.now(), hold = holdAt(board(repo, now), repo.split('/')[0], now);      // read last, right before the push
   if (look) stop(hold ? 1 : 0, hold ? stands(hold) : 'main is free');

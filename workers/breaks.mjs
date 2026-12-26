@@ -1,9 +1,10 @@
-// Tests of the tests of the Worker: breaks one promise of the server at a time and expects a test to fail. `node workers/breaks.mjs [words]`
+// Tests of the tests of the Worker: breaks one promise of the server at a time and expects a test to fail. `node workers/breaks.mjs [words]`, `--since origin/main` for those near what has changed
 // It changes files and puts them back, so it runs in CI and not beside someone's work. What the Worker shares with the vault in memory
 // (packages/sync/src/server.ts and @vidura/crypto) is broken by packages/sync/tools/mutate.ts.
 import { spawnSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pick } from '../tools/safe/changed.ts';
 
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', VAULT = 'workers/vault/src/vault.ts', GATE = 'workers/vault/src/index.ts', DOOR = 'workers/vault/src/door.ts', FILES = 'workers/vault/src/files.ts';
 /** What is broken, in which file, what is replaced by what, a part of the name of the test that must notice, and where it runs. */
@@ -54,8 +55,9 @@ if (only === '--lines') {
   for (const [what, file, from, , test] of BREAKS) { const why = readFileSync(path.join(root, file), 'utf8').split(from).length !== 2 ? `its line does not stand once in ${file}` : tests.includes(test) ? '' : `no test says "${test}"`; if (why) { say(`STALE   ${what}: ${why}`); bad++; } }
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the servers are there`); process.exit(bad ? 1 : 0);
 }
-for (const [what, file, from, to, test, place] of BREAKS) {
-  if (!what.includes(only)) continue;
+/** The files in which a test of this name stands. */
+const filesOf = (test) => globSync(['workers/*/test/**/*.ts', 'packages/sync/test/suite.ts'], { cwd: root }).filter((f) => readFileSync(path.join(root, f), 'utf8').includes(test));
+for (const [what, file, from, to, test, place] of pick(root, BREAKS, (b) => [b[1], ...filesOf(b[4])]) ?? BREAKS.filter((b) => b[0].includes(only))) {
   const at = path.join(root, file), whole = readFileSync(at, 'utf8');
   if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }
   let r; try { const before = run(test, place); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(test, place); } finally { writeFileSync(at, whole); }

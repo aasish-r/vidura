@@ -324,7 +324,8 @@ class Filing {
     if (day) { const by = this.byPlace(x); this.change(moved(c, id, day, at).map((r) => ('when' in r ? { ...r, ...by } : r)) as Next[]); return; }
     // "Next week", with no day: it waits without one until then.
     const owner = t ?? c.s.find(what?.thing), wait = this.limits(w); if (!owner || owner.role !== 'task' || !Object.keys(wait).length) return;
-    this.change([...(now ? moved(c, owner.id, null) : []), { ...owner, ...wait, needs: { ...owner.needs, ...wait.needs } }]);
+    // "Is due on the 12th now" is a new last day, and takes nothing off the plan (the lead, 26 December). "Next week" waits without a day until then.
+    this.change([...(now && wait.needs ? moved(c, owner.id, null) : []), { ...owner, ...wait, needs: { ...owner.needs, ...wait.needs } }]);
   }
   private planOf(task: Id): Happening | undefined { return this.c.s.touching(task).find((h) => h.act === 'do' && h.thing === task && h.state === 'planned'); }
   /** The day of something that has happened. No day later than today can be meant. */

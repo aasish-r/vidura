@@ -7,7 +7,7 @@ import { quietly } from './body.ts';
 import { careScreen, danger, doubtful, heavy as heavyWords, joking, othersTablets, notOneself, uneasy, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
 import { pageIn } from './signs.ts';
-import { butNot, cap, confirm, daysText, hasDays, plainVoice, whenText, ringsSay } from './confirm.ts';
+import { butNot, cap, confirm, daysText, hasDays, notTold, partLine, plainVoice, whenText, ringsSay } from './confirm.ts';
 import { onDays, type Rhythm } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
@@ -1234,7 +1234,7 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
   if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
   if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
   const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent, ...(must.length ? { must } : {}) }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
-  if (!plans) return { ...base, line: [confirm(deeds, h, v, done.untold), ringsSay(done.rings, h, v)].filter(Boolean).join(' ') };
+  if (!plans) return { ...base, line: [done.part && deeds.length === 1 ? [partLine(done.part, h, v), ...(done.untold === undefined ? [] : [notTold(done.untold, v)])].join(' ') : confirm(deeds, h, v, done.untold), ringsSay(done.rings, h, v)].filter(Boolean).join(' ') };
   const n = done.placed ?? 0, left = done.left ?? 0;
   return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };
 }

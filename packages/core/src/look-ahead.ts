@@ -52,6 +52,12 @@ export function tookBefore(s: Store, name: string): { minutes: number; name: str
 }
 const SMALL = new Set('take make write send call help with from that this before after about work done give more some first last next week month today'.split(' '));
 
+/** What is left of a promise: its length without the pieces that are done, and without what still stands ahead. What was ticked before its hour has no hour any more, and is done all the same. An hour that went by unmarked is still to be done, until somebody says otherwise (the lead, 26 December). */
+export function leftToDo(s: Store, t: Thing, now: number, zone: string): number {
+  const own = s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id), ahead = own.filter((h) => h.state === 'planned' && !!h.when.start && (span(h.when, zone)?.[1] ?? 0) > now), all = t.minutes ?? 1; if (!own.some((h) => /:\d+$/.test(h.id))) return ahead.length ? 0 : all;
+  return Math.max(0, all - [...ahead, ...own.filter((h) => h.state === 'done')].reduce((n, h) => n + (h.when.minutes ?? 0), 0));
+}
+
 export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day): Ahead {
   const { s, zone, now } = w, at = (t: number): Wall => wallAt(t, zone), dayOf = (t: number): Day => at(t).slice(0, 10), today = dayOf(now), endOf = (d: Day): number => instant(wall(addDays(d, 1), '00:00'), zone);
   const last = [...asks.flatMap((x) => [x.due, ...(x.at ?? []).map((p) => p.start.slice(0, 10))]), until].filter((d): d is Day => !!d).sort().at(-1) ?? today, edge = until ?? [...asks.flatMap((x) => (x.due ? [x.due] : []))].sort().at(-1) ?? last, far = addDays(last, FAR);
@@ -84,9 +90,10 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const pour = (n: number, room: Slot[]): Slot[] => { const out: Slot[] = []; let left = n; for (const q of room) { if (left <= 0) break; const k = Math.min(left, q.b - q.a); if (k < Math.min(HOUR, left)) continue; out.push({ a: q.a, b: q.a + k }); left -= k; } return left > 0 ? [] : out; };
   const whole = (n: number, room: Slot[], due?: Day): Slot[] => { const q = room.find((x) => x.b - x.a >= n && (!due || x.a + n <= endOf(due))); return q ? [{ a: q.a, b: q.a + n }] : pour(n, room); };   // a thing for home is done in one go where a day has room for it
   const lateBy = (all: Slot[], due?: Day): number => { const e = all.at(-1); return !e || !due ? 0 : Math.max(0, dayNo(dayOf(e.b - 1)) - dayNo(due)); };
-  const open0 = s.things('task').filter((t) => !mineIds.has(t.id) && t.state !== 'done' && t.state !== 'dropped' && !t.gone && !t.with && !!t.due && t.due.day >= today && t.due.day <= last && !planned.some((h) => h.thing === t.id && h.when.start)), older = open0.filter((t) => t.minutes && !t.guessed?.includes('minutes'));
+  const leftOf = (t: Thing): number => leftToDo(s, t, now, zone);
+  const open0 = s.things('task').filter((t) => !mineIds.has(t.id) && t.state !== 'done' && t.state !== 'dropped' && !t.gone && !t.with && !!t.due && t.due.day >= today && t.due.day <= last && leftOf(t) > 0), older = open0.filter((t) => t.minutes && !t.guessed?.includes('minutes'));
   interface Job { id: Id; name: string; n: number; due?: Day; home: boolean; old: boolean }
-  const jobs: Job[] = [...older.map((t) => ({ id: t.id, name: t.name, n: t.minutes!, due: t.due!.day, home: sideOf(s, t) !== 'work', old: true })), ...asks.flatMap((x) => (x.minutes && !x.at ? [{ id: x.id, name: x.name, n: x.minutes, ...(x.due ? { due: x.due } : {}), home: !!x.home, old: false }] : []))];
+  const jobs: Job[] = [...older.map((t) => ({ id: t.id, name: t.name, n: leftOf(t), due: t.due!.day, home: sideOf(s, t) !== 'work', old: true })), ...asks.flatMap((x) => (x.minutes && !x.at ? [{ id: x.id, name: x.name, n: x.minutes, ...(x.due ? { due: x.due } : {}), home: !!x.home, old: false }] : []))];
   /** All of it in this order. What is not enough makes room: first what nobody waits for, then a promise that is kept all the same. */
   const run = (order: Job[]): Map<Id, Slot[]> => {
     const got = new Map<Id, Slot[]>(); for (const j of order) {
@@ -129,7 +136,9 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
     const f = fresh[i]; if (!f.pieces.length) return []; if (x.off) return f.pieces.map((p, k): Happening => ({ by: w.me, via: 'said', id: `${x.id}:${k + 1}`, act: 'do', text: x.name, state: 'planned', give: 'fixed', effects: [], when: { day: p.start.slice(0, 10), start: p.start, minutes: p.minutes } })); const base = { by: w.me, via: 'said' as const, made: at(now) }, had = x.mine ? s.find(x.id) : undefined, t: Thing = had ? { ...had, minutes: x.minutes ?? had.minutes } : { ...base, id: x.id, role: 'task', name: x.name, parent: x.home ? 'personal' : 'work', state: 'open', minutes: x.minutes ?? f.pieces.reduce((n, p) => n + p.minutes, 0), ...(x.guessed ? { guessed: ['minutes'] } : {}), ...(x.due ? { due: { day: x.due } } : {}), ...(x.about ? { about: x.about } : {}), ...(x.at ? { give: 'fixed' as const } : {}) };
     // A tick on one piece is that piece, and its minutes count as time spent on the thing (the lead, 25 December).
     const old = had ? planned.filter((h) => h.thing === x.id).map((h): Happening => ({ ...h, state: 'skipped' })) : [];
-    return [t, ...old, ...f.pieces.map((p, k): Happening => ({ by: w.me, via: 'worked', id: `plan:${x.id}:${k + 1}`, act: 'do', thing: x.id, state: 'planned', when: { day: p.start.slice(0, 10), start: p.start, minutes: p.minutes }, effects: [{ thing: x.id, kind: 'serves', n: p.minutes, unit: 'min' }] }))];
+    // A piece that is done keeps its name: the new ones are counted on from there, or they would write over hours that were worked (proposal 083).
+    const past = had ? Math.max(0, ...s.touching(x.id).filter((h) => h.act === 'do' && h.thing === x.id && h.state === 'done').map((h) => +(/:(\d+)$/.exec(h.id)?.[1] ?? 0))) : 0;
+    return [t, ...old, ...f.pieces.map((p, k): Happening => ({ by: w.me, via: 'worked', id: `plan:${x.id}:${past + k + 1}`, act: 'do', thing: x.id, state: 'planned', when: { day: p.start.slice(0, 10), start: p.start, minutes: p.minutes }, effects: [{ thing: x.id, kind: 'serves', n: p.minutes, unit: 'min' }] }))];
   })];
   const roomOf = (in_: Map<Id, Slot[]>): Part[] => jobs.flatMap((j) => (j.old && !j.home ? (in_.get(j.id) ?? []).map((q): Part => ({ ...q, id: j.id, name: j.name, room: true })) : []));
   // The days, as far as something of it reaches, and at least as far as it was asked about.

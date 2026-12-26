@@ -29,12 +29,12 @@ const FORMS = [
   `${o} (?:ki|ke|k) (?:jagah|jagha|badle|badley|bajaye|bajay)(?: (?:pe|par|mein|me))?${AND}${n}`, `${n}(?: (?:lo|lena|leni))?(?: hai)?,? ${o} (?:ki|ke) (?:jagah|jagha|badle|badley|bajaye)`, `${o} se ${n} (?:par|pe)(?: (?:switch|shift|change))?`, `${o} ko ${n} se (?:badal|replace)`,
   // From here on a no parts the two.
   `not ${o}${AT},? but ${n}`, `(?:no|no more) ${o}(?: any ?more)?,${AND.replace('(?:,| -| –|;|\\.|:)?', '')}${n}`, `no longer (?:take |need |on )?${o}${AND}${n}`, `(?:(?:take|use) )?${n}(?: now)?,? not ${o}`,
-  `${o}(?: (?:is|was|has been))? (?:stopped|over|finished|done|discontinued|cancelled|out)${AND}${n}(?: in)?`,
+  `${o}(?: (?:is|was|has been))? (?:stopped|over|finished|done|discontinued|cancelled|out)(?=,|;|\\.|:| -| –| and | so | now )${AND}${n}(?: in)?`,
   `(?:stop|stopped|quit|drop|dropped|discontinued) ${o}(?:,|;| and| then|,? and then) (?:(?:now|only|and|then) )*(?:start|started|take|taking|use|switch to) ${n}`, `(?:stop|quit|drop) ${o}(?:,|;|\\.) ${n}${AT} instead`,
   `${o} ${KEEPS}${AND}${n}`, `${o}(?: ko)? ${ENDS}${AND}${n}`,
 ].map((x) => new RegExp(`^${ROUND}${x}[\\s,;.:–-]*${ROUND}$`, 'iu'));
 /** Words of the two languages that nobody calls a tablet and that no list of everyday things holds. */
-const WORD = /^(?:mujhe|mujhko|meri|mera|mere|maine|apni|apna|isko|usko|iski|uski|yeh|woh|kal|abhi|phir|baad|pehle|bhoolna|bhulna|bhool|dilana|dilao|yaad|lena|leni|lunga|lungi|dena|khana|khani|karo|karna|nahi|nahin|subah|shaam|raat|dopahar|instead|place|lieu|rather|only|just|then|start|take|taking|give|giving|doctor|please|every|daily|morning|evening|night|noon|today|tonight|tomorrow|shall|should|would|could|will|skip|miss|forget|remind|reminder)$/iu, KINSHIP = new RegExp(`^(?:${KIN})$`, 'iu');
+const WORD = /^(?:kuch|nothing|none|refund|money|mujhe|mujhko|meri|mera|mere|maine|apni|apna|isko|usko|iski|uski|yeh|woh|kal|abhi|phir|baad|pehle|bhoolna|bhulna|bhool|dilana|dilao|yaad|lena|leni|lunga|lungi|dena|khana|khani|karo|karna|nahi|nahin|subah|shaam|raat|dopahar|instead|place|lieu|rather|only|just|then|start|take|taking|give|giving|doctor|please|every|daily|morning|evening|night|noon|today|tonight|tomorrow|shall|should|would|could|will|skip|miss|forget|remind|reminder)$/iu, KINSHIP = new RegExp(`^(?:${KIN})$`, 'iu');
 const bare = (x: string): string => x.trim().replace(/^(?:take|taking|swallow|have) (?:(?:my|the) )?/iu, ''), quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), small = (x: string): string[] => fold(x).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 export interface Changed { of: Act[]; deeds: Deed[]; questions: Asks[] }
 
@@ -48,14 +48,15 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
   if (known.length) said = said.replace(new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}])(?:${known.map(quoted).join('|')})(?![\p{L}\p{N}'])`, 'giu'), (x) => { sign.push(x); return `§${sign.length - 1}§`; });
   const plain = (x: string): string => x.replace(/§(\d+)§/g, (_, i: string) => sign[+i]).trim(), about = (a: Act, x: string): boolean => { const w = small(bare(a.what)), y = small(x); return w.length > 0 && (w.every((z) => y.includes(z)) || y.every((z) => w.includes(z))); };
   // A medicine, or a word that looks like a name: a reader took it for a tablet, or it is written as a name inside a sentence that says itself that one is put in the place of the other (`told`). Behind a mere no or "over" any word may stand: "Metformin is over, Pharmacy at 9".
-  const fits = (x: string, told: boolean): boolean => { const w = x.replace(/ \d.*$/, ''); return !unnamed(w) && !DOES.test(w) && !WORD.test(w) && !KINSHIP.test(w) && !people.some((p) => fold(p) === fold(w)) && ownerOf(x) === undefined && (drug(w) || (strange(w.toLowerCase(), people) && (acts.some((a) => about(a, w)) || (told && /^\p{Lu}/u.test(w) && !words.trim().startsWith(w))))); };
+  const fits = (x: string, told: boolean): boolean => { const w = x.replace(/ \d.*$/, ''); return !unnamed(w) && !DOES.test(w) && !small(w).some((y) => WORD.test(y)) && !KINSHIP.test(w) && !people.some((p) => fold(p) === fold(w)) && ownerOf(x) === undefined && (drug(w) || (strange(w.toLowerCase(), people) && (acts.some((a) => about(a, w)) || (told && /^\p{Lu}/u.test(w) && !words.trim().startsWith(w))))); };
   let old = '', next = ''; for (const [i, re] of FORMS.entries()) { const told = i < TOLD, g = re.exec(said)?.groups; if (!g) continue; const [x, y] = [plain(g.old), plain(g.new)]; if (fits(x, told) && fits(y, told) && fold(x) !== fold(y)) { old = cap(x); next = cap(y); break; } } if (!old) return undefined;
-  const its = acts.filter((a) => about(a, old)), hers = acts.filter((a) => about(a, next)); if (acts.length ? acts.some((a) => !its.includes(a) && !hers.includes(a)) || !(drug(old) || drug(next) || acts.every((a) => a.repeat && doseIn({ ...a, what: `Take ${bare(a.what)}` }, meds, people))) : !drug(old) && !drug(next)) return undefined;
+  // Where no list knows either of them, the reader took both for tablets of every day: "Replace bulb with LED" is none.
+  const its = acts.filter((a) => about(a, old)), hers = acts.filter((a) => about(a, next)); if (acts.length ? acts.some((a) => !its.includes(a) && !hers.includes(a)) || !(drug(old) || drug(next) || (its.length === 1 && hers.length === 1 && its[0] !== hers[0] && acts.every((a) => a.repeat && doseIn({ ...a, what: `Take ${bare(a.what)}` }, meds, people)))) : !drug(old) && !drug(next)) return undefined;
   const when = said.match(new RegExp(HOUR, 'giu')) ?? []; if (when.length > 1) return undefined;
   // What is on record under one of these names has to be exactly this one, and one's own. Amma's is never offered here, neither to ring nor to stop.
   const live = meds.filter((m) => m.at), like = (x: string) => live.filter((m) => { const own = small(m.name); return namedIn(x, [m]).length > 0 || small(x).some((w) => /\p{L}{3}/u.test(w) && own.includes(w)); }), same = (x: string) => live.find((m) => fold(m.name) === fold(x)); for (const x of [old, next]) if (like(x).some((m) => fold(m.name) !== fold(x) || ownerOf(m.name) !== undefined)) return undefined;
   const rings = same(old), v = voiceFor(me.address, words), quiet = plainVoice(v); if (rings && endsIt(words, rings.name) && (its.length || !acts.length)) return undefined;   // that asks already
-  if (acts.length && !its.length && !rings) return undefined;
+  if (same(next) || (acts.length && !its.length && !rings)) return undefined;   // what rings already is no new one
   const { aboutDose } = await doseSaid(), { takenApart } = await gate(), dry: Hands = { ...h, async commit() { return { change: '' }; } };
   /** Each of them as if it had been said alone, with the hour of the sentence, or with the one that the reader heard. */
   const alone = async (x: string, a?: Act): Promise<{ sure: Option[]; ask?: Asks }> => {
@@ -63,16 +64,16 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
     return { sure: timed ? (q?.options ?? []).filter((y) => y.deeds).slice(0, 2) : [], ...(q ? { ask: q } : {}) };
   };
   const mine = [...new Set([...its, ...hers])];
-  // The old one rings already: it rings on until somebody says that it ends, and that is asked. The new one is filed or asked about as it is without this file.
+  const other = (x: string, of: Option[]): boolean => of.some((y) => y.deeds!.some((d) => fold(d.dose || d.what) !== fold(x)));   // "Is this your Zorvex, or a new one?" is another question
+  // The old one rings already, and rings on until somebody says that it ends. That is asked only when the new one has its hour from this sentence and rings, or has been asked about first: or one tap would leave neither.
   if (rings) {
+    const [a] = hers, x = when[0] ? await alone(next, a) : undefined; if (!x?.sure.length || !x.ask || other(next, x.sure)) return undefined;
     const g = await stops(), deed: Deed = { do: 'drop', what: rings.name, dose: rings.name, when: {}, id: rings.id }, sure = g.stopSure(g.firstHeard([deed], words, h, v).deeds, words, h, v);
     const stop: Asks = 'question' in sure ? { text: sure.question.text, options: sure.question.options } : { text: say('endReminder', { thing: rings.name }, quiet), options: [{ key: 'end', label: say('endIt', {}, v), deeds: [deed] }, { key: 'leave', label: say('leaveIt', {}, v) }] };
-    if (same(next)) return { of: mine, deeds: [], questions: [stop] }; const [a] = hers, x = await alone(next, a);
-    if (a?.time && when[0] && hoursSaid(when[0]).length === 1 && x.sure.length === 1) return { of: mine, deeds: x.sure[0].deeds!, questions: [stop] };
-    return drug(next) || !a ? { of: mine, deeds: [], questions: [...(x.ask ? [x.ask] : []), stop] } : { of: its, deeds: [], questions: [stop] };
+    return a?.time && x.sure.length === 1 ? { of: mine, deeds: x.sure[0].deeds!, questions: [stop] } : { of: mine, deeds: [], questions: [x.ask, stop] };
   }
   const all: Option[] = []; for (const [x, a] of [[next, hers[0] ?? its[0]], [old, its[0] ?? hers[0]]] as const) {
-    const one = await alone(x, a); if (one.sure.length) { all.push(...one.sure.map((y) => ({ ...y, label: `${x}, ${y.label}` }))); continue; }
+    const one = await alone(x, a); if (other(x, one.sure)) return undefined; if (one.sure.length) { all.push(...one.sure.map((y) => ({ ...y, label: `${x}, ${y.label}` }))); continue; }
     all.push({ key: '', label: x, pending: { deed: { do: 'task', what: x, dose: x, when: {} }, need: 'time', every: true } });
   }
   // Nobody answers: then the question itself rings at the hour of the tablet, and at the first usual one where none was said (open-hour.ts). A doubt never ends in silence.

@@ -1,5 +1,23 @@
 # The unblocker's page
 
+## The 02:05 round, closed 03:20 UTC, 26 December
+
+| | Before | After |
+| --- | --- | --- |
+| "Folic acid ... for 10 days and Methotrexate ... until 5 January", no model (#114, point 1) | one record with both names | each asked by name, each with its own end: `build/issue-114` 6803c6d3, whole check and 349 planted faults green |
+| `main` | Check on 56ded43c red | that was the keeper's three letters, mended; the later red on 9818388b is real and with K1 |
+| The owner's tickets | up to date | up to date, no reply is waiting |
+
+- **Not in `main`:** V1 held it until 04:15. The 03:05 round joins six branches as one behind V1, #114 among them.
+- **First thing next round:** is #114 in? Then take `taken` off it and leave it open: points 2 to 5, and four older rows in its last comment.
+- **My mistake:** my first form was green in 35 tests, and I had taken out a guard because its planted fault went unnoticed. The reader found the sentence that needed it: a tablet without its end, for ever. A guard whose fault goes unnoticed needs a wider search for its sentence before it goes.
+- **Learned:** what decides about two medicines belongs in a closed form from the start. This is the second time in one night (#152).
+- **Learned:** keep the reader's sentences and play all of them after every change: 3,658 in three minutes, on `try/two-medicines`.
+- **Learned:** build on the branch that joins before yours, and not on `main`. The clash is settled while it checks.
+- **This machine:** nothing was refused.
+
+---
+
 ## The 01:05 round, closed 02:20 UTC, 26 December
 
 | | Before | After |

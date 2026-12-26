@@ -1,5 +1,26 @@
 # The unblocker's page
 
+## The 06:05 round, closed 07:45 UTC, 26 December
+
+| | Before | After |
+| --- | --- | --- |
+| Finished pieces behind the version | three, each to be joined and checked by itself | one commit, `build/join-0605` 7f7f77ae, checked once |
+| "no metformin tomorrow and wednesday, i have a scan" (#167, J) | today was offered | those two days |
+| "Only at night", in Hinglish and without a model (K) | the afternoon rang on unsaid | asked about |
+| "Skip her night tablet" (L) | "Nothing rings for this" | what rings for her is said |
+| The owner's tickets | up to date | up to date, no reply is waiting |
+
+- **The owner's word of 06:53 stands: no new builds.** `build/join-0605` is not joined to `main` and waits. In it: H1 `whole-pack` 86b81fa0, #114 points 2 and 4, J, K and L of #167, on the version's 61300b05.
+- **First thing when work goes on:** is the version in `main`? Then pages and Android on `build/join-0605`, the only kinds that have not judged it. C2's narrow #159 is not in it.
+- **What two readers found and what is left of J and K** stands in the last comment of #167.
+- **Learned:** a day in a sentence belongs to the part that says no. My first form took every day of the sentence, and offered to silence a tablet for the day of the scan, and for the day of another tablet.
+- **Learned:** a reader of sentences by hand should write "tomorrow and Wednesday" as one act and as two. The second reader did, and found a question that came back after "for good".
+- **Learned:** when the same list is changed on two sides, git keeps both forms of one line. `npm run lines` after the join says it.
+- **My mistake:** I changed files while the unit tests ran on the same folder, and eleven false reds came of it. A checkout of its own for each long run.
+- **This machine:** nothing was refused.
+
+---
+
 ## The 04:05 round, 26 December
 
 | | Before | After |

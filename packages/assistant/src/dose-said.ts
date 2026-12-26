@@ -34,8 +34,9 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
   const { takenApart, withoutAsking } = await gate(), said = text; if (saysLength(text)) text = await (await nearRules())?.soonDose(text, me) ?? text; const bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
   const each = /[,;.] | (?:and|aur) /i.test(bare) ? (await import('./own-words.ts')).dosesEach(bare, (x) => {
     const p = takenApart(x, me.today, meds, namesOf(me)), d = p.refused === 'none' ? dosesAlone(p.rest, meds, namesOf(me)) ?? dosesAlone(`remind me ${p.rest}`, meds, namesOf(me)) : undefined;
-    if (p.last || p.step || p.often || p.once || timesADay(p.rest)) return undefined;   // a course, "three times a day": there is no room for it here, so it is asked and never cut
-    return d?.length === 1 && d[0].act.time ? { what: d[0].act.what, time: d[0].act.time, ...(p.days ? { days: p.days } : {}) } : undefined;
+    // "Every 8 hours", one date, and what nobody understood have no room here, so they are asked and never cut. Each has to say an hour of its own, or "three times a day": one without would get the hour of the one beside it.
+    if (p.step || p.often || p.once || p.over || d?.length !== 1) return undefined; const times = timesADay(p.rest), [{ act: { what, time }, hours }] = d, several = hours.length > 1 && hours.every((x) => x.length === 1); if (times ? hours.length : !time && !several) return undefined;
+    return { what, time, ...(p.days ? { days: p.days } : {}), ...(p.last || times || several ? { own: true as const } : {}) };
   }) : undefined;
   if (each) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;

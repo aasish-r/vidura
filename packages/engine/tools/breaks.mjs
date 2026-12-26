@@ -2206,8 +2206,8 @@ const BREAKS = [
   ['without a model two medicines become one', 'packages/assistant/src/dose-said.ts', "if (each) return carryOut({ acts: each,", "if (false) return carryOut({ acts: each,", 'each-days', 'are two, each with its name'],
   ['Vitamin D is Vitamin B12', 'packages/assistant/src/own-words.ts', "i = full.length === 1 ? full[0] : points.indexOf(most);", "i = points.indexOf(most);", 'each-days', 'names that are alike'],
   ['a name that stands in an errand takes its words', 'packages/assistant/src/own-words.ts', "w.length > 2 && points[k] === most && in0", "w.length > 2 && in0", 'each-days', 'takes none of its words'],
-  ['a course is cut to every day', 'packages/assistant/src/dose-said.ts', "if (p.last || p.step ||", "if (p.step ||", 'each-days', 'never cut to every day'],
-  ['three times a day is once', 'packages/assistant/src/dose-said.ts', " || timesADay(p.rest)) return undefined;   //", ") return undefined;   //", 'each-days', 'never cut to every day'],
+  ['a course is cut to every day', 'packages/assistant/src/dose-said.ts', "...(p.last || times || several ?", "...(times || several ?", 'each-days', 'two courses in one sentence'],
+  ['three times a day is once', 'packages/assistant/src/dose-said.ts', "if (times ? hours.length : !time", "if (!time", 'each-days', 'never cut to every day'],
   ['"every day" loses the Sunday of the one beside it', 'packages/assistant/src/own-words.ts', "(some || (!hour && SURELY.test(own)) ? ' ' : x)", "(some ? ' ' : x)", 'each-days', 'the exception is the other one'],
   ['Telma H is Telma', 'packages/assistant/src/own-words.ts', "named.filter((k) => !named.some((o) => o !== k && whole[o].includes(whole[k])))", "named", 'each-days', 'by the longer one of two'],
   ['a Yes that opens another question is lost', 'packages/engine/src/turns.ts', "(a.question.pending?.need === 'time' || !a.change)", "a.question.pending?.need === 'time'", 'each-days', 'every question keeps its buttons'],
@@ -2272,6 +2272,10 @@ const BREAKS = [
   ['my tablet becomes Amma\'s', 'packages/assistant/src/one-take.ts', "if (ownerOf(text.slice(0,", "if (!text && ownerOf(text.slice(0,", 'second-question', 'nothing is shared out'],
   ['of two hours each tablet gets both', 'packages/assistant/src/one-take.ts', "hoursSaid(tail).length > 1", "false", 'second-question', 'nothing is shared out'],
   ['a day of one of them is taken for both', 'packages/assistant/src/one-take.ts', "|| drug(tail) ||", "||", 'second-question', 'nothing is shared out'],
+  // Two medicines, each with an end or hours of its own (#114)
+  ["the course of one of two medicines never ends", 'packages/assistant/src/turn.ts', "each = look && pills.length > 1 ?", "each = look && pills.length > 9 ?", 'each-days', "two courses in one sentence"],
+  ["three times a day takes the hour of the other one", 'packages/assistant/src/one-take.ts', "alone = own.some((a) => !a.time) ||", "alone =", 'each-days', "takes none of the other one"],
+  ["a tablet with no hour gets the one beside it", 'packages/assistant/src/dose-said.ts', "if (times ? hours.length : !time && !several) return undefined;", "", 'each-days', "never gets the one beside it"],
   // However two medicines are said together (#152)
   ['"both" makes one record of two', 'packages/assistant/src/one-take.ts', 'lead = head.replace(BOTH, \'\')', 'lead = head', 'second-question', 'however two medicines are said together'],
   ['"as well as" parts two medicines', 'packages/assistant/src/one-take.ts', '(?:and|plus|y|e|aur|as well as|along with|together with)', '(?:and|plus|y|e|aur)', 'second-question', 'however two medicines are said together'],

@@ -6,7 +6,7 @@ import type { Own } from './own-words.ts';
 import { hoursSaid, saysNo } from './dose-alone.ts';
 import { KIN, ownerOf } from './alike.ts';
 import { doseIn, saysMedicine, namedIn, namesOne, strange } from './medicine.ts';
-import { namesOf } from './turn.ts';
+import { daysWords, namesOf } from './turn.ts';
 
 /** What stands before the first name: "Take", "I have to take my", "Remind Amma to take", "Give Amma", which stands here as "Amma's" (whose.ts). */
 const VERB = /(?<!\p{L})(?:take|taking|swallow|pop|tomar|tomarme|tomo|toma|(?:dar(?:le)?|dale) a (?:mi )?\p{L}+|give (?:(?:my|our) )?\p{L}+(?:['’]s)?|(?<=^|[,;.]\s*)\p{L}+['’]s)(?:\s+(?:my|the|mi|el|la))?\s*$/iu;
@@ -86,6 +86,13 @@ const OFTEN = /(?<!\p{L})(?:every|each|daily|everyday|on|for|until|till|(?:once|
 /** "Both except Sunday": it says that the condition is meant for each. */
 const ALL = /(?<!\p{L})(?:both(?: of them)?|all of them|each of them)\s+/giu;
 const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these|those|only|unless|until|till|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?))(?!\p{L})/iu;
+/** "Take Folic acid at 8 pm for 10 days and Methotrexate at 9 pm until 5 January": each says its own days and nothing stands behind them for all, and one of them holds what a look at both together cannot keep apart, an end or "three times a day". Then each is looked at alone, as behind one "take" (#114). */
+export async function eachAlone(secondLook: typeof import('./dose-said.ts').secondLook, said: string, acts: Act[], own: Act[], h: Hands, each: Own | undefined): Promise<Own | undefined> {
+  if (!each || each.shared || own.length < 2 || !await free(said, acts, own, h, each)) return each;
+  const at = own.map((a) => acts.indexOf(a)), alone = own.some((a) => !a.time) || (await Promise.all(own.map((a, k) => secondLook(each[at[k]]!, [a], [a], h, undefined, bare(a.what))))).some((x) => x); return alone ? Object.assign([...each], { last: each.last, tail: '', shared: at }) : each;
+}
+/** Has each its own words, and does nothing in the sentence take days from another one or end it? */
+export const free = async (said: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<boolean> => !each.tail && (await Promise.all(own.map(async (a) => !!each[acts.indexOf(a)] && await daysWords(a, said, each, acts.indexOf(a), h) !== said))).every((x) => x);
 /** Several medicines behind one "take", each with the condition that is meant for all of them (one-take.ts): each is looked at alone, and each has its own question. Asked about together, two are one record with both names, or the second is lost (#151). */
 export async function looks(secondLook: typeof import('./dose-said.ts').secondLook, whole: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<{ of: Act[]; deeds: Deed[]; a: Answer }[]> {
   const shared = own.filter((a) => each.shared?.includes(acts.indexOf(a))), rest = own.filter((a) => !shared.includes(a)), got: { of: Act[]; deeds: Deed[]; a: Answer }[] = [];

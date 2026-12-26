@@ -1,8 +1,9 @@
-// Tests of the tests of what is counted: breaks one promise at a time and expects a test to fail. `node workers/count-breaks.mjs [words]`
+// Tests of the tests of what is counted: breaks one promise at a time and expects a test to fail. `node workers/count-breaks.mjs [words]`, `--since origin/main` for those near what has changed
 // It changes files and puts them back, so it runs in a copy of the tree (`npm run tested`) and not beside someone's work.
 import { spawnSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pick } from '../tools/safe/changed.ts';
 
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', TALLY = 'workers/relay/src/tally.ts', TILL = 'workers/relay/src/till.ts', RELAY = 'workers/relay/src/index.ts', RULES = 'workers/shared/src/sums.ts', DOOR = 'workers/vault/src/door.ts', VAULT = 'workers/vault/src/vault.ts';
 /** What is broken, where, what is replaced by what, the project, and a part of the name of the test that must notice. */
@@ -36,8 +37,9 @@ if (only === '--lines') {
   for (const [what, file, from, , , test] of BREAKS) { const why = readFileSync(path.join(root, file), 'utf8').split(from).length !== 2 ? `its line does not stand once in ${file}` : tests.includes(test) ? '' : `no test says "${test}"`; if (why) { say(`STALE   ${what}: ${why}`); bad++; } }
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of what is counted are there`); process.exit(bad ? 1 : 0);
 }
-for (const [what, file, from, to, project, test] of BREAKS) {
-  if (!what.includes(only)) continue;
+/** The files in which a test of this name stands. */
+const filesOf = (test) => globSync('workers/*/test/**/*.ts', { cwd: root }).filter((f) => readFileSync(path.join(root, f), 'utf8').includes(test));
+for (const [what, file, from, to, project, test] of pick(root, BREAKS, (b) => [b[1], ...filesOf(b[5])]) ?? BREAKS.filter((b) => b[0].includes(only))) {
   const at = path.join(root, file), whole = readFileSync(at, 'utf8'); if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }
   let r; try { const before = run(project, test); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(project, test); } finally { writeFileSync(at, whole); }
   const noticed = r.status !== 0 && /Tests\s+\d+ failed/.test(r.stdout); n++; say(`${noticed ? 'noticed' : 'MISSED '}  ${what}`); if (!noticed) missed.push(`"${what}": no test failed`);

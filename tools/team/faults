@@ -1,0 +1,3 @@
+#!/bin/sh
+# See faults.ts beside it.
+exec node "$(dirname "$0")/faults.ts" "$@"

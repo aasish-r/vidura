@@ -13,7 +13,7 @@ if (process.env.BREAK_ONE) {                                      // inside the 
   registerHooks({ load: (u, context, next) => { const got = next(u, context); if (u.split('?')[0] !== url) return got; appendFileSync(seen, 'x'); return { ...got, source: String(got.source).replace(from, () => to) }; } });
 } else {
   const since = process.argv[2] === '--since';
-  await main((since ? process.argv[4] : process.argv[2]) ?? '', since ? process.argv[3] ?? 'origin/main' : '');
+  await main((since ? process.argv[4]?.replace(/^--count$/, '') : process.argv[2]) ?? '', since ? process.argv[3] ?? 'origin/main' : '');
 }
 
 async function main(only, since) {
@@ -1022,7 +1022,14 @@ const BREAKS = [
   ['what is over is still said not to ring', 'packages/engine/src/ringing.ts', 'return at && at > c.now ? at : undefined;', 'return at;', 'ringing', 'still something to ring for'],
   ['it is said twice, in the sentence and in grey', 'packages/engine/src/answers/said.ts', '!mute && madeBy', 'madeBy', 'ringing', 'grey line'],
   ['the offer to ring looks at the hour alone', 'packages/engine/src/answers/first.ts', "const hours = made.map((r) => nextRing(c, r)?.slice(11))", "const hours = made.map((r) => (isThing(r) ? r.rule?.at : r.when.start?.slice(11)))", 'ringing', 'on the agenda, at that very hour'],
-  ['a thing that would stand under itself does not stand on its own', 'packages/core/src/futures.ts', 'q && !seen.has(q.id)', 'q && (!seen.has(q.id) || seen.add(`${seen.size}`).size < 1e5)', 'chains', 'stands on its own'],
+  ['a walk up from a thing goes round and round', 'packages/core/src/futures.ts', 'q && !seen.has(q.id)', 'q && (!seen.has(q.id) || seen.add(`${seen.size}`).size < 1e5)', 'chains', 'a walk up ends by itself'],
+  ['a thing that would stand under itself does not stand on its own', 'packages/core/src/store.ts', 'if (this.ups.round.has(r.id)) {', 'if (!r.id) {', 'chains', 'every page opens when each thing'],
+  ['two that stand under each other are not seen', 'packages/core/src/store.ts', 'if (x === id) for (const y of way)', 'if (now === id) for (const y of way)', 'chains', 'every page opens when each thing'],
+  ['once in a circle, always on its own', 'packages/core/src/store.ts', 'other.add(x); this.round.delete(x);', 'other.add(x);', 'chains', 'stands under nothing'],
+  ['the others in a circle hear nothing of it', 'packages/core/src/store.ts', "if (x) this.put(this.place(x)); }", '}', 'chains', 'stands under nothing'],
+  ['what was in a circle with something forgotten stays on its own', 'packages/core/src/store.ts', 'for (const x of this.ups.set(id, undefined)) {', 'for (const x of [] as Id[]) {', 'chains', 'stands under nothing'],
+  ['another name takes away what is written about its place', 'packages/core/src/store.ts', 'return up ? { ...next, parent: up } as Rec : next;', 'return up ? next : next;', 'chains', 'stands under nothing'],
+  ['a long chain is walked along for each that is added at its end', 'packages/core/src/store.ts', 'if (!this.under.has(id)) return other; ', '', 'chains', 'twenty thousand'],
   ['two changes that name each other are asked for ever', 'packages/core/src/store.ts', 'if (seen.has(at)) return false; ', '', 'chains', 'looked at once'],
   ['a chore with an hour is an appointment, and silent', 'packages/assistant/src/shapes.ts', '&& CHORE.test(what) && !PLACES.test(what)', '&& false', 'chores', 'none is filed and silent'],
   ['what is on in the park is a chore', 'packages/assistant/src/shapes.ts', '(?:up|out|off|down|away|back|over|through)', '(?:up|out|off|down|away|back|over|through|in|on)', 'chores', 'it is an appointment, as before'],
@@ -2485,7 +2492,7 @@ const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(N
 let list = BREAKS;
 if (since) {
   const { changed, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
-  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]); console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
+  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]); if (process.argv[4] === '--count') { console.log(list.length); process.exit(0); } console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
 }
 const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 // Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.

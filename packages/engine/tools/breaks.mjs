@@ -20,12 +20,18 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a browser\'s reading of Google stands beside the phone\'s', 'packages/engine/src/inbox.ts', 'if (google && [...c.s.haps()].some(', 'if (false && [...c.s.haps()].some(', 'calendar', 'where a phone brings the calendar'],
+  ['a reading of Google that comes after the switch was turned off is filed', 'packages/engine/src/inbox.ts', 'if (off(\'calendar\')) return; if (google)', 'if (google)', 'calendar', 'what a browser read at Google'],
+  ['an invitation at Google that was not accepted is taken', 'packages/phone/src/google.ts', 'me[0].responseStatus === \'accepted\'', 'me[0].responseStatus !== \'declined\'', '../phone/google', 'only what was accepted'],
+  ['half a calendar is filed as a whole one', 'packages/phone/src/google.ts', 'if (r.status !== 200 ||', 'if (r.status === 0 ||', '../phone/google', 'one page that does not come'],
+  ['a flood at Google has no end', 'packages/phone/src/google.ts', 'if (cut || i + 1 >= PAGES)', 'if (cut)', '../phone/google', 'a flood ends'],
+  ['the guests of an event are asked for', 'packages/phone/src/google.ts', 'maxAttendees: \'1\', ', '', '../phone/google', 'named piece by piece'],
   ['a look ahead counts the hours of an unanswered invitation', 'packages/core/src/look-ahead.ts', '!isDose(s, h) && !unanswered(h));', '!isDose(s, h));', 'calendar', 'a look ahead goes around'],
   ['the title of an invitation stands on the day unasked', 'packages/engine/src/answers/rows.ts', 'unanswered(h) ? L.invitation : h.text ??', 'h.text ??', 'calendar', 'stands there in our words'],
   ['an unanswered invitation clashes with something of one\'s own', 'packages/engine/src/answers/day.ts', 'inCalendar(x) && !unanswered(x)', 'inCalendar(x)', 'calendar', 'stands there in our words'],
   ['the title of an invitation steers the text around it', 'packages/engine/src/answers/rows.ts', 's.replace(/\\p{C}+/gu, \' \')', 's', 'calendar', 'one line of a hundred'],
   ['a reading of the calendar that was cut takes events away', 'packages/engine/src/inbox.ts', '  if (!cut) for', '  for', 'calendar', 'of a flood'],
-  ['a flood of events is taken in whole', 'packages/engine/src/inbox.ts', 'const MOST_EVENTS = 2000;', 'const MOST_EVENTS = 9999;', 'calendar', 'of a flood'],
+  ['a flood of events is taken in whole', 'packages/engine/src/inbox.ts', 'const MOST_EVENTS = 2000,', 'const MOST_EVENTS = 9999,', 'calendar', 'of a flood'],
   ['an unanswered invitation takes hours when a choice is weighed', 'packages/core/src/futures.ts', 'if (unanswered(h)) return false; const', 'const', 'calendar', 'takes no hours'],
   ['the week is planned around an unanswered invitation', 'packages/core/src/screens.ts', '&& !isDose(s, h) && !unanswered(h))', '&& !isDose(s, h))', 'calendar', 'takes no hours'],
   ['an unanswered invitation looks like an event', 'packages/engine/src/inbox.ts', 'e.open ? UNANSWERED : \'cal:\'', '\'cal:\'', 'calendar', 'stands there in our words'],

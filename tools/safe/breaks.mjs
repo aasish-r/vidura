@@ -8,6 +8,7 @@ import { pick } from './changed.ts';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['a share of the orders that failed is passed over', 'tools/safe/lives.ts', 'return all.every(Boolean) ? 0 : 1;', 'return all.some(Boolean) ? 0 : 1;', 'tools/safe/test/lives.test.ts', 'each share is played once'],
   ['a line of code behind two slashes is not seen', 'tools/safe/slashes.ts', "if (/[;}]$/.test(tail) &&", 'if (false &&', 'tools/safe/test/slashes.test.ts', 'code behind a remark'],
   ['an entry of a list behind two slashes is not seen', 'tools/safe/slashes.ts', 'if (/^[[{(].*,$/.test(tail) &&', 'if (false &&', 'tools/safe/test/slashes.test.ts', 'code behind a remark'],
   ['two versions are compared, and both are the same one', 'tools/safe/borrowed.ts', "=== path.join(realpathSync(folder), 'packages', name) ?", '!== folder ?', 'tools/safe/test/borrowed.test.ts', 'borrowed packages'],
@@ -48,7 +49,7 @@ const BREAKS = [
   ['a secret is taken from any branch', '.github/workflows/look.yml', '    environment: reading\n', '', 'tools/safe/test/workflows.test.ts'],
   ['install scripts run', '.npmrc', 'ignore-scripts=true', 'ignore-scripts=false', 'tools/safe/test/packages.test.ts'],
   ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
-  ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
+  ['a package ships that nobody listed', 'apps/web/shipped.txt', /^hpke .*\n/m, '', 'apps/web/test/shipped.test.ts'],
   ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
   ['every page may speak to Google', 'apps/front/build.ts', '[rule(\'/*\', HEADERS)', '[rule(\'/*\', { ...HEADERS, \'Content-Security-Policy\': AT_GOOGLE })', 'apps/front/test/front.test.ts'],
   ['at /g the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
@@ -59,6 +60,7 @@ const BREAKS = [
   ['a line of the message is taken for the place', 'workers/shared/src/log.ts', 'from = head.length + message.length', 'from = stack.indexOf("\\n")', 'workers/shared/test/log.unit.test.ts'],
   ['a line is searched however long it is', 'workers/shared/src/log.ts', /\{1,80\}\\\.\(\?:ts\|js\|mjs\)([\s\S]*?)from \+ 300/, (_, between) => `+\\.(?:ts|js|mjs)${between}stack.length`, 'workers/shared/test/log.unit.test.ts'],
   ['the phone app makes requests past the rules of its page', 'apps/android/app/src/main/assets/capacitor.config.json', '"CapacitorHttp": { "disabled": true }', '"CapacitorHttp": {}', 'apps/android/test/guard.test.ts'],
+  ['in a test nobody looks for what a sentence costs us', 'tools/safe/sums.ts', '(ABOUT_US.test(q) ? q : "\'\'")', '"\'\'"', 'tools/safe/test/sums.test.ts', 'a word about us is found there too'],
   ['a page says what a sentence costs us', 'docs/testing.md', '# Where a test runs', '# Where a test runs\n\nA sentence costs $77.', 'tools/safe/test/sums.test.ts'],
   ['a version goes online before its new address is there', 'workers/online.ts', 'if (said !== ours) throw', 'if (said !== said) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['what is added to a file on the way is not noticed', 'workers/live.ts', 'if (!here.equals(there)) throw', 'if (!there.length) throw', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],

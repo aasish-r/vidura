@@ -1,6 +1,6 @@
 // Is this the medicine on record, or another one? Two are the same only when their whole names are: Vitamin C is not Vitamin D, B6 is not B12, Metformin SR is not Metformin, and
 // Thyronorm 50 is not Thyronorm 25. Capitals, spaces, "tablet" and a strength that only one of the two names has make no difference. What is close and not the same is asked, never guessed (#57).
-import { fold } from '@vidura/core';
+import { fold, latinOf } from '@vidura/core';
 import { lettersOf } from './remedy.ts';
 
 /** `same`: this one. `part`: a piece of its name and nothing against it, as "my vitamin" for Vitamin D. `near`: close, and something in it is different. `other`: another medicine. `none`: it is not spoken of. */
@@ -13,9 +13,19 @@ const LETTER: Record<string, string> = { e: 'a', ei: 'a', ay: 'a', bi: 'b', bii:
 const VITAMIN = /^(?:vit|vitamins?|vitami|vitamina|vitamine|multivitamins?)$/;
 
 export const KIN = 'amma|ammi|mummy|mom|mum|mother|maa|papa|appa|abba|dad|daddy|father|nanna|naanna|dadi|dada|nani|nana|thatha|ammamma|paati|husband|wife|son|daughter|beta|beti|baby|bhai|didi|sister|brother|grandma|grandpa|mama|madre|padre|mae|pai|mere|pere|mutter|vater|oma|opa|nonna|nonno|abuela|abuelo';
-const OWNER = [/(?<!\p{L})(\p{L}[\p{L}\p{M}]+)['’]s(?!\p{L})/u, new RegExp(`(?<!\\p{L})(?:de |da |do |del |della |di |von |für |for )?(?:my |mi |ma |minha |meu |meine[rn]? |meri |mera |mia |mio )?(${KIN})(?!\\p{L})`, 'u')];
+/** Whose name may take an s without the apostrophe, "ammas metformin": a word for the family, and no other. An unknown word never does: "J'ai pris Metformin". */
+const FAMILY = 'amma|ammi|mummy|mom|mum|mother|maa|papa|appa|abba|dad|daddy|father|dadi|nani|thatha|ammamma|paati|husband|wife|son|daughter|beti|baby|bhai|didi|sister|brother|grandma|grandpa|grandmother|grandfather|aunt|aunty|auntie|uncle|niece|nephew|cousin|partner|friend|neighbou?r', OF = 'pitaji|mataji|bhabhi|chacha|chachi|mausi|bua|saas|sasur|nanad|patni|dost';
+const NO_MARK = (names: string[], flags: string) => new RegExp(`(?<!\\p{L})(${[FAMILY, ...names].join('|')})s['’]?(?= (?!(?:are|were|have|had|and|or|day|came|come|said|say|y|e|et|und|por) )[\\p{L}\\d])`, flags), BARE = NO_MARK([], 'iu');
+/** The same sentence with the apostrophe that was left out. `names`: the people on record. */
+export const marked = (said: string, names: string[] = []): string => said.replace(NO_MARK(names.map((x) => x.replace(/[^\p{L}\p{M}\p{N}]/gu, '.')), 'giu'), (_, who: string) => `${who}'s`);
+/** The family in the scripts of India, as it sounds in Latin letters. What is theirs may be written on to the word: "अम्माची", "అమ్మగారి". "मन", the mind, sounds like a mother, and "ನನ್ನ", my, like a father: "my" comes first. */
+const SOUNDS = /^(amma|ammi|mummy|mammi|mom|mum|maa|ma|maan|man|papa|appa|abba|dad|daddy|nanna|naanna|dadi|dada|nani|nana|thatha|ammamma|paati|paatti|patti|beta|beti|bete|bhai|didi|mama|mami|pita|mata|ayya|akka|anna|thambi|tammudu|chelli|bhabhi|chacha|sasur|saas|pati|patni)(?:ji|garu|gari|chi|cha|che|vin)?$/, NOBODY = /^(?:म[ा]?न|पट्टी|ನನ್ನ|ನಮ್ಮ)$/u;
+export const kinIn = (s: string): string | undefined => { for (const w of s.normalize('NFC').match(/[\p{L}\p{M}]+/gu) ?? []) { if (/^\p{Script=Latin}/u.test(w) || NOBODY.test(w)) continue; const k = SOUNDS.exec(latinOf(w).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())?.[1]; if (k) return fold(k === 'mammi' ? 'mummy' : k === 'bete' ? 'beta' : k); } return undefined; };
+const OWNER = [/(?<!\p{L})(\p{L}[\p{L}\p{M}]+)['’]s(?!\p{L})/u, BARE, new RegExp(`(?<!\\p{L})(${OF})(?= k[aei](?!\\p{L}))`, 'u'), new RegExp(`(?<!\\p{L})(?:de |da |do |del |della |di |von |für |for )?(?:my |mi |ma |minha |meu |meine[rn]? |meri |mera |mia |mio )?(${KIN})(?!\\p{L})`, 'u')];
 /** Whose medicine it is, when somebody else is named: "Amma's thyroid tablet", "Kiran's insulin", "Amma ki goli". What is for a time of day is nobody's: "today's". */
-export function ownerOf(said: string): string | undefined { const s = lettersOf(said).toLowerCase().normalize('NFC'); for (const re of OWNER) { const w = re.exec(s)?.[1]; if (w && !/^(?:today|tonight|yesterday|tomorrow|doctor|let|it|that|what|day|night|morning|evening|sunday|monday|tuesday|wednesday|thursday|friday|saturday|here|there|he|she|who)$/.test(w)) return fold(w); } return undefined; }
+export function ownerOf(said: string): string | undefined { const s = lettersOf(said).toLowerCase().normalize('NFC'); for (const re of OWNER) { const w = re.exec(s)?.[1]; if (w && !/^(?:today|tonight|yesterday|tomorrow|doctor|let|it|that|what|day|night|morning|evening|sunday|monday|tuesday|wednesday|thursday|friday|saturday|here|there|he|she|who)$/.test(w)) return fold(w); } return kinIn(said); }
+/** The sentence without the person whose medicine it is, to look for one's own by the same name. */
+export const unowned = (said: string): string => marked(said).replace(new RegExp(`(?<!\\p{L})(?:${KIN})(?!\\p{L})`, 'giu'), ' ').replace(/[\p{L}\p{M}]+/gu, (w) => (kinIn(w) === undefined ? w : ' '));
 
 interface Token { w: string; raw: string; far: boolean }
 function tokens(s: string): Token[] {

@@ -8,7 +8,7 @@ import { quietly } from './body.ts';
 import { careScreen, danger, doubtful, heavy as heavyWords, joking, othersTablets, notOneself, uneasy, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
 import { pageIn } from './signs.ts';
-import { butNot, cap, confirm, daysText, hasDays, notTold, partLine, plainVoice, whenText, ringsSay } from './confirm.ts';
+import { butNot, cap, confirm, daysText, hasDays, notTold, partLine, plainVoice, whenText, ringsSay, mayRing } from './confirm.ts';
 import { onDays, type Rhythm } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
@@ -48,7 +48,7 @@ import { hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Own } from './own-words.ts';
 import { type Read, read as readHere, } from './reader.ts';
 import { FRAMED, saysWhen, whenLeft } from './says-when.ts';
-import { oneself, owned, titled, withOwner } from './whose.ts';
+import { firstNames, oneself, owned, titled, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
 import type { Send } from './speak.ts';
@@ -428,7 +428,7 @@ async function dayTyped(text: string, d: Deed, h: Hands): Promise<Deed['when'] |
 const CLOCK_AT = /^\d\d:\d\d$/;
 /** "I have taken the BP tablet": read here only when every word of it is understood (said-taken.ts). Those rules are fetched with the others for somebody who has a tablet on record (`warm`). Without them no dose is marked, and it rings on. */
 export async function heardTaken(said: string, me: Me): Promise<Read | undefined> {
-  const text = owned(said);
+  const text = owned(said, firstNames(me));
   if (!me.medicines?.length || text.length > 120 || !isRequest(text)) return undefined;
   // It names a medicine or has a word for one, or those rules read nothing in it anyway.
   const plainly = usual(text, me.medicines); if (!saysMedicine(plainly) && !namedIn(plainly.replace(/(?<!\p{L})(?:la|el|mi) (?=\p{L})/giu, ''), me.medicines).length) return undefined; const had = (await takenRules())?.saidTaken(text, me.medicines, me.now.slice(11, 16)); if (!had) return undefined;
@@ -458,7 +458,7 @@ export async function several(r: Read, text: string, me: Me): Promise<boolean> {
  *  undefined: it is not about a medicine to take. */
 /** Whether it speaks of a medicine at all. Everything else of these rules comes with the gate (dose-said.ts), and only then. */
 const aboutOne = (text: string, me: Me): boolean => !/[?？]/.test(text) && text.length <= 240 && (saysMedicine(text) || namesOne(text) || namedIn(text, me.medicines ?? []).length > 0);
-export async function medicineAlone(said: string, h: Hands): Promise<Answer | undefined> { const text = owned(said), got = aboutOne(text, h.me) ? await (await doseSaid()).drugAlone(text, h) : undefined, a = got && h.me.near ? (await nearRules())?.heardDose(got, h) ?? got : got; return a && text !== said ? { ...a, keep: blank(said) } : a; }   // the words stay as they were said
+export async function medicineAlone(said: string, h: Hands): Promise<Answer | undefined> { const text = owned(said, firstNames(h.me)), got = aboutOne(text, h.me) ? await (await doseSaid()).drugAlone(text, h) : undefined, a = got && h.me.near ? (await nearRules())?.heardDose(got, h) ?? got : got; return a && text !== said ? { ...a, keep: blank(said) } : a; }   // the words stay as they were said
 /** It was left out, and not: leave it out. */
 const WAS_LEFT = /(?<!\p{L})(?:skipped|missed|forgot\w*|left out|did ?n['’]?t|did not|have ?n['’]?t|have not|was|bhool\w*|bhul\w*|chh?oot\w*|chhod di\w*|nahi+n? (?:li|liya|khayi|khaya|le)|marchi\w*|marichi\w*|maranth\w*|marandh\w*|olvid\w*|esquec\w*|oubli\w*|vergessen|dimenticat\w*|salt[eé]|भूल\p{L}*|नहीं ली)(?!\p{L})/iu;
 /** What a button for a medicine does, so that nobody taps "every day" without having read it. */
@@ -593,8 +593,11 @@ function noCount(r: Reading, said: string, h: Hands): Reading {
 }
 /** A word that may refuse. What it is said of is looked at in one-take.ts. */
 const REFUSES = /(?<!\p{L})(?:never|not|cannot|no|(?:do|ca|must|should)n['’]?t|stop(?:ped)?|quit|skip|avoid|discontinued|cancelled|nunca|jam[aá]s|dej[ae]|mat|nah[ií]n?|na|band)(?!\p{L})/iu;
+/** "Metformin tonight", and not a word more: it is taken then. A reader gives it a day and no hour, and as an errand it stood in the day and never rang (#164). */
+const dayAlone = (a: Act, said: string, me: Me): boolean => (a.do === 'task' || a.do === 'event') && !!a.day && !a.time && !a.repeat && !!a.what && (namesOne(a.what) || namedIn(a.what, me.medicines ?? []).length > 0) && !/\s/.test(a.what.trim()) && said.trim().toLowerCase().startsWith(a.what.trim().toLowerCase()) && BY_DAY.test(said.trim().slice(a.what.trim().length));
+const BY_DAY = /^,? (?:tonight|tomorrow (?:morning|night|evening)|this evening|aaj (?:raat|shaam)|kal (?:raat|shaam|subah))[.!]*$/iu;
 export async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
-  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = rested(noCount(read, said, h), said, h.me), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
+  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = rested(noCount(read, said, h), said, h.me), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : { ...counted0, acts: counted0.acts.map((a) => (dayAlone(a, said, h.me) ? { ...a, what: `Take ${a.what}` } : a)) };
   // What is refused by its name is none of what follows, whatever a reader made of it.
   const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [], r: Reading = off.length ? { ...r0, acts: r0.acts.filter((x) => !off.includes(x)) } : r0;
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
@@ -607,14 +610,14 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
   // Of several things each has its own words, and a day that was said of one is none of the other's (#107).
   // Who owes whom, and which way a sum on a line went: only where a debt is spoken of or a line gets a sum. "Lunch 400" needs none of it.
   const sums = r.acts.some((x) => x.do === 'lend' || x.do === 'borrow' || (x.amount && x.do !== 'spend')) ? await import('./shares.ts') : undefined;
-  const each0 = !('tier' in r) && r.acts.length > 1 && r.acts.some((x) => x.do === 'task' || x.do === 'event') ? (r.acts.filter((x) => !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me))).length > 1 ? (await import('./one-take.ts')).oneTake(owned(said), r.acts, h.me, (await import('./own-words.ts')).wordsEach) : undefined) ?? (await import('./own-words.ts')).wordsEach(owned(said), r.acts) : undefined;
+  const each0 = !('tier' in r) && r.acts.length > 1 && r.acts.some((x) => x.do === 'task' || x.do === 'event') ? (r.acts.filter((x) => !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me))).length > 1 ? (await import('./one-take.ts')).oneTake(owned(said, firstNames(h.me)), r.acts, h.me, (await import('./own-words.ts')).wordsEach) : undefined) ?? (await import('./own-words.ts')).wordsEach(owned(said, firstNames(h.me)), r.acts) : undefined;
   // "Take Metformin every day and I paid the plumber": what was paid makes no errand of a tablet whose own words say that it is taken. "Buy milk and Metformin" stays one.
   const drugged = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, h.me.medicines ?? []).length > 0, bought = (x: string) => ERRAND.test(plainWords(x)), about = said.split(JOINED).filter(drugged), own = r.acts.map((_, i) => each0?.[i] ?? '').filter(drugged);
   // "Paid 340 for Metformin and take it at 9 pm every day": what was bought is taken every day, and "it" is the medicine.
   const errand = about.length > 0 && about.every(bought) && !(r.acts.some((x) => x.paid || x.do === 'spend') && r.acts.some((_, i) => { const x = each0?.[i] ?? ''; return TAKES.test(x) && EVERY_DAY.test(x) && !bought(x); })) && !(own.length && own.every((x) => TAKES.test(x) && !bought(x)));
-  const pills = errand || 'tier' in r || kind === 'device' || kind === 'unclear' ? [] : r.acts.filter((x) => (x.do === 'task' || x.do === 'event') && !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me)) && !(h.me.medicines?.some((m) => endsIt(said, m.name)))), look = pills.length ? (await doseSaid()).secondLook : undefined, each = look && pills.length > 1 ? await (await import('./one-take.ts')).eachAlone(look, owned(said), r.acts, pills, h, each0) : each0, second = !look ? [] : each?.shared ? await (await import('./one-take.ts')).looks(look, said, r.acts, pills, h, each) : [await look(said, r.acts, pills, h, each)].flatMap((x) => (x ? [{ of: pills, ...x }] : []));
+  const pills = errand || 'tier' in r || kind === 'device' || kind === 'unclear' ? [] : r.acts.filter((x) => (x.do === 'task' || x.do === 'event') && !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me)) && !(h.me.medicines?.some((m) => endsIt(said, m.name)))), look = pills.length ? (await doseSaid()).secondLook : undefined, each = look && pills.length > 1 ? await (await import('./one-take.ts')).eachAlone(look, owned(said, firstNames(h.me)), r.acts, pills, h, each0) : each0, second = !look ? [] : each?.shared ? await (await import('./one-take.ts')).looks(look, said, r.acts, pills, h, each) : [await look(said, r.acts, pills, h, each)].flatMap((x) => (x ? [{ of: pills, ...x }] : []));
   for (const one of second) { const { deeds, a } = one; p.deeds.push(...deeds); if (a.question && !(deeds.length === 1 && a.question.options.some((o) => o.key === 'once'))) { if (deeds.length && !a.question.rings) p.asksMedicine = true; behind(a.question); } else if (deeds.length === 1 && a.question) p.everyDay = deeds[0]; else if (!deeds.length && a.line) p.line = a.line; }
-  const whole = owned(said), doses = 'tier' in r ? (r as Read).doses : undefined, timed = r.acts.filter((x) => ['task', 'event', 'move'].includes(x.do));
+  const whole = owned(said, firstNames(h.me)), doses = 'tier' in r ? (r as Read).doses : undefined, timed = r.acts.filter((x) => ['task', 'event', 'move'].includes(x.do));
   // What was taken, whose, and on which day, is in the words: a reader takes a promise for a deed, and "dinner yesterday" for the day of a tablet (dose-mark.ts). What the phone read alone is understood word for word already.
   const marks = r.acts.some((x) => (x.do === 'log' || x.do === 'done') && !x.amount) && !!h.me.medicines?.length && !('tier' in r), marking = marks ? await doseRules() : undefined, rulesOfMarks = marking && await import('./understood.ts').catch(() => undefined), takes = rulesOfMarks?.takings(whole, h.me.medicines ?? [], h.me.today, h.me.now), acts = takes ? eachOf(r.acts, takes.taken, h.me.medicines ?? [], marking!) : r.acts;
   for (const [i, read0] of acts.entries()) {
@@ -623,7 +626,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     const from = ownWords ?? (one && !heard.day ? whole : undefined), { x: given, other } = from ? await daySaidOf(heard, from, h) : { x: heard, other: undefined }, x0 = /^(?:task|event|log|done|move|drop)$/.test(given.do) ? { ...given, what: withOwner(given.what, whole) } : given;
     // "Do not take Xyzol at 8 am": whoever says no is not asked when or how often. The gate hears a no only for names it knows, so it is told this one (#152).
     if (!('tier' in r) && (x0.do === 'task' || x0.do === 'event') && !pills.includes(read0) && TAKES.test(whole) && NAMED.test(x0.what) && strange(plainWords(x0.what).split(' ')[0], namesOf(h.me))) {
-      const words = ownWords ?? whole, no = saysNo(plainWords(words)) ? (await gate()).takenApart(words, h.me.today, [...h.me.medicines ?? [], { id: '', name: x0.what }], namesOf(h.me)).refused : 'none'; if (no === 'all' || (typeof no === 'object' && 'only' in no && !namedIn(no.only, [{ id: '', name: x0.what }]).length)) { p.line ??= say('nothingRings', {}, plainVoice(v)); continue; }
+      const words = ownWords ?? whole, no = saysNo(plainWords(words)) ? (await gate()).takenApart(words, h.me.today, [...h.me.medicines ?? [], { id: '', name: x0.what }], namesOf(h.me)).refused : 'none'; if (no === 'all' || (typeof no === 'object' && 'only' in no && !namedIn(no.only, [{ id: '', name: x0.what }]).length)) { const wanted = await (await doseSaid()).besideNo(words, h, [x0.what], x0.what); if (wanted?.question) { behind(wanted.question); continue; } p.line ??= say('nothingRings', {}, plainVoice(v)); continue; }
     }
     const said = doses?.[i]?.said ?? (each?.shared?.includes(r.acts.indexOf(read0)) ? ownWords! : whole);   // of several medicines each has its own hour and its own meal
     // The days of a medicine are the person's own words, whatever a reader made of them: one act has room for one day, and "every day" for "not on Sunday" is a dose too many.
@@ -1177,11 +1180,10 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
     return { ...a, state: 'asking', question: { text: say('numberOut', {}, quiet), options: [{ key: 'leave', label: say('leaveOut', {}, v), stands: true }, { key: 'write', label: say('writeIt', {}, v), deeds: back, instead: true }] } };
   }
   if (p.everyDay && p.deeds.filter((d) => d.dose).length === 1 && !refusal && !p.queries.length) {
-    // "Take the iron tablet at 7 pm and I paid 400 for lunch": that the tablet is every day's was in nobody's words, so it is said beside anything else too, with its hour (#116).
-    const every = p.everyDay, told = p.deeds.length > 1 || p.question ? confirm([every], h, v) : ''; if (told && a.line && !a.line.includes(told)) a = { ...a, line: `${a.line} ${told}` };
-    if (!p.question) return onlyToday(a, every, h, v); return { ...a, state: 'asking', question: p.question };
+    // "Take the iron tablet at 7 pm and I paid 400 for lunch": that the tablet is every day's was in nobody's words (#116). It is said beside anything else too, with its hour: a medicine always is (confirm.ts).
+    if (!p.question) return onlyToday(a, p.everyDay, h, v); return { ...a, state: 'asking', question: p.question };
   }
-  if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? (p.asksMedicine && p.deeds.length ? a.line : p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
+  if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? ((p.asksMedicine && p.deeds.length) || p.deeds.some(mayRing) ? a.line : p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
   // A goal is kept at once, and asks for the one thing that makes it a line: how much.
   const aim = heard ? undefined : p.deeds.find((d) => d.do === 'goal' && !d.money && !d.measure && !d.sum);   // a goal to save for something holds its sum in its words, or none (rests.ts)
   if (aim && !p.queries.length) return { ...a, state: 'asking', question: { text: say('goalNoAmount', { thing: cap(aim.what) }, quiet), options: [], pending: { deed: aim, need: 'amount' } } };

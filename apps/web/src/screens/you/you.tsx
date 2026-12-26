@@ -83,7 +83,7 @@ function Calendar({ r }: { r: Source }) {
   const G = Google.value; return G ? <G r={r} /> : <Reading r={r} />;
 }
 function Reading({ r }: { r: Source }) {
-  const refused = useRefused(), connect = async (source: Exclude<Source['source'], 'files'>, on: boolean) => { refused.told(await run({ do: 'connect', source, on })); };
+  const refused = useRefused(), connect = async (source: Source['source'], on: boolean) => { refused.told(await run({ do: 'connect', source, on })); };
   const how = r.on && r.can ? rowState(r.source) : undefined, S = COPY.source, shut = how?.is === 'no' || how?.is === 'ask';
   const note = !how ? r.note : how.is === 'on' ? how.some ? S.soFar(upper(list.format(how.came.map((n) => S.names[n])))) : r.note : how.is === 'ask' || how.is === 'no' ? r.came ? S.stopped : r.note : how.is === 'empty' && r.came ? r.note : S[how.is];
   const on = how ? how.is === 'on' || (how.is === 'empty' && r.came) : r.came;
@@ -91,7 +91,7 @@ function Reading({ r }: { r: Source }) {
   return (
   <li class={again ? 'row list-row used-row' : 'row list-row'}><div class="row-in">
     <span class="name">{r.name}<span class="note">{note}</span>{refused.line}</span>
-    {r.source === 'files' || (!r.can && r.on) ? r.right && <span class={on ? 'right plan strong' : 'right'}>{r.right}</span>
+    {!r.can && r.on ? r.right && <span class={on ? 'right plan strong' : 'right'}>{r.right}</span>
       : r.can && (shut ? <Button small onClick={() => void askPhone(r.source)}>{COPY.connect}</Button>
         : r.on ? <button type="button" class={on ? 'right plan strong is-on' : 'right is-on'} aria-label={on ? COPY.turnOff(r.name) : S.turnOff(r.name)} onClick={() => void connect(turn, false)}>{on ? S.on : S.notYet}</button>
         : <Button small onClick={() => void connect(turn, true)}>{COPY.connect}</Button>)}

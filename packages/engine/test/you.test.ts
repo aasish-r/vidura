@@ -110,8 +110,8 @@ test('"this is wrong": the line is never used again', async () => {
 
 // ---- what is read and what leaves
 test('what cannot be done here is not offered: mail waits for its switch, and a browser reads no calendar', async () => {
-  const web = await demoEngine().once('reads', {}), p = await demoEngine({ place: () => ({ kind: 'phone' }) }).once('reads', {}); assert.deepEqual(web.rows.map((r) => [r.source, r.can]), [['calendar', false], ['health', false], ['screen', false], ['files', true]]); assert.deepEqual(p.rows.map((r) => [r.source, r.can, r.right]), [['calendar', true, 'On'], ['health', true, 'On'], ['screen', true, 'On'], ['files', true, '2 files']]);
-  assert.equal(p.line, 'Four things, madam. Each is read on this phone, and none is required.'); const e = demoEngine(); await e.run({ do: 'connect', source: 'mail', on: true }); assert.ok((await e.once('reads', {})).rows.some((r) => r.source === 'mail'));
+  const web = await demoEngine().once('reads', {}), p = await demoEngine({ place: () => ({ kind: 'phone' }) }).once('reads', {}); assert.deepEqual(web.rows.map((r) => [r.source, r.can]), [['calendar', false], ['health', false], ['screen', false]]); assert.deepEqual(p.rows.map((r) => [r.source, r.can, r.right]), [['calendar', true, 'On'], ['health', true, 'On'], ['screen', true, 'On']]);
+  assert.equal(p.line, 'Three things, madam. Each is read on this phone, and none is required.'); const e = demoEngine(); await e.run({ do: 'connect', source: 'mail', on: true }); assert.ok((await e.once('reads', {})).rows.some((r) => r.source === 'mail'));
 });
 test('what leaves: a locked copy is spoken of only when there is one', async () => {
   const text = (await demoEngine().once('leaves', {})).promises.find((p) => p.id === 'vault')!; assert.match(text.text, /^Nothing yet\./); assert.equal(text.when, undefined);
@@ -160,7 +160,7 @@ test('a file handed over on a note goes with that note and with nothing else; a 
   const d = await e.run({ do: 'file', name: 'menu.pdf', type: 'application/pdf', bytes, here: { to: 'note', id: 'rasam' } }); assert.equal(d.line, 'Kept with this note.'); assert.deepEqual((await e.once('note', { id: 'rasam' })).files.map((f) => f.name), ['menu.pdf']);
   const p = await e.run({ do: 'file', name: 'the wall.jpg', type: 'image/jpeg', bytes, here: NOTES }); const id = (p.go as { id: string }).id, v = await e.once('note', { id }); assert.equal(v.title, 'the wall'); assert.deepEqual(v.files.map((f) => f.name), ['the wall.jpg']);
   const n = e.store.recs.size; await e.run({ do: 'undo', change: p.change! }); assert.equal(files(id).filter((f) => !f.gone).length, 0); assert.ok(n);
-  await e.run({ do: 'forget', id: 'rasam' }); assert.equal(files('rasam').length, 0); assert.deepEqual((await e.once('reads', {})).rows.find((r) => r.source === 'files')!.right, '2 files');
+  await e.run({ do: 'forget', id: 'rasam' }); assert.equal(files('rasam').length, 0); assert.ok([...e.store.things('file')].length > 0, 'the others stay');
 });
 test('what was measured is asked about: the figure itself does not go to the model, and only its place does', async () => {
   const m = model(A('ask_records', { what: 'weight' })), e = demoEngine({ relay: m.relay }), t = await e.say('How has my weight been?'), went = m.got.slice().join('\n'), figures = JSON.stringify(t).match(/\d\d\.\d(?= kg)/g) ?? []; assert.ok(figures.length, 'the answer has a figure'); assert.match(went, /C1 /, 'and its place went'); for (const f of figures) assert.ok(!went.includes(f), f);

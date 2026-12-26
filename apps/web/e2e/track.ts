@@ -45,7 +45,7 @@ export const TRACK: Shot[] = [
   { name: 'LineLoan', at: '#/line/loan' },
   { name: 'LineCycle', at: '#/line/cycle' },
   { name: 'Medicines', at: '#/health' },
-  { name: 'SayFile', act: async (p) => { await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click(); await expect(p.getByRole('button', { name: 'Hand over a statement or a picture' })).toBeVisible(); } },
+  { name: 'SayFile', act: async (p) => { await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click(); await expect(p.getByRole('button', { name: 'Keep a PDF or a picture' })).toBeVisible(); } },
   { name: 'NewTrack', own: true, at: '#/track' },
   { name: 'NewMedicines', own: true, at: '#/health' },
   { name: 'NoLine', at: '#/line/nothing' },

@@ -150,7 +150,9 @@ test('dice: said, taken back, brought back, forgotten, on two devices that meet 
     const p = await pair(), ids: string[] = [], undone: { id: string; at: string; time: number }[] = [], forgot = new Set<string>(); let n = 0; const why = JSON.stringify(steps);
     p.a.cut = p.b.cut = true;
     for (const [what, w, row, k] of steps) {
-      const d = p[w], id = ids[k % (ids.length || 1)], seen = () => new Set([...d.e.store.recs.values()].filter((r) => !r.gone && r.id !== id).map((r) => r.id)), before = seen();
+      const d = p[w], id = ids[k % (ids.length || 1)],
+        // "It was said on two devices, I count it once" goes with either of the two sentences, and rightly: then nothing is there twice. The medicine itself stays, and is looked for here.
+        seen = () => new Set([...d.e.store.recs.values()].filter((r) => !r.gone && r.id !== id && !r.id.startsWith('both:')).map((r) => r.id)), before = seen();
       if (what === 'say') { const x = `dice${n++}`; d.acts = ROWS[row][1]; await d.e.say(ROWS[row][0], undefined, undefined, x); await d.e.idle(); d.acts = undefined; ids.push(x); }
       else if (what === 'meet') { await p.meet(); p.a.cut = p.b.cut = true; } else if (what === 'five days') { p.t.time += 5 * DAY; for (const x of p.all) { x.e.tick(); await x.e.idle(); } }
       else if (!id) continue;
@@ -165,5 +167,5 @@ test('dice: said, taken back, brought back, forgotten, on two devices that meet 
       for (const r of all) if (r.gone && r.from?.length && r.from.every((x) => forgot.has(x.id))) assert.ok(hangs(r.id), `left behind: ${JSON.stringify(r)} ${why}`);
       for (const id of forgot) assert.ok(!d.e.store.recs.has(id), why);
     }
-  }), { numRuns: Number(process.env.RUNS ?? 25) });
+  }), { numRuns: Number(process.env.RUNS ?? 25), examples: Array.from({ length: 4 }, () => [[['say', 'b', 6, 0], ['say', 'a', 6, 0], ['meet', 'b', 4, 0], ['forget sentence', 'a', 2, 0]]]) as never });
 });

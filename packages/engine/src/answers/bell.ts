@@ -1,3 +1,4 @@
+import type { Asks } from '../api.ts';
 import { addDays, type Future, instant, isThing, noDay, type Rec, sideOf, type Thing, tooNew, wallAt, weigh, livedOn } from '@vidura/core';
 import { count } from '@vidura/assistant/lines';
 import type { TaskViews } from '../views/tasks.ts';
@@ -31,11 +32,11 @@ const both = (c: Ctx) => notes(c).filter((q) => q.state === 'open' && !(q.questi
   return [{ id: q.id, title: L.bothSaid(t.name, more), asks: { paper: q.id, key: BOTH, text: L.countOnce, options: [{ key: 'one', label: L.isOne }, { key: 'two', label: L.areTwo }] } }];
 });
 /** What waits for the person. The count on the bell and the list behind it both come from here. */
-export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: ReturnType<NonNullable<Ctx['papers']>>; apart: string[]; looks: OpenLook[]; count: number } {
+export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: { id: string; title: string; asks: Asks }[]; apart: string[]; looks: OpenLook[]; count: number } {
   const questions = c.s.things('question').filter((t) => t.state === 'open' && t.question?.kind !== BOTH && !(t.question?.expires && t.question.expires <= c.now)).sort((a, b) => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1));
   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
   // Kinds that two devices sealed without knowing of each other. Only the name of the kind stands here, and never a value.
-  const papers = [...c.papers?.() ?? [], ...askApart(c), ...unread(c), ...both(c)], apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1);
+  const papers = [...askApart(c), ...unread(c), ...both(c)], apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1);
   const looks = openLooks(c); return { questions, tasks, papers, apart, looks, count: looks.length + questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0) + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
 }
 /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */

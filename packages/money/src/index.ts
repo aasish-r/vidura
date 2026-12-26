@@ -1,20 +1,6 @@
-// Money and papers. Two halves: reading a stranger's file or mail into facts, and turning facts into records for one change.
-// Nothing here writes, waits for a screen or speaks: the engine commits the records and the assistant finds the words.
-export { convert, digitsOf, estimate, isCurrency, parseMinor, split, type Money, type Rates } from './money.ts';
-export { LINES, type Kind, type LineId, type Pack, type SaidPack, type Secret } from './pack.ts';
-export * as packs from './packs/index.ts';
+// A payment that was said for something planned: which line it stands on, and what it moves. Nothing here writes, waits for a screen or speaks: the engine commits the records.
+export { LINES, type LineId, type SaidPack } from './pack.ts';
 export * as saidPacks from './packs/said.ts';
-export type { Secrets } from './passwords.ts';
-export { LIMITS, type Thread } from './pdf.ts';
-export { pdfThread } from './thread.ts';
-export { idOf, readPaper, type ReadWith } from './read.ts';
-export type { Due, Line, Paper, Statement } from './statement.ts';
-export type { Known, PaperKnown } from './draft.ts';
-export { empty, explain, propose, type Answers, type Filing, type Need } from './file.ts';
-export { doubt, owedBy, lastTime, past, share, sort, teach, type Doubt, sharedOut } from './categories.ts';
+export { lastTime, owedBy, sort } from './categories.ts';
 export { UNSORTED } from './unsorted.ts';
-/** For a payment that was said: the same lines and the same shops as one that was read. */
 export { balanceOf, Draft, moves } from './draft.ts';
-export { commitTo, repeats, type Repeat } from './ahead.ts';
-export { check, fromGmail, MAIL, readMail, type Answer, type Mail, type MailFact } from './mail.ts';
-export { proposeMail } from './mail-file.ts';

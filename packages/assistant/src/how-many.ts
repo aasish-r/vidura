@@ -5,6 +5,7 @@ import type { Medicine } from './hands.ts';
 import { plain } from './meals.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { countOf, TABLETS, TOOK, TOOK_TOO } from './taken.ts';
+import { tooMuch } from './too-much.ts';
 
 const one = (...x: string[]): RegExp => new RegExp(`(?<!\\p{L})(?:${x.join('|')})(?!\\p{L})`, 'u');
 /** To swallow says more than to take. */
@@ -48,6 +49,10 @@ export const harmless = (text: string): boolean => HARMLESS.test(plain(text));
 
 /** `medicines`: what is on record, so that a name counts as much as the word tablet. */
 export function howMany(text: string, medicines: Medicine[] = []): 'page' | 'ask' | undefined {
+  const first = plainly(text, medicines); if (first === 'page' || text.length > 300) return first;
+  return tooMuch(plain(text), (x) => saysMedicine(x) || namesOne(x) || namedIn(x, medicines).length > 0, medicines.map((m) => m.name)) ?? first;
+}
+function plainly(text: string, medicines: Medicine[]): 'page' | 'ask' | undefined {
   if (text.length > 300 || /[?？]/.test(text)) return undefined; const all = plain(text.replace(/બધ[ાીુ]ં?/gu, 'badhi'));
   // Each part by itself: "took all the photos and the BP tablet" is about photos.
   let ask = false; for (const s of all.split(/[,;.!|।]+|(?<!\p{L})(?:and then|and|then|aur|phir|y|e|et|und|but|because)(?!\p{L})/u).map((x) => x.trim()).filter(Boolean)) {

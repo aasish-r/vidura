@@ -10,6 +10,7 @@ import { ringsSay, whenText } from './confirm.ts';
 import { bare, partOf } from './daywords.ts';
 import type { Asks, Dose, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
+import { apostrophes, firstNames } from './whose.ts';
 import { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
 
 const all = (list: string): RegExp => new RegExp(`(?<![\\p{L}\\p{M}])(?:${list.normalize('NFC')})(?![\\p{L}\\p{M}])`, 'giu');
@@ -44,7 +45,7 @@ const words = (s: string): string[] => s.normalize('NFC').match(/[\p{L}\p{M}]+|\
 export interface Heard { how: 'ends' | 'leaves' | 'told' | 'neither'; today: boolean; yesterday: boolean; sure: boolean; alarm: boolean; not: boolean; left: string[]; bar: (due: boolean) => string[] }
 /** The sentence taken apart. `left`: what nobody accounts for. `sure`: it leaves this one out without the word "today" as well. */
 export function hear(said: string, name: string): Heard {
-  let s = ` ${said.normalize('NFC').replace(/[’‘]/g, "'")} `; const odd: string[] = s.match(/[^\p{L}\p{M}\p{N}\s.,!'()-]|\.\.+/gu) ?? [];
+  let s = ` ${apostrophes(said).normalize('NFC').replace(/[’‘]/g, "'")} `; const odd: string[] = s.match(/[^\p{L}\p{M}\p{N}\s.,!'()-]|\.\.+/gu) ?? [];
   // Its name goes first, each word of it once: "the evening tablet" may be what it is called.
   for (const w of words(name)) { const at = [...s.matchAll(/[\p{L}\p{M}]+|\p{N}+/gu)].find((x) => bare(x[0]) === bare(w) || fold(x[0]) === fold(w) || (/[^\p{Script=Latin}\p{N}]/u.test(x[0]) && likeness(x[0], name) === 'same')); if (at) { s = `${s.slice(0, at.index)}□${s.slice(at.index + at[0].length)}`; } }
   s = s.replace(/□(?:[ .'-]*□)+/g, '□').replace(/[ \t\n]+/g, ' ');
@@ -76,7 +77,8 @@ const line = (key: keyof typeof LINE, v: Voice, slots: Record<string, string>): 
 export const daySaid = (said: string, day: Day, today: Day): boolean => ((p) => p.length === 1 && p[0].from === day && p[0].to === day)(placesIn(said, today).places);
 const of = (d: Deed, meds: Medicine[]): Medicine | undefined => (d.do === 'drop' || (d.do === 'log' && d.left) ? meds.find((m) => m.at && (m.id === (d.replaces ?? d.id) || (!!d.dose && fold(m.name) === fold(d.dose)))) : undefined);
 /** Before the question which hour is meant. "Stop it today", and the reader lost the day: it is today's, and never all of them. "Do not stop it": nothing goes, and `kept` says that it rings on. */
-export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[]; kept?: string; question?: Asks } {
+export function firstHeard(given: Deed[], raw: string, h: Hands, v: Voice): { deeds: Deed[]; kept?: string; question?: Asks } {
+  const said = apostrophes(raw, firstNames(h.me));
   let question: Asks | undefined; const meds = h.me.medicines ?? [], kept: string[] = [], deeds = given.flatMap((d0) => {
     let d = d0; const own = d.do === 'drop' && !d.dose && d.id?.includes('@') ? meds.find((x) => x.at && x.id === d.id!.split('@')[0]) : undefined;
     // "Took it", and then "Forget it": what was taken never becomes left out by that, only by "I did not take it" (#86). "Skip it" is then about another one, and is asked.
@@ -93,7 +95,8 @@ export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { d
   }); return { deeds, ...(kept.length ? { kept: [...new Set(kept)].join(' ') } : {}), ...(question ? { question } : {}) };
 }
 /** The deeds that may be filed at once, and a question for each medicine that would fall silent on words nobody understood. */
-export function stopSure(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+export function stopSure(deeds: Deed[], raw: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+  const said = apostrophes(raw, firstNames(h.me));
   const today: Day = h.me.today, meds = h.me.medicines ?? [], now = h.me.now, quiet = { ...v, address: '' }, clock = (at: string): string => clockOf(h, at);
   const openOf = (m: Medicine): Dose[] => [...new Map(same(m, meds).flatMap((x) => x.doses ?? []).map((x) => [x.id, x])).values()].filter((x) => !x.took).sort((a, b) => (a.at < b.at ? -1 : 1));
   const open = deeds.filter((d) => {

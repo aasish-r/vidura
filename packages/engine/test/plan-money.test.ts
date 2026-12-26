@@ -109,6 +109,9 @@ test('a day inside another word is none, and neither is one in the name of the p
 test('a day that is said beside a plan with a day in its name is the day it was paid', async () => {
   for (const [plan, said, day, on] of [['Friday dinner', 'spent 900 on the Friday dinner last Friday', 'last-fri', '2026-12-18'], ['Sunday school', 'paid 90 for the Sunday school last Sunday', 'last-sun', '2026-12-20'], ['Friday dinner', 'spent 900 on the Friday dinner yesterday', 'yesterday', '2026-12-21'], ['Friday dinner', 'spent 900 on the Friday dinner', 'last-fri', '2026-12-22']]) { const l = await life(plan); await l.say(said, spend(plan, '900', { day })); assert.deepEqual([...l.e.store.haps()].filter((h) => h.act === 'do').map((h) => h.when.day), [on], said); }
 });
+test('a sum in a note is put right in the currency that stands there, and the answer names that one', async () => {
+  for (const [first, amount, now] of [['Spent €40 on lunch', '€40', '€45'], ['Lunch 40', '40', '₹45']]) { const l = await life(); await l.say(first, spend('lunch', amount)); const t = await l.say('No, 45', correct('', { amount: '45' })); assert.ok(t.line!.includes(now), `${first}: ${t.line}`); assert.match(l.notes().join(), /45/); assert.doesNotMatch(l.notes().join(), /40/); }
+});
 test('what is put aside every month comes every month, and no last day is made up for it', async () => {
   for (const said of ['Save 5,000 every month for the trip', 'Set aside 5000 every month for the trip']) { const l = await life(), t = await l.say(said, A('goal', { what: 'trip', amount: '5000', repeat: 'monthly' })); assert.equal(l.e.store.things('goal').length, 0, said); assert.deepEqual(l.e.store.things('rhythm').filter((r) => /Trip/.test(r.name)).map((r) => r.rule!.freq), ['month'], said); assert.doesNotMatch(JSON.stringify(t.became), /By /, said); }
 });

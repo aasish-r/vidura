@@ -8,6 +8,7 @@ import { createEngine } from '../src/host.ts';
 import { load, save } from '../src/saved.ts';
 import { ALL } from './every-view.ts';
 import { nodeSql } from './node-sql.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 const START = Date.parse('2026-12-23T14:00:00+05:30');
 async function life() { let now = START; const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.say('Remind me to take Metformin every day at 9 am'); await e.idle(); return e; }
@@ -54,5 +55,5 @@ test('who is in a circle stands under nothing, whoever is under one of them stay
 });
 test('a walk up ends by itself as well, whatever it is given', () => { const t = (id: Id, parent: Id) => ({ id, role: 'task', parent }) as Thing, all = new Map([t('a', 'b'), t('b', 'a'), t('c', 'c')].map((x) => [x.id, x])), s = { find: (id?: Id) => all.get(id ?? '') } as unknown as Store; for (const [id, n] of [['a', 2], ['c', 1]] as const) assert.equal([...upwards(s, all.get(id))].length, n); });
 test('a chain of twenty thousand costs little, from the top, from the bottom and in no order, and closed into a circle nobody stands under anybody', () => {
-  const N = 20_000, ids = Array.from({ length: N }, (_, i) => i); for (const order of [ids, ids.toReversed(), ids.map((i) => (i * 7919) % N)]) { let n = START; const s = new Store('0001', () => (n += 1)), t = performance.now(); s.commit('me', order.map((i) => ({ id: `t${i}`, role: 'task', name: 'x', by: 'me', via: 'said', state: 'open', parent: `t${(i + 1) % N}` })) as Rec[]); assert.ok(performance.now() - t < 10_000); assert.ok(ids.every((i) => !(s.recs.get(`t${i}`) as Thing).parent)); }
+  const N = 20_000, ids = Array.from({ length: N }, (_, i) => i); for (const order of [ids, ids.toReversed(), ids.map((i) => (i * 7919) % N)]) { let n = START; const s = new Store('0001', () => (n += 1)), t = own(); s.commit('me', order.map((i) => ({ id: `t${i}`, role: 'task', name: 'x', by: 'me', via: 'said', state: 'open', parent: `t${(i + 1) % N}` })) as Rec[]); assert.ok(own() - t < 10_000); assert.ok(ids.every((i) => !(s.recs.get(`t${i}`) as Thing).parent)); }
 });

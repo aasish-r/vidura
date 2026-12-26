@@ -39,7 +39,8 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
     own ||= more; return { what, time, ...(p.days ? { days: p.days } : {}), ...(more ? { own: true as const } : {}) };
   }) : undefined;
   if (each && (!own || await (await import('./one-take.ts')).free(owned(text), each, each, h, (await import('./own-words.ts')).wordsEach(owned(text), each)))) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
-  const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
+  // "Heute Abend" is taken out as a day, and it is a part of one as well.
+  const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || (g.once && partSaid(bare)) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.
   if (g.refused === 'all') return { ...nothing(blank(said)), state: 'done', line: asBefore(text, h) };
   const a = await aboutDose(text, h, g); return text === said ? a : { ...a, keep: blank(said) };   // the words stay as they were said

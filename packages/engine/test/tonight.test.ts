@@ -28,3 +28,7 @@ test('late in the evening no hour is offered that is over, and what is left is s
   for (const words of ['Remind me to call Mom tonight', 'Remind me to call Mom this evening', 'Remind me to take Telma tonight', 'Remind me to take Telma today']) for (const [now, at] of [['21:30', '22:00'], ['23:10', '23:45']]) { const l = await said(words, `2026-12-17T${now}`); assert.deepEqual(l.offers, [at], `${words}, ${now}`); if (!/today/.test(words)) assert.deepEqual(l.rings, [`12-17T${at}`], `${words}, ${now}`); }
   assert.deepEqual((await said('Remind me to take Telma today')).offers, ['14:00', '20:00'], 'at ten, eight in the morning is over');
 });
+test('a tablet for tonight is asked about also where nobody says "remind me": the day is taken out of the words, and the part of it still counts', async () => {
+  for (const [words, hours] of [['Heute Abend Telma nehmen', EVENING], ['Heute Nachmittag Telma nehmen', NOON], ['Esta noche tomar Telma', NIGHT], ['Ce soir prendre Telma', EVENING], ['Stasera prendere Telma', EVENING], ['Hoje à noite tomar Telma', NIGHT], ['Take Telma tonight', NIGHT], ['This evening take Telma', EVENING]] as const) { const l = await said(words); assert.equal(l.t.state, 'asking', words); assert.deepEqual(l.offers, hours, words); assert.deepEqual(l.rings, [`12-17T${hours[0]}`], words); }
+  for (const words of ['Heute Abend kein Telma nehmen', 'Esta noche no tomar Telma', 'I will not take Telma tonight', 'Took Telma tonight', 'Buy Telma tonight']) assert.deepEqual((await said(words)).rings, [], words);
+});

@@ -579,6 +579,7 @@ const BREAKS = [
   ['the last day of every month is offered as today and tomorrow', 'packages/assistant/src/turn.ts', 'if (often && !often.dates) {', 'if (false) {', 'month-days', 'in Spanish and German'],
   ['an hour of today that is over goes without a word', 'packages/assistant/src/when-timed.ts', '...(gone.length ? { over: gone.join(\', \') } : {})', '', 'month-days', 'two dates of an errand'],
   ['an hour that was meant for Asha is given to an older question', 'packages/engine/src/turns.ts', 'open.length === 1 && !later(open[0].h)', 'open.length === 1', 'asked-and-silent', 'a bare hour goes to the question'],
+  ['"heute Abend Telma nehmen" is a note, and nothing rings', 'packages/assistant/src/dose-said.ts', ' || (g.once && partSaid(bare))', '', 'tonight', 'also where nobody says'],
   ['"tonight" is brought up at ten in the morning', 'packages/assistant/src/turn.ts', 'part && ahead.length ? withoutHour(q, [ahead[0]]) : withoutHour(q)', 'withoutHour(q)', 'tonight', 'nobody answers'],
   ['"this evening" is no day', 'packages/assistant/src/shapes.ts', 'this(?= afternoon| evening)', 'this(?= never)', 'tonight', 'is in the day'],
   ['what is for this evening is done this evening', 'packages/assistant/src/shapes.ts', '(?<!(?:^| )(?:for|of|by|until|till|before|after|since|from),? )this', 'this', 'tonight', 'is in the day'],

@@ -47,5 +47,7 @@ export async function stillRings(a: Answer, said: string, h: Hands, v: Voice): P
   // "My sister thinks Metformin is a bad idea": she stands in it and it is mine all the same, or hers. How mine rings is true either way, and nothing is asked.
   const sure = namedIn(said, meds), named = sure.length ? sure : namedIn(said.replace(new RegExp(`(?<!\\p{L})(?:${KIN})(?!\\p{L})`, 'giu'), ' '), meds), all = once(named).filter((m) => !touched(a, m)); if (!all.length || all.length > 3) return a;
   const [m] = all; if (sure.length && all.length === 1 && !a.question && ended(said, m)) { const g = await import('./stops.ts').catch(() => undefined), x = g && !g.hear(said, m.name).not && g.stopSure([{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }], said, h, v); if (x && 'question' in x) return { ...a, state: 'asking', question: x.question }; }
+  // "Bought Metformin for 240" is what it was bought for, and no word against it.
+  if (a.deeds.length && a.deeds.every((d) => d.sum)) return a;
   return add(all.map((x) => ringsStill(x, h, quiet)).join(' '));
 }

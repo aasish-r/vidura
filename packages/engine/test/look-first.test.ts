@@ -54,7 +54,7 @@ test('while the records are read the page has its day; what is said or asked mea
   t.after(() => { port1.close(); port2.close(); });
   const sql = kept(longLife(3000)), o = options(NOW, 'meera'), days: string[] = [], tracks: unknown[] = [], states: unknown[] = []; let told = false;
   client.status((x) => { states.push([x.ready, x.dayAt, x.sync]); }); client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); });
-  const look = await firstLook(sql, o); s.look(nothingYet({ locale: 'en-IN', zone: IST }, look.status), look.day); client.watch('track', { page: 'money' }, (v) => { tracks.push(v); });
+  const look = await firstLook(sql, o); s.look(nothingYet({ locale: 'en-IN', zone: IST }, look.status), look.day); client.watch('track', {}, (v) => { tracks.push(v); });
   const said = client.say('Dentist today at 9 pm').then((x) => { told = true; return x; }); await until(() => days.length > 0); assert.deepEqual([days.length, tracks.length, told], [1, 0, false]); assert.deepEqual(states, [[false, TODAY, 'none']]);
   const e = createEngine({ ...o, sql }); s.attach(e); await until(() => told); assert.ok(told, 'it was said once the records were there'); assert.equal((await said).state, 'done'); await until(() => tracks.length > 0 && days.length > 1); assert.equal(tracks.length > 0, true); assert.ok(days.length >= 2); assert.equal(new Set(days).size, days.length, 'the same day was not sent again');
   assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Dentist today at 9 pm').length, 1);
@@ -78,7 +78,7 @@ test('fifty thousand records, stopped a hundred times while they are read: nothi
   const heard = { rings: [] as string[], days: [] as string[], ready: [] as boolean[], answered: [] as string[] };
   client.agenda((a) => { heard.rings.push(canon(a)); }); client.watch('day', { day: TODAY }, (v) => { heard.days.push(canon(v)); }); client.status((s) => { heard.ready.push(s.ready); });
   const note = (what: string) => () => { heard.answered.push(what); };
-  void client.once('find', { words: 'zebra' }).then(note('find')); void client.once('entries', {}).then(note('entries')); void client.run({ do: 'forgetEverything', sure: true }).then(note('forget'), () => { /* a command that was under way is not sent twice: the page says so */ }); const said = client.say('Call the plumber tomorrow', undefined, undefined, 'said:once'); void said.then(note('say'));
+  void client.once('find', { words: 'zebra' }).then(note('find')); void client.once('track', {}).then(note('track')); void client.run({ do: 'forgetEverything', sure: true }).then(note('forget'), () => { /* a command that was under way is not sent twice: the page says so */ }); const said = client.say('Call the plumber tomorrow', undefined, undefined, 'said:once'); void said.then(note('say'));
   let stops = 0; class Stop extends Error {}
   const open = async (at: number) => {
     const channel = new MessageChannel(); ports.push(channel); const s = serve(channel.port2 as unknown as Port); client.move(channel.port1 as unknown as Port); let pieces = 0;
@@ -88,7 +88,7 @@ test('fifty thousand records, stopped a hundred times while they are read: nothi
   for (let i = 0; i < TIMES; i++) await open(Math.floor((i / TIMES) ** 3 * pieces));
   assert.equal(stops, TIMES); assert.equal(written(), had, 'nothing was written'); assert.deepEqual([heard.rings, heard.answered], [[], []]); assert.ok(heard.ready.length > TIMES / 2 && heard.ready.every((x) => !x)); assert.equal(new Set(heard.days).size, 1);
   const { s, rows } = await open(-1); assert.equal(rows!.recs.length, size); const e = createEngine({ ...o, sql, rows: () => rows }); assert.equal(e.store.face(), face, 'the records are as they were'); s.attach(e); await said; for (let i = 0; i < 200 && !heard.rings.length; i++) await rest();
-  assert.equal(heard.rings[0], rings[0], 'the rings are as they were'); assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Call the plumber tomorrow').length, 1); assert.equal(heard.ready.at(-1), true); assert.deepEqual(heard.answered.sort(), ['entries', 'find', 'say']);
+  assert.equal(heard.rings[0], rings[0], 'the rings are as they were'); assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Call the plumber tomorrow').length, 1); assert.equal(heard.ready.at(-1), true); assert.deepEqual(heard.answered.sort(), ['find', 'say', 'track']);
 });
 /** A life of years as it opens after its first look: what is too old to be undone is still on the disk. `read` counts how often the disk was asked for it. */
 async function opened(n = 6000) {
@@ -121,9 +121,9 @@ test('a reading of the old half that fails begins again, and half of it never pa
 });
 /** Two engines on the same disk: one read everything, for the other the old half of the history is still there. Nobody writes. */
 test('whatever is asked first, about today, about years ago, or in a search, the answer is that of an engine that had read everything', async () => {
-  const { sql } = await opened(3000), o = { ...options(NOW, 'meera'), sql, reading: () => new Promise<never>(() => {}) }, whole = createEngine(o), olds = [...whole.store.log.values()].filter((c) => c.old), old = olds[Math.floor(olds.length / 2)], day = '2026-07-14', month = '2026-07';
+  const { sql } = await opened(3000), o = { ...options(NOW, 'meera'), sql, reading: () => new Promise<never>(() => {}) }, whole = createEngine(o), olds = [...whole.store.log.values()].filter((c) => c.old), old = olds[Math.floor(olds.length / 2)], day = '2026-07-14';
   assert.ok(olds.length > 2000); const past = [...whole.store.haps()].filter((h) => h.when.day === day), said = past.find((h) => h.act === 'said')!, note = [...whole.store.things('note')].at(-1)!;
-  const asks: [ViewName, In<ViewName>][] = [...ALL.flatMap(([v, ins]) => ins.map((i): [ViewName, In<ViewName>] => [v, i])), ['day', { day }], ['words', { day }], ['night', { day }], ['said', { id: said.id }], ['turn', { id: said.id }], ['used', { answer: said.id }], ['changed', { change: old.at }], ['planned', { change: old.at }], ['entries', { month }], ['find', { words: said.text!.split(' ').slice(3, 5).join(' ') }], ['find', { words: note.name }], ['note', { id: note.id }]];
+  const asks: [ViewName, In<ViewName>][] = [...ALL.flatMap(([v, ins]) => ins.map((i): [ViewName, In<ViewName>] => [v, i])), ['day', { day }], ['words', { day }], ['night', { day }], ['said', { id: said.id }], ['turn', { id: said.id }], ['used', { answer: said.id }], ['changed', { change: old.at }], ['planned', { change: old.at }], ['find', { words: said.text!.split(' ').slice(3, 5).join(' ') }], ['find', { words: note.name }], ['note', { id: note.id }]];
   const rowsOf = () => { const g = reading(sql, NOW - MONTH); for (;;) { const x = g.next(); if (x.done) return x.value; } }; let found = 0; for (const [view, input] of asks) {
     const rows = rowsOf(); assert.ok(rows.log.length < olds.length && rows.recs.length === whole.store.recs.size, 'every record is there, and not every change');
     const half = createEngine({ ...o, rows: () => rows }), a = canon(await half.once(view, input as never)); assert.equal(a, canon(await whole.once(view, input as never)), `${view} ${canon(input)}`); if (view === 'find' && /"id":"past/.test(a)) found++;

@@ -1,6 +1,6 @@
 // What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
 import { parseAmount } from './amounts.ts';
-import { addDays, dow, nightOf, type Day } from '@vidura/core';
+import { addDays, dow, MONEY_RESTS, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands, Rings } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
@@ -103,7 +103,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   if (d.rests?.length && (d.do === 'drop' || d.left)) { const at = d.turn?.at ?? d.when.at!; return say(d.turn ? 'doseOff' : 'hourOff', { thing, time: h.f.clock(at), times: d.rests.map((x) => h.f.clock(`${h.me.today}T${x}`)).join(', ') }, plainVoice(v)); }
   if (d.stays && d.dose && d.when.at) return say('fromTomorrow', { thing, time: h.f.clock(d.when.at), at: h.f.clock(d.stays) }, plainVoice(v));
   switch (d.do) {
-    case 'spend': return d.what ? say('money', { amount, kind: d.what, day: paid }, v) : say('moneyBare', { amount, day: paid }, v);
+    case 'spend': if (d.on) return say('planSpent', { amount, plan: d.on.name, day: paid }, v); if (MONEY_RESTS && !d.repeat) return say('noted', {}, v); return d.what ? say('money', { amount, kind: d.what, day: paid }, v) : say('moneyBare', { amount, day: paid }, v);
     case 'receive': return d.what ? say('moneyIn', { amount, kind: d.what, day: paid }, v) : say('moneyInBare', { amount, day: paid }, v);
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
     case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
@@ -121,13 +121,14 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'drop': if (d.pause?.says) return offLine(d, d.pause.at ? `${thing}, ${h.f.clock(`${h.me.today}T${d.pause.at}`)}` : thing, h, v); if (d.from) return say('droppedFrom', { thing, day: when || whenText({ day: d.from }, h, v) }, v); if (d.turns && d.when.untilDay) return say('droppedDay', { thing, day: rhythmText({ ...(d.when.day ? { from: d.when.day } : {}), until: d.when.untilDay }, v.other ?? v.lang ?? 'en', (x) => whenText({ day: x }, h, v)) }, v); return d.when.day || (d.turns && when) ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
     case 'log': if (d.flow) return say(d.flow === 'in' ? 'putIn' : 'tookOut', { thing, amount: amount || h.f.money(parseAmount(d.measure!.text, h.me.currency)!.minor, parseAmount(d.measure!.text, h.me.currency)!.currency), day }, v); if (d.turn && d.dose && !d.left) return say('doseTaken', { thing: d.when.day && d.when.day < h.me.today ? `${cap(d.dose)}, ${whenText({ day: d.when.day }, h, v)}` : cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
     case 'track': return say('counting', { thing }, v);
-    case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat], day: whenText({ day: d.when.day }, h, v) }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
+    case 'goal': if (d.sum) return when ? say('thing', { thing, when }, v) : say('thingNoDay', { thing }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);
     case 'who_is': return say(d.what ? 'whoNoted' : 'kept', { name: d.who?.name ?? '' }, v);
     case 'address': return say('addressed', {}, v);
-    case 'correct': return d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
+    case 'correct': return d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
     case 'forget': return say('forgotten', {}, v);
-    case 'note': return say('noted', {}, v);
+    // Whoever was misheard sees it here: "Lunch 500", and it was 450.
+    case 'note': return d.sum ? say('sumNoted', { words: d.what.trim().replace(/[.!]+$/, '').slice(0, 160) }, plainVoice(v)) : say('noted', {}, v);
     default: return say('kept', {}, v);
   }
 }

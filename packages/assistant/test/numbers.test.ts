@@ -34,7 +34,7 @@ test('an ordinary sentence with a card or a code in it goes on', () => {
 });
 test('a sentence with a number hidden is filed as it was said', async () => {
   const e = new Engine({ understand: reading(['spend', { what: 'groceries', amount: 'NUMBER1', day: 'today' }]) }), a = await turn('groceries 1240', e.hands('turn-1'));
-  assert.equal(a.state, 'done'); assert.deepEqual(a.deeds[0].money, { minor: 124000, currency: 'INR' }); assert.ok(!JSON.stringify(e.sent).includes('1240'));
+  assert.equal(a.state, 'done'); assert.deepEqual([a.deeds[0].do, a.deeds[0].what], ['note', 'groceries 1240']); assert.ok(!JSON.stringify(e.sent).includes('1240'));
 });
 test('a mark says nothing of what it hides: not its length, and not that two are the same', () => {
   assert.equal(out('4821 or 4821 or 90210'), 'NUMBER1 or NUMBER2 or NUMBER3'); const m = new Mask(me), a = m.hide('groceries 1240'); assert.equal(m.hide('groceries 1240'), a); assert.notEqual(m.hide('sofa 1240'), 'sofa NUMBER1');
@@ -43,8 +43,8 @@ test('a mark says nothing of what it hides: not its length, and not that two are
 test('two pieces of one line never share a mark, though they are found in two ways', () => {
   for (const s of ['\u{10000}0!\u{10000}@ 600\n\u1000#\u{10000}<', 'Rose!77x 4821', '4821 Rose!77x 90210', 'ab#7c 600 zz#8d 700']) { const m = new Mask(me), h = m.hide(s); assert.equal(m.show(h).text, s, h); }
 });
-test('a sum that the model could not see is found again: what was ticked off with its price was paid', async () => {
-  const e = new Engine({ understand: reading(['done', { what: 'co-op instalment NUMBER1', day: 'yesterday' }]) }), a = await turn('co-op instalment 4,350 done yesterday', e.hands('turn-1')); assert.equal(a.deeds[0].do, 'spend'); assert.equal(a.deeds[0].what, 'co-op instalment'); assert.deepEqual(a.deeds[0].money, { minor: 435000, currency: 'INR' });
+test('a sum that the model could not see is found again, and stands in the words that are kept', async () => {
+  const e = new Engine({ understand: reading(['done', { what: 'co-op instalment NUMBER1', day: 'yesterday' }]) }), a = await turn('co-op instalment 4,350 done yesterday', e.hands('turn-1')); assert.deepEqual([a.deeds[0].do, a.deeds[0].what, a.deeds[0].money], ['note', 'co-op instalment 4,350 done yesterday', undefined]);
 });
 test('the last gate knows a number that somebody forgot to hide', () => { for (const s of ['said: the shed is 4821', 'before: x\nsaid: sju noll två ett']) assert.ok(leaks(s, me).includes('number'), s); });
 

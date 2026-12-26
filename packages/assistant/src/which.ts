@@ -11,7 +11,7 @@ import type { Medicine } from './hands.ts';
 import { likeness, ownerOf } from './alike.ts';
 import { byMeal, mealed, plain } from './meals.ts';
 import { inEnglish } from './remedy.ts';
-import { leftOut, meant, namedIn, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
+import { leftOut, meant, namedIn, namesOne, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
 
 /** `m`: this one. `ask`: several fit, or none, and these are offered. `words`: it is about no medicine that anybody spoke of, so what was said is kept. */
 export type Which = { m: Medicine } | { ask: Medicine[] } | 'words' | undefined;
@@ -136,6 +136,12 @@ export function repairs(said: string, what: string, all: Medicine[], strange: (w
   const tail = said.trim().replace(/^(?:no|nope|nein|n[aã]o|non|nahi+n?|नहीं|కాదు|இல்லை)[,.! ]+(?:sorry |perd[oó]n |pardon |desculpa |scusa )?/iu, ''); if (tail !== said.trim() && hoursIn(tail).length === 1 && timeOnly(tail)) return true;
   const rest = content(said), mine = tokens(what); return REPAIR.test(norm(said)) && rest.every((w) => mine.includes(w)) && (!rest.length || strange(rest.join(' ')));
 }
+/** "The tablet is for Amma", "it is for my sugar", "before breakfast": whom or what it is for, and when, is no name of a medicine. `what` is what a reader would call it from now on. */
+export function noName(said: string, what: string): boolean {
+  const w = what.trim(), at = said.toLowerCase().indexOf(w.toLowerCase()); if (!w || namesOne(w) || saysMedicine(w)) return false;
+  return BEFORE_ONE.test(w) || AFTER_ONE.test(w) || (at > 0 && /(?<![\p{L}\p{M}])(?:is|was|are|'s|it's|its|es|est|ist|è|é)\s+(?:only |just )?(?:for|para|pour|für|per)\s+(?:(?:my|the|his|her|our|mi|la|el|mon|ma|meine?n?|o|a)\s+)?$/iu.test(said.slice(0, at))) || (at >= 0 && /^\s*(?:ke liye|के लिए|के लिये|కోసం|kosam|க்காக)/iu.test(said.slice(at + w.length)));
+}
+const BEFORE_ONE = /^(?:only |just )?(?:for|before|after|with|against|para|antes|despu[eé]s|con|depois|com|pour|avant|apr[eè]s|avec|für|vor|nach|mit|gegen|per|prima|dopo)\s/iu, AFTER_ONE = /(?:\s(?:ke liye|ke? ?(?:pehle|pahle|baad)|के लिए|के लिये|से पहले|के बाद|కోసం|kosam)|க்காக|kkaga|ക്ക് വേണ്ടി)$/iu;
 /** Latin letters, small and without their marks. */
 export const unmarked = (w: string): string => latin(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const EVERY = /^(?:every|each|daily|ro[jz]\w*|har|cada|tod[oa]s|chaque|tous|jede[nrsm]?|taglich|ogni|tutti)$/;

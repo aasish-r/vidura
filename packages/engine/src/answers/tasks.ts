@@ -75,9 +75,9 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
 
 /** What is said when something that repeats was stopped. A medicine is named, and so are its other hours: they ring on, and nobody may think that they do not. */
 export function stopLine(c: Ctx, t: Thing): string {
-  const dose = isDose(c.s, t), pays = !!t.does?.some((e) => e.kind === 'moves'), name = dose ? doseName(c.s, t) : '';
+  const dose = isDose(c.s, t), never = !dose && !t.rule?.at, name = dose ? doseName(c.s, t) : '';
   const rests = dose ? c.s.things('rhythm').filter((x) => x.id !== t.id && x.state !== 'dropped' && !!x.rule?.at && isDose(c.s, x) && sameDose(doseName(c.s, x), name) && (!x.rule.until || x.rule.until >= c.today)).map((x) => c.f.clock(`${c.today}T${x.rule!.at}`)).sort() : [];
-  return L.stoppedNow(name, t.rule?.at ? c.f.clock(`${c.today}T${t.rule.at}`) : '', [...new Set(rests)], pays);
+  return L.stoppedNow(name, t.rule?.at ? c.f.clock(`${c.today}T${t.rule.at}`) : '', [...new Set(rests)], never);
 }
 
 /** "You said it today, 08:05." Where a record came from, in words, and the way back to it. */

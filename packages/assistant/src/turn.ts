@@ -8,7 +8,7 @@ import { quietly } from './body.ts';
 import { careScreen, danger, doubtful, heavy as heavyWords, joking, othersTablets, notOneself, uneasy, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
 import { pageIn } from './signs.ts';
-import { butNot, cap, confirm, daysText, hasDays, notTold, partLine, plainVoice, whenText, ringsSay } from './confirm.ts';
+import { butNot, cap, confirm, daysText, hasDays, notTold, partLine, plainVoice, whenText, ringsSay, mayRing } from './confirm.ts';
 import { onDays, type Rhythm } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
@@ -1181,7 +1181,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
     const every = p.everyDay, told = p.deeds.length > 1 || p.question ? confirm([every], h, v) : ''; if (told && a.line && !a.line.includes(told)) a = { ...a, line: `${a.line} ${told}` };
     if (!p.question) return onlyToday(a, every, h, v); return { ...a, state: 'asking', question: p.question };
   }
-  if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? (p.asksMedicine && p.deeds.length ? a.line : p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
+  if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? ((p.asksMedicine && p.deeds.length) || p.deeds.some(mayRing) ? a.line : p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
   // A goal is kept at once, and asks for the one thing that makes it a line: how much.
   const aim = heard ? undefined : p.deeds.find((d) => d.do === 'goal' && !d.money && !d.measure && !d.sum);   // a goal to save for something holds its sum in its words, or none (rests.ts)
   if (aim && !p.queries.length) return { ...a, state: 'asking', question: { text: say('goalNoAmount', { thing: cap(aim.what) }, quiet), options: [], pending: { deed: aim, need: 'amount' } } };

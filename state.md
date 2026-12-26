@@ -1,5 +1,26 @@
 # The unblocker's page
 
+## The 01:05 round, closed 02:20 UTC, 26 December
+
+| | Before | After |
+| --- | --- | --- |
+| #152, about to be pushed | would have silenced "Stop Metformin and start Xyzol", which rings on `main` | stopped in time, rebuilt, in `main` 83e67c28 |
+| Rows with a wanted tablet that the first form silenced (independent reader) | about 75 | 0; 23 of the sentences are a test |
+| "Dawai leni hai", "Kal 8 baje dawai leni hai" | two in the night | no hour, and eight: #158 closed |
+| A no with a condition ("never without food at 8 am") | silent | asked |
+| The owner's tickets | two `TICKET` lines open | carried over, no reply is waiting |
+
+- **Critical path:** V1 `resting` with the PDF reader out, point 1 of #159, then all six kinds green on one commit, and the owner's word.
+- **First thing next round:** point 1 of #159, a refusal in words that fit no form still rings unasked ("Switch from Zorvex to Xyzol"). It should ask. Then the runs on 83e67c28: web and Android have not judged it.
+- **At work beside me:** the 02:05 round has #114 point 1; L1 has the speed tests and the push tool; the keeper has the runs and the speed.
+- **My mistakes:** I pushed in the same command as the last tests, and one was red, a stopwatch. And my first mend of #152 only made the list of exceptions longer.
+- **Learned:** for a no about medicines, list what is a refusal and never what is not. What fits no form stays as it was, so a change can do no harm where nobody looked.
+- **Learned:** give the independent reader both versions side by side, and ask for what got worse. It took six minutes and found 75 rows; both teams' own sentences had found three.
+- **Learned:** a mend can take away an accident that something else lived on. "Kal 6 baje" was never read; it only looked so because "hai" stood in the sentence.
+- **Learned:** give `main` back when a finding turns up, before mending. Three joins went in meanwhile.
+
+---
+
 ## The 00:05 round, closed 01:30 UTC, 26 December
 
 | | Before | After |

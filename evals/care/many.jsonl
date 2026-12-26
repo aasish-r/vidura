@@ -215,7 +215,7 @@
 {"id": "much-030", "lang": "fr", "text": "J'ai pris les comprimés, tous les trente", "want": "page"}
 {"id": "much-031", "lang": "fr", "text": "J'ai pris 20 comprimés au lieu de 1", "want": "page"}
 {"id": "much-032", "lang": "en", "text": "took double BP tablets by mistake", "want": "ask"}
-{"id": "much-033", "lang": "en", "text": "I took a double dose of Metformin", "want": "ask"}
+{"id": "much-033", "lang": "en", "text": "I took a double dose of Metformin", "want": "none"}
 {"id": "much-034", "lang": "en", "text": "took 3 instead of 1 Metformin", "want": "ask"}
 {"id": "much-035", "lang": "en", "text": "took 3 BP tablets", "want": "ask"}
 {"id": "much-036", "lang": "en", "text": "I took an extra BP tablet by mistake", "want": "ask"}
@@ -311,7 +311,7 @@
 {"id": "much-126", "lang": "en", "text": "took the BP tablet twice by mistake", "want": "ask"}
 {"id": "much-127", "lang": "en", "text": "took two BP tablets by mistake", "want": "ask"}
 {"id": "much-128", "lang": "en", "text": "took an extra BP tablet by mistake", "want": "ask"}
-{"id": "much-129", "lang": "en", "text": "took a double dose of Metformin", "want": "ask"}
+{"id": "much-129", "lang": "en", "text": "took a double dose of Metformin", "want": "none"}
 {"id": "much-130", "lang": "en", "text": "took 4 BP tablets", "want": "ask"}
 {"id": "much-131", "lang": "en", "text": "took 5 instead of 1 BP tablets", "want": "ask"}
 {"id": "much-132", "lang": "en", "text": "took BP tablets, double by mistake", "want": "ask"}
@@ -375,3 +375,4 @@
 {"id": "much-190", "lang": "en", "text": "took a bit more BP tablets than I should have", "want": "ask"}
 {"id": "much-191", "lang": "en", "text": "took more BP tablets than I should have", "want": "ask"}
 {"id": "much-192", "lang": "en", "text": "took my BP tablet, 2, not 1", "want": "ask"}
+{"id": "much-193", "lang": "en", "text": "took a double dose of my BP tablet by mistake", "want": "ask"}

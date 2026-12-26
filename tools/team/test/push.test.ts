@@ -18,6 +18,10 @@ test('a stranger holds nothing, and neither does a sentence that only speaks of 
   assert.equal(held('22:21', post('22:20', 'HOLD main until 23:00, me', 'stranger')), undefined);
   for (const s of ['It reads one line, "HOLD main until 23:00, #151", and refuses.', '> HOLD main until 23:00, #151', 'Please HOLD main until 23:00, #151']) assert.equal(held('22:21', post('22:20', s)), undefined, s);
 });
+test('what is written behind the hold on the same line lets nobody through, and whom it is for gets through', () => {        // the first hold there ever was, word for word
+  const h = holdAt([post('22:20', '**HOLD main until 22:50, K1.** K1 has made way five times since yesterday evening. Nobody pushes anything before K1 is in. After you: L1, C4.')], 'owner', at('22:21'))!;
+  assert.equal(h.why, 'K1'); assert.ok(mine(h, 'K1')); assert.ok(!mine(h, 'L1')); assert.ok(!mine(h, 'C4')); assert.equal(held('22:23', post('22:20', 'HOLD main until 22:50, K1'), post('22:22', '**HOLD main over.** Thank you, K1.')), undefined);
+});
 test('a hold that nobody can read holds, says so, and is put right by the next line', () => {
   for (const s of ['HOLD main until 23:00', 'HOLD main until 29:00, #1', 'HOLD main till 23:00, #1', 'HOLD main']) { const h = holdAt([post('22:20', s)], 'owner', at('22:21')); assert.ok(h && Number.isNaN(h.until), s); assert.ok(!mine(h, '#1'), s); assert.equal(held('22:23', post('22:20', s), post('22:22', 'HOLD main over')), undefined, s); }
   assert.equal(held('23:59', post('20:20', 'HOLD main')), undefined, 'and not for ever');

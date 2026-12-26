@@ -59,7 +59,11 @@ jobs:
       - name: What it looked like
         if: ${{ !cancelled() }}
         working-directory: apps/ios
-        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
+        run: |
+          xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
+          # Did the app end by itself, and what did it say before? Only invented people live in this simulator.
+          mkdir -p build/pictures/ended; find ~/Library/Logs/DiagnosticReports -name 'Vidura-*' -exec cp {} build/pictures/ended/ \; || true; ls build/pictures/ended
+          xcrun simctl spawn "$PHONE" log show --last 40m --style compact --predicate 'process == "Vidura" OR (process == "SpringBoard" AND eventMessage CONTAINS "day.vidura.app")' > build/pictures/ended/log.txt || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with: { name: iphone, path: apps/ios/build/pictures, retention-days: 7, if-no-files-found: ignore }

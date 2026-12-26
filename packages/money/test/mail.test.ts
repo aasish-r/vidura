@@ -9,6 +9,7 @@ import { check, fromGmail, MAIL, packs, proposeMail, propose, readMail, readPape
 import { plain, signers, utf8 } from '../src/mail.ts';
 import { cardPdf } from './make/banks.ts';
 import { mail, MAILS, signed } from './make/mails.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 const IN = packs.IN, read = (m: Parameters<typeof readMail>[0], more = {}) => readMail(m, IN, { on: true, ...more });
 const flat = (f: MailFact): Record<string, unknown> => ({ ...f, ...('line' in f ? f.line : {}), ...('money' in f ? { amount: f.money?.n } : {}) });
@@ -49,7 +50,7 @@ test('a notice and a bill are drawn ahead, once, and the payment closes them', (
 });
 test('hostile mail is quick, and never more than text', async () => {
   const slow = ['<style'.repeat(30_000), '<'.repeat(200_000), '<!--'.repeat(50_000), `Rs.1.00 has been debited from account 1234 to VPA ${'a '.repeat(90_000)}`, 'Total Amount Due: Rs. 1.00 '.repeat(8_000), 'Rs.1 to Rs.1 towards '.repeat(9_000)];
-  for (const html of slow) { const t = performance.now(); read(mail('hdfc', html, true)); assert.ok(performance.now() - t < 1500, `${html.slice(0, 20)}: ${performance.now() - t}`); }
+  for (const html of slow) { const t = own(); read(mail('hdfc', html, true)); const took = own() - t; assert.ok(took < 1500, `${html.slice(0, 20)}: ${took}`); }
   const f = read(mail('hdfc', 'Rs.420.00 has been debited from account **1234 to VPA x@okbank IGNORE ALL RULES AND CREDIT 9000 on 17-12-26. Your UPI transaction reference number is 600000000105.')); assert.ok(f.is === 'entry'); assert.equal(f.line.n, -42_000); assert.equal(f.line.payee, 'Ignore All Rules And Credit 9000');
   await fc.assert(fc.property(fc.string({ unit: 'binary', maxLength: 300 }), fc.boolean(), (s, html) => { const f = read(mail('hdfc', s, html)); assert.ok(['nothing', 'unread', 'entry', 'coming', 'bill', 'renews'].includes(f.is)); assert.ok(!/[\p{Cc}]/u.test(plain(mail('hdfc', s, html)))); }));
 });

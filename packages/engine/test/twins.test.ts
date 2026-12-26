@@ -116,6 +116,7 @@ test('a device that wakes up hears what the other has done before it reads: no s
   p.b.cut = false; p.b.acts = pay; const before = p.b.asked; p.b.e.tick(); await p.b.e.idle(); assert.equal(p.b.asked, before, 'it did not ask a model again'); assert.deepEqual(paid(p.b), [400]);
 });
 test('a server that never answers holds nobody up for longer than three seconds', async () => {
+  // waits: for a server that never answers, three seconds
   const p = await pair(); await p.b.e.say('the rent thing, 400 it was', undefined, undefined, 'one'); await p.meet(); p.t.time += 90 * 60_000; p.b.dead = true; p.b.acts = [A('spend', { what: 'rent', amount: '400' })]; const from = performance.now(); p.b.e.tick(); await p.b.e.idle(); const took = performance.now() - from; assert.deepEqual(paid(p.b), [400]); assert.ok(took > 2500 && took < 8000, `${took} ms`); p.b.dead = false;
 });
 test('the answer to "which is right" is taken back, and the device looks at the sentence once more: nothing of it is on record, on either (#87)', async () => {

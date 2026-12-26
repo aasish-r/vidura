@@ -16,6 +16,7 @@ import { fever, lastDay, leftOver } from '../src/told.ts';
 import { foreign } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 /** Short pieces that patterns like to repeat. Each is said over and over, behind a beginning and before an end that does not fit. */
 const PIECES = ['.', '!', '?', ' ', 'a', '1', '-', '\n', '. ', '1 ', '1.', 'a ', 'the ', 'the rest of ', 'my ', 'rest of ', "'", 'a.', 'a-', '@', '/', '1/', 'and ', 'at 1 ', 'take ', 'ना ', '₹1 ', '1,', 'im ', '('];
@@ -27,8 +28,6 @@ const READERS: Record<string, (s: string) => unknown> = {
   parts: (s) => parts(s.slice(0, LONGEST)), limit: (s) => limit(r(), s.slice(0, LONGEST)), leftOver: (s) => leftOver(r(), s, ''), fever: (s) => fever(r(), s), lastDay: (s) => lastDay(r(), s.slice(0, LONGEST), me.today),
   sealed: (s) => sealed(s), blank: (s) => blank(s), danger: (s) => danger(s), doubtful: (s) => doubtful(s),
 };
-/** This process's own time in milliseconds. The clock on the wall also counts what the machine does for others: on 25 December this file was red for that alone at least five times. */
-const own = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 const LIMIT = 1500;   // milliseconds of its own. Each takes under 120 on a quiet machine, and one that doubles with each repeat takes for ever
 for (const [name, f] of Object.entries(READERS)) test(`${name}: no short piece, however often, keeps it busy`, () => {
   for (const size of [340, LONGEST, 16_000]) for (const b of BEGINNINGS) for (const p of PIECES) {

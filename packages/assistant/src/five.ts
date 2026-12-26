@@ -8,6 +8,7 @@ export const FIVE: Record<string, Row> = {
   thingNoDay: ['{thing}. Aún sin día.', '{thing}. Ainda sem dia.', "{thing}. Pas encore de jour.", '{thing}. Noch ohne Tag.', '{thing}. Ancora senza giorno.'],
   thingRepeats: ['{thing}, {when}, {often}.', '{thing}, {when}, {often}.', '{thing}, {when}, {often}.', '{thing}, {when}, {often}.', '{thing}, {when}, {often}.'],
   several: ['{n} cosas, todas guardadas{, address}.', '{n} coisas, todas guardadas{, address}.', '{n} choses, toutes notées{, address}.', '{n} Dinge, alle aufgehoben{, address}.', '{n} cose, tutte conservate{, address}.'],
+  andMore: ['Y {n} más, todo guardado.', 'E mais {n}, tudo guardado.', 'Et {n} de plus, tout est noté.', 'Und {n} weitere, alles aufgehoben.', 'E altre {n}, tutto conservato.'],
   severalPlain: ['{n} cosas, todas guardadas.', '{n} coisas, todas guardadas.', '{n} choses, toutes notées.', '{n} Dinge, alle aufgehoben.', '{n} cose, tutte conservate.'],
   fileBeside: ['He guardado {thing} con esto. Guardo archivos y no los leo.', 'Guardei {thing} com isto. Guardo ficheiros e não os leio.', "J'ai gardé {thing} avec. Je garde les fichiers et ne les lis pas.", 'Dazu ist {thing} aufgehoben. Dateien hebe ich auf und lese sie nicht.', 'Ho conservato {thing} insieme. Conservo i file e non li leggo.'],
   hereItIs: ['Aquí está.', 'Aqui está.', 'Voici.', 'Hier ist es.', 'Ecco.'],

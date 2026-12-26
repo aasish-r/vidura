@@ -2046,7 +2046,7 @@ const BREAKS = [
   ['a dinner at nine is an hour of the tablet', 'packages/assistant/src/meals.ts', '|(?:${LANDS[k][0]}|${LANDS[k][1]})${THEN})(?!', '|(?:${LANDS[k][0]}|${LANDS[k][1]})${THEN}?)(?!', '../assistant/dose-alone', 'with several medicines too'],
   ['of two medicines one is read and the other is lost', 'packages/assistant/src/dose-alone.ts', "return all.every((d) => !!d) &&", "return all.some((d) => !!d) &&", '../assistant/dose-alone', 'with several medicines too'],
   ['each of two medicines is given the hours of both', 'packages/assistant/src/turn.ts', "const said = doses?.[i]?.said ?? (each", "const said = (each", 'first-no', 'the hours of its own words'],
-  ['two tablets are only "kept"', 'packages/assistant/src/confirm.ts', "deeds.every((d) => d.dose && (d.when.at || d.turn) && !d.heard)", "false", 'first-no', 'the day of Shanta, in the languages'],
+  ['two tablets are only "kept"', 'packages/assistant/src/confirm.ts', 'const named = each(deeds, h, v); if (named)', 'const named = each([], h, v); if (named)', 'first-no', 'the day of Shanta, in the languages'],
   ['"only today" for one tablet throws the other away', 'packages/assistant/src/turn.ts', "p.everyDay && p.deeds.filter((d) => d.dose).length === 1 &&", "p.everyDay &&", 'first-no', 'the other one stays'],
   ['"avoid the tablet" is a tablet of that name', 'packages/assistant/src/dose-alone.ts', 'if (odd && !asked && !oddName(', 'if (false && !oddName(', '../assistant/dose-alone', 'a word before "tablet"'],
   ['what stands beside a medicine and is not understood is passed over', 'packages/assistant/src/dose-said.ts', 'const clear = only || over || named ?', 'const clear = only || named ?', 'button-words', 'every word that was left over'],
@@ -2301,6 +2301,11 @@ const BREAKS = [
   ['with or without food is a condition', 'packages/assistant/src/gate.ts', '(?!\\p{L}| or(?!\\p{L}))(?<tail>', '(?!\\p{L})(?<tail>', 'second-question', 'a no with a condition is asked about'],
   ['"hai" is two o\'clock in Vietnam and in Hindi', 'packages/assistant/src/which.ts', "if (x === 'hai' && !", "if (x === 'hai' && !x && !", 'open-hour', '"hai" is no hour'],
   ['tomorrow is a quarter of an hour', 'packages/assistant/src/clock.ts', '(!tomorrow && odd(w[i - 1]))', 'odd(w[i - 1])', 'open-hour', '"hai" is no hour'],
+  // Several things at once, and one of them rings
+  ['two tablets that ring are only "both kept"', 'packages/assistant/src/confirm.ts', '!deeds.some(mayRing)) return undefined;', '!!deeds) return undefined;', 'name-each', 'two that ring from now on'],
+  ['a tablet that no list knows is only "kept"', 'packages/assistant/src/confirm.ts', '=> !!d.dose || ((d.do', '=> !!d.dose || (!d && (d.do', 'name-each', 'two that ring from now on'],
+  ['past four a tablet is one of a number', 'packages/assistant/src/confirm.ts', 'all = deeds.length < 5 || rest < 2 ? deeds : pills', 'all = deeds.length < 5 || rest < 2 ? deeds : []', 'name-each', 'past four the medicines'],
+  ['beside a question a tablet that rings is "the rest"', 'packages/assistant/src/turn.ts', ' || p.deeds.some(mayRing) ? a.line', ' ? a.line', 'name-each', 'beside a medicine everything else'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

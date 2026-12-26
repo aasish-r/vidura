@@ -25,6 +25,7 @@ export const LINES = table({
   thingNoDay: { en: '{thing}. No day yet.', hi: '{thing}. Abhi koi din nahi.' },
   thingRepeats: { en: '{thing}, {when}, {often}.', hi: '{thing}, {when}, {often}.' },
   several: { en: '{n} things, all kept{, address}.', hi: '{n} cheezein, sab rakh li{, address}.' },
+  andMore: { en: 'And {n} more, all kept.', hi: 'Aur {n}, sab rakh liye.' },
   severalPlain: { en: '{n} things, all kept.', hi: '{n} cheezein, sab rakh li.' },
   both: { en: 'Two things, both kept{, address}.', hi: 'Do cheezein, dono rakh li{, address}.' },
   bothPlain: { en: 'Two things, both kept.', hi: 'Do cheezein, dono rakh li.' },

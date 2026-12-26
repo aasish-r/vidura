@@ -8,6 +8,7 @@ import { pick } from './changed.ts';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['a share of the orders that failed is passed over', 'tools/safe/lives.ts', 'return all.every(Boolean) ? 0 : 1;', 'return all.some(Boolean) ? 0 : 1;', 'tools/safe/test/lives.test.ts', 'each share is played once'],
   ['a line of code behind two slashes is not seen', 'tools/safe/slashes.ts', "if (/[;}]$/.test(tail) &&", 'if (false &&', 'tools/safe/test/slashes.test.ts', 'code behind a remark'],
   ['an entry of a list behind two slashes is not seen', 'tools/safe/slashes.ts', 'if (/^[[{(].*,$/.test(tail) &&', 'if (false &&', 'tools/safe/test/slashes.test.ts', 'code behind a remark'],
   ['two versions are compared, and both are the same one', 'tools/safe/borrowed.ts', "=== path.join(realpathSync(folder), 'packages', name) ?", '!== folder ?', 'tools/safe/test/borrowed.test.ts', 'borrowed packages'],

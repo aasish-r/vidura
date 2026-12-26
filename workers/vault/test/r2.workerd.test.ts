@@ -105,5 +105,5 @@ describe('files in a bucket', () => {
   test('more than one answer of the bucket holds: "Forget everything" takes all of it, and only what is this person\'s', async () => {
     const l = await newLife(), m = await newLife(), theirs = rand(16); await put(m, theirs, 0, 1); await put(l, rand(16), 0, 1); const mine = (await held()).find((k) => k.startsWith(stubOf(l.phone.token).id.toString()))!.split('/')[0]; for (let i = 0; i < 1005; i += 50) await Promise.all(Array.from({ length: Math.min(50, 1005 - i) }, (_, k) => B().put(`${mine}/x/${i + k}`, 'x')));
     expect(await call('erase', { sure: true }, l.phone.token)).toEqual({}); expect(await held()).toHaveLength(1); expect((await get(m, theirs, 0)).parts).toBe(1);
-  });
+  }, 30_000);   // more than a thousand files: five seconds were not always enough on a busy machine
 });

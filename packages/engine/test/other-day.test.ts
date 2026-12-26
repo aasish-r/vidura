@@ -17,7 +17,7 @@ async function life(base: string[], t: string) {
   const rings = async (): Promise<string[]> => { const a = await new Promise<{ entries: { at: number; after?: unknown; about?: string }[] }>((y) => { const stop = e.agenda((x) => queueMicrotask(() => { stop(); y(x as never); })); }); return a.entries.filter((x) => !x.after && x.at >= now && x.at < at('2027-01-01', '00:00')).map((x) => clock(x.at)).filter((x) => x.endsWith(':00')).sort(); };
   const say = async (words: string, ...by: Act[]) => { now += 60_000; acts = by.length ? by : undefined; if (by.length) await e.run({ do: 'connect', source: 'model', on: true }); const a = await e.say(words); await e.idle(); acts = undefined; return a; };
   const tap = async (id: string, label: RegExp) => { const v = await e.once('turn', { id }), o = v.question?.options.find((x) => label.test(x.label)); assert.ok(o, `${label} of ${v.question?.options.map((x) => x.label)}`); await e.run({ do: 'choose', turn: id, key: o.key }); await e.idle(); return e.once('turn', { id }); };
-  return { say, tap, rings, stop: () => e.stop() };
+  return { say, tap, rings, see: (id: string) => e.once('turn', { id }), stop: () => e.stop() };
 }
 const labels = (t: { question?: { options: { label: string }[] } }) => t.question?.options.map((o) => o.label) ?? [];
 
@@ -41,6 +41,21 @@ test('a day that is only the reason for it does not become the day that is left 
   const l = await life(MINE, '08:00'), t = await l.say('skip telma, i have a scan on friday', A('drop', 'telma', { day: 'today' }), A('event', 'scan', { day: 'fri' })); assert.match(labels(t)[0], /today, 09:00/i); assert.ok(!labels(t).some((x) => /Fri/.test(x))); l.stop();
   const m = await life(MINE, '08:00'), u = await m.say('heute morgen kein telma, bin nüchtern', A('drop', 'telma', { day: 'today' })); assert.match(labels(u)[0], /09:00/); m.stop();
 });
+test('the day of the scan stays out of it, on whichever day it is', async () => { // the day that is only the reason for it, as an independent reader said it
+  for (const [words, until, days] of [['no metformin tomorrow and wednesday, tooth extraction on thursday', 'wed', ['2026-12-29', '2026-12-30']], ['no metformin tomorrow, scan on friday', '', ['2026-12-29']]] as [string, string, string[]][]) {
+    const l = await life(MINE, '18:00'), before = await l.rings(), t = await l.say(words, A('drop', 'metformin', { day: 'tomorrow', until }), A('event', 'scan', { day: 'fri' })); assert.equal(labels(t).length, 3, `${words}: ${labels(t)}`);
+    await l.tap(t.id, /29 Dec/); assert.deepEqual(await l.rings(), before.filter((x) => !days.some((d) => x === `${d}T14:00` || x === `${d}T20:00`)), words); l.stop();
+  }
+});
+test('the day of another medicine is never given to this one', async () => {
+  for (const words of ['no telma today and no metformin tomorrow, i have a test', 'no metformin tomorrow and no telma today, i have a test', 'no telma today, no metformin tomorrow, i have a test']) {
+    const l = await life(MINE, '08:20'), t = await l.say(words, A('drop', 'telma', { day: 'today' }), A('drop', 'metformin', { day: 'tomorrow' })), v = await l.see(t.id); assert.ok(!labels(v).some((x) => /from Mon 28|to Tue 29/.test(x)), `${words}: ${labels(v)}`); l.stop();
+  }
+});
+test('what may ring today is asked about first, and the other day after it', async () => {
+  const l = await life(MINE, '08:20'), t = await l.say('no telma today, no metformin on wednesday, i have a scan', A('drop', 'telma', { day: 'today' }), A('drop', 'metformin', { day: 'wed' })), v = await l.see(t.id); assert.match(v.question?.text ?? '', /^Telma/);
+  const w = await l.tap(t.id, /Leave out today/); assert.match(w.question?.text ?? '', /^Metformin/); assert.match(labels(w)[0], /Wed 30 Dec/); assert.ok(!(await l.rings()).includes('2026-12-28T09:00')); assert.ok((await l.rings()).includes('2026-12-28T14:00')); l.stop();
+});
 test('"only at night" asks about every other hour of it, whoever read the sentence', async () => {
   const night = A('move', 'metformin', { time: 'night', repeat: 'daily' }), eve = A('move', 'metformin', { time: 'evening', repeat: 'daily' });
   for (const [words, by, taps] of [['metformin sirf raat ko leni hai ab', [night], [/^20:00$/]], ['metformin sirf raat ko leni hai ab', [], [/20:00/]], ['metformin only at night', [night], [/^20:00$/]], ['metformin only at night', [], [/^20:00$/, /^Metformin$/]], ['metformin nur noch abends', [eve], [/^20:00$/]]] as [string, Act[], RegExp[]][]) {
@@ -49,13 +64,13 @@ test('"only at night" asks about every other hour of it, whoever read the senten
     await l.tap(t.id, /End it|Band karein|Beenden/i); assert.deepEqual(await l.rings(), before.filter((x) => !x.endsWith('14:00')), words); l.stop();
   }
 });
-test('"only at 9 pm", with three hours on record: the near one goes there, and each of the others is asked about', async () => {
-  const l = await life(['Take Metformin every day at 7 am and 2 pm and 8 pm'], '18:00'), t = await l.say('metformin only at 9 pm', A('move', 'metformin', { time: '21:00', repeat: 'daily' })), hours = async () => [...new Set((await l.rings()).map((x) => x.slice(11)))].sort();
-  assert.deepEqual(await hours(), ['07:00', '14:00', '21:00']); await l.tap(t.id, /End it/); await l.tap(t.id, /End it/); assert.deepEqual(await hours(), ['21:00']); l.stop();
+test('"only at 8 pm" with three hours on record: each of the others is asked about', async () => {
+  const l = await life(['Take Metformin every day at 7 am and 2 pm and 8 pm'], '18:00'), t = await l.say('metformin only at 8 pm now', A('move', 'metformin', { time: '20:00', repeat: 'daily' })), hours = async () => [...new Set((await l.rings()).map((x) => x.slice(11)))].sort();
+  assert.deepEqual(await hours(), ['07:00', '14:00', '20:00']); await l.tap(t.id, /End it/); await l.tap(t.id, /End it/); assert.deepEqual(await hours(), ['20:00']); l.stop();
 });
 test('"only" is about the hour where it stands beside it, and else about nothing', () => {
   for (const s of ['metformin only at night', 'metformin at 8 pm only', 'sirf raat ko', 'nur noch abends', 'solo por la noche', 'only every evening']) assert.equal(onlyThen(s), true, s);
-  for (const s of ['metformin at 8 pm only after food', 'only one metformin at night', 'only 2 tablets at night', 'only with dinner', 'metformin every day at 8 pm', 'I only have metformin at home']) assert.equal(onlyThen(s), false, s);
+  for (const s of ['metformin at 8 pm only after food', 'only one metformin at night', 'only 2 tablets at night', 'only with dinner', 'metformin every day at 8 pm', 'I only have metformin at home', 'not only at night, metformin in the afternoon too', 'why does metformin ring only at 8 pm', 'nicht nur abends']) assert.equal(onlyThen(s), false, s);
 });
 test('"skip her night tablet": what rings for her is said, and never that nothing rings', async () => {
   for (const [words, not] of [['amma threw up skip her night tablet', /Thyronorm/], ['skip her tablet tonight', /Thyronorm/]] as const) { const l = await life(HERS, '09:20'), before = await l.rings(), t = await l.say(words); assert.match(t.line ?? '', /Amma's Metformin rings at 20:00/, words); assert.doesNotMatch(t.line ?? '', not); assert.deepEqual(await l.rings(), before); l.stop(); }

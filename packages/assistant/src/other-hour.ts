@@ -22,22 +22,22 @@ const THERE = {
   off: ['{thing} at {time} is off until {day}. Shall it start again?', '{thing} {time} wali {day} tak band hai. Kya phir se shuru karun?', '{thing} de las {time} no suena hasta {day}. ¿Empieza otra vez?', '{thing} das {time} não toca até {day}. Começa de novo?', '{thing} de {time} ne sonne pas avant {day}. On recommence ?', '{thing} um {time} klingelt erst wieder {day}. Soll es wieder anfangen?', '{thing} delle {time} non suona fino a {day}. Ricomincia?'],
   today: ['{thing} rings at {time} already. Shall I leave out the one of {other} today?', '{thing} {time} par pehle se bajti hai. Kya aaj {other} wali chhod dun?', '{thing} ya suena a las {time}. ¿Omito hoy la de las {other}?', '{thing} já toca às {time}. Pulo hoje a das {other}?', "{thing} sonne déjà à {time}. Je saute celui de {other} aujourd'hui ?", '{thing} klingelt schon um {time}. Soll ich heute die von {other} auslassen?', '{thing} suona già alle {time}. Salto oggi quella delle {other}?'],
 };
-/** "Only at night", "sirf raat ko", "nur noch abends", "at 8 pm only": the word stands right beside the hour or the part of the day. "Only with food" and "only one" say nothing about hours. */
+/** "Only at night", "sirf raat ko", "nur noch abends", "at 8 pm only": the word stands right beside the hour or the part of the day. "Only with food" and "only one" say nothing about hours, "not only" says the opposite, and a question asks for nothing. */
 const ONLY = /^(?:only|just|sirf|bas|keval|solo|s[oó]lo|solamente|somente|s[oó]|apenas|seulement|nur|soltanto|सिर्फ|केवल|बस)$/iu, BETWEEN = /^(?:at|in|the|noch|a|à|la|las|le|de|da|do|por|am|um|alle|di|del|every|each|ab|now)$/iu;
+const NOT_ONLY = /^(?:not|isn|t|no|non|n[aã]o|nicht|pas|nahi+n?|नहीं)$/iu, ASKS = /[?？]|^\s*(?:why|when|does|do|is|are|kyu?n?|warum|wann|por qu[eé]|pourquoi|perch[eé])(?!\p{L})/iu;
 export function onlyThen(said: string): boolean {
+  if (ASKS.test(said)) return false;
   const t = said.normalize('NFC').match(/[\p{L}\p{M}]+|\d+(?::\d+)?/gu) ?? [], then = (w: string | undefined): boolean => !!w && (/^\d/.test(w) || !!partOf(w));
-  return t.some((w, i) => { if (!ONLY.test(w)) return false; let k = i + 1; while (k < i + 4 && BETWEEN.test(t[k] ?? '')) k++; return (then(t[k]) && !/^(?:tablets?|pills?|goli|mg|ml|days?|din)$/i.test(t[k + 1] ?? '')) || (i === t.length - 1 && (then(t[i - 1]) || (/^(?:am|pm|baje|uhr)$/i.test(t[i - 1] ?? '') && then(t[i - 2])))); });
+  return t.some((w, i) => { if (!ONLY.test(w) || NOT_ONLY.test(t[i - 1] ?? '')) return false; let k = i + 1; while (k < i + 4 && BETWEEN.test(t[k] ?? '')) k++; return (then(t[k]) && !/^(?:tablets?|pills?|goli|mg|ml|days?|din)$/i.test(t[k + 1] ?? '')) || (i === t.length - 1 && (then(t[i - 1]) || (/^(?:am|pm|baje|uhr)$/i.test(t[i - 1] ?? '') && then(t[i - 2])))); });
 }
 /** "Only at night", and it rings at night already: each of its other hours is asked about, one after the other, whoever read the sentence. Else the answer names the night, and the one of the afternoon rings on unsaid (#167, K). */
 function restStops(deeds: Deed[], said: string, h: Hands, v: Voice): { question: Asks; rest: Deed[] } | undefined {
   if (!onlyThen(said)) return undefined; const d = deeds.find((x) => x.dose && x.when.at && !x.when.day && !x.beside && !x.replaces && !x.days && (x.do === 'move' || x.do === 'correct' || (x.do === 'task' && x.repeat === 'daily'))); if (!d || deeds.some((x) => x !== d && x.dose && fold(x.dose) === fold(d.dose!))) return undefined;
-  const rings = ringsOf(h, new Set([fold(d.dose!)])), far = (m: Ring) => apart(m.at, d.when.at!), byNear = [...rings].sort((a, b) => far(a) - far(b)),
-    // "Only at 9 pm", and it rings at 14:00 and 20:00: the near one goes there first, and then the other is asked about.
-    there = rings.find((m) => m.at === d.when.at) ?? (d.do === 'move' && byNear.length > 1 && far(byNear[0]) <= NEAR && far(byNear[1]) >= FURTHER ? byNear[0] : undefined), goes = !!there && there.at !== d.when.at, others = rings.filter((m) => m !== there && m.at !== d.when.at); if (!there?.daily || !others.length || h.stands?.(there.id)?.last) return undefined;
+  const rings = ringsOf(h, new Set([fold(d.dose!)])), there = rings.find((m) => m.at === d.when.at), others = rings.filter((m) => m !== there); if (!there?.daily || !others.length || h.stands?.(there.id)?.last) return undefined;
   const next = h.stands?.(there.id)?.turns.filter((t) => !t.over).map((t) => t.day).sort()[0]; if (next && next > addDays(h.me.today, 1)) return undefined;
   const tongue = v.other ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0, clock = (x: string) => h.f.clock(`${h.me.today}T${x}` as Dose['at']), leave = { key: 'leave', label: say('leaveIt', {}, v) };
   const [first, ...more] = others.map((m): Asks => ({ text: THERE.all[tongue].replace('{thing}', () => there.name).replace('{time}', clock(d.when.at!)).replace('{other}', clock(m.at)), options: [{ key: 'stop', sure: true, label: say('endIt', {}, v), deeds: [{ do: 'drop', what: d.dose!, dose: d.dose!, id: m.id, replaces: m.id, rests: [d.when.at as Ring['at']], when: { at: m.at } }] }, leave] }));
-  return { rest: deeds.flatMap((x) => (x !== d ? [x] : goes ? [{ ...d, ...insteadOf(there, d, h) }] : [])), question: more.length ? { ...first, next: more } : first };
+  return { rest: deeds.filter((x) => x !== d), question: more.length ? { ...first, next: more } : first };
 }
 /** Moved to an hour at which the same medicine rings already: two tablets would ring as one, and one "Took it" would leave the other (#86). It is never done, and asked. No native speaker has read these lines. */
 function twoAtOnce(deeds: Deed[], h: Hands, v: Voice): { question: Asks; rest: Deed[] } | undefined {

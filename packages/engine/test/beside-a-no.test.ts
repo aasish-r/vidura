@@ -58,3 +58,9 @@ test('"Metformin tonight" and not a word more is taken tonight, so its hour is a
   for (const said of ['Metformin tonight', 'Metformin aaj raat', 'Telma this evening']) { const name = said.split(' ')[0], t = await ask(await life([{ what: name, day: '2026-12-23' as Act['day'] }]), said); assert.ok(t.text.includes(name), said); assert.match(t.labels[0], /\d\d:00/, said); }
   const bought = await ask(await life([{ what: 'Buy Metformin', day: '2026-12-23' as Act['day'] }]), 'Buy Metformin tonight'); assert.ok(!/time/.test(bought.text));
 });
+test('what an independent reader found: a ring that is refused, a day, a reason and an end that is none are offered to nobody', async () => {
+  for (const said of ['Telma at 9 am without reminder', 'Telma at 9 am without Alarm', 'Telma at 9 am without notification', 'Telma at 9 am without weekends', 'Telma at 9 am without fever', 'Telma at 9 pm for 0 days then stop', 'Telma at 9 pm till yesterday then stop', 'Telma at 9 pm till 20 dec then stop']) assert.deepEqual((await ask(await life(), said)).labels, [], said);
+  // A day without a part of it stays what it was: it stands in the day.
+  assert.match((await ask(await life([{ what: 'Metformin', day: '2026-12-24' as Act['day'] }]), 'Metformin tomorrow')).line, /tomorrow/);
+  for (const [said, first] of [['Telma at 9 pm without fail', /^21:00, every day$/], ['Telma at 9 pm for one week then stop', /until Tue 29/]] as [string, RegExp][]) assert.match((await ask(await life(), said)).labels[0] ?? '', first, said);
+});

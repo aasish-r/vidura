@@ -2275,6 +2275,8 @@ const BREAKS = [
   ['a wanted tablet is heard with anything before it', 'packages/assistant/src/beside-a-no.ts', "new RegExp(`^(?:please |pls )?${x}", "new RegExp(`(?:please |pls )?${x}", 'beside-a-no', 'what is refused stays silent'],
   ['one that rings already is offered a second time', 'packages/assistant/src/beside-a-no.ts', "return namedIn(name, meds).some((x) => x.at) ? undefined : { name,", "return false ? undefined : { name,", 'beside-a-no', 'one that rings already'],
   ['not tonight is forgotten in the button', 'packages/assistant/src/beside-a-no.ts', "`${g.it} from tomorrow`", "g.it", 'beside-a-no', 'asked about by its name'],
+  ['without a reminder is offered as a ring', 'packages/assistant/src/beside-a-no.ts', "!NO_DRUG.test(w) && strange", "strange", 'beside-a-no', 'an independent reader found'],
+  ['an end that is none is left out in silence', 'packages/assistant/src/dose-said.ts', "if (is.ends && (g.over ||", "if (false && (g.over ||", 'beside-a-no', 'an independent reader found'],
   ['without food is not said with the question', 'packages/assistant/src/beside-a-no.ts', "...(g.aside ? { aside: g.aside } : {})", "...{}", 'beside-a-no', 'how it is taken'],
   ['Metformin tonight stands in the day and never rings', 'packages/assistant/src/turn.ts', "dayAlone(a, said, h.me) ?", "false && dayAlone(a, said, h.me) ?", 'beside-a-no', 'taken tonight'],
   ['beside another medicine a no for the unknown one is not heard', 'packages/assistant/src/dose-said.ts', "known.refused === 'none' && saysNo(plainWords(part)) ?", "!part ?", 'second-question', 'a no is heard'],

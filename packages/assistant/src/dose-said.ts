@@ -85,6 +85,8 @@ function asBefore(said: string, h: Hands): string {
 export async function besideNo(said: string, h: Hands, heard: string[] = [], only?: string): Promise<Answer | undefined> {
   const is = (await import('./beside-a-no.ts')).wantedIn(said, h.me, heard); if (!is || (only && fold(only) !== fold(is.name))) return undefined;
   const { takenApart } = await gate(), g = takenApart(is.words, h.me.today, [...h.me.medicines ?? [], { id: '', name: is.name }], namesOf(h.me)); if (g.refused !== 'none') return undefined;
+  // "Till yesterday then stop", "for 0 days": an end that is none, or that would be next year's, is offered to nobody without one.
+  if (is.ends && (g.over || !(g.last || (g.days?.until && g.days.until >= h.me.today && g.days.until <= addDays(h.me.today, 180))))) return undefined;
   const a = await aboutDose(is.words, h, is.aside ? { ...g, over: is.aside } : g, is.name, is.name), rings = namedIn(said, (h.me.medicines ?? []).filter((m) => m.at)).length ? asBefore(said, h) : ''; return { ...a, keep: blank(said), ...(a.question && rings ? { question: { ...a.question, text: `${rings} ${a.question.text}` } } : {}) };
 }
 const OVER = /\b(?:took|taken|missed|forgot|had|ask\w*|side effects?|liya|li thi|kha li)\b/;

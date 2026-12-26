@@ -172,6 +172,7 @@ const BREAKS = [
   ["Amma's tablet rings as one's own until its hour is answered", 'packages/engine/src/turns.ts', "return own ? { ...d, who: { name: upper(own) } } : d;", "return d;", 'whose-tablet', 'before its hour is answered'],
   ['"bp ki goli" is a tablet for somebody else', 'packages/engine/src/turns.ts', "const own = d.dose && !d.who ? whoseIs(d.dose) : undefined;", "const own = d.dose && !d.who ? /^(\\p{L}+) ki /u.exec(d.dose)?.[1] : undefined;", 'whose-tablet', 'before its hour is answered'],
   ['beside another thing the reader stops it', 'packages/assistant/src/turn.ts', "acts: boxOnly(counted0.acts, box, v)", "acts: counted0.acts", 'still-rings', 'is only one of three things'],
+  ['"Calcium and D3" is two things where its box is empty', 'packages/assistant/src/empty-box.ts', "let whole = said; for (const n of known)", "let whole = said; for (const n of [] as string[])", 'still-rings', 'is one name'],
   ['"the match is over, took Metformin" is an empty box', 'packages/assistant/src/empty-box.ts', "|| !p.it) ? []", "|| false) ? []", 'still-rings', 'what is no empty box'],
   ['"no longer finished", "if it is finished" and "Is it over?" are an empty box', 'packages/assistant/src/empty-box.ts', "if (TREATMENT.test(s) || NOT_SO.test(s)) return undefined;", "if (TREATMENT.test(s)) return undefined;", 'still-rings', 'what is no empty box'],
   ['taken, and the strip is empty: the mark is lost', 'packages/assistant/src/empty-box.ts', "(took && (x.do === 'log'", "(false && (x.do === 'log'", 'still-rings', 'is only one of three things'],

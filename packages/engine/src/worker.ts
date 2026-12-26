@@ -1,6 +1,6 @@
 // The engine's own thread. It holds the lock, the open database and the records, and answers the page through messages.
 import { wallAt } from '@vidura/core';
-import { pdfThread } from '@vidura/money';
+import { pdfThread } from '@vidura/money/thread';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, program, Unreadable, Vault } from './browser.ts';

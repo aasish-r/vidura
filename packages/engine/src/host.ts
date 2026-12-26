@@ -569,7 +569,6 @@ export function createEngine(given: Options): Host {
   const ahead = async (): Promise<void> => { if (over) return; await Promise.allSettled([mustCome('week') ? comes() : undefined, import('./look-up.ts')]); };
   const host: Host = {
     async ready(breath) {
-      if (over) return;   // a window that has ended reads nothing any more
       // A sentence that is being read needs the thread more than this does.
       const quiet = async () => { await breath(); await calmed(); };
       if (over) return;                                                                  // a window that is closing fetches nothing, and nobody would hear that it did not come

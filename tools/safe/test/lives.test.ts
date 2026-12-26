@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ALL, came, lives, seen } from '../lives.ts';
+import { ALL, came, everyOrder, lives, seen } from '../lives.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..'), GOOD = 'ℹ tests 1\nℹ pass 1\nℹ fail 0\n', BAD = "  { seed: -298528865, path: \"11:11\", endOnFailure: true }\n  Counterexample: [[{\"d\":0,\"act\":\"tick\"}]]\nℹ tests 1\nℹ pass 0\nℹ fail 1\n";
 test('a life that failed, and a test that did not run, are no good lives', () => {
@@ -19,4 +19,11 @@ test('one bad throw among good ones makes the run red, says its seed, and the ot
 });
 test('each of the dice is there, under this name and with this switch', () => {
   for (const d of ALL) { const f = path.join(root, `packages/engine/test/${d.file}.test.ts`); assert.ok(existsSync(f), f); const s = readFileSync(f, 'utf8'), at = s.indexOf(`test('${d.name}`); assert.ok(at >= 0, d.name); assert.match(s.slice(at, s.indexOf('\n});', at)), new RegExp(`process\\.env\\.${d.env} \\?\\?`), `${d.name} asks ${d.env}`); }
+});
+test('of the orders each share is played once, and one that failed or did not run makes it red', async () => {
+  for (const [bad, red] of [[GOOD, 0], [BAD, 1], ['', 1]] as const) {
+    const played: string[] = [], all = await everyOrder(7, async (d) => { played.push(`${d.share} ${d.env}=${d.each}`); return d.share === '1/3' ? { out: bad, code: bad === GOOD ? 0 : 1 } : { out: GOOD, code: 0 }; }, () => {}, 3);
+    assert.equal(all, red); assert.deepEqual(played.sort(), ['0/3 DEEP=7', '1/3 DEEP=7', '2/3 DEEP=7']);
+  }
+  const s = readFileSync(path.join(root, 'packages/engine/test/every-order.test.ts'), 'utf8'); assert.ok(s.includes("test('every order of marks") && s.includes('process.env.DEEP') && s.includes('process.env.SHARE'));
 });

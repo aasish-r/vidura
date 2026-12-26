@@ -5,6 +5,7 @@ import type { Deed } from './acts.ts';
 import type { Own } from './own-words.ts';
 import { hoursSaid, saysNo } from './dose-alone.ts';
 import { KIN, ownerOf } from './alike.ts';
+import { withOwner } from './whose.ts';
 import { doseIn, saysMedicine, namedIn, namesOne, strange, timesADay } from './medicine.ts';
 import { daysWords, namesOf } from './turn.ts';
 
@@ -88,7 +89,7 @@ const ALL = /(?<!\p{L})(?:both(?: of them)?|all of them|each of them)\s+/giu;
 const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these|those|only|unless|until|till|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?))(?!\p{L})/iu;
 /** "Take Folic acid at 8 pm for 10 days and Methotrexate at 9 pm until 5 January": each says its own days and nothing stands behind them for all, and one of them holds what a look at both together cannot keep apart, an end or "three times a day". Then each is looked at alone, as behind one "take" (#114). */
 export async function eachAlone(secondLook: typeof import('./dose-said.ts').secondLook, said: string, acts: Act[], own: Act[], h: Hands, each: Own | undefined): Promise<Own | undefined> {
-  if (!each || each.shared || !await free(said, acts, own, h, each)) return each;
+  if (!each || each.shared) return each; if (own.length === 2 && twoPeople(each) >= 0 && !oneDay(each, acts)) return Object.assign([...each], { last: each.last, tail: '', shared: own.map((a) => acts.indexOf(a)) }); if (!await free(said, acts, own, h, each)) return each;
   // Of two with one hour between them the hour is meant for both (#116), so only "three times a day" is asked for hours of its own.
   const at = own.map((a) => acts.indexOf(a)), often = own.some((a, k) => !a.time && !!timesADay(each[at[k]]!)); if (own.some((a) => a.time) && own.some((a, k) => !a.time && !timesADay(each[at[k]]!) && !hoursSaid(each[at[k]]!).length)) return each;
   const alone = often || (await Promise.all(own.map((a, k) => secondLook(each[at[k]]!, [a], [a], h, undefined, bare(a.what))))).some((x) => x); return alone ? Object.assign([...each], { last: each.last, tail: '', shared: at }) : each;
@@ -145,3 +146,18 @@ export function refused(words: string, acts: Act[], me: Me): Act[] {
 const drugName = (x: string, me: Me): boolean => namesOne(x) || saysMedicine(x) || namedIn(x, me.medicines ?? []).length > 0;
 /** Is it a medicine that is not on record yet? One that rings already keeps its own answer. */
 function unknownDose(a: Act, me: Me): boolean { const name = bare(a.what); return (a.do === 'task' || a.do === 'event') && !namedIn(name, me.medicines ?? []).length && !DOES.test(name) && (namesOne(name) || saysMedicine(name) || (!!a.repeat && !/\s/.test(name) && strange(name, namesOf(me)))); }
+/** Of two people's tablets, one's own and somebody's, the hour of one is never lent to the other: the place of the one whose words say none, or -1. */
+export function twoPeople(own: Own): number {
+  const [a, b] = own; if (own.length !== 2 || !a || !b || own.tail || !/(?<!\p{L})(?:my|meri|mera|mere)(?!\p{L})/iu.test(ownerOf(a) === undefined ? a : b) || (ownerOf(a) === undefined) === (ownerOf(b) === undefined)) return -1;
+  const none = [a, b].map((x) => !hoursSaid(x).length); return none[0] === none[1] ? -1 : none.indexOf(true);
+}
+/** "Amma's Vitamin D at 9 and my Vitamin B12 tomorrow": one day and no hour. By itself that would be a line in the day that never rings, so the whole sentence is asked about, as before. */
+const oneDay = (own: Own, acts: Act[]): boolean => acts.some((a, i) => !a.repeat && !!own[i] && !hoursSaid(own[i]).length);
+/** Whose it is, where one of two medicines is somebody's and the other one's own, by the words of each and not by what a reader made of them (#114). `drug`: is it a medicine? `wordsEach`: from own-words.ts, handed in. */
+export function setApart(acts: Act[], said: string, drug: (a: Act) => boolean, wordsEach: (said: string, acts: Act[]) => Own): Act[] {
+  if (acts.length !== 2 || !acts.every(drug)) return acts;
+  // "Amma's Telma and my Telma": a reader writes Telma twice and Amma beside one of them. Where she stands before it in the words too, that is its name.
+  const called = acts.map((a) => (a.who && ownerOf(a.what) === undefined && new RegExp(`(?<!\\p{L})${quoted(a.who)}(?:['’]s| k[aie]) ${quoted(a.what)}(?!\\p{L})`, 'iu').test(said) ? { ...a, what: `${a.who}'s ${a.what}` } : a)), own = wordsEach(said, called);
+  const mine = own.findIndex((x) => !!x && ownerOf(x) === undefined && /(?<!\p{L})(?:my|meri|mera|mere)(?!\p{L})/iu.test(x)), theirs = own[1 - mine]; if (mine < 0 || !theirs || ownerOf(theirs) === undefined || oneDay(own, acts)) return acts;
+  return acts.map((a, i) => { const what = i === mine ? a.what : ownerOf(called[i].what) === undefined ? withOwner(a.what, theirs) : called[i].what; return what === a.what || ownerOf(what) === undefined ? a : { ...a, what }; });
+}

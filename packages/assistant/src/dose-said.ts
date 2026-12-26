@@ -32,13 +32,14 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
   // An hour is looked for behind these words: "don" is two in Marathi.
   const of = wantsNone(text) ? plain(text).replace(REFUSED, '') : ''; if (of && !namedIn(text, meds).length && !hoursSaid(of).length && !daySaid(of)) { const a = await stopAlone(`Stop reminding me${of}`, h); if (a) return { ...a, keep: blank(text) }; }
   const { takenApart, withoutAsking } = await gate(), said = text; if (saysLength(text)) text = await (await nearRules())?.soonDose(text, me) ?? text; const bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
-  let own = false; const each = /[,;.] | (?:and|aur) /i.test(bare) ? (await import('./own-words.ts')).dosesEach(bare, (x) => {
+  let own = false; const words = /[,;.] | (?:and|aur) /i.test(bare) ? await import('./own-words.ts') : undefined, each = words?.dosesEach(bare, (x) => {
     const p = takenApart(x, me.today, meds, namesOf(me)), d = p.refused === 'none' ? dosesAlone(p.rest, meds, namesOf(me)) ?? dosesAlone(`remind me ${p.rest}`, meds, namesOf(me)) : undefined;
     // "Every 8 hours", one date, and what nobody understood have no room here, so they are asked and never cut. Each has to say an hour of its own, or "three times a day": one without would get the hour of the one beside it.
     if (p.step || p.often || p.once || d?.length !== 1) return undefined; const times = timesADay(p.rest), [{ act: { what, time }, hours }] = d, several = hours.length > 1 && hours.every((x) => x.length === 1); if (times ? hours.length : !time && !several) return undefined; const more = !!(p.last || times || several); if (more && p.over) return undefined;
-    own ||= more; return { what, time, ...(p.days ? { days: p.days } : {}), ...(more ? { own: true as const } : {}) };
-  }) : undefined;
-  if (each && (!own || await (await import('./one-take.ts')).free(owned(text), each, each, h, (await import('./own-words.ts')).wordsEach(owned(text), each)))) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
+    // "Telma H" is another medicine than Telma, and an H behind a name is no hour.
+    own ||= more; const h2 = new RegExp(`(?<!\\p{L})${what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} H(?![\\p{L}\\p{N}])`, 'u').test(x) ? `${what} H` : what; return { what: h2, time, ...(p.days ? { days: p.days } : {}), ...(more ? { own: true as const } : {}) };
+  });
+  if (each && (!own || await (await import('./one-take.ts')).free(owned(text), each, each, h, words!.wordsEach(owned(text), each)))) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
   // "Heute Abend" is taken out as a day, and it is a part of one as well.
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || (g.once && partSaid(bare)) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.

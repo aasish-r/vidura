@@ -15,9 +15,11 @@ export function owned(said: string): string {
 }
 /** Who stands in the name of a medicine: "Papa" for "Papa's BP tablet". As it was written, to be found among the people. */
 export const whoseIs = (name: string): string | undefined => (ownerOf(name) === undefined ? undefined : /^(?:my )?(\p{L}[\p{L}\p{M}]*)(?:['’]s| k[aie])(?!\p{L})/iu.exec(name)?.[1]);
-/** What a reader calls the medicine, with its owner when the sentence has one right before it: a model says "BP tablet" and puts Papa somewhere else. `said`: as `owned` gave it. */
-export function withOwner(what: string, said: string): string {
+/** What a reader calls the medicine, with its owner when the sentence has one right before it: a model says "BP tablet" and puts Papa somewhere else. `said`: as `owned` gave it.
+ *  `own`: of several things its own words. "Amma's Telma at 8 pm and my Telma at 9 pm": the second is one's own, whoever stands beside it (#114). */
+export function withOwner(what: string, said: string, own?: string): string {
   const w = owned(what); if (!w || ownerOf(w) !== undefined || !(saysMedicine(w) || namesOne(w))) return w === what ? what : w;
+  if (own && ownerOf(own) === undefined && new RegExp(`(?<!\\p{L})(?:my|meri|mera|mere) (?:own )?${w.replace(/^(?:the|my) /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').test(own)) return w;
   const m = new RegExp(`(?<!\\p{L})(\\p{L}[\\p{L}\\p{M}]*)(?:['’]s| k[aie]) ${w.replace(/^(?:the|my|his|her|their) /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').exec(said); return m && ownerOf(`${m[1]}'s tablet`) !== undefined && ownerOf(m[0]) !== undefined ? m[0][0].toUpperCase() + m[0].slice(1) : w;
 }
 /** The same where something stands between the two: "Papa's morning BP tablet". For a sentence with one medicine, and not where it says "my" as well: then nobody can tell. */

@@ -587,15 +587,20 @@ function noCount(r: Reading, said: string, h: Hands): Reading {
 }
 /** A word that may refuse. What it is said of is looked at in one-take.ts. */
 const REFUSES = /(?<!\p{L})(?:never|not|cannot|no|(?:do|ca|must|should)n['’]?t|stop(?:ped)?|quit|skip|avoid|discontinued|cancelled|nunca|jam[aá]s|dej[ae]|mat|nah[ií]n?|na|band)(?!\p{L})/iu;
+/** A word of change, or a no, that may stand between two tablets. What it is said of is looked at in in-place-of.ts. */
+export const CHANGES = /(?<![\p{L}\p{M}])(?:switch\p{L}*|chang\p{L}*|replac\p{L}*|swap\p{L}*|exchang\p{L}*|substitut\p{L}*|from|instead|place|lieu|rather|not?|don['’]?t|doesn['’]?t|didn['’]?t|never|now|new|na?yi|naya|longer|stop\p{L}*|quit\p{L}*|discontinued|cancelled|finished|done|over|off|out|left|pause|skip|hold|cambi\p{L}*|reemplaz\p{L}*|sustitu\p{L}*|lugar|vez|lieu|statt|anstatt|invece|deja|dejé|dejo|ya|desde|kein|nicht|non|se|ko|ki|ke|k|nahi+n?|mat|na|band|bandh|khat\p{L}*|chh?od\p{L}*|chhor\p{L}*|hata\p{L}*|nunchi|nundi|s?thanam\p{L}*|bh?ad[h]?ulu\p{L}*|ka+du|vaddu|oddu|a+p[ei]\p{L}*|ma+ne\p{L}*|nilip\p{L}*|teese\p{L}*)(?![\p{L}\p{M}])|जगह|बदल|बजा|स्थान|नही|मत|बंद|बन्द|ख़?त्म|छोड|छोड़|हटा| से |బదులు|స్థానం|కాదు|వద్దు|ఆపి|ఆపే|మానేసి|నిలిపి|నిలిపే|తీసేసి|నుంచి|నుండి/iu;
 export async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = noCount(read, said, h), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
   // What is refused by its name is none of what follows, whatever a reader made of it.
-  const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [], r: Reading = off.length ? { ...r0, acts: r0.acts.filter((x) => !off.includes(x)) } : r0;
+  const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [];
+  // One tablet in the place of another: which of the two rings is asked, and what is asked about is none of what follows (#159).
+  const swap = !('tier' in r0) && !off.length && CHANGES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await (await import('./in-place-of.ts')).changed(said, r0.acts, h) : undefined, gone = swap?.of ?? off, r: Reading = gone.length ? { ...r0, acts: r0.acts.filter((x) => !gone.includes(x)) } : r0;
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   if (off.length) { p.line = say('nothingRings', {}, plainVoice(v)); if (!r.acts.length) return p; }
   // One question at a time, and each has its turn: one that is dropped takes its thing with it, and "Noted" would stand over a tablet that never rings (#116). What rings comes first, or it would be silent until the others are answered.
   const behind = (q: Asks) => { const all = p.question ? inLine(p.question) : [], same = JSON.stringify(q), at = q.rings ? all.filter((x) => x.rings).length : all.length; if (!all.some((x) => JSON.stringify(x) === same)) p.question = asLine([...all.slice(0, at), ...inLine(q), ...all.slice(at)]); };
   const wonder = (text: string, options: Option[], pending?: Pending, rings?: string[]) => behind({ text, options, ...(pending ? { pending } : {}), ...(rings ? { rings } : {}) });
+  if (swap) { p.deeds.push(...swap.deeds); p.asksMedicine = true; for (const q of swap.questions) behind(q); }
   // A reader has no field for "I left something out", so what it made of a medicine is looked at once more.
   // "Bring Amma's medicines tomorrow" is an errand, whatever a reader calls it.
   // Of several things each has its own words, and a day that was said of one is none of the other's (#107).
@@ -1266,7 +1271,7 @@ export function care(keep: string, h: Hands, v: Voice): Answer {
 }
 
 /** Taking or giving something, in the languages of the first readers. A refusal is about a dose unless it is plainly about a reading, so that nobody who asks "how much for a 30 kilo child" is told about readings. */
-const TAKES = /(?<!\p{L})(?:take|taking|give|giving|dose|doses|dosage|swallow|dosis|dosi|tomar\p{L}*|tomo|dar(?:le|e|gli|ne|me|lhe)?|doy|dou|prendere\p{L}*|prendo|donner|prendre|prends|nehmen|nehme|geben|gebe|einnehmen|le ?lu+n?|leni|lena|de ?du+n?|dena|deni|khila\p{L}*|kha ?lu+n?|minum|kunywa|uminom|inumin|wziąć|dać)(?!\p{L})/iu;
+export const TAKES = /(?<!\p{L})(?:take|taking|give|giving|dose|doses|dosage|swallow|dosis|dosi|tomar\p{L}*|tomo|dar(?:le|e|gli|ne|me|lhe)?|doy|dou|prendere\p{L}*|prendo|donner|prendre|prends|nehmen|nehme|geben|gebe|einnehmen|le ?lu+n?|leni|lena|de ?du+n?|dena|deni|khila\p{L}*|kha ?lu+n?|minum|kunywa|uminom|inumin|wziąć|dać)(?!\p{L})/iu;
 const READS = /\d{2,3} ?\/ ?\d{2,3}|(?<!\p{L})(?:reading|report|result|bp|pressure|sugar|glucose|cholesterol|hba1c|tensi[oó]n|press[aã]o|pressione|blutdruck|az[uú]car|a[cç][uú]car|glicemia|zucker|tension art\p{L}*|weight|bmi|scan|symptom\p{L}*|normal\p{L}*|high|low|alt[ao]|baix[ao]|bass[ao]|hoch|zyada|kam)(?!\p{L})/iu;
 /** What was declined stands on the list, and the line says so. Where the line has the day in it, it has said it already. */
 function onList(a: Act, deeds: Deed[], h: Hands, v: Voice): string {

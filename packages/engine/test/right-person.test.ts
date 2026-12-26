@@ -114,3 +114,14 @@ test('"undo" after a sentence that left nothing behind takes back nothing older 
   const q = await life(); planned(q); await q.say('Paid 400 for the garden', soil); q.go('2026-12-17T16:42'); await q.say('How much have I spent on the garden?', { do: 'ask_records', what: 'garden' }); q.go('2026-12-17T16:43'); await q.say('undo', { do: 'undo' }); assert.ok(!has(q.e));
   const two = await life(); planned(two); await two.say('Paid 400 for the garden', soil); two.go('2026-12-17T16:42'); await two.say('Kiran likes tea', { do: 'remember', what: 'likes tea', who: 'Kiran' }); two.go('2026-12-17T16:43'); await two.say('undo', { do: 'undo' }); assert.ok(has(two.e)); two.go('2026-12-17T16:44'); await two.say('undo', { do: 'undo' }); assert.ok(!has(two.e), 'the second one is the one before');
 });
+test('a medicine keeps its name when somebody says whom or what it is for, and only another name of a medicine takes its place', async () => {
+  const names = async (l: Awaited<ReturnType<typeof life>>) => (await l.e.once('health', {})).medicines.map((m) => m.name);
+  for (const [said, what] of [['the tablet is for Amma', 'for Amma'], ['the tablet is for Amma', 'Amma'], ['it is for my sugar', 'sugar'], ['no, the tablet before breakfast', 'before breakfast'], ['yeh goli Amma ke liye hai', 'Amma'], ['यह गोली अम्मा के लिए है', 'अम्मा के लिए'], ['ఈ మాత్ర అమ్మ కోసం', 'అమ్మ కోసం'], ['la pastilla es para Amma', 'para Amma'], ['die Tablette ist für Amma', 'für Amma']]) {
+    const l = await life(); await l.say('Take Metformin 500 mg every day at 9 am', { do: 'task', what: 'take Metformin 500 mg', time: '09:00', repeat: 'daily' }); const t = await l.say(said, { do: 'correct', what }); assert.deepEqual(await names(l), ['Metformin 500 mg'], said); assert.doesNotMatch(t.line ?? '', /have changed/, said); assert.match(t.line ?? '', /09:00|9/, said);
+  }
+  const l = await life(); await l.say('Take Metformin 500 mg every day at 9 am', { do: 'task', what: 'take Metformin 500 mg', time: '09:00', repeat: 'daily' }); await l.say('No, it is Metformin 850', { do: 'correct', what: 'Metformin 850' }); assert.deepEqual(await names(l), ['Metformin 850']);
+});
+test('what is said of a tablet does not rename the task that was said in between', async () => {
+  const l = await life(); await l.say('Take Metformin 500 mg every day at 9 am', { do: 'task', what: 'take Metformin 500 mg', time: '09:00', repeat: 'daily' }); await l.say('Call Asha tomorrow', { do: 'task', what: 'call Asha', day: 'tomorrow' }); await l.say('the tablet is for Amma', { do: 'correct', what: 'for Amma' });
+  assert.deepEqual(l.e.store.things('task').filter((t) => t.state !== 'dropped').map((t) => t.name), ['Call Asha']);
+});

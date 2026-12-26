@@ -59,6 +59,8 @@ function dayIn(what: string, names: string[]): { what: string; day: string; odd?
   const hide = (x: string) => hidden(x, names), masked = hide(what), m = WHEN.exec(masked), rest = (m ? what.slice(0, m.index) + ' ' + what.slice(m.index + m[0].length) : what).replace(/\s+/g, ' ').trim(), week = m?.[2] ?? m?.[3], day = !m ? '' : m[1] ? 'yesterday' : week ? `last-${week.slice(0, 3).toLowerCase()}` : 'today';
   return { what: rest, day, ...(/(?<!\p{L})(?:ago|last|week|weeks|month|months|year|years|day before|weekend|jan(?:uary)?|feb(?:ruary)?|april|june|july|august|september|october|november|december)(?!\p{L})/iu.test(hide(rest)) || WHEN.test(hide(rest)) ? { odd: true as const } : {}) };
 }
+/** The sentence without the name of the plan, once: a day in the name is not the day that was said. */
+export const unnamedIn = (said: string, name: string): string => { const at = said.toLowerCase().indexOf(name.trim().toLowerCase()); return at < 0 ? said : `${said.slice(0, at)}${said.slice(at + name.trim().length)}`; };
 const wordsIn = (plans: (Named | undefined)[]): string[] => plans.flatMap((p) => (p ? fold(p.name).match(/[\p{L}\p{N}]+/gu) ?? [] : []));
 /** The sum in the words of a task or a goal, where they do not have it yet. */
 const worded = (a: Act): Act => ({ ...a, what: !a.amount || fold(`${a.what} `).includes(fold(a.amount)) ? a.what : [a.what || a.who, a.amount].filter(Boolean).join(', '), amount: '' });
@@ -89,7 +91,7 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
       if (one || among) {
         // The phone's own reader leaves "last Friday" in the name, and files it for today. A day that nobody here reads keeps the whole sentence as it was said.
         const names = wordsIn([one, ...among ?? []]), of = !a.day || a.day === 'today' ? dayIn(a.what, names) : undefined; if (of?.odd) return note(said.trim());
-        const at = of?.day ? { ...a, what: of.what, day: of.day } : FULL.split('|').some((w) => names.includes(fold(w)) && (!a.day || a.day.replace(/^(?:last|next)-/, '').startsWith(w.slice(0, 3)))) && !WHEN.test(hidden(said, names)) ? { ...a, day: 'today' } : a;
+        const at = of?.day ? { ...a, what: of.what, day: of.day } : FULL.split('|').some((w) => names.includes(fold(w)) && (!a.day || a.day.replace(/^(?:last|next)-/, '').startsWith(w.slice(0, 3)))) && !WHEN.test(hidden(said, names)) && !names.some((w) => FULL.split('|').some((x) => fold(x) === w) && (said.match(/[\p{L}\p{N}]+/gu) ?? []).filter((x) => fold(x) === w).length > 1) ? { ...a, day: 'today' } : a;
         return [{ ...at, ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
       }
       return note(rest ? said.trim() : own1([a.do === 'spend' ? '' : a.do, a.what, a.amount].filter(Boolean).join(' ')));

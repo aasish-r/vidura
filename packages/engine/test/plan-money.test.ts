@@ -106,6 +106,9 @@ test('what the phone reads alone: the day it was paid, and nothing that came in'
 test('a day inside another word is none, and neither is one in the name of the plan', async () => {
   for (const [plan, what] of [['Asha wedding', 'Asha wedding'], ['Website', 'monitor for the website'], ['Kitchen', 'fridge for the kitchen'], ['Garden', 'sunflowers for the garden'], ['Kitchen', 'sundries for the kitchen'], ['Friday dinner', 'Friday dinner']]) for (const model of [false, true]) { const l = await life(plan), said = `spent 300 on the ${what}`; await l.say(said, ...(model ? [spend(what, '300')] : [])); assert.deepEqual([...l.e.store.haps()].filter((h) => h.act === 'do').map((h) => [h.text!.toLowerCase(), h.when.day]), [[what.toLowerCase(), '2026-12-22']], `${said} ${model}`); }
 });
+test('a day that is said beside a plan with a day in its name is the day it was paid', async () => {
+  for (const [plan, said, day, on] of [['Friday dinner', 'spent 900 on the Friday dinner last Friday', 'last-fri', '2026-12-18'], ['Sunday school', 'paid 90 for the Sunday school last Sunday', 'last-sun', '2026-12-20'], ['Friday dinner', 'spent 900 on the Friday dinner yesterday', 'yesterday', '2026-12-21'], ['Friday dinner', 'spent 900 on the Friday dinner', 'last-fri', '2026-12-22']]) { const l = await life(plan); await l.say(said, spend(plan, '900', { day })); assert.deepEqual([...l.e.store.haps()].filter((h) => h.act === 'do').map((h) => h.when.day), [on], said); }
+});
 test('money that went out for a plan counts, whatever else came in in the same sentence', async () => {
   for (const said of ['paid 1000 for the website, Kiran paid me back 500', 'the client paid me 500 and I spent 1000 on the website']) { const l = await life('Website'); await l.say(said, spend('website', '1000'), A('receive', { who: 'Kiran', amount: '500' })); assert.deepEqual(await l.page(), ['₹1,000, 1 entry'], said); }
 });

@@ -3,7 +3,7 @@
 import { MONEY_RESTS, type Day, addDays, counted, days as daysOf, dow, firstDays, fold, instant, ruleOf, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
-import { askedSum, doseBeside, planIn, rested, sumFor, sumPutRight } from './rests.ts';
+import { askedSum, doseBeside, planIn, rested, sumFor, sumPutRight, unnamedIn } from './rests.ts';
 import { quietly } from './body.ts';
 import { careScreen, danger, doubtful, heavy as heavyWords, joking, othersTablets, notOneself, uneasy, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
@@ -30,7 +30,7 @@ import { reminds, saysLength, saysPlace, wantsNone } from './remind.ts';
 import { othersCard } from './numbers.ts';
 import { maybeSpent } from './spent.ts';
 import { mealPart, plain as plainWords } from './meals.ts';
-import { aboutIt, everySaid, hourMarked, hourSaid, hoursIn, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
+import { aboutIt, everySaid, hourMarked, hourSaid, hoursIn, partSaid, noName, repairs, soonSaid, timeOnly, which } from './which.ts';
 import { doseIn, ended, endsIt, ERRAND, leftOut, meant, namedIn, namesOne, oddName, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { outward } from './outward.ts';
 import { type Declined, guard, leaning, neverSent, spared, tame, unknown } from './guard.ts';
@@ -611,7 +611,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     const seen = !errand && kind !== 'device' && (x.do === 'task' || x.do === 'event') ? doseIn(doses ? { ...x, repeat: 'daily' } : x, h.me.medicines, namesOf(h.me)) : undefined, drug = seen?.sure && oddName(said, seen.name, h.me.medicines, namesOf(h.me)) ? { ...seen, sure: false } : seen, unsaid = !!drug && !x.repeat && !onlyNow(said) && !daySaid(said) && !(x.time && soonSaid(x.time, said, h.me.now.slice(11, 16))), a0 = unsaid ? { ...x, day: '', ...(x.time ? { repeat: 'daily' as const } : {}) } : x;
     // A model wrote an hour and no day. That is today's only where no word of when is left in the sentence, as it is for what the phone reads alone (#104).
     const unread = ownWords && !drug && !mine && a0.time && !a0.day && !a0.repeat && !a0.until ? await dayLeftOut(a0, ownWords, h) : undefined, a = unread?.day ? { ...a0, day: unread.day } : a0;
-    const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount && !thousandth(a.amount, h.me.currency) ? parseAmount(a.amount, (a.do === 'correct' && h.me.last?.in) || h.me.currency) : null, among = money?.among;
+    const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said: a.on ? unnamedIn(said, a.on.name) : said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount && !thousandth(a.amount, h.me.currency) ? parseAmount(a.amount, (a.do === 'correct' && h.me.last?.in) || h.me.currency) : null, among = money?.among;
     const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, doubted = !!a.who && !named.length && NEW.has(a.do) && !asPerson(said, a.who), who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}), ...(doubted ? { unsure: true as const } : {}) } } : {};
     const base: Pick<Deed, 'what' | 'gloss' | 'who' | 'money' | 'when' | 'part' | 'owes' | 'work'> = { what: doubted && a.what && !a.what.toLowerCase().includes(a.who.toLowerCase()) ? `${a.what}, ${a.who}` : a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}), ...(sums?.onlyOwed(a, r, whole) ? { owes: true as const } : {}) };
     // "14 hours, due the 20th": how long it takes and its last day are in the words (work-said.ts).
@@ -664,9 +664,11 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
     // "10 pm today", then "No, every day at 9": that one evening is not every day, and which hour of it is meant nobody said. Nothing is changed, and the hours that ring are named.
     const its = !near && wholeOf(d, said, h.me); if (its) { p.line ??= (await stands()).standsAs(its, h, v); continue; }
-    if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) {
+    const odd = d.do === 'correct' && !a.on && (!!near || saysMedicine(said)) && noName(said, d.what);
+    if (odd && !near) { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
+    if (near && d.do === 'correct' && (odd || !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me))))) {
       // An hour or a day was said, or whose it is ("No, that is mine", #118), and is not filed: "Kept" would sound as if it rang then. The hours that ring are named.
-      if (near.at && (when.at || when.day || d.who || ITSELF.test(d.what.trim() || said.trim()))) { p.line ??= (await stands()).standsAs(near, h, v); continue; } p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue;
+      if (near.at && (when.at || when.day || d.who || odd || ITSELF.test(d.what.trim() || said.trim()))) { p.line ??= (await stands()).standsAs(near, h, v); continue; } p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue;
     }
     // "No, Vitamin D at 9 pm", read as "Vitamin", and "No, Metformin at 22:30", said of Amma's: a piece of its own name is no new name, or whose it is gets lost (#86, rows 49 and 50).
     if (near && d.do === 'correct' && d.what && d.what !== near.name) { const of = (x: string): string[] => plainWords(x).match(/[\p{L}\p{M}\d]+/gu) ?? [], own = of(near.name), w = of(d.what); if (w.length && w.length < own.length && w.every((x) => own.includes(x))) d.what = near.name; }

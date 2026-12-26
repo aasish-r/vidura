@@ -67,7 +67,7 @@ const BREAKS = [
   ["room outside work is not said", "packages/engine/src/ahead.ts", "...(apart.length ?", "...(apart.length > 9 ?", "look-told", "outside work, and the page says so"],
   ["what was said again stays uncounted", "packages/engine/src/look-told.ts", "&& !later.some((r) => alike(titleOf(c, r), w))", "", "look-told", "put aside with a word"],
   ["what was not understood can never be put aside", "packages/engine/src/look-told.ts", "if (!last || !x || (lastBeside", "if (last || !x || (lastBeside", "look-told", "put aside with a word"],
-  ["thanks is counted as a promise", "packages/engine/src/look-told.ts", "const CHAT = /^", "const CHAT = /^x", "look-told", "small talk"],
+  ["thanks is counted as a promise", "packages/engine/src/look-told.ts", "const CHAT = /^", "const CHAT = /^$/u, WAS = /^", "look-told", "small talk"],
   ["once it is kept nobody hears what was not counted", "packages/engine/src/ahead.ts", "...(open.length ? { notes:", "...(open.length > 9 ? { notes:", "look-told", "once the plan is kept"],
   ["a letter to parents answers for the evening with them", "packages/engine/src/look-told.ts", "(m.every((w) => n.some((q) => near(w, q))) || n.every((w) => m.some((q) => near(w, q))))", "m.some((w) => n.includes(w))", "look-told", "one word that two promises share"],
   ["a cake for Amma answers for the one for Divya", "packages/engine/src/look-told.ts", "&& (!p.size || !q.size || [...p].some((w) => q.has(w)))", "", "look-told", "does not answer for the one that was missed"],

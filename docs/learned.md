@@ -26,6 +26,8 @@ How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/le
 | `tools/team/push` | Pushes to `main`, unless somebody holds it on the board | Asked for by the lead, after a join was overtaken twice in one night. Tried on a small `main` of its own with a made-up board; five planted faults are noticed. On its first evening it refused twice, once because somebody was quicker and once at a real hold, and that hold showed a fault in it, which is mended | 25 Dec 2026, by L1 |
 | `tools/team/faults`, asked for by `tools/team/push` | Plays all planted faults on what a branch has touched, everybody's | Asked for by the lead on 26 December. Played on the two joins of that night that had brought real faults: 6 of 695 unnoticed for the first, in 13 minutes, and for the second the very one behind which its fault stood. Both would have been refused | 26 Dec 2026, by L1 |
 | `tools/safe/clocks.ts`, in `npm run lines`, and `tools/safe/own-time.ts` | Names a test that judges by the clock on the wall and does not say what it waits for; and a way to measure that a coarse clock can carry | Round 15: on `main` 83e67c28 it names all 17 such lines in eleven files, the one of `leans.test.ts` that had just been mended among them. Four planted faults | 26 Dec 2026, by L1 |
+| `tools/safe/slashes.ts`, in `npm run lines` | Names code that stands behind a remark on the same line and never runs | Asked for by the lead (proposal 086). Round 15: in 1,029 files on `main` 9818388b it names the architect's two lines and nothing else. Two planted faults | 26 Dec 2026, by L1 |
+| `tools/safe/borrowed.ts`, in `same-sentences.mts` | Refuses to compare two versions when one has borrowed the other's packages | Round 15: 1dc6e481 beside today, 347 sentences: 6 differ with its own packages, 5 with borrowed ones. The one that was hidden is a question about a medicine that rang at two in the night. A planted fault | 26 Dec 2026, by L1 |
 
 ## Thrown out
 
@@ -403,6 +405,8 @@ A second session of L1 worked at the same time, on the planted faults before a p
 | A list of exceptions that never ends: the help page, and the refused tablets | the same page |
 | Random tests and faults that notice only sometimes: five on K1's join, one in the pages | the same page. The engine's runner still has no `--times` |
 | "It is in `main`" was posted before the push had answered, and it had been refused | one line there, and `tools/team/push` looks by itself |
+| A line break was missing, and a check about tablets stood behind `//` for three days, a rule for one | check: `tools/safe/slashes.ts` |
+| Two versions side by side were one, because the packages were borrowed (the architect's `Learned:`) | the tool refuses: `tools/safe/borrowed.ts` |
 
 **The stopwatch.** `leans.test.ts` as K1 had left it, moved to the thread's own clock the same night: red in 1 of 10 runs on a quiet machine, "2.9 ms and 12.0 ms". That clock moves in steps of 4 ms here, so the mend had put one chance in the place of another.
 - My first form, the average over 60 ms, was **worse**: the first calls take two to three times as long and were counted in. The second takes the quickest of four rounds.

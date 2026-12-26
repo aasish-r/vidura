@@ -27,6 +27,7 @@ How a team works here, on a cloud machine. `AGENTS.md` holds the rules; this pag
   - **One's own days** (C4): the question in a test had been turned into one that no longer needed the rule it guarded. Whoever looked there found a real fault in forgetting.
   - Each had played its own faults, and those were caught. So ask first whether the rule is still kept, and only then whether the test still sees it.
 - **When a part is taken out, count what the tests of the part that stays really ask:** 55 of our questions were about one allergy, and three about a day.
+- **A second folder beside yours gets its own `npm ci --ignore-scripts`.** With a borrowed `node_modules` it runs the packages of the folder it was borrowed from, and two versions side by side are partly one. `same-sentences.mts` refuses such a folder.
 - Push early and often. The machine is thrown away afterwards: what is not pushed is lost.
 - Deploy nothing and set no secret. What needs the connected phone, the lead does: ask on the board.
 - **Only the voice team calls a live model,** and only through `evals/assistant/paid.txt` on a branch `build/voice...`: its head and `paid.mjs` say how, and the workflow "Paid answers" runs it. Never print, copy or move the key, and never change `paid.yml` or the cap in `paid.mjs`. Only invented people and sentences go out. Try a few first (`--only`), and gather several questions into one push.

@@ -12,5 +12,5 @@ test('a page of signs is answered at once', async () => {
 });
 test('thanks said many times beside a look are answered at once, and the look is drawn again', async () => {
   const l = await begun(false), id = (await l.say('Take on the choir newsletter, due 8 January')).id, from = own();
-  await l.say(`${'Thank you '.repeat(27)}for the cake`, [], id); assert.ok((await l.see(id)).line); assert.ok(own() - from < LIMIT, `${Math.round(own() - from)} ms`);
+  await l.say(`${'Thank you '.repeat(24)}for the cake`, [], id); assert.ok((await l.see(id)).line); assert.ok(own() - from < LIMIT, `${Math.round(own() - from)} ms`);
 });

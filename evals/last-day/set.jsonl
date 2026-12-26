@@ -214,3 +214,5 @@
 {"text": "Friday tak bijli aur paani ka bill bharna hai", "want": "task", "name": "Bijli aur paani ka bill bharna", "by": "2026-12-25"}
 {"text": "Water the plants by Friday", "want": "task", "name": "Water the plants", "by": "2026-12-25"}
 {"text": "Phone Kiran by Friday", "want": "task", "name": "Phone Kiran", "by": "2026-12-25"}
+{"text": "review ko saturday kar do nahi sunday", "want": "no task"}
+{"text": "call ko Friday kar do nahi Monday", "want": "no task"}

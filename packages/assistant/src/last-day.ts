@@ -53,6 +53,8 @@ const THING = /^(?:book|review|report|order|call|text|email|message|test|design|
 const EVENT = /(?<!\b(?:the|my|our|a|an|for|to|this) (?:\p{L}+ )?)(?<!\p{L})(?:seminar|workshop|webinar|conference|interview|flight|train|festival|concert|match|class|meeting|exam|party|wedding|course|fair|show|talk|session|review|launch)$|(?<!\p{L})(?:expires?|lapses?|ends|starts|begins|opens|closes|arrives|comes|leaves|lands|renews|happens|falls|goes live|is on)$/iu;
 /** Another subject, a question, a denial, a doubt, something that was, or a second thing said. */
 const NOT = /[?;:"“”‘]|(?<!\p{L})(?:if|when|unless|because|but|or|not|never|no longer|can|could|would|will|shall|should|may|might|did|does|is|are|was|were|has|had|been|already|maybe|perhaps|instead|it|that|this|them|him|he|she|they|you|i|we|us|me|every|daily|each|before|until|till|after|by|midnight|noon|next (?:week|month)|this week|today|tomorrow|tonight|yesterday|and (?:then|call|send|pay|finish|write|remind))(?!\p{L})/iu;
+/** Small words of Hindi. "Review ko Saturday kar do nahi Sunday" begins like an English request and is none: an appointment is moved, and then moved again. */
+const MIXED = /(?<!\p{L})(?:ko|ka|ki|ke|se|tak|mein|nahi+n?|mat|hai|hain|kar|karo|karna|karni|karne|kardo|krna|wala|wali|waale|aur|ya|phir|lena|dena)(?!\p{L})/iu;
 /** A figure is a sum, a number of somebody or an hour, unless it counts pages. */
 const COUNTS = /(?<!\p{L})(?:chapters?|units?|pages?|parts?|versions?|sections?|questions?|assignments?|lessons?|modules?|volumes?|levels?|grade|class|form|q|v) ?\d{1,3}(?!\d)/giu;
 const HEALS = /(?<!\p{L})(?:anti\p{L}+|vitamins?|supplements?|course of|dose|doses|dosage|dava|davai|dawa|dawai|dawaiyan|goli\p{L}*|khurak|syrup|drops|insulin|inhaler|injections?|steroids?|chemo)(?!\p{L})/iu;
@@ -94,7 +96,7 @@ export function byDay(raw: string, today?: Day): Act | null {
   if (!today || !isRequest(raw) || raw.length > 140) return null; const all = raw.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/,? (?:please|pls|plz)$/i, ''), asks = REMIND.test(all), t = all.replace(REMIND, ''), said = t.replace(LEAD, '').replace(/^(?:please|pls|plz) /i, '');
   const front = FRONT.exec(said), e = FIRST.test(said) ? ending(said, today) : front ? ending(`${front[2].replace(/^please /i, '')} ${front[1]}`, today) : undefined, h = e ? undefined : hindi(t, today), x = e ?? h; if (!x || !fine(x.what) || HEALS.test(t)) return null;
   // "Read the contract on Thursday" is as often what was done. A last day can only be ahead.
-  if (e && (THING.test(e.what) || EVENT.test(e.what) || !/^\S+(?: (?:to|in|out|up|off|for))? \S/.test(e.what) || (/^read /i.test(e.what) && 'on' in e.when))) return null;
+  if (e && (MIXED.test(e.what) || THING.test(e.what) || EVENT.test(e.what) || !/^\S+(?: (?:to|in|out|up|off|for))? \S/.test(e.what) || (/^read /i.test(e.what) && 'on' in e.when))) return null;
   if (asks && !('by' in x.when)) return null;                      // "Remind me on Thursday" wants an hour, and is asked for it
   const first = e && all !== said ? 1 : 0, what = first || front || h ? x.what[0].toUpperCase() + x.what.slice(1) : x.what;
   return act('task', { what, ...('by' in x.when ? { until: x.when.by } : { day: 'on' in x.when ? x.when.on : 'next-week' }) });

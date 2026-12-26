@@ -352,7 +352,7 @@ export class Store {
     return (this.made.get(source) ?? []).map((k) => this.log.get(k)!);
   }
   /** Taken back, and that was not taken back itself. */
-  undone(at: Stamp): boolean { if (this.log.lacks(at)) this.log.whole(); return (this.undoings.get(at) ?? []).some((u) => !this.undone(u)); }
+  undone(at: Stamp, seen: ReadonlySet<Stamp> = new Set()): boolean { if (seen.has(at)) return false; if (this.log.lacks(at)) this.log.whole(); const all = this.undoings.get(at); if (!all) return false; const now = new Set(seen).add(at); return all.some((u) => !this.undone(u, now)); }
   private noted(): void { this.made.clear(); this.undoings.clear(); for (const [k, c] of this.log) this.note(k, c); }
   private note(key: string, c: Change): void {
     const add = (m: Map<string, string[]>, k: string) => { const had = m.get(k); if (had) had.push(key); else m.set(k, [key]); };
@@ -601,19 +601,22 @@ export class Store {
    *   on whichever device that was, and what is not there to be seen cannot be forgotten by hand;
    * - when the taking back is older than `before`, and can itself not be undone any more.
    * What somebody can still see stays, as ever: a payment is not gone because the sentence is. So does what something in sight hangs on, such as the account of another payment.
+   * A day of something that still runs stays as well, as long as that does.
    * And what a source brought (a statement, a calendar) does not go by its age: it would never come back, also when somebody hands the same paper over again.
    */
   leavings(o: { of?: ReadonlySet<Id>; before?: Stamp } = {}): Id[] {
     const gone = [...this.recs.values()].filter((r) => r.gone && !this.newer(r.id)), out = new Set<Id>(), named = (id: Id) => [...this.byThing.get(id) ?? []].some((x) => !this.recs.get(x)?.gone), now = (id: Id) => !!o.of?.has(id) || out.has(id);
     // The history is walked through only when something here may have to go: after some years most of it is still on the disk.
     let forgot: Map<Id, Stamp> | undefined; const at = (id: Id): Stamp => { if (!forgot) { forgot = new Map(); for (const c of this.log.values()) for (const x of c.forget ?? []) if ((forgot.get(x) ?? '') < c.at) forgot.set(x, c.at); } return forgot.get(id) ?? ''; };
+    // A day of something that still runs keeps its name, however long ago a mark on it was taken back. A forgotten name is one that nobody can write under any more, and the day may be marked again, also by a device that has not heard of any of this: a tablet that was taken would ring once more.
+    const runs = (r: Rec): boolean => { const t = 'slot' in r && r.slot && r.thing ? this.recs.get(r.thing) : undefined; return !!t && !t.gone; };
     const makers = (r: Rec): Id[] => { if (r.from?.length) return r.from.map((x) => x.id); const w = this.wrote(r.id, 'role' in r ? 'role' : 'act'), from = w && this.log.get(w)?.from; return from ? [from] : []; };
     for (let more = true; more;) {                                              // what is forgotten may have stood behind something else
       more = false;
       for (const r of gone) {
         if (out.has(r.id) || o.of?.has(r.id) || named(r.id)) continue;
         const off = this.regs.get(r.id)?.gone?.at ?? '', by = makers(r), all = by.length > 0 && by.every((id) => now(id) || this.forgotten.has(id)) && by.some((id) => now(id) || at(id) > off);
-        const old = !!o.before && off < o.before && this.history.past(off) && (['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));
+        const old = !runs(r) && !!o.before && off < o.before && this.history.past(off) && (['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));
         if (all || old) { out.add(r.id); more ||= all; }
       }
     }

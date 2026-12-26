@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import type { Rec } from '@vidura/core';
+import { deviceOf, type Rec } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
@@ -27,11 +27,13 @@ test('what was forgotten is gone from the bytes of the file at the next tidying,
 });
 const raw = (file: string) => { const all = [file, `${file}-wal`].filter((x) => existsSync(x)).map((x) => readFileSync(x).toString('latin1').toLowerCase()).join(' '); return ['zor', 'lax', 'zorblax'].filter((x) => all.includes(x)); };
 test('said, taken back and forgotten among other records: not even three letters of it are left, as the index for searching keeps them', async (t) => {
-  // Letters that no id has, so that they stand there for nothing else. The database writes beside the file first, as some do, and then into it.
+  // The database writes beside the file first, as some do, and then into it.
   let before = 0;
   for (let n = 0; n < 120 && (n < 40 || !before); n++) {
     const d = device(t), e = d.start(); d.sql.db.exec('PRAGMA journal_mode = WAL'); await d.quiet(); for (let i = 0; i < 30; i++) e.change(() => e.store.commit('meera', [{ id: `t${i}`, role: 'task', name: `mango lantern ${(i * 7919 + n) % 997} ${'garden '.repeat((i + n) % 9)}`, by: 'meera', via: 'said', state: 'open', made: '2026-12-17T10:00' }] as never));
     e.change(() => e.store.commit('meera', [{ id: 'one', act: 'said', by: 'meera', via: 'said', text: `Ask the zorblax ${n}`, state: 'done', effects: [], when: { day: '2026-12-17' } }] as never)); const c = e.change(() => e.store.commit('meera', [{ id: 'job', role: 'task', name: `Zorblax ${n}`, by: 'meera', via: 'said', state: 'open', from: [{ id: 'one', as: 'said' }] }] as never, { from: 'one' }));
+    // A device's own mark is made of random letters and stands in the file for good, right behind a running number. One that can make these three, by itself or with the number, is drawn again.
+    if (/^(?:a?x|o?r)|zor|lax/.test(deviceOf(c.at))) { e.stop(); t.mock.timers.reset(); n--; continue; }
     e.change(() => e.store.undo(c.at, 'meera')); await e.run({ do: 'forget', id: 'one' }); const over = () => { d.sql.db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); }; over(); if (raw(d.file).length) before++;
     d.day(); e.tick(); await d.quiet(); over(); assert.deepEqual(raw(d.file), [], `life ${n}`); e.stop(); t.mock.timers.reset();
   }

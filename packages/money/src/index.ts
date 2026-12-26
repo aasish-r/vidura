@@ -11,7 +11,8 @@ export { idOf, readPaper, type ReadWith } from './read.ts';
 export type { Due, Line, Paper, Statement } from './statement.ts';
 export type { Known, PaperKnown } from './draft.ts';
 export { empty, explain, propose, type Answers, type Filing, type Need } from './file.ts';
-export { doubt, owedBy, lastTime, past, share, sort, teach, UNSORTED, type Doubt, sharedOut } from './categories.ts';
+export { doubt, owedBy, lastTime, past, share, sort, teach, type Doubt, sharedOut } from './categories.ts';
+export { UNSORTED } from './unsorted.ts';
 /** For a payment that was said: the same lines and the same shops as one that was read. */
 export { balanceOf, Draft, moves } from './draft.ts';
 export { commitTo, repeats, type Repeat } from './ahead.ts';

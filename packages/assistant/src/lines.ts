@@ -52,6 +52,7 @@ export const LINES = table({
   onceOrWeekly: { en: '{thing}: only on these days, or every week?', hi: '{thing}: sirf in dinon, ya har hafte?' },
   onlyOn: { en: 'Only {days}', hi: 'Sirf {days}' },
   noEnd: { en: '{days}, with no last day', hi: '{days}, bina aakhri din ke' },
+  whichMonthDay: { en: '{thing}, at {time}. Which day of the month, “the 5th” or “the last day”? It does not ring yet.', hi: '{thing}, {time} baje. Mahine ki kaunsi tareekh, “5 tareekh” ya “aakhri din”? Yeh abhi nahi bajega.' },
   howOften: { en: '{thing}, at {time}. How often? It does not ring yet.', hi: '{thing}, {time} baje. Kitne din mein? Yeh abhi nahi bajega.' },
   isMedicine: { en: 'Is {thing} a medicine?', hi: 'Kya {thing} dawai hai?' },
   yesMedicine: { en: 'Yes', hi: 'Haan' },

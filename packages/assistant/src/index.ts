@@ -20,7 +20,7 @@ export { inSentence } from './phrase.ts';
 export { medicineIn } from './shapes.ts';
 export { whoseIs } from './whose.ts';
 export { saysMedicine, meant, namedIn, namesOne, overdose } from './medicine.ts';
-export { again, askFirst, asTask, carePage, askTime, atHours, secretKind, settle, yesOrNo, turn, warm, without } from './turn.ts';
+export { again, askFirst, asTask, carePage, putIt, putOn, askTime, atHours, secretKind, settle, yesOrNo, turn, warm, without } from './turn.ts';
 export { firstHour, hoursIn } from './which.ts';
 export { lengthOf } from './work-said.ts';
 export * from './guess.ts';

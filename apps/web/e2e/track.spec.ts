@@ -308,6 +308,17 @@ test('when what is said about medicines and rings in five languages cannot be fe
   } finally { await s.close(); }
 });
 
+test('a file is kept in a moment, and the line about it stays when the sheet has closed over the page, and goes on another page', async ({ page, look }) => {
+  small(look);
+  // The step back with which the sheet closes comes after the file is kept, as it often does in Safari. Here it always does.
+  await page.addInitScript(() => { const back = history.back.bind(history); history.back = () => { setTimeout(back, 500); }; });
+  for (let i = 0; i < 3; i++) {
+    await page.goto('/#/track'); await expect(page.getByRole('main')).toBeVisible(); await choose(page, { name: `paper ${i}.pdf`, mimeType: 'application/pdf', buffer: pdf }); const one = page.locator('.handed-one').filter({ hasText: `paper ${i}.pdf` });
+    await expect(one).toContainText('I have kept'); await expect(page.locator('.say.open')).toHaveCount(0); await page.waitForTimeout(300); await expect(one, 'nobody has gone anywhere').toContainText('I have kept');
+    await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(one).toHaveCount(0);
+  }
+});
+
 test('a picture that is dropped is kept, and another kind of file is refused, and the page stays', async ({ page, look }) => {
   small(look);
   await page.goto('/?demo');

@@ -24,7 +24,7 @@ test('a file handed over before a sentence belongs to it, and the answer speaks 
   }
 });
 test('a sentence that is only kept says the one thing worth saying', async () => { const e = engine(); await hand(e); const t = await e.say('Here it is'); assert.match(t.line!, /I have kept letter\.pdf with it/); assert.doesNotMatch(t.line!, /^Kept\./); });
-test('while it is still being kept the sentence waits for it, and nothing is lost', async () => { const e = engine(), d = hand(e), t = await e.say('This came today'); assert.ok((await d).ok); assert.deepEqual(tied(e, t.id), ['letter.pdf']); assert.match(t.line!, /letter\.pdf/); });
+test('a sentence that is said in the same moment finds the file, and nothing is lost', async () => { const e = engine(), d = hand(e), t = await e.say('This came today'); assert.ok((await d).ok); assert.deepEqual(tied(e, t.id), ['letter.pdf']); assert.match(t.line!, /letter\.pdf/); });
 test('a sentence that came first takes the file only when it names one, and an old file belongs to nothing', async () => {
   const e = engine(), t = await e.say('I got a letter, here is the pdf'); await hand(e); assert.deepEqual(tied(e, t.id), ['letter.pdf']);
   const f = engine(), l = await f.say('Lunch 400'); await hand(f); assert.deepEqual(tied(f, l.id), []);

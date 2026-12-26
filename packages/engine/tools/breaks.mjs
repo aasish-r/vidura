@@ -676,7 +676,6 @@ const BREAKS = [
   ['"Cancel lunch with Anila" cancels the lunch with Anil', 'packages/assistant/src/right-one.ts', '.test(y.slice(x.length)))', '.test(y.slice(x.length)) || true)', 'right-one', 'named and not touched'],
   ['seven days are taken off and one is said', 'packages/assistant/src/which-days.ts', 'b !== a ? { ...(a === h.me.today ? {} : { day: a }), untilDay: b } : { day: a }', '{ day: a }', 'right-one', 'only in front of a time'],
   ['a file and the sentence beside it know nothing of each other', 'packages/engine/src/beside.ts', 'at: said }; return tie(t.id, mine);', 'at: said }; return false;', 'beside', 'belongs to it'],
-  ['a sentence does not wait for the file that is still being read', 'packages/engine/src/beside.ts', 'if (coming.size) {', 'if (false) {', 'beside', 'the sentence waits for it'],
   ['any sentence takes the file beside it', 'packages/engine/src/beside.ts', 'if (!about) return false;', '', 'beside', 'only when it speaks of'],
   ['a file is spoken of on the page about danger', 'packages/engine/src/beside.ts', "if (t.state === 'care' || t.state === 'stopped') { files = []; return false; }", '', 'beside', 'about danger'],
   ['a secret is spoken of before a goodbye', 'packages/assistant/src/turn.ts', 'if (caught && goodbye(text, h.me)) return care(keep, h, v);', '', 'doubt', 'words that may be a goodbye'],

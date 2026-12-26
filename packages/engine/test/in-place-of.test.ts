@@ -47,7 +47,7 @@ test('nobody answers: the question itself rings at the hour of the tablet, and a
   assert.deepEqual(await rung('Zorvex ki jagah Xyzol 8 baje', '10:00', two('08:00')), ['12-17T20:00', '12-18T08:00']);
   assert.deepEqual(await rung('Switch from Zorvex to Xyzol', '10:30', two('')), ['12-17T18:00']); assert.deepEqual(await rung('Xyzol is over', '18:30', [pill('Xyzol', '20:00')]), ['12-17T20:00']);
   // The same where the gate asks how far a no reaches.
-  assert.deepEqual(await rung('No Metformin, Thyronorm at 8 pm and Ecosprin at 9 pm', '18:30'), ['12-17T20:00', '12-17T21:00']);
+  assert.deepEqual(await rung('no thyroid tablet at 6 am and BP tablet at 9 pm', '18:30'), ['12-17T21:00', '12-18T06:00']);
 });
 test('where the reader named only the new one, it rings as it did', async () => {
   for (const said of ['Switch from Zorvex to Xyzol at 8 am', 'Not Zorvex but Xyzol at 8 am', 'Zorvex ki jagah Xyzol subah 8 baje', 'Zorvex బదులు Xyzol ఉదయం 8 గంటలకు']) assert.deepEqual((await life(said, [pill('Xyzol')])).on(), ['Xyzol 08:00'], said);

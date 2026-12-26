@@ -39,7 +39,8 @@ test('one that is refused rings nowhere and stands on no button, and the new one
     const x = await life(said, acts), l = labels(await x.asks()), clear = / am/.test(said); assert.ok(!l.some((y) => /Zorvex/.test(y)) && !x.on().some((y) => /Zorvex/.test(y)), `${said}: ${l.join(' / ')} ${x.on()}`);
     if (clear) assert.deepEqual([x.on(), l], [['Xyzol 08:00'], []], said); else assert.ok(l.length > 2 && x.on().length === 0, `${said}: ${l.join(' / ')}`);
   }
-  // Of one that a list knows it was so before.
+  // Of one that a list knows it was so before, and the new one rings as it did.
+  for (const said of ['Metformin nahi, Xyzol 8 baje', 'Not Metformin but Xyzol at 8 am']) assert.deepEqual((await life(said, [pill('Metformin'), pill('Xyzol')])).on(), ['Xyzol 08:00'], said);
   for (const said of ['not crocin but dolo at 10 pm', 'stop pantop, take razo at 7 am']) { const l = labels(await (await life(said)).asks()); assert.ok(l.length > 1 && !l.some((y) => /crocin|pantop/i.test(y)), `${said}: ${l.join(' / ')}`); }
 });
 test('each button does what it says: one of the two rings, or none', async () => {
@@ -74,7 +75,7 @@ test('without a model a change between two that the phone knows is asked with bo
 test('the old one is offered to be stopped only when the new one has its hour, or has been asked about first: one tap never leaves neither', async () => {
   const Z: [string, string] = ['Zorvex', '09:00'], N = (time: string, m: object = {}) => ({ ...pill('Xyzol', time), ...m });
   // No hour was said, or both ring already: as without this rule. An hour is then not lost either.
-  for (const [said, acts, on] of [['Replace Zorvex with Xyzol', [N('')], [Z]], ['ab Zorvex nahi Xyzol leni hai 8 baje', undefined, [Z]], ['I take Xyzol now, not Zorvex', [N('')], [Z]], ['Swap Zorvex for Xyzol at 8 pm', [N('20:00')], [Z, ['Xyzol', '21:30']]], ['Zorvex ki jagah Xyzol', [N('08:00')], [Z]], ['Zorvex is stopped, Xyzol at 8 am', both, [['Xyzol', '08:00']]]] as [string, object[] | undefined, [string, string][]][]) assert.equal(await here(said, acts, on), false, said);
+  for (const [said, acts, on] of [['Replace Zorvex with Xyzol', [N('')], [Z]], ['ab Zorvex nahi Xyzol leni hai 8 baje', undefined, [Z]], ['I take Xyzol now, not Zorvex', [N('')], [Z]], ['Swap Zorvex for Xyzol at 8 pm', [N('20:00')], [Z, ['Xyzol', '21:30']]], ['Zorvex ki jagah Xyzol', [N('08:00')], [Z]], ['Switch from Zorvex to Xyzol at 8 am', both, [['Xyzol', '08:00']]]] as [string, object[] | undefined, [string, string][]][]) assert.equal(await here(said, acts, on), false, said);
   // An hour that may be two is asked first, and is every day's.
   for (const said of ['Replace Zorvex with Xyzol at 9', 'Zorvex ke badle Xyzol 8 baje', 'ab Zorvex nahi Xyzol leni hai 8 baje']) for (const acts of [[N('20:00')], [pill('Zorvex', '20:00'), N('20:00')]]) {
     const x = await life(said, acts, [Z]), q = await x.asks(); assert.match(labels(q)[0], /\d\d:00, every day|Roz \d\d:00/, said); assert.ok(!/still rings|abhi bhi/.test(q!.text), said); await x.tap(q!.options[0].key);
@@ -82,8 +83,10 @@ test('the old one is offered to be stopped only when the new one has its hour, o
   }
 });
 test('what is no tablet is not asked about as one', async () => {
-  assert.equal(await here('Zorvex ke badle paise lena 5 baje', [act({ what: 'paise', time: '17:00' as Act['time'] })], [['Zorvex', '09:00']]), false);
-  for (const [said, ...names] of [['Replace bulb with LED at 5 pm', 'Bulb'], ['Replace Arjun with Kiran at 5 pm', 'Arjun'], ['From Delhi to Mumbai', 'Delhi'], ['Switch from Jio to Airtel', 'Jio'], ['Zorvex ki jagah kuch nahi', 'Zorvex', 'Kuch nahi'], ['Dr Rao discontinued Metformin', 'Rao', 'Metformin'], ['Exchange Zorvex for refund at 5 pm', 'Zorvex', 'Refund']]) assert.equal(await here(said, names.map((x) => pill(x, '17:00'))), false, said);
+  assert.equal(await (await life('Zorvex ke badle paise lena 5 baje', [act({ what: 'paise', time: '17:00' as Act['time'] })], [['Zorvex', '09:00']])).asks(), undefined, 'something to do once');
+  { const q = await (await life('Zorvex is over, Pharmacy at 9 pm', [pill('Zorvex', '21:00')], [['Zorvex', '09:00']])).asks(); assert.match(q?.text ?? '', /I did not understand “is over Pharmacy”/, 'a word behind "over" is asked about as before'); }
+  assert.ok((await life('Dr Rao discontinued Metformin', [pill('Rao'), pill('Metformin')])).on().includes('Rao 08:00'), 'a doctor who ended one: as without this rule');
+  for (const [said, ...names] of [['Replace bulb with LED at 5 pm', 'Bulb'], ['Replace Arjun with Kiran at 5 pm', 'Arjun'], ['From Delhi to Mumbai', 'Delhi'], ['Switch from Jio to Airtel', 'Jio'], ['Zorvex ki jagah kuch nahi', 'Zorvex', 'Kuch nahi'], ['Exchange Zorvex for refund at 5 pm', 'Zorvex', 'Refund']]) assert.equal(await here(said, names.map((x) => pill(x, '17:00'))), false, said);
 });
 test('it never offers to stop a tablet of another person than the one spoken of, and somebody else in the sentence or on record keeps this away', async () => {
   const T = [pill('Telma', '09:00')], M: [string, string] = ['Metformin', '20:00'], A: [string, string] = ["Amma's Metformin", '20:00'];

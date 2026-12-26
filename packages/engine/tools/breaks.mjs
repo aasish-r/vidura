@@ -702,7 +702,7 @@ const BREAKS = [
   ['a medicine that was given to somebody ill is watching them', 'packages/assistant/src/guard.ts', '&& !namesOne(a.what) && watching(', '&& watching(', 'whose-figure', 'given to somebody ill'],
   ['a temperature of somebody is watching them', 'packages/assistant/src/guard.ts', "!a.who || FREE.test(flat(`${a.what} ${a.gloss}`)) ||", "!a.who ||", 'whose-figure', 'no watch over anybody'],
   ['a second clause stands behind what was given', 'packages/assistant/src/whose.ts', "return !/[,;:.?\\d]| (?:and|", "return true || !/[,;:.?\\d]| (?:and|", 'whose-figure', 'judged as in the title'],
-  ['a field that stayed empty makes a figure the own one', 'packages/assistant/src/guard.ts', "&& !a.who) a.who = told(", "&& false) a.who = told(", 'whose-figure', 'of whom it is told'],
+  ['a field that stayed empty makes a figure the own one', 'packages/assistant/src/guard.ts', 'a.who = told(said, known, a.amount) ?? another(said, known, a.what, a.amount) ?? \'\';', '', 'whose-figure', 'of whom it is told'],
   ['two figures in one breath are of one person', 'packages/assistant/src/whose.ts', 'own.length ? own : all', 'all', 'whose-figure', 'of whom it is told'],
   ['a verb that nobody listed puts it on the own line', 'packages/assistant/src/guard.ts', ' ?? another(said, known, a.what, a.amount)', '', 'whose-figure', 'no "I" and no "my"'],
   ['a figure alone in its clause is the own one', 'packages/assistant/src/whose.ts', '&& own ? [all[own - 1]] : []', '&& false ? [all[own - 1]] : []', 'whose-figure', 'no "I" and no "my"'],

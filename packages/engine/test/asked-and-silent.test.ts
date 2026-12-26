@@ -32,3 +32,13 @@ test('an answer, and "No reminder", take it off the screen, and what is answered
 });
 test('taken back or forgotten, nothing is brought up', async () => { const l = life(), t = await l.say(REPEATS[1][0]); assert.equal((await l.asks()).length, 1); await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await l.asks(), []); });
 test('nobody asked to be reminded: a question about a day stays quiet', async () => { const l = life(), t = await l.say('Call Asha on Thursday at 5 pm'); assert.equal(t.state, 'asking'); assert.deepEqual(await l.asks(), []); });
+test('a bare hour goes to the question that stands open, also an hour later, and to nobody where something else with an hour was said in between', async () => {
+  const AMMA = 'Remind me to call Amma every day', RENT = 'Remind me to pay the rent on the 5th', TABLET = 'Thyroid tablet at 6', ASHA = 'Remind me to call Asha at 5 pm', at = (l: ReturnType<typeof life>, name: RegExp) => l.e.store.between('2026-12-17', '2027-01-31').filter((h) => h.state === 'planned' && !!h.when.start?.endsWith('T09:00') && name.test(l.e.store.find(h.thing!)?.name ?? ''));
+  for (const first of [AMMA, RENT, TABLET]) {
+    const own = first === AMMA ? /amma/i : first === RENT ? /rent/i : /thyroid/i;
+    // Asha is taken back, or stands: "at 9" may be meant for her, so nobody gets it, and it is asked.
+    for (const between of [[ASHA, 'undo'], [ASHA]]) { const l = life(); await l.say(first); for (const x of between) await l.say(x); const a = await l.say('at 9 am'); assert.equal(a.state, 'asking', `${first} / ${between}: ${a.line}`); assert.deepEqual(at(l, own), [], first); assert.ok((await l.asks()).length, 'the older question still stands, and is brought up'); }
+    if (first !== TABLET) for (const between of [['undo'], [], ['Buy milk']]) { const l = life(); await l.say(first); for (const x of between) await l.say(x); await l.say('at 9 am'); assert.ok(at(l, own).length, `${first} / ${between}`); }
+    if (first !== TABLET) { const l = life(); await l.say(first); await l.say(ASHA); l.to('2026-12-17T15:30'); await l.say('at 9 am'); assert.ok(at(l, own).length, `${first}, long after Asha`); }
+  }
+});

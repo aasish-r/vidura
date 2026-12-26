@@ -1,6 +1,7 @@
 // Whose medicine it is. "Papa has his BP tablet at 8", "give Papa his BP tablet", "Papa took his BP tablet", "Papa ne BP ki goli kha li": each becomes "Papa's BP tablet ..." before any rule for medicines looks at it.
 // Two people with one medicine have two: two rings, two records, and what one of them took says nothing about the other (024, row 1).
 import { KIN, ownerOf } from './alike.ts';
+import { plain } from './meals.ts';
 import { namesOne, saysMedicine } from './medicine.ts';
 
 const WHO = `(?:my )?(${KIN}|\\p{Lu}[\\p{L}\\p{M}]+)`, THEIR = '(?:(?:his|her|their|the|a|an) )?', START = '^((?:please )?(?:remind me to |remind me that |yaad dilana )?)';
@@ -43,6 +44,28 @@ export function told(said: string, people: string[], amount = ''): string | unde
   }
   return undefined;
 }
+/** A figure of a body, by the reader's word for it or by its unit. */
+const BODY = /(?<!\p{L})(?:weigh\w*|weight|wazan|vazan|va[jz]an|baruvu|peso|poids|gewicht|sleep|slept|neend|nidra|steps|bp|blood pressure|sugar|pulse|heart rate|height|waist|temperature)(?!\p{L})/u, UNIT = /\d\s?(?:kgs?|kilos?|kilogram\w*|kilolu|lbs?|pounds?|steps|kadam|cm|bpm)(?!\p{L})/u;
+const RELATIVE = `${KIN.replace('|mere|', '|(?<=(?:ma|sa|ta|notre) )mere|')}|son|baby|babies|kids?|child|children|boy|girl|twins?|toddler|newborn|partner|uncle|aunt(?:ie|y)?|niece|nephew|cousin|grand(?:son|daughter|mother|father|child)|dog|puppy|cat|bet[aei]|bachch?[aei]|bachi|pati|patni|bhai|behe?n|koduku|kuturu|bharta|bharya|papa|papaa|hij[oa]|bebe|marido|mujer|esposa|herman[oa]|niet[oa]|sohn|tochter|kind|mann|frau|bruder|schwester|enkel(?:in)?|fils|fille|mari|femme|frere|soeur|enfant|petit-fils`;
+const MINE = '(?:my|our|mer[aei]|hamar[aei]|apn[aei]|naa?|mi|mis|nuestr[oa]|mein(?:e[mnrs]?)?|unser(?:e[mnrs]?)?|mon|ma|mes|notre)', ME = new RegExp(`(?<!\\p{L})(?:i|we|me|myself|${MINE}|main|maine|mainne|hum|mujhe|nenu|yo|ich|wir|je|j)(?!\\p{L})`, 'u');
+/** What is done to somebody before a figure of theirs is told. */
+const LOOKED = /(?<!\p{L})(?:weigh\w*|measur\w*|check\w*|took|brought|doctor|clinic|hospital|vet|p(?:a)?ediatrician|tol\w*|wazan|vajan|pese|pesamos|gewogen|arzt|medico|medecin|dr)(?!\p{L})/u, SHE = /^(?:and |now |today )?(she|he|her|his|uska|uski|unka|unki|iska|iski|ella|sie|er|elle|il|aame|atanu|ayana)(?!\p{L})/u;
+/** The same where no verb was foreseen: "Tara is 71 kg now", "weight of my son 21 kg", "Tara wiegt 71 kg", "weighed Tara, 21 kg". Somebody on record or a relative stands in the clause and nobody says "I" or "my", so it is not the person's own. */
+export function another(said: string, people: string[], what = '', amount = ''): string | undefined {
+  if (!BODY.test(plain(what)) && !(/^(?:\d.*)?$/.test(plain(what)) && UNIT.test(plain(amount)))) return undefined;
+  const all = plain(said).split(/[;!?|।()\n]+|,(?!\d)|\.(?!\d)|(?<=\d.*) (?:and|aur|und|et|y) (?=.*\d)/).map((x) => x.trim()).filter(Boolean), n = /\d+/.exec(amount)?.[0], own = n ? all.findIndex((x) => new RegExp(`(?<!\\d)${n}(?!\\d)`).test(x)) : all.length - 1; if (own < 0) return undefined;
+  const names = people.map((x) => plain(x).split(' ')[0]).filter((x) => x.length > 1).map((x) => x.replace(/[^\p{L}\p{M}\p{N}]/gu, '.')), who = new RegExp(`(?<!\\p{L})(${[...names, RELATIVE].join('|')})(?:'s|s'|s)?(?!\\p{L})`, 'u');
+  // A figure alone, "weighed Tara, 21 kg", belongs to the clause before it.
+  for (const s of [all[own], .../^(?:(?:now|today|is|it is|about|at|only|just|abhi|aaj) )*\d[\d.,]*\s?\p{L}*(?: (?:now|today|only|already))?$/u.test(all[own]) && own ? [all[own - 1]] : []]) {
+    const w = who.exec(s)?.[1]; if (!w) { const she = SHE.exec(s)?.[1]; if (she && !ME.test(s)) return she; continue; }
+    if (s !== all[own] && !LOOKED.test(s) && !new RegExp(`^(?:(?:${MINE}|the) )?${w}$`, 'u').test(s)) continue;
+    // "My son" is no "my" of the person's own, and neither is what they did to weigh somebody.
+    const rest = s.replace(new RegExp(`(?<!\\p{L})${MINE} (?=(?:\\p{L}+ )?(?:${[...names, RELATIVE].join('|')})(?!\\p{L}))`, 'gu'), '').replace(/^(?:i|we|ich habe|j'ai|maine|mainne) (?=(?:have |just )?(?:weighed|measured|took|brought)|.*(?:gewogen|pese|tola))/u, '');
+    if (ME.test(rest.replace(w, '')) || alongside(w, s) || /^(?:walked|ran|jogged|cycled|swam|slept|woke|did|went|weight|sleep|steps|bp|sugar|(?:me )?pes[oe]|weighed (?:in )?(?:at )?\d+)(?!\p{L})(?! (?:of|for|de|del|von|a) )/u.test(rest) || new RegExp(`(?<!\\p{L})(?:with|at|on|from|than|like|after|before|because of|thanks to|near|bei|chez|como|wie|comme|que|als|se) (?:the |my |our )?${w}`, 'u').test(s)) continue;
+    return people.find((x) => plain(x).split(' ')[0] === w) ?? w;
+  }
+  return undefined;
+}
 /** "Gave Tara the keys", "Tara returned my book": it went between the two of them. One clause and nothing else, without an hour and without "log it", or a movement could stand behind it. */
 export function between(who: string, said: string): boolean {
   const s = plainly(said).replace(/[.!\s]+$/, ''), n = plainly(who).replace(/[^\p{L}\p{M}\p{N} ]/gu, '.'), verb = '(?:gave|sent|returned|handed|lent|brought)';
@@ -51,4 +74,4 @@ export function between(who: string, said: string): boolean {
 /** The person who speaks, by a word or by their own name. */
 export const oneself = (who: string, me = ''): boolean => /^(?:i|me|my|mine|myself|self|user|main|mera|meri|yo|eu|moi|ich|io|मैं|నేను)$/.test(plainly(who)) || (!!me && [plainly(me), plainly(me).split(' ')[0]].includes(plainly(who)));
 /** A figure or a movement of somebody else carries their name, so that nobody reads it as the person's own. "She" names nobody. */
-export const titled = (what: string, who: string): string => (plainly(what).includes(plainly(who).split(' ')[0]) || /^(?:s?he|her|hi[ms]|they|them|us(?:ne|ki)|woh?)$/.test(plainly(who)) ? what : `${who} ${what}`.trim());
+export const titled = (what: string, who: string): string => (plainly(what).includes(plainly(who).split(' ')[0]) || /^(?:s?he|her|hi[ms]|they|them|us(?:ne|k[ia])|unk[ia]|isk[ia]|woh?|ella|sie|er|elle|il|aame|atanu|ayana)$/.test(plainly(who)) ? what : `${who} ${what}`.trim());

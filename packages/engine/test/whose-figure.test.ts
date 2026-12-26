@@ -80,3 +80,14 @@ test('whatever the reader writes and with nobody named by it, a sentence about s
     const p = life(is, A(verb, { what, amount, day: 'today' })), was = p.own(); await p.e.say(`${name} ${tail} today`); assert.deepEqual(p.own(), was); p.e.stop();
   }), { numRuns: 120 });
 });
+test('somebody on record or a relative in the clause, and no "I" and no "my": the figure is theirs, with a verb that nobody listed and in seven languages', async () => {
+  for (const [said, name] of [['Tara is 71 kg now', 'Tara'], ['Weight of my son 21 kg', 'Son'], ['Weighed Tara, 21 kg', 'Tara'], ['I weighed Tara, 21 kg', 'Tara'], ['The baby is 6.2 kg', 'Baby'], ['Took Tara to the doctor, 21 kg', 'Tara'], ['Tara: 71 kg', 'Tara'], ['71 kg for Tara today', 'Tara'], ['Tara wiegt 71 kg', 'Tara'], ['Mein Sohn wiegt 21 kg', 'Sohn'], ['Tara pesa 71 kg', 'Tara'], ['Mi hijo pesa 21 kg', 'Hijo'], ['Ma mère pèse 61 kg', 'Mere'],
+    ['तारा का वज़न 71 किलो', 'Tara'], ['मेरे बेटे का वज़न 21 किलो', 'Bete'], ['Maa ka wazan 61 kg', 'Maa'], ['తారా బరువు 71 కిలోలు', 'Tara'], ['She is 71 kg now', ''], ['Uska wazan 71 kg', '']] as const) {
+    const amount = `${/[\d.]+/.exec(said)![0]} kg`; for (const what of ['weight', '']) { const p = life('daughter', A('log', { what, amount, day: 'today' })), was = p.own(), t = await p.e.say(said); assert.deepEqual(p.own(), was, said); if (what && name) assert.match(t.line ?? '', new RegExp(`^${name} `, 'i'), `${said}: ${t.line}`); p.e.stop(); }
+  }
+  const p = life(undefined, A('log', { what: 'weight', amount: '71 kg', day: 'today' })), t = await p.e.say('Tara is 71 kg now'); assert.match(t.question?.text ?? '', /Who is Tara to you\?/); p.e.stop();
+});
+test('somebody beside the person takes no figure away from them', async () => {
+  for (const said of ['Meera is 72 kg now', 'I am 72 kg, Tara is happy', 'मेरा वज़न 72 किलो', 'Ich wiege 72 kg', 'Peso 72 kg', 'Je pèse 72 kg', 'Je pèse 72 kg, Tara 60', 'Dinner with Tara, weight 72 kg', "Weight 72 kg on Tara's scale", 'Weight 72 kg, called Mom', 'Met Tara, 72 kg today', 'Mom says I am 72 kg', 'gave the dog a bath, weight 72 kg', 'Weighed 72 kg after the dog walk', 'Weight 72 kg today, Tara 60 kg', 'She says I am 72 kg', 'Down to 72 kg, thanks to Tara']) { const p = life('daughter', A('log', { what: 'weight', amount: '72 kg', day: 'today' })), was = p.own().length; await p.e.say(said); assert.equal(p.own().length, was + 1, said); p.e.stop(); }
+  for (const [said, what, amount] of [['Bought 2 kg rice for Mom', 'rice', '2 kg'], ['Paid Tara 500', 'paid Tara', '500']] as const) { const p = life('wife', A('log', { what, amount, day: 'today' })), t = await p.e.say(said); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /keep watch|Who is/, said); p.e.stop(); }
+});

@@ -7,6 +7,7 @@ export interface TaskViews {
     facts: { label: Text; value: Text; field?: string; raw?: unknown }[];         // field: may be edited with `edit`
     source?: { text: Text; go?: Go }; thread: { who: Text; when: Text; text: Text }[];
     buttons: { key: 'done' | 'early' | 'not-today' | 'place' | 'reopen'; label: Text; of?: string }[];   // of: that very dose, so that a press never means another one than the button named
+    given?: Row[];                    // what was told to be spent on it: each entry leads to its own page
     stop?: Text; ended?: true;       // stop: it repeats, and may end here. ended: it was stopped, and nothing can be done with it any more but Undo
   } };
   /** Waiting on you: what needs an answer, and nothing else. */

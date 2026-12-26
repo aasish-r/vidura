@@ -13,6 +13,7 @@ import { type Dated, daysRead, draw, held, long, ofDay, type Stretch, shortDate,
 import { labLine, reportPage } from './lab.ts';
 import { isLabLine } from './lab-records.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, taskRow } from './rows.ts';
+import { paidFor } from './paid.ts';
 import { standingText } from './standing.ts';
 import { courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 
@@ -91,13 +92,6 @@ function givingOf(c: Ctx, funds: Thing[]): { id: string; text: string; button?: 
     if (canGive(c.s, t, c.today)) return { id: t.id, text: one ? P.otherGives(one.name) : among ? P.noneChosen : P.noneGives, button: P.letItGive };
   }
   return undefined;
-}
-
-/** What was told for a plan: one sum for each currency, never added up, and below it what it went to, the newest first (packages/core/src/resting.ts). */
-function paidFor(c: Ctx, id: Id): Row[] {
-  const of = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && isMoney(e.unit))).sort((a, b) => (`${b.when.day}${b.id}` < `${a.when.day}${a.id}` ? -1 : 1)), by = new Map<string, { n: number; times: number }>();
-  const own = (h: Happening) => h.effects.find((e) => e.thing === id && e.kind === 'serves' && isMoney(e.unit))!; for (const h of of) { const e = own(h), was = by.get(e.unit!) ?? { n: 0, times: 0 }; by.set(e.unit!, { n: was.n + e.n!, times: was.times + 1 }); }
-  return [...[...by].map(([u, x]) => ({ id: `money:${u}`, name: P.moneySpent, right: `${c.f.money(x.n, u)}, ${c.f.count(x.times, 'entry', 'entries')}` })), ...of.slice(0, 30).map((h) => ({ id: h.id, name: h.text || P.moneySpent, right: `${c.f.money(own(h).n!, own(h).unit!)}, ${c.f.day(h.when.day, { from: c.today })}`, go: { to: 'line' as const, id: h.id } }))];
 }
 
 /** What one entry moved: the sum of it, whichever way it went. */

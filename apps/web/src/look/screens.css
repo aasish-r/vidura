@@ -256,3 +256,4 @@ main > .card { margin-top: 16px; }
 [data-text='large'] .look-row, [data-text='large'] .look-days ol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 [data-text='large'] .look-row > :nth-child(1 of :not(.hidden)) { grid-column: 1 / -1; }
 .laptop .look-ahead { padding-inline: 0; max-width: 640px; }
+.listed.spent { margin-bottom: 20px; }

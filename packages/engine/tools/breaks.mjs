@@ -162,6 +162,7 @@ const BREAKS = [
   ["what is going on right now is called over", 'packages/engine/src/own-days.ts', "(end ?? at) <= c.now", "at <= c.now", 'own-days', 'what is going on is not over'],
   ["a trip without an hour leaves the day free", 'packages/engine/src/own-days.ts', "if (rows.some((r) => !r.at", "if (rows.some((r) => r.name === '' && !r.at", 'own-days', 'no hour is called free on a day'],
   ["a thing that repeats is denied on all but its next day", 'packages/engine/src/own-days.ts', "if (on.length) out.push(...on", "if (!on) out.push(...on", 'own-days', 'a thing that repeats is found'],
+  ["with a model the call with Kiran is still answered with the one with Asha", 'packages/engine/src/look-up.ts', "theirs(c, who, r) && (!asked ||", "theirs(c, who, r) || (!asked ||", 'own-days', 'with a model that read the question, the call'],
   ['skipped, taken back, skipped again: the Undo of a tick after that lets it ring', 'packages/engine/src/twins.ts', '=> again(i) || (known', '=> (known', 'both-said', 'taken back, done once more, ticked'],
   ['a day that was ticked rings again once "No" is taken back', 'packages/engine/src/commands.ts', 'const along = sameMarks(c); along?.();', 'const along = undefined as ReturnType<typeof sameMarks>;', 'held', 'the day stays ticked'],
   ['a tick that is taken back stays on the one it had gone over to, and nothing rings', 'packages/engine/src/since-said.ts', 'if (copied && !c.s.isOff(id) && c.s.undone(src)) gone.push(id);', 'if (false) void copied;', 'held', 'the day stays ticked'],

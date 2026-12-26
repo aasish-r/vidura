@@ -40,7 +40,7 @@ function freeOf(c: Ctx, d: Day, rows: PlanRow[]): Pick<DaysSeen['days'][number],
 /** Whole words, and the long ones also by how they begin: "tea" is no team and "car" no cardigan. */
 const wordsOf = (s: string): string[] => (s.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(fold).filter(Boolean);
 /** Every word that was asked for has to be in the name, or "the call with Kiran" would find the one with Asha. */
-function fitsTo(what: string): (name: string) => boolean { const ws = terms(what).flatMap(wordsOf).filter((w) => w.length > 1); return (name) => { const all = wordsOf(name); return ws.length > 0 && ws.every((w) => all.some((x) => x === w || (w.length > 3 && x.startsWith(w)) || (x.length > 3 && w.startsWith(x)))); }; }
+export function fitsTo(what: string): (name: string) => boolean { const ws = terms(what).flatMap(wordsOf).filter((w) => w.length > 1); return (name) => { const all = wordsOf(name); return ws.length > 0 && ws.every((w) => all.some((x) => x === w || (w.length > 3 && x.startsWith(w)) || (x.length > 3 && w.startsWith(x)))); }; }
 /** Words that people put beside the name of what they mean. They count where something has them in its name, and else they are left out: "my next dentist appointment" is the dentist. */
 const BESIDE = /(?<!\p{L})(?:appointments?|appt|booking|session|visit|meeting|next|wala|wali|wale|scheduled)(?!\p{L})/giu;
 function named(c: Ctx, q: DaysAbout): PlanRow[] { const all = found(c, q, q.what!), less = q.what!.replace(BESIDE, ' ').trim(); return all.length || !less || less === q.what ? all : found(c, q, less); }

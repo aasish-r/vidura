@@ -87,6 +87,8 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [first(), nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await (await speak()).recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
+  // Nobody worded it, and nothing by that name has a day here: that is said, and not the nearest thing that shares a word with it.
+  if (o.why && !reason(o.why) && !seen.sums.length && h.days) { const m = await import('./own-days.ts'), x = m.askedDays(said, h.me.today, h.me.now), l = x?.what ? await h.days(x) : undefined, no = l && !l.things?.length ? m.notOnRecord(x!, l, h, v) : undefined; if (no) return { ...a, state: 'done', ...no }; }
   const own = reason(o.why) ?? (told ? nothingOf(words) : o.line);
   return { ...a, state: 'done', line: [first(), own, onlyEnglish(v, o.tongue, own)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }

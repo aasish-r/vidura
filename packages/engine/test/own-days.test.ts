@@ -10,10 +10,10 @@ const at = (wall: string) => Date.parse(`${wall}:00+05:30`), MON = '2026-12-28',
 const WEEK = ['Dentist on Friday at 5 pm', 'Write the report, 3 hours, by Friday', 'Call Amma tomorrow at 6 pm'], WORK = 'I work Monday to Friday, 10 to 6';
 /** `acts`: what a model makes of the next sentence. `jobs`: all that it was asked. */
 async function life(told: string[], o: { now?: string } = {}) {
-  let now = at(o.now ?? `${MON}T09:00`), acts: Partial<typeof B>[] | undefined; const jobs: string[] = [];
-  const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (job: string) => { jobs.push(job); return acts && job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...B, ...a })), unsure: 'none' } } : job === 'recall' ? { ok: true, out: { line: 'You are free all day.', show: [], enough: 'yes' } } : { ok: false, why: 'late' }; }) as never });
+  let now = at(o.now ?? `${MON}T09:00`), acts: Partial<typeof B>[] | undefined; const jobs: string[] = [], how = { worded: true };
+  const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (job: string) => { jobs.push(job); return acts && job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...B, ...a })), unsure: 'none' } } : job === 'recall' && how.worded ? { ok: true, out: { line: 'You are free all day.', show: [], enough: 'yes' } } : { ok: false, why: 'late' }; }) as never });
   await e.run({ do: 'connect', source: 'model', on: false }); const say = async (s: string) => { now += 60_000; const t = await e.say(s); await e.idle(); return t; }; for (const s of told) await say(s);
-  return { e, say, jobs, read: async (s: string, as: Partial<typeof B>[]) => { await e.run({ do: 'connect', source: 'model', on: true }); acts = as; jobs.length = 0; return say(s); }, to: (w: string) => { now = at(w); e.tick(); }, [Symbol.dispose]: () => { e.stop(); } };
+  return { e, say, jobs, set worded(x: boolean) { how.worded = x; }, read: async (s: string, as: Partial<typeof B>[]) => { await e.run({ do: 'connect', source: 'model', on: true }); acts = as; jobs.length = 0; return say(s); }, to: (w: string) => { now = at(w); e.tick(); }, [Symbol.dispose]: () => { e.stop(); } };
 }
 const NAMES = 'Asha Kiran Divya Arjun Meera Ravi Priya Rohan Sunita Vikram Leela Farid Tara Imran Nadia'.split(' ');
 const ask = async (told: string[], s: string) => { using l = await life(told); return (await l.say(s)).line; };
@@ -132,4 +132,9 @@ test('now is this moment, a trip is one trip, and words without a question mark 
 test('the list under an answer has everything that the answer names, or there is none', async () => {
   const listed = async (told: string[], q: string) => { using l = await life(told); return ((await l.say(q)).lists ?? []).flatMap((g) => g.rows.map((r) => `${r.name} ${r.right ?? ''}`)); };
   assert.deepEqual(await listed(WEEK, 'What do I have on Friday?'), ['Dentist Fri 1 Jan', 'Write the report Fri 1 Jan']); assert.deepEqual(await listed([...WEEK, 'Stretch every day at 8 pm'], 'What do I have on Friday?'), []); assert.deepEqual(await listed(['Buy candles'], 'What are my tasks?'), ['Buy candles ']);
+});
+test('with a model that read the question, the call with Kiran is not the one with Asha either', async () => {
+  for (const [s, a, want] of [['When is the call with Kiran?', { do: 'ask_records', what: 'call with Kiran' }, 'Nothing with a day is on record for call with Kiran.'], ['When is lunch with Asha?', { do: 'ask_records', what: 'lunch', who: 'Asha' }, 'Nothing with a day is on record for lunch with Asha.'], ['When is the call with Asha?', { do: 'ask_records', what: 'call with Asha' }, 'Call with Asha: Wednesday, 11:00.'], ['So when was it that I call Kiran, do you know', { do: 'ask_records', what: 'call with Kiran' }, undefined]] as const) {
+    using l = await life(['Call with Asha on Wednesday at 11 am', 'Lunch with Kiran on Friday at 1 pm']); l.worded = false; const { line } = await l.read(s, [a]); if (want) assert.equal(line, want, s); else assert.doesNotMatch(line!, /^Wednesday\. Call with Asha/, s);
+  }
 });

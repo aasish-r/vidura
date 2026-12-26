@@ -14,6 +14,7 @@ import { best, dayOf, type Hit, hit, notFor, search } from './look.ts';
 import { near as alike, bodily, oneself, stuff } from './warning.ts';
 import { mustNot, offers, tastes } from './must-not.ts';
 import { doubts } from './apart.ts';
+import { fitsTo } from './own-days.ts';
 import { askedAbout, called, others, theirs } from './called.ts';
 import { asTitle } from './commands.ts';
 
@@ -71,7 +72,9 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
     else if (given && b >= c.today && (FREE.test(all) || !q.what || WHOLE.test(q.what))) return { found, sums, missing, plan: { ask: FREE.test(all) ? 'free' : /\bdue\b/i.test(all) ? 'due' : 'day', from: a < c.today ? c.today : a, to: b, ...(b > a ? { week: true as const } : {}) } };
     else if (WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: livedOn(c.w, t.made!), from: 'record', text: `${t.name}. No day yet` });
     else {
-      const coming = q.what && WHEN.test(all) && !PASSED.test(q.said) ? next(c, what, (r) => theirs(c, who, r)) : undefined, h = q.what && !coming ? last(c, q.what, (r) => theirs(c, who, r)) : undefined;
+      // "When is the call with Kiran?" asks for that call. One with Asha has a word in common, and its day would be an untrue answer (#153).
+      const asked = WHEN.test(all) ? fitsTo(what) : undefined, is = (r: Rec): boolean => theirs(c, who, r) && (!asked || asked([isThing(r) ? r.name : nameOf(c.s, r), isThing(r) ? c.s.find(r.about)?.name : ''].filter(Boolean).join(' ')));
+      const coming = q.what && WHEN.test(all) && !PASSED.test(q.said) ? next(c, what, is) : undefined, h = q.what && !coming ? last(c, q.what, is) : undefined;
       if (coming) { sums.push({ value: spoken(c.f, coming.when.day, c.today), kind: 'a day', covers: nameOf(c.s, coming), of: [coming.id], ...event(coming) }); found.push(row(coming)); }
       else if (h && WHEN.test(all)) { sums.push({ value: spoken(c.f, h.when.day, c.today), kind: 'a day', covers: `the last time: ${nameOf(c.s, h)}`, of: [h.id], ...event(h) }); found.push(row(h)); }
       else if (given && (OPEN.test(all) || !q.what)) for (const x of c.s.between(a, b).filter((x) => x.act === 'do' && x.state !== 'skipped' && nameOf(c.s, x) && !goesBy(c.s.find(x.thing)?.serves, 'sleep')).slice(0, 30)) found.push(row(x));

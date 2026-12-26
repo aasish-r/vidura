@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
-      - run: node tools/safe/lives.ts orders 7
+      - run: node tools/safe/lives.ts orders 6
         if: ${{ matrix.hand == 1 }}
       - run: node tools/safe/lives.ts 20
         if: ${{ !cancelled() }}

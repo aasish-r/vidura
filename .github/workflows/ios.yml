@@ -38,7 +38,7 @@ jobs:
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
           # A phone that has just started still tidies up, and Apple's own test runner then gives up on it before any test of ours.
-          for i in $(seq 40); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $l"; [ "$l" -lt 12 ] && break; sleep 15; done
+          for i in $(seq 40); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $l"; [ "$l" -lt 100 ] && break; sleep 15; done
       - name: Try it
         timeout-minutes: 40
         working-directory: apps/ios

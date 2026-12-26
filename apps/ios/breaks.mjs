@@ -38,11 +38,13 @@ if (process.argv.includes('--lines')) {
   for (const [name] of gone) console.log(`STALE  ${name}`); console.log(gone.length ? `${gone.length} of ${BREAKS.length} are not there` : `All ${BREAKS.length} of the iPhone app are there`); process.exit(gone.length ? 1 : 0);
 }
 const phone = process.env.PHONE; if (!phone) throw new Error('PHONE: the id of a simulator that has started');
-const run = () => spawnSync('xcodebuild', ['test', '-project', 'Vidura.xcodeproj', '-scheme', 'Vidura', '-destination', `id=${phone}`, '-derivedDataPath', 'build', '-only-testing:ViduraTests', '-quiet', 'CODE_SIGN_IDENTITY=-', `ARCHS=${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`], { cwd: here, encoding: 'utf8', maxBuffer: 1 << 28 });
+const run = () => spawnSync('xcodebuild', ['test', '-project', 'Vidura.xcodeproj', '-scheme', 'Vidura', '-destination', `id=${phone}`, '-derivedDataPath', 'build', '-only-testing:ViduraTests', 'CODE_SIGN_IDENTITY=-', `ARCHS=${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`], { cwd: here, encoding: 'utf8', maxBuffer: 1 << 28 });
 let missed = 0; const first = run(); if (first.status) { console.log(`STALE  with nothing broken the tests fail\n${first.stdout.slice(-3000)}`); process.exit(1); }
 for (const [name, file, from, to] of BREAKS.filter(([n]) => n.includes(only))) {
   const at = join(code, file), whole = readFileSync(at, 'utf8'); writeFileSync(at, whole.replace(from, () => to));
   // Red because a test failed, and not because the broken line cannot be built.
-  try { const r = run(), out = r.stdout + r.stderr, caught = r.status !== 0 && /error: -\[ViduraTests|Test Case .* failed|failed - |XCTAssert/.test(out), built = !/\.swift:\d+:\d+: error: (?!-\[)/.test(out); if (!caught || !built) missed++; console.log(`${caught && built ? 'caught' : built ? 'MISSED' : 'BROKEN'}  ${name}`); } finally { writeFileSync(at, whole); }
+  try { const r = run(), out = r.stdout + r.stderr, caught = r.status !== 0 && /error: -\[ViduraTests|Test Case .* failed|failed - |XCTAssert/.test(out), built = !/\.swift:\d+:\d+: error: (?!-\[)/.test(out); if (!caught || !built) missed++; console.log(`${caught && built ? 'caught' : built ? 'MISSED' : 'BROKEN'}  ${name}`);
+    // What Xcode said, the first two times: when every fault goes unnoticed it is this script that does not judge.
+    if ((!caught || !built) && missed <= 2) console.log(`  it ended with ${r.status ?? r.signal ?? r.error}\n${out.split('\n').filter((l) => /error|fail|\*\* |Executed|Compil/i.test(l)).slice(-25).join('\n').slice(-4000)}`); } finally { writeFileSync(at, whole); }
 }
 console.log(missed ? `${missed} went unnoticed` : 'All were noticed'); process.exit(missed ? 1 : 0);

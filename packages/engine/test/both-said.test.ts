@@ -119,7 +119,8 @@ test('by dice: whenever they meet and whoever marked what, one medicine rings on
     t.at(`2026-12-${day}T20:05`); let on = 0; for (const s of steps) {
       const today = `2026-12-${day}`; if (s.act === 'tick') { if (t.e[s.d].store.between(today, today).some((x) => x.slot && x.state === 'planned')) ticks.push({ d: s.d, day: today, change: await tick(t.e[s.d], today) }); }
       else if (s.act === 'undo') { const x = ticks.findLast((y) => y.d === s.d && !y.back); if (x) { const u = await t.e[s.d].run({ do: 'undo', change: x.change }); if (u.ok) x.back = u.change; } }
-      else if (s.act === 'redo') { const x = ticks.findLast((y) => y.d === s.d && y.back); if (x && (await t.e[s.d].run({ do: 'undo', change: x.back! })).ok) delete x.back; }
+      // Where it was ticked anew meanwhile on that very device, nothing is brought back, and the person is told so: it is one tablet with one tick, and whoever takes that one back means the tablet (#100).
+      else if (s.act === 'redo') { const x = ticks.findLast((y) => y.d === s.d && y.back); if (x && (await t.e[s.d].run({ do: 'undo', change: x.back! })).ok && !ticks.some((y) => y.d === x.d && y.day === x.day && !y.back)) delete x.back; }
       else if (s.act === 'meet') { if (on < 2) { for (const d of t.all) d.cut = false; await t.link(++on); } else await t.meet(); } else if (s.act === 'day') { if (day < 20) t.at(`2026-12-${++day}T20:05`); } else t.cut();
     }
     for (const d of t.all) d.cut = false; while (on < 2) await t.link(++on); await t.meet();
@@ -344,6 +345,20 @@ test('a move and a tick over it are both taken back after the link, and the tick
     const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); const undo = async (change: string) => { const d = await t.e[0].run({ do: 'undo', change }); assert.ok(d.ok); return d.change!; };
     const h = t.e[0].store.between(D, D).find((z) => z.slot)!, move = (await t.e[0].run({ do: 'move', id: h.id, day: D, at: '22:00' })).change!, mark = await tick(t.e[0], D); await t.link(); t.cut(); const back = await undo(mark); await undo(move); await undo(back);
     for (const z of t.all) z.cut = false; await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['19:50 done']); assert.equal((await rings(e, D)).length, 0); } t.stop();
+  }
+});
+for (const [name, rows] of [
+  ['and it is brought back after they met: it was taken', [['tick undo tick undo meet redo', 'done'], ['tick undo tick meet undo redo', 'done'], ['tick meet undo redo', 'done']]],
+  ['the first Undo is taken back beside the second tick, and that tick is taken back: it is one tablet, and it rings', [['tick undo tick redo undo meet', 'planned'], ['tick undo meet tick redo undo', 'planned'], ['tick meet undo tick redo undo', 'planned'], ['tick undo tick meet redo undo', 'planned']]],
+] as [string, [string, string][]][]) test(`ticked on one device alone, taken back, ticked again, ${name}, whichever of the two medicines stays`, async () => {
+  for (const [what, want] of rows) for (const first of [0, 1]) for (const d of [0, 1]) {
+    const t = await town(), [x, y] = names(t, first), marks: { change: string; back?: string }[] = []; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T20:05`); let on = false;
+    const undo = async (change: string) => { const u = await t.e[d].run({ do: 'undo', change }); assert.ok(u.ok); return u.change!; };
+    for (const step of what.split(' ')) {
+      if (step === 'tick') marks.push({ change: await tick(t.e[d], D) }); else if (step === 'undo') { const m = marks.findLast((z) => !z.back)!; m.back = await undo(m.change); } else if (step === 'redo') { const m = marks.findLast((z) => z.back)!; await undo(m.back!); delete m.back; }
+      else if (on) await t.meet(); else { on = true; await t.link(); }
+    }
+    await t.meet(); for (const e of t.e) { assert.deepEqual(e.store.between(D, D).filter((h) => h.slot).map((h) => h.state), [want], `${what}, ${first}, on ${d}`); assert.equal((await rings(e, D)).length, want === 'done' ? 0 : 2); } t.stop();
   }
 });
 test('marked, taken back and put back several times before the link: both devices come to rest, and it rings', async () => {

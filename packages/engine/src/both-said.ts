@@ -41,22 +41,28 @@ const dayOf = (c: Ctx, id: Id): Happening | undefined => (c.s.forgotten.has(id) 
 const HOUR = 3_600_000_000, MARK = ['state', 'when', 'moves', 'did'];
 /** All that was written, in one walk. Only what can still be undone: what is older is read by nobody, and a day that needs it is left as it stands. */
 /** `cancels`: an Undo of something that is told of here, so neither of the two needs to be played. */
-interface Past { of: Map<Id, Change[]>; back: (at: Stamp) => boolean; cancels: (x: Change) => boolean }
+/** `idle`: an Undo of an Undo that brought nothing back. `last`: when this was last touched, by itself, by an Undo of it, or by an Undo of that. */
+interface Past { of: Map<Id, Change[]>; back: (at: Stamp) => boolean; cancels: (x: Change) => boolean; idle: (x: Change) => boolean; last: (at: Stamp) => Stamp }
 function past(c: Ctx, ids: Set<Id>): Past {
   const of: Past['of'] = new Map(), here = new Set<number>(), by = new Map<number, Stamp[]>(), fresh = [...c.s.history.fresh()], told = new Map(fresh.map((x) => [timeOf(x.at), x]));
   const days = (x: Change | undefined): string[] => (x?.ops ?? []).flatMap((o) => { const k = o.id.indexOf('@'); return k > 0 && ids.has(o.id.slice(0, k)) ? [o.id.slice(k + 1)] : []; });
   // An Undo of an Undo that wrote nothing, because somebody has moved, left out or marked that day in between: nothing was put back, and the person was told so (#100). Where only this file wrote in between, it holds.
-  const idle = (x: Change): boolean => { const u = x.ops.length ? undefined : told.get(timeOf(x.undoes!)); if (!u?.undoes) return false; const of = new Set([...days(u), ...days(told.get(timeOf(u.undoes)))]); return fresh.some((y) => y.at > u.at && y.at < x.at && !y.undoes && y.say !== EVENED && days(y).some((d) => of.has(d))); };
+  // And where it was marked anew meanwhile on that very device, and that stands: it is one tablet with one mark, whichever of the two carries it. Whoever takes that one back then means the tablet, and it is not silent for the sake of a mark that nobody saw come back.
+  const idle = (x: Change): boolean => {
+    const u = told.get(timeOf(x.undoes!)), puts = x.ops.some((o) => o.f === 'gone' && !o.v); if (u ? !u.undoes : !puts) return false; const of = new Set([...days(x), ...days(u), ...u ? days(told.get(timeOf(u.undoes!))) : []]), from = timeOf(x.undoes!);
+    return fresh.some((y) => timeOf(y.at) > from && y.at < x.at && !y.undoes && y.say !== EVENED && days(y).some((d) => of.has(d)) && (!x.ops.length || (deviceOf(y.at) === deviceOf(x.at) && !fresh.some((z) => z.undoes && timeOf(z.undoes) === timeOf(y.at) && z.at < x.at))));
+  }, idles = new Set<Change>();
   for (const x of fresh) {
-    here.add(timeOf(x.at)); if (x.undoes && !idle(x)) { const k = timeOf(x.undoes); by.set(k, [...by.get(k) ?? [], x.at]); }
+    here.add(timeOf(x.at)); if (x.undoes && idle(x)) idles.add(x); else if (x.undoes) { const k = timeOf(x.undoes); by.set(k, [...by.get(k) ?? [], x.at]); }
     for (const o of x.ops) { const k = o.id.indexOf('@'); if (k > 0 && ids.has(o.id.slice(0, k))) { const had = of.get(o.id); if (!had) of.set(o.id, [x]); else if (had.at(-1) !== x) had.push(x); } }
   }
   // Linking gives what a device did before new names, and an Undo from before keeps the old one. The time in both is the same, to the millionth of a second.
-  const back = (at: Stamp, seen: Stamp[] = []): boolean => !seen.includes(at) && (by.get(timeOf(at)) ?? []).some((u) => !back(u, [...seen, at])); return { of, back, cancels: (x) => !!x.undoes && here.has(timeOf(x.undoes)) };     // taken back, and that was not taken back itself
+  const back = (at: Stamp, seen: Stamp[] = []): boolean => !seen.includes(at) && (by.get(timeOf(at)) ?? []).some((u) => !back(u, [...seen, at])); const last = (at: Stamp, seen: Stamp[] = []): Stamp => seen.includes(at) ? at : (by.get(timeOf(at)) ?? []).reduce((m, u) => { const l = last(u, [...seen, at]); return l > m ? l : m; }, at);
+  return { of, back, cancels: (x) => !!x.undoes && here.has(timeOf(x.undoes)), idle: (x) => idles.has(x), last };     // taken back, and that was not taken back itself
 }
 type Act = { at: Stamp; t: Thing; set: Record<string, unknown> };
 /** What people did to this day of one of them, without what was taken back. */
-function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels }: Past): Act[] {
+function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels, idle }: Past): Act[] {
   const id = occ(t.id, d), r = raw(c, id) as unknown as Record<string, unknown> | undefined; if (!r || c.s.newer(id)) return [];
   const seen = [...of.get(id) ?? []].sort((a, b) => (a.at < b.at ? -1 : 1)), regs = c.s.regs.get(id) ?? {}, first: Record<string, { v: unknown; src: Stamp }> = {};
   // Some of it is too old, or was done before the devices were linked, and no change tells of it here. But each change says what it found, this file's own too. So what lay there before the first one is known, and nothing that was worked out here is taken for a deed (#100).
@@ -67,7 +73,7 @@ function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels }: Past): Act[] {
   // Where it puts the day back, the day stands: ticked, taken back, ticked and taken back before the link, and the last Undo taken back after it. The other device has only a day that is off, and this is all it hears of the second tick.
   // Where it takes the day off, only what it takes back is gone, and `back` knows that: another mark on the same day holds.
   let up = first.gone;
-  for (const x of seen) if (x.undoes && !cancels(x) && !back(x.at)) for (const o of x.ops) if (o.id === id) { if (o.f === 'gone' && !o.v) up = { v: undefined, src: o.src ?? '0' }; else if (o.f !== 'gone' && o.v !== undefined) stands.push([o.f, { v: o.v, src: o.src ?? '0' }]); }
+  for (const x of seen) if (x.undoes && !cancels(x) && !back(x.at) && !idle(x)) for (const o of x.ops) if (o.id === id) { if (o.f === 'gone' && !o.v) up = { v: undefined, src: o.src ?? '0' }; else if (o.f !== 'gone' && o.v !== undefined) stands.push([o.f, { v: o.v, src: o.src ?? '0' }]); }
   const base = Object.fromEntries(stands), off = !!up && back(up.src) !== !!up.v;     // taken off, or put there by something that was taken back
   let out: Act[] = (base.act || base.did) && !off ? [{ at: [...MARK.map((f) => base[f]?.src ?? '0'), up?.v ? '0' : up?.src ?? '0'].sort().at(-1)!, t, set: Object.fromEntries(Object.entries(base).map(([f, x]) => [f, x.v])) }] : [];
   for (const x of seen) {
@@ -100,7 +106,7 @@ function marks(c: Ctx, to: Thing, group: Thing[], p: Past, only?: 'done'): { set
     const shape = occurrence(to, d) as unknown as Record<string, unknown>; if (rec.did !== undefined) { rec.state = 'done'; src.state = src.did; if (canon(rec.when) !== canon(rec.did)) { rec.when = rec.did; src.when = src.did; } } if (!rec.when) { const { when: _, ...rest } = rec; rec = rest; } if (!rec.state) rec = { ...rec, state: 'planned' };
     const r: Record<string, unknown> = { ...shape, ...rec, id, thing: to.id }, there = (raw(c, id) ?? {}) as unknown as Record<string, unknown>; delete r.gone; if (now && [...MARK, 'effects'].every((f) => canon(there[f]) === canon(r[f]))) continue;
     // Two devices that do not see the same past would write to each other for ever. What this one has said once, and nobody has touched since, it does not say again, also where the other one took it off: then it rings.
-    const seen = all.filter(([k]) => k.slice(k.indexOf('@') + 1) === d).flatMap(([, xs]) => xs), end = seen.filter((x) => x.say !== EVENED).map((x) => x.at).sort().at(-1) ?? ''; if (seen.some((x) => x.say === EVENED && deviceOf(x.at) === c.s.device && x.at > end && x.ops.some((o) => o.id === id && o.f === 'state' && o.v === r.state) && x.ops.some((o) => o.id === id && o.f === 'when' && canon(o.v) === canon(r.when)))) continue;
+    const seen = all.filter(([k]) => k.slice(k.indexOf('@') + 1) === d).flatMap(([, xs]) => xs), end = seen.filter((x) => x.say !== EVENED).map((x) => p.last(x.at)).sort().at(-1) ?? ''; if (seen.some((x) => x.say === EVENED && deviceOf(x.at) === c.s.device && x.at > end && x.ops.some((o) => o.id === id && o.f === 'state' && o.v === r.state) && x.ops.some((o) => o.id === id && o.f === 'when' && canon(o.v) === canon(r.when)))) continue;
     for (const f of new Set([...Object.keys(r), ...Object.keys(there)])) if (f !== 'id' && f !== 'gone') set.push({ id, f, v: r[f], src: src[f] ?? '0' }); if (c.s.isOff(id)) set.push({ id, f: 'gone', v: undefined, src: '0' }); src = {};
   }
   return { set, gone };

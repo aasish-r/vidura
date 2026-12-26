@@ -17,6 +17,17 @@ Decided by V3 with the lead, 22 December 2026.
 - **It looks at the outline and not at the sense.** `effects: 5` is taken in and kept, because a later version may know better. `sound` (064) leaves such a record out of every page. The index and the search do not fall over it.
 - **Names of fields** are letters, figures, `_` and `-`, begin with a letter, and are none of those that a record or any object has already. A good name that this version does not know is kept and handed on.
 - **What a box unpacks to** is counted while it unpacks: 4 MB for a box, 32 MB for a part of a snapshot.
+- **Pieces are counted as well as bytes,** before they are made (26 December 2026):
+
+| | At most | What a life makes |
+| --- | --- | --- |
+| changes in a box | 5,000 | about 1,400 in the first link after three years, 1,200 after three years without a connection. The smallest changes there are would come to 2,500, because our own boxes end at 256 KB. And no version of ours has ever put more than 5,000 into one |
+| writes for one record in one change | 500 | 11, in all our tests together, also in a bank statement with 4,000 records. A record has some forty fields |
+| values in a box or a part, whatever their name | 300,000 | the changes and the four lists of a box at their longest are 205,000 |
+
+What is over counts as empty. So nothing larger may be written here either: a sentence or a paper that would make it is refused before it is kept, like one of more than 1 MB (`tooLarge`).
+
+**Why 5,000 changes and not ten times 1,400.** The room of ten times is for what we do not know. Here we know it: our own code stops at that number, so no honest box can be over it. For the writes there is no such end in the code, and there it is more than ten times.
 
 - **Its own stamps.** A change counts only under the number of the device whose box it came in. Under another's it could make that one's next words look as if everybody had read them.
 - **No change is larger than 1 MB,** as ours never are.
@@ -26,6 +37,8 @@ Decided by V3 with the lead, 22 December 2026.
 **"Kept" is said only of what the records took.** A change of one's own that they would not take is not made at all, and whoever asked for it hears so, whatever the cause.
 
 **What a device has read** is kept as stretches of box numbers. Said of too little, two devices wait for each other for good. Said of too much, the others may delete what nobody has. After a snapshot two devices lack only what both of them lacked.
+
+**Boxes are opened a few at a time,** until what they hold weighs about 8 MB. That is taken in and written down before the next are opened, so a device that is closed in between goes on where it was.
 
 **Nothing grows until it stops the fold.** A record larger than a part of a snapshot goes in pieces, some of its fields in each. One field always fits: beside the text that is shown stand older versions while all of them have 1 MB together, 200 at most, and at most 1,000 stamps of what was replaced before it came. The names of what was forgotten are spread over the parts as well.
 

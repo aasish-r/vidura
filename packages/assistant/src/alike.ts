@@ -1,6 +1,6 @@
 // Is this the medicine on record, or another one? Two are the same only when their whole names are: Vitamin C is not Vitamin D, B6 is not B12, Metformin SR is not Metformin, and
 // Thyronorm 50 is not Thyronorm 25. Capitals, spaces, "tablet" and a strength that only one of the two names has make no difference. What is close and not the same is asked, never guessed (#57).
-import { fold } from '@vidura/core';
+import { fold, latinOf } from '@vidura/core';
 import { lettersOf } from './remedy.ts';
 
 /** `same`: this one. `part`: a piece of its name and nothing against it, as "my vitamin" for Vitamin D. `near`: close, and something in it is different. `other`: another medicine. `none`: it is not spoken of. */
@@ -13,9 +13,24 @@ const LETTER: Record<string, string> = { e: 'a', ei: 'a', ay: 'a', bi: 'b', bii:
 const VITAMIN = /^(?:vit|vitamins?|vitami|vitamina|vitamine|multivitamins?)$/;
 
 export const KIN = 'amma|ammi|mummy|mom|mum|mother|maa|papa|appa|abba|dad|daddy|father|nanna|naanna|dadi|dada|nani|nana|thatha|ammamma|paati|husband|wife|son|daughter|beta|beti|baby|bhai|didi|sister|brother|grandma|grandpa|mama|madre|padre|mae|pai|mere|pere|mutter|vater|oma|opa|nonna|nonno|abuela|abuelo';
-const OWNER = [/(?<!\p{L})(\p{L}[\p{L}\p{M}]+)['’]s(?!\p{L})/u, new RegExp(`(?<!\\p{L})(?:de |da |do |del |della |di |von |für |for )?(?:my |mi |ma |minha |meu |meine[rn]? |meri |mera |mia |mio )?(${KIN})(?!\\p{L})`, 'u')];
+/** Somebody of the family, a friend or a neighbour, by more words than are looked for anywhere in a sentence: these count where something is theirs. */
+const THEIRS = `${KIN}|pita|pitaji|mummyji|papaji|mataji|bhabhi|bhaiya|chacha|chachi|mausi|bua|saas|sasur|nanad|pati|patni|dost|aunt|aunty|auntie|uncle|granny|gran|nan|grandmother|grandfather|grandson|granddaughter|niece|nephew|cousin|partner|parent|friend|neighbou?r|kid|boy|girl|bruder|schwester|tante|onkel`;
+/** "ammas metformin": the apostrophe is left out as often as not. "Pais" and "dadas" are words of Spanish and Portuguese, and "mothers are" is more than one. */
+const NO_MARK = new RegExp(`(?<!\\p{L})(?!pais(?!\\p{L})|dadas (?:por|las|los|el|la|a|en|de) )(${THEIRS})(?:s['’]?(?= (?!(?:are|were|have|had|and|or|day|came|come|said|say) )[\\p{L}\\d])| k[aei](?!\\p{L}))`, 'iu');
+/** Somebody's name, whoever they are, right before a medicine: "kirans metformin", "Ravi ki Metformin", "किरण की Metformin". A word for a time, a place or an illness is nobody's name. `before`: what stands before the medicine. */
+const PERSON = /(?<!\p{L})(\p{L}[\p{L}\p{M}]{2,}?)(?:s['’]?| k[aei]| (?:की|का|के))\s+(?:(?:morning|afternoon|evening|night|nightly|daily|old|new|usual|raat|subah|\d[\d:.]*|am|pm|mg|mcg|baje|wali|wala|ki)\s+)*$/iu;
+const NO_PERSON = /^(?:thi|alway|today|tonight|yesterday|tomorrow|morning|afternoon|evening|night|noon|midday|lunch|dinner|breakfast|(?:mon|tue|tues|wednes|thur|thurs|fri|satur|sun)(?:day)?|weekend|week|day|hour|minute|month|time|dose|tablet|pill|capsule|drop|unit|medicine|med|doctor|dr|clinic|hospital|pharmacy|plu|perhap|unles|take|give|need|want|stop|skip|say|get|mean|make|cause|help|hate|like|work|hain?|tha|thi|kaha|kehna|bol\p{L}*|bata\p{L}*|pata|soch\p{L}*|lagta|laga|p[ou]+ch\p{L}*|suna|chah\p{L}*|kyun|kyon|matlab|यह|है|हैं|कहा|बोल\p{L}*\p{M}*|पता|लगता|les|mes|does|minu|pres|pas|guess|mis|other|both|raat|subah|shaam|sham|dopahar|dupahar|aaj|kal|parso|roz|din|hafte|mahine|baad|pehle|pahle|khane|khaane|naashte|nashte|sugar|diabet\p{L}*|thyroid|bukhar|dard|pressure|dil|heart|apn\p{L}*|mer\p{L}*|रात|सुबह|शाम|दोपहर|आज|कल|परसों|रोज़?|दिन|हफ्ते|महीने|बाद|पहले|खाने|नाश्ते|शुगर|थायराइड|बुखार|दर्द|डॉक्टर|प्रेशर|दिल|अपनी|मेरी)$/iu;
+export const strangers = (before: string): boolean => { const w = PERSON.exec(before)?.[1]; return !!w && !NO_PERSON.test(w) && !NO_PERSON.test(`${w}s`); };
+/** The same sentence with the apostrophe that was left out. */
+export const marked = (said: string): string => said.replace(new RegExp(NO_MARK.source, 'giu'), (all, who: string) => (/s['’]?$/iu.test(all) && all.length > who.length ? `${who}'s` : all));
+/** The same people in the scripts of India, as they sound in Latin letters. What is theirs may be written on to the word: "अम्माची", "అమ్మగారి". "मन", the mind, sounds like a mother. */
+const SOUNDS = new RegExp(`^(${KIN}|ma|maan|man|pita|mata|mammi|bete|ayya|akka|anna|thambi|tammudu|chelli|bhabhi|chacha|mama|mami|sasur|saas|pati|patni|paatti|patti|naana|tata)(?:ji|garu|gari|chi|cha|che|vin)?$`), MIND = /^म[ा]?न$/u;
+export const kinIn = (s: string): string | undefined => { for (const w of s.normalize('NFC').match(/[\p{L}\p{M}]+/gu) ?? []) { if (/^\p{Script=Latin}/u.test(w) || MIND.test(w)) continue; const k = SOUNDS.exec(latinOf(w).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())?.[1]; if (k) return fold(k === 'mammi' ? 'mummy' : k === 'bete' ? 'beta' : k); } return undefined; };
+const OWNER = [/(?<!\p{L})(\p{L}[\p{L}\p{M}]+)['’]s(?!\p{L})/u, NO_MARK, new RegExp(`(?<!\\p{L})(?:de |da |do |del |della |di |von |für |for )?(?:my |mi |ma |minha |meu |meine[rn]? |meri |mera |mia |mio )?(${KIN})(?!\\p{L})`, 'u')];
 /** Whose medicine it is, when somebody else is named: "Amma's thyroid tablet", "Kiran's insulin", "Amma ki goli". What is for a time of day is nobody's: "today's". */
-export function ownerOf(said: string): string | undefined { const s = lettersOf(said).toLowerCase().normalize('NFC'); for (const re of OWNER) { const w = re.exec(s)?.[1]; if (w && !/^(?:today|tonight|yesterday|tomorrow|doctor|let|it|that|what|day|night|morning|evening|sunday|monday|tuesday|wednesday|thursday|friday|saturday|here|there|he|she|who)$/.test(w)) return fold(w); } return undefined; }
+export function ownerOf(said: string): string | undefined { const s = lettersOf(said).toLowerCase().normalize('NFC'); for (const re of OWNER) { const w = re.exec(s)?.[1]; if (w && !/^(?:today|tonight|yesterday|tomorrow|doctor|let|it|that|what|day|night|morning|evening|sunday|monday|tuesday|wednesday|thursday|friday|saturday|here|there|he|she|who)$/.test(w)) return fold(w); } return kinIn(said); }
+/** The sentence without the person whose medicine it is, to look for one's own by the same name. */
+export const unowned = (said: string): string => marked(said).replace(new RegExp(`(?<!\\p{L})(?:${KIN})(?!\\p{L})`, 'giu'), ' ').replace(/[\p{L}\p{M}]+/gu, (w) => (kinIn(w) === undefined ? w : ' '));
 
 interface Token { w: string; raw: string; far: boolean }
 function tokens(s: string): Token[] {

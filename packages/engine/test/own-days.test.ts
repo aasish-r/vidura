@@ -138,3 +138,6 @@ test('with a model that read the question, the call with Kiran is not the one wi
     using l = await life(['Call with Asha on Wednesday at 11 am', 'Lunch with Kiran on Friday at 1 pm']); l.worded = false; const { line } = await l.read(s, [a]); if (want) assert.equal(line, want, s); else assert.doesNotMatch(line!, /Asha/, s); assert.doesNotMatch(JSON.stringify(l.sentTo), /Asha|11:00/, s);
   }
 });
+test('what has a day and no hour is told, behind what has one', async () => {
+  await later(['Water the plants tomorrow', 'Dentist tomorrow at 5 pm', 'Pay rent on Thursday'], '', [['What do I have tomorrow?', 'Tomorrow: 17:00, Dentist; Water the plants.'], ['What do I have on Thursday?', 'Thursday: Pay rent.'], ['Am I free tomorrow?', 'Tomorrow: 17:00, Dentist; Water the plants.'], ['Show my week', 'Tomorrow: 17:00, Dentist; Water the plants. Thursday: Pay rent. Nothing is fixed on the other days.']]);
+});

@@ -205,7 +205,7 @@ const BREAKS = [
   ['after a month "No" itself counts as what holds the medicine there', 'packages/engine/src/twins.ts', "z.id === o.id && z.f !== 'gone'", 'z.id === o.id', 'held', 'more than a month ago'],
   ['the days are taken back, and "Only today" is every day', 'packages/engine/src/twins.ts', ', ...back.flatMap((x) => x.ops.map((o) => from(o.src)))', '', 'held', 'after its days were changed'],
   ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'all.map((x) => asLeft(c, x))', 'all.map(() => new Map())', 'held', 'and put back again are there again'],
-  ["what has a day and no hour is not told, and nobody says so", 'packages/engine/src/own-days.ts', "...p.noHour, ", "", 'own-days', 'everything that the page of a day shows'],
+  ["what has a day and no hour is not told, and nobody says so", 'packages/engine/src/own-days.ts', "...p.noHour, ", "", 'own-days', 'what has a day and no hour is told'],
   ["what has its last day is left out of the day", 'packages/engine/src/own-days.ts', "if (!past) for (const t of c.s.things('task'))", "if (past) for (const t of c.s.things('task'))", 'own-days', 'the questions of the set'],
   ["the night is called free, though nobody knows when they sleep", 'packages/engine/src/own-days.ts', "if (isNight(c.s, h) || isSleep(h)", "sleeps = true; if (isNight(c.s, h) || isSleep(h)", 'own-days', 'hours are called free only'],
   ["more than twelve, and nobody says that there are more", 'packages/assistant/src/own-days.ts', "if (left > 0) { const off", "if (left < 0) { const off", 'own-days', 'more than twelve'],

@@ -111,7 +111,8 @@ try {
   for (let i = 0; i < 60; i++) { read = await mine.once('turn', { id: read.id }); if (!['kept', 'reading'].includes(read.state) || why === 'resting') break; await new Promise((r) => { setTimeout(r, 500); }); }
   if (noModel) say(`the app: came in. NOT asked for: whether a model reads (${why})`);
   else { assert.ok(['done', 'asking', 'choosing'].includes(read.state) && !read.unread, `the app came in at ${base}, and a sentence that only the model can read was not read. The person sees: "${read.line}". The relay: ${why}`); say('the app: came in, and a sentence was read that only the model can read'); }
-} finally { const first = await mine.run({ do: 'forgetEverything', sure: true }), gone = first.again ? await mine.run({ do: 'forgetEverything', sure: true, again: true }) : first;   // it is asked twice
+} finally { await mine.run({ do: 'forgetEverything', sure: true }); const first = await mine.run({ do: 'forgetEverything', sure: true, again: true }), gone = first.again ? await mine.run({ do: 'forgetEverything', sure: true, again: true }) : first;      // it asks once more, in a place of its own
+    // it is asked twice
   assert.ok(gone.ok, `the app could not forget: ${gone.line}`); }
 for (const [name, ms] of Object.entries(took)) say(`  ${name.padEnd(10)} ${ms.map((m) => Math.round(m)).sort((a, b) => a - b)[ms.length >> 1]} ms there and back, in the middle of ${ms.length}`);
 process.exit(0);

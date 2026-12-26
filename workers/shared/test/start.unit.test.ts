@@ -32,6 +32,11 @@ test('the relay starts, and answers', { timeout: 60_000 }, async () => {
     assert.deepEqual([await status('GET'), await status('POST', { 'cf-connecting-ip': '192.0.2.1' })], [404, 400], 'it answers itself, and turns away what says where somebody is');
   } finally { await mf.dispose(); }
 });
+test('the way in that the relay asks for is one that the vault has', async () => {
+  const s = JSON.parse(readFileSync(path.join(workers, 'relay/wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '')) as { services: { binding: string; service: string; entrypoint?: string }[] }, first = readFileSync(path.join(workers, 'vault/src/index.ts'), 'utf8');
+  // Without `entrypoint` it would be the whole vault that answers.
+  assert.deepEqual(s.services, [{ binding: 'PEOPLE', service: 'vidura-vault', entrypoint: 'People' }]); assert.match(first, /^export \{ People \} from/m);
+});
 test('a first file that the runtime refuses is noticed', { timeout: 60_000 }, async () => {
   for (const name of ['vault', 'relay']) await assert.rejects(async () => { const mf = await start(name, "export const WORDS = 'not a handler and not a class';"); await mf.dispose(); }, name);
 });

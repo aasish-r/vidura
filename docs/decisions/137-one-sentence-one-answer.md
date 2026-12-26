@@ -6,7 +6,7 @@
 
 **The choice.** Three parts, each needed.
 
-1. **An id is worked out and not drawn** (`idsFrom` in `deeds.ts`): from the sentence, the kind of record and a number. Two devices that read the same write the same record. No sum is in it. The proposal had put the amount there; but what is forgotten leaves its id behind, and from an id with a sum in it the sum could be guessed.
+1. **An id is worked out and not drawn** (`idsFrom` in `deeds.ts`): from the sentence's seed, the kind of record and a number. The seed is there by chance, in a field of the sentence, so both devices have it, and it goes with the sentence: from the ids that are left nobody can work out which kind of record it had made. Two devices that read the same write the same record. No sum is in it. The proposal had put the amount there; but what is forgotten leaves its id behind, and from an id with a sum in it the sum could be guessed.
 2. **An answer says which changes it knew of** (`Reply.counts`). When something comes in from another device, every sentence whose answer and whose records do not say the same is evened out (`twins.ts`, `agree` in `store.ts`): the later answer stands, whole, and what it did not know of is taken off the records. A question gives way to an answer that is there, whichever is later. Whoever takes a sentence back on one device has meant the sentence, and the other device's reading goes too.
 3. **A device listens before it reads.** A sentence that waits is read only after this device has heard what the others did, for three seconds at the most.
 

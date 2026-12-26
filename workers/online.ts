@@ -158,6 +158,15 @@ export async function theVaults(h: Hands, p: Plan): Promise<boolean> {
   throw new Stop(`${many} with something in ${n === 1 ? 'it, which' : 'them, which'} this version cannot read (online: ${commit || 'not known'}).`, `Whose? If they are only left over from a check, start again with --anew ${n} (in the workflow: "anew"): that deletes them for good. If one may be a person's, stop here and speak to them first.`);
 }
 
+/** Who may open a vault is checked from its first change on by every device that comes in. So what the version online writes down has to be kept as a test before another one follows. */
+/** `again`: as in `theLine`. After a deployment that stopped half-way our own version answers, and the one before it is asked about. */
+export async function theChains(h: Hands, again?: string): Promise<string> {
+  const { commit: there, named } = await running(h), commit = named && there === again ? lineSays(h).slice(0, 7) : there;
+  if (!named) return 'what is online names no version, so it left no chains to keep';
+  const file = `packages/sync/test/chains/${commit}.br`;
+  if (!existsSync(path.join(h.root, file))) throw new Stop(`The chains of ${commit}, which is online, are not kept, so nobody knows whether this version still lets new devices in.`, `In a copy of ${commit}: node packages/sync/tools/chains.ts ${commit}. Put ${file} into this version, and run the tests.`);
+  return `what ${commit} wrote down about who may open is among the tests`;
+}
 const LINE = 'docs/going-online.md';
 /** The commit that the line "Online now" names. Two tests let the app of that commit and ours share one life (packages/engine/test/version.ts), so a line that is out of date lets them try an app that nobody has. */
 export const lineSays = (h: Hands): string => /^\*\*Online now:\*\* `([0-9a-f]{40})`/m.exec(read(h, LINE))?.[1] ?? '';
@@ -251,7 +260,7 @@ export async function look(h: Hands, p: Plan): Promise<boolean> {
   h.say(`  ${await theToken(h)}`);
   for (const one of [theSite, theSecrets, theBucket, theLimits, noPreview]) h.say(`  ${one(h, p)}`);
   h.say(`  ${await theAddresses(h)}`);
-  const anew = await theVaults(h, p);
+  const anew = await theVaults(h, p); if (!anew) h.say(`  ${await theChains(h, p.version)}`);
   h.say(`  ${await theLine(h, p.version)}`);
   return anew;
 }

@@ -23,7 +23,7 @@ import { ownerOf } from './alike.ts';
 import { ofOwner, owned } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { JOINED } from './shapes.ts';
-import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, namesOf, nearRules, NO_HOURS, none, nothing, since, stillToday, stops, tablet, TABLETS, timesOf, whichTablet, withoutHour } from './turn.ts';
+import { askTime, atHour, atHours, carryOut, CHANGES, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, namesOf, nearRules, NO_HOURS, none, nothing, since, stillToday, stops, tablet, TABLETS, timesOf, whichTablet, withoutHour } from './turn.ts';
 
 export async function drugAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? [];
@@ -39,6 +39,8 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
   }) : undefined;
   if (each) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
+  // One in the place of another is asked with both names, and before a no is heard: "Metformin is stopped, Ecosprin at 8 am" is none for the second (#159).
+  if (CHANGES.test(text)) { const x = await (await import('./in-place-of.ts')).changed(text, [], h), [q, ...next] = x?.questions ?? []; if (q) return { ...nothing(blank(said)), state: 'asking', question: { ...q, ...(next.length ? { next } : {}) } }; }
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.
   if (g.refused === 'all') return { ...nothing(blank(said)), state: 'done', line: asBefore(text, h) };
   const a = await aboutDose(text, h, g); return text === said ? a : { ...a, keep: blank(said) };   // the words stay as they were said
@@ -202,5 +204,5 @@ async function whichDose(parts: string[], whole: string, h: Hands): Promise<Answ
     const words = withoutAsking(x).replace(/^(?:no|not|don'?t take|do not take|skip|stop|nahi|mat|kein\p{L}*|pas de|sin|sem|senza|niente)\s+(?:the |my )?/iu, ''), one = doseAlone(words, h.me.medicines, namesOf(h.me), true), name = one?.act.what ?? words, hours = [...new Set((one?.hours.length ? one.hours : hoursSaid(words)).flat())].slice(0, 2);
     return hours.map((at) => { const deed = atHour({ do: 'task', what: name, dose: name, when: {} }, at, h); return { label: `${cap(name)}, ${does(h.f.clock(`${h.me.today}T${at}`), deed, h, v)}`, deeds: [deed] }; });
   }).slice(0, 5).map((o, i) => ({ key: `w${i}`, ...o })); const p: Extract<Pending, { need: 'time' }> = { deed: { do: 'task', what: whole, dose: whole, when: {} }, need: 'time', rings: [] };
-  return { ...nothing(blank(whole)), state: 'asking', question: { text: say('ringsWhich', {}, plainVoice(v)), options: [...options, ...none(p, v)], rings: [], aside: whole } };
+  return { ...nothing(blank(whole)), state: 'asking', question: { text: say('ringsWhich', {}, plainVoice(v)), options: [...options, ...none(p, v)], rings: [...new Set(options.flatMap((o) => o.deeds.flatMap((d) => (d.when.at ? [d.when.at] : []))))].sort().slice(0, 4), aside: whole } };
 }

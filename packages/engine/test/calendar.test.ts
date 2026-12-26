@@ -61,6 +61,9 @@ test('a clash is weighed without the name of the event, and the device puts the 
 test('asked about meetings alone, the device answers by itself and names them all', async () => {
   const p = await asked([ev('b', '2026-12-30T11:00', '2026-12-30T12:00', 'Budget review'), ev('c', '2026-12-30T15:00', '2026-12-30T16:00', 'Client call')], {}), t = await p.say('What do I have on 30 December?', { do: 'ask_records', day: '2026-12-30' });
   assert.match(t.line!, /11:00, Budget review; 15:00, Client call/); assert.ok(!p.sent.some((s) => s.startsWith('recall')));
+  // And of a day that is over, which is looked up and not told from the page of the day (#153).
+  const q = await asked([ev('b', '2026-12-21T11:00', '2026-12-21T12:00', 'Budget review'), ev('c', '2026-12-21T15:00', '2026-12-21T16:00', 'Client call')], {}), u = await q.say('How did 21 December go, all in all?', { do: 'ask_records', day: '2026-12-21' });
+  assert.match(u.line!, /11:00, Budget review; 15:00, Client call/); assert.ok(!q.sent.some((s) => s.startsWith('recall')));
 });
 test('asked about a day with a meeting and a task, only the task goes by its name', async () => {
   const p = await asked([ev('b', '2026-12-21T11:00', '2026-12-21T12:00', 'Budget review'), ev('n', '2026-12-30T11:00', '2026-12-30T12:00', 'Budget review')], { recall: { tongue: 'English', line: '{R1t} comes first.', show: ['R1'], enough: 'yes' } }); p.e.change(() => p.e.store.commit('me', [{ id: 'pl', act: 'do', by: 'me', via: 'said', text: 'Call the plumber', state: 'done', effects: [], when: { day: '2026-12-21', start: '2026-12-21T17:00', minutes: 60 } }]));

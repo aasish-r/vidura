@@ -40,7 +40,7 @@ function freeOf(c: Ctx, d: Day, rows: PlanRow[]): Pick<DaysSeen['days'][number],
 /** Whole words, and the long ones also by how they begin: "tea" is no team and "car" no cardigan. */
 const wordsOf = (s: string): string[] => (s.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(fold).filter(Boolean);
 /** Every word that was asked for has to be in the name, or "the call with Kiran" would find the one with Asha. */
-function fitsTo(what: string): (name: string) => boolean { const ws = terms(what).flatMap(wordsOf).filter((w) => w.length > 1); return (name) => { const all = wordsOf(name); return ws.length > 0 && ws.every((w) => all.some((x) => x === w || (w.length > 3 && x.startsWith(w)) || (x.length > 3 && w.startsWith(x)))); }; }
+export function fitsTo(what: string): (name: string) => boolean { const ws = terms(what).flatMap(wordsOf).filter((w) => w.length > 1); return (name) => { const all = wordsOf(name); return ws.length > 0 && ws.every((w) => all.some((x) => x === w || (w.length > 3 && x.startsWith(w)) || (x.length > 3 && w.startsWith(x)))); }; }
 /** Words that people put beside the name of what they mean. They count where something has them in its name, and else they are left out: "my next dentist appointment" is the dentist. */
 const BESIDE = /(?<!\p{L})(?:appointments?|appt|booking|session|visit|meeting|next|wala|wali|wale|scheduled)(?!\p{L})/giu;
 function named(c: Ctx, q: DaysAbout): PlanRow[] { const all = found(c, q, q.what!), less = q.what!.replace(BESIDE, ' ').trim(); return all.length || !less || less === q.what ? all : found(c, q, less); }
@@ -97,3 +97,5 @@ export function ownDays(c: Ctx, q: DaysAbout, not?: Id): DaysSeen {
   const other = q.half && list.length === 1 && !days[0].rows.some((r) => r.at) ? whole[0].all.filter((r) => r.at && open(r) && within(r, q.half!)) : [];
   return { days, ...(q.now && !days[0].rows.length ? { soon: nextOf(c) } : {}), ...(other.length ? { other } : {}), ...(q.ask === 'free' && whole.some((x) => x.all.some((r) => !open(r))) ? { gone: true as const } : {}) };
 }
+/** Every record that an answer may name, wherever in it that stands. It is written down beside the answer, so that the answer goes when one of them is forgotten. Whatever is added to an answer later is found here by itself. */
+export function idsIn(x: unknown): Id[] { return !x || typeof x !== 'object' ? [] : Array.isArray(x) ? x.flatMap(idsIn) : Object.entries(x).flatMap(([k, v]) => (k === 'id' && typeof v === 'string' ? [v] : idsIn(v))); }

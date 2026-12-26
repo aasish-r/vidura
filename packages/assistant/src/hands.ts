@@ -89,7 +89,7 @@ export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'rec
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[]; theirs?: string }
 /** `look`: no warning was seen, and there is something to look through. */
 export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of an allergy. Then nobody says that nothing was told. */ unsure?: true }
-export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
+export interface Looked { /** The question was about whole days that are still to come: they are told by code and not from what was found. */ plan?: DaysAbout; found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
 /** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means is decided by its words (dose-asked.ts).
  *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
 export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
@@ -104,6 +104,12 @@ export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt';
 /** A medicine that was set, moved or started again. `next`: the first ring, where days before it are left out. `last`: an end that stands, and nobody said it now. */
 /** `often`: it was moved to another hour, and rings on these days only. */
 export interface Rings { dose: string; next?: Day; last?: Day; often?: Rhythm; /** Today's stands at another hour than the one it has from now on. */ today?: `${string}T${string}` }
+/** A question about their own days (own-days.ts). `also`: "Friday", asked on a Friday, may be the next one too. `week`: they asked for a stretch and not for each day. `hours`: from when to when. `what`: one thing they asked about by its name, and `named`: on these days. `meets`: only what they meet for. */
+export interface DaysAbout { ask: 'day' | 'free' | 'due' | 'did' | 'when' | 'long' | 'finished' | 'tasks' | 'next' | 'date'; from: Day; to: Day; also?: Day; part?: 'morning' | 'afternoon' | 'evening' | 'night'; hours?: [string, string]; /** They said no half of the day: the same hours in the other one. */ half?: [string, string]; /** At this very moment. */ now?: true; week?: true; what?: string; named?: true; /** Where nothing by that name is on record, the question was perhaps about something else. */ only?: true; meets?: true }
+/** One thing on a day. `last`: it is its last day, and no hour was kept for it. `due`: its last day, where it stands on another day before that. `sure`: how long it lasts was said, and is no guess of ours. `over`: its hour is gone, and nobody marked it. `night`: after midnight, so by the calendar it is on the day after. `each`: it comes again, and what does. */
+export interface PlanRow { id: Id; name: string; day?: Day; at?: Wall; to?: Wall; sure?: true; last?: true; done?: true; over?: true; night?: true; /** It began the day before and runs on. */ runs?: true; /** The last of its days, where it lasts for several. */ end?: Day; each?: Id; minutes?: number; due?: Day }
+/** `free`: only where it is on record when they sleep, or when they work. `late`: its last day is over and it is open. `said`: their own words about what was asked for, that nothing was made of. */
+export interface DaysSeen { days: { day: Day; rows: PlanRow[]; work?: [Wall, Wall][]; free?: { spans: [Wall, Wall][]; of: 'sleep' | 'work' } }[]; things?: PlanRow[]; late?: PlanRow[]; /** What comes next, for whoever asks about this moment. */ soon?: PlanRow[]; /** What stands at the same hour in the other half of the day. */ other?: PlanRow[]; /** Something of today is over already. */ gone?: true; /** Not every row is a record of its own: a day of something that repeats is only worked out. Then no list stands under the answer, because it would leave some out. */ partly?: true; said?: { id: Id; text: string; day: Day } }
 export interface Hands {
   me: Me;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
@@ -122,6 +128,8 @@ export interface Hands {
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
+  /** What stands on their own days, whole, as the page of the day has it. */
+  days?(q: DaysAbout): Promise<DaysSeen>;
   /** What stands against giving or eating this. */
   /** Shows their days before and after it, with nothing saved. False: this is no matter for that, and it is answered as before. */
   /** When they work, as they said it: a record of its own, one change with one Undo. */

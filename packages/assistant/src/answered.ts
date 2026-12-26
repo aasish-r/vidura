@@ -63,7 +63,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
   const meds = h.me.medicines ?? [], rules = meds.length || saysMedicine(said) || namesOne(said) ? await doseRules() : undefined; if (meds.length && !rules) return { ...a, state: 'kept', line: say('failed', {}, quiet), again: true };
   const tells = !!rules?.asksTook(said) && (rules.askedOf(owned(said), meds).length > 0 || q.some((x) => saysMedicine(`${x.what} ${usual(said, meds)}`))), dosing = tells ? rules!.daysAsked(usual(said, meds), h.me.today, h.me.now) : undefined, w = q[0].when;
-  const mine = tells ? [] : namedIn(owned(said), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) seen.must ??= l.must; };
+  const mine = tells ? [] : namedIn(owned(said), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); if (l.plan) seen.plan ??= l.plan; if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) seen.must ??= l.must; };
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it, and no yes and no no stands in it: only what is on record, with its name, its day and its hour (decision 151).
   if (dosing) {
     const last = !h.me.doseDay && rules!.asksWhen(said, dosing), days = h.me.doseDay ? [h.me.doseDay] : dosing.days.length ? dosing.days : [w.day ?? h.me.today];
@@ -78,6 +78,8 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     return { ...a, state: 'done', show, line: `${say('notCounted', {}, quiet)} ${say(show.length ? 'notesOfIt' : 'noNoteOfIt', {}, quiet)}` };
   }
   for (const x of q) await look(x);
+  // Whole days are told whole, by code: a model that words them could leave out the dentist (#153).
+  if (seen.plan && h.days) { const told = (await import('./own-days.ts')).daysLine(seen.plan, await h.days(seen.plan), h, v); if (told) return { ...a, state: 'done', ...told }; }
   // What somebody must not have: every line there is, the warnings first. A model could leave one out.
   if (seen.never) return { ...a, state: 'done', show: seen.found.map((f) => f.id), line: neverLine(seen.never, quiet) };
   // Two devices corrected the same fact apart. No model says which one is right, and neither do we.

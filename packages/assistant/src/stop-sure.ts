@@ -10,6 +10,7 @@ import { ringsSay, whenText } from './confirm.ts';
 import { bare, partOf } from './daywords.ts';
 import type { Asks, Dose, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
+import { apostrophes } from './whose.ts';
 import { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
 import { hoursIn, partSaid } from './which.ts';
 
@@ -45,7 +46,7 @@ const words = (s: string): string[] => s.normalize('NFC').match(/[\p{L}\p{M}]+|\
 export interface Heard { how: 'ends' | 'leaves' | 'told' | 'neither'; today: boolean; yesterday: boolean; sure: boolean; alarm: boolean; not: boolean; left: string[]; bar: (due: boolean) => string[] }
 /** The sentence taken apart. `left`: what nobody accounts for. `sure`: it leaves this one out without the word "today" as well. */
 export function hear(said: string, name: string): Heard {
-  let s = ` ${said.normalize('NFC').replace(/[’‘]/g, "'")} `; const odd: string[] = s.match(/[^\p{L}\p{M}\p{N}\s.,!'()-]|\.\.+/gu) ?? [];
+  let s = ` ${apostrophes(said).normalize('NFC').replace(/[’‘]/g, "'")} `; const odd: string[] = s.match(/[^\p{L}\p{M}\p{N}\s.,!'()-]|\.\.+/gu) ?? [];
   // Its name goes first, each word of it once: "the evening tablet" may be what it is called.
   for (const w of words(name)) { const at = [...s.matchAll(/[\p{L}\p{M}]+|\p{N}+/gu)].find((x) => bare(x[0]) === bare(w) || fold(x[0]) === fold(w) || (/[^\p{Script=Latin}\p{N}]/u.test(x[0]) && likeness(x[0], name) === 'same')); if (at) { s = `${s.slice(0, at.index)}□${s.slice(at.index + at[0].length)}`; } }
   s = s.replace(/□(?:[ .'-]*□)+/g, '□').replace(/[ \t\n]+/g, ' ');

@@ -3,7 +3,7 @@
 // A new way to act on a medicine cannot go past it: `commit` asks it about every deed, and only a thing that is set anew is left to the question about the other hour. No native speaker has read these words.
 import { fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
-import { KIN, likeness } from './alike.ts';
+import { KIN, likeness, strangers } from './alike.ts';
 import { bare } from './daywords.ts';
 import { whoseIn } from './dose-asked.ts';
 import type { Asks, Hands, Medicine } from './hands.ts';
@@ -12,6 +12,7 @@ import { namedIn, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
 import { countOf, TOOK, whoTook } from './taken.ts';
 import { plain } from './meals.ts';
+import { apostrophes } from './whose.ts';
 import { hoursIn, MINE, myOwn, otherName, partSaid } from './which.ts';
 
 const words = (s: string): string[] => s.normalize('NFC').replace(/['’]s(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], far = (w: string): boolean => /[^\p{Script=Latin}\p{M}\p{N}]/u.test(w);
@@ -43,7 +44,8 @@ const within = (a: Set<string>, b: Set<string>): boolean => [...a].every((x) => 
 
 /** Every medicine that the words name. `sure`: each by words that no other one has as well. "Vitamin" is said for both vitamins, "Vitamin D" for one, and "Metformin" for the one that is called so and not for Metformin SR. Without an owner in the words it is one's own, where one's own carries them too. */
 export function meantIn(said: string, all: Medicine[]): { of: Medicine[]; sure: boolean } {
-  const plain = usual(said, all).replace(/(?<!\p{L})(\p{L})\.(\p{L})(?!\p{L})\.?/gu, '$1$2'), w = words(plain), who = whoseIn(said), hits = distinct(all).map((m) => ({ m, own: saidOf(m.name, w, who), his: whoseIn(m.name) !== undefined, whole: words(m.name).every((x) => saysMedicine(x) || without(m.name, w).some((y) => fold(x) === fold(y))) })).filter((x) => x.own.size);
+  const named = (own: Set<string>): boolean => [...own].some((x) => !x.startsWith('@'));
+  const plain = usual(said, all).replace(/(?<!\p{L})(\p{L})\.(\p{L})(?!\p{L})\.?/gu, '$1$2'), w = words(plain), who = whoseIn(said), hits = distinct(all).map((m) => ({ m, own: saidOf(m.name, w, who), his: whoseIn(m.name) !== undefined, whole: words(m.name).every((x) => saysMedicine(x) || without(m.name, w).some((y) => fold(x) === fold(y))) })).filter((x, _, all) => x.own.size && (named(x.own) || !all.some((y) => named(y.own))));   // "my mother's Metformin" is not her Telma
   const mine = hits.filter((x) => who !== undefined || !x.his || !hits.some((y) => !y.his && within(x.own, y.own))), best = mine.filter((x) => !mine.some((y) => within(x.own, y.own) && (y.own.size > x.own.size || (y.whole && !x.whole)))), tied = best.filter((x) => best.some((y) => y !== x && within(x.own, y.own)));
   if (best.length) return { of: (tied.length ? tied : best).map((x) => x.m), sure: !tied.length };
   const by = distinct(namedIn(plain, all)); return { of: by, sure: by.length === 1 };
@@ -63,14 +65,16 @@ function doubted(d: Deed, m: Medicine, said: string, all: Medicine[]): boolean {
   // "My friend took his Metformin": "my" is the friend's, and the tablet is not one's own (row 15).
   if (his === undefined ? taker === 'other' : taker === 'me') return true;
   if (his === undefined ? !mine && OTHER.test(marks ? said : said.replace(/(?<!\p{L})s?he(?!\p{L})/giu, ' ')) && !/^\p{L}+, .*tom(?:é|ei)(?!\p{L})/iu.test(said) : mine || (who !== undefined && who !== his && !w.some((x) => fold(x) === his))) return true;
-  const at = placeOf(m, said), drops = d.do === 'drop' || !!d.left; if (at && ((LESS.test(said.slice(0, at[0])) && (!drops || all.some((x) => fold(x.name) !== fold(m.name) && placeOf(x, said)))) || (!drops && LESS_BEHIND.test(said.slice(at[1]))))) return true;
+  const at = placeOf(m, said); if (at && his === undefined && who === undefined && strangers(said.slice(0, at[0]))) return true;   // "stop kirans metformin"
+  const drops = d.do === 'drop' || !!d.left; if (at && ((LESS.test(said.slice(0, at[0])) && (!drops || all.some((x) => fold(x.name) !== fold(m.name) && placeOf(x, said)))) || (!drops && LESS_BEHIND.test(said.slice(at[1]))))) return true;
   if (at && marks && !d.left && AHEAD.test(said.slice(at[1])) && !TOOK.test(plain(said.slice(at[0]).split(/[,;.]/)[0])) && all.some((x) => fold(x.name) !== fold(m.name) && placeOf(x, said)) && !TOOK.test(plain(said.slice(0, at[0]).split(/[,;.]/).at(-1)!.split(/(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).at(-1)!))) return true;
   return marks && !d.left && ((NO_MARK.test(said) && !TAKEN.test(said)) || (!at && ILL.test(said)));
 }
 /** "I took a sugar tablet", "I took 2 tablets": which one of ours it was, nobody said. */
 const vague = (d: Deed, m: Medicine, said: string, all: Medicine[]): boolean => (d.do === 'log' || d.do === 'done') && !d.left && !placeOf(m, said) && (otherName(usual(said, all).replace(/o.?clock/giu, ' ')) || (countOf(said)?.n ?? 0) > 1);
 /** The deeds whose medicine the person named or can only have meant, and "Which one?" for the first of the others. The rest waits for no answer. */
-export function whoMeant(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+export function whoMeant(deeds: Deed[], raw: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+  const said = apostrophes(raw);
   const all = (h.me.medicines ?? []).filter((m) => !m.over), names = distinct(all); if (names.length < 2 && !names.some((m) => whoseIn(m.name)) && !deeds.some((d) => ((m) => m && !d.picked && (doubted(d, m, said, all) || vague(d, m, said, all)))(touched(d, all)))) return { deeds };   // one's own only one is meant. The only one can be Papa's, and "my" is not his (037)
   const { of, sure } = meantIn(said, all), is = (a: Medicine, b: Medicine): boolean => fold(a.name) === fold(b.name) || a.id === b.id, my = myOwn(said), near = h.me.here ?? h.me.last;
   const at = hoursIn(said).flat(), part = partSaid(said) ?? (/(?<!\p{L})(?:tonight|raat)(?!\p{L})/iu.test(said) ? 'night' : undefined), then = (x: string, moves = false): boolean => (at.length && !moves ? at.includes(x.slice(-5)) : !part || inPart(x, part));

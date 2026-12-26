@@ -137,9 +137,7 @@ const KINFOLK = new RegExp(`^(?:${KIN}|ma|maan|man|pita|pitaji|mata|mataji|nanna
 /** A word for somebody of the family, in every script. */
 const isKin = (x: string): boolean => KINFOLK.test(bare(x));
 /** Whose it is in this part, in every script. Somebody who is only named beside it ("Amma ne di") counts as well: then it is not surely one's own. */
-export function whoseIn(part: string): string | undefined {
-  const by = ownerOf(part); if (by !== undefined) return by; const t = part.match(/[\p{L}\p{M}]+/gu) ?? []; const kin = t.find((x) => /[^\p{Script=Latin}\p{M}]/u.test(x) && KINFOLK.test(bare(x))); return kin && fold(bare(kin));
-}
+export const whoseIn = ownerOf;
 
 /** The same thing in the languages that are answered in, so that "Schilddrüsen" is no unknown tablet to whoever has one for the thyroid. No illness is concluded from a name here, but for the few that carry it. */
 const SAME: [RegExp, string][] = [[/^(?:th?yro\w*|thairo\w*|tiroid\w*|tireoid\w*|schilddrus\w*|eltroxin|levothyrox\w*)$/, 'thyroid'], [/^(?:bp|bipi|pressure|hypertension|hipertension|hipertensao|ipertensione|bluthochdruck|blutdruck\w*|tension|pression|pressione|pressao|presion)$/, 'bp'], [/^(?:sugar|shugar|diabet\w*|azucar|acucar|zucker\w*|sucre|zucchero|glucose)$/, 'sugar'], [/^(?:heart|corazon|coracao|coeur|herz\w*|cuore|dil|gunde)$/, 'heart'], [/^(?:vit|vitamins?|vitamin\w*)$/, 'vitamin'], [/^(?:iron|hierro|ferro|fer|eisen\w*)$/, 'iron'], [/^(?:calcium|calcio|kalzium)$/, 'calcium']];

@@ -276,7 +276,7 @@ test('back brings the lane that was opened into view', async ({ page, look }) =>
 // ---- The bar, the sheet and the keyboard
 
 test('however tall the bar grows, the end of the page can be scrolled clear of it', async ({ page }) => {
-  await open(page, '#/known');
+  await open(page, '#/goal/goa');
   await bar(page).fill('one\ntwo\nthree\nfour\nfive');
   const room = () => page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); return document.querySelector('.say')!.getBoundingClientRect().top - document.querySelector('main .page-in')!.getBoundingClientRect().bottom; });
   expect((await page.locator('.say').boundingBox())!.height).toBeGreaterThan(130);

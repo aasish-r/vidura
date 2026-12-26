@@ -145,6 +145,14 @@ for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/l
 }
 
 
+test('a gap in a lane and a payment of today: the gap is named, and no name lies on the line of now', async ({ page, look }) => {
+  small(look);
+  const v = await demoEngine().once('track', {}), one = v.groups[0].cards[0], { path: _, target: __, ...d } = one.drawing!, due = (x: number, name: string) => ({ x, ahead: true as const, when: '17 Dec', name, text: `17 Dec · ${name}` });
+  const [a, b] = [d.lived.flat().slice(0, 2), d.lived.flat().slice(2)], drawing = { ...d, lived: [a, b], gaps: [{ from: a.at(-1)!.x, to: b[0].x, text: 'no data', said: 'No data for a week.' }], marks: [due(d.now + 0.005, 'Rent'), due(d.now + 0.2, 'Fees')] };
+  await stands(page, 'track', { ...v, groups: [{ ...v.groups[0], cards: [{ ...one, drawing }] }] }); await page.goto('/?demo#/track'); const lane = page.locator('.lane');
+  await expect(lane).toHaveCount(1); await expect(lane.locator('.no-data')).toHaveText('no data'); await expect(lane.locator('.due > span')).toHaveText(['Fees']);
+});
+
 test('the answer to a step stands where the question was, and can be undone', async ({ page, look }) => {
   small(look);
   await page.goto('/?demo#/line/deep');

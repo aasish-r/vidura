@@ -80,6 +80,9 @@ test('the account says which days no statement covers, and an account without a 
   const e = engine(), note = async (id = 'account') => (await e.once('line', { id })).note; assert.equal(await note(), undefined);
   await hand(e, accountPdf(small([{ day: '2026-11-05', n: -100, words: 'X' }], { from: '2026-11-04', to: '2026-11-10' }))); const d = await hand(e, accountPdf(small([{ day: '2026-11-22', n: -100, words: 'X' }], { from: '2026-11-21', to: '2026-12-10' })));
   assert.ok(d.line!.includes('Wed 11 Nov to Fri 20 Nov')); assert.equal(await note(), 'No statement of Salary account covers Fri 11 to today, so a payment may be missing.'); assert.equal(await note('fund'), undefined);
+  // Two papers of one month with days between them.
+  const f = engine(); await hand(f, accountPdf(small([{ day: '2026-12-02', n: -100, words: 'X' }], { from: '2026-12-01', to: '2026-12-05' }))); await hand(f, accountPdf(small([{ day: '2026-12-10', n: -100, words: 'X' }], { from: '2026-12-09', to: '2026-12-17' })));
+  assert.match((await f.once('line', { id: 'account' })).note!, /covers Sun 6 to Tue 8, so/);
 });
 
 const pdf = accountPdf(month().account), MINE = { ...month().account, holder: 'ARJUN SAMPLE', ends: '9999' }, whose = accountPdf(MINE);

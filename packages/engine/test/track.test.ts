@@ -72,7 +72,8 @@ test('a line’s own page begins where its readings do', async () => {
 const dose = (id: string, name: string, more: object = {}): Rec => ({ ...line(id, name, 'dose', 'sum'), ...more }) as Rec, daily = (id: string, more: object = {}): Rec => ({ id: `${id}day`, role: 'rhythm', name: id, by: 'me', via: 'said', serves: id, give: 'skip', rule: { freq: 'day', from: '2026-12-01', at: '08:00', ...more }, does: [{ thing: id, kind: 'reads', n: 1, unit: 'dose' }] }) as Rec;
 test('"Medicines today" stands on Track for somebody who has one due, and for nobody else (#142)', async () => {
   const e = empty(); assert.equal((await e.once('track', {})).medicines, undefined, 'nobody has said a medicine'); assert.ok(!(await e.once('track', {})).rows.length);
-  put(e, dose('bp', 'BP tablet'), daily('bp'), dose('inhaler', 'Inhaler'), dose('weekly', 'Vitamin D'), daily('weekly', { freq: 'week', days: [7] }));
+  put(e, dose('inhaler', 'Inhaler')); assert.equal((await e.once('track', {})).medicines, undefined, 'nothing waits for one that is taken when it is needed');
+  put(e, dose('bp', 'BP tablet'), daily('bp'), dose('weekly', 'Vitamin D'), daily('weekly', { freq: 'week', days: [7] }));
   const t = await e.once('track', {}); assert.deepEqual(t.medicines!.map((r) => [r.name, r.right]), [['BP tablet', 'not marked'], ['Inhaler', 'when needed']]); assert.equal(t.line, undefined, 'and nobody is told to name a line'); assert.deepEqual(t.examples, []);
   await e.run({ do: 'tick', id: t.medicines![0].id, done: true }); assert.notEqual((await e.once('track', {})).medicines![0].right, 'not marked', 'what is marked is said there');
 });
@@ -80,6 +81,10 @@ test('a medicine that is not due today is not lost: Track leads to all of them, 
   const e = empty(); put(e, dose('weekly', 'Vitamin D'), daily('weekly', { freq: 'week', days: [7] }), dose('old', 'Azithral'), daily('old', { until: '2026-12-10' }));
   const t = await e.once('track', {}); assert.equal(t.medicines, undefined, 'nothing is due'); assert.deepEqual(t.rows, [{ id: 'medicines', name: 'Medicines', right: '2', go: { to: 'health' } }]);
   const all = await e.once('health', {}); assert.deepEqual(all.medicines.map((r) => r.name), ['Vitamin D', 'Azithral']); assert.match(all.medicines[0].note!, /08:00/); assert.match(all.medicines[1].note!, /over/); assert.deepEqual(Object.keys(all), ['medicines'], 'nothing of a health record');
+});
+test('one reading of a line under a goal is shown with its day, and is no line yet', async () => {
+  const e = empty(); put(e, { id: 'g', role: 'goal', name: 'Swim a mile', by: 'me', via: 'said' }, line('swim', 'Swimming', 'min', 'mean', { parent: 'g' }), read('swim', '2026-12-14', 30, 'min'));
+  const [k] = (await e.once('track', {})).groups[0].cards; assert.deepEqual([k.note, k.tooFew], ['Mon 14', '1 so far. A line needs a few more.']);
 });
 test('what somebody counts is a row: its name, the last figure and its day, and not a sentence about it; money, a lab and what a phone measured are none (#142)', async () => {
   const e = empty(); assert.ok((await e.once('track', {})).examples.length);

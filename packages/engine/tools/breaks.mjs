@@ -489,7 +489,7 @@ const BREAKS = [
   ["a wish: what is said of one's own life is not looked at first", "packages/assistant/src/turn.ts", "if ((await onWish())?.endsLife(text)) return care(keep, h, v);", "", "wish", "opens the page"],
   ["a wish: an hour alone is a task", "packages/assistant/src/wish-turn.ts", "if (p.pick === 'medicine' && !p.at &&", "if (false && !p.at &&", "wish", "the minute after"],
   ["the first reading of a line stands there twice", "packages/engine/src/answers/said.ts", "dose.has(r.id) || begun(r) ||", "dose.has(r.id) ||", "wish", "one thing is one row"],
-  ["one reading is not shown on Track", "packages/engine/src/answers/track.ts", "...(day ? { note: c.f.day(day, { from: c.today }) } : {}), tooFew", "tooFew", "wish", "one thing is one row"],
+  ["one reading is not shown on Track", "packages/engine/src/answers/track.ts", "...(day ? { note: c.f.day(day, { from: c.today }) } : {}), tooFew", "tooFew", "track", "one reading of a line under a goal"],
   ["a wish: \"anything else\" comes again and again", "packages/assistant/src/wish.ts", "if (p.had || p.kind === 'life'", "if (p.kind === 'life'", "wish", "for the days it is asked once"],
   ["a wish: \"not now\" is read as an answer", "packages/assistant/src/wish-turn.ts", "if (rules.wishNo(text)) return", "if (false) return", "wish", "leaves nothing behind"],
   ["a wish: a strange word is passed over before anybody has read it", "packages/assistant/src/wish.ts", "(r.wants || !r.job) && !r.odd && !r.other", "(r.wants || !r.job) && !r.other", "wish", "one strange word"],

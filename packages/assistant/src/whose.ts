@@ -12,7 +12,7 @@ const HAS = [re(`${START}give ${WHO} ${THEIR}(.+)$`), re(`${START}${WHO} (?:has 
 /** Whoever is on record, by their first name: the people, and whose medicines are there. */
 export const firstNames = (me: { people?: { name: string }[]; medicines?: { name: string }[] }): string[] => [...new Set([...(me.people ?? []).map((p) => p.name.split(' ')[0]), ...(me.medicines ?? []).map((m) => whoseIs(m.name) ?? '')])].filter((x) => x.length > 2);
 /** The sentence with the apostrophe that was left out, and "kiran ki" as "Kiran's" where Kiran is on record. */
-export const apostrophes = (raw: string, names: string[] = []): string => names.reduce((s, n) => s.replace(/(?<![\p{L}\p{M}])(\p{L}[\p{L}\p{M}]*) (?:k[aei]|की|का|के)(?=\s)/giu, (all, w: string) => (fold(w) === fold(n) && ownerOf(all) === undefined ? `${n}'s` : all)), marked(raw, names));
+export const apostrophes = (raw: string, names: string[] = []): string => names.reduce((s, n) => s.replace(/(?<![\p{L}\p{M}])(\p{L}[\p{L}\p{M}]*) (?:k[aei]|की|का|के)(?=\s)/giu, (all, w: string, at: number) => (fold(w) === fold(n) && ownerOf(all) === undefined && ((rest) => saysMedicine(rest) || namesOne(rest))(s.slice(at + all.length)) ? `${n}'s` : all)), marked(raw, names));
 /** The sentence with the owner in front of the medicine, or as it was. */
 export function owned(raw: string, names: string[] = []): string {
   const said = apostrophes(raw, names);

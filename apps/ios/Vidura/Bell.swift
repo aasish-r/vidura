@@ -98,8 +98,10 @@ final class Bell: NSObject, UNUserNotificationCenterDelegate {
     // ---- what the phone tells us
 
     /// It rings also while Vidura is in front.
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler show: @escaping (UNNotificationPresentationOptions) -> Void) { show([.banner, .list, .sound]) }
+    /// iOS has to be told on the main thread that we have done with it. Written as `async` this method says so from another one, and iOS ends the app at every button.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) { Task { @MainActor in await heard(response); done() } }
+    private func heard(_ response: UNNotificationResponse) async {
         switch response.actionIdentifier {
         case UNNotificationDismissActionIdentifier: return
         case UNNotificationDefaultActionIdentifier:

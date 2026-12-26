@@ -36,3 +36,9 @@ test('the page has the same rules as on the other phone, and iOS is not older th
   assert.match(project, /IPHONEOS_DEPLOYMENT_TARGET = 18\.0/); assert.match(read('../web/vite.config.ts'), /'safari18'/);
 });
 test('the project signs with nobody’s name, and the repository holds none', () => { assert.doesNotMatch(project, /DEVELOPMENT_TEAM|PROVISIONING_PROFILE/); });
+
+test('iOS is told on the main thread that a button was heard', () => {
+  // As `async` methods these two answer from another thread, and iOS ended the app at every "Done" (run 51882270610).
+  const b = code('Bell.swift'); assert.match(b, /didReceive response: UNNotificationResponse, withCompletionHandler done: [^{]+\{ Task \{ @MainActor in await heard\(response\); done\(\) \} \}/);
+  assert.doesNotMatch(b, /func userNotificationCenter\([^{]*\) async/); assert.match(b, /willPresent [^{]+withCompletionHandler show/);
+});

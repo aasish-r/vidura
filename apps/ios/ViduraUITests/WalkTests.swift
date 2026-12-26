@@ -51,7 +51,7 @@ final class WalkTests: XCTestCase {
         note.press(forDuration: 1.5); picture("4-rings"); XCTAssertEqual(app.state, .notRunning, "nothing of ours ran for it")
         let done = phone.buttons["Done"].firstMatch; find(done, "its button", 20); picture("5-button"); done.tap()
         // iOS starts the app behind the screen to hand it the answer. Nobody ends it in that moment, so neither do we: it is brought to the front.
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 90), "the app was started for the answer"); sleep(5); app.activate()
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 90), "the app was started for the answer"); sleep(10); XCTAssertNotEqual(app.state, .notRunning, "and it did not fall over"); app.activate()
         let filed = has("Water the plants done", in: app.webViews.links); find(filed, "the answer, filed in the day"); picture("6-after")
     }
 

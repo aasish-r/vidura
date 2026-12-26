@@ -42,7 +42,7 @@ export interface Changed { of: Act[]; deeds: Deed[]; questions: Asks[] }
 export async function changed(words: string, acts: Act[], h: Hands): Promise<Changed | undefined> {
   const me = h.me, meds = me.medicines ?? [], people = namesOf(me), drug = (x: string): boolean => namesOne(x) || saysMedicine(x) || namedIn(x, meds).length > 0;
   // One or two were read, and nothing of anybody else, no day and no sum: what a reader heard besides is not lost here.
-  if (/\?/.test(words) || acts.length > 2 || acts.some((a) => (a.do !== 'task' && a.do !== 'event') || a.who || a.day || a.until || a.amount || (a.repeat && a.repeat !== 'daily') || ownerOf(a.what) !== undefined)) return undefined;
+  if (acts.length > 2 || acts.some((a) => (a.do !== 'task' && a.do !== 'event') || a.who || a.day || a.until || a.amount || (a.repeat && a.repeat !== 'daily') || ownerOf(a.what) !== undefined)) return undefined;
   const known = [...new Set([...acts.map((a) => bare(a.what)), ...meds.filter((m) => ownerOf(m.name) === undefined).map((m) => m.name)])].filter((x) => x.length > 2).sort((a, b) => b.length - a.length), sign: string[] = [];
   let said = words.normalize('NFC').replace(/’/g, "'").trim().replace(/[.!\s]+$/, '').replace(/\s+/g, ' ');
   if (known.length) said = said.replace(new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}])(?:${known.map(quoted).join('|')})(?![\p{L}\p{N}'])`, 'giu'), (x) => { sign.push(x); return `§${sign.length - 1}§`; });

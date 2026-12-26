@@ -1177,9 +1177,8 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
     return { ...a, state: 'asking', question: { text: say('numberOut', {}, quiet), options: [{ key: 'leave', label: say('leaveOut', {}, v), stands: true }, { key: 'write', label: say('writeIt', {}, v), deeds: back, instead: true }] } };
   }
   if (p.everyDay && p.deeds.filter((d) => d.dose).length === 1 && !refusal && !p.queries.length) {
-    // "Take the iron tablet at 7 pm and I paid 400 for lunch": that the tablet is every day's was in nobody's words, so it is said beside anything else too, with its hour (#116).
-    const every = p.everyDay, told = p.deeds.length > 1 || p.question ? confirm([every], h, v) : ''; if (told && a.line && !a.line.includes(told)) a = { ...a, line: `${a.line} ${told}` };
-    if (!p.question) return onlyToday(a, every, h, v); return { ...a, state: 'asking', question: p.question };
+    // "Take the iron tablet at 7 pm and I paid 400 for lunch": that the tablet is every day's was in nobody's words (#116). It is said beside anything else too, with its hour: a medicine always is (confirm.ts).
+    if (!p.question) return onlyToday(a, p.everyDay, h, v); return { ...a, state: 'asking', question: p.question };
   }
   if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? ((p.asksMedicine && p.deeds.length) || p.deeds.some(mayRing) ? a.line : p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
   // A goal is kept at once, and asks for the one thing that makes it a line: how much.

@@ -84,9 +84,9 @@ export const mayRing = (d: Deed): boolean => !!d.dose || ((d.do === 'task' || d.
 /** "Two things, both kept." did not say that both ring from now on: one of the two was a tablet that somebody had just left off (#159). So beside a medicine every thing is named, with its hour and its day.
  *  Past four the medicines are, each of them, and the rest is a number. */
 function each(deeds: Deed[], h: Speaker, v: Voice): string | undefined {
-  if (deeds.length < 2 || deeds.some((d) => d.heard) || !deeds.some(mayRing)) return undefined;
+  if (deeds.length < 2 || !deeds.some(mayRing)) return undefined;
   const pills = deeds.filter(mayRing), rest = deeds.length - pills.length, all = deeds.length < 5 || rest < 2 ? deeds : pills, part = deeds.find((d) => d.part && d.money && d.who?.name && d.do === 'spend'), quiet = plainVoice(v);
-  return [...new Set(all.map((d) => done([d], h, quiet))), ...(part ? [say('partTheirs', { amount: h.f.money(part.money!.minor, part.money!.currency), who: cap(part.who!.name) }, quiet)] : []), ...(all === deeds ? [] : [say('andMore', { n: count(rest, v.other ?? v.lang).toLowerCase() }, quiet)])].join(' ');
+  return [...new Set(all.map(({ heard: _, ...d }) => done([d], h, quiet))), ...(part ? [say('partTheirs', { amount: h.f.money(part.money!.minor, part.money!.currency), who: cap(part.who!.name) }, quiet)] : []), ...(all === deeds ? [] : [say('andMore', { n: count(rest, v.other ?? v.lang).toLowerCase() }, quiet)]), ...(deeds.some((d) => d.heard) ? [say('heardSeveral', { n: count(deeds.length, v.other ?? v.lang) }, quiet)] : [])].join(' ');
 }
 function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   if (changed(deeds)) return [...deeds.map((d) => done([d], h, plainVoice(v))), ...(untold === undefined ? [] : [notTold(untold, v)])].join(' ');

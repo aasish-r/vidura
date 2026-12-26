@@ -282,7 +282,7 @@ const BREAKS = [
   ['beside another medicine a second hour is filed unasked', 'packages/assistant/src/other-hour.ts', "if ('question' in x) { asks.push(x.question); left = x.rest; } }", "if ('question' in x && !h) { asks.push(x.question); left = x.rest; } }", 'second-question', 'in every order'],
   ['of two tablets that ring already one is asked about', 'packages/assistant/src/other-hour.ts', '...(asks.length > 1 ? { next: asks.slice(1) } : {})', '', 'second-question', 'both asked about'],
   ['"as well" is taken for whichever tablet stands there', 'packages/assistant/src/other-hour.ts', 'new Set([own]), h, v, false)', 'new Set([own]), h, v, MORE.test(said))', 'second-question', 'both asked about'],
-  ['beside a lunch a tablet becomes every day\'s, and nobody says so', 'packages/assistant/src/turn.ts', "p.deeds.length > 1 || p.question ? confirm([every], h, v) : ''", "''", 'second-question', 'nobody called daily'],
+  ['beside a lunch a tablet becomes every day\'s, and nobody says so', 'packages/assistant/src/confirm.ts', 'const named = each(deeds, h, v); if (named)', 'const named = each([], h, v); if (named)', 'second-question', 'nobody called daily'],
   ['a sum is taken for the hour of a tablet', 'packages/engine/src/turns.ts', "held && !q?.next?.some((x) => x.rings)", 'false', 'second-question', 'settled first'],
   ['a second tablet waits in silence behind "Only today"', 'packages/engine/src/turns.ts', "held && !q?.next?.some((x) => x.rings)", 'held', 'second-question', 'is never held back'],
   ['"Only today" holds the next question back', 'packages/engine/src/turns.ts', "!!r.question?.options.every((x) => x.key !== 'once')", '!!r.question', 'second-question', 'is an offer and no question'],
@@ -2326,6 +2326,7 @@ const BREAKS = [
   // Several things at once, and one of them rings
   ['two tablets that ring are only "both kept"', 'packages/assistant/src/confirm.ts', '!deeds.some(mayRing)) return undefined;', '!!deeds) return undefined;', 'name-each', 'two that ring from now on'],
   ['a tablet that no list knows is only "kept"', 'packages/assistant/src/confirm.ts', '=> !!d.dose || ((d.do', '=> !!d.dose || (!d && (d.do', 'name-each', 'two that ring from now on'],
+  ['what rings is only "as heard"', 'packages/assistant/src/confirm.ts', 'if (deeds.length < 2 || !deeds.some(mayRing))', 'if (deeds.length < 2 || deeds.some((d) => d.heard) || !deeds.some(mayRing))', 'name-each', 'beside a medicine everything else'],
   ['past four a tablet is one of a number', 'packages/assistant/src/confirm.ts', 'all = deeds.length < 5 || rest < 2 ? deeds : pills', 'all = deeds.length < 5 || rest < 2 ? deeds : []', 'name-each', 'past four the medicines'],
   ['beside a question a tablet that rings is "the rest"', 'packages/assistant/src/turn.ts', ' || p.deeds.some(mayRing) ? a.line', ' ? a.line', 'name-each', 'beside a medicine everything else'],
   // A mistake of ours

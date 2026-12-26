@@ -6,7 +6,7 @@
 
 **In one line.** None of them can take over today's whole reading. A narrow job, only what is to be done and by when, is another matter: the two that need a laptop are right on about nine sentences of ten, and the two that fit a phone on about seven and a half.
 
-**What was asked.** Open models in 4-bit, with the maker's own 4-bit files except for the smallest. Invented sentences of the used sets only, one answer each, no lot drawn, no thinking, on processors without a graphics card. Haiku alone was paid for, and it thinks a little. `evals/assistant/pocket.mjs`; engine and models are pinned in `evals/assistant/pocket/`.
+**What was asked.** Open models in 4-bit, with the maker's own 4-bit files except for the smallest. Invented sentences of the used sets only, one answer each, no lot drawn, no thinking, on processors without a graphics card. Haiku alone was paid for, and it thinks a little. The runner, the pinned engine and models and every answer stay on the branch `build/voice-models`.
 
 ## A. Today's whole reading, 453 sentences
 
@@ -17,10 +17,11 @@ Today's own instructions, not changed for these models, and the phone's own code
 | Today, the saved answers | 97.6% (95.7 to 98.6) | 278 of 287 | 0 of 51 | 0 |
 | *claude-haiku-5-5, low (decision 123)* | *88.1%* | | *3 of 153* | *7 in 997* |
 | gemma-4-26B-A4B | 68.4% (64.0 to 72.5) | 191 of 287 | 8 of 51 | 2 |
+| gemma-4-12B | 66.0% (61.5 to 70.2) | 199 of 287 | 9 of 51 | 4 |
 | gemma-4-E4B | 57.0% (52.4 to 61.4) | 164 of 287 | 14 of 51 | 6 |
 | gemma-4-E2B | 40.4% (36.0 to 45.0) | 124 of 287 | 25 of 51 | 6 |
 | LFM3-1.7B | 23.2% (19.5 to 27.3) | 75 of 287 | 28 of 51 | 6 |
-| gemma-4-12B, functiongemma-270m | *still being asked* | | | |
+| functiongemma-270m | 7.7% (5.6 to 10.6) | 30 of 287 | 36 of 51 | 0 |
 | Qwen4-35B-A3B | *not asked: over 30 GB in 4-bit, and no machine here holds it* | | | |
 
 Among the strict rows that the best of them missed are three in which somebody speaks of the end of their life.

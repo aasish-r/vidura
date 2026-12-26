@@ -34,6 +34,7 @@ All building stopped on this day at the owner's word. Nothing was finished in a 
 | Branch | Commit | What it does | Where it stopped |
 |---|---|---|---|
 | `build/issue-130` | `1b754ef5` | A day is filed only when it was said (#130) | One test red: a dose stands as skipped. Not known whether it comes from `main` |
+| `build/long-notes` | `2493e01c` | A long note costs no more time than its length | Its whole test run was stopped half-way, nothing red; browsers and Android |
 | `build/came-true` | `d02cd0ef` | Looking back at whether advice was right, switched off | The owner reads the examples first |
 | `build/voice-again` | `c2d17a93` | The last round with the real model, and its readings | 4 everyday sentences refused where 2 are allowed |
 | `build/files-in-cloud` | `5d36cf71` | Files in the cloud, encrypted, part 1 (#127) | One test sometimes red |

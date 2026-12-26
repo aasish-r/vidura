@@ -743,6 +743,8 @@ const BREAKS = [
   ['a row of words in an old note goes out', 'packages/assistant/src/mask.ts', 'guess ? withoutRows(words, this.known.cleared) : words', 'words', 'doubt', 'an old note with such a row'],
   ['a list of ours in a request is stopped', 'packages/assistant/src/mask.ts', 'secret(line, known.cleared, true)', 'secret(line, known.cleared)', '../assistant/by-another-name', 'a day like any other'],
   ['a list of their things fetches the words beside a secret at every sentence', 'packages/engine/src/turns.ts', 'meOf(o, id, undefined, at)), true)', 'meOf(o, id, undefined, at)))', 'halves', 'other sentences fetch nothing'],
+  ['the hours of work are looked for again from every letter', 'packages/assistant/src/turn.ts', 'const SAYS_WORK = /^(?=', 'const SAYS_WORK = /(?=', 'long-page', 'a page of signs is answered at once'],
+  ['thanks may be read in two ways', 'packages/engine/src/look-told.ts', '|thanks?(?: you)?|thx', '|thanks?(?: you)?|thank you|thx', 'long-page', 'thanks said many times'],
   ['a row of words with the numbers of a list between them is none', 'packages/assistant/src/beside.ts', 'else if (!number && ', 'else if (', '../assistant/long', 'twelve words in a row are still seen'],
   ['the rules for other names are not fetched', 'packages/assistant/src/beside.ts', 'STEMS.test(text) || (!ours', 'false || (!ours', '../assistant/by-another-name', 'any words behind any'],
   ['a full stop and then "it is" hides a secret', 'packages/assistant/src/unread.ts', 'open && !mine.length ? GOES_ON.exec(part) : null', 'null', 'doubt', 'a full stop and then'],
@@ -2367,6 +2369,8 @@ const BREAKS = [
   ["her tablet rings, and the answer says that nothing does", 'packages/assistant/src/dose-said.ts', "[] : theirs(apostrophes(said, firstNames(h.me)), meds)", "[] : []", 'other-day', "what rings for her is said"],
   ["mine is named where hers was meant", 'packages/assistant/src/dose-said.ts', "others = meds.filter((m) => ownerOf(m.name) !== undefined), who", "others = meds, who", 'other-day', "what rings for her is said"],
   ['a course from today loses its hour', 'packages/assistant/src/dose-said.ts', 'days?.from || once ? g.over : g.over.replace(FROM_NOW, \' \')', 'g.over', 'had-it', 'a course that begins today'],
+  ['a course from today loses its hour', 'packages/assistant/src/dose-said.ts', "g.over.replace(SETS, ' ').replace(FROM_NOW, ' ')", "g.over.replace(SETS, ' ')", 'had-it', 'a course that begins today'],
+  ['"set a reminder" is September, and its hour is on no button', 'packages/assistant/src/dose-said.ts', ": g.over.replace(SETS, ' ').replace(FROM_NOW", ": g.over.replace(FROM_NOW", 'had-it', 'has its hour on a button'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

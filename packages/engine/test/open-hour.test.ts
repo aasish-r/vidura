@@ -2,7 +2,7 @@
 // Decided by the lead on the board. No native speaker has read these sentences.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import { type Act, hoursIn } from '@vidura/assistant';
 import { isDose } from '@vidura/core';
 import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
@@ -93,4 +93,15 @@ test('two medicines in one sentence: both ring, and the second is asked after th
     assert.match((await day(e, '2026-12-17')).asks![0].text, /Pantop/); await e.run({ do: 'choose', turn: t.id, key: 'h08' }); assert.deepEqual(await asked(e), []); assert.deepEqual((await doses(e)).slice(0, 3).map(when), ['12-17T18:00', '12-17T18:30', '12-18T08:00']); assert.equal((await day(e, '2026-12-17')).asks, undefined); assert.equal((await e.once('turn', { id: t.id })).became.length, 2); }
   { const { e, say } = life(); await say(words, ...both); await say('6 pm'); assert.deepEqual((await asked(e)).map(when), ['12-17T20:00', '12-18T08:00'], 'answered in words'); await say('8 am'); assert.deepEqual(await asked(e), []); assert.deepEqual((await doses(e)).slice(0, 3).map(when), ['12-17T18:00', '12-17T18:30', '12-18T08:00']); }
   { const { e, say } = life(), t = await say(words, ...both); await e.run({ do: 'choose', turn: t.id, key: 'other' }); assert.equal((await asked(e)).length, 4); await e.run({ do: 'choose', turn: t.id, key: 'none' }); assert.deepEqual((await asked(e)).map(when), ['12-17T20:00', '12-18T08:00'], '"No reminder" is for the one that was asked'); }
+});
+test('"hai" is no hour: a tablet said in Hinglish without one asks at a waking hour, and one with an hour has that one alone (#158)', async () => {
+  let rang = 0;
+  for (const words of ['Dawai leni hai', 'papa ko goli khani hai', 'monday tak dawai ka course poora karna hai', 'Dawai khani hai', 'goli leni hai', 'Mujhe dawai leni hai', 'medicine leni hai', 'Amma ko dawai deni hai', 'BP ki goli leni hai', 'thyroid ki goli khani hai', 'sugar ki dawai leni hai', 'roz dawai leni hai', 'yaad dilana dawai leni hai']) {
+    for (const read of [false, true]) {
+    // Not read by a model yet, and read: then what is open is asked, and rings.
+    const { e, to, say } = life(); to('2026-12-17', '14:00'); let id = ''; if (read) id = (await say(words, A('task', { what: 'Dawai' }))).id; else { id = (await e.say(words)).id; await e.idle(); } const t = await e.once('turn', { id }), rs = await asked(e); if (read) rang += +(rs.length > 0);
+    assert.deepEqual(rs.map(when).filter((x) => !/T(?:0[89]|1\d|2[01]):/.test(x)), [], words); assert.ok(!(t.question?.options ?? []).some((o) => /0?2:00/.test(o.label)), `${words}: ${t.question?.options.map((o) => o.label).join(' / ')}`);
+  } }
+  assert.equal(rang, 13, `only ${rang} of them ring once they are read`);
+  assert.deepEqual([hoursIn('subah aath baje goli khani hai'), hoursIn('dawai 8 baje leni hai'), hoursIn('uong thuoc luc hai gio'), hoursIn('kal 8 baje dawai leni hai'), hoursIn('kal 6 baje')], [[['08:00']], [['08:00', '20:00']], [['02:00', '14:00']], [['08:00', '20:00']], [['06:00', '18:00']]]);
 });

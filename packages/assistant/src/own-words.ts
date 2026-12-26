@@ -23,7 +23,7 @@ export function wordsEach(said: string, acts: Act[]): Own {
   return Object.assign(own.map((x) => (x.length ? x.join(' ').replace(OPENS, '').replace(/[,;.\s]+$/, '') : undefined)), { last, tail: tail.join(' ') });
 }
 /** The words of each act of a reader, in their order. */
-export type Own = (string | undefined)[] & { last?: number; tail?: string; /** Which of them stood behind one "take" and share what is said behind them (one-take.ts). */ shared?: number[] };
+export type Own = (string | undefined)[] & { last?: number; tail?: string; /** Which of them stood behind one "take" and share what is said behind them (one-take.ts). */ shared?: number[]; /** Those of them that share it word for word: what a reader wrote with one of them is said of each. */ run?: number[] };
 /** Every day, said in so many words. */
 export const DAILY = /(?<!\p{L})(?:daily|(?:every|each) ?(?:single )?(?:day|morning|evening|night|afternoon)|everyday|(?:once|twice|thrice|(?:\d+|two|three|four) times) (?:a|per|each|every) day|roz|rozana|rozaana|har (?:din|roz|subah|shaam|raat))(?!\p{L})(?! (?:but|except))/iu;
 const SURELY = /(?<!\p{L})(?:daily|(?:every|each) ?(?:single )?day|everyday|a day|per day|roz|rozana|rozaana|har (?:din|roz))(?!\p{L})/iu, AROUND = new RegExp(String.raw`^(?:please |remind me )*(?:(?:on|every|each|har|alternate)\s+(?!(?:day|morning|evening|night|afternoon|din|roz)(?!\p{L}))|weekly|monthly|${WD}(?!\p{L}))|(?<!\p{L})(?:${WD}|weekly|monthly|weekends?|weekdays?|(?:a|per|every|each|other|alternate) (?:week|month|day))(?:,? (?:please|thanks|thank you))?[\s.!,]*$`, 'iu');

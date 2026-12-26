@@ -20,7 +20,7 @@ import type { Apart } from './gate.ts';
 import type { Own } from './own-words.ts';
 import type { Read } from './reader.ts';
 import { ownerOf } from './alike.ts';
-import { firstNames, ofOwner, owned } from './whose.ts';
+import { apostrophes, firstNames, ofOwner, owned } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { JOINED } from './shapes.ts';
 import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, namesOf, nearRules, NO_HOURS, none, nothing, since, stillToday, stops, tablet, TABLETS, timesOf, whichTablet, withoutHour } from './turn.ts';
@@ -74,9 +74,15 @@ async function stopAlone(text: string, h: Hands): Promise<Answer | undefined> {
 }
 /** An end that stands is said beside "as before". */
 const ends = (of: NonNullable<Me['medicines']>, h: Hands, v: Voice): string => { const last = of.map((m) => h.stands?.(m.id)?.last).find((x) => x); return last ? ` ${ringsSay([{ dose: of[0].name, last }], h, v)}` : ''; };
+/** "Skip her night tablet", and its name was not said: whoever is named, theirs. Where only "her" or "his" stands, everybody's but mine (#167, L). */
+function theirs(said: string, meds: NonNullable<Me['medicines']>): NonNullable<Me['medicines']> {
+  const others = meds.filter((m) => ownerOf(m.name) !== undefined), who = ownerOf(said); if (!saysMedicine(said)) return [];
+  return who === undefined ? (HERS.test(said) ? others : []) : others.filter((m) => ownerOf(m.name) === who);
+}
+const HERS = /(?<!\p{L})(?:her|his|their|uski|unki|iski|उसकी|उनकी)(?!\p{L}|\p{M})/iu;
 /** After a no that nobody could carry out. Is it about a medicine that rings, then that is said, and never "Nothing rings for this". */
 function asBefore(said: string, h: Hands): string {
-  const v = plainVoice(voiceFor(h.me.address, said)), meds = (h.me.medicines ?? []).filter((m) => m.at), named = namedIn(said, meds), own = meds.filter((m) => ownerOf(m.name) === undefined), of = named.length || !nobodyNamed(said) ? named : own.length ? own : meds, names = [...new Set(of.map((x) => fold(x.name)))];
+  const v = plainVoice(voiceFor(h.me.address, said)), meds = (h.me.medicines ?? []).filter((m) => m.at), named = namedIn(said, meds), own = meds.filter((m) => ownerOf(m.name) === undefined), of = named.length ? named : nobodyNamed(said) ? (own.length ? own : meds) : theirs(apostrophes(said, firstNames(h.me)), meds), names = [...new Set(of.map((x) => fold(x.name)))];
   if (!names.length || (named.length && names.length > 1)) return say('nothingRings', {}, v);
   // "I changed nothing." stands once, however many ring.
   return names.map((n, i) => { const one = of.filter((x) => fold(x.name) === n), line = say('ringsOn', { thing: one[0].name, times: [...new Set(one.map((x) => h.f.clock(`${h.me.today}T${x.at!}`)))].sort().join(', ') }, v) + ends(one, h, v); return i ? line.replace(/^[^.]+\. (?=.)/u, '') : line; }).join(' ');

@@ -11,7 +11,7 @@ import { type Place, placesIn } from './days-said.ts';
 import type { Answer, Asks, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { ringsOn } from './silent.ts';
-import { SMALL as CALM, hear, TODAY } from './stop-sure.ts';
+import { SMALL as CALM, daySaid, hear, line as sureLine, TODAY } from './stop-sure.ts';
 import { namedIn, saysMedicine } from './medicine.ts';
 import { takenOff } from './right-one.ts';
 import { hoursIn, partSaid } from './which.ts';
@@ -71,15 +71,22 @@ function daysOff(said: string, m: Medicine, today: Day): { off: Off; left: strin
   return is(ahead.some((x) => !x.last && x.first === today) && ahead.length === 1 ? 'now' : ahead);
 }
 
+/** "Morgen" and "mañana" are the morning as well as tomorrow, so no list of days holds them. A reader's "tomorrow" is what decides, and "heute Morgen" is none. */
+const OR_MORNING = /(?<!\p{L})(?<!(?:heute|am|jeden|jeder|guten|la|cada|esta) )(?:morgen|mañana)(?!\p{L})/iu;
 /** The question with its days, or nothing where no day is certain. Then the rule for every stop asks (stop-sure.ts): only this once, or for good? Nothing is offered that nobody understood whole. */
-export function offAsks(said: string, m: Medicine, h: Hands, v: Voice): Asks | 'now' {
-  const all = h.me.medicines ?? [], today = h.me.today, x = hear(said, m.name); if (x.not || x.how === 'told') return 'now'; const { off, left } = daysOff(said, m, today); if (typeof off === 'string' || left.length) return 'now';
+/** `read`: the day that a reader gave it. Where it is a day to come and the words say it too, what is left over ("I have a scan") does not turn it into today: the days are buttons, beside the end for good (#167, J). */
+export function offAsks(said: string, m: Medicine, h: Hands, v: Voice, read?: Day): Asks | 'now' {
+  const all = h.me.medicines ?? [], today = h.me.today, x = hear(said, m.name); if (x.not || x.how === 'told') return 'now'; const heard = daysOff(said, m, today), next = addDays(today, 1), tomorrow = heard.off === 'now' && read === next && OR_MORNING.test(said.normalize('NFC')) && said.search(TODAY) < 0, off: Off = tomorrow ? [{ first: next, last: next }] : heard.off, left = tomorrow ? heard.left.filter((w) => w !== 'morgen') : heard.left;
+  if (typeof off === 'string') return 'now'; const beside = left.length > 0, theirs = (x: { first: Day; last?: Day }): boolean => !!read && x.first <= read && (!x.last || read <= x.last);
+  // One day that stands there plainly is asked by the rule for every stop, as before.
+  if (beside && (!read || read <= today || !off.some(theirs) || daySaid(said, read, today))) return 'now';
   const quiet = { ...v, address: '' }, hours = [...new Map(all.filter((y) => fold(y.name) === fold(m.name) && y.at).map((y) => [y.id, y])).values()], leave: Option = { key: 'leave', label: say('leaveIt', {}, v) };
   const base: Deed = { do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} };
   // One of two hours: only where it is said, and surely.
   const whole = spelled(said), { places } = placesIn(whole, today), t = [...whole.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)], bareOf = t.filter((_, i) => !places.some((p) => i >= p.i && i <= p.end)).map((x) => x[0]).join(' '), saidAt = hoursIn(bareOf), part = partSaid(bareOf), inPart = (at: string) => { const x = +at.slice(0, 2); return part === 'morning' ? x >= 4 && x < 12 : part === 'afternoon' ? x >= 11 && x < 18 : x >= 16 || x < 4; };
   const one = hours.length < 2 ? hours : saidAt.length ? hours.filter((x) => saidAt.some((y) => y.includes(x.at!))) : part ? hours.filter((x) => inPart(x.at!)) : hours, which = one.length ? one : hours, at: Clock | undefined = which.length === 1 && hours.length > 1 ? which[0].at : undefined, thing = at ? `${m.name}, ${h.f.clock(`${today}T${at}`)}` : m.name;
-  const plans = off.flatMap((x) => { const d = sayOff({ ...base, pause: { ...x, ...(at ? { at } : {}) } }, which.map((y) => y.id), thing, h, v); return d ? [d] : []; });
+  const plans = [...off].sort((a, b) => +theirs(b) - +theirs(a)).flatMap((x) => { const d = sayOff({ ...base, pause: { ...x, ...(at ? { at } : {}) } }, which.map((y) => y.id), thing, h, v); return d ? [d] : []; });
+  if (beside) return plans.length ? { text: sureLine('good', v, { thing }), options: [...plans.slice(0, 3).map((p, i) => ({ key: `p${i + 1}`, sure: true as const, label: p.line, deeds: [p.deed] })), ...(at ? [] : [{ key: 'good', sure: true as const, label: sureLine('stop', v, {}), deeds: [base] }]), leave] } : 'now';
   if (!plans.length) return { text: say('offNothing', { thing }, quiet), options: [{ key: 'today', sure: true, label: say('offToday', {}, quiet), deeds: [{ ...base, when: { day: today } }] }, leave] };
   if (plans.length === 1) return { text: `${plans[0].line} ${say('isItSo', {}, quiet)}`, options: [{ key: 'end', label: say('yesMedicine', {}, v), deeds: [plans[0].deed] }, leave] };
   return { text: say('offWhich', { thing }, quiet), options: [...plans.slice(0, 4).map((p, i) => ({ key: `p${i + 1}`, sure: true as const, label: p.line, deeds: [p.deed] })), leave] };
@@ -93,7 +100,7 @@ function sayOff(deed: Deed, ids: string[], thing: string, h: Hands, v: Voice): {
 }
 /** Before anything is filed, whoever read it and also after "Which one?": the days that were said are asked, and never lost. */
 export function offFirst(deeds: Deed[], said: string, h: Hands, v: Voice): { question: Asks; rest: Deed[] } | undefined {
-  const meds = h.me.medicines ?? [], asks = deeds.flatMap((d) => { const m = (d.do === 'drop' || (d.do === 'log' && d.left && (!d.when.day || d.when.day >= h.me.today))) && !d.pause && !d.turn ? meds.find((x) => x.at && (x.id === d.id || (!!d.dose && fold(x.name) === fold(d.dose)))) : undefined, q = m && offAsks(said, m, h, v); return q && q !== 'now' ? [{ d, q }] : []; });
+  const meds = h.me.medicines ?? [], asks = deeds.flatMap((d) => { const m = (d.do === 'drop' || (d.do === 'log' && d.left && (!d.when.day || d.when.day >= h.me.today))) && !d.pause && !d.turn ? meds.find((x) => x.at && (x.id === d.id || (!!d.dose && fold(x.name) === fold(d.dose)))) : undefined, q = m && offAsks(said, m, h, v, d.when.day); return q && q !== 'now' ? [{ d, q }] : []; });
   return asks.length ? { question: { ...asks[0].q, ...(asks.length > 1 ? { next: asks.slice(1).map((x) => x.q) } : {}) }, rest: deeds.filter((d) => !asks.some((x) => x.d === d)) } : undefined;
 }
 /** For the phone alone, which carries out only what it understands whole: the medicine and the question, or nothing. */

@@ -1,0 +1,63 @@
+// A no for another day, "only at night", and a tablet of somebody who was named and not its name (#167, J, K and L). The sentences are the blind reader's of 26 December, word for word; invented people.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Act } from '@vidura/assistant';
+import { onlyThen } from '../../assistant/src/other-hour.ts';
+import { createEngine } from '../src/host.ts';
+import { nodeSql } from './node-sql.ts';
+
+const at = (day: string, t: string) => Date.parse(`${day}T${t}:00+05:30`), DAY = '2026-12-28', clock = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(0, 16);
+const MINE = ['Take Telma every day at 9 am', 'Take Metformin every day at 2 pm and 8 pm'], HERS = ['Give Amma Telma every day at 9 am', 'Give Amma Metformin every day at 8 pm', 'Take Thyronorm every day at 7 am'];
+const A = (d: Act['do'], what: string, m: Partial<Act> = {}): Act => ({ do: d, what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
+async function life(base: string[], t: string) {
+  let now = at('2026-12-27', '12:00'), acts: Act[] | undefined;
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
+  await e.run({ do: 'ringing', ring: 'yes' }); for (const s of base) { now += 60_000; await e.say(s); await e.idle(); } now = at(DAY, t); e.tick(); await e.idle();
+  /** What rings from now until the end of Thursday, without the second ring half an hour later and the reminders of a question. */
+  const rings = async (): Promise<string[]> => { const a = await new Promise<{ entries: { at: number; after?: unknown; about?: string }[] }>((y) => { const stop = e.agenda((x) => queueMicrotask(() => { stop(); y(x as never); })); }); return a.entries.filter((x) => !x.after && x.at >= now && x.at < at('2027-01-01', '00:00')).map((x) => clock(x.at)).filter((x) => x.endsWith(':00')).sort(); };
+  const say = async (words: string, ...by: Act[]) => { now += 60_000; acts = by.length ? by : undefined; if (by.length) await e.run({ do: 'connect', source: 'model', on: true }); const a = await e.say(words); await e.idle(); acts = undefined; return a; };
+  const tap = async (id: string, label: RegExp) => { const v = await e.once('turn', { id }), o = v.question?.options.find((x) => label.test(x.label)); assert.ok(o, `${label} of ${v.question?.options.map((x) => x.label)}`); await e.run({ do: 'choose', turn: id, key: o.key }); await e.idle(); return e.once('turn', { id }); };
+  return { say, tap, rings, stop: () => e.stop() };
+}
+const labels = (t: { question?: { options: { label: string }[] } }) => t.question?.options.map((o) => o.label) ?? [];
+
+/** Sentence, medicine, what else a reader made of it, the button, the days that are quiet. */
+const OTHER_DAY: [string, string, Partial<Act>, Act[], RegExp, string[]][] = [
+  ['no metformin tomorrow and wednesday, i have a scan with dye', 'metformin', { until: 'wed' }, [A('event', 'scan with dye', { day: 'wed' })], /Tue 29 Dec to Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
+  ['kal telma nahi leni, khali pet test hai', 'telma', {}, [A('event', 'khali pet test', { day: 'tomorrow' })], /Tue 29 Dec/, ['2026-12-29']],
+  ['mañana no me toca telma, tengo análisis', 'telma', {}, [A('event', 'análisis', { day: 'tomorrow' })], /29 dic/, ['2026-12-29']],
+  ['morgen kein telma, muss nüchtern zur blutabnahme', 'telma', {}, [A('event', 'blutabnahme', { day: 'tomorrow' })], /29\. Dez/, ['2026-12-29']],
+  ['morgen kein telma', 'telma', {}, [], /^(?:Ja|Yes)$/, ['2026-12-29']],
+  ['mañana sin telma', 'telma', {}, [], /^Sí$/, ['2026-12-29']],
+];
+test('a tablet that is refused for tomorrow is never offered for today, and one tap makes tomorrow quiet and no other day', async () => {
+  for (const [words, what, m, more, button, quiet] of OTHER_DAY) {
+    const l = await life(MINE, '18:00'), before = await l.rings(), t = await l.say(words, A('drop', what, { day: 'tomorrow', ...m }), ...more), hour = what === 'telma' ? ['09:00'] : ['14:00', '20:00'];
+    assert.deepEqual(await l.rings(), before, `${words}: nothing goes before the tap`); assert.ok(!labels(t).some((x) => /today|aaj|hoy|heute/i.test(x)), `${words}: ${labels(t)}`);
+    await l.tap(t.id, button); const gone = quiet.flatMap((d) => hour.map((x) => `${d}T${x}`)); assert.deepEqual(await l.rings(), before.filter((x) => !gone.includes(x)), words); l.stop();
+  }
+});
+test('a day that is only the reason for it does not become the day that is left out', async () => {
+  const l = await life(MINE, '08:00'), t = await l.say('skip telma, i have a scan on friday', A('drop', 'telma', { day: 'today' }), A('event', 'scan', { day: 'fri' })); assert.match(labels(t)[0], /today, 09:00/i); assert.ok(!labels(t).some((x) => /Fri/.test(x))); l.stop();
+  const m = await life(MINE, '08:00'), u = await m.say('heute morgen kein telma, bin nüchtern', A('drop', 'telma', { day: 'today' })); assert.match(labels(u)[0], /09:00/); m.stop();
+});
+test('"only at night" asks about every other hour of it, whoever read the sentence', async () => {
+  const night = A('move', 'metformin', { time: 'night', repeat: 'daily' }), eve = A('move', 'metformin', { time: 'evening', repeat: 'daily' });
+  for (const [words, by, taps] of [['metformin sirf raat ko leni hai ab', [night], [/^20:00$/]], ['metformin sirf raat ko leni hai ab', [], [/20:00/]], ['metformin only at night', [night], [/^20:00$/]], ['metformin only at night', [], [/^20:00$/, /^Metformin$/]], ['metformin nur noch abends', [eve], [/^20:00$/]]] as [string, Act[], RegExp[]][]) {
+    const l = await life(MINE, '18:00'), before = await l.rings(); let t: { id: string; question?: { text: string; options: { label: string }[] } } = await l.say(words, ...by); for (const x of taps) t = { ...await l.tap(t.id, x), id: t.id } as typeof t;
+    assert.match(t.question?.text ?? '', /14:00/, `${words}, ${by.length ? 'read' : 'alone'}`); assert.deepEqual(await l.rings(), before, words);
+    await l.tap(t.id, /End it|Band karein|Beenden/i); assert.deepEqual(await l.rings(), before.filter((x) => !x.endsWith('14:00')), words); l.stop();
+  }
+});
+test('"only at 9 pm", with three hours on record: the near one goes there, and each of the others is asked about', async () => {
+  const l = await life(['Take Metformin every day at 7 am and 2 pm and 8 pm'], '18:00'), t = await l.say('metformin only at 9 pm', A('move', 'metformin', { time: '21:00', repeat: 'daily' })), hours = async () => [...new Set((await l.rings()).map((x) => x.slice(11)))].sort();
+  assert.deepEqual(await hours(), ['07:00', '14:00', '21:00']); await l.tap(t.id, /End it/); await l.tap(t.id, /End it/); assert.deepEqual(await hours(), ['21:00']); l.stop();
+});
+test('"only" is about the hour where it stands beside it, and else about nothing', () => {
+  for (const s of ['metformin only at night', 'metformin at 8 pm only', 'sirf raat ko', 'nur noch abends', 'solo por la noche', 'only every evening']) assert.equal(onlyThen(s), true, s);
+  for (const s of ['metformin at 8 pm only after food', 'only one metformin at night', 'only 2 tablets at night', 'only with dinner', 'metformin every day at 8 pm', 'I only have metformin at home']) assert.equal(onlyThen(s), false, s);
+});
+test('"skip her night tablet": what rings for her is said, and never that nothing rings', async () => {
+  for (const [words, not] of [['amma threw up skip her night tablet', /Thyronorm/], ['skip her tablet tonight', /Thyronorm/]] as const) { const l = await life(HERS, '09:20'), before = await l.rings(), t = await l.say(words); assert.match(t.line ?? '', /Amma's Metformin rings at 20:00/, words); assert.doesNotMatch(t.line ?? '', not); assert.deepEqual(await l.rings(), before); l.stop(); }
+  const l = await life([...HERS, 'Give Kiran Crocin every day at 6 pm'], '09:20'), t = await l.say('skip kirans tablet tonight'); assert.match(t.line ?? '', /Crocin rings at 18:00/); assert.doesNotMatch(t.line ?? '', /Amma/); l.stop();
+});

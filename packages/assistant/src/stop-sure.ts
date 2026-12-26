@@ -71,7 +71,7 @@ const LINE = {
   yes: ["Yes, yesterday's", 'Haan, kal wali', 'Sí, la de ayer', 'Sim, a de ontem', "Oui, celui d'hier", 'Ja, die von gestern', 'Sì, quella di ieri'],
   quiet: ['Quiet for now', 'Abhi ke liye chup', 'Silencio por ahora', 'Silêncio por agora', "Silence pour l'instant", 'Jetzt nur still', 'Silenzio per ora'],
 };
-const line = (key: keyof typeof LINE, v: Voice, slots: Record<string, string>): string => lineOf(LINE[key], v, slots);
+export const line = (key: keyof typeof LINE, v: Voice, slots: Record<string, string>): string => lineOf(LINE[key], v, slots);
 
 /** The day stands in the words themselves, and not only in what a reader wrote. */
 export const daySaid = (said: string, day: Day, today: Day): boolean => ((p) => p.length === 1 && p[0].from === day && p[0].to === day)(placesIn(said, today).places);

@@ -261,7 +261,7 @@ const BREAKS = [
   ['the button always says fingerprint', 'src/own.ts', 'own(line, OWN)', 'own(line)', 'has the word for the device it is on'],
   ['whoever comes back has to look for the way in', 'src/look/first.css', '.first .back-again { margin: -24px 0 -8px; }', '.first .back-again { order: 9; }', 'finds the way in before anything else'],
   ['somebody with a used invite is shown everything at once', 'src/screens/keys/link.tsx', 'const all = !usedUp.value', 'const all = true', 'tapped again', 'world'],
-  ['whoever has only a key on paper is asked for another lock first', 'src/screens/keys/gate.tsx', "status.value?.lock === 'paper'", 'false', 'the lock is asked for first, and the other device is told', 'world'],
+  ['whoever has only a key on paper is asked for another lock first', 'src/screens/keys/gate.tsx', "status.value?.lock === 'paper'", 'false', 'the lock is asked for before the passkey is made', 'world'],
   ['the lock is asked for twice in a row', 'src/screens/keys/devices.tsx', 'makePasskey(undefined, first)', 'makePasskey()', 'let in with one touch', 'world'],
   ['a browser without passkeys is offered one', 'src/can-prf.ts', 'if (!P) return false;', 'if (!P) return true;', 'without passkeys says so', 'world'],
   ['the page shows what was true of the copy when it was last open', 'src/screens/keys/devices.tsx', 's?.copy ?? v.copy', 'v.copy', 'said to be waiting at once', 'world'],

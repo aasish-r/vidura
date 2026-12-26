@@ -7,6 +7,8 @@ import type { Place } from './views/types.ts';
 
 const DAY = 864e5, STAYS = 14 * DAY, T = L.keys.told;
 
+/** The name of a device, as it is shown. Whoever is in may write one, so it is short, and at most two signs of a number stand in it, in any script: the six that somebody is asked for never do. */
+export const deviceName = (name: string | undefined): string => { let left = 2; return (name ?? '').replace(/\p{N}/gu, (n) => (left-- > 0 ? n : '')).replace(/\s+/g, ' ').trim().slice(0, 24).trim() || L.keys.aDevice; };
 export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string, f: Format, day: (ms: number) => Day, today: Day, clock: number): Pick<Place, 'told' | 'asked'> {
   type Told = NonNullable<Place['told']>[number]; const now = vault?.account.now() ?? clock, isFresh = (heard: number) => (day(heard) >= day(now - DAY) ? { fresh: true as const } : {}), all: { at: number; row: Told }[] = [];
   const newest = (): Told[] => all.sort((a, b) => b.at - a.at).map((x) => x.row);
@@ -26,6 +28,8 @@ export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string
         { ...(it?.me ? {} : fresh), ...(it && !it.me ? { go: { to: 'device' as const, id: w.id } } : {}) });
     });
   }
+  // What a device sent that nobody can read counts as nothing, here and everywhere, so it is said once and stops nobody.
+  for (const x of vault.odd()) if (now - x.at <= STAYS) all.push({ at: x.at, row: { id: `odd:${x.id}`, name: T.odd(nameOf(x.id)), note: T.oddMore, right: f.day(day(x.at), { from: today }), ...isFresh(x.at), ...(here.has(x.id) ? { go: { to: 'device' as const, id: x.id } } : {}) } });
   const a = account.asked, where = a && !a.me ? nameOf(a.by) : undefined;
   return { ...(all.length ? { told: newest() } : {}), ...(a ? { asked: { line: a.ready ? L.keys.askedReady(where) : L.keys.asked(where, spoken(f, day(a.from), today)), here: a.me, ready: a.ready } } : {}) };
 }

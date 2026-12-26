@@ -42,6 +42,7 @@ const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
   { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
+  { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 5_000, without: [PAPER] },
   { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
   { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 40_000, bare: true },
@@ -53,6 +54,8 @@ const PARTS: Part[] = [
   { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 12_000 },
   { what: 'what the phone says about a choice, in seven languages', when: 'with what weighs one', is: /^choice-lines-/, most: 16_000 },
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 10_000 },
+  { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, most: 3_000 },
+  { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, most: 40_000 },
   { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 46_000 },
   { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It goes back to 68 or lower with the ledger and the body out of Track (issue 142).

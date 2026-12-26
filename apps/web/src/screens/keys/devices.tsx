@@ -14,6 +14,7 @@ import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Title, Voice, Why } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { useLock } from './gate.tsx';
+import { Mine } from './mine.tsx';
 
 const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
 
@@ -55,7 +56,7 @@ export function DevicesScreen() {
       {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
       {s?.stopped === 'update' && <div class="gutter"><LoadAgain /></div>}
       {said.value && <p class="gutter second">{said.value}</p>}
-      {s?.stopped === 'broken' && <div class="gutter"><Button look="main" onClick={() => void ask('goOn')}>{D.goOn}</Button></div>}
+      {s?.goOn && <div class="gutter"><Button look={s.stopped === 'broken' ? 'main' : 'plain'} onClick={() => void ask('goOn')}>{D.goOn}</Button></div>}
       {s?.stopped === 'copy' && <div class="gutter"><Button look="main" disabled={lock.busy} onClick={() => void renew()}>{D.renew}</Button></div>}
       {lock.gate}
       {(s?.stopped === 'fault' || asking.value) && <div class="gutter"><Button look="main" onClick={() => void ask('again')}>{D.again}</Button></div>}
@@ -71,26 +72,28 @@ export function DevicesScreen() {
 }
 
 export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
-  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), leaving = useSignal(false);
+  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), still = useSignal<string | undefined>(undefined), leaving = useSignal(false);
   /** Needs no lock: whoever closes it opens nothing, and nothing goes that is not elsewhere. */
-  const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}) }); if (!d.ok) { files.value = !!d.files; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
-  const out = () => lock.open(async () => { const d = await step({ step: 'remove', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
+  const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}), ...(still.value ? { still: still.value } : {}) }); if (!d.ok) { files.value = !!d.files; still.value = d.still; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
+  const out = (key?: 'goes' | 'stays') => lock.open(async () => { const d = await step({ step: 'remove', id: at.id, ...(key ? { key } : {}) }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
+  const mine = (number: string) => lock.open(async () => { const d = await step({ step: 'vouch', id: at.id, number }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
     <Page ready={!!v}>
       <BackBar />
-      {v && <Title note={v.note}>{v.name}</Title>}
-      {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? (
+      {v && <Title note={[v.note, v.number].filter(Boolean).join('. ')}>{v.name}</Title>}
+      {v?.guest && !line.value && <Card><Mine ask={v.guest} busy={lock.busy} onYes={mine} onNo={() => out()} /></Card>}
+      {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && !v.guest && (v.thisOne ? (
         <Card>
-          <p>{ONE.thisOne}</p><p class="second">{ONE.leaveNote}</p>
-          <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{files.value ? ONE.leaveWithout : ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
-          {left.value && <p class="second">{left.value}</p>}
+          <p>{ONE.thisOne}</p>{left.value ? <p>{left.value}</p> : <p class="second">{ONE.leaveNote}</p>}
+          <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{files.value ? ONE.leaveWithout : still.value ? ONE.leaveStill : ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
         </Card>
       ) : (
         <Card>
           <h2 class="strong">{v.is === 'device' ? ONE.lost : ONE.close}</h2>
           {v.wait && <p>{v.wait}</p>}
           {v.is === 'device' ? v.lost.map((x) => <p key={x} class="second">{x}</p>) : <p class="second">{ONE.closeNote}</p>}
-          <Pair><Button look="main" small disabled={lock.busy} onClick={() => void out()}>{v.is === 'device' ? ONE.out : ONE.close}</Button><Button small onClick={back}>{v.is === 'device' ? ONE.not : COPY.keys.notNow}</Button></Pair>
+          {v.key ? <><p>{v.key}</p><Pair><Button look="main" small disabled={lock.busy} onClick={() => void out('goes')}>{ONE.outBoth}</Button><Button small disabled={lock.busy} onClick={() => void out('stays')}>{ONE.outOnly}</Button></Pair><Button look="text" onClick={back}>{ONE.not}</Button></>
+            : <Pair><Button look="main" small disabled={lock.busy} onClick={() => void out()}>{v.is === 'device' ? ONE.out : ONE.close}</Button><Button small onClick={back}>{v.is === 'device' ? ONE.not : COPY.keys.notNow}</Button></Pair>}
         </Card>
       ))}
       {!line.value && lock.gate}

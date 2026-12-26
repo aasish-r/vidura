@@ -5,7 +5,7 @@ const e = openEngine(make, { locale: 'en-IN', zone: 'Asia/Kolkata', ...(asked ? 
 e.status((s) => { window.now = s; }); window.engine = e;
 window.write = (text) => e.run({ do: 'write', text });
 /** How many notes there are, as the page would draw them. */
-window.rows = async () => (await e.once('notes', {})).items.length;
+window.rows = async () => (await e.once('notes', {})).items.filter((r) => !r.id.startsWith('took:')).length;          // a file with everything leaves a line of its own
 window.away = (yes) => new Promise((ok) => { const c = new BroadcastChannel('files'); c.onmessage = () => { c.close(); ok(); }; c.postMessage(yes); });
 const others = {};
 window.pool = (m) => new Promise((ok) => { others[m.who] ??= new Worker('pool.mjs', { type: 'module' }); others[m.who].onmessage = (x) => ok(x.data); others[m.who].postMessage(m); });

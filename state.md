@@ -1,5 +1,28 @@
 # The unblocker's page
 
+## The 03:05 round, closed 04:15 UTC, 26 December
+
+| | Before | After |
+| --- | --- | --- |
+| Finished branches waiting behind V1 | 7, each with a merge, a check and planted faults of its own | the join of five is in `main`, 50cad435, 20 minutes after V1 |
+| #159, "one in the place of another" | about to go in, all tests green | out: a fresh reader found six things worse than before; C2 has built a narrow form |
+| "Heute Abend Telma nehmen", "Esta noche tomar Telma" (084) | would have become a silent note | asked, in the evening, a test and a planted fault |
+| "Take Telma tonight", no model | a silent note on `main` | asked |
+| The owner's tickets | one `TICKET` line (resting) | carried over, no reply is waiting |
+
+- **Critical path:** V1 `files-kept`; C2's line that names every tablet it put on record; then, if its reader finds nothing worse, #159 in the narrow form; all six kinds green on one commit; the check with a real model; the owner's word.
+- **First thing next round:** the runs on 50cad435: web and Android have not judged the join of five. The 04:05 round has #164, rows 1, 2 and 8: "stop telma start ecosprin 9pm" keeps both silent.
+- **Behind it:** `build/every-order` (the keeper), `build/by-thursday` (I1, after the version online), #163 (K1, after it).
+- **Free to take:** #164, rows 3 to 7 and 9; #114, points 2 to 5.
+- **Learned:** build on the exact commit that goes in before you, also when it is not in yet. If it is pushed unchanged, your check stands and nobody waits twice.
+- **Learned:** a branch that is green beside `main` was tried with recorded sentences. The two faults of the join stood in sentences nobody had recorded: say the same thing in five languages and without "remind me".
+- **Learned:** a reader who knows neither the tests nor the board, with both versions side by side, needed five minutes. 3,499 tests and 542 planted faults had seen none of the six.
+- **Learned:** when one of several fails, take it out and let the rest go. Look at `--lines` of the commit before you: K1's had three planted faults without their line.
+- **My mistake:** a remark in the middle of a line switched off the rest of it, and my first figures were read from that. L1's new check for code behind two slashes said it.
+- **This machine:** nothing was refused.
+
+---
+
 ## The 02:05 round, closed 03:20 UTC, 26 December
 
 | | Before | After |

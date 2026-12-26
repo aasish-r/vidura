@@ -10,6 +10,8 @@ export const BOTH = 'both';
 const noteOf = (id: Id): Id => `${BOTH}:${id}`, loserOf = (q: Thing): Id => q.id.slice(BOTH.length + 1).replace(/~\d+$/, '');
 /** The notes that two became one, answered or not. */
 export const notes = (c: Ctx): Thing[] => c.s.things('question').filter((q) => q.question?.kind === BOTH);
+/** Those that became one with another. A mark from a device that was away for months still leads to it by them, so they are kept as long as the note stands, however long ago it was. */
+export const gaveWay = (c: Ctx): Set<Id> => new Set(notes(c).map(loserOf));
 const raw = (c: Ctx, id: Id): Rec | undefined => c.s.asWritten(id), rawThing = (c: Ctx, id: Id): Thing | undefined => { const r = raw(c, id); return r && isThing(r) ? r : undefined; };
 const isOff = (c: Ctx, id: Id): boolean => c.s.isOff(id) || c.s.forgotten.has(id);
 

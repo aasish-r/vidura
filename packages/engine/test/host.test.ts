@@ -62,6 +62,10 @@ test('old values are off the disk a minute after the opening, though the first d
   const { t, sql, lies } = await monthAgo(); ctx.mock.timers.enable({ apis: ['setTimeout'] }); const e = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}), reading: () => new Promise(() => {}) }); void e.say('Lunch 400').catch(() => {});
   ctx.mock.timers.tick(59_000); assert.ok(lies(), 'not while it can wait'); ctx.mock.timers.tick(1_100); assert.ok(!lies()); e.stop();
 });
+test('a window that is closing fetches no rules any more, so nothing fails there that nobody hears', async () => {
+  let asked = 0; const e = createEngine({ ...base, clock: () => Date.UTC(2026, 11, 17, 6, 30), shown: new Promise(() => {}), reading: async () => { asked++; throw new Error('not there'); } });
+  e.stop(); await e.ready(async () => {}); await new Promise((r) => { setTimeout(r, 5); }); assert.equal(asked, 0);
+});
 
 test('a window that has ended fetches no rules, and rules that do not come leave no error that nobody catches', async () => {
   const wrong: unknown[] = [], hear = (e: unknown) => { wrong.push(e); }, rest = () => new Promise<void>((r) => { setTimeout(r, 20); }); process.on('unhandledRejection', hear);

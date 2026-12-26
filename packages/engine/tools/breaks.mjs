@@ -206,6 +206,8 @@ const BREAKS = [
   ['the days are taken back, and "Only today" is every day', 'packages/engine/src/twins.ts', ', ...back.flatMap((x) => x.ops.map((o) => from(o.src)))', '', 'held', 'after its days were changed'],
   ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'all.map((x) => asLeft(c, x))', 'all.map(() => new Map())', 'held', 'and put back again are there again'],
   ["what has a day and no hour is not told, and nobody says so", 'packages/engine/src/own-days.ts', "...p.noHour, ", "", 'own-days', 'what has a day and no hour is told'],
+  ["the rest of the week is not understood", 'packages/assistant/src/own-days.ts', "['(?:the )?rest of (?:the|this|my) week', () => ({ ...on(0, sunday), week: true })],", "", 'own-days', 'the rest of the week is from today'],
+  ["on a Sunday the rest of the week is a date", 'packages/assistant/src/own-days.ts', "!on.week && !x.part", "!x.part", 'own-days', 'the rest of the week is from today'],
   ["what has its last day is left out of the day", 'packages/engine/src/own-days.ts', "if (!past) for (const t of c.s.things('task'))", "if (past) for (const t of c.s.things('task'))", 'own-days', 'the questions of the set'],
   ["the night is called free, though nobody knows when they sleep", 'packages/engine/src/own-days.ts', "if (isNight(c.s, h) || isSleep(h)", "sleeps = true; if (isNight(c.s, h) || isSleep(h)", 'own-days', 'hours are called free only'],
   ["more than twelve, and nobody says that there are more", 'packages/assistant/src/own-days.ts', "if (left > 0) { const off", "if (left < 0) { const off", 'own-days', 'more than twelve'],

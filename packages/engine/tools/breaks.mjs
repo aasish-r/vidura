@@ -2338,6 +2338,8 @@ const BREAKS = [
   ['a tablet that was not stopped is asked about', 'packages/assistant/src/in-place-of.ts', '/^(?:stop|quit|finish|discontinu)/i.test(m[0])) continue;', '!m[0]) continue;', 'in-place-of', 'about something else asks nothing more'],
   ['a certain yes beside a certain no is asked', 'packages/assistant/src/in-place-of.ts', ' || (re === YES_NOT && drug(x.new!))', '', 'in-place-of', 'about something else asks nothing more'],
   ['a change said in Hindi letters is not heard when it was read in Latin ones', 'packages/assistant/src/in-place-of.ts', 'if (away.length) { if (!its.length)', 'if (!away) { if (!its.length)', 'in-place-of', 'however the change was said and read'],
+  ['a change that nobody answers passes its hour in silence', 'packages/assistant/src/in-place-of.ts', "rings: hours, aside: words", "rings: [], aside: words", 'in-place-of', 'nobody answers: the question itself rings'],
+  ['which one is meant passes its hour in silence', 'packages/assistant/src/dose-said.ts', "rings: [...new Set(options.flatMap(", "rings: [...new Set([].flatMap(", 'in-place-of', 'nobody answers: the question itself rings'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

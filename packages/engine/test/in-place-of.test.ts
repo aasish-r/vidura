@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
+import { demoEngine } from '../src/demo.ts';
 import { createEngine } from '../src/host.ts';
-import { medicine } from './medicines.ts';
+import { agenda, medicine } from './medicines.ts';
 
 const act = (x: Partial<Act>) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x }), pill = (what: string, time = '08:00') => act({ what, time: time as Act['time'], repeat: 'daily' });
 /** `acts`: how a reader reads it; none where no model answers. `rings`: what stands on record already. */
@@ -34,6 +35,19 @@ test('each button does what it says: one of the two rings, or none', async () =>
   for (const [key, on] of [['w0', ['Xyzol 08:00']], ['w1', ['Zorvex 08:00']], ['none', []]] as const) { const x = await life(CHANGE[0], both); assert.deepEqual(labels(await x.asks()), ['Xyzol, 08:00, every day', 'Zorvex, 08:00, every day', 'No reminder']); await x.tap(key); assert.deepEqual(x.on(), on); assert.equal(await x.asks(), undefined); }
   // No hour was said: the name is tapped, and the hour is asked.
   const x = await life('Switch from Zorvex to Xyzol', [pill('Zorvex', ''), pill('Xyzol', '')]); assert.deepEqual(labels(await x.asks()), ['Xyzol', 'Zorvex', 'No reminder']); await x.tap('w0'); assert.deepEqual(x.on(), []); await x.say('9 pm'); assert.deepEqual(x.on(), ['Xyzol 21:00']);
+});
+test('nobody answers: the question itself rings at the hour of the tablet, and at the first usual one where none was said, with no name on the locked phone', async () => {
+  const rung = async (said: string, at: string, acts?: object[]) => {
+    const now = Date.parse(`2026-12-17T${at}:00+05:30`); let read = false; const e = demoEngine({ clock: () => now, place: () => ({ kind: 'phone' as const }), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), relay: (async (job: string) => (job === 'understand' && read && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' })) as never }); read = true; await e.say(said); await e.idle();
+    return (await agenda(e)).entries.filter((x) => x.about?.startsWith('hour@') && !x.after).map((x) => { assert.doesNotMatch([x.title, x.body, x.locked].join(), /Zorvex|Xyzol|Ecosprin/); return new Date(x.at + 5.5 * 3_600_000).toISOString().slice(5, 16); });
+  }, two = (time: string) => [pill('Zorvex', time), pill('Xyzol', time)];
+  // Also when the usual hour of a question, 18:00, is over already and the tablet's is not.
+  for (const at of ['10:00', '18:30']) assert.deepEqual(await rung('Switch from Zorvex to Xyzol at 8 pm', at, two('20:00')), ['12-17T20:00'], at);
+  assert.deepEqual(await rung('Switch from Zorvex to Xyzol at 8 pm', '20:30', two('20:00')), ['12-18T20:00']);
+  assert.deepEqual(await rung('Zorvex ki jagah Xyzol 8 baje', '10:00', two('08:00')), ['12-17T20:00', '12-18T08:00']);
+  assert.deepEqual(await rung('Switch from Zorvex to Xyzol', '10:30', two('')), ['12-17T18:00']); assert.deepEqual(await rung('Xyzol is over', '18:30', [pill('Xyzol', '20:00')]), ['12-17T20:00']);
+  // The same where the gate asks how far a no reaches.
+  assert.deepEqual(await rung('No Metformin, Thyronorm at 8 pm and Ecosprin at 9 pm', '18:30'), ['12-17T20:00', '12-17T21:00']);
 });
 test('where the reader named only the new one, it rings as it did', async () => {
   for (const said of ['Switch from Zorvex to Xyzol at 8 am', 'Not Zorvex but Xyzol at 8 am', 'Zorvex ki jagah Xyzol subah 8 baje', 'Zorvex బదులు Xyzol ఉదయం 8 గంటలకు']) assert.deepEqual((await life(said, [pill('Xyzol')])).on(), ['Xyzol 08:00'], said);

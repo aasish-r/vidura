@@ -127,7 +127,9 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
     if (sure.length && (a?.time || hoursSaid(rest).length)) all.push(...sure.map((y) => ({ ...y, label: `${name}, ${y.label}` }))); else { const p = one.ask?.pending ?? one.options.find((y) => y.pending)?.pending, { rings: _, ...pending } = p?.need === 'time' ? p : { deed: { do: 'task', what: name, dose: name, when: {} } satisfies Deed, need: 'time' as const, rings: [] }; all.push({ key: '', label: name, pending }); }
   }
   const lost = [...new Set(over)].join(', ');
-  return { of: mine, deeds: [], questions: [{ text: [lost && say('notUnderstood', { words: lost }, quiet), say('ringsWhich', {}, quiet)].filter(Boolean).join(' '), rings: [], aside: words, options: [...all.map((y, i) => ({ ...y, key: `w${i}` })), ...none({ deed: { do: 'task', what: words, dose: words, when: {} }, need: 'time', rings: [] }, v)] }] };
+  // Nobody answers: then the question itself rings at the hour of the tablet, and at the first usual one where none was said (open-hour.ts). A doubt never ends in silence.
+  const hours = [...new Set(all.flatMap((y) => (y.deeds ?? []).flatMap((d) => (d.when.at ? [d.when.at] : []))))].sort().slice(0, 4);
+  return { of: mine, deeds: [], questions: [{ text: [lost && say('notUnderstood', { words: lost }, quiet), say('ringsWhich', {}, quiet)].filter(Boolean).join(' '), rings: hours, aside: words, options: [...all.map((y, i) => ({ ...y, key: `w${i}` })), ...none({ deed: { do: 'task', what: words, dose: words, when: {} }, need: 'time', rings: [] }, v)] }] };
 }
 const hoursIn = (x: string): string => /(?:(?:at|a las|subah|shaam|raat) )?\d{1,2}(?:(?::\d\d)(?: ?[ap]\.?m\.?)?| ?[ap]\.?m\.?| ?baje)|(?:at|a las) \d{1,2}/iu.exec(x)?.[0] ?? '';
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

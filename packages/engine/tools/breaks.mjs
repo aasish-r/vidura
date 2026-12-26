@@ -2232,6 +2232,9 @@ const BREAKS = [
   ['what is asked for beside the no is refused too', 'packages/assistant/src/one-take.ts', 'ASKED_TOO.test(said) ||', '', 'second-question', 'what is refused by its name'],
   ['mat dena is no refusal', 'packages/assistant/src/one-take.ts', '|| STOPPED.test(after)', '', 'second-question', 'what is refused by its name'],
   ['what rings already is refused without a word about it', 'packages/assistant/src/one-take.ts', 'namedIn(name, me.medicines ?? []).length || DOES', 'DOES', 'second-question', 'what is refused by its name'],
+  ['of a list that is refused the ones without a rhythm are asked about', 'packages/assistant/src/one-take.ts', "return sure.length ? acts.filter(", "return !sure ? acts.filter(", 'second-question', 'what is refused by its name'],
+  ['a no before two hours is meant for both', 'packages/assistant/src/one-take.ts', "if (hoursSaid(said).length > 1) return [];", "", 'both-roads', 'ends the same with a reader that leaves things out'],
+  ['do not let me skip is a no', 'packages/assistant/src/one-take.ts', "(?: \\p{L}+){0,3} (?:stop|", " (?:stop|", 'second-question', 'what is refused by its name'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

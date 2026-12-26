@@ -574,7 +574,7 @@ const REFUSES = /(?<!\p{L})(?:never|not|no|don['’]?t|mustn['’]?t|shouldn['�
 export async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = noCount(read, said, h), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
   // What is refused by its name is none of what follows, whatever a reader made of it.
-  const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? r0.acts.filter((x) => no.refused(said, x, h.me)) : [], r: Reading = off.length ? { ...r0, acts: r0.acts.filter((x) => !off.includes(x)) } : r0;
+  const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [], r: Reading = off.length ? { ...r0, acts: r0.acts.filter((x) => !off.includes(x)) } : r0;
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   if (off.length) { p.line = say('nothingRings', {}, plainVoice(v)); if (!r.acts.length) return p; }
   // One question at a time, and each has its turn: one that is dropped takes its thing with it, and "Noted" would stand over a tablet that never rings (#116). What rings comes first, or it would be silent until the others are answered.

@@ -26,8 +26,8 @@ const PLAIN = /^(?:[\s,.!]|(?<!\p{L})(?:i|we|please|pls|remind me|need|have|want
 const bare = (x: string): string => x.trim().replace(/^(?:take|taking|swallow|have) (?:(?:my|the) )?/iu, '');
 const quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** "Remind me to give Amma", "Do not forget to give Amma", "No olvides dar a Amma": Amma's. */
-const GIVEN = /^\s*(?:please\s+)?(?:remind me to|(?:do not|don['’]?t|never) (?:forget|miss|fail) to|no (?:te )?olvides(?: de)?|recu[eé]rdame)\s+(?:give\s+(?:my\s+)?|dar(?:le)?\s+a\s+(?:mi\s+)?)(\p{L}+)(?:['’]s)?\s*$/iu, ASKS = /^\s*(?:please\s+)?(?:remind me to|(?:do not|don['’]?t|never) (?:forget|miss|fail) to)?\s*$/iu;
+/** "Remind me to give Amma", "Do not forget to give Amma": Amma's. */
+const GIVEN = /^\s*(?:please\s+)?(?:remind me to|(?:do not|don['’]?t|never) (?:forget|miss|fail) to)\s+give\s+(?:my\s+)?(\p{L}+)(?:['’]s)?\s*$/iu, ASKS = /^\s*(?:please\s+)?(?:remind me to|(?:do not|don['’]?t|never) (?:forget|miss|fail) to)?\s*$/iu;
 const BUT_NOT = /^(.+?),?\s+but not (?:the |my )?(.+?) on ((?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekends?|weekdays?|,|and|or|\s)+)$/iu;
 /** The words of each of them, as if they had been said one by one: "Take Metformin every day except Sunday", "Take Xyzol every day except Sunday". What is something else keeps its own words.
  *  `each`: whose words are whose among several other things (own-words.ts); a file that is fetched by itself, so it is handed in.
@@ -98,9 +98,15 @@ export const DATE_FIRST = /^(?:please |remind me )*(?:on |this |next |coming )*(
 /** "Never give Xyzol to Amma at 8 am", and the reader left the no out: it would ring every day for what is not to be given (#152). Only where the no is said of this very name: in its own part of the sentence, with no condition and nothing asked for beside it. "Do not give it before food", "don't stop giving", "if she has no fever" say when, and are left to the question. */
 const REFUSE = /(?:(?<!\p{L})(?:(?:never|do not|don['’]?t|(?:must|should) (?:not|never)|mustn['’]?t|shouldn['’]?t|not to|never to)(?: ever)?(?: (?:at|on) [\p{N}:]+ ?(?:[ap]\.?m\.?)?)? (?:give|take|swallow)|(?:stop|quit)(?: (?:giving|taking))?|skip|no more|(?:no|nunca|jam[aá]s)(?: le)? (?:des|dar|darle|tomes|tomar)|dej[ae] de (?:dar|darle|tomar)|give (?:my )?\p{L}+ no)|^no)(?!\p{L})(?<between>[^,;.]*)$/iu;
 const STOPPED = /(?<!\p{L})(?:(?:mat|nah[ií]n?|na)\s+(?:len|den|khan|khilan)[aei](?:\s+h(?:ai|ain))?|band\s+kar(?:o|\s*do|\s+dena|na)?)\s*$/iu;
-const NOT_A_NO = /(?<!\p{L})(?:(?:never|not|don['’]?t|no) (?:ever )?(?:to )?(?:stop|skip|quit|forget|miss|fail|dej)\p{L}*|olvid\p{L}*|bh[ou]+l\p{L}*|if|when|unless|while|until|till|before|after|without|more than|less than|but|instead|only|except|si|cuando|hasta|antes|despu[eé]s|sin|pero|agar|jab|bina|pehle|baad)(?!\p{L})/iu, ASKED_TOO = /(?<!\p{L})(?:and|then|y|e|aur|phir)\s+(?:(?:please|then|also|just)\s+)*(?:give|take|remind|call|buy|pay|do|dar|dale|tomar|toma)(?!\p{L})/iu;
-export function refused(words: string, a: Act, me: Me): boolean {
+const NOT_A_NO = /(?<!\p{L})(?:(?:never|not|don['’]?t|no)(?: \p{L}+){0,3} (?:stop|skip|quit|forget|miss|fail|dej)\p{L}*|olvid\p{L}*|bh[ou]+l\p{L}*|if|when|unless|while|until|till|before|after|without|more than|less than|but|instead|only|except|si|cuando|hasta|antes|despu[eé]s|sin|pero|agar|jab|bina|pehle|baad)(?!\p{L})/iu, ASKED_TOO = /(?<!\p{L})(?:and|then|y|e|aur|phir)\s+(?:(?:please|then|also|just)\s+)*(?:give|take|remind|call|buy|pay|do|dar|dale|tomar|toma)(?!\p{L})/iu;
+export function refused(words: string, acts: Act[], me: Me): Act[] {
+  // "Never give M, X and E": a comma between two names parts nothing, and one that is refused takes along those it is named with, also where a reader wrote no rhythm.
+  const any = acts.map((a) => bare(a.what)).filter((x) => x.length > 1).map(quoted).sort((a, b) => b.length - a.length).join('|'), said = any ? words.replace(new RegExp(String.raw`(?<=(?<!\p{L})(?:${any}))\s*,\s*(?:(?:and|aur|y|or)\s+)?(?=(?:${any})(?![\p{L}\p{N}]))`, 'giu'), ' and ') : words;
+  if (hoursSaid(said).length > 1) return [];   // "No thyroid tablet at 6 am and BP tablet at 9 pm": what the no is meant for is asked
+  const sure = acts.filter((a) => refusedOne(said, a, me)); return sure.length ? acts.filter((a) => sure.includes(a) || refusedOne(said, { ...a, repeat: a.repeat || 'daily' }, me)) : sure;
+}
+function refusedOne(words: string, a: Act, me: Me): boolean {
   const name = bare(a.what), said = words.normalize('NFC').trim().replace(/[.!\s]+$/, ''), names = namesOf(me); if ((a.do !== 'task' && a.do !== 'event') || name.length < 2 || NOT_A_NO.test(said) || ASKED_TOO.test(said) || namedIn(name, me.medicines ?? []).length || DOES.test(name)) return false;
   const all = [...said.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])${quoted(name)}(?![\p{L}\p{N}])`, 'giu'))]; if (all.length !== 1 || !(namesOne(name) || saysMedicine(name) || (!!a.repeat && !/\s/.test(name) && strange(name, names)))) return false;
-  const after = said.slice(all[0].index + all[0][0].length); return !/[,;.]\s*\p{L}/u.test(after.replace(/^(?:\s*,\s*\p{L}+)+(?=\s+(?:and|aur|y)(?!\p{L}))/iu, '')) && (REFUSE.test(said.slice(0, all[0].index)) || STOPPED.test(after));
+  const after = said.slice(all[0].index + all[0][0].length); return !/[,;.]\s*\p{L}/u.test(after) && (REFUSE.test(said.slice(0, all[0].index)) || STOPPED.test(after));
 }

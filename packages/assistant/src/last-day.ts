@@ -68,11 +68,13 @@ const HINDI: [RegExp, string][] = [
   [/^(?:padhna|padhni|padhne|padho|padh lena|padh leni)$/, 'padhna'], [/^(?:kharidna|kharidni|kharidne|kharid lena|kharid lo)$/, 'kharidna'], [/^(?:chukana|chukani|chukane|chuka dena)$/, 'chukana'], [/^(?:lautana|lautani|lautane|lauta dena|lauta do)$/, 'lautana'], [/^(?:jaana|jana)$/, 'jaana'],
   [KARNA, 'karna'], [KARANA, 'karwana'],
 ];
+/** A second thing said, or a word that belongs to the one before it ("kal ki meeting"): then the first word is no day of its own. */
+const HINDI_TWO = /,|^(?:aaj|kal|parso) k[aie](?!\p{L})|(?<!\p{L})(?:jayega|jayegi|jayenge|jaayega|jaayegi|jaayenge)(?!\p{L})|(?<!\p{L})(?:lo|do|karo|likho|bhejo|banao|dena|lena|karna|karni|hai|hain) (?:aur|phir)(?!\p{L})/iu;
 /** "Dena" and "lena" are said of tablets as well. So only of money that is due, and of what is fetched from somebody. */
 const GIVE = /(?<!\p{L})(?:paise|paisa|rent|kiraya|bill|fees?|emi|maintenance|advance|deposit|kist|chanda) (?:dena|deni|dene|de dena|de do)$/iu, FETCH = /(?<!\p{L})se \S+ (?:lena|leni|lene|le lena|lana|lani|lane|le aana)$/iu;
 const HINDI_NOT = /(?<!\p{L})(?:nahi+n?|na|mat|kya|agar|ne|kab|kaun|shayad|chuka|chuki|tha|thi|the|gaya|gayi|gaye|diya|di|liya|li|wo|woh|usko|use|unko|tum|aap|kiya|ki thi)(?!\p{L})/iu;
 function hindi(t: string, today: Day): { what: string; when: When } | undefined {
-  const s = t.replace(/^(?:mujhe|mujhko|hame|hamein|humein|humko) /i, '').replace(/(?: (?:hai|hain|h|padega|padegi|padenge|hoga|hogi))?(?: yaar| please)?$/i, ''), w = s.split(' '); if (HINDI_NOT.test(s) || /(?<!\p{L})(?:band|shuru|chalu|kam|zyada|khana|khani|khane|peena|peeni)(?!\p{L})/iu.test(s)) return undefined;
+  const s = t.replace(/^(?:mujhe|mujhko|hame|hamein|humein|humko) /i, '').replace(/(?: (?:hai|hain|h|padega|padegi|padenge|hoga|hogi))?(?: yaar| please)?$/i, ''), w = s.split(' '); if (HINDI_NOT.test(s) || HINDI_TWO.test(s) || /(?<!\p{L})(?:band|shuru|chalu|kam|zyada|khana|khani|khane|peena|peeni)(?!\p{L})/iu.test(s)) return undefined;
   for (const k of [3, 2, 1]) {
     const end = w.slice(-k).join(' ').toLowerCase(), v = HINDI.find(([re]) => re.test(end)), as = v ? /^kar/.test(v[1]) ? `${v[0].exec(end)![1]} ${v[1]}` : v[1] : k === 1 && (GIVE.test(s) || FETCH.test(s)) ? end : undefined; if (!as || w.length <= k) continue; const rest = w.slice(0, -k), low = rest.map((x) => x.toLowerCase());
     const out = (from: number, to: number, when: When) => { const thing = [...rest.slice(0, from), ...rest.slice(to)].join(' ').trim(); return !(thing || /^\S+ kar/.test(as)) || /(?<!\p{L})(?:hai|hain|tak|baad|pehle|subah|shaam|sham|dopahar|raat)(?!\p{L})/iu.test(thing) ? undefined : { what: `${thing} ${as}`.trim(), when }; };

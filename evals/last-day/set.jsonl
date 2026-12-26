@@ -209,3 +209,8 @@
 {"text": "pichle hafte school ki fees de di thi", "want": "no task"}
 {"text": "get new spectacles made next week, monday", "want": "no task"}
 {"text": "somvar ko bank jaana hai passbook update karane", "want": "no task"}
+{"text": "kal gas khatam ho jayegi, booking karni hai", "want": "no task"}
+{"text": "Kal ki meeting likh lo aur ek kahani likho", "want": "no task"}
+{"text": "Friday tak bijli aur paani ka bill bharna hai", "want": "task", "name": "Bijli aur paani ka bill bharna", "by": "2026-12-25"}
+{"text": "Water the plants by Friday", "want": "task", "name": "Water the plants", "by": "2026-12-25"}
+{"text": "Phone Kiran by Friday", "want": "task", "name": "Phone Kiran", "by": "2026-12-25"}

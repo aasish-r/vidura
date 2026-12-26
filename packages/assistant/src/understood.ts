@@ -33,7 +33,7 @@ const taken = (r: Reading, text: string, me: Me): Reading => { const one = r.act
   // "At 8 am" said once of two, and a reader wrote it with the first alone: the second would need a day, and never ring (#152).
   const a = one?.run?.includes(i) && !a0.time && !a0.day && !a0.repeat && !a0.until ? { ...a0, ...said(one.run.map((k) => r.acts[k])) } : a0;
   // One "take" for several names and a condition that is meant for each: every one of them is a medicine (#151).
-  if (shared?.includes(i) && !doseIn(a, me.medicines, namesOf(me))) return { ...a, what: `Take ${a.what.trim()}` };
+  if (shared?.includes(i) && !doseIn(a, me.medicines, namesOf(me))) return { ...a, what: `Take ${a.what.trim().replace(/^take /i, '')}` };
   const name = a.what.trim(), names = namesOf(me); if (a.do !== 'task' || !a.repeat || a.time || a.amount || !name || doseIn(a, me.medicines, names) || r.acts.some((b) => b !== a && ((b.day && !b.repeat) || b.who) && doseIn(b, me.medicines, names))) return a;
   const at = new RegExp(String.raw`(?<!\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\p{L}\p{N}])`, 'iu').exec(text), verb = at && [...text.slice(0, at.index).matchAll(TAKES)].at(-1); if (!verb) return a;
   // "Take Metformin and Xyzol every day": the word stands once, before the first. Only where the whole sentence is these names and how often; "and pray" is something to do.

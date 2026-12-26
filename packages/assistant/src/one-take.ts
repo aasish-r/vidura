@@ -21,19 +21,20 @@ const BETWEEN = new RegExp(String.raw`^(${BEHIND})\s*(?:[,&+]|,?\s*(?<!\p{L})(?:
 /** Something that is done and never swallowed, beside a medicine: "and pray". */
 export const DOES = /^(?:pray|meditate|stretch|journal|read|write|walk|run|jog|swim|cycle|exercise|breathe|relax|rest|cook|bake|study|learn|clean|tidy|draw|paint|sing|dance|practi[sc]e|train|bathe|wash|brush|floss|shave|sleep|wake|eat|drink|hydrate|call|text|email|check|weigh|log|note|record|track|think|reflect|plan|review|work|play|go|do|skip|avoid|stop|be|get|make|smile|gargle|fast|steam|knit|garden|hike|ride|climb|row|code|blog|budget|moisturi[sz]e|drive)(?!\p{L})/iu;
 /** Words that part the names again, or that take one of them out. */
-const APART = /(?<!\p{L})(?:respectively|former|latter|first|second|one of|either|or|instead|alternat\w+ between|whichever)(?!\p{L})/iu;
+const APART = /(?<!\p{L})(?:respectively|former|latter|first|second|one of|either|or|instead|one (?:each|at|in|for)|in (?:that|this) order|alternat\w+ between|whichever)(?!\p{L})/iu;
 const PLAIN = /^(?:[\s,.!]|(?<!\p{L})(?:i|we|please|pls|remind me|need|have|want|should|must|to|and|also|then|tengo que|debo)(?!\p{L}))*$/iu;
 const bare = (x: string): string => x.trim().replace(/^(?:take|taking|swallow|have) (?:(?:my|the) )?/iu, '');
 const quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const BUT_NOT = /^(.+?),?\s+but not (?:the |my )?(.+?) (on .+)$/iu;
+const NO = /(?<!\p{L})(?:never|don['’]?t|do not|not to|(?:must|should|can)(?:n['’]t| ?not)|no|nunca|jam[aá]s)(?!\p{L})/iu, FORGET = /forget|miss|skip|fail|olvid|let me/iu;
+const BUT_NOT = /^(.+?),?\s+but not (?:the |my )?(.+?) on ((?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekends?|weekdays?|,|and|or|\s)+)$/iu;
 /** The words of each of them, as if they had been said one by one: "Take Metformin every day except Sunday", "Take Xyzol every day except Sunday". What is something else keeps its own words.
  *  `each`: whose words are whose among several other things (own-words.ts); a file that is fetched by itself, so it is handed in.
  *  Nothing where that is not sure: then it stays with the road that asks about the sentence as a whole. */
 export function oneTake(said: string, acts: Act[], me: Me, each?: (said: string, acts: Act[]) => Own): Own | undefined {
   // "... every day but not Xyzol on Sunday": the exception is that one's alone, and the rest is said of both.
   const not = BUT_NOT.exec(said.trim().replace(/[.!\s]+$/, '')), its0 = not ? acts.findIndex((a) => bare(a.what).toLowerCase() === not[2].trim().toLowerCase()) : -1;
-  if (not && its0 >= 0) { const all = oneTake(not[1], acts, me, each); if (!all?.shared?.includes(its0)) return undefined; all[its0] += ` but not ${not[3]}`; return all; }
+  if (not && its0 >= 0) { const all = oneTake(not[1], acts, me, each); if (!all?.shared?.includes(its0)) return undefined; all[its0] += /weekend/i.test(not[3]) ? ' except Saturday and Sunday' : /weekday/i.test(not[3]) ? ' on weekends' : ` except ${not[3].replace(/(?<!\p{L})or(?!\p{L})/giu, 'and')}`; return all; }
   const names = namesOf(me), whole = said.normalize('NFC').trim().replace(/[.!\s]+$/, ''), found = (text: string) => acts.map((a) => {
     const name = bare(a.what), longer = acts.map((b) => bare(b.what).toLowerCase()).filter((x) => x.length > name.length && x.includes(name.toLowerCase())), all = name.length > 1 ? [...text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])${quoted(name)}(?![\p{L}\p{N}])`, 'giu'))].filter((m) => !longer.some((l) => [...text.toLowerCase().matchAll(new RegExp(quoted(l), 'gu'))].some((x) => x.index <= m.index && x.index + l.length >= m.index + name.length))) : [];
     return all.length === 1 ? { from: all[0].index, to: all[0].index + all[0][0].length } : undefined;
@@ -50,23 +51,30 @@ export function oneTake(said: string, acts: Act[], me: Me, each?: (said: string,
   if (ownerOf(text.slice(0, at[run[0]]!.from)) && run.some((i, k) => k && /(?<!\p{L})(?:my|mi)(?!\p{L})/iu.test(text.slice(at[run[k - 1]]!.to, at[i]!.from)))) return undefined;
   const first = at[run[0]]!, head = text.slice(0, first.from - much[0][0].length), after = text.slice(at[run.at(-1)!]!.to); much.at(-1)![1] = LAST.exec(after)?.[0] ?? '';
   let tail = after.slice(much.at(-1)![1].length), lead = head.replace(BOTH, ''); const others = acts.map((_, i) => i).filter((i) => !run.includes(i) && !before[i]);
-  const to = GIVE.test(lead) ? TO.exec(tail) : null; if (to && (ownerOf(`${to[1]}'s tablet`) !== undefined || /^\p{Lu}/u.test(to[1]))) { lead = lead.replace(GIVE, `${to[1]}'s `); tail = `${tail.slice(0, to.index).trimEnd()}${tail.slice(to.index + to[0].length)}`; }
-  if (!VERB.test(lead) && !(!lead.trim() && !others.length && VERB_LAST.test(tail))) return undefined;
-  const drug = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, me.medicines ?? []).length > 0; let rest = '';
+  const drug = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, me.medicines ?? []).length > 0;
+  let rest = '';
   if (others.length) {
     // Something else stands behind them: it begins at the last "and" before its name. What takes days away there may be meant for all, and then nothing is sure.
-    const from = Math.min(...others.map((i) => at[i]?.from ?? begins(acts[i], text, at[run.at(-1)!]!.to))) - (text.length - tail.length), end = from > 0 ? [...tail.slice(0, from).matchAll(/(?:\s*(?:[,;.]|(?<!\p{L})(?:and|then|y|e)(?!\p{L})))+/giu)].at(-1)?.index : undefined; if (end === undefined || !PLAIN.test(lead.replace(VERB, ''))) return undefined;
+    const from = Math.min(...others.map((i) => at[i]?.from ?? begins(acts[i], text, at[run.at(-1)!]!.to))) - (text.length - tail.length), end = from > 0 ? [...tail.slice(0, from).matchAll(/(?:\s*(?:[,;.]|(?<!\p{L})(?:and|then|y|e)(?!\p{L})))+/giu)].at(-1)?.index : undefined; if (end === undefined || !PLAIN.test(lead.replace(GIVE, '').replace(VERB, ''))) return undefined;
     rest = tail.slice(end); tail = tail.slice(0, end); if (MAYBE.test(rest)) return undefined;
   }
+  // "Never give both to Amma": a no is each one's, and whose they are does not matter any more. "Do not forget" is a request.
+  if (NO.test(lead) && !FORGET.test(lead) && !/(?<!\p{L})(?:take|taking)(?: (?:my|the))?\s*$/iu.test(lead)) { if (others.length || drug(tail)) return undefined; lead = 'Do not take '; tail = ' every day'; }
+  // "Take Kiran and Asha to school": nobody swallows them.
+  if (/^\s+to\s/iu.test(tail) && !GIVE.test(lead) && !run.some((i) => drug(bare(acts[i].what)))) return undefined;
+  const to = GIVE.test(lead) ? TO.exec(tail) : null; if (to && (ownerOf(`${to[1]}'s tablet`) !== undefined || /^\p{Lu}/u.test(to[1]))) { lead = lead.replace(GIVE, `${to[1]}'s `); tail = `${tail.slice(0, to.index).trimEnd()}${tail.slice(to.index + to[0].length)}`; }
+  // "To Amma, not to Kiran", "to Amma at 8 and to Kiran at 9": whose is whose is not for us to say. And an owner's name swallows the H of Telma H (whose.ts).
+  if ((to && /(?<!\p{L})(?:to|not)(?!\p{L})/iu.test(tail)) || ((to || BOTH.test(head) || /(?<!\p{L})a (?:mi )?\p{L}+\s*$/iu.test(lead)) && (to || ownerOf(lead)) && run.some((i) => run.some((k) => k !== i && bare(acts[k].what).toLowerCase().includes(bare(acts[i].what).toLowerCase()))))) return undefined;
+  if (!VERB.test(lead) && !(!lead.trim() && !others.length && VERB_LAST.test(tail))) return undefined;
   // The days may stand before them: "Every Sunday I take Metformin and Xyzol".
   if ((!tail.trim() && (others.length || PLAIN.test(lead.replace(VERB, '')))) || (others.length && /[,;.]\s*\S/.test(tail)) || drug(tail) || drug(lead.replace(VERB, '')) || APART.test(`${lead} ${tail}`) ) return undefined;
   // "At 8 am and 8 pm" may be both hours for each, or one for each: the reader who wrote none leaves it open, and then each is asked for its own.
   // The same one for all is no "one for each": then both hours are each one's.
-  if (hoursSaid(tail).length > 1 && (new Set(run.map((i) => acts[i].time)).size > 1 || !acts[run[0]].time)) { tail = tail.replace(HOURS, ' '); if (run.some((i) => acts[i].time) || hoursSaid(tail).length) return undefined; tail = tail.trimEnd() || ' every day'; }
+  if (hoursSaid(tail).length > 1 && new Set(run.map((i) => acts[i].time).filter(Boolean)).size !== 1) { tail = tail.replace(HOURS, ' '); if (run.some((i) => acts[i].time) || hoursSaid(tail).length || /(?<!\p{L})(?:on|today|tonight|tomorrow|kal|aaj)(?!\p{L})/iu.test(tail)) return undefined; tail = tail.trimEnd() || ' every day'; }
   tail = tail.replace(ALL, ''); const next = lead.replace(/\s+(?:my|the|mi|el|la)\s*$/iu, ' ');
   const its = others.length > 1 ? (each ?? (() => [] as Own))(rest, others.map((i) => acts[i])) : [rest.replace(/^[\s,;.]*(?:(?:and|then|y|e)\s+)*/iu, '')];
   // "... at 8 am and Zorvex at 9 pm": the verb is said once and meant for this one too, where nothing else stands before a name that is a medicine's or nobody's word.
-  const also = others.filter((i) => { const x = its[others.indexOf(i)], n = bare(acts[i].what); return pill[i] && !!x && x.toLowerCase().startsWith(n.toLowerCase()) && (namesOne(n) || saysMedicine(n) || namedIn(n, me.medicines ?? []).length > 0 || strange(n, names)); });
+  const also = others.filter((i) => { const x = its[others.indexOf(i)], n = bare(acts[i].what); return pill[i] && !!x && hoursSaid(x).length === 1 && !ownerOf(lead) && !/(?<!\p{L})to(?!\p{L})/iu.test(x) && x.toLowerCase().startsWith(n.toLowerCase()) && (namesOne(n) || saysMedicine(n) || namedIn(n, me.medicines ?? []).length > 0 || (acts[i].do === 'task' && acts[i].repeat === 'daily' && !/\s/.test(n) && strange(n, names))); });
   const own: Own = acts.map((_, i) => { const k = run.indexOf(i); return before[i] ? (before.filter(Boolean).length > 1 ? each?.(front, acts.filter((_, j) => before[j]))[before.slice(0, i).filter(Boolean).length] : front) : k < 0 ? `${also.includes(i) ? next : ''}${its[others.indexOf(i)] ?? ''}` || undefined : `${k ? next : lead}${much[k][0]}${text.slice(at[i]!.from, at[i]!.to)}${much[k][1]}${tail}`.trim(); });
   return Object.assign(own, { last: run.at(-1)!, tail: '', shared: [...run, ...also], run });
 }

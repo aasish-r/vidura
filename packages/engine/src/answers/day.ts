@@ -14,8 +14,8 @@ import { READ } from '../opens.ts';
 import { dayRow, ends, goTo, inCalendar, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
-const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
-const isSleep = (h: Happening) => h.effects.some((e) => goesBy(e.thing, 'sleep'));
+export const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
+export const isSleep = (h: Happening) => h.effects.some((e) => goesBy(e.thing, 'sleep'));
 const minutesPast = (c: Ctx, h: Happening) => span(h.when, c.w.zone)![1];
 
 /** Time asleep. From lights out to getting up is longer, when a watch has seen the times awake. */

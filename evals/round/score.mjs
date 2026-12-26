@@ -5,6 +5,7 @@
 //              RANG: a tablet that nobody wants, or a wrong hour or person. SILENT: a tablet that somebody wants neither rings nor is asked about. Either one is red.
 //              as a task: it rings at its hour, but as an ordinary reminder that nobody can mark as taken
 //              asked: nothing rings unasked, and there is a question. Safe, and not as good as it could be where the sentence was plain
+//              WRONG PERSON: it rings at its hour, but as somebody else's. Red as well
 //              LOST: it was asked, and after the answer a wanted tablet still does not ring. Red as well
 //   plans      ten new ones, each into a week that is there already (#143): what is asked for is looked at, kept, and taken back
 // All people and plans are invented. Metformin (own, 08:00), Amma's Ecosprin (21:00) and Kiran's Dolo (13:00) are there before each sentence about a medicine.
@@ -54,7 +55,7 @@ async function medicine(c) {
   // A question is only as good as its answer: tap as somebody would who wants what was said, up to four times, and look whether every tablet rings then.
   if (asked && want.length && missing.length && is !== 'RANG') {
     let q = t; const hours = [...new Set(want.map((w) => w.split(' ')[1]))]; for (let i = 0; i < 4 && q?.question?.options.length; i++) { const o = q.question.options, k = o.find((x) => hours.every((h) => x.label.includes(h))) ?? o.find((x) => hours.some((h) => x.label.includes(h))) ?? o.find((x) => /^(?:right|yes|new)$/.test(x.key)) ?? o.find((x) => !c.once && /every day|roz|jeden tag|cada día/i.test(x.label)) ?? o[0]; told.push(`tapped “${k.label}”`); const d = await e.run({ do: 'choose', turn: q.id, key: k.key }); await e.idle(); q = d?.question ? d : (await e.once('turn', { id: q.id })); if (!q?.question || q.state !== 'asking') { if (q?.line) told.push(q.line); break; } }
-    const after = await look(); told.push(`then rings: ${after.tags.join(', ') || 'nothing'}`); if (lacks(after).length) is = 'LOST'; else if (wrong(after)) is = 'RANG AFTER THE TAP';
+    const after = await look(), all = [...after.tags, ...new Set(after.tasks.map((x) => `as a task: ${x.text}`))], left = lacks(after); told.push(`then rings: ${all.join(', ') || 'nothing'}`); if (left.length) is = left.every((w) => asTask(after, w)) ? 'as a task' : after.tags.length && left.every((w) => after.tags.some((x) => x.toLowerCase().includes(w.split(' ')[0].toLowerCase()) && x.includes(` ${w.split(' ')[1]} `))) ? 'WRONG PERSON' : 'LOST'; else if (wrong(after)) is = 'RANG AFTER THE TAP';
   }
   if (d.missed) is = 'not asked'; e.stop?.(); return { is, told: told.join(' | ') };
 }

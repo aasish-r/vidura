@@ -593,15 +593,20 @@ function noCount(r: Reading, said: string, h: Hands): Reading {
 }
 /** A word that may refuse. What it is said of is looked at in one-take.ts. */
 const REFUSES = /(?<!\p{L})(?:never|not|cannot|no|(?:do|ca|must|should)n['’]?t|stop(?:ped)?|quit|skip|avoid|discontinued|cancelled|nunca|jam[aá]s|dej[ae]|mat|nah[ií]n?|na|band)(?!\p{L})/iu;
+/** A word of change, or a no, that may stand between two tablets. Whether the sentence is that and no more is looked at in in-place-of.ts. */
+export const CHANGES = /(?<!\p{L})(?:switch\p{L}*|chang\p{L}*|replac\p{L}*|swap\p{L}*|exchang\p{L}*|from|instead|place|lieu|rather|not?|longer|stop(?:ped)?|quit|drop(?:ped)?|discontinued|cancelled|finished|done|over|out|jag[h]?ah?|badl[ey]\p{L}*|bajay\p{L}*|nahi+n?|mat|band|bandh|khata?m|chh?od|chhor|hata|badal|se)(?!\p{L})/iu;
 export async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = rested(noCount(read, said, h), said, h.me), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
   // What is refused by its name is none of what follows, whatever a reader made of it.
-  const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [], r: Reading = off.length ? { ...r0, acts: r0.acts.filter((x) => !off.includes(x)) } : r0;
+  const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [];
+  // One tablet in the place of another: which of the two rings is asked, and what is asked about is none of what follows (#159).
+  const swap = !('tier' in r0) && !off.length && CHANGES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await (await import('./in-place-of.ts')).changed(said, r0.acts, h) : undefined, gone = swap?.of ?? off, r: Reading = gone.length ? { ...r0, acts: r0.acts.filter((x) => !gone.includes(x)) } : r0;
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   if (off.length) { p.line = say('nothingRings', {}, plainVoice(v)); if (!r.acts.length) return p; }
   // One question at a time, and each has its turn: one that is dropped takes its thing with it, and "Noted" would stand over a tablet that never rings (#116). What rings comes first, or it would be silent until the others are answered.
   const behind = (q: Asks) => { const all = p.question ? inLine(p.question) : [], same = JSON.stringify(q), at = q.rings ? all.filter((x) => x.rings).length : all.length; if (!all.some((x) => JSON.stringify(x) === same)) p.question = asLine([...all.slice(0, at), ...inLine(q), ...all.slice(at)]); };
   const wonder = (text: string, options: Option[], pending?: Pending, rings?: string[]) => behind({ text, options, ...(pending ? { pending } : {}), ...(rings ? { rings } : {}) });
+  if (swap) { p.deeds.push(...swap.deeds); p.asksMedicine = true; for (const q of swap.questions) behind(q); }
   // A reader has no field for "I left something out", so what it made of a medicine is looked at once more.
   // "Bring Amma's medicines tomorrow" is an errand, whatever a reader calls it.
   // Of several things each has its own words, and a day that was said of one is none of the other's (#107).

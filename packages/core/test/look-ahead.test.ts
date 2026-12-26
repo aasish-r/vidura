@@ -29,8 +29,8 @@ test('3. 44 hours: the new thing is late, and Ravi and Divya keep their days', (
 test('4. two promises break, they stand first, and three fixed things are named', () => {
   const a = look(life(), [own('nagpur', 'Nagpur', ...[11, 12, 13, 14, 15].map((n): [number, string, number] => [n, '07:00', 15]))]); is(a, '', "Ravi's draft > 18 14:00 late 4, Invoices for Divya > 18 10:00 late 3, Pricing page > 19 10:00", 11); assert.deepEqual(a.clash.map((x) => x.name), ['Team call', 'Client day', 'Review with Arjun']); assert.equal(a.moved[0].about, 'ravi');
 });
-test('4b. a promise that breaks stands first, also where a page that nobody waits for was planned before it', () => {
-  const a = look(life([plan('pricing', 11, '10:00', 180), plan('draft', 12, '14:00', 240)], ['call']), [own('nagpur', 'Nagpur', ...[11, 12, 13, 14, 15].map((n): [number, string, number] => [n, '07:00', 15]))]); assert.deepEqual(a.moved.map((m) => [m.id, !!m.late]).map(([id, late]) => `${String(id).replace('plan:', '')} ${late}`), ['draft true', 'invoices true', 'pricing false']);
+test('4b. a promise that breaks stands first, also where one with an earlier day moves and is kept', () => {
+  const a = look(life(), [own('nagpur', 'Nagpur', [11, '10:00', 8], [14, '07:00', 15], [15, '07:00', 15])]); assert.equal(moves(a), "Invoices for Divya > 18 10:00 late 3, Ravi's draft > 12 14:00"); assert.ok(a.moved[1].promised! < a.moved[0].promised!);
 });
 test('5. a promise that is two days late', () => is(look(life([task('draft', "Ravi's draft", 240, { due: { day: D(12) }, about: 'ravi' })]), [own('kiran', 'Help Kiran move', [11, '14:00', 4], [12, '07:00', 15])]), '', "Ravi's draft > 14 14:00 late 2, Pricing page > 15 10:00", 26));
 test('6. due this Wednesday, and there is not enough room', () => is(look(life(), [site(14, 13)]), '11 2, 12 7, 14 5 | 14 18:00 late 1', 'Pricing page > 15 10:00', 23));

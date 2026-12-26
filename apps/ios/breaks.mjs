@@ -22,6 +22,7 @@ const BREAKS = [
   ['the page can reach a file beside its own', 'Screen.swift', '!parts.contains(where: { $0.isEmpty || $0.hasPrefix(".") }), ', ''],
   ['a link of another address is followed', 'Opening.swift', 'url.host() == host && ', ''],
   ['a link with a name in it is followed', 'Opening.swift', 'url.user() == nil && ', ''],
+  ['an answer waits for the list of rings', 'Bell.swift', 'let what = request.content.userInfo; guard', 'await turn.after {}; let what = request.content.userInfo; guard'],
   ['an open phone says the same twice', 'Bell.swift', 'r.body ?? (r.locked == r.title ? "" : r.locked)', 'r.body ?? r.locked'],
   ['two tablets have one place in the inbox', 'Inbox.swift', 'id.lastIndex(of: "@")', 'id.firstIndex(of: "@")'],
   ['a long key is longer than the name of a file', 'Inbox.swift', 'SHA256.hash(data: Data(place.utf8))', 'Array(place.utf8)'],
@@ -37,7 +38,7 @@ if (process.argv.includes('--lines')) {
   for (const [name] of gone) console.log(`STALE  ${name}`); console.log(gone.length ? `${gone.length} of ${BREAKS.length} are not there` : `All ${BREAKS.length} of the iPhone app are there`); process.exit(gone.length ? 1 : 0);
 }
 const phone = process.env.PHONE; if (!phone) throw new Error('PHONE: the id of a simulator that has started');
-const run = () => spawnSync('xcodebuild', ['test', '-project', 'Vidura.xcodeproj', '-scheme', 'Vidura', '-destination', `id=${phone}`, '-derivedDataPath', 'build', '-only-testing:ViduraTests', '-quiet', 'CODE_SIGN_IDENTITY=-', 'ARCHS=x86_64'], { cwd: here, encoding: 'utf8', maxBuffer: 1 << 28 });
+const run = () => spawnSync('xcodebuild', ['test', '-project', 'Vidura.xcodeproj', '-scheme', 'Vidura', '-destination', `id=${phone}`, '-derivedDataPath', 'build', '-only-testing:ViduraTests', '-quiet', 'CODE_SIGN_IDENTITY=-', `ARCHS=${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`], { cwd: here, encoding: 'utf8', maxBuffer: 1 << 28 });
 let missed = 0; const first = run(); if (first.status) { console.log(`STALE  with nothing broken the tests fail\n${first.stdout.slice(-3000)}`); process.exit(1); }
 for (const [name, file, from, to] of BREAKS.filter(([n]) => n.includes(only))) {
   const at = join(code, file), whole = readFileSync(at, 'utf8'); writeFileSync(at, whole.replace(from, () => to));

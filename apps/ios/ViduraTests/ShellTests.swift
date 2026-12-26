@@ -56,6 +56,14 @@ final class ShellTests: XCTestCase {
         try answer("dose@2026-12-25T08:00#" + String(repeating: "a", count: 400), 5); XCTAssertEqual(Inbox.count(), 4, "a very long key")
         Inbox.done(Set(Inbox.take().map(\.id))); XCTAssertEqual(Inbox.count(), 0)
     }
+    /// iOS may end the app at any moment after a button was pressed, and the list of rings may be in other hands just then.
+    func testAnAnswerIsOnTheDiskBeforeAnythingIsWaitedFor() async throws {
+        for f in Inbox.take() { Inbox.done([f.id]) }
+        let held = Task { await Bell.one.turn.after { try? await Task.sleep(for: .seconds(4)) } }; try await Task.sleep(for: .milliseconds(300))
+        let pressed = Task { await Bell.one.press(Bell.request(ring, open: true, now: 0), "done") }; try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(Inbox.count(), 1, "while the list is still held"); await held.value; await pressed.value
+        XCTAssertEqual(Bell.read().answers.values.map(\.filed), [false]); await Bell.one.filed(Set(Inbox.take().map(\.id))); XCTAssertEqual(Inbox.count(), 0); XCTAssertEqual(Bell.read().answers.values.map(\.filed), [true]); await Bell.one.set(Agenda(entries: [], over: [], rang: nil))
+    }
     func testNothingIsSaidTwice() {
         let r = Ring(id: "d/0", at: 1, until: 2, exact: true, about: "d", title: "Tablet, 08:00", body: nil, locked: "Tablet, 08:00", buttons: [])
         XCTAssertEqual(Bell.words(r, open: true).title, "Tablet, 08:00"); XCTAssertEqual(Bell.words(r, open: true).body, ""); XCTAssertEqual(Bell.words(r, open: false).body, "Tablet, 08:00")

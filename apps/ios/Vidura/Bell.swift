@@ -5,11 +5,12 @@ import UserNotifications
 /// The list is given anew when the page writes it, when a button was pressed and when the app comes to the front.
 final class Bell: NSObject, UNUserNotificationCenterDelegate {
     static let one = Bell()
-    private let center = UNUserNotificationCenter.current(), turn = Turn()
+    private let center = UNUserNotificationCenter.current()
+    let turn = Turn()
     private static let file = Files.home.appending(path: "agenda")
 
     /// One after another. Two that write the list at the same time would each undo what the other did.
-    private actor Turn {
+    actor Turn {
         private var last: Task<Void, Never>?
         func after(_ work: @escaping @Sendable () async -> Void) async { let before = last; let t = Task { await before?.value; await work() }; last = t; await t.value }
     }
@@ -29,23 +30,25 @@ final class Bell: NSObject, UNUserNotificationCenterDelegate {
             await clear { agenda.over.contains($0) || agenda.withdraws($1, $2) }; await give()
         }
     }
-    func filed(_ facts: Set<String>) async { await turn.after { var r = Self.read(); let was = r; r.filed(facts); if r != was { try? Self.write(r) } } }
+    /// The core has these answers. Noted and taken out of the inbox in one turn.
+    func filed(_ facts: Set<String>) async { await turn.after { var r = Self.read(); let was = r; r.filed(facts); if r != was { try? Self.write(r) }; Inbox.done(facts) } }
     /// Leave was just given, or the person may have changed in the settings what a locked screen shows.
     func again() async { await turn.after { [self] in await give() } }
     func forget() async { await turn.after { [self] in center.removeAllPendingNotificationRequests(); center.removeAllDeliveredNotifications(); center.setNotificationCategories([]) } }
 
-    /// The answer goes to the inbox first. If that fails the ring comes back, to be pressed again.
-    private func press(_ note: UNNotification, _ button: String) async {
-        await turn.after { [self] in
-            let what = note.request.content.userInfo; guard let entry = what["entry"] as? String, let key = what["key"] as? String else { return }
-            let closes = (what["closes"] as? [String])?.contains(button) == true, now = millis(), fact = "reminder:\(key)@\(now)"
-            var body: [String: Any] = ["entry": entry, "button": button]; if !key.hasPrefix("#") { body["about"] = key }
-            if !closes {
-                do { try Inbox.add(Inbox.fact("reminder", "answered", body, id: fact)) } catch {
-                    try? await center.add(UNNotificationRequest(identifier: note.request.identifier, content: note.request.content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))); return
-                }
-                var r = Self.read(); r.pressed(fact, key: key, button: button, closes: closes, now: now); try? Self.write(r)
+    /// The answer is on the disk before anything is waited for: iOS may end the app at any moment, and the list of rings may be in other hands just then.
+    /// If it cannot be written the ring comes back, to be pressed again.
+    func press(_ request: UNNotificationRequest, _ button: String) async {
+        let what = request.content.userInfo; guard let entry = what["entry"] as? String, let key = what["key"] as? String else { return }
+        let closes = (what["closes"] as? [String])?.contains(button) == true, now = millis(), fact = "reminder:\(key)@\(now)"
+        var body: [String: Any] = ["entry": entry, "button": button]; if !key.hasPrefix("#") { body["about"] = key }
+        if !closes {
+            do { try Inbox.add(Inbox.fact("reminder", "answered", body, id: fact)) } catch {
+                try? await center.add(UNNotificationRequest(identifier: request.identifier, content: request.content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))); return
             }
+        }
+        await turn.after { [self] in
+            if !closes { var r = Self.read(); r.pressed(fact, key: key, button: button, closes: closes, now: now); if !Inbox.waits(fact) { r.filed([fact]) }; try? Self.write(r) }
             await clear { k, _, _ in k == key }; await give()
         }
     }
@@ -102,7 +105,7 @@ final class Bell: NSObject, UNUserNotificationCenterDelegate {
         case UNNotificationDefaultActionIdentifier:
             let what = response.notification.request.content.userInfo; guard let entry = what["entry"] as? String else { return }
             let go = what["go"] as? String; await MainActor.run { Opening.tell(["by": "reminder", "entry": entry].merging(go.map { ["go": $0] } ?? [:]) { a, _ in a }) }
-        case let button: await press(response.notification, button)
+        case let button: await press(response.notification.request, button)
         }
     }
 }

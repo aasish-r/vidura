@@ -41,6 +41,8 @@ enum Inbox {
             }.sorted { $0.1 < $1.1 }.map { ($0.0, $0.2) }
         }
     }
+    /// Is something still here for this fact's place? It can be asked on a locked phone too.
+    static func waits(_ id: String) -> Bool { FileManager.default.fileExists(atPath: at(id, "fact").path) }
     static func count() -> Int { ((try? FileManager.default.contentsOfDirectory(atPath: Files.inbox.path)) ?? []).filter { $0.hasSuffix(".fact") }.count }
 
     /// One part of a shared file, and whether there are more.

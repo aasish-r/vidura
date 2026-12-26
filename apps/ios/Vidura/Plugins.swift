@@ -57,7 +57,7 @@ extension CAPPluginCall {
 @objc(InboxPlugin) final class InboxPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "InboxPlugin", jsName = "Inbox", pluginMethods = offers("take", "done", "bytes")
     @objc func take(_ call: CAPPluginCall) { call.resolve(["facts": Inbox.take().map(\.text)]) }
-    @objc func done(_ call: CAPPluginCall) { let ids = Set((call.getArray("ids") ?? []).compactMap { $0 as? String }); Task { await Bell.one.filed(ids); Inbox.done(ids); call.resolve() } }
+    @objc func done(_ call: CAPPluginCall) { let ids = Set((call.getArray("ids") ?? []).compactMap { $0 as? String }); Task { await Bell.one.filed(ids); call.resolve() } }
     @objc func bytes(_ call: CAPPluginCall) { let (d, more) = Inbox.bytes(call.getString("id") ?? "", part: call.getInt("part") ?? 0); call.resolve(d.map { ["data": $0.base64EncodedString(), "more": more] } ?? ["more": false]) }
 }
 

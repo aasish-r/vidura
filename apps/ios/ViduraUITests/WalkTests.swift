@@ -22,7 +22,8 @@ final class WalkTests: XCTestCase {
             let row = set.descendants(matching: .any).matching(NSPredicate(format: "(label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@) AND (elementType == %d OR elementType == %d)", name, name + ",", name + " (", XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.button.rawValue)).firstMatch
             for _ in 0..<4 where !row.waitForExistence(timeout: 8) || !row.isHittable { set.swipeUp() }
             if !row.exists { picture("missing"); let t = XCTAttachment(string: set.debugDescription); t.name = "missing.txt"; t.lifetime = .keepAlways; add(t); XCTFail("not in the settings: \(name)") }
-            row.tap(); sleep(2); picture("settings-\(n)")
+            for _ in 0..<10 where !row.isHittable { sleep(2) }
+            row.tap(); sleep(3); picture("settings-\(n)")
         }
         set.terminate()
     }
@@ -32,7 +33,8 @@ final class WalkTests: XCTestCase {
         let at = Calendar.current.date(byAdding: .minute, value: 3, to: Date())!, f = DateFormatter(); f.locale = Locale(identifier: "en_GB"); f.dateFormat = "HH:mm"; let hour = f.string(from: at)
         say("Remind me to \(what) at \(hour)"); app.webViews.buttons["Send"].tap(); find(app.webViews.buttons["Undo"].firstMatch, "the answer"); picture("2-said")
         let allow = app.webViews.buttons["Allow"].firstMatch
-        if allow.waitForExistence(timeout: 10) { allow.tap(); let yes = phone.alerts.buttons["Allow"]; find(yes, "the phone's question"); picture("3-leave"); yes.tap(); sleep(3) }
+        if allow.waitForExistence(timeout: 10) { allow.tap(); let yes = phone.alerts.buttons["Allow"]; find(yes, "the phone's question"); picture("3-leave"); yes.tap(); find(has("I will ring you", in: app.webViews.staticTexts), "its word that it will ring, which comes when the phone has it") }
+        else { sleep(5) }
         XCUIDevice.shared.press(.home); sleep(2); app.terminate(); XCTAssertEqual(app.state, .notRunning)
         let note = has(seen(hour), in: phone.descendants(matching: .any)); find(note, "the ring, with the app closed", 260); return note
     }

@@ -1,6 +1,6 @@
 # The unblocker's page
 
-## The 06:05 round, closed 07:45 UTC, 26 December
+## The 06:05 round, closed 07:25 UTC, 26 December
 
 | | Before | After |
 | --- | --- | --- |

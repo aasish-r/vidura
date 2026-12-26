@@ -59,6 +59,7 @@ export const COPY = {
       'It is read on this device, when you tap. Our server gets none of it, except locked in your copy. Google learns that you use Vidura, and when you tap.',
       'Google has not checked this app yet, and its page will say so.',
     ],
+    leaves: { title: 'To Google', text: 'That you use Vidura, and when you read your calendar there. The events come from there to this device. What an event is called goes to no model.', when: 'Only when you tap' },
     read: (n: number, cut: boolean) => `${n === 0 ? 'Nothing stands in your calendar for the next 90 days.' : n === 1 ? 'One event from your calendar.' : `${n} events from your calendar.`}${cut ? ' There were more than I take in, so the later ones are missing.' : ''}`,
     refused: 'Then I read no calendar.', failed: 'Google did not hand the calendar over, so nothing was changed.', late: 'That took too long, so I read nothing. Tap again when you like.', notAsked: 'Somebody sent you here with an answer I did not ask for. I read nothing.',
     otherLeave: 'Google gave me something else than I had asked for, so I read nothing.', nowhere: 'This window keeps nothing, so I could not tell Google’s answer from another. I asked for nothing.',

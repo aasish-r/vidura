@@ -44,6 +44,7 @@ test('what comes is said first, no is as easy as yes, then the events stand on t
   await connect(page); await expect(row(page)).toContainText('One event from your calendar.', WAIT); await expect(row(page)).toContainText('Read today'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-google-on.png`, fullPage: true });
   expect(Object.fromEntries(went.asked[0])).toEqual({ client_id: CLIENT, redirect_uri: `${SITE}/g`, response_type: 'token', scope: SCOPE, state: expect.stringMatching(/^[\w-]{43}$/) }); expect(went.read.every((u) => u.pathname === '/calendar/v3/calendars/primary/events')).toBe(true); expect(new URL(page.url()).pathname).toBe('/');
   expect(await held(page), 'the leave is kept nowhere').not.toContain(TOKEN); expect(await speaks(page, 'https://www.googleapis.com/calendar/v3/calendars/primary/events'), 'the page can no longer speak to Google').toBe('refused'); expect(went.else).toEqual([]);
+  await page.goto('/#/leaves'); await expect(page.getByRole('heading', { name: 'To Google' })).toBeVisible();
   await page.goto(`/#/day/${day(1, '10:00').slice(0, 10)}`); await expect(page.getByText('Dentist')).toBeVisible(); await expect(page.getByText('Free phones')).toHaveCount(0);
 });
 test('an answer that nobody here asked for reads nothing: no question, another state, two states', async ({ page, context }) => {

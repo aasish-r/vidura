@@ -124,7 +124,7 @@ export function LeavesScreen() {
       <BackBar />
       {v && <Title>{v.title}</Title>}
       <Older />
-      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}</div>}
+      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}{v.google && <section><h2>{COPY.google.leaves.title}</h2><p>{COPY.google.leaves.text}</p><p class="plan strong">{COPY.google.leaves.when}</p></section>}</div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v?.counts && <Counted v={v.counts} />}
       {v?.tell && <TellMakers v={v.tell} />}

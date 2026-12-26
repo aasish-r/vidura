@@ -2305,6 +2305,11 @@ const BREAKS = [
   ['the doctor stopped it, and it rings', 'packages/assistant/src/one-take.ts', '(?:stop(?:ped)?|quit|discontinued|cancelled|avoid)(?: (?:giving|taking))?|skip|', '(?:stop|quit)(?: (?:giving|taking))?|skip|', 'second-question', 'a no ends where something else begins'],
   ['must never get is heard as a yes', 'packages/assistant/src/one-take.ts', '(?:get|have|be given)|', '(?:be given)|', 'second-question', 'a no ends where something else begins'],
   ['cannot skip is a no', 'packages/assistant/src/one-take.ts', 'never|not|cannot|nobody|', 'never|not|nobody|', 'second-question', 'a no ends where something else begins'],
+  ['a no with a condition is silent', 'packages/assistant/src/gate.ts', 'if (on && x) { const g = apart(', 'if (on && !x) { const g = apart(', 'second-question', 'a no with a condition is asked about'],
+  ['the condition of a no is not said', 'packages/assistant/src/gate.ts', 'over: [`${x.no} … ${x.terms}`, g.over]', 'over: [g.over]', 'second-question', 'a no with a condition is asked about'],
+  ['not to stop giving is a refusal', 'packages/assistant/src/gate.ts', '/giving$/i.test(x) ? \'give\' : \' \'', 'x', 'second-question', 'a no with a condition is asked about'],
+  ['two that are not to be stopped become one record', 'packages/assistant/src/gate.ts', 'new RegExp(`[,;]|${AND}`, \'iu\').test(rest) ? x : ', '', 'second-question', 'a no with a condition is asked about'],
+  ['with or without food is a condition', 'packages/assistant/src/gate.ts', '(?!\\p{L}| or(?!\\p{L}))(?<tail>', '(?!\\p{L})(?<tail>', 'second-question', 'a no with a condition is asked about'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

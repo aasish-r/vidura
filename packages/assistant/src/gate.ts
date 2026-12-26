@@ -7,11 +7,12 @@ import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
 import { resolveDay } from './days.ts';
 import { isAmount, isMeasure } from './amount.ts';
-import { doseAlone, dosesAlone, isHour, isPart, ROUND, saysNo, wordsOf } from './dose-alone.ts';
+import { doseAlone, dosesAlone, hoursSaid, isHour, isPart, ROUND, saysNo, wordsOf } from './dose-alone.ts';
 import { mealed, plain } from './meals.ts';
 import type { Medicine } from './hands.ts';
 import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
+import { owned } from './whose.ts';
 import { END_OF_MONTH, endOf, placesIn, rhythmIn, type Said, TOO } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
 export { dayOfIt, rhythmOf } from './when-said.ts';
@@ -106,8 +107,16 @@ export function takenApart(said: string, today: Day, medicines: Medicine[] = [],
   const but = WITHOUT.exec(said), tail = but?.[0].replace(/^[,;\s]+|[\s.!]+$/g, ''); if (!but || !tail || !placesIn(tail, today).places.length || /\d ?(?:[ap]\.?m\b|baje|o'?clock)|\d:\d\d/i.test(tail)) return apart(said, today, medicines, names);
   const g = apart(`${said.slice(0, but.index)}${said.slice(but.index + but[0].length)}`, today, medicines, names); return { ...g, over: [tail, g.over].filter(Boolean).join(', ') };
 }
+/** "Don't stop giving Amma Ecosprin", "I must never miss Metformin", "it is not optional": a no to leaving it out asks for it (#159). */
+const KEPT = /(?<!\p{L})(?:(?:(?:i|we|you|he|she|\p{Lu}\p{L}+) )?(?:must|should|can) never|(?:(?:i|we|you|he|she) )?(?:must not|mustn['’]?t|cannot|can['’]?t)|do not|don['’]?t|never)(?: ever)?(?: let (?:me|him|her|(?:my )?\p{L}+))? (?:stop|skip|miss|quit)(?: (?:taking|take))?(?!\p{L})(?: giving(?=\s))?|(?<!\p{L})(?:(?:it|this|that)(?:['’]s| is) )?not optional\s*[:,;–-]?/iu;
+/** "Never give Amma Ecosprin without food at 8 am": the no is about the food, and the hour stands. It is asked with the condition named, and is neither refused nor filed (#159). */
+const ON_TERMS = /(?<!\p{L})(?<no>do not|don['’]?t|never|(?:must|should) (?:not|never)|mustn['’]?t|shouldn['’]?t)(?: ever)? (?<verb>give|take|swallow)(?<mid>(?: (?!or(?!\p{L}))[^\s,;.]+)+?) (?<terms>(?:without|before|after|with|on) (?:(?:an?|any|the|his|her|my|your) )?(?:food|meals?|eating|breakfast|lunch|dinner|milk|water|alcohol|tea|coffee|juice|empty stomach))(?!\p{L}| or(?!\p{L}))(?<tail>.*)$/iu;
 function apart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
   let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
+  if (hoursSaid(rest).length === 1 && !medicines.some((m) => m.at && namedIn(rest, [m]).length)) {
+    rest = owned(rest.replace(KEPT, (x) => (/optional/i.test(x) ? ' ' : new RegExp(`[,;]|${AND}`, 'iu').test(rest) ? x : /giving$/i.test(x) ? 'give' : ' '))).replace(/\s+/g, ' ').trim();
+    const on = ON_TERMS.exec(rest), x = on?.groups; if (on && x) { const g = apart(`${rest.slice(0, on.index)}${x.verb}${x.mid}${x.tail.replace(/^[\s,;]*(?:(?:but|and) )?(?:give|take) (?:it|them)(?= )/iu, '')}`, today, medicines, names); return { ...g, over: [`${x.no} … ${x.terms}`, g.over].filter(Boolean).join(', ') }; }
+  }
   const cut = (re: RegExp) => { const m = re.exec(rest); if (m) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`.replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').replace(/[ ,]+$/, '').trim(); return m; };
   // "Also at 8" says that it is one more hour (other-hour.ts reads that), and is no word that nobody understood.
   if (medicines.some((m) => m.at)) cut(/(?<!\p{L})(?:also|too|as well|bhi)(?!\p{L})/iu);

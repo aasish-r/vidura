@@ -327,3 +327,13 @@ test('a no ends where something else begins, and is heard in rarer words too (#1
   // A no to leaving it out is none, and neither is one about something else.
   for (const said of ["I can't skip Xyzol at 8 am", 'We cannot stop Xyzol at 8 am', "The doctor hasn't stopped Xyzol at 8 am", "Don't let Amma miss Xyzol at 8 am", 'Amma stopped smoking and takes Xyzol at 8 am', "I can't sleep and need Xyzol at 8 am"]) assert.equal((await play(said, ['Xyzol'])).on.length, 1, said);
 });
+test('a no with a condition is asked about, and a no to leaving it out is none (#159)', async () => {
+  const play = async (said: string, names: string[]) => { const e = await life(names.map((n) => pill(n, '08:00'))), t = await e.say(said); await e.idle(); const q = (await e.once('turn', { id: t.id })).question; return { q, on: holds(e).filter((x) => /\d\d:\d\d$/.test(x) && !/^(?:BP|Dentist)/.test(x)) }; };
+  for (const said of ['Never give Amma Ecosprin without food at 8 am', 'Never take Ecosprin with milk at 8 am', "Don't give Ecosprin on an empty stomach at 8 am"]) { const x = await play(said, ['Ecosprin']); assert.deepEqual(x.on, [], said); assert.match(x.q?.text ?? '', /(?:Never|Don't) … (?:without food|with milk|on an empty stomach)/, said); assert.ok(x.q!.options.some((o) => /08:00, every day/.test(o.label)), said); }
+  { const x = await play('Do not give Ecosprin before food, give it at 8 am', ['Ecosprin']); assert.deepEqual(x.on, []); assert.match(x.q?.text ?? '', /does not ring yet/); }
+  assert.deepEqual((await play("Don't stop giving Amma Ecosprin at 8 am", ['Ecosprin'])).on, ["Amma's Ecosprin day  08:00"]);
+  assert.deepEqual((await play('It is not optional: take Metformin and Ecosprin at 8 am', ['Metformin', 'Ecosprin'])).on.sort(), ['Ecosprin day  08:00', 'Metformin day  08:00']);
+  // Two names never become one record, and a plain no stays one.
+  { const x = await play("Don't stop giving Amma Metformin and Ecosprin at 8 am", ['Metformin', 'Ecosprin']); assert.deepEqual(x.on, []); assert.ok(x.q); }
+  for (const said of ['Never give Amma Ecosprin at 8 am', 'Do not give Ecosprin with or without food at 8 am', 'Do not give Ecosprin before breakfast or after dinner at 8 am', 'It is not optional, never give Amma Ecosprin at 8 am']) { const x = await play(said, ['Ecosprin']); assert.deepEqual([x.q, x.on], [undefined, []], said); }
+});

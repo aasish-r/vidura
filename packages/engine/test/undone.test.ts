@@ -144,26 +144,32 @@ test('a task that hours belong to is taken back and its sentence forgotten: it s
   s.commit('me', [{ id: 'one', act: 'said', text: 'x', ...N }] as never); const c = s.commit('me', [{ id: 'job', role: 'task', name: 'zorblax', by: 'me', via: 'said', from: [{ id: 'one', as: 'said' }] }] as never, { from: 'one' });
   s.commit('me', [{ id: 'hours', act: 'do', text: 'y', thing: 'job', ...N, via: 'said' }] as never); s.undo(c.at, 'me'); assert.ok(s.recs.get('job')!.gone); s.forget('one', 'me'); assert.ok(s.recs.has('job')); s.forget('hours', 'me'); assert.deepEqual(s.leavings(), ['job']);
 });
+type Step = ['say' | 'undo' | 'redo' | 'forget sentence' | 'forget record' | 'meet' | 'five days', 'a' | 'b', number, number];
+async function played(steps: Step[]): Promise<void> {
+  const p = await pair(), ids: string[] = [], undone: { id: string; at: string; time: number }[] = [], forgot = new Set<string>(); let n = 0; const why = JSON.stringify(steps);
+  p.a.cut = p.b.cut = true;
+  for (const [what, w, row, k] of steps) {
+    const d = p[w], id = ids[k % (ids.length || 1)], seen = () => new Set([...d.e.store.recs.values()].filter((r) => !r.gone && r.id !== id).map((r) => r.id)), before = seen();
+    if (what === 'say') { const x = `dice${n++}`; d.acts = ROWS[row][1]; await d.e.say(ROWS[row][0], undefined, undefined, x); await d.e.idle(); d.acts = undefined; ids.push(x); }
+    else if (what === 'meet') { await p.meet(); p.a.cut = p.b.cut = true; } else if (what === 'five days') { p.t.time += 5 * DAY; for (const x of p.all) { x.e.tick(); await x.e.idle(); } }
+    else if (!id) continue;
+    else if (what === 'undo') { const at = d.e.store.get(id) && reply(d, id)?.change; if (at) { const u = await d.e.run({ do: 'undo', change: at }); if (u.ok && u.change) undone.push({ id, at: u.change, time: p.t.time }); } }
+    else if (what === 'redo') { const u = undone.find((x) => x.id === id && d.e.store.history.get(x.at) && p.t.time - x.time < 29 * DAY); if (u && !forgot.has(id)) { const before = d.e.store.log.size; assert.ok((await d.e.run({ do: 'undo', change: u.at })).ok || d.e.store.log.size === before, why); } }
+    else if (what === 'forget sentence') { if (d.e.store.get(id)) { await ok(d.e.run({ do: 'forget', id }), why); forgot.add(id); const after = seen(); assert.deepEqual([...before].filter((x) => !after.has(x)), [], `something in sight went with the sentence: ${why}`); } }
+    else for (const r of [...d.e.store.recs.values()]) if (!r.gone && r.from?.some((x) => x.id === id) && d.e.store.get(r.id)) { await ok(d.e.run({ do: 'forget', id: r.id }), why); break; }
+  }
+  await p.meet(); await p.days(1);
+  for (const d of p.all) {
+    const all = [...d.e.store.recs.values()], hangs = (id: string) => all.some((x) => !x.gone && x.id !== id && JSON.stringify(x).includes(`"${id}"`));
+    for (const r of all) if (r.gone && r.from?.length && r.from.every((x) => forgot.has(x.id))) assert.ok(hangs(r.id), `left behind: ${JSON.stringify(r)} ${why}`);
+    for (const id of forgot) assert.ok(!d.e.store.recs.has(id), why);
+  }
+}
+test('a sentence and the forgetting of what it names come in one round: the words go on both devices', async () => {
+  // Found by the dice below, seed 1089567087, path 0:1:2:2:2:3:3:3:5:5:8:8:8.
+  await played([['say', 'a', 0, 0], ['say', 'a', 0, 0], ['meet', 'a', 0, 0], ['undo', 'a', 0, 1], ['say', 'b', 0, 0], ['say', 'a', 0, 0], ['forget record', 'b', 0, 5]]);
+});
 test('dice: said, taken back, brought back, forgotten, on two devices that meet now and then: no word outlives the forgetting unless it can be seen, and nothing in sight is lost', async () => {
-  const step = fc.constantFrom('say', 'say', 'undo', 'redo', 'forget sentence', 'forget record', 'meet', 'five days'), who = fc.constantFrom('a' as const, 'b' as const);
-  await fc.assert(fc.asyncProperty(fc.array(fc.tuple(step, who, fc.nat(ROWS.length - 1), fc.nat(5)), { minLength: 4, maxLength: 14 }), async (steps) => {
-    const p = await pair(), ids: string[] = [], undone: { id: string; at: string; time: number }[] = [], forgot = new Set<string>(); let n = 0; const why = JSON.stringify(steps);
-    p.a.cut = p.b.cut = true;
-    for (const [what, w, row, k] of steps) {
-      const d = p[w], id = ids[k % (ids.length || 1)], seen = () => new Set([...d.e.store.recs.values()].filter((r) => !r.gone && r.id !== id).map((r) => r.id)), before = seen();
-      if (what === 'say') { const x = `dice${n++}`; d.acts = ROWS[row][1]; await d.e.say(ROWS[row][0], undefined, undefined, x); await d.e.idle(); d.acts = undefined; ids.push(x); }
-      else if (what === 'meet') { await p.meet(); p.a.cut = p.b.cut = true; } else if (what === 'five days') { p.t.time += 5 * DAY; for (const x of p.all) { x.e.tick(); await x.e.idle(); } }
-      else if (!id) continue;
-      else if (what === 'undo') { const at = d.e.store.get(id) && reply(d, id)?.change; if (at) { const u = await d.e.run({ do: 'undo', change: at }); if (u.ok && u.change) undone.push({ id, at: u.change, time: p.t.time }); } }
-      else if (what === 'redo') { const u = undone.find((x) => x.id === id && d.e.store.history.get(x.at) && p.t.time - x.time < 29 * DAY); if (u && !forgot.has(id)) { const before = d.e.store.log.size; assert.ok((await d.e.run({ do: 'undo', change: u.at })).ok || d.e.store.log.size === before, why); } }
-      else if (what === 'forget sentence') { if (d.e.store.get(id)) { await ok(d.e.run({ do: 'forget', id }), why); forgot.add(id); const after = seen(); assert.deepEqual([...before].filter((x) => !after.has(x)), [], `something in sight went with the sentence: ${why}`); } }
-      else for (const r of [...d.e.store.recs.values()]) if (!r.gone && r.from?.some((x) => x.id === id) && d.e.store.get(r.id)) { await ok(d.e.run({ do: 'forget', id: r.id }), why); break; }
-    }
-    await p.meet(); await p.days(1);
-    for (const d of p.all) {
-      const all = [...d.e.store.recs.values()], hangs = (id: string) => all.some((x) => !x.gone && x.id !== id && JSON.stringify(x).includes(`"${id}"`));
-      for (const r of all) if (r.gone && r.from?.length && r.from.every((x) => forgot.has(x.id))) assert.ok(hangs(r.id), `left behind: ${JSON.stringify(r)} ${why}`);
-      for (const id of forgot) assert.ok(!d.e.store.recs.has(id), why);
-    }
-  }), { numRuns: Number(process.env.RUNS ?? 25) });
+  const step = fc.constantFrom<Step[0]>('say', 'say', 'undo', 'redo', 'forget sentence', 'forget record', 'meet', 'five days'), who = fc.constantFrom('a' as const, 'b' as const);
+  await fc.assert(fc.asyncProperty(fc.array(fc.tuple(step, who, fc.nat(ROWS.length - 1), fc.nat(5)), { minLength: 4, maxLength: 14 }), played), { numRuns: Number(process.env.RUNS ?? 25) });
 });

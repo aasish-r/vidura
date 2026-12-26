@@ -2,6 +2,7 @@
 // Days and hours are put into the form that the reader knows, and what comes again is taken out first (days-said.ts). What is still about when and was not understood is never dropped: it is asked, and never becomes today (#79).
 import { addDays, type Day, dow, type Wall } from '@vidura/core';
 import type { Act } from './acts.ts';
+import { byDay } from './last-day.ts';
 import { clocked } from './clock.ts';
 import { dateOf, END_OF_MONTH, endOf, TOO } from './days-said.ts';
 import { hoursSaid, onlyWhen } from './dose-alone.ts';
@@ -18,6 +19,8 @@ const FIXED: [string, number, number][] = [['(?:christmas|xmas) eve', 24, 12], [
 export interface Timed { act?: Act; /** The same thing on another day as well, at an hour of its own. */ more?: Act[]; days?: Rhythm; over?: string; lost?: true; dates?: number[]; could?: Day[]; both?: true }
 /** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */
 export function timed(said: string, o: { today: Day; now: Wall; country?: string; each?: typeof import('./each-day.ts').eachDay }, read: (s: string) => Act | null): Timed | undefined {
+  // Something to do and its last day is read as it stands (last-day.ts): "until Monday" is no rule for every day then.
+  if (!TOO.test(said) && byDay(said, o.today)) return undefined;
   // "Pack for the weekend" and "the plan for next week" are what it is for, and no day. The word is put aside while the rest is read.
   const FOR = /(?<=(?<!\p{L})(?:for|plan|prepare|review|discuss) (?:(?:the|this|next|our|my|coming) )*)(weekend|week|month)(?!\p{L})/giu; if (!FOR.test(said)) return inTime(said, o, read);
   const back = (x: string) => x.replace(/aside(weekend|week|month)/gi, '$1'), g = inTime(said.replace(FOR, 'aside$1'), o, read); return g?.act ? { ...g, act: { ...g.act, what: back(g.act.what) } } : g;

@@ -6,6 +6,7 @@ import { act, type Act } from './acts.ts';
 import { parseAmount } from './amounts.ts';
 import { clocked } from './clock.ts';
 import { isRequest } from './door.ts';
+import { byDay } from './last-day.ts';
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const HOUR = String.raw`((?:(?:half past |quarter (?:past|to) )?(?:\d{1,2}(?::[0-5]\d)?|${NUMBERS.join('|')})(?: thirty)?)(?: ?[ap]\.?m\.?)?|noon)`;
@@ -74,7 +75,7 @@ export function eitherHour(what: string, time: string, said: string, any = false
 }
 
 /** Things to do that are Vidura's to remember and not to carry out. "Pay", "book", "text" and "order" ask for more than that, and are not here. */
-export const TODO = '(?:call|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick up|print|submit|repair|replace|prepare|pack|apply for|get(?! (?:well|up|out|back|over|on|off|in|ready|going|lost|married|better|away|along|rid|through|together|some|a life)\\b))';
+export const TODO = '(?:call(?! with )|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick up|print|submit|repair|replace|prepare|pack|apply for|get(?! (?:well|up|out|back|over|on|off|in|ready|going|lost|married|better|away|along|rid|through|together|some|a life)\\b))';
 const PLACES = /\b(dentist|doctor|physio|appointment|meeting|class|lesson|exam|interview|flight|train|haircut|gym|wedding|party|visit|check-?up|scan|blood test|(?:lunch|dinner|breakfast|coffee|drinks|call) with)\b/i;
 /** Something to do, by its form: a word, perhaps a small one, and then "the", "my" or "a" with a thing: "take out the bins". It rings, as every task with an hour does. Where people meet is an appointment, and rings only
  *  when that is asked for. "In" and "on" say mostly where something is ("Concert in the park"), so they count only behind a word that takes them ("bring in the washing"). */
@@ -97,7 +98,8 @@ export const medicineIn = (what: string): string | undefined => what.match(new R
 const SYMPTOMS = '(?:migraines|headaches|backaches|cramps|dizzy spells|nosebleeds|panic attacks|hot flushes|palpitations)';
 
 /** One simple sentence, or null. `today` turns "by March" into a month of a year. */
-export function shape(raw: string, today?: Day): Act | null {
+export const shape = (raw: string, today?: Day): Act | null => byDay(raw, today) ?? plainly(raw, today);
+function plainly(raw: string, today?: Day): Act | null {
   if (!isRequest(raw)) return null;
   const t = (/^(?:make a |take a )?note:/i.test(raw.trim()) ? raw : clocked(raw)).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^please /i, ''); let m: RegExpMatchArray | null;
   m = t.match(new RegExp(String.raw`^(?:i )?slept (?:from |at )?${HOUR} (?:to|till|until|-) ${HOUR}$`, 'i'));

@@ -1,0 +1,104 @@
+{"text": "Finish the report by Thursday", "want": "task", "name": "Finish the report", "by": "2026-12-24"}
+{"text": "finish the report by friday", "want": "task", "name": "Finish the report", "by": "2026-12-25"}
+{"text": "Send the invoice by Friday", "want": "task", "name": "Send the invoice", "by": "2026-12-25"}
+{"text": "Send Asha the photos by Sunday", "want": "task", "name": "Send Asha the photos", "by": "2026-12-27"}
+{"text": "Call the bank before Friday", "want": "task", "name": "Call the bank", "by": "2026-12-24"}
+{"text": "Write the speech by next week", "want": "task", "name": "Write the speech", "by": "2027-01-03"}
+{"text": "Write the speech next week", "want": "task", "name": "Write the speech", "week": "2026-12-28"}
+{"text": "Prepare the slides until Monday", "want": "task", "name": "Prepare the slides", "by": "2026-12-28"}
+{"text": "Prepare the slides for Monday", "want": "task", "name": "Prepare the slides", "by": "2026-12-28"}
+{"text": "Book the flights by Friday", "want": "task", "name": "Book the flights", "by": "2026-12-25"}
+{"text": "Pay the electrician by Friday", "want": "task", "name": "Pay the electrician", "by": "2026-12-25"}
+{"text": "Review the contract on Thursday", "want": "task", "name": "Review the contract", "on": "2026-12-24"}
+{"text": "Review the contract tomorrow", "want": "task", "name": "Review the contract", "on": "2026-12-24"}
+{"text": "Submit the application by 31 December", "want": "task", "name": "Submit the application", "by": "2026-12-31"}
+{"text": "Submit the application by December 31", "want": "task", "name": "Submit the application", "by": "2026-12-31"}
+{"text": "Complete the tax form by the 28th", "want": "task", "name": "Complete the tax form", "by": "2026-12-28"}
+{"text": "Email the team by tomorrow", "want": "task", "name": "Email the team", "by": "2026-12-24"}
+{"text": "Reply to Kiran by tomorrow", "want": "task", "name": "Reply to Kiran", "by": "2026-12-24"}
+{"text": "Draft the budget by the end of the week", "want": "task", "name": "Draft the budget", "by": "2026-12-27"}
+{"text": "Draft the budget by the end of the month", "want": "task", "name": "Draft the budget", "by": "2026-12-31"}
+{"text": "Upload the photos by the weekend", "want": "task", "name": "Upload the photos", "by": "2026-12-25"}
+{"text": "Order the cake by Friday", "want": "task", "name": "Order the cake", "by": "2026-12-25"}
+{"text": "Sign the lease before 5 January", "want": "task", "name": "Sign the lease", "by": "2027-01-04"}
+{"text": "I need to finish the report by Thursday", "want": "task", "name": "Finish the report", "by": "2026-12-24"}
+{"text": "I have to send the invoice by Friday", "want": "task", "name": "Send the invoice", "by": "2026-12-25"}
+{"text": "I must call the landlord before Monday", "want": "task", "name": "Call the landlord", "by": "2026-12-27"}
+{"text": "Need to write the minutes by tomorrow", "want": "task", "name": "Write the minutes", "by": "2026-12-24"}
+{"text": "Please send the slides by Friday", "want": "task", "name": "Send the slides", "by": "2026-12-25"}
+{"text": "By Thursday finish the report", "want": "task", "name": "Finish the report", "by": "2026-12-24"}
+{"text": "By Friday, send the invoice", "want": "task", "name": "Send the invoice", "by": "2026-12-25"}
+{"text": "Finish chapter 3 by Sunday", "want": "task", "name": "Finish chapter 3", "by": "2026-12-27"}
+{"text": "Finish the quarterly sales report for the Meridian board by Thursday", "want": "task", "name": "Finish the quarterly sales report for the Meridian board", "by": "2026-12-24"}
+{"text": "Update the website within 3 days", "want": "task", "name": "Update the website", "by": "2026-12-26"}
+{"text": "Hand in the essay on Monday", "want": "task", "name": "Hand in the essay", "on": "2026-12-28"}
+{"text": "Print the tickets on 30 December", "want": "task", "name": "Print the tickets", "on": "2026-12-30"}
+{"text": "Design the poster by next Friday", "want": "task", "name": "Design the poster", "by": "2027-01-01"}
+{"text": "Finish the report no later than Thursday", "want": "task", "name": "Finish the report", "by": "2026-12-24"}
+{"text": "Send the report by Thursday please", "want": "task", "name": "Send the report", "by": "2026-12-24"}
+{"text": "Report Thursday tak khatam karna hai", "want": "task", "name": "Report khatam karna", "by": "2026-12-24"}
+{"text": "Thursday tak report khatam karo", "want": "task", "name": "Report khatam karna", "by": "2026-12-24"}
+{"text": "Shukravar tak invoice bhejna hai", "want": "task", "name": "Invoice bhejna", "by": "2026-12-25"}
+{"text": "Invoice Friday tak bhejni hai", "want": "task", "name": "Invoice bhejna", "by": "2026-12-25"}
+{"text": "Kal tak report likhni hai", "want": "task", "name": "Report likhna", "by": "2026-12-24"}
+{"text": "Mujhe somvar tak slides taiyar karni hai", "want": "task", "name": "Slides taiyar karna", "by": "2026-12-28"}
+{"text": "Bank ko Friday tak call karna hai", "want": "task", "name": "Bank ko call karna", "by": "2026-12-25"}
+{"text": "31 December tak form bharna hai", "want": "task", "name": "Form bharna", "by": "2026-12-31"}
+{"text": "Agle hafte tak presentation banana hai", "want": "task", "name": "Presentation banana", "by": "2027-01-03"}
+{"text": "Friday tak bijli ka bill bharna hai", "want": "task", "name": "Bijli ka bill bharna", "by": "2026-12-25"}
+{"text": "Friday ko form submit karna hai", "want": "task", "name": "Form submit karna", "on": "2026-12-25"}
+{"text": "Thursday tak contract review kar lena", "want": "task", "name": "Contract review karna", "by": "2026-12-24"}
+{"text": "Finished the report on Thursday", "want": "no task"}
+{"text": "The report was due Thursday", "want": "no task"}
+{"text": "Asha will send it by Friday", "want": "no task"}
+{"text": "Asha will send the invoice by Friday", "want": "no task"}
+{"text": "Kiran finished the report by Thursday", "want": "no task"}
+{"text": "I finished the report on Thursday", "want": "no task"}
+{"text": "I sent the invoice on Friday", "want": "no task"}
+{"text": "Sent the invoice on Monday", "want": "no task"}
+{"text": "Wrote the speech on Sunday", "want": "no task"}
+{"text": "Called the bank on Monday", "want": "no task"}
+{"text": "Booked the flights on Friday", "want": "no task"}
+{"text": "Paid the electrician on Friday", "want": "no task"}
+{"text": "Reviewed the contract on Thursday", "want": "no task"}
+{"text": "The report is due Thursday", "want": "no task"}
+{"text": "The invoice came on Friday", "want": "no task"}
+{"text": "The bank calls on Friday", "want": "no task"}
+{"text": "They finish the report by Thursday", "want": "no task"}
+{"text": "Divya has to finish the report by Thursday", "want": "no task"}
+{"text": "Kiran needs to send the invoice by Friday", "want": "no task"}
+{"text": "We could not finish the report by Thursday", "want": "no task"}
+{"text": "I could not send the invoice by Friday", "want": "no task"}
+{"text": "I will not finish the report by Thursday", "want": "no task"}
+{"text": "Do not send the invoice by Friday", "want": "no task"}
+{"text": "Should I finish the report by Thursday?", "want": "no task"}
+{"text": "Can I send the invoice on Friday", "want": "no task"}
+{"text": "Will Asha finish the report by Thursday?", "want": "no task"}
+{"text": "Did Kiran send the invoice by Friday", "want": "no task"}
+{"text": "Book club on Thursday", "want": "no task"}
+{"text": "Review meeting on Thursday", "want": "no task"}
+{"text": "Report card on Friday", "want": "no task"}
+{"text": "Call with Asha on Thursday", "want": "no task"}
+{"text": "Order arrives by Friday", "want": "no task"}
+{"text": "Order arriving on Friday", "want": "no task"}
+{"text": "Test results by Friday", "want": "no task"}
+{"text": "Email from the bank on Friday", "want": "no task"}
+{"text": "Design review on Thursday", "want": "no task"}
+{"text": "Text from Asha on Thursday", "want": "no task"}
+{"text": "Read the contract on Thursday", "want": "no task"}
+{"text": "Finish by Thursday", "want": "no task"}
+{"text": "If I finish the report by Thursday I can rest", "want": "no task"}
+{"text": "Finish the antibiotics by Friday", "want": "no task"}
+{"text": "Finish the course of tablets by Sunday", "want": "no task"}
+{"text": "Complete the insulin by Friday", "want": "no task"}
+{"text": "Report Thursday ko khatam ho gayi", "want": "no task"}
+{"text": "Report Thursday tak khatam ho jayegi", "want": "no task"}
+{"text": "Invoice Friday ko bhej diya", "want": "no task"}
+{"text": "Asha Friday tak invoice bhejegi", "want": "no task"}
+{"text": "Kiran ne Thursday tak report khatam ki", "want": "no task"}
+{"text": "Thursday tak report khatam nahi hui", "want": "no task"}
+{"text": "Friday tak antibiotic khatam karna hai", "want": "no task"}
+{"text": "Finish the Xyzol by Friday", "want": "no task"}
+{"text": "Submit the essay before midnight on Friday", "want": "no task"}
+{"text": "Remind me to send the invoice before Friday", "want": "task", "name": "Send the invoice", "by": "2026-12-24"}
+{"text": "Report Thursday tak khatam karna hai yaad dilana", "want": "task", "name": "Report khatam karna", "by": "2026-12-24"}

@@ -477,6 +477,7 @@ const BREAKS = [
   ['yesterday becomes the day in the name of a plan', 'packages/assistant/src/told.ts', "(MONEY.has(a.do) && now === resolveDay('yesterday', today)?.day", "(false && now === resolveDay('yesterday', today)?.day", 'plan-money', 'a day that is said beside a plan'],
   ['what is put aside every month gets a last day', 'packages/assistant/src/rests.ts', "if (a.do === 'goal' && a.repeat && a.amount && !goalIn", "if (false && a.repeat && a.amount && !goalIn", 'plan-money', 'what is put aside every month'],
   ['money for work that was taken on is a loose note', 'packages/engine/src/turns.ts', "|| isWork(t)) && t.state", "|| false) && t.state", 'work-money', 'from an empty app and only by speaking'],
+  ['a payment is written in small letters, whatever was said', 'packages/assistant/src/rests.ts', 'at.what && from >= 0 ? said.slice(from, from + at.what.length) : at.what', 'at.what', 'work-money', 'from an empty app and only by speaking'],
   ['a payment for a piece of work leads nowhere', 'packages/engine/src/answers/tasks.ts', "...(paid ? { given: paid.rows } : {}), ", "", 'work-money', 'from an empty app and only by speaking'],
   ['any task is a piece of work', 'packages/engine/src/work.ts', "(t.minutes ?? 0) >= 60 && !t.guessed?.includes('minutes')", "true", 'work-money', 'an errand is no plan'],
   ['a sum in dollars is put right in rupees', 'packages/engine/src/turns.ts', "sumIn(c, it) ? { in: sumIn(c, it) } : {}", "sumIn(c, it) ? {} : {}", 'plan-money', 'in the currency that stands there'],

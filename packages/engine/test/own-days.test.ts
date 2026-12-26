@@ -78,10 +78,10 @@ test('a thing is found by all the words of its name and by whole words, and one 
 });
 test('what is after midnight is told on its own day, and on the evening before with these words', async () => {
   await later(['Train to Hyderabad on Saturday at 12:30 am'], '', [['What do I have on Saturday?', 'Saturday: 00:30, Train to Hyderabad.'], ['What do I have on Friday?', 'Friday: 00:30, Train to Hyderabad, after midnight.'], ['When is the train?', 'Train to Hyderabad: Saturday, 00:30.'], ['Show my week', 'Saturday: 00:30, Train to Hyderabad. Nothing is fixed on the other days.']]);
-  await later(['Standup every day at 9:30 am', 'Train on Saturday at 12:40 am'], '2027-01-02T00:30', [['What day is it today?', 'Today: Saturday 2 January.'], ["What's next?", 'Next: Train, today, 00:40.'], ['What do I have today?', 'Today: 00:40, Train, after midnight. Earlier: 09:30, Standup.'], ['What do I have tomorrow?', 'Saturday 2 January: 00:40, Train; 09:30, Standup.']]);
+  await later(['Standup every day at 9:30 am', 'Train on Saturday at 12:40 am'], '2027-01-02T00:30', [['What day is it today?', 'Today: Saturday 2 January.'], ["What's next?", 'Next: Train, today, 00:40.'], ['What do I have today?', 'Saturday 2 January: 00:40, Train; 09:30, Standup.'], ['What do I have tonight?', 'Tonight: 00:40, Train, after midnight.'], ['What do I have tomorrow?', 'Saturday 2 January: 00:40, Train; 09:30, Standup.']]);
 });
 test('what is going on is not over, what is over is not to come, and what reaches into those hours is told', async () => {
-  await later(['Dentist on Friday at 5 pm'], '2027-01-01T17:20', [['Am I free today?', 'Today: 17:00, Dentist. Nothing is planned after 17:00.'], ['Am I free now?', 'Today, 17:22: 17:00, Dentist.']]); await later(['Call Amma today at 6 pm', 'Team review today at 11 am'], `${MON}T20:00`, [['What do I have tonight?', 'Tonight: nothing more is planned. Earlier: 18:00, Call Amma.'], ['When is the review?', 'Team review: was today, 11:00.']]);
+  await later(['Dentist on Friday at 5 pm'], '2027-01-01T17:20', [['Am I free today?', 'Today: 17:00, Dentist. Nothing is planned after 17:00.'], ['Am I free now?', 'Now: 17:00, Dentist.']]); await later(['Call Amma today at 6 pm', 'Team review today at 11 am'], `${MON}T20:00`, [['What do I have tonight?', 'Tonight: nothing more is planned. Earlier: 18:00, Call Amma.'], ['When is the review?', 'Team review: was today, 11:00.']]);
   await later(['Lunch with Kiran on Tuesday at 11:30 am', 'Physio on Wednesday at 4:30 pm'], '', [['Am I free tomorrow afternoon?', 'Tomorrow afternoon: 11:30, Lunch with Kiran.'], ['What do I have on Wednesday evening?', 'Wednesday evening: 16:30, Physio.'], ['Am I free tomorrow at 3?', 'Tomorrow, 15:00: nothing is planned.'], ['Free on Wednesday after 6?', 'Wednesday after 18:00: nothing is planned.']]);
 });
 test('no hour is called free on a day with something that may take all of it', async () => {
@@ -92,11 +92,39 @@ test('what repeats has its next day, a day that is gone is said to be gone, and 
   await later(['Swim every Tuesday at 6 pm', 'Pay rent on Thursday', 'Renew the insurance by 31 December'], '2027-01-01T10:00', [['When is swim?', 'Swim: Tuesday, 18:00.'], ['When is the rent?', 'Pay rent: was yesterday.'], ['What is due today?', 'Today: nothing has its last day. Still open from before: Renew the insurance, yesterday.']]);
 });
 test('a week of tablets and walks hides no appointment, and a long name is cut with a sign', async () => {
-  const line = await ask(['Walk every day at 6:30 am', 'Yoga every day at 7 am', 'Stretch every day at 8 pm', 'Haircut on Saturday at 7 pm', ...WEEK], 'What do I have this week?'); assert.match(line!, /Saturday: 19:00, Haircut\./); assert.match(line!, /Every day: 20:00, Stretch\./); assert.match(line!, /On several days: 06:30, Walk; 07:00, Yoga\./); assert.doesNotMatch(line!, /more\./);
+  const line = await ask(['Walk every day at 6:30 am', 'Yoga every day at 7 am', 'Stretch every day at 8 pm', 'Haircut on Saturday at 7 pm', ...WEEK], 'What do I have this week?'); assert.match(line!, /Saturday: 19:00, Haircut\./); assert.match(line!, /Every day: 20:00, Stretch\./); assert.match(line!, /Tomorrow to Sunday: 06:30, Walk; 07:00, Yoga\./); assert.doesNotMatch(line!, /more\./);
   using l = await life([]); l.e.change(() => l.e.store.commit('me', [{ id: 'long', act: 'do' as const, by: 'me', via: 'said' as const, text: 'A meeting '.repeat(20).trim(), state: 'planned' as const, effects: [], when: { day: MON, start: `${MON}T15:00`, minutes: 60 } }])); assert.match((await l.say('What do I have today?')).line!, /…\.$/);
 });
-test('the next meeting is something they meet for, and two at one hour are both next', async () => { await later(['Take Metformin every day at 8 pm'], '', [['What is my next meeting?', 'No appointment is on record.'], ["What's next?", 'Next: Metformin, today, 20:00.']]); await later(['Gym on Tuesday at 1 pm', 'Lunch with Kiran on Tuesday at 1 pm'], '', [["What's next?", 'Next: Gym, tomorrow, 13:00; Lunch with Kiran, tomorrow, 13:00.']]); });
+test('the next meeting is something they meet for, and two at one hour are both next', async () => { await later(['Take Metformin every day at 8 pm'], '', [['What is my next meeting?', 'I see no appointment. Next: Metformin, today, 20:00.'], ["What's next?", 'Next: Metformin, today, 20:00.']]); await later(['Gym on Tuesday at 1 pm', 'Lunch with Kiran on Tuesday at 1 pm'], '', [["What's next?", 'Next: Gym, tomorrow, 13:00; Lunch with Kiran, tomorrow, 13:00.']]); });
 test('the usual wordings that were a note', async () => {
   for (const s of ['What do I have today and tomorrow?', 'Am I free on Thursday or Friday?', 'What do I have next month?', 'What do I have in January?', 'agenda for tomorrow', 'could you please tell me what I have on Thursday?', 'what is left for today?', 'What should I do today?', 'what do I need to finish this week', 'Do I have a dentist on Friday?', 'What did I have yesterday?', 'what is there tomorow', 'What do I have between 2 and 5 tomorrow?', 'Am I free now?', 'Remind me what I have today', 'Is weekend kya hai?', 'shaam ko kuch hai kya aaj', 'Friday ko 5 baje kya hai?', 'Thursday ko meeting hai kya', 'आज मुझे क्या करना है', 'कल क्या करना है?', 'क्या कल मैं फ्री हूँ?', 'परसों क्या है', 'ఈరోజు నా షెడ్యూల్ ఏంటి', 'repu emaina unda'])
     { using l = await life(WEEK); const t = await l.say(s); assert.equal(t.state, 'done', s); assert.doesNotMatch(t.line!, /under Notes|Notes mein/, s); assert.equal(t.became?.length ?? 0, 0, s); }
+});
+
+// And what the same reader found in a second round.
+const event = (id: string, text: string, start: string, minutes?: number) => ({ id: `cal:${id}`, act: 'do' as const, by: 'vidura', via: 'read' as const, text, state: 'planned' as const, effects: [], when: { day: start.slice(0, 10), ...(minutes ? { start, minutes } : {}) } });
+const withEvents = async (all: ReturnType<typeof event>[], asked: [string, string][], now = '') => { using l = await life([]); l.e.change(() => l.e.store.commit('vidura', all)); if (now) l.to(now); for (const [s, line] of asked) assert.equal((await l.say(s)).line, line, s); };
+test('a thing that repeats is found on every one of its days', async () => {
+  await later(['Standup every weekday at 9:30 am', 'Yoga every Saturday at 7 am', 'Swim every Tuesday at 6 pm'], '', [['Do I have standup tomorrow?', 'Standup: tomorrow, 09:30.'], ['When is yoga on 9 January?', 'Yoga: Saturday 9 January, 07:00.'], ['What time is swim next Tuesday?', 'Swim: Tuesday 5 January, 18:00.'], ['When is swim on Friday?', 'Friday: no swim. Swim: tomorrow, 18:00.']]);
+});
+test('what runs across midnight is there after midnight', async () => {
+  await later(['Party on Friday at 11:30 pm'], '2027-01-02T00:10', [['Am I free now?', 'Now: until 00:30, Party.']]);
+  await withEvents([event('f', 'Flight to Delhi', '2026-12-29T23:30', 315), event('s', 'Night shift', '2027-01-03T20:00', 720)], [['Am I free at 2 am on Wednesday?', 'Wednesday, 02:00: until 04:45, Flight to Delhi.'], ['What do I have on Wednesday?', 'Wednesday: until 04:45, Flight to Delhi.'], ['Am I free next Monday morning?', 'Monday 4 January morning: until 08:00, Night shift.']]);
+});
+test('"my next dentist appointment" is the dentist, and an appointment is no less one for being a call or for coming again', async () => {
+  await later(['Dentist on Friday at 5 pm', 'Call with the bank on Thursday at 3 pm', 'Meeting with Rohan every Tuesday at 4 pm'], '', [['When is my next dentist appointment?', 'Dentist: Friday, 17:00.'], ['When is my appointment with the dentist?', 'Dentist: Friday, 17:00.'], ['bank wala call kab hai', 'Call with the bank: Thursday, 15:00.'], ['What is my next meeting?', 'Next: Meeting with Rohan, tomorrow, 16:00.']]);
+});
+test('after midnight "today" is the day that has begun', async () => {
+  await later(['Submit the tax form by 31 December', 'Standup every weekday at 9:30 am'], '2026-12-31T00:20', [['What is due today?', 'Thursday 31 December: Submit the tax form, last day.'], ['What do I have this morning?', 'Thursday 31 December: 09:30, Standup; Submit the tax form, last day.']]);
+});
+test('an hour without its half of the day is not answered with the empty one alone', async () => {
+  await later(['Yoga every Saturday at 7 am', 'Stretch every day at 8 pm'], '', [['What do I have on Saturday at 7?', 'Saturday, 19:00: nothing is planned. Saturday, 07:00: 07:00, Yoga.'], ['Am I free tonight after 9?', 'Today after 21:00: nothing is planned.'], ['Am I free tonight at 8?', 'Today, 20:00: 20:00, Stretch.']]);
+});
+test('in a full week every day is named, also for what is only counted', async () => {
+  const days = ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], line = (await ask(['Stretch every day at 8 pm', ...days.flatMap((d, i) => [`Call ${NAMES[i]} on ${d} at 11 am`, `Lunch with ${NAMES[i + 6]} on ${d} at 1 pm`])], 'What do I have this week?'))!;
+  for (const d of ['Tomorrow', ...days.slice(1)]) assert.ok(line.includes(`${d}: 11:00`), `${d}: ${line}`); assert.match(line, /And one more: Sunday\.$/);
+});
+test('now is this moment, a trip is one trip, and words without a question mark stay words', async () => {
+  await later(['Dentist today at 9:45 am'], '', [['Am I free now?', 'Now: nothing is planned. Next: Dentist, today, 09:45.']]); await withEvents(['2026-12-30', '2026-12-31', '2027-01-01'].map((d) => event(`g${d}`, 'Goa trip', d)), [['When is the trip?', 'Goa trip: Wednesday to Friday.']]);
+  const { askedDays } = await import('../../assistant/src/own-days.ts'); for (const s of ['Busy between 2 and 5 on Thursday', 'Free on Friday after 5', 'When is lunch, ask Kiran']) assert.equal(askedDays(s, MON, `${MON}T09:00`), undefined, s);
 });

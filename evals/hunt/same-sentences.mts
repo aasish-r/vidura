@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { borrowed } from '../../tools/safe/borrowed.ts';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`), clock = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(5, 16);
 /** Fixed bytes, so that both versions roll the same ids. */
@@ -37,6 +38,7 @@ async function play(folder: string, file: string, to: string, part: number, of: 
 if (process.argv[2] === '--play') await play(process.argv[3], process.argv[4], process.argv[5], +process.argv[6], +process.argv[7]).then(() => process.exit(0));
 else {
   const [before, after] = process.argv.slice(2, 4).map((f) => path.resolve(f)), nth = +(process.argv[4] ?? 6), own = process.argv[5] ? fs.readFileSync(process.argv[5], 'utf8').split('\n').filter(Boolean) : [], all = new Set<string>();
+  for (const f of [before, after]) { const from = borrowed(f); if (from) { console.log(`${f} has no packages of its own, they lie ${from === 'nowhere' ? from : `in ${from}`}. Both sides could be one version. In that folder: npm ci --ignore-scripts`); process.exit(2); } }
   const walk = (d: string): void => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (!/recorded|trials|readers/.test(f.name)) walk(p); } else if (f.name.endsWith('.jsonl')) for (const l of fs.readFileSync(p, 'utf8').split('\n')) { try { const o = JSON.parse(l), t = o.text ?? o.said; if (typeof t === 'string' && t.length < 300) all.add(t); } catch { /* no row */ } } } };
   walk(path.join(after, 'evals')); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'same-')), file = path.join(dir, 'texts'); fs.writeFileSync(file, JSON.stringify([...own, ...[...all].filter((_, i) => i % nth === 0)]));
   const parts = Math.max(1, os.availableParallelism() >> 1), run = (f: string, i: number, k: number) => new Promise<void>((y, n) => { spawn(process.execPath, [import.meta.filename, '--play', f, file, `${file}.${i}`, `${k}`, `${parts}`], { stdio: ['ignore', 'ignore', 'inherit'] }).on('exit', (c) => (c ? n(new Error(`${f} ended with ${c}`)) : y())); });

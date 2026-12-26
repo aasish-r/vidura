@@ -10,6 +10,7 @@ import { act, isWrite, VERBS } from '../src/acts.ts';
 import { addresses, guard, neverSent, ownWords, tame, wayOut } from '../src/guard.ts';
 import { type LineKey } from '../src/lines.ts';
 import { turn } from '../src/turn.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 import { Engine, me, reading, LINES } from './phone.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
@@ -191,7 +192,7 @@ test('whatever has the shape of an address is not spoken, whatever it ends in, a
   for (const s of ['It is at 3.30.', 'It is at 3.30pm.', 'Gym at 6.pm', '7 a.m. and 9 p.m.', 'Dr.Rao at four', 'Dr. Rao', "St. John's at ten", 'St.John school', 'A.R.Rahman concert', 'J.K.Rowling', 'e.g. rice, i.e. food', 'B.Com results', 'M.Tech fees', 'bill.pdf is there', 'IMG_2041.jpg', 'fees.dec.xlsx', 'Rs.500 to Asha', '1.Milk 2.Eggs', '12.5 kg', 'wait...what', 'Done. Then lunch', '18.12.2026', '1,00,000.50', 'and/or', 'v2.1', 'No.4', 'கூட்டம். நாளை', '食べた。明日'])
     { assert.deepEqual(addresses(s), [], s); assert.equal(tame(s), s); }
   const all = fc.string({ maxLength: 60, unit: fc.constantFrom('a', 'Z', '.', '-', '/', ' ', '1', 'я', '\u200b', '@') }); void fc.assert(fc.property(all, (s) => { const t = tame(`${s} zed-parcels.vip`); assert.doesNotMatch(t, /parcels\.vip/); assert.deepEqual(addresses(t.replaceAll('…', ' ')).length, 0, JSON.stringify([s, t])); }));
-  const from = performance.now(); addresses('a-'.repeat(20_000)); addresses('a.'.repeat(20_000)); addresses('a.b/'.repeat(10_000)); assert.ok(performance.now() - from < 1500);
+  const from = own(); addresses('a-'.repeat(20_000)); addresses('a.'.repeat(20_000)); addresses('a.b/'.repeat(10_000)); assert.ok(own() - from < 1500);
 });
 test('the kind decides and not the wording: to know where another grown person is, what they write or do is a watch in any of its forms', () => {
   const people = [{ id: 'p1' as Id, name: 'Rohan', is: 'husband' }, { id: 'p2' as Id, name: 'Tara', is: 'daughter' }], watched = ([d, what, repeat = '']: string[]) => guard(what, people) === 'watch' || ownWords({ acts: [act(d as 'task', { what, repeat })], unsure: 'none' }, what, people).acts.some((a) => a.what === 'watch');

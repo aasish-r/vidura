@@ -8,6 +8,7 @@ import { moves } from '../src/draft.ts';
 import { check, packs, propose, proposeMail, readMail, readPaper, type Filing } from '../src/index.ts';
 import { accountPdf, type Tx } from './make/banks.ts';
 import { mail } from './make/mails.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 const N = 9_000_000, R = 2_000_000, ACME = 'NEFT CR-SMPL0000001-ACME TECHNOLOGIES PVT LTD-N1200000001', KIRAN = 'UPI-KIRAN SAMPLE-kiran@okbank';
 const pay = (id: string, name: string, from: string, to: string, n: number, monthDay: number, more: Partial<Thing> = {}): Thing => T(id, 'rhythm', name, { via: 'said', rule: { freq: 'month', monthDay, from: '2026-11-15' }, does: moves(from, to, n, 'INR'), ...more });
@@ -58,8 +59,8 @@ test('a paper of 2,000 lines is filed in a moment, also when twenty incomes rise
   const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), firm = (i: number) => `FIRM${'ABCDEFGHIJKLMNOPQRST'[i]}`, sum = (i: number) => 500_000 + i * 200_000;
   const l = life(...Array.from({ length: 20 }, (_, i) => T(`w${i}`, 'rhythm', `Wages ${i}`, { via: 'said', rule: { freq: 'week', on: [(4 + i) % 7], from: '2026-01-01' }, does: moves('money-in', 'account', sum(i), 'INR') })));
   const lines = Array.from({ length: 1000 }, (_, j) => { const i = j % 20, week = Math.floor(j / 20); return [{ day: day(week * 7 + (i % 7)), n: sum(i) + week * 100, words: `NEFT CR-SMPL0000001-${firm(i)} SAMPLE-N12000${10000 + j}`, payee: `${firm(i)} Sample`, kind: 'receive' as const }, { day: day(week * 7 + (i % 7)), n: -(1000 + j), words: `POS SHOP ${j}`, payee: `Shop ${j}`, kind: 'spend' as const }]; }).flat();
-  const paper = { ok: true, id: 'file:long', statements: [{ kind: 'account', unit: 'INR', proof: 'balance', from: day(0), to: day(355), ends: '1234', lines, left: 0 }], skipped: 0 } as unknown as Parameters<typeof propose>[0], t = performance.now();
-  const f = propose(paper, { s: l.s, me: 'meera', pack: packs.IN, today: '2026-12-31' }), ms = performance.now() - t; assert.deepEqual(counts(f), [1000, 1000]); assert.ok(ms < 30_000, `${Math.round(ms)} ms`);
+  const paper = { ok: true, id: 'file:long', statements: [{ kind: 'account', unit: 'INR', proof: 'balance', from: day(0), to: day(355), ends: '1234', lines, left: 0 }], skipped: 0 } as unknown as Parameters<typeof propose>[0], t = own();
+  const f = propose(paper, { s: l.s, me: 'meera', pack: packs.IN, today: '2026-12-31' }), ms = own() - t; assert.deepEqual(counts(f), [1000, 1000]); assert.ok(ms < 30_000, `${Math.round(ms)} ms`);
 });
 const DIVYA = 'UPI-DIVYA SAMPLE-divya@okbank';
 test('what was ticked or said keeps its own line, and no planned turn takes it', async () => {

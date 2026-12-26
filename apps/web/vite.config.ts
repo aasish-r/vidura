@@ -1,3 +1,4 @@
+import { ON, STORY } from './src/first-page.ts';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -9,6 +10,7 @@ import { LEFT } from './src/screens/left.ts';
 import { icon, iconPng } from './tools/icon.ts';
 import { type Bundle, kept } from './tools/kept.ts';
 import { shipped } from './tools/shipped.ts';
+import { short } from './tools/short.ts';
 import { sqlite } from './tools/sqlite.ts';
 import { css, themeColours, webManifest } from './tools/tokens.ts';
 
@@ -64,13 +66,21 @@ function fonts(): Plugin {
   };
 }
 
+/** What stands beside a link to Vidura that somebody shares. It says what the first page says, so it comes with the first page. */
+function shared(): Plugin {
+  return { name: 'vidura-shared', transformIndexHtml: { order: 'post', handler(_, { filename }) {
+    if (!ON || !/(^|\/)index\.html$/.test(filename)) return []; const title = STORY.line.join(' ');
+    return [{ name: 'description', content: `${title} ${STORY.knows}` }, { property: 'og:title', content: title }, { property: 'og:description', content: STORY.knows }, { property: 'og:site_name', content: 'Vidura' }].map((attrs) => ({ tag: 'meta', attrs, injectTo: 'head' as const }));
+  } } };
+}
+
 /** The engine's thread is started by a small file that comes before the page's own script (src/early.ts). */
 function early(): Plugin {
   return {
     name: 'vidura-early',
     transformIndexHtml: { order: 'post', handler(_, { bundle, filename }) {
       if (!bundle || !/(^|\/)index\.html$/.test(filename)) return [];
-      const file = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry && f.name === 'early'); if (!file) throw new Error('no file starts the engine');
+      const file = Object.values(bundle).find((f) => f.type === 'chunk' && !!f.facadeModuleId?.endsWith('/src/early.ts')); if (!file) throw new Error('no file starts the engine');
       return [{ tag: 'script', attrs: { type: 'module', crossorigin: '', src: `./${file.fileName}` }, injectTo: 'head-prepend' as const }];
     } },
   };
@@ -114,7 +124,7 @@ export default defineConfig(({ mode }) => {
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
   define: { __MADE__: JSON.stringify(made()), __HOSTS__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts) },   // the first for the phone's shell, whose own address is localhost, and all of them because a passkey may have been made at another
-  plugins: [tokens(), fonts(), early(), files(), left(), likePages(), packages.page], worker: { format: 'es', plugins: () => [sqlite(), packages.worker()] },
+  plugins: [tokens(), fonts(), early(), shared(), files(), left(), likePages(), packages.page], worker: { format: 'es', plugins: () => [sqlite(), packages.worker(), ...(process.env.PLAIN ? [] : [short()])] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {

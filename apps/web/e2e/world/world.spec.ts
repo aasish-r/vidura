@@ -101,9 +101,9 @@ test('two browsers, one life: what is said in one is in the other, and the serve
 });
 test('one is offline: its words are kept there and said to be waiting, and arrive when it is back', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE));
-  await world('cut', `${TWO}`); await say(page, 'Remind me to mend the gate'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting to be copied: /, SLOW); await hasTask(page, 'Mend the gate');
-  await one.waitForTimeout(3000); await goes(one, '#/tasks/personal'); await expect(one.getByText('Mend the gate')).toHaveCount(0);
-  await world('mend', `${TWO}`); await hasTask(one, 'Mend the gate', { timeout: 100_000 }); await goes(page, '#/devices'); await copied(page);
+  await world('cut', `${TWO}`); await say(page, 'Remind me to mend the fence'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting to be copied: /, SLOW); await hasTask(page, 'Mend the fence');
+  await one.waitForTimeout(3000); await goes(one, '#/tasks/personal'); await expect(one.getByText('Mend the fence')).toHaveCount(0);
+  await world('mend', `${TWO}`); await hasTask(one, 'Mend the fence', { timeout: 100_000 }); await goes(page, '#/devices'); await copied(page);
 });
 test('what is not on the server yet is said to be waiting at once, also on a page that was open before', async ({ context }) => {
   const page = await context.newPage(); await begun(page); await goes(page, '#/tasks/personal'); await expect(page.getByText('Water the plants')).toBeVisible(); await world('cut', `${ONE}`); await say(page, 'Remind me to sweep the yard');
@@ -294,17 +294,24 @@ test('about use: a yes sends nothing on that day, and a line to the makers goes 
   const form = page.locator('.makers form'); await form.getByRole('textbox').fill('quagmire lanterns for two'); await button(page, 'Show me what goes').click(); await expect(button(page, 'Send it')).toBeVisible(); expect(out).toEqual([]); await button(page, 'Send it').click(); await expect(form.getByText(/^Sent\./)).toBeVisible(SLOW);
   expect(out).toHaveLength(1); const m = JSON.parse(out[0].body) as Record<string, unknown>; expect(Object.keys(m).sort()).toEqual(['first', 'kind', 'on', 'ticket', 'words']); expect([m.words, m.on, m.first]).toEqual(['quagmire lanterns for two', 'web', true]); expect(out[0].names).not.toContain('authorization');
 });
+test('everything in a file: the lock is asked for first, and the other device is told', async ({ context }) => {
+  const page = await context.newPage(); await begun(page); const key = await paperKey(page), other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await typeKey(other, key); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW);
+  let files = 0; page.on('download', () => { files++; }); await say(page, 'Give me everything'); await button(page, 'Save the page to read').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await expect(await paperField(page)).toBeVisible(); expect(files).toBe(0);
+  const [file] = await Promise.all([page.waitForEvent('download'), typeKey(page, key)]); expect(readFileSync(await file.path(), 'utf8')).toContain('Water the plants'); await expect(says(page, 'Saved with your downloads.')).toBeVisible();
+  await goes(page, '#/devices'); await copied(page); await goes(other, '#/bell'); await expect(says(other, 'Everything was saved to a file')).toBeVisible({ timeout: 110_000 });
+});
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
-  const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
+  const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click();
+  await expect(page.getByRole('group').getByText(/^Everything goes, from every device of yours/)).toBeVisible(); await sheet(page, 'closed'); await button(page, 'Yes, forget it all').click(); await expect(says(page, /lock|passkey/i)).toBeVisible(SLOW); expect(await page.getByText(/^Gone from/).count()).toBe(0); await sheet(page, 'open'); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
   await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });
 
 test('somebody new with an ordinary invite: a tablet is not taken in, a word about a mistake arrives, everything can be taken out, and then nothing is left here or there', async ({ context }) => {
   const page = await context.newPage(), was = Object.keys(await world<object>('changes')); await begun(page); const mine = async () => Object.keys(await world<object>('changes')).filter((x) => !was.includes(x)); await expect.poll(mine, SLOW).toHaveLength(1);
   await goes(page, '#/'); await say(page, 'Remind me to take my BP tablet at 8 every night'); await expect(says(page, /I am not ready for medicines yet\. Please keep the alarm you have for them\./)).toBeVisible(SLOW); await goes(page, '#/health'); await expect(page.locator('main')).not.toContainText('BP tablet');
-  await goes(page, '#/you'); await button(page, 'Tell us what went wrong').click(); const form = page.locator('.went-wrong form'); await form.locator('textarea').fill('The bank stood on the wrong day'); await form.locator('input[name=reach]').fill('asha@example.org'); await button(page, 'Show me what goes').click(); await button(page, 'Send it').click(); await expect(page.getByText('Sent. The answer goes to the address you left.').first()).toBeVisible(SLOW);
+  await goes(page, '#/you'); await button(page, 'Tell us what went wrong').click(); const form = page.locator('.went-wrong form'); await form.locator('textarea').fill('The bank stood on the wrong day'); await button(page, 'Show me what goes').click(); await button(page, 'Send it').click(); await expect(page.getByText('Sent. I cannot tell you if or when something comes of it.').first()).toBeVisible(SLOW);
   await goes(page, '#/'); await say(page, 'Give me everything'); const save = async (name: string) => { const [d] = await Promise.all([page.waitForEvent('download'), button(page, name).click()]); return readFileSync(await d.path(), 'utf8'); };
-  for (const name of ['Save the page to read', 'Save the file for programs']) { const file = await save(name); expect(file).toContain('BP tablet'); expect(file).not.toContain('asha@example.org'); }
+  for (const name of ['Save the page to read', 'Save the file for programs']) { const file = await save(name); expect(file).toContain('BP tablet'); }
   await goes(page, '#/'); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
   await expect.poll(async () => { const all = await world<Record<string, unknown[]>>('changes'); return (Object.entries(all).filter(([k]) => !was.includes(k)).flatMap(([, v]) => v)).length; }, SLOW).toBe(0); await page.goto(at(ONE)); await expect(button(page, 'Madam')).toBeVisible(SLOW);
 });
@@ -322,4 +329,11 @@ test('a page that may ring: asked under the answer, it rings once at once, and t
   const page = await context.newPage(); await begun(page); await goes(page, '#/'); await say(page, 'Remind me to call the bank tomorrow at 6 pm'); const ask = page.locator('.offer', { hasText: 'I need this browser’s leave' }).or(page.locator('.offer', { hasText: "I need this browser's leave" })); await expect(ask).toBeVisible(SLOW); await expect(ask).toContainText('never the words');
   await expect(page.locator('main')).not.toContainText('cannot ring'); await button(page, 'Allow').click(); await expect(says(page, /I have just rung once/)).toBeVisible(SLOW);
   await expect.poll(() => world<{ to: string; long: number; how: string }[]>('pushed'), SLOW).toEqual([{ to: 'https://fcm.googleapis.com/fcm/send/world', long: 1127, how: 'aes128gcm' }]); await onlyLocked('call the bank', 'A reminder');
+});
+
+// Switched off until the lead says so (first-page.ts), so this browser turns it on for itself.
+test('an invite is used by the yes on its page and by nothing before it, and whoever has a vault is not asked again', async ({ context }) => {
+  const page = await context.newPage(), yes = button(page, 'I am 18 or over. Use my invite'); await page.addInitScript(() => { localStorage.setItem('first-page', 'try'); }); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect(yes).toBeVisible(SLOW);
+  await goes(page, '#/devices'); await page.waitForTimeout(1500); await expect(page.locator('.title p')).not.toHaveText(/^Last locked copy: /); await goes(page, '#/you'); await button(page, /^You have an invite/).click(); await yes.click(); await expect(yes).toHaveCount(0, SLOW); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await copied(page);
+  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await hasTask(page, 'Water the plants'); await expect(yes).toHaveCount(0); await goes(page, '#/you'); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await expect(button(page, /^You have an invite/)).toHaveCount(0);
 });

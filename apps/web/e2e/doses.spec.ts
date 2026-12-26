@@ -8,6 +8,8 @@ import { stands } from './track.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.use({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
+/** A script may still be on its way through the clock below when a test has seen all it wants. The page is shut after it, or that would count as a fault of the test (red in WebKit, 25 December). */
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 /** The page and its worker both read this clock, and it goes on from where it is put. */
 async function clock(page: Page, at: string) {

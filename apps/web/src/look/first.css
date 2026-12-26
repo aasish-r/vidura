@@ -1,16 +1,28 @@
 /* The first minute */
 .first { padding: calc(64px + var(--roof)) 24px 0; display: grid; gap: 24px; max-width: 480px; }
 .first.hello { padding-top: calc(clamp(40px, 13vh, 112px) + var(--roof)); }
-/* The name, the story behind it one tap away, and the line. */
-.named summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 44px; padding: 0; list-style: none; text-decoration: none; color: var(--ink); cursor: pointer; }
+/* The first page as the owner said yes to it: docs/design, pictures of 25 December 2026 */
+.first.ruled-day { padding-top: calc(52px + var(--roof)); gap: 0; }
+.named summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 44px; list-style: none; text-decoration: none; color: var(--ink); cursor: pointer; }
 .named summary::-webkit-details-marker { display: none; }
 .named .wordmark { font: var(--type-wordmark); }
-.named .why { font: var(--type-meta); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
-.named p { margin: 4px 0 0; padding-left: 14px; border-left: 2px solid var(--edge-button); color: var(--ink-2); font: var(--type-second); line-height: 1.5; }
-.rules { margin-top: -8px; display: grid; gap: 10px; }
-.rules h1 { font: var(--type-voice-first); }
-.rules h1 span { display: block; }
-.rules p { font: var(--type-body); color: var(--ink); }
+.named .why { font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.named p { margin: 4px 0 0; font: var(--type-body); line-height: 1.47; color: var(--ink-2); }
+/* As wide as the line may be on a phone, never smaller than half as large again as the rest, and it grows with the person's own text size. */
+.ruled-day h1 { margin: 20px 0 0; font: var(--type-voice-first); font-size: clamp(2rem, 11.03vw, 2.6875rem); line-height: 1.12; outline: none; }
+.ruled-day h1 span { display: block; }
+.ruled-day .knows { margin: 16px 0 0; font: var(--type-body); font-size: 1.0625rem; line-height: 1.47; }
+.ruled-day .ways { margin-top: 32px; padding-bottom: 0; }
+.ruled-day .ways h2 { font-weight: 600; margin-bottom: 2px; }
+.ruled-day .ways button { font-weight: 500; }
+.ruled-day .promise { margin: 24px 0 0; font: var(--type-second); color: var(--ink-2); }
+/* Room for a finger around the link, which moves no line: upwards, because the next thing to touch stands close below. */
+.promise a { padding-block: 22px 6px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.first.ruled-day .back-again { margin: 6px 0 0; justify-self: start; }
+/* The page of an invite. */
+.invited .wordmark { font: var(--type-wordmark); }
+.invited .told { display: grid; gap: 14px; }
+.invited .told .second { font: var(--type-second); color: var(--ink-2); }
 /* Above the greeting, where reading begins, and small enough that somebody new reads on past it. */
 .first .back-again { margin: -24px 0 -8px; }
 .first h2 { font: var(--type-body); font-weight: 500; color: var(--ink-2); }
@@ -43,4 +55,7 @@
 @media (min-width: 840px) {
   .phone.beginning { max-width: 752px; margin: 0 auto; }
   .first { padding-top: 96px; max-width: 520px; }
+  .first.ruled-day { padding: calc(120px + var(--roof)) 0 0; width: 460px; max-width: 100%; margin-inline: auto; }
+  .ruled-day h1 { margin-top: 28px; font-size: 3.75rem; }
+  .ruled-day .ways { margin-top: 36px; }
 }

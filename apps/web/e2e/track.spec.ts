@@ -96,6 +96,8 @@ test('six lines with long names, 320 wide: every name is whole, in its own lane,
   await stands(page, 'track', { ...v, groups: [0, 1, 2].map((g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: names.slice([0, 3, 5][g], [3, 5, 6][g]).map((name, i) => ({ ...one, id: `${g}-${i}`, name })) })) });
   await page.goto('/?demo#/track'); await expect(page.locator('.lane')).toHaveCount(6); await expect(page.locator('.lane strong')).toHaveText(names);
   await expect.poll(() => page.locator('.lane').evaluateAll((all) => all.flatMap((l) => { const lane = l.getBoundingClientRect(); return [...l.querySelectorAll('figcaption strong, figcaption strong + span')].flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left < lane.left - 1 || b.right > lane.right + 1 ? [`${e.textContent}: ${Math.round(b.left)} to ${Math.round(b.right)} in ${Math.round(lane.left)} to ${Math.round(lane.right)}`] : []; }); }))).toEqual([]);
+  // With large text a lane is wide, so that no word of a name is broken in the middle to fit.
+  if (isBig(look)) expect(await page.locator('.lane figcaption strong').evaluateAll((all) => all.flatMap((e) => { const n = e.firstChild!; return [...e.textContent!.matchAll(/\S+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size > 1; }).map((m) => m[0]); }))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
   await page.screenshot({ path: `pictures/${info.project.name}/LongNames.png` });
 });

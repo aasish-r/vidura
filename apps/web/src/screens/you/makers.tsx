@@ -5,9 +5,13 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
+import { invited } from '../../invited.ts';
+import { firstPage } from '../../first-page.ts';
+import { keep, read } from '../../keep.ts';
 import { announce } from '../../parts/announce.tsx';
+import { EARLY } from '../../privacy.ts';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, Pair } from '../../parts/words.tsx';
+import { Button, FootNote, Pair } from '../../parts/words.tsx';
 import { send } from '../../say/say.ts';
 
 type Leaves = Out<'leaves'>;
@@ -25,37 +29,43 @@ export function Counted({ v }: { v: NonNullable<Leaves['counts']> }) {
 }
 
 /** First the words as they would go, in the same box, so that they can be changed. Then the tap that sends exactly those. `start`: words that are shown already, under an answer. */
-export function TellForm({ note, max, start, done, reach }: { note?: string; /** What stands beside the line for an answer. */ reach?: string; max: number; start?: string; done?: (line: string) => void }) {
-  const words = useSignal(start ?? ''), shown = useSignal(start !== undefined), said = useSignal(''), busy = useSignal(false), at = useSignal('');
+export function TellForm({ note, max, start, done }: { note?: string; max: number; start?: string; done?: (line: string) => void }) {
+  const words = useSignal(start ?? ''), shown = useSignal(start !== undefined), said = useSignal(''), busy = useSignal(false);
   const go = async (e: SubmitEvent) => {
     e.preventDefault(); if (busy.value) return; busy.value = true;
     const kind = start !== undefined || new FormData(e.currentTarget as HTMLFormElement).get('kind') ? 'wish' as const : 'word' as const;
-    const d = await run({ do: 'tell', kind, words: words.value, ...(at.value.trim() ? { reach: at.value } : {}), ...(shown.value ? { sure: true as const } : {}) }).finally(() => { busy.value = false; });
+    const d = await run({ do: 'tell', kind, words: words.value, ...(shown.value ? { sure: true as const } : {}) }).finally(() => { busy.value = false; });
     if (d.care) { send(words.value); words.value = ''; return; }
-    if (d.shown !== undefined) { words.value = d.shown; shown.value = true; said.value = COPY.makers.thisGoes; } else { said.value = d.line ?? ''; if (d.ok) { words.value = ''; at.value = ''; shown.value = false; if (done) { done(d.line ?? ''); return; } } }
+    if (d.shown !== undefined) { words.value = d.shown; shown.value = true; said.value = COPY.makers.thisGoes; } else { said.value = d.line ?? ''; if (d.ok) { words.value = ''; shown.value = false; if (done) { done(d.line ?? ''); return; } } }
     announce(said.value);
   };
-  const leave = () => { shown.value = false; words.value = ''; at.value = ''; said.value = ''; done?.(''); };
+  const leave = () => { shown.value = false; words.value = ''; said.value = ''; done?.(''); };
   return (
     <form class="card changing tell" onSubmit={(e) => void go(e)}>
       <label><span class="second">{shown.value ? COPY.makers.thisGoes : note}</span>
         <textarea name="words" dir="auto" rows={4} required maxLength={shown.value ? max : max * 2} autoComplete="off" value={words.value} onInput={(e) => { words.value = e.currentTarget.value; }} /></label>
-      <label class="reach"><span class="second">{reach ?? COPY.makers.reach}</span><input type="text" name="reach" maxLength={100} autoComplete="off" value={at.value} onInput={(e) => { at.value = e.currentTarget.value; }} /></label>
       {start === undefined && <label class="tick-line"><input type="checkbox" name="kind" /> {COPY.makers.wish}</label>}
       {shown.value ? <Pair><Button type="submit" look="firm">{COPY.makers.send}</Button><Button look="firm" onClick={leave}>{COPY.makers.leave}</Button></Pair> : <Button type="submit">{COPY.makers.look}</Button>}
       {said.value && said.value !== COPY.makers.thisGoes && <p class="second">{said.value}</p>}
     </form>
   );
 }
-export const TellMakers = ({ v }: { v: NonNullable<Leaves['tell']> }) => <section class="gutter group makers"><h2 class="label">{v.title}</h2><TellForm note={v.note} reach={v.reach} max={v.max} /></section>;
+export const TellMakers = ({ v }: { v: NonNullable<Leaves['tell']> }) => <section class="gutter group makers"><h2 class="label">{v.title}</h2><TellForm note={v.note} max={v.max} /></section>;
 
 /** It takes the cursor, or what is typed next would land in the bar below and be filed. */
 function Form({ done }: { done: (line: string) => void }) {
   const t = useView('leaves', {})?.tell, box = useRef<HTMLDivElement>(null); useEffect(() => { const x = box.current; if (!t || !x) return; x.querySelector('textarea')?.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); }, [!!t]);
-  return <div ref={box}>{t && <TellForm note={t.note} reach={t.reach} max={t.max} done={done} />}</div>;
+  return <div ref={box}>{t && <TellForm note={t.note} max={t.max} done={done} />}</div>;
 }
 /** One tap away under every answer and behind the initial. Only somebody with an invite has a way to send. */
 export function WentWrong() {
   const open = useSignal(false), said = useSignal(''); if (!status.value?.tells) return null;
   return <div class="gutter makers went-wrong">{open.value ? <Form done={(line) => { open.value = false; said.value = line; }} /> : <Button look="text" class="quiet" onClick={() => { said.value = ''; open.value = true; }}>{COPY.early.wrong}</Button>}{said.value && <p class="second">{said.value}</p>}</div>;
+}
+
+/** Somebody without an invite has met no page that says whom Vidura is for. So it stands once, under the first answer, with the way to the terms, and never beside a hard moment. Somebody with an invite reads it before it is used. */
+export function ForAdults({ turn }: { turn: string }) {
+  const at = useSignal<string | undefined>(undefined), mine = firstPage() && (status.value?.sync ?? 'none') === 'none' && !invited.value;
+  useEffect(() => { if (mine) void read<string>('for-adults').then((was) => { at.value = was ?? turn; if (!was) void keep('for-adults', turn); }); }, [turn, mine]);
+  return mine && at.value === turn ? <FootNote>{COPY.story.adults} <a class="in-line" href={EARLY}>{COPY.story.terms}</a></FootNote> : null;
 }

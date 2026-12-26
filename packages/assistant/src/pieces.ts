@@ -2,7 +2,7 @@
 // Which shapes there are is not known here. A row is single letters, the names of letters, figures, words for figures in any language of digits.ts, "double" and "triple", with spaces, marks and small words between them.
 import { latin } from '@vidura/core';
 import { DIGITS, HINDI } from './digits.ts';
-import { maybePieces } from './numbers.ts';
+import { maybePieces, TIMES as MANY } from './numbers.ts';
 
 const flat = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u093c\u200b-\u200d]/g, '').normalize('NFC').replace(/ß/g, 'ss').replace(/[’ʼ`]/g, "'"), list = (s: string) => new Set(s.trim().split(/\s+/).map(flat));
 
@@ -34,7 +34,7 @@ function figures(): NonNullable<typeof worth> {
   for (const [i, ws] of 'shunya zero jeero|ek|do|teen tin|char chaar|paanch panch|chhe che chhah chah|saat sat|aath ath|nau no'.split('|').entries()) for (const w of ws.split(' ')) add(w, 'hi', String(i));
   worth = m; return m;
 }
-const TIMES = new Map<string, number>([...'double dubble dabal dabul डबल डबुल డబుల్ டபுள் டபிள் ಡಬಲ್ ഡബിൾ ডাবল ડબલ ਡਬਲ ڈبل doble duplo dupla doppel doppelt doppio doppia dubbel dobbelt dobbel çift ganda mara dvojitý двойной двойная ダブル'.split(' ').map((w) => [flat(w), 2] as const), ...'triple treble tripal tripple ट्रिपल ట్రిపుల్ டிரிபிள் ட்ரிபிள் ட்ரிபுள் ಟ್ರಿಪಲ್ ട്രിപ്പിൾ ট্রিপল ટ્રિપલ ਟ੍ਰਿਪਲ ٹرپل triplo tripla dreifach triplo tripel üçlü тройной トリプル'.split(' ').map((w) => [flat(w), 3] as const), ...'quadruple चौगुना'.split(' ').map((w) => [flat(w), 4] as const)]);
+const TIMES = new Map([...MANY].map(([w, n]) => [flat(w), n]));
 /** Small words between two pieces, which are none themselves. */
 const BETWEEN = list(`capital capitals cap caps small big upper lower case letter letters number numbers digit digits figure dash hyphen minus space gap dot point period slash stroke comma then and next again also um uh er plus underscore
   aur phir fir uske baad bada badi chhota chhoti akshar ank कैपिटल बड़ा बड़ी छोटा छोटी और फिर उसके बाद अक्षर अंक डैश डॉट క్యాపిటల్ కాపిటల్ పెద్ద చిన్న తర్వాత మరియు అక్షరం డాష్ డాట్ pedda chinna tarvata mariyu கேபிடல் காபிடல் பெரிய சிறிய பிறகு அப்புறம் மற்றும் எழுத்து டேஷ் டாட் periya siriya apparam appuram piragu ಕ್ಯಾಪಿಟಲ್ ದೊಡ್ಡ ಚಿಕ್ಕ ನಂತರ ಮತ್ತು വലിയ ചെറിയ പിന്നെ
@@ -65,7 +65,8 @@ const GAP = /^[\s,.;:\-–—_/·•|*()、。・،]{0,6}$/u;
 /** Nothing that is kept from others has more pieces than this. A longer row is read once and not again without its ends, and one that fills half a page is not read at all: it is no number. */
 const LONGEST_ROW = 64, LONGEST_SPAN = 400;
 /** The rows of a sentence. `atleast`: pieces in a row. Two initials and a surname are none. */
-export function pieces(text: string, atleast = 4): Row[] {
+/** `asFigures`: "en de N" is one, two and N in Haitian, and could be N for N. Where that is open the sentence is read the other way too, and both are looked at. */
+export function pieces(text: string, atleast = 4, asFigures = false): Row[] {
   if (!maybePieces(text, (k) => LETTER.has(k) || TIMES.has(k) || BETWEEN.has(k))) return [];
   // "A/c no", "c/o", "w/o": two letters and a slash are a word. More of them are a row.
   text = text.replace(/(?<![\p{L}\p{N}/])\p{L}\/\p{L}(?![\p{L}\p{N}/])/gu, '   ');
@@ -74,7 +75,7 @@ export function pieces(text: string, atleast = 4): Row[] {
   const words = [...text.matchAll(/\p{Nd}+|(?:[\p{L}\p{M}〇'’ʼ\u200c\u200d]|(?<=\p{L})[2-9](?=\p{L}))+/gu)].flatMap((m) => apart(m[0], m.index, key)); if (words.length < 2) return [];
   // Some languages write one figure as two words with a dash. It is taken whole.
   const f = figures(); for (let i = 0; i + 1 < words.length; i++) { const [x, y] = [words[i], words[i + 1]]; if (text.slice(x.to, y.at) === '-' && f.has(`${x.k}-${y.k}`)) words.splice(i, 2, { at: x.at, to: y.to, w: `${x.w}-${y.w}`, k: `${x.k}-${y.k}` }); }
-  const out: Row[] = [], digits = (s: string) => s.replace(/\p{Nd}/gu, (c) => { const p = c.codePointAt(0)!; let z = p; while (/\p{Nd}/u.test(String.fromCodePoint(z - 1)) && p - z < 9) z--; return String((p - z) % 10); });
+  let open = false; const out: Row[] = [], digits = (s: string) => s.replace(/\p{Nd}/gu, (c) => { const p = c.codePointAt(0)!; let z = p; while (/\p{Nd}/u.test(String.fromCodePoint(z - 1)) && p - z < 9) z--; return String((p - z) % 10); });
   /** One word as a piece. A letter by itself, its name in any script, a figure, or a word for one. */
   const known = new Map<string, Omit<Atom, 'at' | 'to'> | undefined>(), piece = (i: number): Atom | undefined => { const x = words[i]; if (!known.has(x.w)) known.set(x.w, read(i)); const a = known.get(x.w); return a && { ...a, at: x.at, to: x.to }; };
   const read = (i: number): Atom | undefined => {
@@ -95,7 +96,7 @@ export function pieces(text: string, atleast = 4): Row[] {
         // "Double u" is one letter, and no two.
         if (times === 2 && x.k === 'u') row.push({ ...a, says: new Map([['letter w', 'w'], ['letter u', 'uu']]), times: 1 }); else row.push({ ...a, times }); if (start < 0) start = x.at; times = 1; last = j; j++;
         // "A for apple": the word behind belongs to the letter.
-        const said = a.letter && !a.block ? words[j] : undefined, at = j + (said?.k === 'as' && words[j + 1]?.k === 'in' ? 2 : 1), fruit = words[at]; if (said && FOR.has(said.k) && fruit && !both(said.k, fruit.k) && (/^[a-z]/.test(fruit.k) ? [...(a.says as Map<string, string>).values()].some((c) => fruit.k.startsWith(c)) : !figure(at))) { j = at + 1; last = j - 1; }
+        const said = a.letter && !a.block ? words[j] : undefined, two = !!said && FOR.has(said.k) && both(x.k, said.k); open ||= two; const at = j + (said?.k === 'as' && words[j + 1]?.k === 'in' ? 2 : 1), fruit = words[at]; if (said && FOR.has(said.k) && fruit && !both(said.k, fruit.k) && !(two && asFigures) && (/^[a-z]/.test(fruit.k) ? [...(a.says as Map<string, string>).values()].some((c) => fruit.k.startsWith(c)) : !figure(at))) { j = at + 1; last = j - 1; }
         continue;
       }
       if (row.length && !a && (BETWEEN.has(x.k) || times > 1) && j - last < 4) { times = 1; j++; continue; }
@@ -105,8 +106,9 @@ export function pieces(text: string, atleast = 4): Row[] {
       // Whole, and without the piece at either end: "card four one ...", "is it a b c ...", "... one two, i think".
       const spelt = (r: typeof row) => r.filter((a) => typeof a.says !== 'string').length, seen = new Set<string>();
       for (const [x, y] of row.length > LONGEST_ROW ? [[0, 0]] : [[0, 0], [1, 0], [0, 1], [1, 1]]) { const r = row.slice(x, row.length - y); if (r.length < 2 || words[last].to - start >= LONGEST_SPAN) continue; const as = readings(r).filter((s) => !seen.has(s)); for (const s of as) seen.add(s); if (as.length) out.push({ from: x ? r[0].at : start, to: y ? r.at(-1)!.to : words[last].to, as, spelt: spelt(r), single: r.filter((a) => a.single).length, block: r.some((a) => a.block) }); }
-      i = Math.max(last + 1, i + 1); } else i = row.length ? Math.max(last, i + 1) : i + 1;
+      i = Math.max(last + 1, i + 1); } else i = row.length ? Math.max(last, i + 1) : Math.max(j, i + 1);
   }
+  if (open && !asFigures) for (const r of pieces(text, atleast, true)) if (!out.some((o) => o.from === r.from && o.to === r.to && r.as.every((s) => o.as.includes(s)))) out.push(r);
   return out;
   /** "S de senk": in Haitian that is S, two, five, and not an S as in senk. */
   function both(a: string, b: string): boolean { const x = f.get(a), y = f.get(b); return Boolean(x && y && [...x.keys()].some((l) => y.has(l))); }

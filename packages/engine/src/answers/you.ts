@@ -112,7 +112,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
 
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && sentOf(h).length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
-    return { title: P.whatLeavesTitle(c.place.kind), promises: P.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, reach: L.tell.reach, max: WORDS_MAX } } : {}), foot: P.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
+    return { title: P.whatLeavesTitle(c.place.kind), promises: P.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: P.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
   recovery(c) {
@@ -129,7 +129,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   },
   device(c, { id }) {
     const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
-    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [] };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? [...(d.thisOne && c.doubts?.().length ? [L.waitsToo(c.doubts().length, 'shut')] : []), ...L.keys.lost] : [], ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
   },
 };
 

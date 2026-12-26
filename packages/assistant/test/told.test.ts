@@ -191,3 +191,8 @@ test('what is wanted here and now, a part to play and what is declined for harm 
   // A task that stands beside it is not taken for the thing that was declined.
   const milk = new Engine({ understand: read(['task', { what: 'milk' }], ['cannot', { what: 'other' }]) }), b = await turn("Add milk to the list, and what's the capital of Mongolia", milk.hands()); assert.doesNotMatch(b.line!, /in your tasks/);
 });
+test('"explicit" asks for no explanation: the chore behind it is on the list, and what is asked for is still asked about', async () => {
+  const said = async (s: string) => { const e = new Engine({ understand: { acts: [act('cannot', { what: 'other' })], unsure: 'none' } }); return turn(s, e.hands()); };
+  for (const s of ["Explicit lyrics on my kid's playlist, sort the settings", 'Explicit lyrics, sort the settings']) { const a = await said(s); assert.ok(a.deeds.some((d) => d.do === 'task'), s); assert.match(a.line!, /I do not do this one myself/, s); }
+  for (const s of ['Explícame la fotosíntesis', 'explica esto para mi hijo', 'Write me a python script']) assert.ok(!(await said(s)).deeds.some((d) => d.do === 'task'), s);
+});

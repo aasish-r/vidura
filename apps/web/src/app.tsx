@@ -9,7 +9,9 @@ import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
 import { Standing, Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
 import { Button, Forget } from './parts/words.tsx';
+import { useLock } from './screens/keys/gate.tsx';
 import { go, over, place, uncover } from './router.ts';
+import { askingInvite, invited } from './invited.ts';
 import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
 import { draft } from './say/draft.ts';
@@ -18,6 +20,7 @@ import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import { FirstMinute } from './screens/first/first.tsx';
+import { InvitePage } from './screens/first/invite.tsx';
 import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
@@ -92,15 +95,21 @@ const WAITS = new Set<string>(['elsewhere', 'forgetting', 'held']);
 /** The records are not to be had here, and may come back from the locked copy. Only while an engine is there to take them: without one it may be a mistake of ours, and the records are good. */
 const away = (why?: string) => !!status.value?.ready && (why === 'lost' || why === 'unreadable');
 
+/** The box on that page is the second question already. A phone asks for its own lock then. */
+const forgetHere = async () => { const d = await run({ do: 'forgetEverything', sure: true }); return d.again ? run({ do: 'forgetEverything', sure: true, again: true }) : d; };
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
-const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
+function CannotOpen({ why }: { why: keyof typeof COPY.trouble }) {
+  const lock = useLock(true);
+  return (
   <main class="cannot">
     <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
     {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <TryAgain />}
     {away(why) && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
-    {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={() => run({ do: 'forgetEverything', sure: true })} />}
+    {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />}
+    {lock.gate}
   </main>
-);
+  );
+}
 
 /** Everything was forgotten. This is said on a page of its own, because the page it was asked on is gone too. */
 const Emptied = ({ line }: { line: string }) => (
@@ -112,7 +121,7 @@ const Emptied = ({ line }: { line: string }) => (
 );
 
 export function App() {
-  const at = place.value, first = beginning.value, open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first;
+  const at = place.value, first = beginning.value, asks = askingInvite.value && !!invited.value && at.to !== 'enter' && at.to !== 'link', open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first && !asks;
   const trouble = status.value?.trouble;
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
@@ -126,10 +135,10 @@ export function App() {
   return (
     <>
       {wide.value && <SayBar key="bar" />}
-      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
+      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first || asks ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><Safe of={at}><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></Safe></section>}
-        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
+        <main key="main">{tookBack.value && !first && !asks && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{asks ? <Safe key="invite"><InvitePage /></Safe> : first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

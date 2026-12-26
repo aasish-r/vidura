@@ -6,6 +6,7 @@ import { Page } from '../../parts/frame.tsx';
 import { Button, FootNote, Voice } from '../../parts/words.tsx';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
+import { firstPage, STORY } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
 import { askingName } from '../../say/first.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
@@ -19,16 +20,32 @@ const pick = (w: Way) => {
   focusSay();
 };
 
+/** As the owner said yes to it (issue 145). A window that keeps nothing has nothing that is locked, and says that instead. */
+function Ruled({ v }: { v: Out<'hello'> }) {
+  return (
+    <div class="first ruled-day">
+      <details class="named"><summary><span class="wordmark">Vidura</span><span class="why">{COPY.story.why}</span></summary><p>{STORY.told}</p></details>
+      <h1 tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1>
+      <p class="knows">{STORY.knows}</p>
+      <section class="ways" aria-labelledby="ways">
+        <h2 id="ways">{v.ask}</h2>
+        {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
+      </section>
+      <p class="promise">{status.value?.forgets ? COPY.forgets : COPY.story.locked} {COPY.story.asks} <a href={PRIVACY}>{COPY.privacy}</a></p>
+      {opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
+    </div>
+  );
+}
 function Hello() {
   const v = useView('hello', {});
+  if (firstPage()) return <Page ready={!!v}>{v && <Ruled v={v} />}</Page>;
   return (
     <Page ready={!!v}>
       {v && (
         <div class="first hello">
           {/* First of all, to the eye and to a screen reader: whoever comes back has read the rest before. */}
           {opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
-          <details class="named"><summary><span class="wordmark">{COPY.story.name}</span><span class="why">{COPY.story.why}</span></summary><p>{COPY.story.told}</p></details>
-          <div class="rules"><h1>{COPY.story.line.split(/(?<=\.) /).map((s) => <span key={s}>{s} </span>)}</h1><p>{COPY.story.knows}</p></div>
+          <Voice heading first>{v.line}</Voice>
           <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>
           <p class="notice early">{COPY.early.first} <a href={EARLY}>{COPY.early.what}</a></p>
           <section class="ways" aria-labelledby="ways">

@@ -13,7 +13,7 @@ test('the page tells each part of the weekly answer', () => {
   for (const [what, words] of Object.entries(TOLD)) assert.match(answer, words, what);
 });
 test('and each part of a line to the people who make Vidura', () => {
-  const TOLD: Record<keyof Words, RegExp> = { words: /You see the words first/, kind: /whether it is a wish/, first: /the first line from this device this month/, on: /the Android app, an iPhone or a browser/, reach: /leave an address or a phone number under them\. It goes only with that one line, and never with your records or your account\. We delete it when the matter is settled, after 90 days at the latest/ };
+  const TOLD: Record<keyof Words, RegExp> = { words: /You see the words first/, kind: /whether it is a wish/, first: /the first line from this device this month/, on: /the Android app, an iPhone or a browser/ };
   for (const [what, words] of Object.entries(TOLD)) assert.match(line, words, what);
 });
 test('and what our server and a browser’s maker learn of a ring', () => { for (const words of [/the hours that are waiting, to five minutes, and that browser’s address at its maker/, /only that browser opens them/, /It sees when something rings, and not what/, /can hint at a habit/]) assert.match(page.replace(/\s+/g, ' '), words); });

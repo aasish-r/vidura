@@ -7,7 +7,7 @@ import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { asleepFor, isShort, nightBefore, sleepAfter, weekOf } from './day.ts';
 import { futureCard, moment } from './futures.ts';
-import { cameTo, dayRow, goTo, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
+import { cameTo, dayRow, goTo, inCalendar, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
 import { onlyWords, saidOn } from './said.ts';
 
 type Block = DayViews['week']['out']['days'][number]['blocks'][number];
@@ -25,7 +25,7 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
       : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (sideOf(c.s, c.s.find(x.h.thing)) !== 'personal')) || x.h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves))))
     .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? h.state === 'done' && end <= 1440 && h.when.minutes ? c.f.minutes(asleepFor(h)) : 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
       kind: asleep(h) ? h.state === 'done' ? 'sleep' as const : 'sleepAhead' as const : h.state === 'done' || (hold && span(h.when, c.w.zone)![0] <= c.w.now) ? 'done' as const : hold || giveOf(c.s, h) === 'fixed' ? 'fixed' as const : isPast(c.w, h) ? 'unmarked' as const : 'planned' as const,
-      time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+      time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(inCalendar(h) ? { theirs: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
 
 /** What is there on every day of the week, by name, with the hour it has on most of them. Worked out each time and kept nowhere. It counts by the day a routine was meant for,

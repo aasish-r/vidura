@@ -13,7 +13,6 @@ p { margin: 0 0 12px; }
 ul, ol { margin: 0 0 12px; padding-left: 20px; }
 li { margin-bottom: 8px; }
 ol { padding-left: 28px; }
-.draft { border-left: 2px solid var(--ink-2); padding-left: 12px; }
 a { color: inherit; text-underline-offset: 2px; }
 a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .when { margin-top: 32px; font: var(--type-meta); color: var(--ink-2); }

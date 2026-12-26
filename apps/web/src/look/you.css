@@ -87,9 +87,6 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
 .makers .card { margin: 0; }
 .tell .second { display: block; margin: 0 0 10px; }
 .tell textarea { min-height: 3lh; }
-.tell .reach { display: block; margin: 10px 0 4px; }
-.tell .reach .second { margin-bottom: 6px; }
-.tell .reach input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 12px; background: none; font: var(--type-body); color: var(--ink); }
 .tick-line { display: flex; align-items: center; gap: 10px; min-height: 48px; font: var(--type-second); }
 .tick-line input { flex: none; width: 20px; height: 20px; }
 .counted .name { display: block; overflow: visible; -webkit-line-clamp: none; }

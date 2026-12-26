@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -266,6 +266,7 @@ export class MemoryServer {
         this.codes.set(key, { ...used, until: used.ring ? used.until : now + TIMES.spentCode, ring: name }); s.opens = [...new Set([...s.opens ?? [], ...used.opens])]; return { opens: s.opens, decided: true };
       }
       case 'erase':
+        if (!mayErase(ring(), member.id)) refuse('bad');
         for (const l of s.lines) l.ended();
         this.#tidy(s, () => true); this.spaces.delete(b64(id));
         for (const [code, x] of this.codes) if (x.ring === s.rings.vault.ring!.ring) this.codes.delete(code);

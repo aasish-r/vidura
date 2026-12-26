@@ -18,7 +18,7 @@ export const NAMES: Record<PlaceName, string> = {
 
 export const COPY = {
   ask: 'Tell Vidura, or ask', speak: 'Speak', stop: 'Stop listening', send: 'Send', close: 'Close', youCouldSay: 'You could say',
-  now: 'now', today: 'today', done: 'done', taken: 'taken', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
+  now: 'now', today: 'today', inCalendar: 'in your calendar', done: 'done', taken: 'taken', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
   restOfWeek: 'The rest of the week', timetable: 'Timetable',
   itCosts: 'It costs', another: 'Show another way', used: 'What I used',
   nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.',
@@ -57,15 +57,16 @@ export const COPY = {
   }, whatWent: 'What went, and when',
   /** An early version says so itself (issue 138). `first`: in the first minute. `page`: behind the initial. */
   early: { first: 'This is an early version. Please do not rely on it alone.', what: 'What it cannot do yet', page: 'An early version: what it cannot do yet, and the terms', wrong: 'Tell us what went wrong' },
-  /** The owner's words, one by one (issue 145). Nobody changes them but the owner. `why` is ours. */
-  story: { name: 'Vidura', why: 'Why this name?', line: 'You rule your day. Vidura counsels.', knows: 'It knows what else is on your plate, and shows how your plan changes.',
-    told: 'In the Mahabharata, a king can\'t sleep because his head is full. He sends for Vidura in the middle of it all, and Vidura counsels him. The king still makes every decision himself.' },
-  makers: { next: 'What goes next', went: 'What went to the people who make Vidura', all: 'Read the questions', wish: 'It is a wish: something Vidura cannot do', look: 'Show me what goes', reach: 'If you would like an answer, leave an address or a phone number.', thisGoes: 'This is all that goes, with the month, whether it is a wish and your first line this month, and where you use Vidura. Read it: I do not recognise every name. Change it as you like.', send: 'Send it', leave: 'Leave it' },
+  /** Beside the owner's own words, which stand in first-page.ts. `locked` and `asks` were held against the code and approved with the page. `adults`: once, under the first answer, for somebody who came without an invite. `is`: behind the initial. */
+  story: { why: 'Why this name?', locked: 'Your records are locked, and we can’t open them.', asks: 'Nothing goes to an AI before you say yes.', adults: 'For adults. An early version.', terms: 'What it cannot do yet, and the terms', is: 'Vidura is software that uses AI. It is for adults, 18 and over.' },
+  /** The page of an invite, approved by the owner on 25 December 2026. `kept`: behind the initial, after "Not now". */
+  invite: { have: 'You have an invite.', adults: 'Vidura is for adults, 18 and over.', early: 'This is an early version.', alone: 'Please do not rely on it alone.', copy: 'With the invite, a locked copy of your records is kept on our server, so that your other devices can have them. We can’t open it.', use: 'I am 18 or over. Use my invite', notNow: 'Not now', kept: 'Not used yet' },
+  makers: { next: 'What goes next', went: 'What went to the people who make Vidura', all: 'Read the questions', wish: 'It is a wish: something Vidura cannot do', look: 'Show me what goes', thisGoes: 'This is all that goes, with the month, whether it is a wish and your first line this month, and where you use Vidura. Read it: I do not recognise every name. Change it as you like.', send: 'Send it', leave: 'Leave it' },
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
   savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', 
   makingFile: 'Making the file.', savingNow: 'Saving.', savingSoFar: (done: number, all: number) => `Saving. ${done} of ${all} MB.`, stopSaving: 'Stop', savingStopped: 'Stopped. Nothing was saved.',
   savedHalf: 'It did not get there, and part of a file may be left in that place. Take it away before you try again.',
-  forgetAll: 'Forget everything', keepAll: 'Keep it all',
+  forgetAll: 'Forget everything', forgetYes: 'Yes, forget it all', keepAll: 'Keep it all',
   cannotShow: { safe: 'I cannot show this page properly. The mistake is mine, and your records are safe.', ours: 'I cannot show this page properly. The mistake is mine.' },
   version: (made: string) => `This is version ${made}.`,
   beginAgain: 'Begin again',

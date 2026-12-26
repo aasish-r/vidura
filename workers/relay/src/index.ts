@@ -101,12 +101,11 @@ const others: Record<string, (req: Request, env: Env) => Promise<Response>> = {
     if (await env.TILL.getByName('till').take(ticket.id, 0, Infinity) !== 'ok') return json({ no: 'spent' });
     const tally = env.TALLY.getByName('tally'); return json((tapped ? await tally.pick(tapped) : await tally.tell(m!)) ? { ok: true } : { no: 'full' });
   },
-  /** For the owner's page: the sums, or with `words` what people told us. `settled`: somebody has had their answer, so the address they left goes. Without the key, or with a wrong one, there is no such address. */
+  /** For the owner's page: the sums, or with `words` what people told us. Without the key, or with a wrong one, there is no such address. */
   async '/v1/sums'(req, env) {
     if (!await owner(req, env)) return new Response(null, { status: 404 });
     const tally = env.TALLY.getByName('tally');
-    const ask = await parsed(req, 100) as { words?: unknown; settled?: unknown } | null; if (Number.isInteger(ask?.settled)) return json({ ok: await tally.settled(ask!.settled as number) });
-    return json(ask?.words === true ? { words: await tally.words() } : { cost: await env.TILL.getByName('till').sums(), ...await tally.sums() });
+    return json((await parsed(req, 100) as { words?: unknown } | null)?.words === true ? { words: await tally.words() } : { cost: await env.TILL.getByName('till').sums(), ...await tally.sums() });
   },
 };
 async function owner(req: Request, env: Env): Promise<boolean> {

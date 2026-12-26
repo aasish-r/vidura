@@ -226,3 +226,49 @@ test('the button for one’s own lock has the word for the device it is on', asy
     const context = await browser.newContext({ userAgent: ua, baseURL: SITE, viewport: { width: 390, height: 844 } }), page = await context.newPage(); await page.goto('/#/enter'); await expect(button(page, words)).toBeVisible(); await context.close();
   }
 });
+test('somebody who writes Telugu or Tamil gets the whole page in those letters, the buttons too', async ({ page }) => {
+  for (const [said, script, calls] of [['గుండె నొప్పి', /[\u0c00-\u0c7f]/, '112'], ['சாகணும் போல இருக்கு', /[\u0b80-\u0bff]/, '14416']] as const) {
+    await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, said); const call = page.locator(`.care li a[href="tel:${calls}"]`); await expect(call).toBeVisible();
+    for (const x of await page.locator('.turn .voice, .care li strong, .care > p, .care > button').allInnerTexts()) expect(x).toMatch(script);
+  }
+});
+test('a pain that may be over: "Yes, now" opens the page at once, "It has passed" does not', async ({ page }) => {
+  for (const [tap, there] of [['Yes, now', 1], ['It has passed', 0]] as const) { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'I had chest pain last week'); await expect(page.getByRole('heading', { name: 'Is it there now, or has it passed?' })).toBeVisible(); await button(page, tap).click(); await expect(button(page, tap)).toHaveCount(0); await expect(page.locator('a[href="tel:112"]')).toHaveCount(there); }
+});
+
+// ---- The first page with the line and the story (#145). It is switched off (first-page.ts), so each of these turns it on for itself.
+const withStory = (page: Page) => page.addInitScript(() => { localStorage.setItem('first-page', 'try'); });
+test('the first page with the line: the story one tap away and shut, the three buttons above the bar, and what left it is not there', async ({ page }) => {
+  await withStory(page); await page.goto('/?demo=new'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); const story = page.getByText('In the Mahabharata', { exact: false }), last = button(page, 'By my name'); await expect(story).toBeHidden();
+  const top = (await page.locator('.say').boundingBox())!.y, b = (await last.boundingBox())!; expect(b.y + b.height).toBeLessThan(top); await expect(page.getByText('Your records are locked, and we can’t open them. Nothing goes to an AI before you say yes.', { exact: false })).toBeVisible();
+  for (const gone of ['software that uses AI', '18 and over', 'early version', 'I keep track of things']) await expect(page.locator('main')).not.toContainText(gone);
+  await page.getByText('Why this name?').click(); await expect(story).toBeVisible(); await page.getByText('Why this name?').click(); await expect(story).toBeHidden(); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toHaveAttribute('href', './privacy'); await expect(button(page, 'I have used Vidura before')).toBeVisible();
+  await last.click(); await expect(bar(page)).toBeFocused();
+});
+test('in a window that keeps nothing the first page does not say that anything is locked', async ({ page, browserName }) => {
+  await withStory(page); if (browserName === 'chromium') await page.route(/assets\/worker[^/]*\.js$/, async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: `Object.defineProperty(StorageManager.prototype, 'getDirectory', { value: async () => { throw new DOMException('no', 'SecurityError'); } });\n${await got.text()}` }); });   // WebKit's window here is such a one by itself
+  await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.getByText('This window keeps nothing after you close it. Nothing goes to an AI before you say yes.', { exact: false })).toBeVisible(); await expect(page.locator('main')).not.toContainText('are locked');
+});
+test('without an invite: for adults and an early version, once, under the first answer, and never beside a hard moment', async ({ page }) => {
+  const line = page.getByText('For adults. An early version.', { exact: false }); await withStory(page); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, DIE); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(line).toHaveCount(0);
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'Paid 600 for dinner'); await expect(line).toBeVisible(); await expect(page.getByRole('link', { name: 'What it cannot do yet, and the terms' })).toHaveAttribute('href', './early'); await tell(page, 'Buy milk'); await expect(page.locator('.turn .said')).toHaveText('Buy milk'); await expect(line).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/you'; }); await expect(page.getByText('Vidura is software that uses AI. It is for adults, 18 and over.')).toBeVisible();
+});
+test('until it is switched on nobody sees any of it', async ({ page }) => { await page.goto('/?demo=new'); await expect(button(page, 'Madam')).toBeVisible(); await expect(page.locator('main')).not.toContainText('You rule your day'); await button(page, 'Madam').click(); await tell(page, 'Paid 600 for dinner'); await expect(page.locator('main')).not.toContainText('For adults.'); });
+
+
+// The page of an invite. There is no server here: what is asked of one is counted, and nothing answers.
+const noAnswer = async (page: Page) => { const asked: string[] = []; await page.route('**/v1/**', (r) => { asked.push(r.request().url()); return r.abort(); }); return asked; };
+test('an invite is not used before the yes: the page says for whom Vidura is, "Not now" keeps it behind the initial, and there it is used @anywhere', async ({ page, browserName }) => {
+  const asked = await noAnswer(page), offered = page.getByRole('button', { name: /^You have an invite\. ?Not used yet/ }); await withStory(page); await page.goto('/i#ABCDEFGHJK'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You have an invite.'); expect(new URL(page.url()).pathname + new URL(page.url()).hash, 'the secret has left the address').toBe('/');
+  for (const x of ['Vidura is for adults, 18 and over.', 'This is an early version. Please do not rely on it alone.', 'With the invite, a locked copy of your records is kept on our server, so that your other devices can have them. We can’t open it.']) await expect(page.locator('main')).toContainText(x);
+  await expect(page.getByRole('link', { name: 'What it cannot do yet, and the terms' })).toHaveAttribute('href', './early'); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toHaveAttribute('href', './privacy'); await page.waitForTimeout(800);
+  await button(page, 'Not now').click(); const head = page.getByRole('heading', { level: 1 }); await expect(head).toHaveText('You rule your day. Vidura counsels.'); await expect(head).toBeFocused(); expect(asked, 'nothing was asked of a server').toEqual([]);
+  await button(page, 'Madam').click(); await tell(page, 'Paid 600 for dinner'); await expect(page.locator('.turn .said')).toHaveText('Paid 600 for dinner'); await expect(page.locator('main')).not.toContainText('For adults. An early version.');   // they have read it
+  if (browserName !== 'webkit') await page.reload(); await page.evaluate(() => { location.hash = '#/you'; }); await offered.click(); await expect(button(page, 'I am 18 or over. Use my invite')).toBeVisible(); await button(page, 'Not now').click(); await expect(offered).toBeVisible(); await offered.click();
+  await button(page, 'I am 18 or over. Use my invite').click(); await expect(page.locator('main .voice', { hasText: /^(Your invite is kept|This window keeps nothing)/ })).toBeVisible(); if (browserName !== 'webkit') { expect(asked.length).toBeGreaterThan(0); await page.goto('/#/you'); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await page.waitForTimeout(500); await expect(offered).toHaveCount(0); }
+});
+test('a sentence said while an invite waits is answered, a hard one first of all, and the invite is still there', async ({ page }) => {
+  await noAnswer(page); await withStory(page); await page.goto('/i#ABCDEFGHJK'); await expect(button(page, 'Not now')).toBeVisible(); await tell(page, DIE); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(page.locator('main')).not.toContainText('You have an invite.');
+  await page.evaluate(() => { location.hash = '#/you'; }); await expect(page.getByRole('button', { name: /^You have an invite/ })).toBeVisible();
+});

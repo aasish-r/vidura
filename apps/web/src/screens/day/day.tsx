@@ -72,8 +72,9 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
   return (
     <>
       {head && <DayHead v={v} />}
+      {v.doubts?.map((d) => <section key={d.id} class="card stack doubt" aria-label={d.line}><Voice>{d.line}</Voice><p class="second">{d.at}. {d.note}</p><To place={d.go} class="button firm small">{d.show}</To></section>)}
       {v.asks && <Asks asks={v.asks} />}
-      {head && v.isToday && <OfferCard />}
+      {head && v.isToday && !v.doubts && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
         <ol role="list" class="rows plain">
@@ -100,6 +101,7 @@ export const DayHead = ({ v }: { v: Day }) => (
     {!v.isToday && <div class="gutter to-today"><To place={{ to: 'today' }} open={() => { toToday(); }}>{COPY.toToday}</To></div>}
     {status.value?.forgets && v.isToday && <p class="foot">{COPY.forgets}</p>}
     {(v.line ?? v.empty) && <div class="day-line"><Voice>{v.line ?? v.empty}</Voice></div>}
+    {v.offer && <div class="gutter day-offer"><To place={v.offer.go} class="button plain small">{v.offer.label}</To></div>}
     {v.loose && <div class="gutter"><Rows>{v.loose.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
   </>
 );

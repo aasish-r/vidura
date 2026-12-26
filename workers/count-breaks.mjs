@@ -7,8 +7,6 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', TALLY = 'workers/relay/src/tally.ts', TILL = 'workers/relay/src/till.ts', RELAY = 'workers/relay/src/index.ts', RULES = 'workers/shared/src/sums.ts', DOOR = 'workers/vault/src/door.ts', VAULT = 'workers/vault/src/vault.ts';
 /** What is broken, where, what is replaced by what, the project, and a part of the name of the test that must notice. */
 const BREAKS = [
-  ['an address stays when the matter is settled', TALLY, "this.sql.exec('DELETE FROM reach WHERE id = ?', id).rowsWritten > 0", 'id > 0', 'relay', 'an address for an answer'],
-  ['an address stays longer than ninety days', TALLY, "DELETE FROM reach WHERE until <= ? OR id NOT IN (SELECT id FROM told)', Date.now()", "DELETE FROM reach WHERE until <= ? AND id < 0', Date.now()", 'relay', 'an address for an answer'],
   ['a quarter that is not over is shown', TALLY, "'SELECT * FROM answer WHERE quarter < ? ORDER", "'SELECT * FROM answer WHERE quarter <= ? ORDER", 'relay', 'what is not over is not shown'],
   ['a small place can be worked out', TALLY, "on.every(([, x]) => x !== 'few')", 'true', 'relay', 'where one place is too small'],
   ['two lines of one person are told apart', TALLY, '.length >= NOT_FIRST)', '.length >= 0)', 'relay', 'which are the first of their device'],
@@ -38,4 +36,5 @@ for (const [what, file, from, to, project, test] of BREAKS) {
   let r; try { const before = run(project, test); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(project, test); } finally { writeFileSync(at, whole); }
   const noticed = r.status !== 0 && /Tests\s+\d+ failed/.test(r.stdout); n++; say(`${noticed ? 'noticed' : 'MISSED '}  ${what}`); if (!noticed) missed.push(`"${what}": no test failed`);
 }
+if (!n && !missed.length) missed.push(`no fault has "${only}" in its name, so nothing is proven`);
 say(`\n${n} promises broken, ${missed.length} not noticed`); if (missed.length) { say(missed.join('\n')); process.exitCode = 1; }

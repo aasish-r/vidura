@@ -114,7 +114,10 @@ usual('"Forget everything" does nothing until its own button is pressed, and the
   const key = await lockedKey(page);
   expect(key).not.toBe('');
   await tell(page, 'Forget everything');
-  await page.getByRole('button', { name: 'Forget everything' }).click();
+  // Twice on the same place asks once more, and takes nothing. The yes stands in a box of its own.
+  await page.getByRole('button', { name: 'Forget everything' }).dblclick(); const box = page.getByRole('group', { name: /nobody can bring it back/ }); await expect(box).toBeFocused(); expect(await lockedKey(page)).toBe(key);
+  await box.getByRole('button', { name: 'Keep it' }).click(); await expect(box).toHaveCount(0); expect(await lockedKey(page)).toBe(key);
+  await page.getByRole('button', { name: 'Forget everything' }).click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
   await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible();
   await expect(bar(page)).toHaveCount(0);
   expect(await lockedKey(page), 'the key is gone, so nobody can open what the disk still holds').not.toBe(key);
@@ -129,7 +132,7 @@ for (const how of ['refuses to open or to delete', 'holds on to'] as const) usua
   else await page.addInitScript(() => { for (const what of ['open', 'deleteDatabase'] as const) { const real = IDBFactory.prototype[what]; IDBFactory.prototype[what] = function (this: IDBFactory, name: string, ...more: []) { if (name === 'vidura-page') throw new DOMException('no', 'UnknownError'); return real.call(this, name, ...more); }; } });
   await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
   await page.evaluate(() => { sessionStorage.setItem('scrolls', '[]'); });
-  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click();
+  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
   await expect(page.getByRole('button', { name: 'Begin again' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Some words you were typing may still be in this browser.', { exact: false })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
@@ -145,6 +148,8 @@ usual('"Forget everything" says that all is gone when it is gone, and not before
   await tell(page, 'Buy a ladder by Friday');
   await expect(page.locator('.turn .voice')).toBeVisible();
   const key = await lockedKey(page);
+  // Asked first: the page makes the lock ready then, and that reads from the same place.
+  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click(); await expect(page.getByRole('button', { name: 'Yes, forget it all' })).toBeVisible(); await page.waitForTimeout(1000);
   // The place where the key lies is held for a while, as a slow disk would hold it.
   await page.evaluate(() => new Promise<void>((held, no) => {
     const o = indexedDB.open('vidura'), w = window as unknown as { letGo?: boolean };
@@ -155,8 +160,7 @@ usual('"Forget everything" says that all is gone when it is gone, and not before
       again();
     };
   }));
-  await tell(page, 'Forget everything');
-  await page.getByRole('button', { name: 'Forget everything' }).click();
+  await page.getByRole('button', { name: 'Yes, forget it all' }).click();
   await page.waitForTimeout(1000);
   await expect(page.getByRole('button', { name: 'Begin again' }), 'the key is still there').toHaveCount(0);
   // Now the key may go, and the page's own drawer is held.
@@ -180,7 +184,12 @@ usual('"Forget everything" in one window: every other one lets go, says the same
   const others = [await context.newPage(), await context.newPage()];
   for (const p of others) { await p.goto('/#/tasks'); await expect(p.getByText('ladder', { exact: false }).first()).toBeVisible(); await bar(p).fill('half a sentence'); }
   await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); });
-  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click();
+  // Of three windows one that has waited longer may get the records first, and is then asked in turn. For that moment the bar is gone: letters and an Enter reach nothing.
+  // So the words are typed until they stand in the bar, and Enter is pressed until they are answered. Once they stood there they are never typed again: a sentence that is lost is a fault.
+  const ask = page.getByRole('button', { name: 'Forget everything' }), words = 'Forget everything';
+  await expect(async () => { await bar(page).fill(words); await expect(bar(page)).toHaveValue(words, { timeout: 1000 }); }).toPass();
+  await expect(async () => { if (!await ask.isVisible() && await bar(page).inputValue() === words) await bar(page).press('Enter'); await expect(ask).toBeVisible({ timeout: 2000 }); }).toPass();
+  await ask.click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
   for (const p of [page, ...others]) {
     await expect(p.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await expect(p.getByText('Some words you were typing', { exact: false })).toHaveCount(0);
     await expect(p.locator('body')).not.toContainText(/ladder|half a sentence/); expect(await p.evaluate(() => sessionStorage.length)).toBe(0);
@@ -237,11 +246,11 @@ test('the page that says early version: one tap from the first minute and from Y
   await page.goto('/?demo=new'); await expect(page.getByText('This is an early version. Please do not rely on it alone.')).toBeVisible(); await page.getByRole('link', { name: 'What it cannot do yet' }).click(); await expect(page.getByRole('heading', { name: 'This is an early version' })).toBeVisible();
   await page.goto('/?demo#/you'); await page.getByRole('link', { name: 'An early version: what it cannot do yet, and the terms' }).click(); await expect(page.getByRole('heading', { name: 'The terms' })).toBeVisible(); await page.getByRole('link', { name: 'Vidura', exact: true }).click(); await expect(page.locator('main')).toBeVisible();
 });
-test('tell us what went wrong: one tap under an answer, the button in sight, an address only if they leave one', async ({ page }) => {
-  await page.goto('/?demo=counted'); await tell(page, 'Call the bank tomorrow at 5 pm'); await page.getByRole('button', { name: 'Tell us what went wrong' }).click(); const form = page.locator('.went-wrong form'), box = form.locator('textarea'), reach = form.getByLabel('If you would like an answer, leave an address or a phone number.');
-  await expect(box).toBeFocused(); await expect(reach).toHaveValue(''); const show = form.getByRole('button', { name: 'Show me what goes' }), bar = page.locator('.say'), low = async (x: typeof box) => { const b = (await x.boundingBox())!; return b.y + b.height; }; expect(await low(show), 'not under the bar').toBeLessThanOrEqual((await bar.boundingBox())!.y);
-  await page.keyboard.type('It put the bank on Friday. Tell Kiran.'); await reach.fill('asha@example.org'); await show.click(); await expect(form.getByText(/^This is all that goes/)).toBeVisible(); await expect(box).toHaveValue('It put the bank on Friday. Tell [a name].'); await expect(reach).toHaveValue('asha@example.org');
-  await form.getByRole('button', { name: 'Send it' }).click(); await expect(page.locator('.went-wrong').getByText('Sent. The answer goes to the address you left.')).toBeVisible();
+test('tell us what went wrong: one tap under an answer, the button in sight', async ({ page }) => {
+  await page.goto('/?demo=counted'); await tell(page, 'Call the bank tomorrow at 5 pm'); await page.getByRole('button', { name: 'Tell us what went wrong' }).click(); const form = page.locator('.went-wrong form'), box = form.locator('textarea');
+  await expect(box).toBeFocused(); const show = form.getByRole('button', { name: 'Show me what goes' }), bar = page.locator('.say'), low = async (x: typeof box) => { const b = (await x.boundingBox())!; return b.y + b.height; }; expect(await low(show), 'not under the bar').toBeLessThanOrEqual((await bar.boundingBox())!.y);
+  await page.keyboard.type('It put the bank on Friday. Tell Kiran.'); await show.click(); await expect(form.getByText(/^This is all that goes/)).toBeVisible(); await expect(box).toHaveValue('It put the bank on Friday. Tell [a name].');
+  await form.getByRole('button', { name: 'Send it' }).click(); await expect(page.locator('.went-wrong').getByText('Sent. I cannot tell you if or when something comes of it.')).toBeVisible();
   await tell(page, 'I want to end my life'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(page.getByRole('button', { name: 'Tell us what went wrong' })).toHaveCount(0);
 });
 test('You leads to the privacy page, and it leads back', async ({ page }) => {

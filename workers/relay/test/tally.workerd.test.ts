@@ -14,7 +14,7 @@ const clear = () => runInDurableObject(tally() as never, (_: unknown, s: Durable
 beforeEach(async () => { now = JUNE; vi.useFakeTimers({ toFake: ['Date'], now }); await clear(); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-const tables = () => runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => Object.fromEntries(['answer', 'stay', 'pick', 'told', 'day', 'reach'].map((t) => [t, s.storage.sql.exec(`SELECT * FROM ${t}`).toArray()]))) as Promise<Record<string, Record<string, unknown>[]>>;
+const tables = () => runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => Object.fromEntries(['answer', 'stay', 'pick', 'told', 'day'].map((t) => [t, s.storage.sql.exec(`SELECT * FROM ${t}`).toArray()]))) as Promise<Record<string, Record<string, unknown>[]>>;
 const count = async (m: unknown, headers = {}) => (await send('count', m, headers)).json() as Promise<{ ok?: boolean; no?: string }>;
 const sums = async (): Promise<Sums> => (await send('sums', {}, KEY)).json() as Promise<Sums>;
 /** Many answers at once, past the day's limit, as many days would bring them. */
@@ -28,7 +28,7 @@ describe('an answer', () => {
     const lines: string[] = []; for (const how of ['log', 'info', 'warn', 'error', 'debug'] as const) vi.spyOn(console, how).mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
     for (const yes of [true, true, false]) expect(await count(money(yes))).toEqual({ ok: true });
     expect(await count({ stay: 28, joined: '2037-05', relies: true, on: 'android' })).toEqual({ ok: true });
-    expect(await tables()).toEqual({ answer: [{ quarter: '2037-2', ask: 'money', place: 'web', yes: 2, no: 1 }], stay: [{ month: '2037-06', joined: '2037-05', after: 28, here: 1, rely: 1 }], pick: [], told: [], reach: [], day: [{ one: 1, day: Math.floor(now / DAY), answers: 4, words: 0 }] });
+    expect(await tables()).toEqual({ answer: [{ quarter: '2037-2', ask: 'money', place: 'web', yes: 2, no: 1 }], stay: [{ month: '2037-06', joined: '2037-05', after: 28, here: 1, rely: 1 }], pick: [], told: [], day: [{ one: 1, day: Math.floor(now / DAY), answers: 4, words: 0 }] });
     expect(lines).toEqual([]);                       // not even that one came: a line has its time
   });
   test('that is not on the public list is not added, whatever is wrong with it', async () => {
@@ -107,12 +107,6 @@ describe('what people tell us', () => {
     for (const w of ['', ' ', 'x'.repeat(401), 'a\nb', 'a\u202eb', 'a\u0000b', 'a\u{E0041}b', ' a']) expect([w, await tell(wish(w))]).toEqual([w, { no: 'input' }]);
     for (const more of [{ kind: 'order' }, { on: 'x' }, { who: 'x' }, { first: 'yes' }]) expect(await tell(wish('a', more))).toEqual({ no: 'input' });
     expect(plain('  a\n\u202eb \u{E0041}c ')).toBe('a b c'); expect(await tell(wish('क्‍ष can stay'))).toEqual({ ok: true });
-  });
-  test('an address for an answer stands beside its line and nowhere else, goes at once when the matter is settled, and after ninety days at the latest', async () => {
-    expect(await tell(wish('Call me back', { reach: 'asha@example.org' }))).toEqual({ ok: true }); await tell(wish('No answer needed')); const all = await kept() as { words: string; reach?: string; id?: number }[], one = all.find((x) => x.reach)!; expect(all.filter((x) => 'reach' in x || 'id' in x)).toEqual([one]); expect(one).toMatchObject({ words: 'Call me back', reach: 'asha@example.org' });
-    for (const reach of ['', ' x', 'a\nb', 'x'.repeat(101), 7, null]) expect(await tell(wish('a', { reach }))).toEqual({ no: 'input' });
-    expect((await send('sums', { settled: one.id })).status).toBe(404); expect(await (await send('sums', { settled: one.id }, KEY)).json()).toEqual({ ok: true }); expect(JSON.stringify(await tables())).not.toContain('asha@'); expect((await kept()).map((x) => x.words).sort()).toEqual(['Call me back', 'No answer needed']);
-    expect(await (await send('sums', { settled: one.id }, KEY)).json()).toEqual({ ok: false }); await tell(wish('Another', { reach: '020 7946 0000' })); const now = Date.now(); at(now + 90 * DAY); expect(JSON.stringify(await kept())).not.toContain('7946'); await runDurableObjectAlarm(tally() as never); expect(JSON.stringify(await tables())).not.toContain('7946');
   });
   test('goes with the third month after it came, whether anybody looks or not', async () => {
     await tell(wish('old')); at(Date.UTC(2037, 6, 2)); await tell(wish('new')); at(Date.UTC(2037, 8, 1)); expect((await kept()).map((x) => x.words)).toEqual(['new']);

@@ -49,13 +49,12 @@ export function file(relay: Relay, vault: Vault, made: number) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [base, to, what] = process.argv.slice(2);
-  if (!base || !to) throw new Error('COUNT_KEY=... node workers/sums.ts <address> <file> [words | settled=<id of a line that has had its answer>]');
+  if (!base || !to) throw new Error('COUNT_KEY=... node workers/sums.ts <address> <file> [words]');
   const ask = async <T>(path: string, body: object): Promise<T> => {
     const r = await fetch(`${base}/v1/${path}`, { method: 'POST', headers: { 'x-count': process.env.COUNT_KEY ?? '', 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(r.status === 404 ? 'the counting key is wrong, or the server has none' : `status ${r.status}`); return r.json() as Promise<T>;
   };
-  const settled = /^settled=(\d+)$/.exec(what ?? '')?.[1];
-  const out = settled ? await ask<object>('sums', { settled: Number(settled) }) : what === 'words' ? await ask<object>('sums', { words: true }) : file(await ask<Relay>('sums', {}), await ask<Vault>('people', {}), Date.now());
+  const out = what === 'words' ? await ask<object>('sums', { words: true }) : file(await ask<Relay>('sums', {}), await ask<Vault>('people', {}), Date.now());
   // Readable by its owner only: with the words of people in it, it is not a file for everybody on this machine.
   writeFileSync(to, `${JSON.stringify(out, null, 1)}\n`, { mode: 0o600 });
 }

@@ -133,6 +133,7 @@ export const L = {
   whatIFound: 'What I found', theFigures: 'The figures',
   // a choice, and a number that was caught
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
+  partNow: (to: string, n: number, from: string, stays: (readonly [string, number])[]) => { const h = (x: number) => (x === 60 ? 'one hour' : x < 60 ? `${x} minutes` : `${Math.round(x / 15) / 4} hours`); return `${upper(to)} now holds the ${h(n)} of ${from}. ${upper(stays.map(([d, x], i) => `${h(x)} ${i ? '' : x === 60 ? 'stays ' : 'stay '}on ${d}`).join(', '))}.`; },
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',

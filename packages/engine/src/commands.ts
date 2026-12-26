@@ -75,12 +75,19 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   return [{ ...t, state: 'done', closed: c.now } as Thing, { ...base, state: 'done', ...early(base) ?? (ahead ? { when: { day: c.today } } : {}), effects: base.effects.length ? base.effects : t.does ?? [] }];
 }
 
+/** Of work that stands in pieces a move reaches the next one. Which that is, and what stays where it was: whoever answers says both (proposal 083). Asked before the change. */
+export function pieceMoves(c: Ctx, id: Id): { id: Id; n: number; from: Day; stays: { day: Day; n: number }[] } | undefined {
+  const t = happening(c, id) ? undefined : c.s.find(id), next = t && nextDay(c, t), open = t ? piecesOf(c, t).filter((x) => x.state === 'planned' && x.id !== next?.id && x.when.day >= c.today && !!x.when.minutes) : []; if (!next?.when.minutes || !open.length) return undefined;
+  const stays = new Map<Day, number>(); for (const x of open) stays.set(x.when.day, (stays.get(x.when.day) ?? 0) + x.when.minutes!); return { id: next.id, n: next.when.minutes, from: next.when.day, stays: [...stays].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, n]) => ({ day, n })) };
+}
 /** Another day or hour for one thing. `null` takes its day away. */
 export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { id: Id; gone: true })[] {
   const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of && nextDay(c, of));
   // Put at half past midnight in the evening, it is for this night, and that hour is on the calendar's next day.
   const day = to === c.today && clock && from?.state !== 'done' && wall(to, clock) <= c.now && (clock < '04:00' || c.now.slice(0, 10) > to) ? addDays(to, 1) : to;
   // A day taken from a repeating thing is left out for good. Taking the record away would only let the rule put it back.
+  // Work in pieces has no day when none of its pieces has one. What is done stays (proposal 083).
+  if (day === null && of) { const open = piecesOf(c, of).filter((x) => x.state === 'planned'); if (open.length) return open.map((x) => ({ id: x.id, gone: true as const })); }
   if (day === null) return !from ? [] : [c.s.find(from.thing)?.role === 'rhythm' ? { ...from, state: 'skipped' } : { id: from.id, gone: true }];
   const minutes = from?.when.minutes ?? of?.minutes, at = clock ?? from?.when.start?.slice(11), when = { day, ...(at ? { start: wall(day, at) } : {}), ...(minutes ? { minutes } : {}), ...(from?.when.zone ? { zone: from.when.zone } : {}) };
   if (from?.state === 'done' && day > c.today) return [];                       // what has happened did not happen tomorrow
@@ -207,7 +214,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }
     case 'tick': { const h = happening(c, cmd.id), next = ticked(c, cmd.id, cmd.done), ahead = cmd.done && h?.when.start && h.when.start > c.now && isDose(c.s, h) ? h.when.start : undefined, d = save(c, next); return d.ok && ahead ? { ...d, line: L.tookEarly(c.f.clock(ahead), c.f.clock(c.now)) } : d; }
     case 'stop': { if (t?.role !== 'rhythm' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) return nothing; const line = stopLine(c, t), d = save(c, [{ ...t, state: 'dropped', closed: c.now }]); return d.ok ? { ...d, line } : d; }
-    case 'move': { const next = moved(c, cmd.id, cmd.day, cmd.at), who = untold(c, asPlanned(c, next.map((x) => x.id))), d = next.length ? save(c, next) : nothing; return d.ok && who !== undefined ? { ...d, line: L.untold(who) } : d; }
+    case 'move': { const part = cmd.day ? pieceMoves(c, cmd.id) : undefined, next = moved(c, cmd.id, cmd.day, cmd.at), who = untold(c, asPlanned(c, next.map((x) => x.id))), d = next.length ? save(c, next) : nothing, to = part && d.ok ? happening(c, part.id)?.when.day : undefined, line = [part && to ? L.partNow(c.f.day(to, { from: c.today }), part.n, c.f.day(part.from, { from: c.today }), part.stays.map((x) => [c.f.day(x.day, { from: c.today }), x.n] as const)) : '', who !== undefined && d.ok ? L.untold(who) : ''].filter(Boolean).join(' '); return line ? { ...d, line } : d; }
     case 'clear': return save(c, c.s.between(cmd.day, cmd.day).filter((h) => clearable(c, h)).map((h) => c.s.find(h.thing)?.role === 'task' ? { id: h.id, gone: true } : { ...h, state: 'skipped' }));
     case 'place': {
       const p = planWeek(c.w, cmd.from, cmd.to), only = cmd.ids === 'all' ? undefined : new Set(cmd.ids);

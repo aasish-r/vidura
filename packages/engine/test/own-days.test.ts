@@ -129,3 +129,7 @@ test('now is this moment, a trip is one trip, and words without a question mark 
   await later(['Dentist today at 9:45 am'], '', [['Am I free now?', 'Now: nothing is planned. Next: Dentist, today, 09:45.']]); await withEvents(['2026-12-30', '2026-12-31', '2027-01-01'].map((d) => event(`g${d}`, 'Goa trip', d)), [['When is the trip?', 'Goa trip: Wednesday to Friday.']]);
   const { askedDays } = await import('../../assistant/src/own-days.ts'); for (const s of ['Busy between 2 and 5 on Thursday', 'Free on Friday after 5', 'When is lunch, ask Kiran']) assert.equal(askedDays(s, MON, `${MON}T09:00`), undefined, s);
 });
+test('the list under an answer has everything that the answer names, or there is none', async () => {
+  const listed = async (told: string[], q: string) => { using l = await life(told); return ((await l.say(q)).lists ?? []).flatMap((g) => g.rows.map((r) => `${r.name} ${r.right ?? ''}`)); };
+  assert.deepEqual(await listed(WEEK, 'What do I have on Friday?'), ['Dentist Fri 1 Jan', 'Write the report Fri 1 Jan']); assert.deepEqual(await listed([...WEEK, 'Stretch every day at 8 pm'], 'What do I have on Friday?'), []); assert.deepEqual(await listed(['Buy candles'], 'What are my tasks?'), ['Buy candles ']);
+});

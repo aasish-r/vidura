@@ -120,8 +120,8 @@ export const stopped = (s: string, i: number, all: string[]): string => i < all.
 export function foundRow(c: Ctx, r: Rec): Row {
   const go = goTo(c, r); if (isThing(r) && r.role === 'known') { const was = c.s.find(r.replaces), note = [whence(c, r), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: r.id, name: listed(c, r), ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
   if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...fromWhom(c, r), ...(go ? { go } : {}) }; }
-  // Of a task that is open the day that matters is the one on which it is to be done, and not the one on which it was told.
-  const day = isThing(r) ? (r.role === 'task' && r.state !== 'done' ? nextDay(c, r)?.when.day ?? r.due?.day : undefined) ?? (r.made && livedOn(c.w, r.made)) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
+  // Of a task that is open the day that matters is the one on which it is to be done, if there is one, and never the one on which it was told.
+  const day = isThing(r) ? (r.role === 'task' && r.state !== 'done' ? nextDay(c, r)?.when.day ?? r.due?.day : r.made && livedOn(c.w, r.made)) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
   return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: L.kinds[r.role] ?? r.role } : {}), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...right, ...(go ? { go } : {}) };
 }
 

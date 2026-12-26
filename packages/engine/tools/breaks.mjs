@@ -2370,7 +2370,6 @@ const BREAKS = [
   ['"not only at night" stops the afternoon', 'packages/assistant/src/other-hour.ts', "|| NOT_ONLY.test(t[i - 1] ?? '')", '', 'other-day', 'is about the hour'],
   ["her tablet rings, and the answer says that nothing does", 'packages/assistant/src/dose-said.ts', "[] : theirs(apostrophes(said, firstNames(h.me)), meds)", "[] : []", 'other-day', "what rings for her is said"],
   ["mine is named where hers was meant", 'packages/assistant/src/dose-said.ts', "others = meds.filter((m) => ownerOf(m.name) !== undefined), who", "others = meds, who", 'other-day', "what rings for her is said"],
-  ['a course from today loses its hour', 'packages/assistant/src/dose-said.ts', 'days?.from || once ? g.over : g.over.replace(FROM_NOW, \' \')', 'g.over', 'had-it', 'a course that begins today'],
   ['a course from today loses its hour', 'packages/assistant/src/dose-said.ts', "g.over.replace(SETS, ' ').replace(FROM_NOW, ' ')", "g.over.replace(SETS, ' ')", 'had-it', 'a course that begins today'],
   ['"set a reminder" is September, and its hour is on no button', 'packages/assistant/src/dose-said.ts', ": g.over.replace(SETS, ' ').replace(FROM_NOW", ": g.over.replace(FROM_NOW", 'had-it', 'has its hour on a button'],
   // A mistake of ours

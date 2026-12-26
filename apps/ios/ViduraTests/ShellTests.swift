@@ -81,8 +81,10 @@ final class ShellTests: XCTestCase {
         XCTAssertThrowsError(try Keychain.load("vault")) { XCTAssertTrue($0 is Unreadable) }; UserDefaults.standard.removeObject(forKey: "kept:vault")
     }
     func testKeysStayOnThisPhoneAndOpenOnlyWhenItIsOpen() throws {
-        _ = try Keychain.database(); var got: CFTypeRef?
-        XCTAssertEqual(SecItemCopyMatching([kSecClass: kSecClassGenericPassword, kSecAttrService: "day.vidura.app", kSecAttrAccount: "database", kSecReturnAttributes: true, kSecUseDataProtectionKeychain: true] as [CFString: Any] as CFDictionary, &got), errSecSuccess)
+        // One that is written now. The key of an earlier start would still have the lock it got then.
+        func one(_ more: [CFString: Any]) -> CFDictionary { ([kSecClass: kSecClassGenericPassword, kSecAttrService: "day.vidura.app", kSecAttrAccount: "vault", kSecUseDataProtectionKeychain: true] as [CFString: Any]).merging(more) { _, b in b } as CFDictionary }
+        SecItemDelete(one([:])); try Keychain.save("vault", Data([1])); defer { SecItemDelete(one([:])); UserDefaults.standard.removeObject(forKey: "kept:vault") }; var got: CFTypeRef?
+        XCTAssertEqual(SecItemCopyMatching(one([kSecReturnAttributes: true]), &got), errSecSuccess)
         let a = got as! [String: Any]; XCTAssertEqual(a[kSecAttrAccessible as String] as? String, kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String); XCTAssertNotEqual(a[kSecAttrSynchronizable as String] as? Bool, true)
     }
     func testNothingOfOursGoesIntoABackup() throws {

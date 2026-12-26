@@ -11,6 +11,7 @@ import { bare, partOf } from './daywords.ts';
 import type { Asks, Dose, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
+import { hoursIn, partSaid } from './which.ts';
 
 const all = (list: string): RegExp => new RegExp(`(?<![\\p{L}\\p{M}])(?:${list.normalize('NFC')})(?![\\p{L}\\p{M}])`, 'giu');
 /** It ends. Exactly one of these stands in the sentence: "stop skipping it" is the opposite. "Stopped" only with "I": a reminder that stopped is a complaint. "Para" is also "for", so it is not here. */
@@ -104,7 +105,10 @@ export function stopSure(deeds: Deed[], said: string, h: Hands, v: Voice): { dee
     if (due && d.clause && ((y) => y.how === 'told' && !y.bar(true).length && !y.not)(hear(d.clause, m.name))) return false;
     if (x.how === 'told') return (!due && doses.length > 0) || x.bar(true).length > 0; if (x.left.length) return true; return x.how === 'leaves' ? !(x.sure || x.today) : !(x.how === 'ends' && x.today);
   }); if (!open.length) return { deeds };
-  const one = [...new Map(open.map((d) => [fold(of(d, meds)!.name) + (d.replaces ?? ''), d])).values()], asks = one.map((d): Asks => {
+  const one = [...new Map(open.map((d) => [fold(of(d, meds)!.name) + (d.replaces ?? ''), d])).values()], asks = one.map((d0): Asks => {
+    // One of two hours was tapped, or said by its hour or its part of the day: "for good" ends that one, and the other rings on (#167, B).
+    const hours = same(of(d0, meds)!, meds).filter((y) => y.at), mineAt = d0.turn && !d0.replaces && hours.length > 1 && (d0.picked || hoursIn(said).length || partSaid(said)) ? hours.find((y) => d0.turn!.id.startsWith(`${y.id}@`)) : undefined;
+    const d: Deed = mineAt ? { ...d0, replaces: mineAt.id, when: { ...d0.when, at: mineAt.at! }, rests: hours.filter((y) => y !== mineAt).map((y) => y.at!) } : d0;
     const m = of(d, meds)!, at = d.replaces ? d.when.at ?? m.at : undefined, thing = at ? `${m.name}, ${clock(at)}` : m.name, x = hear(said, m.name), doses = openOf(m), named = (day: Day): string => whenText({ day }, h, quiet), leave: Option = { key: 'leave', label: say('leaveIt', {}, v) };
     const { day: _, week: __, month: ___, ...when } = d.when, { left: ____, turn, rests, ...bareDeed } = d, base: Deed = { ...bareDeed, do: 'drop', id: m.id, what: m.name, dose: m.name };
     const { replaces: _____, ...dose } = base, on = (day: Day, more: Partial<Deed> = {}): Deed => ({ ...dose, ...more, when: { day } }), mine = d.replaces ? doses.filter((y) => y.id.startsWith(d.replaces!)) : turn ? doses.filter((y) => y.id === turn.id) : doses, some = mine.length ? mine.slice(0, 2) : [];

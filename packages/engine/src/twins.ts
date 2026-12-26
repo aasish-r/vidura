@@ -124,7 +124,7 @@ function givenBack(c: Ctx, source: Id, id: Id): boolean {
   /** What it called the medicines that it wrote down anew. The same names: the same answer, tapped on two devices. */
   const makes = (x: Change) => { const ids = new Set(x.ops.flatMap((o) => (o.f === 'role' && o.v === 'rhythm' && o.was === undefined ? [o.id] : []))); return x.ops.flatMap((o) => (o.f === 'name' && ids.has(o.id) ? [o.v as string] : [])).sort(); };
   // An Undo, or one of an Undo that was taken back, and so on: what lies at the end of the chain is the answer.
-  let x = first; while (x?.undoes) x = c.s.history.get(x.undoes);
+  let x = first; for (const seen = new Set<Stamp>(); x?.undoes && !seen.has(x.at); x = c.s.history.get(x.undoes)) seen.add(x.at);
   return !!x && x !== first && x.from === source && x.say !== EVENED && took(x) && !causedBy(c, source).some((y) => !y.undoes && !c.s.undone(y.at) && (took(y) || (makes(y).length > 0 && canon(makes(y)) === canon(makes(x)))));
 }
 

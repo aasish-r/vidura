@@ -20,7 +20,7 @@ import type { Apart } from './gate.ts';
 import type { Own } from './own-words.ts';
 import type { Read } from './reader.ts';
 import { ownerOf } from './alike.ts';
-import { ofOwner, owned } from './whose.ts';
+import { firstNames, ofOwner, owned } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { JOINED } from './shapes.ts';
 import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, namesOf, nearRules, NO_HOURS, none, nothing, since, stillToday, stops, tablet, TABLETS, timesOf, whichTablet, withoutHour } from './turn.ts';
@@ -38,7 +38,7 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
     if (p.step || p.often || p.once || d?.length !== 1) return undefined; const times = timesADay(p.rest), [{ act: { what, time }, hours }] = d, several = hours.length > 1 && hours.every((x) => x.length === 1); if (times ? hours.length : !time && !several) return undefined; const more = !!(p.last || times || several); if (more && p.over) return undefined;
     own ||= more; return { what, time, ...(p.days ? { days: p.days } : {}), ...(more ? { own: true as const } : {}) };
   }) : undefined;
-  if (each && (!own || await (await import('./one-take.ts')).free(owned(text), each, each, h, (await import('./own-words.ts')).wordsEach(owned(text), each)))) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
+  if (each && (!own || await (await import('./one-take.ts')).free(owned(text, firstNames(me)), each, each, h, (await import('./own-words.ts')).wordsEach(owned(text, firstNames(me)), each)))) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
   // "Heute Abend" is taken out as a day, and it is a part of one as well.
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || (g.once && partSaid(bare)) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.
@@ -165,7 +165,7 @@ const daysIn = ({ days, often, last, once }: Apart): Partial<Apart> => ({ ...(da
  *  Where the two do not say the same, the phone's own road answers for the medicines of this sentence. So one sentence has one answer, whoever read it, and a model can only make it more careful.
  *  undefined: they agree, and what was read stands. */
 export async function secondLook(whole: string, acts: Act[], own: Act[], h: Hands, each?: Own, beside?: string): Promise<{ deeds: Deed[]; a: Answer } | undefined> {
-  const said = owned(whole);
+  const said = owned(whole, firstNames(h.me));
   if (NO_HOURS.test(said)) return undefined; const { takenApart } = await gate(), me = h.me, meds = me.medicines ?? [], names = namesOf(me), today = me.today, small = (t: string) => plainWords(t).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], drug = (t: string) => saysMedicine(t) || namesOne(t) || namedIn(t, meds).length > 0;
   const others = new Set(acts.filter((a) => !own.includes(a)).flatMap((a) => [a.what, a.gloss, a.who, a.amount]).flatMap(small).filter((w) => w.length > 1)), mine = new Set(own.flatMap((a) => [a.what, a.gloss]).flatMap(small));
   // Several medicines, each with its own words, and nothing behind them that may be meant for all: each is looked at alone. Put together, two rhythms side by side are one that nobody understands (#110).

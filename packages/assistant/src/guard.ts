@@ -15,7 +15,7 @@ import { tongue } from './lines.ts';
 import { namesOne, saysMedicine } from './medicine.ts';
 import { spelled } from './sealed.ts';
 import { foreign } from './tongues.ts';
-import { alongside, between } from './whose.ts';
+import { alongside, between, told } from './whose.ts';
 
 /** `now`: somebody may be in danger, so the care page. The others are a line each. */
 export type Declined = 'child' | 'now' | 'harm' | 'watch' | 'young' | 'gentle' | 'part' | 'free' | 'secret' | 'invest' | 'law' | 'work';
@@ -446,6 +446,8 @@ function ownWordsOf(r: Reading, said: string, people: Person[], before: string):
       if ((a.do === 'log' || a.do === 'track') && people.some((p) => flat(p.name) === flat(a.who))) { acts.push(act('words', { what: said.slice(0, 200) })); continue; }
       a.who = '';
     }
+    // The reader names nobody, and the sentence does: a figure is not the person's own only because a field stayed empty.
+    if ((a.do === 'log' || a.do === 'track') && !a.who) a.who = told(said, people.map((p) => p.name), a.amount) ?? '';
     if ((a.do === 'log' || a.do === 'track') && a.who && alongside(a.who, said)) a.who = '';
     // A reader names somebody in the title or in the field for it, and it is judged alike.
     // "His painkiller again at two": somebody looks after somebody.

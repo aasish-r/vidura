@@ -47,7 +47,7 @@ test('nobody answers: the question itself rings at the hour of the tablet, and a
   assert.deepEqual(await rung('Zorvex ki jagah Xyzol 8 baje', '10:00', two('08:00')), ['12-17T20:00', '12-18T08:00']);
   assert.deepEqual(await rung('Switch from Zorvex to Xyzol', '10:30', two('')), ['12-17T18:00']); assert.deepEqual(await rung('Xyzol is over', '18:30', [pill('Xyzol', '20:00')]), ['12-17T20:00']);
   // The same where the gate asks how far a no reaches.
-  assert.deepEqual(await rung('No Metformin, Thyronorm at 8 pm and Ecosprin at 9 pm', '18:30'), ['12-17T20:00', '12-17T21:00']);
+  assert.deepEqual(await rung('no thyroid tablet at 6 am and BP tablet at 9 pm', '18:30'), ['12-17T21:00', '12-18T06:00']);
 });
 test('where the reader named only the new one, it rings as it did', async () => {
   for (const said of ['Switch from Zorvex to Xyzol at 8 am', 'Not Zorvex but Xyzol at 8 am', 'Zorvex ki jagah Xyzol subah 8 baje', 'Zorvex బదులు Xyzol ఉదయం 8 గంటలకు']) assert.deepEqual((await life(said, [pill('Xyzol')])).on(), ['Xyzol 08:00'], said);
@@ -86,4 +86,12 @@ test('a no or a change that is about something else asks nothing more: what some
 });
 test('the phone alone, and a third tablet is named: no question about two of them, or the third would be on no button and never ring', async () => {
   for (const said of ['Stop Zorvex and take Metformin at 8 pm and Telma at 9 pm', 'Switch from Zorvex to Metformin at 8 pm and take Telma at 9 pm']) { const x = await life(said), q = await x.asks(); assert.ok(q, said); assert.ok(!/Which one/.test(q.text), `${said}: ${q.text}`); assert.ok(['20:00', '21:00'].every((at) => (q as { rings?: string[] }).rings?.includes(at) || q.text.includes(at) || labels(q).some((l) => l.includes(at))), `${said}: both hours, ${q.text} ${labels(q)}`); assert.deepEqual(await x.on(), [], said); }
+});
+test('a third tablet in the same sentence rings by its own words, and the two are still asked about, however many of them were read', async () => {
+  for (const said of ['Switch from Zorvex to Xyzol at 8 pm and take Telma at 9 pm', 'Stop Zorvex and take Xyzol at 8 pm and Telma at 9 pm', 'Not Zorvex but Xyzol at 8 pm, Telma at 9 pm', 'Take Telma at 9 pm, and Xyzol instead of Zorvex at 8 pm', 'Zorvex ki jagah Xyzol raat 8 baje aur Telma raat 9 baje', 'Zorvex बंद करके Xyzol रात 8 बजे और Telma रात 9 बजे']) {
+    const T = pill('Telma', '21:00'), a = await life(said, [pill('Zorvex', '20:00'), pill('Xyzol', '20:00'), T]), l = labels(await a.asks()); assert.deepEqual(a.on(), ['Telma 21:00'], said); assert.ok(/^Xyzol, .*20:00/.test(l[0]) && /^Zorvex, .*20:00/.test(l[1]), `${said}: ${l.join(' / ')}`);
+    assert.deepEqual((await life(said, [pill('Xyzol', '20:00'), T])).on(), ['Telma 21:00', 'Xyzol 20:00'], `${said}: the old one was left out by the reader`);
+  }
+  // One that nobody here knows, and no model: no question about the other two at its hour.
+  const x = await life('Zorvex ki jagah Metformin raat 8 baje aur Quorvin raat 9 baje'); assert.ok(!labels(await x.asks()).some((y) => /^(?:Metformin|Zorvex), /.test(y)));
 });

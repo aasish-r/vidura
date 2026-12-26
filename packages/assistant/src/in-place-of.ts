@@ -6,7 +6,7 @@ import type { Asks, Hands, Option } from './hands.ts';
 import { say, type Voice, voiceFor } from './lines.ts';
 import { plainVoice } from './confirm.ts';
 import { doseIn, endsIt, namedIn, namesOne, saysMedicine, strange, timesADay, unnamed } from './medicine.ts';
-import { hoursSaid } from './dose-alone.ts';
+import { hoursSaid, saysNo } from './dose-alone.ts';
 import { KIN, ownerOf } from './alike.ts';
 import { does, doseSaid, gate, namesOf, none, stops, TAKES } from './turn.ts';
 import { DOES } from './one-take.ts';
@@ -76,8 +76,8 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
   let two: { old: string; new?: string; from: number; to: number } | undefined;
   let lasts = false; find: for (const [forms, both] of [[FORMS, true], [ENDS, false]] as const) for (const re of forms) for (const m of said.matchAll(re)) {
     const x = { old: plain(m.groups!.old), ...(m.groups!.new ? { new: plain(m.groups!.new) } : {}), from: m.index, to: m.index + m[0].length }; const sure = !both || !UNSURE.has(re); if (!fits(x.old, sure) || (both && !x.new) || (x.new && (!fits(x.new, sure) || fold(x.new) === fold(x.old)))) continue;
-    // Behind a mere no, a tablet that was read and stands in neither place says that these are not the two.
-    if (!sure && tasks.some((t) => sign.some((y) => about(t, y)) && !about(t, x.old) && !about(t, x.new!))) continue;
+    // Behind a mere no, where one of the two is only a word that nobody read as a tablet, a tablet that was read and stands in neither place says that these are not the two.
+    if (!sure && [x.old, x.new!].some((y) => !drug(y) && !/^\p{Lu}\p{Ll}/u.test(y) && !tasks.some((t) => about(t, y))) && tasks.some((t) => sign.some((y) => about(t, y)) && !about(t, x.old) && !about(t, x.new!))) continue;
     // "I haven't stopped Zorvex": that one goes on.
     if (/(?:n't|(?<!\p{L})(?:not|never))\s*$/iu.test(said.slice(0, m.index)) && /^(?:stop|quit|finish|discontinu)/i.test(m[0])) continue;
     // Of a medicine that is known the gate hears these by itself, and "Take Metformin, not Xyzol" too: a certain no is silent and a certain yes rings.
@@ -90,8 +90,8 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
   const pills = tasks.filter((a) => drug(bare(a.what)) || ((!!a.repeat || TAKES.test(words)) && !!doseIn({ ...a, repeat: 'daily', what: `Take ${bare(a.what)}` }, meds, people) && (strange(bare(a.what), people) || (!!two && small(bare(a.what)).every((w) => small(`${two!.old} ${two!.new ?? ''}`).includes(w)))))); let open = false;
   if (!two && LOOSE.test(said) && pills.length === 2 && pills.every((a) => fits(bare(a.what)) && !meds.some((m) => m.at && namedIn(a.what, [m]).length)) && fold(bare(pills[0].what)) !== fold(bare(pills[1].what))) { two = { old: bare(pills[0].what), new: bare(pills[1].what), from: 0, to: 0 }; open = true; }
   if (!two) return undefined;
-  // The phone reads it alone, and a third tablet is named: a question about two of them would lose it, so the one about the whole sentence stays.
-  if (!acts.length) { const theirs = small(`${two.old} ${two.new ?? ''}`); if (small(words).some((w) => !theirs.includes(w) && (namesOne(w) || namedIn(w, meds).length > 0))) return undefined; }
+  // The phone reads it alone, and a third tablet is named, or a word that may be one: a question about two of them would lose it, so the one about the whole sentence stays.
+  if (!acts.length && plain(`${said.slice(0, two.from)} ${said.slice(two.to)}`).split(/[^\p{L}\p{M}\p{N}\u200c\u200d-]+/u).some((w) => w && !new RegExp(`^${NO_NAME}$`, 'iu').test(w) && !unnamed(w) && !people.some((p) => fold(p) === fold(w)) && (namesOne(w) || namedIn(w, meds).length > 0 || strange(w.toLowerCase(), people)))) return undefined;
   const old = two.old, next = two.new, its = pills.filter((a) => about(a, old)), hers = next ? pills.filter((a) => about(a, next)) : [];
   // Said in one script and read in another, and nobody can see which is which: then it is asked as well.
   const away = next && /[^\p{Script=Latin}\p{M}\p{N}\s.§-]/u.test(old + next) ? pills.filter((a) => !its.includes(a) && !hers.includes(a) && !sign.some((x) => about(a, x))) : []; if (away.length) { if (!its.length) its.push(away.shift()!); if (!hers.length && away.length) hers.push(away.shift()!); }
@@ -100,29 +100,37 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
   // The old one rings already: it rings on until somebody says that it ends, and that is asked. What asks already asks alone.
   if (rings && endsIt(words, rings.name) && (its.length || !acts.length)) return undefined;
   // The reader named only the new one, and the old one rings nowhere: that is what was wanted.
-  if (acts.length && !its.length && !rings) return undefined;
+  const only = acts.length > 0 && !its.length && !rings, others = next ? pills.filter((y) => !mine.includes(y) && !meds.some((m) => m.at && namedIn(y.what, [m]).length)) : []; if (only && !others.length) return undefined;
   if (rings && !next) return undefined;
   // What is said of something else that was read is none of theirs: "and call Asha at 5 pm".
-  const elses = new Set(acts.filter((a) => !mine.includes(a)).flatMap((a) => small(`${a.what} ${a.who}`)).filter((w) => w.length > 2)), ours = (x: string): string => x.split(/[,;]|\.(?=\s)|(?<!\p{L})(?:and|aur|y)(?!\p{L})(?! (?:at )?\d)/iu).filter((y) => !small(plain(y)).some((w) => elses.has(w))).join(', ');
+  const elses = new Set(acts.filter((a) => !mine.includes(a)).flatMap((a) => small(`${a.what} ${a.who}`)).filter((w) => w.length > 2)), pieces = (x: string): string[] => x.split(/[,;]|\.(?=\s)|(?<!\p{L})(?:and|aur|y|और|మరియు)(?![\p{L}\p{M}])(?! (?:at )?\d)/iu), ours = (x: string): string => pieces(x).filter((y) => !small(plain(y)).some((w) => elses.has(w))).join(', ');
   /** What is said of when, without the two names. For somebody else's tablet the owner stands before the name. */
-  const rest = open || !next ? hoursIn(said) : `${ours(WHEN.test(said.slice(0, two.from)) ? said.slice(0, two.from) : '')} ${ours(said.slice(two.to))}`.replace(/^[\s,;.]+|(?<!\p{L})(?:please|instead|lena|leni|lo|hai|karo|switch|kar)(?!\p{L})/giu, ' ').replace(/§\d+§/g, ' ').replace(/\s+/g, ' ').trim();
+  const tidy = (x: string): string => x.replace(/^[\s,;.]+|(?<!\p{L})(?:please|instead|(?:as|like) before|as usual|as always|lena|leni|lo|hai|karo|switch|kar|take|give)(?!\p{L})/giu, ' ').replace(/§\d+§/g, ' ').replace(/\s+/g, ' ').trim(), rest = open || !next ? hoursIn(said) : tidy(`${ours(WHEN.test(said.slice(0, two.from)) ? said.slice(0, two.from) : '')} ${ours(said.slice(two.to))}`);
   const who = [...words.matchAll(/(?<!\p{L})(?<before>(?:give|for|switch|move|put) (?:my )?)?(?<w>\p{L}[\p{L}\p{M}]*)(?<its>['’]s(?!\p{L}))?/giu)].map((m) => m.groups!).find(({ w, its, before }) => !small(`${old} ${next ?? ''}`).includes(fold(w)) && !drug(w) && ownerOf(`${w}'s tablet`) !== undefined && (!!its || KINSHIP.test(w) || people.some((x) => fold(x) === fold(w)) || (!!before && /^\p{Lu}\p{Ll}/u.test(w))))?.w, named = (x: string): string => (who && ownerOf(x) === undefined ? `${who}'s ${x}` : x);
   const { aboutDose } = await doseSaid(), { takenApart } = await gate(), dry: Hands = { ...h, async commit() { return { change: '' }; } };
-  const alone = async (x: string, a?: Act): Promise<{ over: string; options: Option[]; ask?: Asks }> => {
+  const alone = async (x: string, a?: Act, when = rest): Promise<{ over: string; options: Option[]; ask?: Asks }> => {
     const name = named(x), its0 = small(name), read = (t: string) => { const g = takenApart(`Take ${name} ${t}`.trim(), me.today, meds, people); return { t, g: { ...g, over: g.over.split(/,\s*/).map((y) => (y.toLowerCase().startsWith(name.toLowerCase()) ? y.slice(name.length).trim() : y)).filter((y) => !/^(?:from|to|on|at|for)?$/i.test(y)).filter((y) => small(y).some((w) => !its0.includes(w) && !(timesADay(t) && /^(?:once|twice|thrice)$/.test(w)))).join(', ') } }; };
     // "Switch to Xyzol tomorrow" is the day on which it begins, and not the only one.
-    const one = read(hoursSaid(rest).length ? rest : `${rest}${hour(a)}`), begins = one.g.once && !one.g.days ? [...Array(7).keys()].find((i) => addDays(me.today, i) === one.g.once) : undefined, from = begins !== undefined ? read(`every day from ${['today', 'tomorrow'][begins] ?? WEEK[new Date(`${one.g.once}T00:00Z`).getUTCDay()]} ${hoursIn(one.t)}`) : one, { t, g } = from.g.over || from.g.once ? one : from;
+    const one = read(hoursSaid(when).length ? when : `${when}${hour(a)}`), begins = one.g.once && !one.g.days ? [...Array(7).keys()].find((i) => addDays(me.today, i) === one.g.once) : undefined, from = begins !== undefined ? read(`every day from ${['today', 'tomorrow'][begins] ?? WEEK[new Date(`${one.g.once}T00:00Z`).getUTCDay()]} ${hoursIn(one.t)}`) : one, { t, g } = from.g.over || from.g.once ? one : from;
     const got = await aboutDose(`Take ${name} ${t}`.trim(), dry, g, name, name), q = got.question;
     return { over: g.over, options: (q?.options ?? []).map((y) => { const [d, more] = y.deeds ?? []; return d?.when.at && !more && (d.repeat || d.days) ? { ...y, label: does(h.f.clock(`${me.today}T${d.when.at}`), d, h, v) } : y; }), ...(q ? { ask: q } : {}) };
   };
+  // The other tablets of the sentence, each with its own words: a no that stands beside these two is none for them.
+  const third: Changed = { of: [], deeds: [], questions: [] }; for (const a of others) {
+    const its0 = pieces(`${said.slice(0, two.from)} , ${said.slice(two.to)}`).filter((y) => small(plain(y)).some((w) => small(bare(a.what)).includes(w))), own = its0.map((y) => tidy(y)).join(' ').trim(); if (saysNo(own)) continue; const x = await alone(bare(a.what), a, own), sole = x.options.filter((y) => y.deeds);
+    if (a.time && !x.over && sole.length === 1 && hoursSaid(own).length) third.deeds.push(...sole[0].deeds!); else if (x.ask) third.questions.push(x.ask); else continue; third.of.push(a);
+  }
+  const with3 = (x: Changed): Changed => ({ of: [...x.of, ...third.of], deeds: [...x.deeds, ...third.deeds], questions: [...x.questions, ...third.questions] });
+  // Only the new one was read, and others beside it: it rings as it is said, and so does each of them.
+  if (only) { const [a] = hers, x = await alone(next!, a), sole = x.options.filter((y) => y.deeds); return third.of.length ? with3(a?.time && !x.over && sole.length === 1 && hoursSaid(rest).length ? { of: mine, deeds: sole[0].deeds!, questions: [] } : { of: [], deeds: [], questions: [] }) : undefined; }
   if (rings) {
     const g = await stops(), deed: Deed = { do: 'drop', what: rings.name, dose: rings.name, when: {}, id: rings.id }, sure = g.stopSure(g.firstHeard([deed], words, h, v).deeds, words, h, v);
     const stop: Asks = 'question' in sure ? { text: sure.question.text, options: sure.question.options } : { text: say('endReminder', { thing: rings.name }, quiet), options: [{ key: 'end', label: say('endIt', {}, v), deeds: [deed] }, { key: 'leave', label: say('leaveIt', {}, v) }] };
-    if (same(next!)) return { of: mine, deeds: [], questions: [stop] };
+    if (same(next!)) return with3({ of: mine, deeds: [], questions: [stop] });
     const [a] = hers, x = await alone(next!, a), sole = x.options.filter((y) => y.deeds);
     // The reader named the new one, its hour is clear, and nothing else was said: it rings, as it did before.
-    if (a && !x.over && sole.length === 1 && a.time && hoursSaid(rest).length) return { of: mine, deeds: sole[0].deeds!, questions: [stop] };
-    return drug(next!) || !a ? { of: mine, deeds: [], questions: [...(x.ask ? [x.ask] : []), stop] } : { of: its, deeds: [], questions: [stop] };   // an hour that may be two is read as it is without the change
+    if (a && !x.over && sole.length === 1 && a.time && hoursSaid(rest).length) return with3({ of: mine, deeds: sole[0].deeds!, questions: [stop] });
+    return with3(drug(next!) || !a ? { of: mine, deeds: [], questions: [...(x.ask ? [x.ask] : []), stop] } : { of: its, deeds: [], questions: [stop] });   // an hour that may be two is read as it is without the change
   }
   const all: Option[] = [], over: string[] = []; for (const [x, a] of [...(next && !lasts ? [[next, hers[0] ?? its[0]] as const] : []), [old, its[0] ?? hers[0]] as const, ...(next && lasts ? [[next, hers[0] ?? its[0]] as const] : [])]) {
     const one = await alone(x, a), name = named(x), sure = one.options.filter((y) => y.deeds).slice(0, 2); if (one.over) over.push(one.over); if (!next) return one.ask ? { of: mine, deeds: [], questions: [one.ask] } : undefined;
@@ -131,7 +139,7 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
   const lost = [...new Set(over)].join(', ');
   // Nobody answers: then the question itself rings at the hour of the tablet, and at the first usual one where none was said (open-hour.ts). A doubt never ends in silence.
   const hours = [...new Set(all.flatMap((y) => (y.deeds ?? []).flatMap((d) => (d.when.at ? [d.when.at] : []))))].sort().slice(0, 4);
-  return { of: mine, deeds: [], questions: [{ text: [lost && say('notUnderstood', { words: lost }, quiet), say('ringsWhich', {}, quiet)].filter(Boolean).join(' '), rings: hours, aside: words, options: [...all.map((y, i) => ({ ...y, key: `w${i}` })), ...none({ deed: { do: 'task', what: words, dose: words, when: {} }, need: 'time', rings: [] }, v)] }] };
+  return with3({ of: mine, deeds: [], questions: [{ text: [lost && say('notUnderstood', { words: lost }, quiet), say('ringsWhich', {}, quiet)].filter(Boolean).join(' '), rings: hours, aside: words, options: [...all.map((y, i) => ({ ...y, key: `w${i}` })), ...none({ deed: { do: 'task', what: words, dose: words, when: {} }, need: 'time', rings: [] }, v)] }] });
 }
 const hoursIn = (x: string): string => /(?:(?:at|a las|subah|shaam|raat) )?\d{1,2}(?:(?::\d\d)(?: ?[ap]\.?m\.?)?| ?[ap]\.?m\.?| ?baje)|(?:at|a las) \d{1,2}/iu.exec(x)?.[0] ?? '';
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

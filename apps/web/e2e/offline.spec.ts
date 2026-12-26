@@ -77,7 +77,7 @@ test('the two fonts of the first words are asked for by the page itself, once', 
 const broken = test.extend({ uncaught: async ({ browserName: _ }, use) => { await use(undefined); } });
 broken.describe('a version with a mistake of ours in it', () => {
   const dist = path.resolve(import.meta.dirname, '../dist'), MINE = 'I cannot show this page properly. The mistake is mine, and your records are safe.', SHUT = 'Your records are here, and I cannot open them. I have changed nothing.';
-  for (const [wrong, what, line, kind] of [['view', 'a view fails in the engine', MINE, /^TypeError worker-/], ['page', 'a page fails while it is drawn', MINE, /^TypeError index-/], ['start', 'the engine fails while it opens', SHUT, /^RangeError worker-/]] as const) broken(`says so when ${what}, "Try again" brings the mended one, and it leaves a trace without a word of anyone's`, async ({ page }, info) => {
+  for (const [wrong, what, line, kind] of [['view', 'a view fails in the engine', MINE, /^TypeError opening-/], ['page', 'a page fails while it is drawn', MINE, /^TypeError index-/], ['start', 'the engine fails while it opens', SHUT, /^RangeError opening-/]] as const) broken(`says so when ${what}, "Try again" brings the mended one, and it leaves a trace without a word of anyone's`, async ({ page }, info) => {
     broken.setTimeout(120_000); broken.skip(!info.project.name.endsWith('light'));
     // The mended version is this one, and tells the site what trace it finds on the disk.
     const [bad, mended] = [wrong, 'seen'].map((what) => { const to = mkdtempSync(path.join(tmpdir(), 'vidura-wrong-')); execFileSync('node', ['e2e/later.ts', to, what], { cwd: path.dirname(dist), stdio: 'inherit', timeout: 120_000 }); return to; });

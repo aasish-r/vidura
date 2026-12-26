@@ -1,7 +1,8 @@
 // From a proven paper to records. Everything a paper changes is one list, for one change and one undo.
 // Who is believed: the paper says how much, when, where and to whom. She says what it was for. A question is asked only when nothing can be filed without the answer.
 import { type Day, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
-import { past, shopKey, sort, UNSORTED, type Past } from './categories.ts';
+import { past, shopKey, sort, type Past } from './categories.ts';
+import { UNSORTED } from './unsorted.ts';
 import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, whole, type Known, type PaperKnown, type Spot } from './draft.ts';
 import { atOf, best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';

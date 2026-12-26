@@ -3,7 +3,7 @@
 import { orWhen } from '../near.ts';
 import { MONEY_RESTS, addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { say, type Voice } from '@vidura/assistant/lines';
-import { UNSORTED } from '@vidura/money';
+import { UNSORTED } from '@vidura/money/unsorted';
 import { WORDS_MAX } from '@vidura/assistant/counting';
 import { openHours } from '../open-hour.ts';
 import { nextRing, promised, promises } from '../ringing.ts';

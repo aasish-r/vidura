@@ -103,5 +103,5 @@ test('"hai" is no hour: a tablet said in Hinglish without one asks at a waking h
     assert.deepEqual(rs.map(when).filter((x) => !/T(?:0[89]|1\d|2[01]):/.test(x)), [], words); assert.ok(!(t.question?.options ?? []).some((o) => /0?2:00/.test(o.label)), `${words}: ${t.question?.options.map((o) => o.label).join(' / ')}`);
   } }
   assert.equal(rang, 13, `only ${rang} of them ring once they are read`);
-  assert.deepEqual([hoursIn('subah aath baje goli khani hai'), hoursIn('dawai 8 baje leni hai'), hoursIn('uong thuoc luc hai gio')], [[['08:00']], [['08:00', '20:00']], [['02:00', '14:00']]]);
+  assert.deepEqual([hoursIn('subah aath baje goli khani hai'), hoursIn('dawai 8 baje leni hai'), hoursIn('uong thuoc luc hai gio'), hoursIn('kal 8 baje dawai leni hai'), hoursIn('kal 6 baje')], [[['08:00']], [['08:00', '20:00']], [['02:00', '14:00']], [['08:00', '20:00']], [['06:00', '18:00']]]);
 });

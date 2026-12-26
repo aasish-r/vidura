@@ -2,6 +2,7 @@
 // A change is a list of whole-field writes under one stamp, so it lands everywhere or loses field by field, never torn.
 // The merge rules are R1's (docs/research/r1.md): a clock that a wrong wall clock cannot fool, words that are never dropped, a final forget.
 import { isThing, MINE, sound, standsAs, tooNew, isWords, writtenAs, type Day, type Happening, type Id, type Rec, type Role, type Thing, type Wall } from './schema.ts';
+import { crowded } from './shape.ts';
 import { holdsTaken, untaken } from './taken.ts';
 import { addDays, dayNo, days, wall } from './time.ts';
 
@@ -612,7 +613,7 @@ export class Store {
     // Said once by this device, and nobody has done anything to the sentence or that record since: another version that knows other rules is not corrected in turn, or the two never stop (proposal 050).
     const own = evened.filter((c) => deviceOf(c.at) === this.device), since = (at: Stamp, id: Id) => { for (const [k, c] of this.log) if (k > at && c.say !== EVENED && c.ops.some((o) => o.id === id || o.id === source)) return true; return false; };
     const left = ops.filter((o) => { const had = own.findLast((c) => c.ops.some((x) => x.id === o.id && x.f === o.f && same([x.v, x.src], [o.v, o.src]))); return !had || since(had.at, o.id); });
-    if (!left.length) return undefined; const change: Change = { at: this.stamp(ops), by, from: source, say: EVENED, ops: left }; return this.keep(change);
+    if (!left.length || crowded(left)) return undefined; const change: Change = { at: this.stamp(ops), by, from: source, say: EVENED, ops: left }; return this.keep(change);
   }
 
   /**

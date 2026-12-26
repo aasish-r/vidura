@@ -1,0 +1,5 @@
+// "Remind me ... tonight", nobody answers: when does the one notice come, and which hours were offered? Said on Monday 28 December at 09:00.
+import { eng } from '../077/lib.mts'; const at=(n:number)=>new Date(n+19800000).toISOString().slice(5,16);
+for(const s of ['Remind me to call Mom tonight','Remind me to call Mom this evening','Remind me to call Mom this afternoon','Remind me to call Mom tomorrow evening','Remind me to call Mom tomorrow morning','Remind me to call Mom on Friday night','Remind me to call Mom on Friday afternoon','Remind me to call Mom tomorrow','Take Xyzol tonight','Take Telma tomorrow evening']) for(const now of ['2026-12-28T09:00:00+05:30','2026-12-28T17:55:00+05:30']){
+ const l=await eng(process.argv[2],{now}); const t=await l.say(s); await l.e.idle(); console.log(now.slice(11,16),s.padEnd(44),'| offers',(t.question?.options??[]).map((o:any)=>o.label).filter((x:string)=>/^\d/.test(x)).join(' ').padEnd(18),'| rings',(await l.agenda()).map((x:any)=>`${at(x.at)} "${x.title}"`).join(' · ')||'none'); l.e.stop(); }
+process.exit(0)

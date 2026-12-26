@@ -1,0 +1,32 @@
+diff --git a/packages/assistant/src/shapes.ts b/packages/assistant/src/shapes.ts
+index baed8ee6..31aff0e5 100644
+--- a/packages/assistant/src/shapes.ts
++++ b/packages/assistant/src/shapes.ts
+@@ -51,8 +51,8 @@ export function ending(words: string, today?: Day): { what: string; day?: string
+       const later = m[2].padStart(2, '0') > today.slice(8), month = +today.slice(5, 7) + (later ? 0 : 1); what = m[1]; day = `${+today.slice(0, 4) + (month > 12 ? 1 : 0)}-${String(((month - 1) % 12) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`; continue;
+     }
+     // "On Friday evening": the day is said, and the hour is still to be asked.
+-    m = !day && !repeat && !part ? what.match(new RegExp(String.raw`^(.+?),? ((?:on |this |next )?(?:${DAYS}|tomorrow|tmrw|tmw)) (morning|afternoon|evening|night)$`, 'i')) : null;
+-    if (m) { what = m[1]; day = short(m[2]); part = m[3].toLowerCase(); loose = true; continue; }
++    m = !day && !repeat && !part ? what.match(new RegExp(String.raw`^(.+?),? ((?:on |this |next )?(?:${DAYS}|tomorrow|tmrw|tmw)|this(?= afternoon| evening)) (morning|afternoon|evening|night)$`, 'i')) : null;
++    if (m) { what = m[1]; day = /^this$/i.test(m[2]) ? 'today' : short(m[2]); part = m[3].toLowerCase(); loose = true; continue; }
+     m = !day && !repeat ? what.match(new RegExp(String.raw`^(.+?),? (${DAY})$`, 'i')) : null;
+     if (m) { what = m[1]; day = short(m[2]); continue; }
+     break;
+diff --git a/packages/assistant/src/turn.ts b/packages/assistant/src/turn.ts
+index ffdb908f..022c78f4 100644
+--- a/packages/assistant/src/turn.ts
++++ b/packages/assistant/src/turn.ts
+@@ -1017,10 +1017,10 @@ export async function silent(a: Answer, deeds: Deed[], whole: string, h: Hands,
+   // With no day said, the next time that hour comes is meant, and the soonest stands first.
+   const loose = !p.deed.when.day && !d.repeat; const near = loose && !part && !mine.length ? await nearRules() : undefined; if (near) return { ...a, state: 'asking', line: undefined, question: ((q) => (aside ? { ...q, text: `${aside} ${q.text}` } : q))(near.nearFirst(p, h, v)) };
+   const ahead = loose ? [...could.filter((at) => at > now), ...could.filter((at) => at <= now)] : could.filter((at) => p.deed.when.day !== today || at > now), q = askTime(p, h, v, ahead.length ? [...ahead] : ['21:00']);
+-  const options = q.options.map((o) => (!d.when.day && !d.repeat && o.deeds ? { ...o, label: cap(whenText(o.deeds.find((x) => x.what === d.what)!.when, h, v)) } : o)); return { ...a, state: 'asking', line: undefined, question: { ...(mine.length ? q : withoutHour(q)), options, text: [aside, d.but && butNot(d, h, v), say('ringsNot', {}, plainVoice(v))].filter(Boolean).join(' ') } };
++  const options = q.options.map((o) => (!d.when.day && !d.repeat && o.deeds ? { ...o, label: cap(whenText(o.deeds.find((x) => x.what === d.what)!.when, h, v)) } : o)); return { ...a, state: 'asking', line: undefined, question: { ...(mine.length ? q : part && ahead.length ? withoutHour(q, [ahead[0]]) : withoutHour(q)), options, text: [aside, d.but && butNot(d, h, v), say('ringsNot', {}, plainVoice(v))].filter(Boolean).join(' ') } };
+ }
+ /** Hours that nobody said are buttons only. What rings until there is an answer is the question, once. */
+-export const withoutHour = (q: ReturnType<typeof askTime>): ReturnType<typeof askTime> => { const pending = { ...q.pending, rings: [] } as Pending; return { ...q, pending, rings: [], options: q.options.map((o) => (o.pending ? { ...o, pending } : o)) }; };
++export const withoutHour = (q: ReturnType<typeof askTime>, rings: string[] = []): ReturnType<typeof askTime> => { const pending = { ...q.pending, rings } as Pending; return { ...q, pending, rings, options: q.options.map((o) => (o.pending ? { ...o, pending } : o)) }; };
+ /** Scripts in which no hour is read here. What only a model gives is asked once, with that hour on the button. */
+ export const NO_HOURS = /[\p{Script=Georgian}\p{Script=Armenian}\p{Script=Khmer}\p{Script=Lao}\p{Script=Myanmar}\p{Script=Sinhala}\p{Script=Tibetan}\p{Script=Mongolian}\p{Script=Thaana}]/u;
+ /** A day that stood where no rule could read it. "Kal" is tomorrow for something still to be done. */

@@ -1,0 +1,99 @@
+diff --git a/packages/assistant/src/as-task.ts b/packages/assistant/src/as-task.ts
+index 7e415af4..4330094d 100644
+--- a/packages/assistant/src/as-task.ts
++++ b/packages/assistant/src/as-task.ts
+@@ -19,7 +19,7 @@ const SOME_DAY = /\b(?:today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day
+ export async function made(text: string, h: Hands, v: Voice, keep: string): Promise<Answer> {
+   if (saysLength(text) && !h.me.near) { const a = await (await nearRules())?.fromNowOn(text, undefined, h, v, keep); if (a && 'state' in a) return a; if (a) h = a; }   // "in 10 minutes", counted from now
+   const words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me);
+-  const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
++  const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), fixed: h.me.fixed, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
+   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(words) || words, refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e0 = refused ? null : ending(clocked(bare), h.me.today), e = e0 && e0.time && hangs(e0.what) ? null : e0;
+   // A medicine with no hour and no part of the day: only when.
+   const drug = refused || NOT_TAKEN.test(words) || SOME_DAY.test(words) ? undefined : doseIn(act('task', { what: bare, repeat: 'daily' }), h.me.medicines, namesOf(h.me)); if (drug?.sure) return (await doseSaid()).aboutDose(text, h, takenApart(text, h.me.today, h.me.medicines, namesOf(h.me)), drug.name);
+diff --git a/packages/assistant/src/hands.ts b/packages/assistant/src/hands.ts
+index 5ddd4b9d..e3e8e6c1 100644
+--- a/packages/assistant/src/hands.ts
++++ b/packages/assistant/src/hands.ts
+@@ -25,7 +25,9 @@ export interface Me extends Known {
+   rules: string[];               // what they put first. Goes to `weigh` only
+   own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
+   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
+-  open: Named[];                 // open tasks, events and rhythms
++  open: Named[];                 // open tasks, rhythms and goals. Their names may go to a model (match_thing)
++  /** Names of what stands fixed on a day ahead, an appointment or a dinner: for the phone's own reading alone, and never for a model. */
++  fixed?: string[];
+   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
+   noMedicines?: true;             // medicines are not open for this person: none is taken in, and none is marked (not-ready.ts)
+   last?: Named & { text: string; once?: Id };   // what the last sentence changed, and how it was confirmed. `once`: today's dose alone, where the medicine itself is as it was
+diff --git a/packages/assistant/src/reader.ts b/packages/assistant/src/reader.ts
+index 183ec237..efa3c57c 100644
+--- a/packages/assistant/src/reader.ts
++++ b/packages/assistant/src/reader.ts
+@@ -108,7 +108,7 @@ function task(rest: string, today?: Day): Act | null {
+ const only = (what: string, open: string[]): boolean => {
+   const w = what.split(/\W+/).filter((x) => x.length > 2).map(fold); return w.length > 0 && open.filter((o) => { const all = o.split(/\W+/).map(fold); return w.every((x) => all.includes(x)); }).length === 1;
+ };
+-function pattern(raw: string, open: string[], today?: Day): Act | null {
++function pattern(raw: string, open: string[], today?: Day, fixed: string[] = []): Act | null {
+   const t = clocked(raw).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
+   const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return hanging(simple);
+   // "I took it", "I skipped my tablet": the whole sentence, and nothing beside it. What it was taken or left out of is for the records to say.
+@@ -120,8 +120,11 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
+   if (is(`^([\\p{L}][\\p{L} ]{1,40}?),? (?:ke |ka |ki |was |pe |par )?(${AMOUNT})(?: diye| diya| kharch(?: kiye| hue| ho gaye)?| lage| rupaye diye)?$`) && (PAID.test(s) || /,(?!\d)/.test(t) || SPENDS.test(m![1])) && !NOT_MONEY.test(m![1]) && !toSomebody(t) && !byAnother(t) && (PAID.test(s) || (parseAmount(m![2])?.minor ?? 0) >= SMALL)) return spend(m![2], m![1].replace(/^aaj /, ''));
+   if (is(/^remind me (?:to not|not to) (.{3,60})$/)) return task(`do not ${t.slice(-m![1].length)}`, today);
+   if (is(/^(?:remind me to|yaad dilana) (?!never|not)(.{3,60})$/)) return task(t.slice(-m![1].length), today);
+-  if (is(/^(?:move|shift|push) (?:the |my )?(.{2,40}?) to (.{3,30})$/)) { const w = only(m![1], open) && dayTime(m![2]); return w ? act('move', { what: m![1], ...w }) : null; }
+-  if (is(/^(?:done with|finished|completed) (?:the |my )?(.{2,40})$/)) return only(m![1], open) ? act('done', { what: m![1] }) : null;
++  // An appointment is moved and called off as an errand is moved. Where a name fits an errand and an appointment, or two of them, nothing is taken for granted.
++  const all = [...open, ...fixed], named = (x: string) => all.filter((o) => fold(o) === fold(x)).length === 1, isFixed = (x: string) => (named(x) ? fixed.some((o) => fold(o) === fold(x)) : only(x, all) && only(x, fixed));
++  if (is(/^(?:move|shift|push) (?:the |my )?(.{2,40}?) to (.{3,30})$/)) { const at = isFixed(m![1]) ? clock(m![2]) : null, w = (named(m![1]) || only(m![1], all)) && (dayTime(m![2]) ?? (at ? { time: at } : null)); return w ? act('move', { what: m![1], ...w }) : null; }
++  if (is(/^(?:cancel|call off) (?:the |my )?(.{2,40})$/) && isFixed(m![1])) return act('drop', { what: m![1] });
++  if (is(/^(?:i(?:['’]ve| have)? )?(?:done with|finished|completed) (?:the |my )?(.{2,40})$/)) return only(m![1], open) ? act('done', { what: m![1] }) : null;
+   if (is(/^(?:weight|weighed) (\d{2,3}(?:\.\d)?)(?: ?(kgs?|kilos?|lbs?|pounds))?(?: this morning| today)?$/)) return act('log', { what: 'weight', amount: [m![1], m![2]].filter(Boolean).join(' '), day: 'today' });
+   if (is(/^(ran|walked) (\d{1,3}(?:\.\d{1,2})? ?km)$/)) return act('log', { what: m![1] === 'ran' ? 'run' : 'walk', amount: m![2], day: 'today' });
+   if (is(/^(?:took (?:the|my) (?:tablet|medicine|pill)|dawai (?:le li|kha li))$/)) return act('log', { what: 'tablet', day: 'today' });
+@@ -178,7 +181,7 @@ function sumsIn(raw: string, names: string[], open: string[], today?: Day): Read
+ export const readsAlone = (raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): boolean => isRequest(raw) && !advice(raw) && read(raw, o) !== null;
+ 
+ /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
+-export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day; medicines?: Medicine[]; names?: string[] } = {}): Read | null {
++export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day; medicines?: Medicine[]; names?: string[]; fixed?: string[] } = {}): Read | null {
+   if (!isRequest(raw)) return null;
+   const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ ?[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
+   if (asksWhatICan(s)) return command(act('help'), { opens: 'could' });
+@@ -190,7 +193,7 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
+   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
+   const taken = dosesAlone(raw, o.medicines, o.names), drug: Read | undefined = taken && { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) }; if (drug?.doses?.some((d) => d.hours.length)) return drug;
+   // Everyday words for money that went. Only what the patterns leave.
+-  const plain = hanging(pattern(fromHour(paidWith(raw)), open, o.today)), whole = (plain && PAYER.test(plain.what) && (o.names ?? []).some((n) => n.toLowerCase() === plain.what.replace(PAYER, '').toLowerCase()) ? null : plain) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
++  const plain = hanging(pattern(fromHour(paidWith(raw)), open, o.today, o.fixed)), whole = (plain && PAYER.test(plain.what) && (o.names ?? []).some((n) => n.toLowerCase() === plain.what.replace(PAYER, '').toLowerCase()) ? null : plain) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+   const sums = sumsIn(raw, o.names ?? [], open, o.today); if (sums) return sums;
+   if (drug) return drug;
+   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
+diff --git a/packages/assistant/src/turn.ts b/packages/assistant/src/turn.ts
+index ffdb908f..4825ba52 100644
+--- a/packages/assistant/src/turn.ts
++++ b/packages/assistant/src/turn.ts
+@@ -165,7 +165,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
+     const again = await (await stops().catch(() => undefined))?.startAgain(text, h, v); if (again) return { ...nothing(keep), ...again };
+   }
+   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
+-  const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
++  const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), fixed: h.me.fixed, name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
+   // "What do I have today?" The device knows, and nobody else is asked (#153). A name that is not on record goes its usual way.
+   let missed: Pick<Answer, 'line' | 'show'> | undefined;
+   if (!weighs && h.days && !(here?.tier === 'command' && (here.opens || here.acts.length)) && !(h.me.noting && !asks(text)) && OWN_DAYS.test(text)) {
+diff --git a/packages/engine/src/turns.ts b/packages/engine/src/turns.ts
+index 51f52c88..9567fafa 100644
+--- a/packages/engine/src/turns.ts
++++ b/packages/engine/src/turns.ts
+@@ -441,7 +441,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
+   return {
+     now: c.now, today: c.today, zone: o.zone, currency: currencyOf(s, o.locale, o.zone), country: countryOf(o.locale, o.zone), stands: nearby(o.locale, o.zoneNow?.() ?? o.zone), address: c.address, ...(name ? { name } : {}), people, places: things.filter((t) => t.role === 'place' && !COMMON_PLACE.test(t.name)).map((t) => t.name), where: { can: c.place.kind !== 'phone' ? 'cannot' : c.place.where === 'yes' ? 'here' : c.place.where ?? 'cannot', all: things.filter((t) => t.role === 'place' && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name, ...(spotOf(t) ? { known: true as const } : {}), ...(t.asked ? { asked: t.asked } : {}) })), ...((end) => (end ? { end } : {}))(dayEnds(c)) },
+     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
+-    rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
++    rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })), fixed: s.between(c.today, addDays(c.today, 60)).filter((h) => h.act === 'do' && h.state === 'planned' && !h.thing && !!h.text && h.via !== 'read').map((h) => h.text!),
+     medicines: medicinesOf(c), ...(c.medicines ? { noMedicines: true as const } : {}),
+     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
+     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),

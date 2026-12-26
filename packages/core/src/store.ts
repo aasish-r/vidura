@@ -224,6 +224,26 @@ class Under<K extends string> {
   delete(k: K, id: Id): void { const x = this.all.get(k); if (x === id) this.all.delete(k); else if (x !== undefined && typeof x !== 'string' && x.delete(id) && !x.size) this.all.delete(k); }
   *[Symbol.iterator](): Generator<[K, Iterable<Id>]> { for (const [k, x] of this.all) yield [k, typeof x === 'string' ? [x] : x]; }
 }
+/**
+ * Who stands under whom, as it is written. A record can be damaged: a thing that is written under itself, or two under each other. Every one that such a circle goes through stands on its own, under nothing, on every device alike.
+ * What was written stays as it is, and one that stands under something in the circle stays there. So whoever walks from a thing to its parent comes to an end, and needs no thought of its own.
+ */
+class Ups {
+  private readonly up = new Map<Id, Id>();
+  private readonly under = new Map<Id, number>();
+  /** Those that a circle goes through. */
+  readonly round = new Set<Id>();
+  /** Answers with those for which it is no longer as it was: in a circle now, or not any more. */
+  set(id: Id, parent: unknown): Set<Id> {
+    const old = this.up.get(id), now = typeof parent === 'string' ? parent : undefined, other = new Set<Id>(); if (old === now) return other;
+    if (this.round.has(id)) for (let x = id; !other.has(x); x = this.up.get(x)!) { other.add(x); this.round.delete(x); }
+    if (old !== undefined) { const n = this.under.get(old)! - 1; if (n) this.under.set(old, n); else this.under.delete(old); }
+    if (now === undefined) { this.up.delete(id); return other; } this.up.set(id, now); this.under.set(now, (this.under.get(now) ?? 0) + 1);
+    // Only one that something stands under can close a circle. Otherwise a long chain would be walked along for each that is added at its end.
+    if (!this.under.has(id)) return other; const way = new Set([id]); let x: Id | undefined = now; while (x !== undefined && !way.has(x)) { way.add(x); x = this.up.get(x); }
+    if (x === id) for (const y of way) { this.round.add(y); other.add(y); } return other;
+  }
+}
 /** What a record names besides what it happens to and what it moves: those are found by `byThing`. */
 function named(r: Rec, mark: (id: Id | null | undefined) => void): void {
   mark(r.about); mark(r.with); if (!isThing(r)) return; mark(r.parent); mark(r.holder); mark(r.serves);
@@ -233,14 +253,22 @@ function named(r: Rec, mark: (id: Id | null | undefined) => void): void {
 const listed = <T>(x: readonly T[] | undefined): readonly T[] => (Array.isArray(x) ? x : []);
 
 export class Store {
-  /** Every record as it stands: see `standsAs`. */
+  /** Every record as it stands: see `standsAs`. No way up from one thing to the next ever comes back to where it began (`Ups`). */
   recs = new Map<Id, Rec>();
   /** Those few that are written otherwise than they stand, as they are written. That is what goes to the disk and to other devices. */
   private raw = new Map<Id, Rec>();
   /** A record as it is written. */
   asWritten(id: Id): Rec | undefined { return this.raw.get(id) ?? this.recs.get(id); }
   /** Notes how it is written, and gives how it stands. */
-  private stand(r: Rec): Rec { const now = standsAs(r); if (now === r) this.raw.delete(r.id); else this.raw.set(r.id, r); return now; }
+  private stand(r: Rec): Rec {
+    // Another one in the circle stands otherwise as soon as this one is written, and it is put there again.
+    for (const id of this.ups.set(r.id, (r as Thing).parent)) { const x = id !== r.id && this.asWritten(id); if (x) this.put(this.place(x)); }
+    return this.place(r);
+  }
+  private place(r: Rec): Rec { let now = standsAs(r); if (this.ups.round.has(r.id)) { const { parent: _, ...own } = now as Thing; now = own as Rec; } if (now === r) this.raw.delete(r.id); else this.raw.set(r.id, r); return now; }
+  /** One that stands on its own because of a circle has no parent to show. Whoever changes something else on it has not taken away what is written. */
+  private upAsWritten(next: Rec, was: Rec | undefined): Rec { const up = this.ups.round.has(next.id) && (next as Thing).parent === undefined && (was as Thing | undefined)?.parent; return up ? { ...next, parent: up } as Rec : next; }
+  private readonly ups = new Ups();
   regs = new Registers();
   /** Every change, as it lies there. What a person is shown of it is `history`. */
   log = new Log();
@@ -379,7 +407,7 @@ export class Store {
     const next = this.again(wanted).filter((r) => !this.newer(r.id)).map((r) => this.renamed.size && 'reply' in r && r.reply ? { ...r, reply: this.renumbered(r.reply) } : r); this.hold(next); const ops: Op[] = [];
     // A record named twice counts once, as it was named last. Two writes of one field under one stamp would end differently on different devices.
     for (const r of new Map(next.map((x) => [x.id, x])).values()) {
-      const lies = this.asWritten(r.id), old = (lies ?? {}) as Record<string, unknown>, neu = (r.gone ? r : writtenAs(r as Rec, lies)) as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
+      const lies = this.asWritten(r.id), old = (lies ?? {}) as Record<string, unknown>, neu = (r.gone ? r : this.upAsWritten(writtenAs(r as Rec, lies), lies)) as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       // What this sentence had made was replaced (`agree`), and is written again: every field of it anew. Those that are the same would else belong to the change that was replaced, and go with it (#86, row 38). Not after an Undo: the one before it would no longer find its own.
       const anew = !!old.gone && !neu.gone && this.log.get(regs?.gone?.at ?? '')?.say === EVENED;
@@ -626,6 +654,7 @@ export class Store {
   private erase(ids: Id[]): void {
     this.stale(); const gone = new Set(ids);
     for (const id of gone) { this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.raw.delete(id); this.regs.delete(id); this.thingIds.delete(id); this.off.delete(id); this.odd.delete(id); this.left.delete(id); }
+    for (const id of gone) for (const x of this.ups.set(id, undefined)) { const r = this.asWritten(x); if (r) this.put(this.place(r)); }
     for (const [k, x] of this.log) if (x.ops.some((o) => gone.has(o.id))) { this.log.set(k, { ...x, ops: x.ops.filter((o) => !gone.has(o.id)) }); this.dirty.log.add(k); }
   }
 

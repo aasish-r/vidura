@@ -209,7 +209,7 @@ const BREAKS = [
   ["what has a day and no hour is not told, and nobody says so", 'packages/engine/src/own-days.ts', "...p.noHour, ", "", 'own-days', 'what has a day and no hour is told'],
   ["\"ammas metformin\" is taken for one's own", 'packages/assistant/src/alike.ts', "(/s['’]?$/iu.test(all) && all.length > who.length ? `${who}'s` : all)", "all.length < 0 ? who : all", 'ammas-tablet', 'and what is meant is done with hers'],
   ["a parent in the letters of India is nobody", 'packages/assistant/src/alike.ts', "return kinIn(said); }", "return undefined; }", 'ammas-tablet', 'and what is meant is done with hers'],
-  ["a name on nobody's list before a medicine is not heard", 'packages/assistant/src/alike.ts', "return !!w && !NO_PERSON", "return !!w && NO_PERSON", 'ammas-tablet', "somebody else's tablet without the apostrophe"],
+  ["a name on nobody's list before a medicine is not heard", 'packages/assistant/src/alike.ts', "return !!w && !NO_PERSON", "return !!w && NO_PERSON", 'ammas-tablet', 'mine rings on whatever is tapped'],
   ["what Papa took is asked about by my own hour", 'packages/assistant/src/whose.ts', "(?:की|का|के|ने|को)) ${w", "(?:की|का|के)) ${w", 'ammas-tablet', 'hers was given'],
   ["her other tablet is offered in the place of the one that was named", 'packages/assistant/src/who-meant.ts', "(named(x.own) || !all.some((y) => named(y.own)))", "(named(x.own) || !!all.length)", 'ammas-tablet', 'her other tablet'],
   ["the rest of the week is not understood", 'packages/assistant/src/own-days.ts', "['(?:the )?rest of (?:the|this|my) week', () => ({ ...on(0, sunday), week: true })],", "", 'own-days', 'the rest of the week is from today'],

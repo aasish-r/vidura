@@ -37,6 +37,8 @@ test('hers was given: my own dose is neither marked nor asked about', async () =
 test('mine is still mine: a time, a doctor and a word that only looks like it name nobody', async () => {
   for (const said of ['stop metformin', 'Metformin बंद कर दो', 'मेरी Metformin बंद कर दो']) assert.ok(!(await after(said, stop, 'Amma')).mine, said);
   for (const said of ['skip tonights metformin', 'skip todays metformin', 'raat ki metformin aaj nahi', 'रात की Metformin बंद कर दो', 'my doctors metformin, stop it', 'stop my mondays metformin']) { const r = await after(said, skip, 'Amma'); assert.ok(r.hers, said); assert.doesNotMatch(`${r.first} ${r.offered}`, /(?:tonight|today|monday|doctor|raat|रात)[^ ]*'s|Which one|Kaun si/i, `${said}: ${r.first}`); }
+  // "Ki" is "that" as often as "of".
+  for (const said of ['doctor ne kaha ki metformin band karo', 'doctor bol rahe hai ki metformin band karo', 'डॉक्टर ने कहा कि Metformin बंद करो']) { const r = await after(said, stop, 'Amma'); assert.doesNotMatch(r.first, /['’]s|Kaun si/, said); }
   assert.match((await after('move metformin to 7 pm', move, 'Amma')).first, /Metformin/);
 });
 test('her other tablet is not offered in the place of the one that was named', async () => {

@@ -44,14 +44,17 @@ const few: Check = (v) => Array.isArray(v) && v.length <= 1000 && v.every(stamp)
 const WRITE: [string, Check][] = [['src', mark], ['wasSrc', mark], ['over', some(mark)], ['under', mark], ['ends', few], ['back', few], ['laid', stamp]];
 const write: Check = (w) => (Array.isArray(w) ? w.length === 2 && goodName(w[0]) && plain(w[1]) : like(w, [['f', goodName]], WRITE) && !Object.hasOwn(w, 'id') && plain(w));      // whose field it is stands beside it, and only there
 const CHANGE: [string, Check][] = [['from', text], ['undoes', mark], ['say', text], ['part', id], ['forget', some(id)], ['old', flag], ['guest', flag], ['vouch', flag]];
+/** The most writes for one record in one change. A record of ours has at most some forty fields, and no change that was ever seen wrote more than eleven of one. What is longer than this is no change, here and on every other device, so nothing longer may be written here either (`tooLarge`). */
+export const WRITES = 500;
+export function crowded(ops: readonly Op[]): boolean { const n = new Map<Id, number>(); for (const { id: x } of ops) { const m = (n.get(x) ?? 0) + 1; if (m > WRITES) return true; n.set(x, m); } return false; }
 /** One change as it travels: see `packChange`. */
 export function fitsChange(v: unknown): boolean {
   if (!like(v, [['at', stamp], ['by', text], ['ops', Array.isArray]], CHANGE)) return false;
   for (const k of Object.keys(v)) if (k !== 'ops' && (k === '__proto__' || !plain(v[k]))) return false;
   // One field twice under one stamp: which of the two stands would depend on the way they came. Not where one of them is about the layer above (`laid`, `back`): an Undo puts hers back, and a guest's on top of it.
-  const seen = new Set<string>();
+  const seen = new Set<string>(), many = new Map<unknown, number>();
   for (const o of v.ops as unknown[]) {
-    if (!Array.isArray(o) || o.length !== 2 || !id(o[0]) || !Array.isArray(o[1])) return false;
+    if (!Array.isArray(o) || o.length !== 2 || !id(o[0]) || !Array.isArray(o[1])) return false; const n = (many.get(o[0]) ?? 0) + o[1].length; if (n > WRITES) return false; many.set(o[0], n);
     for (const w of o[1]) { if (!write(w)) return false; const key = `${Array.isArray(w) ? w[0] : (w as Op).f}${!Array.isArray(w) && ('laid' in w || 'back' in w) ? '^' : ''} ${o[0]}`; if (seen.has(key)) return false; seen.add(key); }
   }
   return true;

@@ -312,11 +312,11 @@ test('from an empty app: work is taken on and kept, money is said for it twice, 
   small(look);
   const n = new Date(Date.now() + 20 * 86_400_000).getUTCDate(), day = `${n}${['st', 'nd', 'rd'][[1, 21, 31].includes(n) ? 0 : [2, 22].includes(n) ? 1 : [3, 23].includes(n) ? 2 : 3] ?? 'th'}`;
   await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill(`Take on the Meridian website, 14 hours, due the ${day}`); await page.keyboard.press('Enter'); await page.getByRole('button', { name: 'Keep this plan' }).click(); await expect(page.getByRole('main')).toContainText('Kept.');
-  await say(page, 'Spent 200 dollars on the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('$200 for Meridian website'); await say(page, 'Spent 40 dollars on fonts for the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('$40 for Meridian website');
-  await page.goto('/#/tasks/work'); await page.getByRole('main').getByRole('link', { name: /Meridian website/ }).first().click(); const paid = page.locator('.listed').getByRole('listitem'); await expect(paid).toHaveCount(2); await expect(page.getByRole('main')).toContainText('$240');
+  await say(page, 'Spent 200 euros on the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('€200 for Meridian website'); await say(page, 'Spent 40 euros on fonts for the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('€40 for Meridian website');
+  await page.goto('/#/tasks/work'); await page.getByRole('main').getByRole('link', { name: /Meridian website/ }).first().click(); const paid = page.locator('.listed').getByRole('listitem'); await expect(paid).toHaveCount(2); await expect(page.getByRole('main')).toContainText('€240');
   await page.screenshot({ path: `pictures/${info.project.name}/WorkMoney.png` });
-  await paid.filter({ hasText: 'Fonts' }).getByRole('link').click(); await expect(page.locator('.title')).toContainText('$40'); await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click();
-  await expect(paid).toHaveCount(1); await expect(page.getByRole('main')).toContainText('$200'); await expect(page.getByRole('main')).not.toContainText('$240');
+  await paid.filter({ hasText: 'Fonts' }).getByRole('link').click(); await expect(page.locator('.title')).toContainText('€40'); await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click();
+  await expect(paid).toHaveCount(1); await expect(page.getByRole('main')).toContainText('€200'); await expect(page.getByRole('main')).not.toContainText('€240');
 });
 
 test('a file is kept in a moment, and the line about it stays when the sheet has closed over the page, and goes on another page', async ({ page, look }) => {

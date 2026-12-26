@@ -5,7 +5,7 @@ import { figuresSaid } from './amounts.ts';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, onTheList, partly, shareOnly, stillToCome, theSame } from './told.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './read-rules.ts';
-import { ownWords } from './guard.ts';
+import { own, ownWords } from './guard.ts';
 import type { Me } from './hands.ts';
 import { loosened } from './loose.ts';
 import type { Mask } from './mask.ts';
@@ -13,6 +13,7 @@ import { doseIn, namedIn, saysMedicine } from './medicine.ts';
 import { shares } from './shares.ts';
 import { firstNames, owned } from './whose.ts';
 import { DOES, oneTake } from './one-take.ts';
+import { aboutIt } from './which.ts';
 import { limited, namesOf, offered, open, unmarked } from './turn.ts';
 
 /** "Co-op ki kisht NUMBER1", ticked off with the sum left in its name. The model cannot see that it is money; the phone can, by its thousands mark. Then it was paid. */
@@ -56,6 +57,8 @@ export function understood(out: unknown, text: string, me: Me, mask: Mask): { re
   }
   // "Skip my tablet tonight", read by its name on record: nobody has to say the name of the only tablet there is.
   const again = theSame({ acts, unsure: reading.unsure }, text, me.last?.outside ? undefined : me.last?.text, me.currency); acts.splice(0, acts.length, ...again.acts); reading.unsure = again.unsure;
+  // "She had it", after her ring: it is a tablet that is spoken of and no figure of anybody's. A name or a medicine that only the reader brought is no reason to throw the sentence away (guard.ts): which one is asked.
+  if (me.medicines?.some((m) => m.at) && !/\d/.test(text) && aboutIt(text) && !namedIn(text, me.medicines).length) for (const [i, a] of acts.entries()) if (a.do === 'log' && !a.amount && a.who && !own(a.who, text)) acts[i] = { ...a, who: '', what: own(a.what, text) ? a.what : 'it' };
   const byName = (a: Act) => /^(?:move|done|drop|log)$/.test(a.do) && (saysMedicine(text) || namedIn(text, me.medicines ?? []).length > 0) && !!me.medicines?.some((m) => m.name.toLowerCase() === a.what.trim().toLowerCase());
   const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, me.people, me.last?.outside ? '' : me.last?.text); return { ...r, acts: [...named.map((a) => (figuresSaid(a.gloss, text) ? a : { ...a, gloss: '' })), ...(rest.length ? ownWords({ ...r, acts: rest }, text, me.people, me.last?.outside ? '' : me.last?.text).acts : [])] }; };
   if (bad.length) return { why: 'doubt' };

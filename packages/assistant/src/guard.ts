@@ -411,7 +411,7 @@ export const neverSent = (request: string): boolean => request.split('\n').some(
 
 const tokens = (s: string) => flat(s).match(/[\p{L}\p{N}]+/gu) ?? [];
 /** Is this made of the words that were said? A word counts when its first letters stand there, because a reader writes "payment" for "pay". */
-function own(what: string, said: string): boolean {
+export function own(what: string, said: string): boolean {
   const ws = tokens(what).filter((x) => x.length > 2), all = tokens(said).map((x) => x.slice(0, 4)); if (!ws.length) return true;
   return ws.filter((x) => all.some((y) => y.length > 1 && (x.startsWith(y) || y.startsWith(x.slice(0, 4))))).length * 2 >= ws.length;
 }

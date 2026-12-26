@@ -2,6 +2,43 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 19 · 26 December 2026
+
+**Commit:** `main` 4533d834. The round began on 8d632f99, 393 commits after round 18's 62d88a93, and `main` moved twice while it ran. What matters most was tried again on 4533d834. The whole test suite ran on 8d632f99 only.
+
+**Open findings:** critical 0 · high 1 · medium 3 · low 6, by what stands on the private board. One entry is new this round, a low one. Twelve were closed, because their mends are in `main` and hold. One that was thought to be mended holds only in part. Details went to the owner. **Because of the high and medium ones, no invite may go out yet.**
+
+**Looked at closely**
+- The stricter syncing, the rules about who may open the records, and forgetting: the join that the last rounds had waited for. The old attacks again, then ways round the mends.
+- Records that name each other: circles in ten fields.
+- What may be sent to a model: odd signs, names in several languages, sixteen fresh sentences, and the titles of events.
+- Long and odd sentences: some 370 rows of words, up to 16,000 letters.
+- A plan that is not built yet, for the lead.
+
+**Held when tried**
+- Circles of two and three records: every page opens, and nothing is left out.
+- What was forgotten stood in no record, in no change and not on the disk, also where one of the new answers had repeated it.
+- No title of an event went to a model, and none became a reminder.
+- An event without an end stops no page.
+- Planted faults for the mends that were closed: 60 played, all noticed.
+- The project's own tests: 3,485 of the packages, the apps and the tools with one skipped, and 294 of the servers in Cloudflare's runtime. All green. Types and lists are green. One test that measures time was red in some runs while this machine was busy.
+- No package has a known weakness, and every action from outside is pinned to a commit.
+
+**Read and not run**
+- What changed in the Android app, in the workflows, in the servers and in the way back from Google's calendar, which is switched off.
+- GitHub's settings as far as this machine may see them: as before.
+
+**Not looked at**
+- Sign in with Google and bank mail: they are not in `main`. Files in a bucket: nothing new was tried.
+- Files made to break the readers of papers: nothing new was tried.
+- What stands on a locked screen was not gone through again as a whole.
+- Area 7, sharing: it is not in the first release.
+- Most of the commits were not read line by line. The browser tests and most planted faults were not run.
+- No phone, no emulator, no live service, no real model.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends as soon as they are in `main`. Then the page that opens a kept file, files in a bucket, and the locked screen after the last joins.
+
 ## Round 18 · 25 December 2026
 
 **Commit:** `main` 62d88a93, 101 commits after round 17's db5f1ab6.

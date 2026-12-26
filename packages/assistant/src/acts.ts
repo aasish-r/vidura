@@ -22,6 +22,7 @@ export interface Act {
   until: string;
   repeat: string;
   paid?: true;                    // set by code only (rests.ts): a note that was made of a sum, or a goal to save for something
+  out?: true;                     // set by code only (rests.ts): a note of money that went out, and of nothing else
   on?: { id: Id; name: string };  // set by code only (rests.ts): the plan that this money was for, or `ons`, those among which only the person can tell
   ons?: { id: Id; name: string }[];
   offers?: Money[];              // set by code only: what a sum in words may have been, where a word has a slip in it or two readings differ. It is offered, and never filed by itself
@@ -65,6 +66,7 @@ export interface Deed {
   days?: Often;                 // beside `repeat`: on several days of the week (0 = Sunday), or each so many days, weeks or months. See rhythm.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   sum?: true;                    // goal: it is about saving, and no sum is asked for. note: a sum was said that belongs to no plan. It is nobody's opinion of the thing, and no word about a medicine
+  out?: true;                    // a note of money that went out: put right, it can still go to a plan
   on?: { id: Id; name: string }; // spend: the goal or project it was for. It is kept with that plan and nowhere else, see rests.ts
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour

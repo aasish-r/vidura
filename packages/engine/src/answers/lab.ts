@@ -23,7 +23,7 @@ const valueRow = (c: Ctx, h: Value): Row => { const line = h.effects[0]?.thing, 
 export function reportPage(c: Ctx, paper: Thing) {
   const all = valuesOf(c, paper.id), h = all[0], who = whoseIt(c, paper); if (!h) return undefined;
   const rows = all.map((x) => ({ x, row: valueRow(c, x) })).sort((a, b) => Number(!!b.x.lab.crit) - Number(!!a.x.lab.crit)).map((x) => x.row), crit = all.some((x) => x.lab.crit);
-  return { title: who ? P.lab.of(who) : P.lab.paper, text: [crit ? P.lab.call : '', `${upper(long(c, h.when.day))}${h.lab.dated ? P.lab.dayOfReport : ''}. ${P.lab.values(all.length)}. ${P.lab.printedRange}`].filter(Boolean).join(' '), list: [], values: rows, open: { id: paper.id, name: P.lab.open } };
+  return { title: who ? P.lab.of(who) : P.lab.paper, text: [crit ? P.lab.call : '', `${upper(long(c, h.when.day))}${h.lab.dated ? P.lab.dayOfReport : ''}. ${P.lab.values(all.length)}. ${P.lab.printedRange}`].filter(Boolean).join(' '), list: [], values: rows, open: { id: paper.id, name: P.lab.open }, forget: { id: paper.id, ask: P.forgetFact } };
 }
 /** How far back a line of a lab is shown: from its first value, with a little room. Reports come once or twice a year. */
 const over = (c: Ctx, first: Day) => { const from = addDays(first, -20); return { from: from < addDays(c.today, -40) ? from : addDays(c.today, -40), to: addDays(c.today, 14) }; };
@@ -32,6 +32,7 @@ export function labLine(c: Ctx, t: Thing) {
   const all = valuesOn(c, t.id), h = all[0]; if (!h) return { title: t.name, text: P.noneYet, list: [] };
   const drawing = drawn(c, t, all, all.at(-1)!.when.day), when = (x: Value) => c.f.day(x.when.day, { from: c.today }), papers = [...new Map(all.flatMap((x) => { const p = paperOf(c, x); return p ? [[p.id, x] as const] : []; }))];
   return {
+    forget: { id: t.id, ask: P.forgetFact },
     title: t.name, text: [`${figureOf(c, h)}, ${spoken(c.f, h.when.day, c.today)}.`, h.lab.range ? P.lab.rangeIs(plainRange(h.lab.range)) : ''].filter(Boolean).join(' '), ...(drawing ? { drawing } : {}), list: [],
     values: all.slice(0, 40).map((x) => ({ id: x.id, name: when(x), right: figureOf(c, x), ...(range(x) ? { note: range(x)! } : {}) })), ...(papers.length ? { links: papers.slice(0, 6).map(([id, x]) => ({ id, name: `${P.lab.paper}, ${long(c, x.when.day)}`, go: { to: 'line' as const, id } })) } : {}),
   };

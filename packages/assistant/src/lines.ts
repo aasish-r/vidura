@@ -87,7 +87,7 @@ export const LINES = table({
   onlyTold: { en: 'I count only what you told me.', hi: 'Sirf wahi gina gaya jo aapne bataya.' },
   planNothing: { en: 'You have not told me of any money for {plan} yet.', hi: '{plan} ke liye abhi tak koi rakam nahi batayi gayi.' },
   notCounted: { en: 'I do not count spending, only what belongs to a plan of yours.', hi: 'Yahan kharch ka hisaab nahi hota, sirf wahi jo aapke kisi plan ka ho.' },
-  notesOfIt: { en: 'These notes may be about it.', hi: 'Yeh notes shayad isi ke baare mein hain.' },
+  notesOfIt: { en: 'What stands below may be about it.', hi: 'Neeche jo hai, shayad isi ke baare mein hai.' },
   noNoteOfIt: { en: 'I found no note about it.', hi: 'Iske baare mein koi note nahi mila.' },
   money: { en: '{amount}, {kind}, {day}.', hi: '{amount}, {kind}, {day}.' },
   moneyBare: { en: '{amount}, {day}.', hi: '{amount}, {day}.' },

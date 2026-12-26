@@ -750,7 +750,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     }
     if (d.repeat && d.money && !d.dose) await sinceWhen(d, said, r.acts.filter((x) => x.repeat && x.amount).length === 1, h);
     if ((d.do === 'log' || d.do === 'track') && d.who) { if (oneself(d.who.name, h.me.name)) delete d.who; else if (!d.dose && !saysMedicine(d.what)) d.what = titled(d.what, person?.name ?? d.who.name); }
-    if (d.do === 'correct' && a.on && (h.me.last?.in || h.me.last?.sum)) d.on = a.on;   // it was money, for a plan or in a note
+    if (d.do === 'correct' && a.on) d.on = a.on;   // it was money, for a plan or in a note
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
         d.when = when.day || bad ? when : { ...when, day: h.me.today };
@@ -878,7 +878,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     // "Korvanil every Monday at 9 pm": one word that nobody here can place, and it comes again at an hour. As something for the day it would never ring, so whether it is a medicine is asked first, and nothing is filed until then.
     if (('tier' in r ? d.do === 'event' : TAKES.test(`${said} ${d.what}`) && (d.do === 'event' || d.do === 'task')) && d.repeat && when.at && ('tier' in r ? !/\s/.test(d.what) : NAMED.test(d.what) && !new RegExp(`${d.what.replace(/[^\p{L}\p{M}\p{N} ]/gu, '.')} to(?!\\p{L})`, 'iu').test(said)) && strange(plainWords(d.what).split(' ')[0], namesOf(h.me))) { const q = isIt(d.what, d, v); wonder(q.text, [{ ...q.options[0], stands: undefined, deeds: [{ ...d, do: 'task', dose: d.what }], time: {} } as Option, { ...q.options[1], instead: undefined } as Option], undefined, []); continue; }
     if (!d.what && ['task', 'event', 'log', 'track', 'goal', 'remember', 'note', 'words'].includes(d.do)) d.what = said;
-    if (a.paid) d.sum = true;
+    if (a.paid) d.sum = true; if (a.out) d.out = true;
     p.deeds.push(d);
   }
   // "How much was it?" twice: each says of what, or a sum goes to the wrong one.

@@ -16,6 +16,7 @@ import { dosesOf, twice } from './doses.ts';
 import { upper } from './format.ts';
 import { givesWay } from './pays.ts';
 import { packOf } from './place.ts';
+import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 
@@ -116,6 +117,9 @@ class Filing {
     if (this.mixes(x)) return false;
     const dose = this.medicineOf(x); if (dose) return this.keepsDose(x, dose); if ((x.do !== 'move' && x.do !== 'correct') || !x.id) return true; const w = x.when, all = [...this.d.records()], gone = new Set(this.gone.map((r) => r.id));
     const there = [x.id, ...this.c.s.touching(x.id).filter((h) => h.act === 'do' && h.thing === x.id).map((h) => h.id)].flatMap((id) => (gone.has(id) ? [] : [all.find((r) => r.id === id) ?? this.c.s.get(id)])).filter((r): r is Rec => !!r), recs = [...all, ...there], rules = recs.flatMap((r) => (isThing(r) && r.rule ? [r.rule] : [])), days = recs.flatMap((r) => (isThing(r) ? [] : [r.when]));
+    if (x.do === 'correct' && this.stayed) return false;
+    // "It was Arjun, not Kiran", of a note in which nobody here knows a Kiran: the note says Kiran still.
+    const whom = x.do === 'correct' && x.who ? this.c.s.find(x.id) : undefined; if (whom?.role === 'note' && (this.d.thing(whom.id)?.text ?? '') === (whom.text ?? '')) return false;
     if (x.do === 'correct' && x.money && !this.keepsSum(x)) return false;
     // A note with a sum in it is the only place where that sum stands. One word that is put right never takes the place of all of them.
     const note = x.do === 'correct' && x.what && !x.on ? this.c.s.find(x.id) : undefined, now = note && this.d.get(note.id); if (note?.role === 'note' && now && isThing(now) && (note.text ?? note.name).match(FIGURE) && wordsOf(note) !== wordsOf(now) && !/\d/.test(x.what)) return false;
@@ -495,6 +499,8 @@ class Filing {
     return warns(x.what!) || [r, ...(from ? this.c.s.witnessedBy(from) : [])].some((y) => isThing(y) && y.role === 'known');
   }
   private same?: true;
+  /** The money was to go to a plan, and there is no such plan, or it was no money. Nothing is changed, and that is said. */
+  private stayed?: true;
   /** "It was for the Goa trip, not the website": the money goes over to that plan, and an entry that was called after the old one is called after this one. A note with one sum in it becomes the entry it would have been. False: it was no money. */
   private toPlan(r: Rec, id: Id): boolean {
     const on = this.c.s.find(id); if (!on) return false;
@@ -502,11 +508,13 @@ class Filing {
       const had = r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit)); if (!had) return false; if (had.thing === id) { this.same = true; return true; }
       const old = this.c.s.find(had.thing)?.name ?? ''; this.change([{ ...r, effects: r.effects.map((e) => (e === had ? { ...e, thing: id } : e)), ...(fold(r.text ?? '') === fold(old) ? { text: on.name } : {}) }]); return true;
     }
-    const sums = r.role === 'note' ? amountsIn(r.text ?? r.name, this.d.k.pack.unit).filter((x) => x.sure) : []; if (sums.length !== 1 || !isMoney(sums[0].currency)) return false;
-    this.change([{ ...r, state: 'dropped', closed: this.c.now }]); this.put(this.hap({ text: on.name, effects: this.forPlan(id, sums[0].minor, sums[0].currency), when: { day: r.made ? livedOn(this.c.w, r.made) : this.c.today }, from: [...r.from ?? [], { id: this.from, as: 'said', n: sums[0].minor, unit: sums[0].currency }] })); return true;
+    const sums = r.role === 'note' && paidOut(this.c, r) ? amountsIn(r.text ?? r.name, this.d.k.pack.unit).filter((x) => x.sure) : []; if (sums.length !== 1 || !isMoney(sums[0].currency)) return false;
+    this.change([{ ...r, state: 'dropped', closed: this.c.now }]); this.put(this.hap({ text: r.text ?? r.name, effects: this.forPlan(id, sums[0].minor, sums[0].currency), when: { day: r.made ? livedOn(this.c.w, r.made) : this.c.today }, from: [...r.from ?? [], { id: this.from, as: 'said', n: sums[0].minor, unit: sums[0].currency }] })); return true;
   }
   private correct(x: Deed): void {
-    const { c } = this, id = x.id, rec = id ? c.s.get(id) : undefined; if (!id || !rec) return; if (onlyWhose(x) && isDose(c.s, rec)) return; if (x.on && this.toPlan(rec, x.on.id)) return; const w = x.when, r = x.who ? this.others(rec, x.who) : rec;
+    const { c } = this, id = x.id, rec = id ? this.d.get(id) : undefined; if (!id || !rec) return; if (onlyWhose(x) && isDose(c.s, rec)) return; 
+    if (x.on) { if (!this.toPlan(rec, x.on.id)) { this.stayed = true; return; } if (!x.money && !x.when.day && !x.when.at) return; const { on: _, ...more } = x; this.correct({ ...more, what: '' }); return; }
+    const w = x.when, r = x.who ? this.others(rec, x.who) : rec;
     if (!x.who && isThing(r) && x.what && !isDose(c.s, r) && !x.money && !w.day && !w.at && !x.repeat && [r.name, r.text ?? ''].some((s) => fold(s.trim()) === fold(x.what!.trim()))) { this.same = true; return; }
     if (x.who && !x.what && !x.money && !x.measure && !w.day && !w.at && !x.repeat) { if (r !== rec) this.change([r]); return; }
     const own = isThing(r) && x.replaces && x.when.at && !x.what ? this.hours(doseName(c.s, r)).find((t) => t.id === x.replaces && (!x.repeat || (x.repeat === 'daily' && !x.days && !w.day && !w.untilDay && t.rule!.freq === 'day' && (t.rule!.every ?? 1) === 1 && !t.rule!.until))) : undefined; if (own) { this.atHour(own, { ...own.rule!, at: x.when.at! }); return; }
@@ -540,6 +548,8 @@ class Filing {
     this.put({ ...next, from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', n: x.money.minor, unit: x.money.currency }] });
   }
 }
+/** Was this note made of money that went out, and of nothing else? The sentence it came from knows. */
+export const paidOut = (c: Ctx, t: Thing): boolean => !!t.from?.some((f) => { const h = c.s.get(f.id); return !!h && !isThing(h) && !!replyOf(h)?.deeds?.some((d) => d.do === 'note' && d.out); });
 /** The one part of their words that names this and has one figure: "300 for tea" of "500 for cab and 300 for tea". */
 const inPart = (text: string, what: string): string | undefined => { const w = terms(what), of = text.split(/(?:[,;\n]| and | aur | y | et | und | plus )+/iu).filter((p) => (p.match(FIGURE) ?? []).length === 1 && terms(p).some((x) => w.includes(x))); return of.length === 1 ? of[0] : undefined; };
 /** Their own words with the figures taken out: what must be there again when a sum in them is put right. */

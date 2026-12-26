@@ -64,6 +64,7 @@ for (const o of OLD.filter((x) => SHOWS[x.at])) test(`it opens with its sum and 
 });
 test('an account, and what somebody owes, list their payments, and a line of their own can be forgotten on its page', async () => {
   const { e } = device(true); for (const [id, name] of [['account', 'Paratha breakfast'], ['owed:ravi', 'Lent to Ravi']]) { const v = await e.once('line', { id }); const row = v.values?.find((r) => r.name === name); assert.deepEqual(row?.go?.to, 'line', id); assert.doesNotMatch(v.text, /Nothing here yet/, id); }
+  for (const id of ['account', 'owed:ravi', 'fund', 'house', ...e.store.things('line').filter((t) => t.id.startsWith('lab:')).map((t) => t.id)]) assert.equal((await e.once('line', { id })).forget?.id, id, `${id} can be forgotten on its page`);
   const w = await e.once('line', { id: 'weight' }); assert.ok(w.forget); await e.run({ do: 'forget', id: 'weight' }); assert.equal((await e.once('line', { id: 'weight' })).title, '');
 });
 for (const o of OLD) test(`it can be forgotten, on both devices: ${o.kind}`, async () => {

@@ -1,5 +1,5 @@
 // The last round before a version goes online: whole sentences through the whole engine, with the real reader, judged by what comes of them and not by what the reader said.
-// node evals/round/score.mjs gold | recorded | live --yes-spend [--part medicines|plans] [--times 3] [--stale] [--show] --max-dollars 1
+// node evals/round/score.mjs gold | recorded | live --yes-spend [--part medicines|plans|own] [--times 3] [--stale] [--show] --max-dollars 1
 //   gold       plans: the reading is given by hand. Medicines: the phone reads alone. It costs nothing and tests this file more than Vidura
 //   medicines  thirty sentences as the readers of the night to 26 December said them, or near to it: a no, two tablets, "tonight", whose tablet. Judged by what would ring in the next two days
 //              RANG: a tablet that nobody wants, or a wrong hour or person. SILENT: a tablet that somebody wants neither rings nor is asked about. Either one is red.
@@ -81,6 +81,17 @@ async function plan(c) {
   for (const h of mine) { const a = mins(h), z = a + h.when.minutes, day = new Date(h.when.day).getUTCDay(); const office = day > 0 && day < 6 && ((a >= 600 && z <= 780) || (a >= 840 && z <= 1080)), touches = day > 0 && day < 6 && ((a < 780 && z > 600) || (a < 1080 && z > 840)); if (task.parent === 'personal' ? touches : !office) wrong.push(`${task.parent === 'personal' ? 'a thing for home in the hours of work' : 'outside the hours of work'}: ${h.when.start}, ${h.when.minutes} min`); }
   for (const h of LIVES[c.life].filter((x) => x.give === 'fixed')) if (!all.some((x) => x.id === h.id && x.when.start === h.when.start)) wrong.push(`${h.text} was moved`); for (const x of e.store.things('task').filter((x) => old.has(x.id) && x.due)) if (all.some((h) => h.thing === x.id && h.when.day > x.due.day)) wrong.push(`${x.name} breaks its promise unasked`);
   await e.run({ do: 'undo', change: k.change }); if (plans() !== was[0] || names() !== was[1]) wrong.push('Undo did not bring the plan back'); return end(first);
+}
+// `--part own`: single sentences with a BP tablet and a heart tablet on record, asked often. What was read and what is seen goes into recorded/own.jsonl, for whoever asked; nothing is judged here.
+if (only === 'own') {
+  const list = rows('own.jsonl').flatMap((c) => Array.from({ length: times }, (_, i) => ({ c, n: i + 1 }))), out = [];
+  const one = async ({ c, n }) => {
+    let now = Date.parse('2026-12-28T10:00:00+05:30'), read = 'no model was asked'; const d = door(null), e = engine(() => now, async (job, input) => { const r = await d.relay(job, input); if (job === 'understand') read = r.ok ? r.out.acts.map((a) => a.do).join(', ') || 'nothing' : `no answer: ${r.why}`; return r; });
+    await e.run({ do: 'connect', source: 'model', on: false }); for (const s of ['BP tablet at 9 am every day', 'Heart tablet at 9 pm every day']) { const t = await e.say(s); if (t.state !== 'done') throw new Error(`the life before was not built: ${s}`); now += 60_000; } await e.run({ do: 'connect', source: 'model', on: true });
+    const t = await e.say(c.text); await e.idle(); out.push({ id: c.id, try: n, read, state: t.state, line: [t.line, t.question?.text].filter(Boolean).join(' '), missed: d.missed }); e.stop?.();
+  };
+  await one(list.shift()); await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) await one(list.shift()); })); out.sort((a, b) => (a.id === b.id ? a.try - b.try : a.id < b.id ? -1 : 1));
+  if (live) fs.writeFileSync(new URL('../assistant/recorded/own.jsonl', import.meta.url), `${out.map((x) => JSON.stringify(x)).join('\n')}\n`); console.log(`own: ${out.length} answers, ${out.filter((x) => x.missed).length} not asked`); process.exit(out.some((x) => x.missed) ? 1 : 0);
 }
 for (const [part, file, one] of [['medicines', 'medicines.jsonl', medicine], ['plans', 'plans.jsonl', plan]].filter(([p]) => !only || p === only)) {
   const list = rows(file).flatMap((c) => Array.from({ length: times }, () => c)), got = new Map(), take = async () => { while (list.length) { const c = list.shift(), r = await one(c); got.set(c.id, [...(got.get(c.id) ?? []), r]); } }; if (live) await Promise.all(Array.from({ length: 6 }, take)); else await take();

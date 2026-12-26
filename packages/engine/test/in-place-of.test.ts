@@ -84,3 +84,6 @@ test('a no or a change that is about something else asks nothing more: what some
   // A name that is no name: the words behind a no.
   for (const said of ['मेटफॉर्मिन बंद करो', 'Metformin is finished, buy another strip']) { const l = labels(await (await life(said, [pill('Metformin')])).asks()); assert.ok(!l.some((y) => /करो|buy/.test(y)), said); }
 });
+test('the phone alone, and a third tablet is named: no question about two of them, or the third would be on no button and never ring', async () => {
+  for (const said of ['Stop Zorvex and take Metformin at 8 pm and Telma at 9 pm', 'Switch from Zorvex to Metformin at 8 pm and take Telma at 9 pm']) { const x = await life(said), q = await x.asks(); assert.ok(q, said); assert.ok(!/Which one/.test(q.text), `${said}: ${q.text}`); assert.ok(['20:00', '21:00'].every((at) => (q as { rings?: string[] }).rings?.includes(at) || q.text.includes(at) || labels(q).some((l) => l.includes(at))), `${said}: both hours, ${q.text} ${labels(q)}`); assert.deepEqual(await x.on(), [], said); }
+});

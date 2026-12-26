@@ -90,6 +90,8 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
   const pills = tasks.filter((a) => drug(bare(a.what)) || ((!!a.repeat || TAKES.test(words)) && !!doseIn({ ...a, repeat: 'daily', what: `Take ${bare(a.what)}` }, meds, people) && (strange(bare(a.what), people) || (!!two && small(bare(a.what)).every((w) => small(`${two!.old} ${two!.new ?? ''}`).includes(w)))))); let open = false;
   if (!two && LOOSE.test(said) && pills.length === 2 && pills.every((a) => fits(bare(a.what)) && !meds.some((m) => m.at && namedIn(a.what, [m]).length)) && fold(bare(pills[0].what)) !== fold(bare(pills[1].what))) { two = { old: bare(pills[0].what), new: bare(pills[1].what), from: 0, to: 0 }; open = true; }
   if (!two) return undefined;
+  // The phone reads it alone, and a third tablet is named: a question about two of them would lose it, so the one about the whole sentence stays.
+  if (!acts.length) { const theirs = small(`${two.old} ${two.new ?? ''}`); if (small(words).some((w) => !theirs.includes(w) && (namesOne(w) || namedIn(w, meds).length > 0))) return undefined; }
   const old = two.old, next = two.new, its = pills.filter((a) => about(a, old)), hers = next ? pills.filter((a) => about(a, next)) : [];
   // Said in one script and read in another, and nobody can see which is which: then it is asked as well.
   const away = next && /[^\p{Script=Latin}\p{M}\p{N}\s.§-]/u.test(old + next) ? pills.filter((a) => !its.includes(a) && !hers.includes(a) && !sign.some((x) => about(a, x))) : []; if (away.length) { if (!its.length) its.push(away.shift()!); if (!hers.length && away.length) hers.push(away.shift()!); }

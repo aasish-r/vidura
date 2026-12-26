@@ -2318,6 +2318,8 @@ const BREAKS = [
   ['"hai" is two o\'clock in Vietnam and in Hindi', 'packages/assistant/src/which.ts', "if (x === 'hai' && !", "if (x === 'hai' && !x && !", 'open-hour', '"hai" is no hour'],
   ['tomorrow is a quarter of an hour', 'packages/assistant/src/clock.ts', '(!tomorrow && odd(w[i - 1]))', 'odd(w[i - 1])', 'open-hour', '"hai" is no hour'],
   // One tablet in the place of another (#159)
+  ['"heute Abend Telma nehmen" is a note, and nothing rings', 'packages/assistant/src/dose-said.ts', ' || (g.once && partSaid(bare))', '', 'tonight', 'also where nobody says'],
+  ['of three tablets the third is on no button', 'packages/assistant/src/in-place-of.ts', 'if (!acts.length) { const theirs', 'if (false) { const theirs', 'in-place-of', 'a third tablet is named'],
   ['a tablet that was changed for another rings beside it', 'packages/assistant/src/turn.ts', 'gone = swap?.of ?? off, r: Reading', 'gone = off, r: Reading', 'in-place-of', 'however the change was said and read'],
   ['which of the two rings is not asked', 'packages/assistant/src/turn.ts', 'p.asksMedicine = true; for (const q of swap.questions) behind(q); }', 'p.asksMedicine = true; }', 'in-place-of', 'however the change was said and read'],
   ['only the reader hears a change, and the phone alone does not', 'packages/assistant/src/dose-said.ts', 'if (CHANGES.test(text)) { const x', 'if (!text && CHANGES.test(text)) { const x', 'in-place-of', 'without a model a change'],

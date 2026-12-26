@@ -39,7 +39,7 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
     own ||= more; return { what, time, ...(p.days ? { days: p.days } : {}), ...(more ? { own: true as const } : {}) };
   }) : undefined;
   if (each && (!own || await (await import('./one-take.ts')).free(owned(text), each, each, h, (await import('./own-words.ts')).wordsEach(owned(text), each)))) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
-  const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
+  const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || (g.once && partSaid(bare)) || mealPart(g.rest) || timesADay(g.rest));   // "heute Abend" is taken out as a day, and it was a part of one as well if (!timed && !reminds(text)) return undefined;
   // One in the place of another is asked with both names, and before a no is heard: "Metformin is stopped, Ecosprin at 8 am" is none for the second (#159).
   if (CHANGES.test(text)) { const x = await (await import('./in-place-of.ts')).changed(text, [], h), [q, ...next] = x?.questions ?? []; if (q) return { ...nothing(blank(said)), state: 'asking', question: { ...q, ...(next.length ? { next } : {}) } }; }
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.

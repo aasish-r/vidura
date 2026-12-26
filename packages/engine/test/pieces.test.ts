@@ -16,7 +16,7 @@ async function shape(kind: 'one' | 'several' | 'ticked' | 'none') {
   let k = 0;
   return { ...l, id, pieces, task: () => l.e.store.find(id)!, due: () => l.e.store.find(id)!.due?.day,
     /** What a new look says is still to be done of it: what stands in the days ahead, and the room that is kept. In hours. */
-    async counted() { const t = await l.say(`Take on the Harbour brochure ${++k}, 10 hours, due the 8th`, act({ do: 'task', what: `Harbour brochure ${k}, 10 hours`, until: '2027-01-08' })), v = await l.see(t.id), sum = v.days.rows.flatMap((d) => [.../Before:([^]*?)After:/.exec(d.spoken)![1].matchAll(/(?:Room for )?Meridian website (?:(one hour)|(\d+) h (\d+) min|(\d+) min|([\d.]+) hours)/g)]).reduce((n, m) => n + (m[1] ? 1 : m[2] ? +m[2] + +m[3] / 60 : m[4] ? +m[4] / 60 : +m[5]), 0); await l.tap(t.id, 'no'); await l.tap(t.id, 'leave'); return Math.round(sum * 100) / 100; } };
+    async counted() { const t = await l.say(`Take on the Harbour brochure ${++k}, 10 hours, due the 8th`, act({ do: 'task', what: `Harbour brochure ${k}, 10 hours`, until: '2027-01-08' })), v = await l.see(t.id), sum = v.days.rows.flatMap((d) => [.../Before:([\s\S]*?)After:/.exec(d.spoken)![1].matchAll(/(?:Room for )?Meridian website (?:(one hour)|(\d+) h (\d+) min|(\d+) min|([\d.]+) hours)/g)]).reduce((n, m) => n + (m[1] ? 1 : m[2] ? +m[2] + +m[3] / 60 : m[4] ? +m[4] / 60 : +m[5]), 0); await l.tap(t.id, 'no'); await l.tap(t.id, 'leave'); return Math.round(sum * 100) / 100; } };
 }
 const SHAPES = ['one', 'several', 'ticked', 'none'] as const, LEFT = { one: 6, several: 14, ticked: 6, none: 14 };
 

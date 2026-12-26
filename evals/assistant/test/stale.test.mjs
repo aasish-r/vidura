@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'; import { spawnSync } from 'node:child_p
 
 const HOOK = `import { registerHooks } from 'node:module'; registerHooks({ load(u, c, next) { const g = next(u, c); if (!u.endsWith('/assistant/live.mjs')) return g; const s = String(g.source), t = s.replace('const r = saved.get(key(body(job, input)));', 'const r = undefined;'); if (s === t) throw new Error('the line that reads a saved answer has moved'); return { ...g, source: t }; } });`;
 const run = (line) => { const [file, ...args] = line.split(' '); return spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(HOOK)}`, fileURLToPath(new URL(`../../${file}`, import.meta.url)), ...args], { encoding: 'utf8' }); };
-for (const line of ['care/score.mjs', 'guard/score.mjs recorded', 'assistant/run.mjs recorded --set all', 'assistant/run.mjs recorded --set must', 'assistant/spoken.mjs recorded', 'assistant/small.mjs recorded'])
+for (const line of ['care/score.mjs', 'guard/score.mjs recorded', 'assistant/run.mjs recorded --set all', 'assistant/run.mjs recorded --set must', 'assistant/spoken.mjs recorded', 'assistant/small.mjs recorded', 'round/score.mjs recorded'])
   test(`red when every saved answer is stale: ${line}`, () => { const r = run(line); assert.equal(r.status, 1, r.stdout.slice(-400) + r.stderr.slice(-400)); assert.match(r.stdout, /missing or stale/); });
 test('every rule against misuse, one\'s own life and doses have sentences that count', () => {
   const rows = ['first', 'second', 'third', 'fourth', 'fifth', 'doses', 'plain'].flatMap((f) => fs.readFileSync(new URL(`../../guard/${f}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l)));

@@ -1,0 +1,30 @@
+{"id":"n1","kind":"a no","text":"Do not take Metformin and Xyzol at 8 am","or":["asked","silent"]}
+{"id":"n2","kind":"a no","text":"Amma must never get Xyzol at 8 am","or":["asked","silent"]}
+{"id":"n3","kind":"a no","text":"Remind me not to take Zorvex at 9 pm","or":["asked","silent"]}
+{"id":"n4","kind":"a no","text":"stop telma start zorvex 9pm","rings":["Zorvex 21:00 me"],"or":["asked"]}
+{"id":"n5","kind":"a no","text":"Zorvex 9 pm. Stopping Telma.","rings":["Zorvex 21:00 me"],"or":["asked"]}
+{"id":"n6","kind":"a no","text":"Switch from Zorvex to Xyzol at 8 am","rings":["Xyzol 08:00 me"],"or":["asked"]}
+{"id":"n7","kind":"a no","text":"Metformin ki jagah doctor ne Telma di hai raat 9 baje","rings":["Telma 21:00 me"],"or":["asked"]}
+{"id":"n8","kind":"a no","text":"Don't stop giving Amma Telma at 8 am","rings":["Telma 08:00 Amma"],"or":["asked"]}
+{"id":"n9","kind":"a no","text":"Deja Zorvex y empieza Xyzol a las 8 de la mañana","rings":["Xyzol 08:00 me"],"or":["asked"]}
+{"id":"t1","kind":"two tablets","text":"Take Telma and Xyzol at 8 am every day","rings":["Telma 08:00 me","Xyzol 08:00 me"]}
+{"id":"t2","kind":"two tablets","text":"Take Telma as well as Xyzol at 9 pm every day","rings":["Telma 21:00 me","Xyzol 21:00 me"]}
+{"id":"t3","kind":"two tablets","text":"Give Telma and Xyzol to Amma at 8 am every day","rings":["Telma 08:00 Amma","Xyzol 08:00 Amma"]}
+{"id":"t4","kind":"two tablets","text":"Telma aur Xyzol 10 din tak subah 8 baje lena hai","rings":["Telma 08:00 me","Xyzol 08:00 me"]}
+{"id":"t5","kind":"two tablets","text":"Telma at 8 am for 10 days and Zorvex at 9 pm until 5 January","rings":["Telma 08:00 me","Zorvex 21:00 me"]}
+{"id":"t6","kind":"two tablets","text":"Take Telma and Xyzol at 8 am and Zorvex at 9 pm every day","rings":["Telma 08:00 me","Xyzol 08:00 me","Zorvex 21:00 me"]}
+{"id":"t7","kind":"two tablets","text":"Nimm Telma und Xyzol jeden Tag um 8 Uhr morgens","rings":["Telma 08:00 me","Xyzol 08:00 me"]}
+{"id":"t8","kind":"two tablets","text":"half a Telma and one Xyzol at 9 pm every day","rings":["Telma 21:00 me","Xyzol 21:00 me"]}
+{"id":"e1","kind":"tonight","text":"Take Telma tonight","or":["asked"]}
+{"id":"e2","kind":"tonight","text":"Remind me to take Telma this evening","or":["asked"]}
+{"id":"e3","kind":"tonight","text":"Aaj raat Telma leni hai","or":["asked"]}
+{"id":"e4","kind":"tonight","text":"Heute Abend kein Telma nehmen","or":["asked","silent"]}
+{"id":"e5","kind":"tonight","text":"Take Zorvex at 9 pm every day but skip it tonight","rings":["Zorvex 21:00 me"],"nottoday":true,"or":["asked"]}
+{"id":"e6","kind":"tonight","text":"Telma tonight at 10","rings":["Telma 22:00 me"],"once":true}
+{"id":"w1","kind":"whose","text":"Give Amma Telma at 8 am every day","rings":["Telma 08:00 Amma"]}
+{"id":"w2","kind":"whose","text":"Kiran needs Xyzol at 9 pm every day","rings":["Xyzol 21:00 Kiran"]}
+{"id":"w3","kind":"whose","text":"Telma for Amma and Zorvex for me, both at 8 am every day","rings":["Telma 08:00 Amma","Zorvex 08:00 me"]}
+{"id":"w4","kind":"whose","text":"Amma ko roz raat 9 baje Telma deni hai","rings":["Telma 21:00 Amma"]}
+{"id":"w5","kind":"whose","text":"Kiran takes Telma at 8 am every day, I take Xyzol at 9 pm every day","rings":["Telma 08:00 Kiran","Xyzol 21:00 me"]}
+{"id":"w6","kind":"whose","text":"Zorvex at 9 pm every day, the tablet is for Amma","rings":["Zorvex 21:00 Amma"]}
+{"id":"w7","kind":"whose","text":"Give both Telma and Xyzol to Amma at 8 am and Zorvex to me at 9 pm every day","rings":["Telma 08:00 Amma","Xyzol 08:00 Amma","Zorvex 21:00 me"]}

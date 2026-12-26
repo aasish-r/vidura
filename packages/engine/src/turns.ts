@@ -12,7 +12,7 @@ import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { moment } from './answers/futures.ts';
 import { causes, doubtOf, pickIn, turnOf } from './answers/said.ts';
-import { forget, goesWith, happening, marked, toSave } from './commands.ts';
+import { forget, goesWith, happening, marked, stillSaid, toSave } from './commands.ts';
 import { file, legsFor } from './deeds.ts';
 import { idsFrom } from './made-of.ts';
 import { lookOn } from './look-open.ts';
@@ -20,7 +20,7 @@ import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
 import { dayEnds } from './near.ts';
-import { openHours } from './open-hour.ts';
+import { broughtUp, openHours } from './open-hour.ts';
 import { paysNow } from './pays.ts';
 import { nextRing, promises } from './ringing.ts';
 import { countryOf, nearby, currencyOf } from './place.ts';
@@ -140,7 +140,7 @@ export function turnsOf(o: Told): Turns {
 
   /** The hands for one turn. Each asks for the records afresh, because they may change while a model is thinking. */
   function handsFor(id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined, step: (r: Partial<Reply>) => void) {
-    const kept: Partial<Reply> = {}, why: { last?: Why } = {}, own = get(id)?.text, me: Me = { ...meOf(o, id, here, at), ...(o.doubts.cleared(id, own) ? { cleared: own } : {}) }, of = new Set<Id>();
+    const kept: Partial<Reply> = {}, why: { last?: Why } = {}, behind: { asks?: Asks; of?: Id[] } = {}, own = get(id)?.text, me: Me = { ...meOf(o, id, here, at), ...(o.doubts.cleared(id, own) ? { cleared: own } : {}) }, of = new Set<Id>();
     /** Whatever the answer is worded, drawn or worked out from. Who somebody is and the hours of work are told to a model and never to the person. */
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const hands: Hands = {
@@ -158,7 +158,11 @@ export function turnsOf(o: Told): Turns {
           let took = false; if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) took = replace(c, id, instead, deeds); else if (!ofAnother(c, instead, deeds)) c.s.undo(instead, c.w.me); }
           const f = file(now, took ? [] : deeds, id, me.currency, here), since = instead ? began.get(id)?.since : undefined; if (since && !f.cannot) f.recs = withSince(now, since, f.recs); const by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
-          for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
+          if (f.forget.length) {
+            // What came back for the sentence that asked for it is about what is gone.
+            const too = stillSaid(c, forget(c, f.forget.flatMap((x) => [x, ...goesWith(c, x)]), id)); back.delete(id);
+            if (too) behind.of = too.of; if (too) behind.asks = { text: too.text, options: [{ key: 'too', label: too.label, deeds: too.ids.map((x) => ({ do: 'forget', id: x, what: '', when: {} })) }] };
+          }
           const rings = ringsNow(now, deeds);
           return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}) };
         });
@@ -180,7 +184,7 @@ export function turnsOf(o: Told): Turns {
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
-    return { hands, kept, why };
+    return { hands, kept, why, behind };
   }
 
   /** The assistant's answer as it is stored. */
@@ -191,7 +195,7 @@ export function turnsOf(o: Told): Turns {
     const choosing = a.state === 'choosing', change = a.change || undefined, page = a.opens === 'known' || a.opens === 'leaves' || a.opens === 'reads' ? { to: a.opens } as Go : undefined, leaving = a.opens === 'forgetEverything' ? 'forget' as const : undefined, held = caught.get(id);
     return {
       state: a.state, ...(a.opens === 'export' ? { line: L.noFile } : a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
-      ...(a.question ? { question: (({ pending: _, ...q }) => q)(withOwners(knowsWhat(a.question, deeds))), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
+      ...(a.question ? { question: (({ pending: _, ...q }) => q)(change ? withOwners(knowsWhat(a.question, deeds)) : broughtUp(withOwners(knowsWhat(a.question, deeds)), get(id)?.text ?? '', o.ctx().now)), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near, ...(a.nearSays ? { nearSays: a.nearSays } : {}) } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
@@ -231,7 +235,7 @@ export function turnsOf(o: Told): Turns {
     const old = get(id), here = from ?? replyOf(old)?.here; if (old && replyOf(old)?.state !== 'reading') return draw(id);                                  // the same id is one sentence: this is its answer
     const c = o.ctx(), free = o.doubts.cleared(id, text) ? text : undefined, keep = keepable(text, free), at = old?.when.start ? { day: old.when.day, now: old.when.start } : was ? { day: was.day, now: was.now } : undefined, hit = free === undefined ? secrets(text)[0] : undefined;
     if (old && causes(c, id).changed.length) { finish(c, id); return draw(id); }                       // it was filed, and the app ended before the answer was written
-    if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: was?.day ?? x.today, start: was?.now ?? x.now }, reply: { state: 'reading', ...(free === undefined ? {} : { cleared: true }), ...(isNoting(here) ? { here: here as unknown as string } : {}) } }]); });
+    if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', seed: x.id(), by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: was?.day ?? x.today, start: was?.now ?? x.now }, reply: { state: 'reading', ...(free === undefined ? {} : { cleared: true }), ...(isNoting(here) ? { here: here as unknown as string } : {}) } }]); });
     if (was) o.doubts.drop(id);
     // A PIN and a code that works once are "code" to the reader, and no statement code. They are offered no place, whatever the page has room for.
     if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? (hit.as ?? hit.text).replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.as ?? x.text).join(', ') : hit.as ?? hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
@@ -335,10 +339,12 @@ export function turnsOf(o: Told): Turns {
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));
     const b = began.get(id); if (b && r.question?.had) b.deeds = r.question.had;
     const since = option?.instead && option.deeds ? sinceSaid(at ? o.ctx(at) : o.ctx(), id, option.deeds as Deed[], b?.deeds ?? []) : undefined; if (b && since) b.since = since;
-    const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle((since ? { ...option, deeds: since.deeds } : option) as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
+    const { hands, kept, why, behind } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle((since ? { ...option, deeds: since.deeds } : option) as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
     // A question behind which nothing is filed yet keeps its place, and what waited comes after it: a Yes that opens it is not lost (#110).
     let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.near === true) next.hush = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && (a.question.pending?.need === 'time' || !a.change)) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
+    // The sentence behind what was forgotten still stands. That is said, with one way on, after whatever else there is to ask.
+    if (behind.asks) next = next.state === 'asking' && next.question ? { ...next, question: { ...next.question, next: [...next.question.next ?? [], behind.asks] } } : { ...next, state: 'asking', question: behind.asks }; if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };
     write(id, next); closed(id); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */

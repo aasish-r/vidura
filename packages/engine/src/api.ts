@@ -142,12 +142,14 @@ export type Command =
   | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
   | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
-  | { do: 'leaveHere'; without?: true }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
+  | { do: 'leaveHere'; without?: true; still?: string }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
   | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
   kept?: Id;                                                     // the file that was kept as it is, and not read
+  still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this
+  too?: { label: Text; ids: Id[] };                              // `forget`: what the person said about it still stands, as `line` says. One button, and each of these is forgotten as well
   files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them
@@ -161,6 +163,7 @@ export interface Asks { paper: Id; key: string; text: Line; options: { key: stri
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
+  goOn?: true;                     // `stopped` is one place that can be left out: `keys` goes on without it (step `goOn`)
   stopped?: 'full' | 'lone' | 'copy' | 'update' | 'removed' | 'forgotten' | 'fault' | 'broken';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. copy: a copy of another device, and `keys` lets it go on as one of its own (step `renew`). update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up, and `keys` can look once more (step `again`). broken: one piece of the copy does not open, and `keys` can go on without it (step `goOn`)
   copy?: Text;                                                   // one ready sentence about the locked copy on the server. Absent in a window that can have none
   lock?: 'here' | 'passkey' | 'paper' | 'none';                  // what opens sealed facts on this device. here: the device asks for the finger by itself. The next two: the page asks, and hands it over with `keys`

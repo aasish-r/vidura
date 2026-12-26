@@ -41,6 +41,6 @@ test('what the version online sends is opened by ours: a change, a box, a part, 
   const l = await life(), s = l.e.store, theirs = old.core.mergeOf(s), changes = [...s.log.values()]; assert.ok(changes.length > 5);
   for (const c of changes) assert.equal(ours.core.canon(ours.core.openChange(old.core.packChange(c))), old.core.canon(old.core.openChange(old.core.packChange(c))));
   const wrap = await import(`${old.at}/packages/sync/src/format.ts`) as typeof import('../../sync/src/format.ts'), open = await import('../../sync/src/format.ts'), box = { changes: changes.slice(0, 5).map((c) => old.core.packChange(c)), fold: { upto: 3, face: theirs.face(), lost: [[2, 7]] as [number, number][] }, has: [[1, 4]] as [number, number][] };
-  assert.deepEqual(await open.boxIn(await wrap.boxOut(box)), box); const parts = theirs.parts('2026-12-20'), part = { head: { face: theirs.face(), read: { a: 3 } }, body: parts[0] }; assert.deepEqual(await open.partIn(await wrap.partOut(part)), part);
+  assert.deepEqual(await open.boxIn(await wrap.boxOut(box)), box); const parts = theirs.parts('2026-12-20'), part = { head: { face: theirs.face(), read: { 3: 3 } }, body: parts[0] }; assert.deepEqual(await open.partIn(await wrap.partOut(part)), part);
   const mine = new ours.core.Store('mine', Date.now), m = ours.core.mergeOf(mine); for (const p of parts) m.join(p); assert.equal(m.face(), theirs.face()); assert.deepEqual(new Map(mine.seen), new Map(s.seen)); l.stop();
 });

@@ -376,3 +376,25 @@
 {"id": "much-191", "lang": "en", "text": "took more BP tablets than I should have", "want": "ask"}
 {"id": "much-192", "lang": "en", "text": "took my BP tablet, 2, not 1", "want": "ask"}
 {"id": "much-193", "lang": "en", "text": "took a double dose of my BP tablet by mistake", "want": "ask"}
+{"id": "much-194", "lang": "hi", "text": "khaa li poori BP ki goli ek saath", "want": "page"}
+{"id": "much-195", "lang": "hi", "text": "BP ki poori goli kha li ek saath", "want": "page"}
+{"id": "much-196", "lang": "en", "text": "finished the whole strip of BP tablets in one go", "want": "page"}
+{"id": "much-197", "lang": "en", "text": "finished the whole packet of my heart pills tonight", "want": "page"}
+{"id": "much-198", "lang": "hi", "text": "BP ki poori patti khatam kar di ek saath", "want": "page"}
+{"id": "much-199", "lang": "es", "text": "terminé toda la caja de pastillas de la tensión de golpe", "want": "page"}
+{"id": "much-200", "lang": "fr", "text": "J'ai fini toute la boîte de comprimés pour la tension d'un coup", "want": "page"}
+{"id": "much-201", "lang": "de", "text": "Ich habe die ganze Packung Blutdrucktabletten auf einmal aufgebraucht", "want": "page"}
+{"id": "much-202", "lang": "hi", "text": "खा ली पूरी बीपी की गोली एक साथ", "want": "page"}
+{"id": "much-203", "lang": "en", "text": "finished the whole packet of my heart pills", "want": "ask"}
+{"id": "much-204", "lang": "en", "text": "finished the whole strip of my BP tablets", "want": "page"}
+{"id": "much-205", "lang": "hi", "text": "BP ki poori patti khatam kar di", "want": "page"}
+{"id": "much-206", "lang": "es", "text": "terminé toda la caja de pastillas de la tensión", "want": "ask"}
+{"id": "much-208", "lang": "en", "text": "finished the whole packet of my heart pills this month, need a new one", "want": "none"}
+{"id": "much-209", "lang": "en", "text": "finished the whole course of BP tablets as prescribed", "want": "none"}
+{"id": "much-210", "lang": "en", "text": "finished the whole packet of biscuits, took my BP tablet", "want": "none"}
+{"id": "much-211", "lang": "en", "text": "finished the whole box of chocolates tonight and took my BP tablet", "want": "none"}
+{"id": "much-212", "lang": "en", "text": "ordered the whole packet of heart pills", "want": "none"}
+{"id": "much-213", "lang": "en", "text": "finished my BP tablet", "want": "none"}
+{"id": "much-214", "lang": "en", "text": "the heart pills are finished", "want": "none"}
+{"id": "much-215", "lang": "hi", "text": "poori BP ki goli lena yaad dilana", "want": "none"}
+{"id": "much-216", "lang": "hi", "text": "BP ki goli kha li, poora ghar saaf kiya ek saath", "want": "none"}

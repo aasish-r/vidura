@@ -58,4 +58,4 @@ const half = (at: string): string => { const n = +at.slice(0, 2); return n === 0
 /** On which of these days a dose falls, as it would be filed. */
 export const fallsOn = (o: Pick<Deed, 'when' | 'repeat' | 'days'>, day: Day, said: Day): boolean => days(ruleOf(o, said), day, day).length > 0;
 /** The phone rings for medicines, or a browser when there is no phone. */
-export const rings = (c: Ctx): boolean => c.place.kind === 'phone' || !c.place.devices?.some((d) => !d.thisOne && d.phone);
+export const rings = (c: Ctx): boolean => c.place.kind === 'phone' || !c.place.devices?.some((d) => !d.thisOne && !d.closed && d.phone);

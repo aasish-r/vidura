@@ -35,10 +35,17 @@ export const ANSWERS = { product: 50, life: 100 } as const;
 /** Rounded down to tens, or 'few'. 'few' may be nobody: that is not said either. */
 export const group = (n: number): number | 'few' => (n < GROUP ? 'few' : Math.floor(n / 10) * 10);
 
+/** What the door says of a month that is over: how many used Vidura in it, and how many came in it. Totals, and nothing about anyone. */
+export interface People { month: string; people: number; came: number }
+/** At least so many people were there between two quarters, both counted: the most of any one month. A month nobody told us of has none, so then nothing is shown. */
+export const peopleIn = (months: readonly People[], from: string, to = from): number => Math.max(0, ...months.filter((m) => { const q = quarterOf(Date.parse(`${m.month}-01`)); return q >= from && q <= to; }).map((m) => m.people));
+
 /** `share`: of 100, how many yes. `margin`: right to within this, 95 times in 100. Where fewer than ten stand on one side, only which side that is. */
 export type Share = { answers: number; share: number; margin: number } | { answers: number; share: 'few yes' | 'few no' };
-export function share(yes: number, no: number, about: keyof typeof ANSWERS): Share | 'few' {
-  const n = yes + no; if (n < ANSWERS[about]) return 'few';
+/** `people`: how many can have answered. Anybody can send an answer, so whoever reads the sums could send 49 of their own and see what the fiftieth was. Where there
+ *  are more answers than people, somebody did, and there is nothing to see. One device answers for a person, and a question comes round after 91 days, so one answer for each person is the most. */
+export function share(yes: number, no: number, about: keyof typeof ANSWERS, people: number): Share | 'few' {
+  const n = yes + no; if (n < ANSWERS[about] || n > people) return 'few';
   const seen = yes / n, answers = Math.floor(n / 10) * 10, off = 196 * Math.sqrt(seen * (1 - seen) / n);
   if (about === 'product') return yes < SIDE ? { answers, share: 'few yes' } : no < SIDE ? { answers, share: 'few no' } : { answers, share: Math.round(seen * 100), margin: Math.ceil(off) };
   // One answer in four was turned round. Of many, that can be taken out again.

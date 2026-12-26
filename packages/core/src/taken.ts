@@ -15,17 +15,17 @@ export const holdsTaken = (f: string): boolean => f === 'reply' || isSent(f);
 
 /** The value as it may stand once some records are forgotten. The very same value when nothing in it came from one of them. `hit` hears which. */
 export function untaken(f: string, v: unknown, gone: (id: Id) => boolean, hit: (id: Id) => void = () => {}): unknown {
-  if (!v || typeof v !== 'object') return v; const lost = (ids: (Id | undefined)[]): boolean => { const all = ids.filter((id): id is Id => id !== undefined && gone(id)); all.forEach(hit); return all.length > 0; };
+  if (!v || typeof v !== 'object') return v; const list = <T>(x: T[] | undefined): T[] => (Array.isArray(x) ? x : []), lost = (ids: (Id | undefined)[]): boolean => { const all = ids.filter((id): id is Id => id !== undefined && gone(id)); all.forEach(hit); return all.length > 0; };
   if (f === 'reply') {
-    const r = v as Made; if (!WORDED.some((k) => k in r) || !lost([...r.of ?? [], ...r.uses ?? [], ...(r.facts ?? []).map((x) => x.about)])) return v;
+    const r = v as Made; if (!WORDED.some((k) => k in r) || !lost([...list(r.of), ...list(r.uses), ...list(r.facts).map((x) => x?.about)])) return v;
     const out = { ...(v as Record<string, unknown>) }; for (const k of WORDED) delete out[k];
     return { ...out, lost: true, ...(r.state === 'choosing' || r.state === 'asking' ? { state: 'done' } : {}) };
   }
   if (!isSent(f) || !Array.isArray(v)) return v; let changed = false;
   const out = v.map((x: { taken?: Taken[] }) => {
-    if (!x?.taken?.some((t) => t.words !== undefined && lost(t.of))) return x; changed = true;
+    if (!list(x?.taken).some((t) => t?.words !== undefined && lost(list(t.of)))) return x; changed = true;
     // What came back may repeat any of it, so nothing of that stays.
-    const { got: _, ...rest } = x as { got?: unknown; taken: Taken[] }; return { ...rest, taken: rest.taken.map(({ words, ...t }) => (words === undefined || lost(t.of) ? t : { ...t, words })) };
+    const { got: _, ...rest } = x as { got?: unknown; taken: Taken[] }; return { ...rest, taken: rest.taken.map((x) => { if (!x || typeof x !== 'object') return x; const { words, ...t } = x; return words === undefined || lost(list(t.of)) ? t : { ...t, words }; }) };
   });
   return changed ? out : v;
 }

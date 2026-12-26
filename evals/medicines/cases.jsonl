@@ -207,7 +207,7 @@
 {"id": "w-19", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet in 3 days at 9 am", "starts": "2026-12-25", "ends": "2026-12-25", "once": true}
 {"id": "w-20", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet twice a week at 9 am"}
 {"id": "w-21", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet 5 days at 9 am"}
-{"id": "w-22", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet first Monday of every month at 9 am"}
+{"id": "w-22", "lang": "en", "is": "asked", "rings": null, "whichday": true, "text": "BP tablet first Monday of every month at 9 am"}
 {"id": "w-23", "lang": "ta", "is": "asked", "rings": null, "often": true, "text": "வாரத்திற்கு இரண்டு முறை காலை 9 மணிக்கு பிபி மாத்திரை"}
 {"id": "w-24", "lang": "de", "is": "asked", "rings": null, "often": true, "text": "die Blutdrucktablette zweimal pro Woche um 9 Uhr morgens"}
 {"id": "w-25", "lang": "es", "is": "asked", "rings": null, "often": true, "text": "la pastilla de la tensión dos veces por semana a las 9 de la mañana"}

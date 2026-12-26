@@ -12,7 +12,7 @@ import { mealed, plain } from './meals.ts';
 import type { Medicine } from './hands.ts';
 import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
-import { placesIn, rhythmIn, type Said } from './days-said.ts';
+import { END_OF_MONTH, endOf, placesIn, rhythmIn, type Said, TOO } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
 export { dayOfIt, rhythmOf } from './when-said.ts';
 import { ending } from './shapes.ts';
@@ -114,6 +114,8 @@ function apart(said: string, today: Day, medicines: Medicine[] = [], names: stri
   rest = rest.replace(/(?<!\p{L})(?:(?:once|one time) (?:a|per|every|each|in a) day|(?:once|one time) daily|una vez (?:al|por) día|uma vez (?:ao|por) dia|une fois par jour|einmal (?:am Tag|täglich|pro Tag)|una volta al giorno|(?:din mein|roz) ek baar|ek baar roz)(?!\p{L})/giu, 'every day');
   // For how long and in how many days come first, so that neither is taken for how often.
   { const m = LONG.exec(rest); if (m) { last = span(m); cut(LONG); } else { const away = AWAY.exec(rest); if (away) { once = addDays(today, span(away)); cut(AWAY); } } }
+  // "On the last day of February", "of this month": that one date. "Of the month" and "at month end" may be every one, so for a medicine that is asked.
+  if (!once && !TOO.test(rest)) { const m = END_OF_MONTH.exec(rest), day = m && (m[1] || /this/i.test(m[0])) ? endOf(m[1], today) : undefined; if (day) { once = day; cut(END_OF_MONTH); } }
   const read = rhythmIn(rest, today), days = read?.odd ? undefined : read, often = read?.odd; if (days) rest = days.rest;
   { const m = HOURLY.exec(rest), n = m ? +m[1] || HOURS_OF[m[1].toLowerCase()] || COUNT.indexOf(m[1].toLowerCase()) + 1 : 0; if (n >= 4 && 24 % n === 0) { step = n; cut(HOURLY); rest = rest.replace(/(?<!\p{L})(?:starting|beginning|start|first|from|ab|desde|a partir de|depuis|da|dalle|se shuru|shuru)(?: (?:at|a las|as|um|alle|one at|dose at))?(?= \S)/giu, 'at').replace(/(?:at\s+)+at(?!\p{L})/giu, 'at'); } }
   if (days?.until) last = undefined;

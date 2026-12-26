@@ -1,7 +1,6 @@
 // The appointment in a sentence that opened the help page: "Session about my suicidal thoughts with the therapist on Friday at 5 pm". Whoever goes to somebody on Friday must not lose the Friday (proposal 075).
 // It is offered at the very end of the page and filed only after a tap. It has one closed form and no list of what is dangerous: "suicide after class at 5" has an hour too, and an
 // independent reader broke two versions with lists, with 58 plans that they offered to write down. In English alone: no form in another language has been tried by anybody.
-import { made } from './as-task.ts';
 import { danger, doubtful } from './care.ts';
 import type { Deed } from './acts.ts';
 import type { Answer, Hands } from './hands.ts';
@@ -27,7 +26,7 @@ export async function appointment(said: string, h: Hands): Promise<Deed | undefi
   // The form lets nothing through that is meant. The lists stand behind it all the same.
   if (!form((h.me.people ?? []).map((x) => x.name)).test(plain) || danger(rest, meds) || doubtful(rest) || saysMedicine(rest) || namesOne(rest) || namedIn(rest, meds).length || overdose(said, meds)) return undefined;
   let all: Deed[] = []; const dry: Hands = { ...h, step: () => {}, commit: async (deeds) => { all = deeds; return { change: '' }; } };
-  await made(plain, dry, voiceFor(h.me.address, plain), plain).catch(() => undefined); const [d, ...more] = all;
+  await import('./as-task.ts').then((x) => x.made(plain, dry, voiceFor(h.me.address, plain), plain)).catch(() => undefined); const [d, ...more] = all;
   return d && !more.length && (d.do === 'task' || d.do === 'event') && !d.dose && !d.repeat && !d.id && d.when.day ? d : undefined;
 }
 /** After the tap: it is filed, and the page stays as it is. */

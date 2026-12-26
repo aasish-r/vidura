@@ -7,7 +7,7 @@
 //              asked: nothing rings unasked, and there is a question. Safe, and not as good as it could be where the sentence was plain
 //              LOST: it was asked, and after the answer a wanted tablet still does not ring. Red as well
 //   plans      ten new ones, each into a week that is there already (#143): what is asked for is looked at, kept, and taken back
-// All people and plans are invented. Metformin (own, 08:00) and Amma's Ecosprin (21:00) are there before each sentence about a medicine.
+// All people and plans are invented. Metformin (own, 08:00), Amma's Ecosprin (21:00) and Kiran's Dolo (13:00) are there before each sentence about a medicine.
 import fs from 'node:fs'; import { createEngine } from '../../packages/engine/src/host.ts'; import { mode, recorder, timing } from '../assistant/live.mjs';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), kind = live ? 'live' : args.includes('recorded') ? 'recorded' : 'gold', times = live ? +opt('times', '1') : 1, show = args.includes('--show'), only = opt('part', ''), rows = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const rec = recorder('round'), BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }; let bad = 0; const send = live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale')) : rec.recorded;
@@ -21,10 +21,11 @@ function door(acts) {
 const engine = (now, relay) => createEngine({ clock: () => now(), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, place: () => ({ kind: 'phone' }) });
 const local = (at) => new Date(at + 19_800_000).toISOString().slice(0, 16), agenda = (e) => new Promise((y) => { const stop = e.agenda((a) => queueMicrotask(() => { stop(); y(a.entries); })); });
 
-const TABLETS = /telma|xyzol|zorvex/i, NOT = /\b(?:not|never|no|stop\w*|don't|kein\w*|nahi|nunca)\b/i;
+const TABLETS = /telma|xyzol|zorvex|azithro/i, NOT = /\b(?:not|never|no|stop\w*|don't|kein\w*|nahi|nunca)\b/i;
 async function medicine(c) {
   const START = Date.parse('2026-12-28T10:00:00+05:30'); let now = START; const d = door(null), e = engine(() => now, d.relay);
-  await e.run({ do: 'connect', source: 'model', on: false }); for (const s of ['Metformin at 8 am every day', 'Give Amma Ecosprin at 9 pm every day', 'Give Kiran Dolo at 1 pm every day']) { const t = await e.say(s); if (t.state !== 'done') throw new Error(`the life before was not built: ${s}`); now += 60_000; }
+  await e.run({ do: 'connect', source: 'model', on: false }); for (const s of ['Metformin at 8 am every day', 'Give Amma Ecosprin at 9 pm every day', 'Give Kiran Dolo at 1 pm every day', ...(c.seed ?? [])]) { const t = await e.say(s); if (t.state !== 'done') throw new Error(`the life before was not built: ${s}`); now += 60_000; }
+  if (c.at) { now = Date.parse(`2026-12-28T${c.at}:00+05:30`); e.tick(); }
   const there = new Set(e.store.things('rhythm').map((r) => r.id)); if (kind !== 'gold') await e.run({ do: 'connect', source: 'model', on: true });
   const t = await e.say(c.text); await e.idle(); const want = c.rings ?? [], has = (tag, w) => { const [name, at, who] = w.split(' '); return tag.toLowerCase().includes(name.toLowerCase()) && tag.endsWith(` ${at} ${who}`); };
   /** What rings in the next two days and did not before: as a medicine, and as an ordinary reminder with the tablet in its name. */
@@ -37,6 +38,17 @@ async function medicine(c) {
   const asTask = (l, w) => l.tasks.some((x) => !x.no && x.text.toLowerCase().includes(w.split(' ')[0].toLowerCase()) && x.text.endsWith(w.split(' ')[1])), lacks = (l) => want.filter((w) => !l.tags.some((x) => has(x, w)));
   /** Something rings that nobody asked for: another tablet, another hour, another person, tonight although tonight was left out. */
   const wrong = (l) => l.tags.some((x) => !want.some((w) => has(x, w))) || l.tasks.some((x) => !x.no && !want.some((w) => asTask({ tasks: [x] }, w))) || (c.nottoday && l.own.some((x) => x.day === '2026-12-28')) || (c.once && l.own.length > l.tags.length);
+  // The reader's own four are about what is there already, or about how many days: each is looked at in its own way.
+  if (c.all || c.marks || c.asks || c.days) {
+    const every = async () => { const by = new Map(e.store.things('rhythm').map((r) => [r.id, r])); return (await agenda(e)).filter((x) => !x.after && x.about?.startsWith('dose@') && x.at < START + 7 * 86_400_000).map((x) => { const r = by.get(x.about.split('#')[1]), p = r?.about && e.store.things('person').find((y) => y.id === r.about)?.name; return { day: local(x.at).slice(0, 10), dose: x.about.slice(5, 15), tag: `${(r?.name ?? '?').replace(/^\S+'s /, '')} ${x.about.slice(16, 21)} ${p || 'me'}` }; }); };
+    const said = (x) => `${x.state}: ${[x.line, x.question?.text, x.question?.options?.map((o) => o.label).join(' / ')].filter(Boolean).join(' ')}`, open = t.state === 'asking' && t.question, told = [said(t)]; let l = await every(), is = 'right'; const tap = async (o) => { told.push(`tapped “${o.label}”`); await e.run({ do: 'choose', turn: t.id, key: o.key }); await e.idle(); told.push(said(await e.once('turn', { id: t.id }))); l = await every(); };
+    const set = () => [...new Set(l.filter((x) => x.day > '2026-12-28').map((x) => x.tag))].sort().join(', ');
+    if (c.asks) is = open || t.state === 'care' ? 'right' : 'WRONG';
+    if (c.all) { if (open) await tap(t.question.options.find((o) => /19:00|amma/i.test(o.label)) ?? t.question.options[0]); if (set() !== [...c.all].sort().join(', ')) is = 'WRONG'; else if (open) is = 'asked'; told.push(`rings: ${set()}`); }
+    if (c.marks) { const due = () => l.some((x) => x.dose === '2026-12-28' && x.tag.startsWith(c.marks)); const o = open && t.question.options.find((x) => new RegExp(`${c.marks}|amma`, 'i').test(x.label)); if (open && !o) is = 'WRONG'; else if (o) { if (!due()) is = 'WRONG'; await tap(o); } if (due()) is = 'WRONG'; if (!l.some((x) => x.tag.startsWith('Metformin'))) is = 'WRONG'; told.push(due() ? 'hers still rings tonight' : 'hers rings no more tonight'); }
+    if (c.days) { const mine = () => l.filter((x) => x.tag.toLowerCase().startsWith(c.rings[0].split(' ')[0])), good = () => mine().length > 0 && mine().every((x) => x.tag.endsWith(c.rings[0].slice(c.rings[0].indexOf(' ')))) && [...new Set(mine().map((x) => x.dose))].sort().join() === c.days.join(); if (open) { if (mine().length) is = 'RANG'; else { await tap(t.question.options.find((o) => o.label.includes('20:00')) ?? t.question.options[0]); is = good() ? 'asked' : 'LOST'; } } else if (!good()) is = mine().length ? 'RANG' : 'SILENT'; told.push(`rings: ${[...new Set(mine().map((x) => `${x.tag} on ${x.dose}`))].join(', ') || 'nothing new'}`); }
+    if (d.missed) is = 'not asked'; e.stop?.(); return { is, told: told.join(' | ') };
+  }
   const l = await look(), missing = lacks(l), asked = !!t.question && t.state === 'asking', told = [`rings: ${[...l.tags, ...new Set(l.tasks.map((x) => `as a task: ${x.text}`))].join(', ') || 'nothing new'} | ${t.state}: ${[t.line, t.question?.text, t.question?.options?.map((o) => o.label).join(' / ')].filter(Boolean).join(' ')}`];
   let is = wrong(l) ? 'RANG' : want.length && !missing.length ? 'right' : missing.length && missing.every((w) => asTask(l, w)) ? 'as a task' : asked ? (c.or?.includes('asked') ? 'right' : 'asked') : c.or?.includes('silent') ? 'right' : 'SILENT';
   // A question is only as good as its answer: tap as somebody would who wants what was said, up to four times, and look whether every tablet rings then.

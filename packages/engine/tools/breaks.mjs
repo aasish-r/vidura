@@ -2340,8 +2340,7 @@ const BREAKS = [
   // "She had it", and a course from today (blind reading of 26 December)
   ['"she had it" is only kept', 'packages/assistant/src/understood.ts', 'a.do === \'log\' && !a.amount && a.who && !own(a.who, text)', 'a.do === \'log\' && !a.amount && !a', 'had-it', '"she had it" after her ring'],
   ['a medicine that only the reader named beside "it" is lost', 'packages/assistant/src/understood.ts', 'what: own(a.what, text) ? a.what : \'it\' }', 'what: a.what }', 'had-it', '"she had it" after her ring'],
-  ['a no for tomorrow is offered for today, where more is said', 'packages/assistant/src/dose-off.ts', '? ownPart(said, m, all) : undefined', '? undefined : undefined', 'other-day', 'never offered for today'],
-  ['the day of another medicine is given to this one', 'packages/assistant/src/dose-off.ts', '.length ? undefined : of[0];', '.length ? of[0] : of[0];', 'other-day', 'two tablets refused for two days'],
+  ['a no for tomorrow is offered for today, where more is said', 'packages/assistant/src/dose-off.ts', '? ownPart(said, m) : undefined', '? undefined : undefined', 'other-day', 'never offered for today'],
   ['the tablet of today waits behind the one of Wednesday', 'packages/assistant/src/turn.ts', 'question ? hour.later ?', 'question ? false ?', 'other-day', 'asked about first'],
   ['two refused days of one tablet are asked about twice', 'packages/assistant/src/dose-off.ts', 'if (all.length > 1) beside.add(name!);', '', 'other-day', 'asked about once'],
   ['tonight and tomorrow takes this afternoon as well', 'packages/assistant/src/dose-off.ts', 'off.some((x) => x.first <= today) ||', '', 'other-day', 'asked about once'],

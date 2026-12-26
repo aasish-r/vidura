@@ -1,5 +1,27 @@
 # The unblocker's page
 
+## The 04:05 round, 26 December
+
+| | Before | After |
+| --- | --- | --- |
+| "stop telma start ecosprin 9pm", "Telma at 9 am without Metformin", "Telma 9 am until 5 Jan then stop" (#164, rows 1, 2, 8) | "Nothing rings for this" | asked about the tablet that is wanted, by its name |
+| "Take Telma at 9 pm without food" | silent, on `main` too | asked, with "without food" named |
+| What still had to go into the version | nine commits of six teams, each with its own run | one commit, f08720d1 |
+| Whole rounds at GitHub before the version | two planned, V1's and then the join's | one judges both (the LEAD's yes) |
+| The owner's tickets | two `TICKET` lines open | carried over, no reply is waiting |
+
+- **First thing next round:** is f08720d1 in `main`? Then, in this order: H1 `whole-pack` c04303ae, #114 points 2 and 4 (12aaf7be), C2's narrow #159, J, K and L of #167.
+- **Open in #164:** rows 3 to 7 and 9, and what the reader found that is older (the last comment there).
+- **Known and accepted for this version:** three rare orders of marking and moving a dose, #166. A red in `lives` with exactly those steps stands.
+- **Learned:** a rule that lets a tablet through again needs a name that is one. "Without reminder" was offered as a ring, because the word was unknown and stood where a name stands.
+- **Learned:** put a new question only where the answer would have been silence. Then it can do no harm to what rings, and the comparison is short to read.
+- **Learned:** a commit that is named before its whole run is through comes back. Three of tonight's nine were named twice. Test the pieces together early, and begin the runs at GitHub late.
+- **Learned:** a planted fault can lose its meaning when two rules become one. Three did tonight; the app was right each time.
+- **My mistake:** I played the planted faults without the browsers made ready, 12 minutes for nothing: `vidura-browsers` first, and `PLAYWRIGHT_BROWSERS_PATH` set.
+- **This machine:** nothing was refused.
+
+---
+
 ## The 05:05 round, closed 06:30 UTC, 26 December
 
 | | Before | After |

@@ -2332,7 +2332,7 @@ const BREAKS = [
   // "She had it", and a course from today (blind reading of 26 December)
   ['"she had it" is only kept', 'packages/assistant/src/understood.ts', 'a.do === \'log\' && !a.amount && a.who && !own(a.who, text)', 'a.do === \'log\' && !a.amount && !a', 'had-it', '"she had it" after her ring'],
   ['a medicine that only the reader named beside "it" is lost', 'packages/assistant/src/understood.ts', 'what: own(a.what, text) ? a.what : \'it\' }', 'what: a.what }', 'had-it', '"she had it" after her ring'],
-  ['a course from today loses its hour', 'packages/assistant/src/dose-said.ts', 'g.over.replace(FROM_NOW, \' \')', 'g.over', 'had-it', 'a course that begins today'],
+  ['a course from today loses its hour', 'packages/assistant/src/dose-said.ts', 'days?.from || once ? g.over : g.over.replace(FROM_NOW, \' \')', 'g.over', 'had-it', 'a course that begins today'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

@@ -111,7 +111,7 @@ test('"this is wrong": the line is never used again', async () => {
 // ---- what is read and what leaves
 test('what cannot be done here is not offered: mail waits for its switch, and a browser reads no calendar', async () => {
   const web = await demoEngine().once('reads', {}), p = await demoEngine({ place: () => ({ kind: 'phone' }) }).once('reads', {}); assert.deepEqual(web.rows.map((r) => [r.source, r.can]), [['calendar', false], ['health', false], ['screen', false]]); assert.deepEqual(p.rows.map((r) => [r.source, r.can, r.right]), [['calendar', true, 'On'], ['health', true, 'On'], ['screen', true, 'On']]);
-  assert.equal(p.line, 'Four things, madam. Each is read on this phone, and none is required.'); const e = demoEngine(); await e.run({ do: 'connect', source: 'mail', on: true }); assert.ok((await e.once('reads', {})).rows.some((r) => r.source === 'mail'));
+  assert.equal(p.line, 'Three things, madam. Each is read on this phone, and none is required.'); const e = demoEngine(); await e.run({ do: 'connect', source: 'mail', on: true }); assert.ok((await e.once('reads', {})).rows.some((r) => r.source === 'mail'));
 });
 test('what leaves: a locked copy is spoken of only when there is one', async () => {
   const text = (await demoEngine().once('leaves', {})).promises.find((p) => p.id === 'vault')!; assert.match(text.text, /^Nothing yet\./); assert.equal(text.when, undefined);

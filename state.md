@@ -1,5 +1,26 @@
 # The unblocker's page
 
+## The 05:05 round, closed 06:30 UTC, 26 December
+
+| | Before | After |
+| --- | --- | --- |
+| "Amma's Telma ... and my Telma H ..." (#114, point 2) | two taps moved Amma's tablet, mine never rang | each to its own person: `build/issue-114-hour` 12aaf7be |
+| "Vitamin D every Sunday at 9 am and Vitamin B12 every day" (point 4) | B12 at 9, unasked | asked, 09:00 first |
+| Two of our own rules, #116 and #114, against each other | nobody had seen it | settled by the LEAD in one minute: "ask" |
+| The owner's tickets | both `TICKET` lines were carried over | one update more (right-tablet), no reply is waiting |
+
+- **Critical path:** the six kinds on `build/join-0405` 4da250d1 (Check and the sets are green at 06:27; web, Android, engine and long syncing are not through), the push to `main`, the check with a real model, the owner's word.
+- **First thing next round:** is 4da250d1 in `main` unchanged? Then `build/issue-114-hour` needs the whole unit run and `tools/team/faults`, best as one join with C2's `build/issue-159-narrow`.
+- **At work beside me:** the 04:05 round (the join), the keeper (the runs), the 06:05 round (J, K, L of #167), H1 (B, C, D of #167), K1 (#166).
+- **Free to take:** #114, points 3 and 5 and the older rows in its last comment; #164, rows 3 to 7 and 9; the rest of #167.
+- **My mistake:** the first form was open again, the third time in two nights. For whose tablet and at what hour: begin with the closed form of the whole piece.
+- **My mistake:** the reader played a folder that I went on changing. Give a reader a frozen copy, with the commit in the order.
+- **Learned:** a test that presses the first button is right either way. Where nothing may be asked, it has to say so.
+- **Learned:** the unit run takes 14 minutes here. Four shards, two at a time, in a copy of the commit: one can go on working. I started it five times because the commit moved; begin it when the ground stands still.
+- **This machine:** a branch cannot be deleted from here; nothing else was refused.
+
+---
+
 ## The 03:05 round, closed 04:15 UTC, 26 December
 
 | | Before | After |

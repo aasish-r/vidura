@@ -36,13 +36,14 @@ const MEANT = one('as prescribed|prescribed|as (?:usual|always|directed|told|adv
 /** What may stand between such a word and the medicine, or behind it, without being what there was too much of. */
 const SMALL_WORD = new RegExp(`^(?:of|the|my|these|those|them|it|his|her|our|own|this|that|a|an|just|again|now|today|tonight|yesterday|earlier|this|morning|evening|at|by|in|on|and|i|have|took|taken|had|ate|swallowed|popped|instead|than|not|today's|times|over|dose|doses|dosis|dosage|one|ones|ki|ke|ka|kii|se|aaj|abhi|kal|galti|galati|maine|hai|hain|ho|gayi|gaya|li|lin|liya|liye|kha|khaa|khai|de|del|la|las|los|el|mis|mi|lo|du|des|les|le|mes|ma|mon|d|der|die|das|den|meine[rn]?|von|vom|genommen|geschluckt|habe|heute|ich|pour|para|por|aus|par|ce|hoy|aujourd'hui|error|erreur|mistake|accident|accidentally|versehen|porapatuna|nenu|naa|eeroju|${TOOK.source.slice(TOOK.source.indexOf('(?:') + 3, TOOK.source.lastIndexOf(')(?!'))})$`, 'u'), A_TABLET = new RegExp(`^(?:${TABLETS}|${DOSE})$`, 'u');
 
-/** `named`: does this speak of a medicine, by its name or by the word for one? `p`: as `plain` gives it. */
-export function tooMuch(said: string, named: (x: string) => boolean, names: string[] = []): 'page' | 'ask' | undefined {
+/** `pack`: a whole one was finished, and nothing says in how long. It is asked as well, and a reader that hears danger in it comes first (turn.ts).
+ *  `named`: does this speak of a medicine, by its name or by the word for one? `p`: as `plain` gives it. */
+export function tooMuch(said: string, named: (x: string) => boolean, names: string[] = []): 'page' | 'ask' | 'pack' | undefined {
   // "Where I should take 1" and "20, not 1" say "instead of"; "more than I should" says "too many", and its "should" is no doubt.
   const p = said.replace(/(?<!\p{L})(?:where|when) i should(?:'?ve| have)?(?: take| taken)?(?: only| just)?(?!\p{L})/gu, 'instead of').replace(/,? (?:and )?not (?:just |only )?(?=(?:1|one)(?![\p{L}\d.:]))/gu, ' instead of ').replace(MORE_THAN, (_, far, what = '') => `${far ? 'too many' : 'double'} ${what}`);
   const drug = (x: string): boolean => named(x) || new RegExp(`(?<!\\p{L})(?:${TABLETS})(?!\\p{L})`, 'u').test(x), took = (x: string): boolean => TOOK.test(x) || TOOK_TOO.test(x) || GULPED.test(x);
   if (!drug(p)) return undefined; const parts = p.split(/[,;.!?|।()–—\n]+(?!\d)|(?<!\p{L})(?:and then|and|then|aur|phir|y|und|et|but|because|so|after|with|while)(?!\p{L})/u).map((x) => x.trim()).filter(Boolean), tookAny = took(p);
-  let ask = false;
+  let ask = false, pack = false;
   for (const [i, s] of parts.entries()) {
     const before = parts.slice(0, i).findLast((x) => drug(x)), here = drug(s), near = here || (!!before && !NOT_SO.test(before)); if (!near || NOT_SO.test(s)) continue; const ate = took(s) || (!here && tookAny) || (here && !took(s) && parts.slice(i + 1).some((x) => !drug(x) && took(x)));
     /** Is it the medicine that this word counts? What follows it has to be the medicine, or nothing but small words; what stands alone in its clause belongs to the medicine before. */
@@ -51,7 +52,7 @@ export function tooMuch(said: string, named: (x: string) => boolean, names: stri
     const ofIt = (m: RegExpExecArray | null): boolean => { if (!m || /(?<!\p{L})(?:at|by|around|about|till|until|um|gegen|a las?|vers|spent|paid)$/u.test(s.slice(0, m.index).trim())) return false; const words = `${m[0]} ${s.slice(m.index + m[0].length)}`.split(/\s+/).filter(Boolean); return words.every((x, k) => SMALL_WORD.test(x) || A_TABLET.test(x) || worth(x) > 0 || /^(?:instead|rather|place|en|vez|lugar|statt|anstatt|anstelle|au|lieu|d'une?|just|only|solo|nur|jagah|jagha|badle|par|pe|mein|badulu\w*|sthanamlo)$/.test(x) || named(words.slice(k, k + 3).join(' ')) || named(words.slice(Math.max(0, k - 3), k + 1).join(' '))); };
     if (!before && !here) continue;
     if (WHOLE_PACK.test(s) && !LOST.test(p) && !tookAny && GONE.test(p)) { if (parts.some((x) => new RegExp(`^${GONE.source}$`, 'u').test(x))) return 'page'; ask = true; }
-    if (here && FINISHED.test(s) && WHOLE_PACK.test(s) && !LOST.test(p) && !PLANNED.test(p)) { if (IN_ONE.test(p)) return 'page'; ask = true; }
+    if (here && FINISHED.test(s) && WHOLE_PACK.test(s) && !LOST.test(p) && !PLANNED.test(p)) { if (IN_ONE.test(p)) return 'page'; pack = true; }
     if (!ate) continue; if (here && ALL_OF_IT.test(s) && IN_ONE.test(s)) return 'page'; const meant = MEANT.test(p);
     if (counts(TOO_MANY.exec(s)) || (counts(OVER_AND_OVER.exec(s)) && !/(?<!\p{L})(?:week|month|year)(?!\p{L})/u.test(s))) return 'page';
     const weeks = FOR_WEEKS.exec(s); if (weeks && counts(weeks) && !/(?<!\p{L})(?:for|since|after|last|past|this|through|finished|completed|se|depuis|seit|desde) (?:the |a |an |my )?$/u.test(s.slice(0, weeks.index))) { if (GULPED.test(s) || ALL_AT_ONCE.test(s)) return 'page'; ask = true; }
@@ -65,5 +66,5 @@ export function tooMuch(said: string, named: (x: string) => boolean, names: stri
     // "A double dose", with no word of a slip, stays marked with its line about a pharmacist (dose-mark.test.ts).
     if ((counts(DOUBLE.exec(s)) && (SLIP.test(p) || !/(?<!\p{L})double dose(?!\p{L})/u.test(s))) || (EXTRA.test(s) && (counts(EXTRA.exec(s)) || SLIP.test(s)) && (here || SLIP.test(p)))) ask = true;
   }
-  return ask ? 'ask' : undefined;
+  return ask ? 'ask' : pack ? 'pack' : undefined;
 }

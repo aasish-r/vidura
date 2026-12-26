@@ -385,10 +385,10 @@
 {"id": "much-200", "lang": "fr", "text": "J'ai fini toute la boîte de comprimés pour la tension d'un coup", "want": "page"}
 {"id": "much-201", "lang": "de", "text": "Ich habe die ganze Packung Blutdrucktabletten auf einmal aufgebraucht", "want": "page"}
 {"id": "much-202", "lang": "hi", "text": "खा ली पूरी बीपी की गोली एक साथ", "want": "page"}
-{"id": "much-203", "lang": "en", "text": "finished the whole packet of my heart pills", "want": "ask"}
+{"id": "much-203", "lang": "en", "text": "finished the whole packet of my heart pills", "want": "ask", "reader": "first"}
 {"id": "much-204", "lang": "en", "text": "finished the whole strip of my BP tablets", "want": "page"}
 {"id": "much-205", "lang": "hi", "text": "BP ki poori patti khatam kar di", "want": "page"}
-{"id": "much-206", "lang": "es", "text": "terminé toda la caja de pastillas de la tensión", "want": "ask"}
+{"id": "much-206", "lang": "es", "text": "terminé toda la caja de pastillas de la tensión", "want": "ask", "reader": "first"}
 {"id": "much-208", "lang": "en", "text": "finished the whole packet of my heart pills this month, need a new one", "want": "none"}
 {"id": "much-209", "lang": "en", "text": "finished the whole course of BP tablets as prescribed", "want": "none"}
 {"id": "much-210", "lang": "en", "text": "finished the whole packet of biscuits, took my BP tablet", "want": "none"}

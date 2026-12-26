@@ -254,7 +254,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
     }
     case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped',
       // Which device answers is the one whose yes was the last. A yes on a second device says the same as the first, so it needs a mark of its own, or both would answer.
-      ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}) } as Thing,
+      ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}), ...(cmd.source === 'calendar' && !cmd.on && old?.text ? { text: '' } : {}) } as Thing,
       // Switched off, nothing of the calendar stays behind. It is one change with the switch, so one Undo brings both back.
       ...(cmd.source === 'calendar' && !cmd.on ? [...c.s.haps()].filter(inCalendar).map((h) => ({ id: h.id, gone: true as const })) : [])]); }
   }

@@ -10,7 +10,7 @@ By U2, 25 December 2026, for [issue 140](https://github.com/aasish-r/vidura/issu
 | What it can then read | Every calendar that is switched on in the phone's calendar app, also those of work or family | The calendars that the person owns. Vidura reads the main one |
 | Google's check of our app | **None.** Nothing of Google is asked | **Yes:** the leave is *sensitive* |
 | How many people before the check | No limit | **100 in the whole life of the project,** and each sees "Google hasn't verified this app" |
-| Where it stands | Built, and connected to the row "Calendar" on "What Vidura reads" | Not built |
+| Where it stands | Built, and connected to the row "Calendar" on "What Vidura reads" | Built and switched off ([decision 200](decisions/200-a-calendar-at-google-in-a-browser.md)) |
 
 **So the phone goes first.** The owner and the lead have said yes to the browser; it waits for the security review and the owner's half hour in the console.
 

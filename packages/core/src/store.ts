@@ -352,7 +352,7 @@ export class Store {
     return (this.made.get(source) ?? []).map((k) => this.log.get(k)!);
   }
   /** Taken back, and that was not taken back itself. */
-  undone(at: Stamp): boolean { if (this.log.lacks(at)) this.log.whole(); return (this.undoings.get(at) ?? []).some((u) => !this.undone(u)); }
+  undone(at: Stamp, seen: ReadonlySet<Stamp> = new Set()): boolean { if (seen.has(at)) return false; if (this.log.lacks(at)) this.log.whole(); const all = this.undoings.get(at); if (!all) return false; const now = new Set(seen).add(at); return all.some((u) => !this.undone(u, now)); }
   private noted(): void { this.made.clear(); this.undoings.clear(); for (const [k, c] of this.log) this.note(k, c); }
   private note(key: string, c: Change): void {
     const add = (m: Map<string, string[]>, k: string) => { const had = m.get(k); if (had) had.push(key); else m.set(k, [key]); };

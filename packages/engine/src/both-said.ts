@@ -52,7 +52,7 @@ function past(c: Ctx, ids: Set<Id>): Past {
     for (const o of x.ops) { const k = o.id.indexOf('@'); if (k > 0 && ids.has(o.id.slice(0, k))) { const had = of.get(o.id); if (!had) of.set(o.id, [x]); else if (had.at(-1) !== x) had.push(x); } }
   }
   // Linking gives what a device did before new names, and an Undo from before keeps the old one. The time in both is the same, to the millionth of a second.
-  const back = (at: Stamp): boolean => (by.get(timeOf(at)) ?? []).some((u) => !back(u)); return { of, back, cancels: (x) => !!x.undoes && here.has(timeOf(x.undoes)) };     // taken back, and that was not taken back itself
+  const back = (at: Stamp, seen: Stamp[] = []): boolean => !seen.includes(at) && (by.get(timeOf(at)) ?? []).some((u) => !back(u, [...seen, at])); return { of, back, cancels: (x) => !!x.undoes && here.has(timeOf(x.undoes)) };     // taken back, and that was not taken back itself
 }
 type Act = { at: Stamp; t: Thing; set: Record<string, unknown> };
 /** What people did to this day of one of them, without what was taken back. */

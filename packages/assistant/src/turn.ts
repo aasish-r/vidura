@@ -593,8 +593,11 @@ function noCount(r: Reading, said: string, h: Hands): Reading {
 }
 /** A word that may refuse. What it is said of is looked at in one-take.ts. */
 const REFUSES = /(?<!\p{L})(?:never|not|cannot|no|(?:do|ca|must|should)n['’]?t|stop(?:ped)?|quit|skip|avoid|discontinued|cancelled|nunca|jam[aá]s|dej[ae]|mat|nah[ií]n?|na|band)(?!\p{L})/iu;
+/** "Metformin tonight", and not a word more: it is taken then. A reader gives it a day and no hour, and as an errand it stood in the day and never rang (#164). */
+const dayAlone = (a: Act, said: string, me: Me): boolean => (a.do === 'task' || a.do === 'event') && !!a.day && !a.time && !a.repeat && !!a.what && (namesOne(a.what) || namedIn(a.what, me.medicines ?? []).length > 0) && !/\s/.test(a.what.trim()) && said.trim().toLowerCase().startsWith(a.what.trim().toLowerCase()) && BY_DAY.test(said.trim().slice(a.what.trim().length));
+const BY_DAY = /^,? (?:tonight|tomorrow (?:morning|night|evening)|this evening|aaj (?:raat|shaam)|kal (?:raat|shaam|subah))[.!]*$/iu;
 export async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
-  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = rested(noCount(read, said, h), said, h.me), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
+  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = rested(noCount(read, said, h), said, h.me), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : { ...counted0, acts: counted0.acts.map((a) => (dayAlone(a, said, h.me) ? { ...a, what: `Take ${a.what}` } : a)) };
   // What is refused by its name is none of what follows, whatever a reader made of it.
   const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [], r: Reading = off.length ? { ...r0, acts: r0.acts.filter((x) => !off.includes(x)) } : r0;
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
@@ -623,7 +626,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     const from = ownWords ?? (one && !heard.day ? whole : undefined), { x: given, other } = from ? await daySaidOf(heard, from, h) : { x: heard, other: undefined }, x0 = /^(?:task|event|log|done|move|drop)$/.test(given.do) ? { ...given, what: withOwner(given.what, whole) } : given;
     // "Do not take Xyzol at 8 am": whoever says no is not asked when or how often. The gate hears a no only for names it knows, so it is told this one (#152).
     if (!('tier' in r) && (x0.do === 'task' || x0.do === 'event') && !pills.includes(read0) && TAKES.test(whole) && NAMED.test(x0.what) && strange(plainWords(x0.what).split(' ')[0], namesOf(h.me))) {
-      const words = ownWords ?? whole, no = saysNo(plainWords(words)) ? (await gate()).takenApart(words, h.me.today, [...h.me.medicines ?? [], { id: '', name: x0.what }], namesOf(h.me)).refused : 'none'; if (no === 'all' || (typeof no === 'object' && 'only' in no && !namedIn(no.only, [{ id: '', name: x0.what }]).length)) { p.line ??= say('nothingRings', {}, plainVoice(v)); continue; }
+      const words = ownWords ?? whole, no = saysNo(plainWords(words)) ? (await gate()).takenApart(words, h.me.today, [...h.me.medicines ?? [], { id: '', name: x0.what }], namesOf(h.me)).refused : 'none'; if (no === 'all' || (typeof no === 'object' && 'only' in no && !namedIn(no.only, [{ id: '', name: x0.what }]).length)) { const wanted = await (await doseSaid()).besideNo(words, h, [x0.what], x0.what); if (wanted?.question) { behind(wanted.question); continue; } p.line ??= say('nothingRings', {}, plainVoice(v)); continue; }
     }
     const said = doses?.[i]?.said ?? (each?.shared?.includes(r.acts.indexOf(read0)) ? ownWords! : whole);   // of several medicines each has its own hour and its own meal
     // The days of a medicine are the person's own words, whatever a reader made of them: one act has room for one day, and "every day" for "not on Sunday" is a dose too many.

@@ -40,6 +40,13 @@ test('more than twelve: the rest is counted, and a last day is never among the c
   const many = Array.from({ length: 15 }, (_, i) => `Call ${NAMES[i]} on Friday at ${i < 6 ? 6 + i : i < 7 ? 12 : i - 6}:15 ${i < 6 ? 'am' : 'pm'}`); using l = await life([...many, 'Write the report, 3 hours, by Friday']); const line = (await l.say('What do I have on Friday?')).line!;
   assert.match(line, /Write the report, last day\. And four more\.$/); assert.equal(line.split(';').length, 12); assert.match((await l.say('Show my week')).line!, /Write the report, last day/);
 });
+test('the rest of the week is from today to Sunday, and on a Sunday no date is told instead', async () => {
+  const told = ['Lunch with Kiran on Wednesday at 12:30', 'Haircut on Sunday at 6 pm', 'Dentist on Monday 4 January at 5 pm'], says = async (now: string, s: string) => { using l = await life(told); if (now) l.to(now); return (await l.say(s)).line!; };
+  for (const s of ['What do I have the rest of the week?', 'What do I have for the rest of the week?', 'What does the rest of my week look like?', "What's happening the rest of this week?", 'Am I free the rest of the week?']) {
+    assert.equal(await says('', s), 'Wednesday: 12:30, Lunch with Kiran. Sunday: 18:00, Haircut. Nothing is fixed on the other days.', s); assert.equal(await says('2026-12-31T09:00', s), 'Sunday: 18:00, Haircut. Nothing is fixed on the other days.', s); assert.match(await says('2027-01-03T10:00', s), /^Today: 18:00, Haircut\./, s);
+  }
+  for (const s of ['What is the rest of my week', 'What is this week?']) assert.doesNotMatch(await says('2027-01-03T10:00', s), /3 January/, s);
+});
 test('what comes every day is said once in a week', async () => { assert.equal(await ask(['Standup every day at 9:30 am', WEEK[0]], 'What do I have this week?'), 'Friday: 17:00, Dentist. Every day: 09:30, Standup.'); });
 test('somebody who has just begun is told that nothing is fixed, and a question about a day is never a note', async () => {
   for (const [s, line] of [['What do I have today?', 'Today: nothing is fixed.'], ['What do I have this week?', 'Today to Sunday: nothing is fixed.'], ['What do I have next week?', 'Monday 4 January to Sunday 10 January: nothing is fixed.'], ['What are my tasks?', 'Nothing is open.'], ["What's next?", 'Nothing is planned yet.'], ['What about Friday?', 'Friday: nothing is fixed.'], ['When is the party?', 'I know of no party.'], ['What day is it today?', 'Today: Monday 28 December.'], ['What do I have on 3 March?', '3 March: nothing is fixed.']] as const) {

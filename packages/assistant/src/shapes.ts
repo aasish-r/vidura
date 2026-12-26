@@ -51,8 +51,8 @@ export function ending(words: string, today?: Day): { what: string; day?: string
       const later = m[2].padStart(2, '0') > today.slice(8), month = +today.slice(5, 7) + (later ? 0 : 1); what = m[1]; day = `${+today.slice(0, 4) + (month > 12 ? 1 : 0)}-${String(((month - 1) % 12) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`; continue;
     }
     // "On Friday evening": the day is said, and the hour is still to be asked.
-    m = !day && !repeat && !part ? what.match(new RegExp(String.raw`^(.+?),? ((?:on |this |next )?(?:${DAYS}|tomorrow|tmrw|tmw)) (morning|afternoon|evening|night)$`, 'i')) : null;
-    if (m) { what = m[1]; day = short(m[2]); part = m[3].toLowerCase(); loose = true; continue; }
+    m = !day && !repeat && !part ? what.match(new RegExp(String.raw`^(.+?),? ((?:on |this |next )?(?:${DAYS}|tomorrow|tmrw|tmw)|(?<!(?:^| )(?:for|of|by|until|till|before|after|since|from),? )this(?= afternoon| evening)) (morning|afternoon|evening|night)$`, 'i')) : null;
+    if (m) { what = m[1]; day = /^this$/i.test(m[2]) ? 'today' : short(m[2]); part = m[3].toLowerCase(); loose = true; continue; }
     m = !day && !repeat ? what.match(new RegExp(String.raw`^(.+?),? (${DAY})$`, 'i')) : null;
     if (m) { what = m[1]; day = short(m[2]); continue; }
     break;

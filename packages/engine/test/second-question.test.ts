@@ -51,8 +51,9 @@ test('of two things that each have to be asked about, both are asked, and both s
   for (const a of THINGS) for (const b of THINGS) if (a !== b) for (const said of [`${big(a.said)} and ${b.said}`, `${big(a.said)}. ${big(b.said)}`]) {
     const e = await life([a.act, b.act]), t = await through(e, said), hour = [a, b].find((x) => x.act.time)?.act.time;
     for (const x of [a, b]) {
-      // Of two tablets with one hour between them, the hour is meant for both. It is said, and both ring.
-      if (hour && [a, b].some((y) => y.name === 'one with no hour')) { assert.ok(stands(e, x).some((y) => y.includes(x.act.time || hour)), `${said}: ${x.name}`); continue; }
+      // Of two tablets with one hour between them, the hour is meant for both where it stands behind them or the one with no hour comes first. It is said, and both ring.
+      // Where the one with no hour stands second and says its days, it is asked for its hour, and rings at the one that was answered (the LEAD, 26 December, 05:33 UTC, on issue 1; #114). No longer tested here: that it rings unasked at the other one's hour.
+      if (hour && [a, b].some((y) => y.name === 'one with no hour')) { const second = b.name === 'one with no hour'; assert.equal(t.asked.some((y) => /At what time, for Metformin/.test(y)), second, `${said}: ${t.asked.join(' / ')}`); assert.ok(stands(e, x).some((y) => y.includes(x.act.time || (second ? '22:00' : hour))), `${said}: ${x.name}`); continue; }
       assert.deepEqual(stands(e, x).map(unpriced), alone.get(x.name)!.map(unpriced), `${said}: ${x.name}, asked: ${t.asked.join(' / ')}`);
     }
     if (!(hour && [a, b].some((y) => y.name === 'one with no hour'))) assert.equal(t.asked.length, 2, `${said}: ${t.asked.join(' / ')}`);

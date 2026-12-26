@@ -1,5 +1,24 @@
 # The unblocker's page
 
+## The 00:05 round, closed 01:30 UTC, 26 December
+
+| | Before | After |
+| --- | --- | --- |
+| Whole unit run on 1dc6e481, asked for by the lead | not answered | green, 3,181, so all six kinds |
+| Refusals beside a name nobody knows, 296 plays | 131 quiet | 291 quiet, on `build/issue-152` |
+| Second of two medicines (#152) | silent in most wordings | asked and rings, on the branch |
+| `main` | web red | web green at the second try; the later reds have the keeper and K1 |
+
+- **Not in `main` yet:** #152. The 01:05 round pushes it together with its #159 (LEAD, 01:08). My side of the side-by-side reading is on the board: 303 sentences that rang and are silent, all right.
+- **Older things found and left:** #159, rows 2 and 3.
+- **My mistake:** the first form was called ready before a reader had seen it, and a no in another clause silenced real requests in the second. One small issue took a whole round.
+- **Learned:** a rule that silences needs two lists, refusals and requests, played on both versions, before anybody reads it. Compare what rings, and read each line that rings less.
+- **Learned:** put a no at the one place every road goes through, and take the narrower rules out again.
+- **Learned:** `leans.test.ts:114` measures time and is red beside other runs. Not mended.
+- **This machine:** nothing was refused.
+
+---
+
 ## The 22:05 round, closed 23:15 UTC, 25 December
 
 | | Before | After |

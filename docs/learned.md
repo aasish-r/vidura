@@ -24,6 +24,7 @@ How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/le
 | Role `bug-hunter` | Fresh eyes on a version or a finished change | Round 12: on this round's own check it found what an agent with a request of three sentences found, and one fault more | 25 Dec 2026, by L1 |
 | Roles `architect`, `security-reviewer`, `unblocker` | The standing roles beside the teams | In use since 22 December as pages of the handbook. As agents not tried | 25 Dec 2026 |
 | `tools/team/push` | Pushes to `main`, unless somebody holds it on the board | Asked for by the lead, after a join was overtaken twice in one night. Tried on a small `main` of its own with a made-up board; five planted faults are noticed. On its first evening it refused twice, once because somebody was quicker and once at a real hold, and that hold showed a fault in it, which is mended | 25 Dec 2026, by L1 |
+| `tools/team/faults`, asked for by `tools/team/push` | Plays all planted faults on what a branch has touched, everybody's | Asked for by the lead on 26 December. Played on the two joins of that night that had brought real faults: 6 of 695 unnoticed for the first, in 13 minutes, and for the second the very one behind which its fault stood. Both would have been refused | 26 Dec 2026, by L1 |
 
 ## Thrown out
 

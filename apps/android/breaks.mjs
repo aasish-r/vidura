@@ -1,7 +1,8 @@
 // Tests of the Kotlin tests: breaks one rule at a time and expects them to fail. In CI. `node apps/android/breaks.mjs`
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pick } from '../../tools/safe/changed.ts';
 
 const here = import.meta.dirname, code = join(here, 'app/src/main/java/day/vidura/app');
 const BREAKS = [
@@ -42,12 +43,14 @@ if (process.argv[2] === '--lines') {
   const gone = BREAKS.filter(([, file, from]) => !readFileSync(join(code, file), 'utf8').includes(from)); for (const [what, file] of gone) process.stdout.write(`STALE   ${what}: ${file} no longer holds what it breaks\n`);
   process.stdout.write(gone.length ? `${gone.length} of ${BREAKS.length} prove nothing\n` : `All ${BREAKS.length} of the Android app are there\n`); process.exit(gone.length ? 1 : 0);
 }
+// --since origin/main: only those near what has changed. Any change to the Kotlin tests is near to all of them.
+const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS]) ?? BREAKS;
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
 const say = (s) => process.stdout.write(`${s}\n`);
 const first = run();
 if (first.status) { say(`The tests fail before anything is broken.\n${(first.stdout + first.stderr).slice(-3000)}`); process.exit(1); }
 let missed = 0;
-for (const [what, file, from, to] of BREAKS) {
+for (const [what, file, from, to] of mine) {
   const path = join(code, file), whole = readFileSync(path, 'utf8');
   if (!whole.includes(from)) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }     // red at the end, and the ones after it are tried all the same
   if (!whole.includes(from)) { missed++; say(`STALE    ${what}: ${file} no longer holds that line`); continue; }   // the others are tried all the same

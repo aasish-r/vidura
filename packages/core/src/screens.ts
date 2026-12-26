@@ -3,7 +3,7 @@ import { isMoney } from './currency.ts';
 import { isThing, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
-import { giveOf, opens, sideOf, unanswered, weigh, without, type Future, type World } from './futures.ts';
+import { giveOf, opens, sideOf, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dayOf, instant, nightOf, offset, span, wall, wallAt } from './time.ts';
@@ -98,7 +98,7 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
 
 /** Goal: what serves it, and what went into it. No one links these by hand twice: they are effects with kind 'serves'. Money is in the currency they live in; what was paid in others stands beside it, in its own. */
 export function goal(s: Store, id: Id) {
-  const under = (t: Thing): boolean => { const up = s.find(t.parent); return t.parent === id || !!up && under(up); }, gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
+  const under = (t: Thing): boolean => [...upwards(s, t)].some((q) => q.parent === id), gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
   const home = homeUnit(s) ?? '', other = new Map<string, number>(); for (const h of gave) for (const e of h.effects) if (e.thing === id && e.kind === 'serves' && isMoney(e.unit) && e.unit !== home) other.set(e.unit, (other.get(e.unit) ?? 0) + e.n!);
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
   const t = s.things().filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(home), other, time: sum('min') };

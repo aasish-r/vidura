@@ -1,4 +1,4 @@
-import { addDays, bucketOf, committed, type Day, dayNo, history, isDose, isMoney, nextBucket, path, spending, standing, type Thing, } from '@vidura/core';
+import { addDays, bucketOf, committed, type Day, dayNo, history, isDose, isMoney, nextBucket, path, spending, standing, type Thing, upwards } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import type { Card, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -11,7 +11,7 @@ import { standingText } from './standing.ts';
 import { goTo, medicineRow, suggest, } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
-const under = (c: Ctx, id: string, t: Thing): boolean => { const up = c.s.find(t.parent); return t.parent === id || (!!up && under(c, id, up)); };
+const under = (c: Ctx, id: string, t: Thing): boolean => [...upwards(c.s, t)].some((q) => q.parent === id);
 export const monthStart = (d: Day): Day => `${d.slice(0, 8)}01`;
 
 /** What a line is called. What somebody owes goes both ways, so its name follows its figure. */

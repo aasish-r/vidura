@@ -63,8 +63,10 @@ test('asked about meetings alone, the device answers by itself and names them al
   assert.match(t.line!, /11:00, Budget review; 15:00, Client call/); assert.ok(!p.sent.some((s) => s.startsWith('recall')));
 });
 test('asked about a day with a meeting and a task, only the task goes by its name', async () => {
-  const p = await asked([ev('b', '2026-12-30T11:00', '2026-12-30T12:00', 'Budget review')], { recall: { tongue: 'English', line: '{R1t} comes first.', show: ['R1'], enough: 'yes' } }); await p.say('Call the plumber on 30 December at 5 pm', { do: 'task', what: 'call the plumber', day: '2026-12-30', time: '17:00' });
-  const t = await p.say('What do I have on 30 December?', { do: 'ask_records', day: '2026-12-30' }), went = p.sent.filter((s) => s.startsWith('recall')); assert.ok(went.length); assert.match(went.join(), /plumber/); assert.doesNotMatch(went.join(), /budget/i); assert.match(t.line!, /“Budget review” comes first/);
+  const p = await asked([ev('b', '2026-12-21T11:00', '2026-12-21T12:00', 'Budget review'), ev('n', '2026-12-30T11:00', '2026-12-30T12:00', 'Budget review')], { recall: { tongue: 'English', line: '{R1t} comes first.', show: ['R1'], enough: 'yes' } }); p.e.change(() => p.e.store.commit('me', [{ id: 'pl', act: 'do', by: 'me', via: 'said', text: 'Call the plumber', state: 'done', effects: [], when: { day: '2026-12-21', start: '2026-12-21T17:00', minutes: 60 } }]));
+  // Of a day that is still to come nothing goes at all: the device tells it (#153).
+  await p.say('Call the plumber on 30 December at 5 pm', { do: 'task', what: 'call the plumber', day: '2026-12-30', time: '17:00' }); assert.match((await p.say('Anything I should know about 30 December?', { do: 'ask_records', day: '2026-12-30' })).line!, /11:00, Budget review; 17:00, Call the plumber/); assert.equal(p.sent.filter((s) => s.startsWith('recall')).length, 0);
+  const t = await p.say('How did 21 December go, all in all?', { do: 'ask_records', day: '2026-12-21' }), went = p.sent.filter((s) => s.startsWith('recall')); assert.ok(went.length); assert.match(went.join(), /plumber/); assert.doesNotMatch(went.join(), /budget/i); assert.match(t.line!, /“Budget review” comes first/);
 });
 test('an evening with an event in it is not called free', async () => {
   const p = await person([ev('c', '2026-12-28T18:45', '2026-12-28T19:15', 'School concert')]); await p.say('Review the plan today at 4 pm for 90 minutes', { do: 'task', what: 'review the plan', day: 'today', time: '16:00', until: '17:30' });

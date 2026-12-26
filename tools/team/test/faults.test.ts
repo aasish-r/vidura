@@ -8,7 +8,7 @@ import { green, LISTS, touchesApp } from '../faults.ts';
 
 const real = path.resolve(import.meta.dirname, '../../..');
 test('tests, tools and words are no part of the app, and one file of the app among them is enough', () => {
-  assert.ok(!touchesApp(['packages/engine/test/a.test.ts', 'apps/web/e2e/x.spec.ts', 'packages/engine/tools/breaks.mjs', 'tools/team/push.ts', 'docs/testing.md', 'AGENTS.md', '.github/workflows/check.yml', 'evals/hunt/all.ts']));
+  assert.ok(!touchesApp(['packages/engine/test/a.test.ts', 'apps/web/e2e/x.spec.ts', 'packages/engine/tools/breaks.mjs', 'workers/count-breaks.mjs', 'apps/android/breaks.mjs', 'tools/team/push.ts', 'docs/testing.md', 'AGENTS.md', '.github/workflows/check.yml', 'evals/hunt/all.ts']));
   for (const f of ['packages/engine/src/turns.ts', 'apps/web/src/look/wide.css', 'workers/vault/src/vault.ts', 'apps/android/app/src/main/java/day/vidura/app/Rings.kt', 'package-lock.json']) assert.ok(touchesApp(['docs/testing.md', f]), f);
 });
 test('only green, only this commit, only against this main or one before it', () => {

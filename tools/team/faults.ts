@@ -25,7 +25,7 @@ export const LISTS: List[] = [
 export interface Line { commit: string; base: string; list: string; green: boolean }
 
 /** Tests, tools and words: they are no part of what a person gets. */
-const BESIDE = /(^|\/)(tests?|e2e|tools)\/|\.(md|webp|png)$|^(evals|docs|\.claude|\.github)\//;
+const BESIDE = /(^|\/)(tests?|e2e|tools)\/|(^|\/)(count-)?breaks\.mjs$|\.(md|webp|png)$|^(evals|docs|\.claude|\.github)\//;
 export const touchesApp = (files: string[]): boolean => files.some((f) => !BESIDE.test(f));
 /** Is this list green for exactly this commit? What was played against an older `main` counts, because then it was more; `older` says whether one commit lies in the other. */
 export const green = (lines: Line[], list: string, commit: string, main: string, older: (a: string, b: string) => boolean): boolean => lines.some((l) => l.green && l.list === list && l.commit === commit && older(l.base, main));

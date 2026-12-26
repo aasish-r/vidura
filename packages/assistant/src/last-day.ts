@@ -34,7 +34,7 @@ const BY = String.raw`(?:by|before|until|till|til|latest by|no later than|not la
 /** The words behind it are taken from the end, the longest that say a day. */
 function ending(t: string, today: Day): { what: string; when: When } | undefined {
   const w = t.split(' '); for (let k = Math.min(7, w.length - 1); k > 0; k--) {
-    const tail = w.slice(-k).join(' ').replace(/^((?:by|before|until|till|til) )(?:(?:eod|end of (?:the )?day)(?: on)? (?=\S)|(?:the )?(?:morning|evening|night) (?:of|on) )/i, '$1').replace(/^(?:by|before|until|till|til) (\S.*) (?:afternoon|evening|night)$/i, 'by $1').replace(/^(by|before|until|till|til) (\S.*) morning$/i, '$1 $2'), m = tail.match(new RegExp(`^(?:(${BY}) )?(.+)$`, 'i'))!, how = m[1]?.toLowerCase(), what = w.slice(0, -k).join(' ').replace(/,$/, '');
+    const tail = w.slice(-k).join(' ').replace(/^((?:by|before|until|till|til) )(?:(?:eod|end of (?:the )?day)(?: on)? (?=\S)|(?:the )?(?:morning|evening|night) (?:of|on) )/i, '$1').replace(/^(?:by|before|until|till|til) (\S.*) (?:afternoon|evening|eve|night)$/i, 'by $1').replace(/^(by|before|until|till|til) (\S.*) morning$/i, '$1 $2'), m = tail.match(new RegExp(`^(?:(${BY}) )?(.+)$`, 'i'))!, how = m[1]?.toLowerCase(), what = w.slice(0, -k).join(' ').replace(/,$/, '');
     if (how === 'in' || how === 'within') { const day = after(m[2], today); if (day) return { what, when: how === 'in' ? { on: day } : { by: day } }; continue; }
     const d = named(m[2], today); if (!d) continue; if (/(?<!\p{L})(?:by|before|until|till|til|for|within|in|on|the|a|an|this|next|of|at|from|since|after|to|with)$/iu.test(what)) return undefined; if (d.end && (!how || how === 'on' || how === 'for')) return undefined; if (d.week && (!how || how === 'on')) return { what, when: /next/i.test(m[2]) ? { week: true } : { by: d.day } };
     // Before Friday: Thursday is its last day. Before today there is none.
@@ -52,7 +52,7 @@ const THING = /^(?:book|review|report|order|call|text|email|message|test|design|
 /** The name of something that is on, or a thing that does something by itself: "Clean energy seminar", "File storage plan expires". */
 const EVENT = /(?<!\b(?:the|my|our|a|an|for|to|this) (?:\p{L}+ )?)(?<!\p{L})(?:seminar|workshop|webinar|conference|interview|flight|train|festival|concert|match|class|meeting|exam|party|wedding|course|fair|show|talk|session|review|launch)$|(?<!\p{L})(?:expires?|lapses?|ends|starts|begins|opens|closes|arrives|comes|leaves|lands|renews|happens|falls|goes live|is on)$/iu;
 /** Another subject, a question, a denial, a doubt, something that was, or a second thing said. */
-const NOT = /[?;:"“”‘]|(?<!\p{L})(?:if|when|unless|because|but|or|not|never|no longer|can|could|would|will|shall|should|may|might|did|does|is|are|was|were|has|had|been|already|maybe|perhaps|instead|it|that|this|them|him|he|she|they|you|i|we|us|me|every|daily|each|before|until|till|after|by|midnight|noon|and (?:then|call|send|pay|finish|write|remind))(?!\p{L})/iu;
+const NOT = /[?;:"“”‘]|(?<!\p{L})(?:if|when|unless|because|but|or|not|never|no longer|can|could|would|will|shall|should|may|might|did|does|is|are|was|were|has|had|been|already|maybe|perhaps|instead|it|that|this|them|him|he|she|they|you|i|we|us|me|every|daily|each|before|until|till|after|by|midnight|noon|next (?:week|month)|this week|today|tomorrow|tonight|yesterday|and (?:then|call|send|pay|finish|write|remind))(?!\p{L})/iu;
 /** A figure is a sum, a number of somebody or an hour, unless it counts pages. */
 const COUNTS = /(?<!\p{L})(?:chapters?|units?|pages?|parts?|versions?|sections?|questions?|assignments?|lessons?|modules?|volumes?|levels?|grade|class|form|q|v) ?\d{1,3}(?!\d)/giu;
 const HEALS = /(?<!\p{L})(?:anti\p{L}+|vitamins?|supplements?|course of|dose|doses|dosage|dava|davai|dawa|dawai|dawaiyan|goli\p{L}*|khurak|syrup|drops|insulin|inhaler|injections?|steroids?|chemo)(?!\p{L})/iu;
@@ -72,15 +72,15 @@ const HINDI: [RegExp, string][] = [
 const GIVE = /(?<!\p{L})(?:paise|paisa|rent|kiraya|bill|fees?|emi|maintenance|advance|deposit|kist|chanda) (?:dena|deni|dene|de dena|de do)$/iu, FETCH = /(?<!\p{L})se \S+ (?:lena|leni|lene|le lena|lana|lani|lane|le aana)$/iu;
 const HINDI_NOT = /(?<!\p{L})(?:nahi+n?|na|mat|kya|agar|ne|kab|kaun|shayad|chuka|chuki|tha|thi|the|gaya|gayi|gaye|diya|di|liya|li|wo|woh|usko|use|unko|tum|aap|kiya|ki thi)(?!\p{L})/iu;
 function hindi(t: string, today: Day): { what: string; when: When } | undefined {
-  const s = t.replace(/^(?:mujhe|mujhko|hame|hamein|humein|humko) /i, '').replace(/(?: hai| hain| h)?(?: yaar| please)?$/i, ''), w = s.split(' '); if (HINDI_NOT.test(s) || /(?<!\p{L})(?:band|shuru|chalu|kam|zyada|khana|khani|khane|peena|peeni)(?!\p{L})/iu.test(s)) return undefined;
+  const s = t.replace(/^(?:mujhe|mujhko|hame|hamein|humein|humko) /i, '').replace(/(?: (?:hai|hain|h|padega|padegi|padenge|hoga|hogi))?(?: yaar| please)?$/i, ''), w = s.split(' '); if (HINDI_NOT.test(s) || /(?<!\p{L})(?:band|shuru|chalu|kam|zyada|khana|khani|khane|peena|peeni)(?!\p{L})/iu.test(s)) return undefined;
   for (const k of [3, 2, 1]) {
     const end = w.slice(-k).join(' ').toLowerCase(), v = HINDI.find(([re]) => re.test(end)), as = v ? /^kar/.test(v[1]) ? `${v[0].exec(end)![1]} ${v[1]}` : v[1] : k === 1 && (GIVE.test(s) || FETCH.test(s)) ? end : undefined; if (!as || w.length <= k) continue; const rest = w.slice(0, -k), low = rest.map((x) => x.toLowerCase());
-    const out = (from: number, to: number, when: When) => { const thing = [...rest.slice(0, from), ...rest.slice(to)].join(' ').trim(); return !(thing || /^\S+ kar/.test(as)) || /(?<!\p{L})(?:tak|baad|pehle|subah|shaam|sham|dopahar|raat)(?!\p{L})/iu.test(thing) ? undefined : { what: `${thing} ${as}`.trim(), when }; };
+    const out = (from: number, to: number, when: When) => { const thing = [...rest.slice(0, from), ...rest.slice(to)].join(' ').trim(); return !(thing || /^\S+ kar/.test(as)) || /(?<!\p{L})(?:hai|hain|tak|baad|pehle|subah|shaam|sham|dopahar|raat)(?!\p{L})/iu.test(thing) ? undefined : { what: `${thing} ${as}`.trim(), when }; };
     for (let i = 1; i < rest.length; i++) {
       const before = low[i] === 'pehle' && /^(?:se|ke)$/.test(low[i - 1]), at = before ? i - 1 : i; if (!before && low[i] !== 'tak' && low[i] !== 'ko') continue;
       for (let n = Math.min(4, at); n > 0; n--) { const d = named(rest.slice(at - n, at).join(' '), today); if (!d) continue; const day = before ? addDays(d.day, d.end || d.week ? 0 : -1) : d.day; return day < today || (low[i] === 'ko' && (d.week || d.end)) ? undefined : out(at - n, i + 1, low[i] === 'ko' ? { on: day } : { by: day }); }
     }
-    if (/^(?:aaj|kal|parso)$/.test(low[0]) && rest.length > 1) return out(0, 1, { on: named(low[0], today)!.day });
+    const ahead = /^(?:aaj|kal|parso)$/.test(low[0]) ? 1 : low[0] === 'agle' && named(low.slice(0, 2).join(' '), today) && !/^haft/.test(low[1]) ? 2 : 0; if (ahead && rest.length > ahead) return out(0, ahead, { on: named(low.slice(0, ahead).join(' '), today)!.day });
   } return undefined;
 }
 /** Somebody wants to be reminded: a last day is enough for that, because it rings on it. */

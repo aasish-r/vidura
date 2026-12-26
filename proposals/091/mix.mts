@@ -1,0 +1,8 @@
+// Several works, a call, errands: after "Plan my week" nothing overlaps, nothing is late that need not be, and one Undo takes all of it back.
+process.argv[3]='x'; const {guest,show}=await import('../089/first.mts'); let bad=0,n=0,late=0,none=0; let seed=5; const r=(k:number)=>{seed=(seed*1103515245+12345)&0x7fffffff;return (seed>>8)%k};
+for(let i=0;i<60;i++){ const g=guest(); await g.e.run({do:'connect',source:'model',on:false}); if(r(3)) await g.say('I work 9 to 5 on weekdays'); if(r(2)) await g.say('Meeting with Ravi tomorrow at 2 pm'); if(r(2)) await g.say('Buy milk');
+ const names=['the pitch deck','the website','the price list','the kitchen shelf']; for(const x of names.slice(0,1+r(4))) await g.say(`Finish ${x}, ${1+r(12)} hours, by January ${4+r(9)}`);
+ const has=()=>[...g.e.store.haps()].filter((h:any)=>h.act==='do'&&h.state==='planned'&&h.when.start&&g.e.store.find(h.thing)?.role!=='rhythm'); const was=JSON.stringify(has()); await g.say('Plan my week'); const all=has().map((h:any)=>({a:Date.parse(h.when.start+':00Z'),b:Date.parse(h.when.start+':00Z')+(h.when.minutes??30)*6e4,t:h.thing})).sort((x:any,y:any)=>x.a-y.a); n+=all.length;
+ all.forEach((x:any,k:number)=>{ if(k&&all[k-1].b>x.a) {bad++; console.log('overlap',i);} const due=(g.e.store.find(x.t) as any)?.due?.day; if(due&&new Date(x.b-1).toISOString().slice(0,10)>due) late++; }); none+=[...g.e.store.things('task')].filter((t:any)=>t.due&&!all.some((x:any)=>x.t===t.id)).length;
+ await g.e.run({do:'undo'} as any).catch(()=>{}); await g.say('undo'); g.e.stop(); }
+console.log({n,overlaps:bad,late,worksWithoutHours:none}); process.exit(0);

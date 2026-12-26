@@ -1,0 +1,45 @@
+diff --git a/packages/core/src/screens.ts b/packages/core/src/screens.ts
+index df8dd0a2..87ae5f6a 100644
+--- a/packages/core/src/screens.ts
++++ b/packages/core/src/screens.ts
+@@ -74,7 +74,7 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
+   const { s } = w, end = instant(wall(b, '23:59'), w.zone), from = Math.max(w.now, instant(wall(a, '00:00'), w.zone)), z = offset(w.zone, w.now);
+   const has = new Map(s.between(a, b).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing && !h.when.start).map((h) => [h.thing!, h]));
+   const want = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.find(id)).filter((t): t is Thing => t?.role === 'task')].filter((t) => t.minutes && (has.has(t.id) || !t.needs?.notBefore || instant(t.needs.notBefore, w.zone) <= end));   // what may only begin later is not looked at yet
+-  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !unanswered(h)).flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
++  const timed = [...s.between(addDays(a, -1), b), ...(w.plus ?? [])].filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !unanswered(h)).flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
+   const holds = timed.filter((t) => giveOf(s, t.h) === 'hold'), busy: Block[] = timed.filter((t) => !holds.includes(t)).map((t) => ({ id: t.h.id, name: name(s, t.h), from: t.a, to: t.b }));
+   const items: Item[] = want.map((t) => { const h = has.get(t.id), o = opens(w, t, from, h ? Math.min(end, instant(wall(h.when.day, '23:59'), w.zone)) : end);
+     // Ten minutes at the desk is allowed; anything longer that is not work stays out of work hours.
+diff --git a/packages/engine/src/deeds.ts b/packages/engine/src/deeds.ts
+index e4ff7484..6a8430be 100644
+--- a/packages/engine/src/deeds.ts
++++ b/packages/engine/src/deeds.ts
+@@ -1,6 +1,6 @@
+ // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
+ // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
+-import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, digitsOf, isDose, isMoney, isThing, livedOn, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, terms, type Thing, wall, type Window, goesBy } from '@vidura/core';
++import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, digitsOf, isDose, isMoney, isThing, livedOn, lookAhead, mins, noDay, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, terms, type Thing, wall, type Window, goesBy } from '@vidura/core';
+ import { amountsIn, type Deed, medicineIn, type When, type Who, whoseIs } from '@vidura/assistant';
+ import { balanceOf, Draft, lastTime, moves, owedBy, sort, UNSORTED } from '@vidura/money';
+ import type { Go } from './api.ts';
+@@ -15,6 +15,7 @@ import { inCalendar } from './answers/rows.ts';
+ import { dosesOf, twice } from './doses.ts';
+ import { upper } from './format.ts';
+ import { givesWay } from './pays.ts';
++import { isWork } from './work.ts';
+ import { packOf } from './place.ts';
+ import { replyOf } from './reply.ts';
+ import type { Ctx } from './views/types.ts';
+@@ -376,7 +377,10 @@ class Filing {
+     // A week asked for on its last evening means the days that come, and not the two hours that are left.
+     const last = dow(c.today) === 0 && (!w.week || w.week <= c.today), week = last ? addDays(c.today, c.now.slice(11) >= '17:00' ? 1 : 0) : w.week ?? c.today;
+     const a = x.do === 'plan_day' ? day : week < c.today ? c.today : week, b = x.do === 'plan_day' ? day : last ? addDays(c.today, 7) : w.week ? addDays(w.week, 6) : sunday(c.today);
+-    const p = planWeek(c.w, a, b < a ? a : b); this.change(p.does); this.placed = p.does.length; this.left = p.out.length;
++    // Work with a length and a last day goes into the hours of work, in pieces, by the rules of the look ahead (#143): two planners for one thing gave two answers (proposal 090). Nothing moves for it here.
++    const asks = x.do === 'plan_week' && a === c.today ? noDay(c.s, c.w.me, c.today).filter((t) => isWork(t) && !!t.due && t.due.day >= c.today && !HOME.test(t.name)).map((t) => ({ id: t.id, name: t.name, minutes: t.minutes!, due: t.due!.day, mine: true as const, ...(t.about ? { about: t.about } : {}) })) : [];
++    const laid = asks.length ? lookAhead(c.w, asks, { still: true }) : undefined, pieces = (laid?.recs ?? []).filter((r): r is Happening => !isThing(r) && !!r.when.start), some = new Set(pieces.map((h) => h.thing)); if (pieces.length) this.change(pieces);
++    const w1 = pieces.length ? { ...c.w, plus: pieces } : c.w, p0 = planWeek(w1, a, b < a ? a : b), p = { does: p0.does.filter((h) => !some.has(h.thing)), out: p0.out.filter((o) => !some.has(o.t.id)) }; this.change(p.does); this.placed = p.does.length + some.size; this.left = p.out.length;
+   }
+ 
+   // ---- money

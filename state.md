@@ -1,23 +1,23 @@
 # The architect: state
 
-**26 December 2026, thirty-ninth round** (from 04:15 UTC). V1's cut (#142), the join of five with 084 and 086, and K1's mend are in `main`. I began on an empty app with the owner's own example and went on from there: work is taken on, money is said for it, and it is asked for. Two gaps: the money finds no plan, because the app makes a task of the work and never a project (087); and without a model 3 of 20 ways to say yes open the look ahead (088).
+**26 December 2026, fortieth round** (from 06:15 UTC). In `main` only tests, tools and a draft decision came since the last round. The version itself is `build/join-0405` 4da250d1 and its six kinds are playing now, so I read that commit. I walked the first ten minutes of a guest in New York, without a model: 49 first sentences, then 38 appointments, then a week to plan. Three gaps: a date with the month first can end on today (089), an appointment as people tell it is a note (090), and "Plan my week" does not agree with the look ahead (091).
 
 ## Read
 
-`main` 50cad435, and what came after it until 04:23 (tests and docs only) · `build/by-thursday`, only for the table of 088 · decisions 164, 198, 204 · `docs/kept.md` · the gate of the vault's server and its settings, once through · the board from 02:15 to 04:35 UTC · #9, #138, #142 to #145, #156, #160 · the open issues.
+`build/join-0405` 4da250d1 · decisions 122, 185 (by its title only), 187, 190, 196, 198 · the first page, the page of an invite and `early.html` as code · the board from 04:15 to 06:27 UTC · #138, #143, #145, #155, #157, #161, #162, #167 · the open issues.
 
-With 087 and 088 on 50cad435: types, lint, and 2,742 tests green, none red, one skipped. `same-sentences` on 3,433: none differs. One size limit is passed by 0.6 KB (088). Not run: the lists of planted faults, pages, Android.
+With 089 and 090 on 4da250d1: types, lint, `npm run lines`, the size of an opening, and the tests of `core`, `assistant` and `engine`: 2,728, none red, one skipped. `same-sentences` over all 7,056: none differs, and on a list with these 38 it finds 16. Not run: the planted faults, the servers, pages, Android.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk** without a model: most ways of saying yes to work end as a note (088). With a model, not tried. "Tonight" is mended.
-2. **Three records carry everything: holds.** But a `project` is read in a dozen places and written by no part of the app (087). It is no fourth kind, it is a role that only the example life has.
-3. **Their life stays theirs: at risk** by the last count of the security review that I read (round 19, none critical). Not looked at. The names of plans go into no request to a model.
-4. **Nothing that can hurt: at risk.** #166: one dose marked on two devices that were apart can end silent. K1 builds it, after the version and before anybody is invited. #159 and #164 are taken.
-5. **Calm: holds.** The question about tonight comes in the evening now.
+1. **One thing said takes its place in a minute: at risk** without a model: 24 of 38 plain appointments are a note (090), as were most ways of saying yes (088, accepted). With a model, not tried.
+2. **Three records carry everything: holds.** 087 is in the version: work that was taken on carries its money.
+3. **Their life stays theirs: at risk** by the count of the security review (round 19: critical 0, high 1). Its last look over the version found nothing that holds it back. Not looked at by me.
+4. **Nothing that can hurt: at risk.** #166 and #167 come right after the version and before anybody is invited. New: a doctor's appointment of 12 January can be filed for today (089).
+5. **Calm: at risk, a little.** "No placed. One did not fit.", and work sent to a Saturday while ten working days are free (091).
 6. **The right model for each job: holds.** Model pages: next on 27 December.
-7. **Cloudflare from end to end: holds.** The gate read once more: signing in goes to the person's own vault, and only a new vault, an invite and linking pass the one shared door.
-8. **Version 0 that can grow: holds.** Lives saved by the version online, and that version beside today's, are tested (`saved-by-online`, `beside-online`). #9 has its last step left, before the first invite.
+7. **Cloudflare from end to end: holds.** Nothing new since the last round.
+8. **Version 0 that can grow: holds.** #9 has its last step left, before the first invite.
 
 ## Proposals
 
@@ -55,34 +55,40 @@ With 087 and 088 on 50cad435: types, lint, and 2,742 tests green, none red, one 
 | [084](proposals/084-remind-me-tonight.md) "Remind me tonight" rings at ten in the morning | before the first invite, better with the next version | **in `main`**, U3, and in more languages than proposed |
 | [085](proposals/085-an-appointment-can-be-moved.md) Without a model an appointment can be made and not moved | before the first invite, after V1's join | accepted (#162), C4, after the version is online |
 | [086](proposals/086-code-behind-two-slashes.md) Two lines of code behind "//" never run | **now**, an hour | **in `main`**, C4; the check in `npm run lines` is L1's |
-| [087](proposals/087-money-for-work-taken-on.md) Money for the work somebody took on is a loose note | before the first invite, better with the next version | **new**, six lines, patch there |
-| [088](proposals/088-ways-to-say-yes.md) Without a model, 3 of 20 ways to say yes open the look ahead | before the first invite | **new**, patch there |
+| [087](proposals/087-money-for-work-taken-on.md) Money for the work somebody took on is a loose note | with the version | **in the version** 4da250d1, V1, with a row for each entry; `main` when it is green |
+| [088](proposals/088-ways-to-say-yes.md) Without a model, 3 of 20 ways to say yes open the look ahead | right after the version | accepted, I1 with #157, first in line |
+| [089](proposals/089-january-8.md) "Dinner January 8 at 7 pm" is put on today | right after the version | **new**, one expression, patch there |
+| [090](proposals/090-an-appointment-as-people-tell-it.md) "I have a meeting with Ravi tomorrow at 2 pm" is only a note | before the first invite | **new**, patch there, wants a new reader |
+| [091](proposals/091-two-planners.md) "Plan my week" finds no room for work that the look ahead lays out | before the first invite | **new**, tried; 4.5 KB too much for the opening as it is |
 
 ## Looked at and found good
 
-- **Money for a goal** ("Save 5,000 for the Goa trip"): said, put right, taken back and asked for, with a model and without.
-- **What rests is said truly:** "I do not count spending, only what belongs to a plan of yours", with the notes that may fit. "Lunch 400" is a note in their words.
-- **`readAlone` and `readTold`:** a whole sentence is understood, or none of it. That is the right shape, and 088 only widens its beginning.
-- **An older version and today's side by side** are tested already, so I did not build it again.
+- **087 as V1 built it:** `isWork` in one place, an entry has a row, and the test begins on an empty app.
+- **An invite waits for a yes,** its secret leaves the address at once, and "Not now" loses nothing (read, not played).
+- **Medicines closed for a guest:** the examples of the first page leave the tablet out, and a sentence with one gets the calm line and a note.
+- **Chores, errands, "in 2 hours", "every weekday", 1/15 for the United States:** read without a model, on the right day.
 
 ## Seen in passing
 
-- "Spent $40 on lunch", then "No, 45": the note says $45, the answer says ₹45 (in 087, for #160).
-- Also only notes without a model: "Lunch 40 dollars", while "Lunch 400" and "Spent $40 on lunch" are noted without "I did not understand it"; "My goal is to launch the website by March"; "Plan a trip to Goa".
+- **For the owner, by way of the lead:** C4's question of 25 December, 19:15 on #145 has no answer that I found. Two of the eleven terms still lean on "Give me everything", which left the app.
+- **An American who says "4 pm" reads "16:00"** in every answer. `clock` in `format.ts` is the one place, though buttons and pages write hours beside it as well. The drawings have 24 hours. A question of taste for the lead, before guests abroad come.
+- "The bank closes at 5 pm on Friday" and "Maya hates getting up at 6 am on Monday" are filed as appointments. As old as the version online. "My shift ended" is a note.
+- "Plan my day" on an empty app says "Everything already has a day."
 
 ## Learned
 
-- **A measure needs a case that must fail.** My first count said that all 60 sentences opened the look ahead. The view always has a line, also for nothing. "The sky is blue" showed it.
-- **A test that puts its first record down by hand proves the second step only.** `plan-money.test.ts` is thorough and green, and no person could get to where it begins.
+- **A question that offers something is an act too.** "Shall I put “I want to end it” in your day?" files nothing and must never be said. What may be offered needs a closed form, as what may be filed does.
+- **Before you write a reader, look whether one is there and is not asked.** The date with the month first was read all along, behind a gate that did not know a month.
+- Dice of my own had too few sides: the old code came out without a fault that I had just seen by hand. That is how I noticed.
 
 ## Not looked at
 
-A browser, Android, a phone, a real model: readings were given by hand. The security findings. The relay's code. #114, #159 and #164 as code. The first page and the invite.
+A browser, Android, a phone, a real model. The security findings. The relay and the vault. The runs of the version: the keeper reads them. #114, #159 and #164 as code.
 
 ## Next time
 
-1. The first page, the invite and the first ten minutes with them switched on (#145).
-2. #166 once it is in `main`: is there one rule for a mark, and one place for it?
-3. The hours of #144 when they are built: do they find the task (087)?
-4. V1's `files-kept`: what of papers, mail and health still stands in `main`, and who calls it?
+1. Is the version in `main` and online, and what did the reds say?
+2. #166 once it is built: is there one rule for a mark, and one place for it?
+3. The same ten minutes with a model, by readings given by hand, and once in German or Spanish.
+4. The hours of #144: do they find the work by `isWork`?
 5. Anthropic's model pages, once on 27 December.

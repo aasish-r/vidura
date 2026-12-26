@@ -1,0 +1,25 @@
+diff --git a/packages/assistant/src/shapes.ts b/packages/assistant/src/shapes.ts
+index 31156c90..9889faad 100644
+--- a/packages/assistant/src/shapes.ts
++++ b/packages/assistant/src/shapes.ts
+@@ -76,6 +76,11 @@ export function eitherHour(what: string, time: string, said: string, any = false
+ /** Things to do that are Vidura's to remember and not to carry out. "Pay", "book", "text" and "order" ask for more than that, and are not here. */
+ export const TODO = '(?:call|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick up|print|submit|repair|replace|prepare|pack|apply for|get(?! (?:well|up|out|back|over|on|off|in|ready|going|lost|married|better|away|along|rid|through|together|some|a life)\\b))';
+ const PLACES = /\b(dentist|doctor|physio|appointment|meeting|class|lesson|exam|interview|flight|train|haircut|gym|wedding|party|visit|check-?up|scan|blood test|(?:lunch|dinner|breakfast|coffee|drinks|call) with)\b/i;
++/** How somebody tells of an appointment: "I have a call with Ravi", "my flight is on Friday", "add dentist". Only the frame goes; what is left is what the phone reads already when it is said without one. */
++const FRAME = /^(?:(?:i|we)(?:['’]ve got| have got|['’]ve| have) (?:(?:an?|my|our) )?|there(?:['’]s| is) an? |(?:put|add|schedule) (?:(?:an?|my|the) )?|(?:don['’]t|do not) forget (?:(?:the|my|our) )?)(?=\p{L})/iu, MINE = /^(?:my|our|the) ([\p{L}' -]{3,40}?) is (?=(?:on|at|this|next|today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?!\p{L}))/iu;
++/** Closed to its end, because this says what may pass and never what may not: the word of an appointment, and behind it nothing but a day, or a name with a capital letter. "A train to jump in front of", "an appointment with my rope" and "put the dentist off" are none of these. */
++const NAME = "(?!(?:God|Death|Heaven|Hell|Lord|Jesus|Satan)(?!\\p{L}))\\p{Lu}[\\p{L}'’.]*(?: (?:and )?\\p{Lu}[\\p{L}'’.]*){0,2}", FORM = new RegExp(String.raw`^(?:[Dd]entist|[Dd]octor|[Pp]hysio|(?:(?:[Dd]entist|[Dd]octor|[Hh]air|[Ee]ye|[Tt]eam|[Pp]arent|[Pp]arents|[Ss]chool|[Pp]iano|[Yy]oga|[Jj]ob)(?:['’]s)? )?(?:[Aa]ppointment|[Mm]eeting|[Cc]lass|[Ll]esson|[Ee]xam|[Ii]nterview|[Hh]aircut|[Cc]heck-?up|[Cc]all|[Ll]unch|[Dd]inner|[Bb]reakfast|[Cc]offee|[Dd]rinks)(?: (?:with|for) (?:the |my )?(?:${NAME}|team|boss|mom|mum|dad|kids|family))?|(?:[Ff]light|[Tt]rain)(?: to ${NAME})?)$`, 'u');
++const unframed = (t: string): string => { const s = MINE.test(t) ? t.replace(MINE, '$1 ') : FRAME.test(t) ? t.replace(FRAME, '').replace(/ (?:on|in|to) (?:my|the|our) (?:calendar|diary)$/i, '').replace(/ for (?=(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|today)/i, ' on ').replace(/ on (?=tomorrow|today)/i, ' ') : t; return s !== t && FORM.test(ending(s, '2000-01-01' as Day)?.what ?? '') ? s : t; };
+ /** Something to do, by its form: a word, perhaps a small one, and then "the", "my" or "a" with a thing: "take out the bins". It rings, as every task with an hour does. Where people meet is an appointment, and rings only
+  *  when that is asked for. "In" and "on" say mostly where something is ("Concert in the park"), so they count only behind a word that takes them ("bring in the washing"). */
+ const CHORE = /^(?!(?:meet|see|visit|watch|attend|join|play|have|celebrate|host|lunch|dinner|breakfast|brunch|coffee|tea|drinks|party|at|in|on|with|for|to|from|all|half|both)\b)(?:\p{L}{2,}(?: (?:up|out|off|down|away|back|over|through))?|(?:put|turn|switch|bring|hand|take|fill|check|log|work) (?:in|on)) (?:the|my|our|a|an) \p{L}/iu;
+@@ -118,7 +123,7 @@ export function shape(raw: string, today?: Day): Act | null {
+   if (m) return NOT.test(m[3]) || !parseAmount(m[1]) ? null : act('goal', { what: m[3], amount: m[1].trim(), repeat: m[2].toLowerCase() === 'month' ? 'monthly' : 'weekly' });
+   m = t.match(/^(?:make a |take a )?note:\s*(\S.{1,300})$/iu);
+   if (m) return act('note', { what: raw.trim().slice(raw.trim().indexOf(':') + 1).trim() });
+-  const e = ending(ordered(t), today); if (!e) return null; const { what, ...when } = e; if (DUE.test(what)) return act('task', { what, ...when });
++  const e = ending(ordered(unframed(t)), today); if (!e) return null; const { what, ...when } = e; if (DUE.test(what)) return act('task', { what, ...when });
+   if (!sure(what)) return null; const todo = new RegExp(`^${TODO} `, 'i').test(what);
+   if (medicineIn(what)) return when.repeat || when.time ? act('task', { what, ...when }) : null;
+   if (todo) return act(when.repeat && when.time ? 'event' : 'task', { what, ...when });

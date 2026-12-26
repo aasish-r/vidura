@@ -1,0 +1,11 @@
+diff --git a/packages/assistant/src/says-when.ts b/packages/assistant/src/says-when.ts
+index e4c383f5..a2f564f7 100644
+--- a/packages/assistant/src/says-when.ts
++++ b/packages/assistant/src/says-when.ts
+@@ -1,5 +1,5 @@
+ // Does a sentence say a day or how often, in a way that the short patterns of the reader would lose? It costs nothing, so every sentence may ask it; the reading itself is fetched (when-said.ts).
+-const WHEN = /(?<!\p{L})(?:every|each|weekly|monthly|yearly|annually|fortnightly|quarterly|weekdays?|weekends?|alternate|except|unless|until|till|once an?|twice an?|day after tomorrow|from now|(?:in|after) (?:\d+|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten) (?:minutes?|mins?|hours?|hrs?|days?|weeks?)|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?(?:,| and| or| &| to| evening| morning| afternoon| night)|\d{1,2}\/\d{1,2})(?!\p{L})|^(?:please )?remind me (?!to |about |of |that )/iu;
++const WHEN = /(?<!\p{L})(?:every|each|weekly|monthly|yearly|annually|fortnightly|quarterly|weekdays?|weekends?|alternate|except|unless|until|till|once an?|twice an?|day after tomorrow|from now|(?:in|after) (?:\d+|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten) (?:minutes?|mins?|hours?|hrs?|days?|weeks?)|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?(?:,| and| or| &| to| evening| morning| afternoon| night)|\d{1,2}\/\d{1,2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.? (?:the )?\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?!\p{L})|^(?:please )?remind me (?!to |about |of |that )/iu;
+ export const saysWhen = (said: string): boolean => WHEN.test(said);
+ 
+ /** Days that have a name of their own. One list, for what asks which day and for what promises a ring (ringing.ts). */

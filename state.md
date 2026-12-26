@@ -9,7 +9,7 @@
 | Second of two medicines (#152) | silent in most wordings | asked and rings, on the branch |
 | `main` | web red | web green at the second try; the later reds have the keeper and K1 |
 
-- **Not in `main` yet:** #152. The 01:05 round pushes it together with its #159 (LEAD, 01:08). My side of the side-by-side reading is on the board: 303 sentences that rang and are silent, all right.
+- **Not in `main`:** #152 stays out. The 01:05 round's reader found about 75 rows with a tablet somebody wants that are silent on the branch; my 4,914 plays did not hold them. Proposed on the board: take it apart, the second tablet first, the refusals later and as a question. The branch is with the 01:05 round.
 - **Older things found and left:** #159, rows 2 and 3.
 - **My mistake:** the first form was called ready before a reader had seen it, and a no in another clause silenced real requests in the second. One small issue took a whole round.
 - **Learned:** a rule that silences needs two lists, refusals and requests, played on both versions, before anybody reads it. Compare what rings, and read each line that rings less.

@@ -66,6 +66,7 @@ const PARTS: Part[] = [
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'two days in one sentence, and the day of the month', when: 'when a sentence names two days, or a day of the month is asked for', is: /^each-day-/, most: 9_000, without: [PAPER, GATE] },
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
+  { what: 'a tablet that is wanted beside a no', when: 'when a medicine is refused and nothing would ring', is: /^beside-a-no-/, most: 5_000, without: [PAPER, GATE] },
   { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
   { what: 'what a wish needs', when: 'with the first sentence', is: /^wish-/, most: 50_000 },
   { what: "all of today's tablets", when: 'when that is the answer to the question', is: /^todays-/, most: 3_000, without: [PAPER, GATE, DOSE] },

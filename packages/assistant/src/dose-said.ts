@@ -42,7 +42,7 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
   // "Heute Abend" is taken out as a day, and it is a part of one as well.
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || (g.once && partSaid(bare)) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.
-  if (g.refused === 'all') return { ...nothing(blank(said)), state: 'done', line: asBefore(text, h) };
+  if (g.refused === 'all') return await besideNo(text, h) ?? { ...nothing(blank(said)), state: 'done', line: asBefore(text, h) };
   const a = await aboutDose(text, h, g); return text === said ? a : { ...a, keep: blank(said) };   // the words stay as they were said
 }
 /** "Move my BP tablet to 8 am": one medicine on record, one hour, and not a word more. Anything else goes on to the question about what was not understood. */
@@ -80,6 +80,12 @@ function asBefore(said: string, h: Hands): string {
   if (!names.length || (named.length && names.length > 1)) return say('nothingRings', {}, v);
   // "I changed nothing." stands once, however many ring.
   return names.map((n, i) => { const one = of.filter((x) => fold(x.name) === n), line = say('ringsOn', { thing: one[0].name, times: [...new Set(one.map((x) => h.f.clock(`${h.me.today}T${x.at!}`)))].sort().join(', ') }, v) + ends(one, h, v); return i ? line.replace(/^[^.]+\. (?=.)/u, '') : line; }).join(' ');
+}
+/** Beside the no stands a tablet that somebody waits for: it is asked about by its name, and what rings already is said with it (beside-a-no.ts, #164). `only`: the thing that is looked at, where each has its turn. */
+export async function besideNo(said: string, h: Hands, heard: string[] = [], only?: string): Promise<Answer | undefined> {
+  const is = (await import('./beside-a-no.ts')).wantedIn(said, h.me, heard); if (!is || (only && fold(only) !== fold(is.name))) return undefined;
+  const { takenApart } = await gate(), g = takenApart(is.words, h.me.today, [...h.me.medicines ?? [], { id: '', name: is.name }], namesOf(h.me)); if (g.refused !== 'none') return undefined;
+  const a = await aboutDose(is.words, h, is.aside ? { ...g, over: is.aside } : g, is.name, is.name), rings = namedIn(said, (h.me.medicines ?? []).filter((m) => m.at)).length ? asBefore(said, h) : ''; return { ...a, keep: blank(said), ...(a.question && rings ? { question: { ...a.question, text: `${rings} ${a.question.text}` } } : {}) };
 }
 const OVER = /\b(?:took|taken|missed|forgot|had|ask\w*|side effects?|liya|li thi|kha li)\b/;
 /** Understood word for word: filed, and the line says the whole rule. Anything left over: nothing is filed. It is named, and each button says all that it does. It is never silence and never a guess. */
@@ -181,7 +187,7 @@ export async function secondLook(whole: string, acts: Act[], own: Act[], h: Hand
     && (alone && alone.length > 1 ? true : drugs.every((x) => wholeName(`${loose?.act.what ?? ''} ${much}`, x, meds, much))) && (loose || !ownerOf(g.rest) || drugs.some((x) => ownerOf(x)));
   if (same) return undefined;
   const deeds: Deed[] = [], dry: Hands = { ...h, async commit(all) { deeds.push(...all); return { change: '' }; } };
-  if (typeof g.refused === 'string' && g.refused !== 'none') return { deeds, a: { ...nothing(''), line: asBefore(said, h) } };
+  if (typeof g.refused === 'string' && g.refused !== 'none') return { deeds, a: await besideNo(said, h, own.map((a) => a.what.replace(/^take (?:my )?/i, ''))) ?? { ...nothing(''), line: asBefore(said, h) } };
   // "Telma H" is read as "Telma" on the phone alone. Beside the other one that would be one question for two tablets, so the longer name that was said stands.
   const short = loose?.act.what.toLowerCase(), longer = short && beside?.toLowerCase().startsWith(`${short} `) ? beside : undefined;
   const a = await aboutDose(part, dry, { ...g, over }, longer ?? (alone || loose || drug(g.rest) ? undefined : drugs[0]), beside);

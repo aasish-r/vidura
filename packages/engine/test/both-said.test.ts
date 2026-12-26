@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
+import { EVENED } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
@@ -359,6 +360,14 @@ for (const [name, rows] of [
       else if (on) await t.meet(); else { on = true; await t.link(); }
     }
     await t.meet(); for (const e of t.e) { assert.deepEqual(e.store.between(D, D).filter((h) => h.slot).map((h) => h.state), [want], `${what}, ${first}, on ${d}`); assert.equal((await rings(e, D)).length, want === 'done' ? 0 : 2); } t.stop();
+  }
+});
+test('the first Undo is taken back beside the second tick: all three devices think the same of it at once, and do not first write against each other', async () => {
+  for (const first of [0, 1]) for (const d of [0, 1]) for (const late of [false, true]) {
+    const t = await town(3), [x, y] = names(t, first), undo = async (change: string) => (await t.e[d].run({ do: 'undo', change })).change!; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T20:05`);
+    const back = await undo(await tick(t.e[d], D)); await t.link(1); if (!late) await t.link(2); const again = await tick(t.e[d], D); await t.meet(); await undo(back); await t.meet(); await undo(again); await t.meet(); if (late) await t.link(2); await t.meet();
+    // On the one that stays there is less to say than on the one that gave way.
+    for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:00 planned']); const said = [...e.store.log.values()].filter((c) => c.say === EVENED).length; assert.ok(said <= (first === d ? 6 : 3), `${first}, ${d}: ${said}`); } t.stop();
   }
 });
 test('marked, taken back and put back several times before the link: both devices come to rest, and it rings', async () => {

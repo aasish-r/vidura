@@ -2342,7 +2342,7 @@ const BREAKS = [
   ['a change is heard with anything behind it', 'packages/assistant/src/in-place-of.ts', '${ROUND}$`, \'iu\')', '${ROUND}`, \'iu\')', 'in-place-of', 'a day, a part of the day, two hours'],
   ['a last day that the reader heard is lost in a change', 'packages/assistant/src/in-place-of.ts', '|| a.day || a.until ||', '||', 'in-place-of', 'a day, a part of the day, two hours'],
   ['of two hours in a change one is lost', 'packages/assistant/src/in-place-of.ts', 'if (when.length > 1) return undefined;', '', 'in-place-of', 'a day, a part of the day, two hours'],
-  ['behind a mere "over" any word is a tablet', 'packages/assistant/src/in-place-of.ts', '(told && /^\\p{Lu}/u.test(w)', '(/^\\p{Lu}/u.test(w)', 'in-place-of', 'a day, a part of the day, two hours'],
+  ['behind a mere "over" any word is a tablet', 'packages/assistant/src/in-place-of.ts', '(told && /^\\p{Lu}/u.test(w)', '(/^\\p{Lu}/u.test(w)', 'in-place-of', 'what is no tablet'],
   ['Amma\'s tablet by the same name is offered', 'packages/assistant/src/in-place-of.ts', 'fold(m.name) !== fold(x) || ownerOf(m.name) !== undefined)) return undefined;', '!m)) return undefined;', 'in-place-of', 'it never offers to stop a tablet of another'],
   ['whose tablet the reader heard is lost in a change', 'packages/assistant/src/in-place-of.ts', '!== \'event\') || a.who ||', '!== \'event\') ||', 'in-place-of', 'it never offers to stop a tablet of another'],
   // A mistake of ours

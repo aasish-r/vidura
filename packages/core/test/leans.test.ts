@@ -90,6 +90,12 @@ test('without a change by hand it goes with the last that leans on it, as before
   const s = made('aaaaaa'), one = s.commit('me', [T('trip', 'goal')]), two = s.commit('me', [H('put', { about: 'trip' })]); s.undo(one.at, 'me'); s.undo(two.at, 'me'); assert.equal(stands(s, 'trip'), false);
 });
 
+test('something planned for a thing that is up again holds up what else it names, whichever of the two was taken off first', () => {
+  for (const order of [['trip', 'asha'], ['asha', 'trip']]) {
+    const s = made('aaaaaa'); s.commit('me', [T('trip', 'goal'), T('asha', 'person')]); s.commit('me', [H('visit', { state: 'planned', thing: 'trip', about: 'asha' })]); const at = order.map((id) => s.commit('me', [{ id, gone: true as const }]).at);
+    assert.ok(stands(s, 'trip'), 'by what is planned for it'); assert.ok(stands(s, 'asha'), `${order.join(', ')}: and she by that`); assert.equal(at.length, 2);
+  }
+});
 test('random small lives of things that lean on each other in every way, in rings too: what stands is what the slow way finds', async () => {
   const n = fc.nat(7), thing = fc.record({ role: fc.constantFrom('side', 'person', 'goal', 'project', 'line', 'task', 'rhythm'), parent: fc.option(n), about: fc.option(n), serves: fc.option(n), does: fc.array(n, { maxLength: 2 }), members: fc.array(n, { maxLength: 2 }) }), hap = fc.record({ planned: fc.boolean(), thing: fc.option(n), about: fc.option(n), effects: fc.array(fc.tuple(n, fc.boolean()), { maxLength: 3 }) });
   let up = 0, down = 0;
@@ -101,14 +107,14 @@ test('random small lives of things that lean on each other in every way, in ring
   }), { numRuns: Number(process.env.RUNS ?? 600) });
   assert.ok(up > 50 && down > 50, `both must come up: ${up} and ${down}`);
 });
-/** `n` projects taken off, and one note that stands on them: in a chain, in either order, or on all of them at once. How long the store needs for one ordinary change after that, at best of five. */
+/** `n` projects taken off, and one note that stands on them: in a chain, in either order, or on all of them at once. How long the store needs for one ordinary change after that, at best of five, by its own time and not by the clock on the wall: other tests run beside it. */
 function costs(n: number, how: 'down' | 'up' | 'one' | 'plan'): number {
   const s = made('aaaaaa'), all = Array.from({ length: n }, (_, i) => i), next = (i: number) => (how === 'down' ? i - 1 : i + 1);
   s.commit('me', all.map((i) => T(`p${i}`, 'project', how !== 'one' && how !== 'plan' && next(i) >= 0 && next(i) < n ? { parent: `p${next(i)}` } : {}))); const last = how === 'down' ? n - 1 : 0;
   // Each is up only once the one before is: something planned for that one names it.
   if (how === 'plan') s.commit('me', all.slice(1).map((i) => H(`w${i}`, { state: 'planned', thing: `p${i - 1}`, about: `p${i}` })));
   s.commit('me', [how === 'one' ? H('all', { effects: all.map((i) => ({ thing: `p${i}`, kind: 'serves' as const, n: 1, unit: 'count' as const })) }) : T('note', 'note', { parent: `p${last}` })]); s.commit('me', all.map((i) => ({ id: `p${i}`, gone: true as const }))); same2(s, n);
-  let best = Infinity; for (let i = 0; i < 5; i++) { const t = performance.now(); s.commit('me', [T(`n${i}`, 'note')]); best = Math.min(best, performance.now() - t); } return best;
+  let best = Infinity; for (let i = 0; i < 5; i++) { const t = process.threadCpuUsage(); s.commit('me', [T(`n${i}`, 'note')]); const { user, system } = process.threadCpuUsage(t); best = Math.min(best, (user + system) / 1000); } return best;
 }
 const same2 = (s: Store, n: number) => { for (let i = 0; i < n; i++) assert.ok(stands(s, `p${i}`), `p${i} is held by what stands on it`); };
 for (const [how, what] of [['down', 'each on the one before'], ['up', 'each on the next'], ['one', 'all under one happening'], ['plan', 'each by what is planned for the one before']] as const) test(`thousands that were taken off, ${what}: the next change costs little, and twice as many cost about twice as much`, () => {

@@ -49,8 +49,12 @@ test('whose birthday: the one that was asked for, the coming one too, and never 
   assert.doesNotMatch(all(await ask("When is Divya's birthday?", { what: 'birthday', who: 'Divya' })), /Asha/); const gone = async (words: string) => { const open = await l.e.once('turn', { id: [...l.e.store.haps()].find((h) => h.text?.startsWith(words))!.id }); if (open.question) await l.e.run({ do: 'choose', turn: open.id, key: open.question.options.find((o) => /Wed 2/.test(o.label))!.key }); }; await gone("Asha's birthday");
   for (const o of [{ what: "Amma's birthday", who: 'Amma' }, { what: 'birthday', who: 'Amma' }, { what: "Amma's birthday" }]) { const t = await ask("When is Amma's birthday?", o); assert.match(t.line!, /4 Jan|Mon 4|January/, JSON.stringify(o)); assert.doesNotMatch(all(t), /Asha/, JSON.stringify(o)); }
   for (const o of [{ what: "Divya's birthday", who: 'Divya' }, { what: 'birthday', who: 'Divya' }, { what: "Divya's birthday" }]) { const t = await ask("When is Divya's birthday?", o); assert.doesNotMatch(all(t), /Asha|Amma/, JSON.stringify(o)); assert.match(t.line!, /nothing|not told/i); }
+  // And where the device does not read the question by itself, so that the records are looked up by what a reader made of it (#153).
+  for (const q of ["So when is Amma's birthday, do you know?", "Amma's birthday, when is it?"]) { const t = await ask(q, { what: "Amma's birthday", who: 'Amma' }); assert.match(t.line!, /4 Jan|Mon 4|January/, q); assert.doesNotMatch(all(t), /Asha/, q); }
   // The same thing has been and is to come: "when is" asks for what comes, "when was" for what has been.
   await l.say('Dentist was on 2 December', { do: 'event', what: 'dentist', day: '2026-12-02' }); await gone('Dentist was'); await l.say('Dentist on 8 January at 10', { do: 'event', what: 'dentist', day: '2027-01-08', time: '10:00' }); assert.match((await ask('When is my dentist?', { what: 'dentist' })).line!, /8 Jan/); assert.match((await ask('When was I last at the dentist?', { what: 'dentist' })).line!, /2/); assert.doesNotMatch((await ask('When was I last at the dentist?', { what: 'dentist' })).line!, /8 Jan/);
+  // The same where only a reader read it. Without the rule the day that has been would be told as the one to come.
+  { const { line } = await ask('So when is my dentist, do you know?', { what: 'dentist' }); assert.match(line!, /8 Jan/); assert.doesNotMatch(line!, /2 Dec|Wed 2/); }
   assert.match((await ask("When was Asha's birthday?", { what: "Asha's birthday", who: 'Asha' })).line!, /2/);
 });
 

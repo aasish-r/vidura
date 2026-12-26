@@ -298,7 +298,7 @@ test('marked, taken back, marked again, linked, and taken back: it rings, whiche
 });
 test('three devices, each told, two of them marked it before their link; both take it back, one after the other: it rings', async () => {
   for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
-    const t = await town(3), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = ['p', 'q', 'r'].sort((a, b) => (of(a) < of(b) ? -1 : 1)); for (const i of [0, 1, 2]) await t.say(i, DAILY, undefined, sorted[order[i]]); t.at(`${D}T19:50`);
+    const t = await town(3), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = ['p', 'q', 'r'].map((z) => z.padEnd(16, '0')).sort((a, b) => (of(a) < of(b) ? -1 : 1)); for (const i of [0, 1, 2]) await t.say(i, DAILY, undefined, sorted[order[i]]); t.at(`${D}T19:50`);
     const a = await tick(t.e[0], D); await t.link(1); const b = await tick(t.e[2], D); await t.link(2); const u = await t.e[2].run({ do: 'undo', change: b }); await t.meet(); const v = await t.e[0].run({ do: 'undo', change: a }); await t.meet(); const both = u.ok && v.ok;
     for (const e of t.e) { assert.deepEqual(doses(e, D), [both ? '20:00 planned' : '19:50 done'], order.join()); assert.equal((await rings(e, D)).length, both ? 2 : 0); } t.stop();
   }
@@ -310,6 +310,24 @@ test('ticked early and taken back, and only weeks later linked: the day is where
   for (const first of [0, 1]) for (const i of [0, 1]) {
     const t = await town(), [x, y] = names(t, first), L = '2027-01-22', on = (e: Host) => e.store.between(L, L).find((z) => z.slot)!; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); const mark = await tick(t.e[i], L); assert.ok((await t.e[i].run({ do: 'undo', change: mark })).ok);
     t.at('2027-01-21T09:00'); await t.link(); assert.ok((await t.e[0].run({ do: 'move', id: on(t.e[0]).id, day: L, at: '22:00' })).ok); await t.meet(); for (const e of t.e) assert.deepEqual(doses(e, L), ['22:00 planned'], `${first} ${i}`); t.stop();
+  }
+});
+test('ticked more than a month ahead and taken back, and on that day taken on either device, linked before it or only then: it was taken, and rings on neither', async () => {
+  const L = '2027-01-22', wait = () => new Promise((r) => { setTimeout(r, 120); });       // what is tidied at a later opening is tidied by then
+  for (const first of [0, 1]) for (const i of [0, 1]) for (const by of [0, 1]) for (const linked of [false, true]) {
+    const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); if (linked) { await t.link(); t.cut(); }
+    const mark = await tick(t.e[i], L); assert.ok((await t.e[i].run({ do: 'undo', change: mark })).ok); for (const day of ['2026-12-27', '2027-01-20', '2027-01-21']) { t.at(`${day}T09:00`); await wait(); }
+    t.at(`${L}T20:05`); await tick(t.e[by], L); if (linked) for (const d of t.all) d.cut = false; else await t.link(); await t.meet();
+    for (const e of t.e) { assert.deepEqual(doses(e, L), ['20:05 done'], `${first} ${i} ${by} ${linked}`); assert.equal((await rings(e, L)).length, 0); } t.stop();
+  }
+});
+test('the same with a third device that was away while two became one: what is taken there on that day counts for the one that stays', async () => {
+  const L = '2027-01-22', wait = () => new Promise((r) => { setTimeout(r, 120); });
+  for (const first of [0, 1]) {
+    const t = await town(3), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.link(2); const mark = await tick(t.e[0], L); assert.ok((await t.e[0].run({ do: 'undo', change: mark })).ok); await t.meet();
+    t.all[2].away = true; t.all[2].cut = true; await t.say(1, DAILY, undefined, y); await t.link(1); for (const day of ['2026-12-27', '2027-01-20', '2027-01-21']) { t.at(`${day}T09:00`); await wait(); await t.meet(); }
+    t.at(`${L}T20:05`); await tick(t.e[2], L); t.all[2].away = false; t.all[2].cut = false; await t.meet(); await t.meet();
+    for (const e of t.e) { assert.deepEqual(doses(e, L), ['20:05 done'], `${first}`); assert.equal((await rings(e, L)).length, 0, `${first}`); } t.stop();
   }
 });
 test('an early dose on one, moved on the other: it is done, and no other medicine is held up by it', async () => {
@@ -339,7 +357,7 @@ test('marked, taken back and put back several times before the link: both device
 // What a second reader found, as steps: a digit is the device, the first two or three are told apart and `link1` joins the second to the first. Each in every order of who stays.
 const orders = (n: number): number[][] => (n === 1 ? [[0]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, i) => [...o.slice(0, i), n - 1, ...o.slice(i)])));
 const steps = async (order: number[], what: string): Promise<{ states: string[][]; rings: number[] }> => {
-  const t = await town(order.length), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = order.map((_, i) => `name${i}`).sort((a, b) => (of(a) < of(b) ? -1 : 1)), done: string[][] = order.map(() => []), linked = new Set<number>(); let min = 0;
+  const t = await town(order.length), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = order.map((_, i) => `name${i}`.padEnd(16, '0')).sort((a, b) => (of(a) < of(b) ? -1 : 1)), done: string[][] = order.map(() => []), linked = new Set<number>(); let min = 0;
   for (const i of order.keys()) await t.say(i, DAILY, undefined, sorted[order[i]]); t.at(`${D}T19:00`);
   const link = async (i: number) => { if (linked.has(i)) return; linked.add(i); for (const x of t.all) x.cut = false; await t.link(i); t.cut(); };
   for (const step of what.split(' ')) {

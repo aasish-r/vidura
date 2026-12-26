@@ -36,7 +36,7 @@ test('after "undo", "no" or "I don\'t know" the answer still reaches the questio
   for (const words of [ASHA, 'Call Asha on Wednesday at 5 pm']) for (const between of ['undo', 'no', "I don't know", 'hmm']) { const l = await life(); await l.say('Lunch 400'); const q = await l.say(words); await l.say(between); await l.say('Friday'); assert.deepEqual([l.at(), await l.open(q.id)], [['2026-12-25T17:00'], false], between); }
   // A bare day finds its question by another way as well (#149). A sum and a button have only this one.
   for (const between of ['undo', 'no', "I don't know", 'hmm']) {
-    { const l = await life(true), q = await l.say('I paid the plumber', { do: 'spend', what: 'Plumber' }); await l.say(between); await l.say('640'); assert.deepEqual([l.spent(), await l.open(q.id)], [[-64_000], false], `a sum after "${between}"`); }
+    { const l = await life(true); website(l.e); const q = await l.say('I paid for the website', { do: 'spend', what: 'Website' }); await l.say(between); await l.say('640'); assert.deepEqual([l.spent(), await l.open(q.id)], [[-64_000], false], `a sum after "${between}"`); }
     { const l = await life(); await l.say('BP tablet every day at 9 am'); const q = await l.say('BP tablet every day at 9 pm'); await l.say(between); await l.say('As well'); assert.deepEqual([l.rings(), await l.open(q.id)], [['BP tablet 09:00', 'BP tablet 21:00'], false], `a button after "${between}"`); }
   }
 });

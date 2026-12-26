@@ -47,3 +47,6 @@ export const unb64 = (s: string): Bytes => {
 }
 export const hex = (b: Bytes): string => [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
 export const unhex = (s: string): Bytes => Uint8Array.from(s.match(/../g) ?? [], (h) => parseInt(h, 16))
+
+/** What was asked for did not come: an answer of the server's, or a file of our own (identity.ts). It says nothing about anybody's key. */
+export class Offline extends Error {}

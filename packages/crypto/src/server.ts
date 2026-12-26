@@ -6,9 +6,9 @@ import { type Bytes, b64, concat, equal, hash, lp, rand, unb64, utf8 } from './b
 import { type Member, type Ring, type Signed, RingError, TooNew, no, step } from './rules.ts'
 import { makeToken, readToken, requestMsg, signInMsg } from './session.ts'
 
-export { type Bytes, b64, equal, unb64 } from './bytes.ts'
+export { type Bytes, Offline, b64, equal, unb64 } from './bytes.ts'
 export { epochOf } from './envelope.ts'
-export { type Kind, type Member, type Ring, type Signed, RingError, TooNew, counted, hasSpare, lapsed, mayErase, ownerId, packRing, quarter, unpackRing } from './rules.ts'
+export { type Kind, type Member, type Ring, type Signed, RingError, TooNew, counted, hasSpare, lapsed, mayInSealed, mayErase, ownerId, packRing, quarter, unpackRing } from './rules.ts'
 export { readToken } from './session.ts'
 
 async function verifyNative(pub: Bytes, msg: Bytes, sig: Bytes): Promise<boolean> {

@@ -7,7 +7,7 @@ import { outsider } from './answers/rows.ts';
 import { doubts } from './apart.ts';
 import { type Asked, called, says, unsettledFact } from './called.ts';
 import { hides, hushed, unlisted } from './hush.ts';
-import { madeOf } from './made-of.ts';
+import { madeOf, seedOf } from './made-of.ts';
 import { L } from './lines.ts';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -46,7 +46,7 @@ function standing(c: Ctx, h: Happening): boolean {
   if (h.act !== 'said' || h.gone || !h.text?.trim() || outsider(c, h)) return false; const r = replyOf(h);
   if (TAKES.test(bare(h.text.trim())) || r?.deeds?.some((d) => d.do === 'forget') || (r?.change && c.s.undone(r.change))) return false;
   // Something that was made of it is forgotten. If it was a fact, the words went with it. If it was a task beside the warning, the warning still stands.
-  return !(r?.lost && [1, 2, 3, 4, 5, 6].some((n) => c.s.forgotten.has(madeOf(h.id, 'known', n))));
+  return !(r?.lost && [1, 2, 3, 4, 5, 6].some((n) => c.s.forgotten.has(madeOf(seedOf(c, h.id), 'known', n))));
 }
 /** And it says something: no question, and not about a bad day. */
 function tells(c: Ctx, h: Happening): boolean {

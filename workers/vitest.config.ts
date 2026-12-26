@@ -7,9 +7,13 @@ const bindings = {
   ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use', USE_STEPS: '{"read":1,"words":1,"paper":1,"at":[1,100,200]}', COUNT_KEY: 'a counting key that only the tests use',
   VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}',
 };
+/** Stands in for the vault's Worker, which the relay asks for the totals of a month. A test says what they are: `PEOPLE.set(...)`; `null`: it does not answer. */
+const door = { name: 'vidura-vault', modules: true, compatibilityDate: '2026-12-01', script: `import { WorkerEntrypoint } from 'cloudflare:workers'; let months = [];
+export class People extends WorkerEntrypoint { months() { if (!months) throw new Error('away'); return months; } set(m) { months = m; } }
+export default { fetch: () => new Response(null, { status: 404 }) };` };
 const relay = (name: string, include: string[], vars: object) => defineProject({
   root: `${import.meta.dirname}/relay`,
-  plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { TICKET_KEY: bindings.TICKET_KEY, COUNT_KEY: 'a counting key that only the tests use', ...vars } } })],
+  plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { TICKET_KEY: bindings.TICKET_KEY, COUNT_KEY: 'a counting key that only the tests use', ...vars }, workers: [door] } })],
   test: { name, include },
 });
 const vault = (name: string, include: string[], more: object = {}, vars: object = {}) => defineProject({

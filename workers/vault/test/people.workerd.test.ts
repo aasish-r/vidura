@@ -1,9 +1,10 @@
 // The sums of people: what the door is told, what it shows, and what a vault keeps about its own month.
-import { runInDurableObject } from 'cloudflare:test';
+import { createExecutionContext, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { create, holder } from '@vidura/crypto';
 import { decode, encode } from '@vidura/sync/cbor';
 import { stepOf, stepsFrom } from '@vidura/server';
+import { People } from '../src/people.ts';
 import { E, type Life, call, door, inside, newLife, raw, session } from './client.ts';
 
 /** Made-up steps, only for the tests. */
@@ -77,6 +78,10 @@ describe('coming and going', () => {
   });
 });
 
+test('the relay is told how many people there were and how many came, by month, and has no other way in', async () => {
+  await come('friends'); await come('forum'); await come('check'); vi.setSystemTime(JUNE + 30 * DAY); const way = new People(createExecutionContext(), E as never);
+  expect(await way.months()).toEqual([{ month: '2037-06', people: 2, came: 2 }]); expect(Object.getOwnPropertyNames(People.prototype)).toEqual(['constructor', 'months']);
+});
 test('the sums open with their own key, and that key makes no invites', async () => {
   for (const headers of [{}, { 'x-count': 'wrong' }, { 'x-count': E.OWNER_KEY }]) expect((await raw('people', '', { headers: headers as Record<string, string> })).status).toBe(404);
   expect((await raw('invites', encode({ count: 1, days: 1 }), { headers: { 'x-owner': KEY['x-count'] } })).status).toBe(404); expect((await raw('people', '', { headers: KEY })).status).toBe(200);

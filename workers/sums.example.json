@@ -11,6 +11,7 @@
    "life": 100
   },
   "shown": "only months and quarters that are over",
+  "held": "more answers to a question than people: nothing of that quarter is shown",
   "kinds": {
    "relied": "product",
    "unprompted": "product",
@@ -355,8 +356,11 @@
     "body": {
      "all": "few"
     }
-   },
-   "doubtful": false
+   }
+  },
+  {
+   "quarter": "2030-4",
+   "held": true
   }
  ],
  "lastFourQuarters": {

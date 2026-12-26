@@ -25,10 +25,6 @@ test('a thing to do can wait for a week, and beside something that cannot be don
   const a = await life(); await a.as(...BANK); assert.equal((await a.as('Move the bank to next week', { do: 'move', what: 'call the bank', day: 'next-week' })).line, 'Call the bank is now next week.'); assert.deepEqual(a.day('2026-12-31'), []);
   const b = await life(); await b.as(...DENTIST); const t = await b.as('Move the dentist to next week and buy milk', { do: 'move', what: 'the dentist', day: 'next-week' }, { do: 'task', what: 'buy milk' }); assert.deepEqual([t.state, t.line, t.became.map((x) => x.name)], ['asking', 'The rest is kept.', ['Buy milk']]);
 });
-test('"No, it was Arjun": the other one owes nothing any more, and an undo turns it back', async () => {
-  const { e, as, say } = await life(), have = async () => (await e.once('haveOwe', {})).have.map((x) => `${x.name} ${x.right}`); await as('Asha owes me 500', { do: 'lend', who: 'Asha', amount: '500' }); await as('No, it was Arjun', { do: 'correct', who: 'Arjun' });
-  assert.deepEqual(await have(), ['Arjun owes you ₹500']); assert.ok(e.store.between('2026-12-28', '2026-12-28').some((h) => h.text === 'Arjun owes you'), 'nobody said that it was lent (decision 148), and the name goes with the debt'); await say('undo'); assert.deepEqual(await have(), ['Asha owes you ₹500']);
-});
 test('a reminder for a day that is over is asked about, because it could never ring', async () => {
   const { e, as, say, day } = await life(), t = await as('Remind me to call the bank on 20 December at 10', { do: 'task', what: 'call the bank', day: '2026-12-20', time: '10:00' }); assert.deepEqual([t.state, t.question?.text], ['asking', 'Sun 20 is past. Which day, for calling the bank?']); assert.deepEqual(t.question?.options.map((o) => o.label), ['20 Dec 2027 at 10:00'], 'no button for a day that is over'); assert.equal([...e.store.things('task')].length, 0);
   await say('tomorrow'); assert.deepEqual(day('2026-12-29'), ['Call the bank 10:00']);
@@ -43,12 +39,6 @@ test('"Actually every Friday" makes it every Friday, a task, an event and someth
 test('"by Friday" is a last day: it stands so in the records and in the answer', async () => {
   const { e, as, day } = await life(); await as(...BANK); const t = await as('Finish the form by Friday', { do: 'task', what: 'finish the form', until: 'fri' }), form = [...e.store.things('task')].find((x) => x.name === 'Finish the form');
   assert.equal(t.line, 'Finish the form, by Fri 1 Jan.'); assert.equal(form?.due?.day, '2027-01-01'); assert.deepEqual(day('2027-01-01'), []);
-});
-test('paid on a day still to come: paid, or still to pay, and until the tap nothing is counted', async () => {
-  for (const [key, sums, planned] of [['paid', [['2026-12-28', 60000]], []], ['to-pay', [], ['Dinner']]] as const) { const { e, t } = await alone('Paid 600 for dinner tomorrow'); assert.equal(t.question?.text, '₹600, dinner: is it paid already?'); assert.deepEqual(spent(e), []); await e.run({ do: 'choose', turn: t.id, key }); assert.deepEqual(spent(e), sums); assert.deepEqual(e.store.between('2026-12-29', '2026-12-29').map((h) => e.store.find(h.thing)?.name), planned); }
-});
-test('"1.200" is a thousand or one and a bit, and both are offered; "120.50" is neither', async () => {
-  const { e, t } = await alone('Paid 1.200 for shoes'); assert.deepEqual([t.state, t.question?.options.map((o) => o.label)], ['asking', ['₹1,200', '₹1.20']]); assert.deepEqual(spent(e), []); assert.deepEqual(spent((await alone('Paid 120.50 for shoes')).e), [['2026-12-28', 12050]]);
 });
 test('a reminder not to do something says so in its name', async () => {
   for (const x of ['Remind me to not call Asha at 5 pm', 'Remind me not to call Asha at 5 pm']) assert.deepEqual([...(await alone(x)).e.store.things('task')].map((y) => y.name), ['Do not call Asha'], x);

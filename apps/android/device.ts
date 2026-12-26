@@ -343,7 +343,7 @@ await check('A PDF shared from another app arrives whole, and is filed in the re
 });
 await check('A bank statement shared from another app is read, and its balance is in the records', async () => {
   await start(); await example(); share('vidura-try-statement.pdf', accountPdf(month().account)); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-statement.pdf');
-  await until('its balance in the records', 30, async () => (await records('haveOwe')).includes('₹48,200')); return undefined;
+  await until('its balance in the records', 30, async () => { const id = /"id":"(account:[^"]+)","name":"Bank account"/.exec(await records('find', { words: 'Bank account' }))?.[1]; return !!id && (await records('line', { id })).includes('₹48,200'); }); return undefined;
 });
 await check('A damaged statement waits in the bell with its question, also after the app was stopped, and is filed after "File it"', async () => {
   const other = accountPdf({ ...month().account, ends: '9999' }); other[Buffer.from(other).lastIndexOf('\nendstream') - 1] ^= 1;   // one bit, so it no longer fits its own checksum
@@ -352,7 +352,7 @@ await check('A damaged statement waits in the bell with its question, also after
   await bell(); stop(); await start(); await bell(); await picture('07-paper');
   // One question at a time, and the first answer to each: file it, and then whichever it still asks.
   await until('the paper to be filed', 30, async () => { await page("document.querySelector('.question .stack button')?.click()"); await wait(1000); return page<boolean>("document.querySelector('.question .with-undo') !== null && !document.querySelector('.question .stack')"); });
-  must((await records('haveOwe')).includes('Bank account 2'), 'the account is not in the records'); await picture('08-paper-filed'); return undefined;
+  must((await records('find', { words: 'Bank account 2' })).includes('Bank account 2'), 'the account is not in the records'); await picture('08-paper-filed'); return undefined;
 });
 
 // ---- hearing: what the phone says of itself ----

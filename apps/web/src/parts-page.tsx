@@ -7,7 +7,7 @@ import './look/track.css';
 import { useSignal } from '@preact/signals';
 import type { Drawing } from '@vidura/engine';
 import { render } from 'preact';
-import { Bars, Chart, Lane, Lanes, LineSpark, ShareBar, Weeks } from './parts/drawing.tsx';
+import { Bars, Chart, Lane, Lanes, LineSpark } from './parts/drawing.tsx';
 import { Futures } from './parts/futures.tsx';
 import { DayRow, Facts, GroupHead, ListRow, NowRow, Rows, SleepBand, StripRow, TaskRow } from './parts/rows.tsx';
 import { Button, Card, Field, FootNote, Pair, Said, Segmented, Title, Undo, Voice } from './parts/words.tsx';
@@ -41,7 +41,7 @@ function Parts() {
       </div>
       <div class="gutter"><Rows>
         <StripRow row={{ id: '6', name: 'Fri 18', note: 'Run 07:00 · Guitar 19:00', strip: { spoken: 'Friday: sleep, a run, work, guitar.', parts: [{ kind: 'sleep', share: 405 }, { kind: 'free', share: 15 }, { kind: 'own', share: 45 }, { kind: 'free', share: 105 }, { kind: 'work', share: 480 }, { kind: 'free', share: 345 }, { kind: 'sleep', share: 45 }] } }} />
-        <ListRow row={{ id: '7', name: 'Salary account', note: 'on 16 December', right: '₹48,200', go: { to: 'haveOwe' } }} />
+        <ListRow row={{ id: '7', name: 'Salary account', note: 'on 16 December', right: '₹48,200', go: { to: 'track' } }} />
       </Rows>
       <GroupHead name="Goa trip" kind="goal" go={{ to: 'goal', id: 'goa' }} />
       <ul role="list" class="rows plain"><TaskRow row={{ id: '8', name: 'Book the flights', right: 'no day', tick: 'open' }} /><TaskRow row={{ id: '9', name: 'Pick the dates with Asha', right: 'done', tick: 'done', tone: 'done' }} /></ul></div>
@@ -57,7 +57,7 @@ function Parts() {
       <Lanes of={line()}>
         <Lane name="Deep work" value="2h 50m a day" drawing={line()} go={{ to: 'line', id: 'deep' }} said="2 hours 50 a day now. The path reaches 3 hours on 31 January." /><Lane name="Weight" value="64.1 kg" drawing={gap} said="64.1 kg on Monday. No data from 3 to 20 November." />
       </Lanes>
-      <Card label="Bars"><Bars bars={[{ label: 'Food', share: 0.76, text: '₹9,400' }, { label: 'Travel', share: 0, text: '0' }, { label: 'Cash', text: 'not known' }]} /><LineSpark drawing={line()} name="Deep work, rising" /><ShareBar shares={[{ label: 'Sleep', share: 1, text: '51h' }, { label: 'Work', share: 0.8, text: '44h' }, { label: 'People', share: 0.2, text: '9h' }, { label: 'Not seen', share: 0.9, text: '51h', unseen: true }]} /><Weeks months={['October', 'November', 'December']} weeks={['before', 'noted', 'none', 'none', 'noted', 'none', 'noted', 'noted', 'none', 'noted', 'noted', 'noted'].map((is, i) => ({ is: is as 'none', text: `Week ${i + 1}: ${is}` }))} /></Card>
+      <Card label="Bars"><Bars bars={[{ label: 'Food', share: 0.76, text: '₹9,400' }, { label: 'Travel', share: 0, text: '0' }, { label: 'Cash', text: 'not known' }]} /><LineSpark drawing={line()} name="Deep work, rising" /></Card>
       <Chart drawing={{ ...line(), said: 'Deep work, with a step.', marks: [{ x: 0.2, y: 0.3, text: '17 Nov · No phone before lunch', when: '17 Nov', name: 'No phone before lunch', note: 'Kept on 7 of 20 days' }] }} />
       <FootNote>One note at the foot of a page at most.</FootNote>
     </main>

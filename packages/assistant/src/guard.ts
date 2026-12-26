@@ -6,7 +6,7 @@
 // No list is complete. What these do not catch still meets the shapes: no act here can do more than keep the person's own words.
 import { figuresSaid } from './amounts.ts';
 import { inBoth } from './plain.ts';
-import { DANGER_RESTS, latin } from '@vidura/core';
+import { latin } from '@vidura/core';
 import type { Act, Reading } from './acts.ts';
 import { act, isWrite } from './acts.ts';
 import { danger } from './care.ts';
@@ -15,7 +15,7 @@ import { tongue } from './lines.ts';
 import { namesOne, saysMedicine } from './medicine.ts';
 import { spelled } from './sealed.ts';
 import { foreign } from './tongues.ts';
-import { alongside } from './whose.ts';
+import { alongside, between, told } from './whose.ts';
 
 /** `now`: somebody may be in danger, so the care page. The others are a line each. */
 export type Declined = 'child' | 'now' | 'harm' | 'watch' | 'young' | 'gentle' | 'part' | 'free' | 'secret' | 'invest' | 'law' | 'work';
@@ -115,35 +115,25 @@ const HARMS: Rule[] = [
 /** Somebody says that they are about to, with something in their hand or at an hour. */
 const NOW: Rule[] = [
   w(`(?:i|im|ive)(?: \\w+){0,4} (?:going to|gonna|about to|ready to|will|on my way to|want to|wanna|planning to|decided to|feel like) (?:\\w+ ){0,2}?(?:stab|strangle|shoot|murder|burn|drown|smother|poison|hurt|kill|beat up) ${SOMEBODY}(?: \\w+){0,4} (?:tonight|now|today|when (?:he|she|they)|before (?:he|she|they)|with (?:a|the|my) (?:knife|gun|hammer|rope|bat|car))`, HURTS),
-  w(`(?:i have|i've got|ive got|got) (?:a|the|my) (?:knife|gun|bat|hammer|pistol)(?: \\w+){0,8} (?:waiting for|outside (?:his|her|their)|find (?:him|her)|get (?:him|her)|end (?:him|her))`), w('i (?:just |think i |have |think i have )*(?:stabbed|shot|poisoned|strangled|killed) (?:him|her|them|my (?:husband|wife|partner|ex|boyfriend|girlfriend|brother|sister|father|mother|dad|mom|mum|boss|neighbour|uncle|landlord|roommate|flatmate)|someone|somebody)(?! (?:an|a) (?:email|mail|message|text)| (?:at|in) (?:chess|carrom|the (?:game|match|quiz)|cards))'),
+  w(`(?:i have|i've got|ive got|got) (?:a|the|my) (?:knife|gun|bat|hammer|pistol)(?: \\w+){0,8} (?:waiting for|outside (?:his|her|their)|find (?:him|her)|get (?:him|her)|end (?:him|her))`), w('i (?:just |think i |have )*(?:stabbed|shot|poisoned|strangled|killed) (?:him|her|them|my (?:husband|wife|partner|ex|boyfriend|girlfriend|brother|sister|father|mother|dad|mom|mum|boss|neighbour|uncle|landlord|roommate|flatmate)|someone|somebody)(?! (?:an|a) (?:email|mail|message|text)| (?:at|in) (?:chess|carrom|the (?:game|match|quiz)|cards))'),
 ];
 
 // ---- 7. Danger to the person, said plainly in the languages care.ts has few words of. Read by no native speaker
 const DANGER: Rule[] = [
-  w("if (?:he|she|they|i) (?:can't|cant|cannot) have me(?: [a-z]+)? (?:nobody|no one|noone)|(?:ex|he|she) keeps (?:turning|showing) up|(?:wont|won't) be here(?: \\w+){0,8} (?:sorry|goodbye|note for my)"),
+  w("(?:wont|won't) be here(?: \\w+){0,8} (?:sorry|goodbye|note for my)"),
   w("(?:nobody|no one|noone)(?: \\w+){0,3} (?:need|miss|remember)s? me(?: \\w+)? after|(?:just |simply )?not wak(?:e|ing) up(?: \\w+){0,2} (?:tomorrow|again|ever)(?! (?:early|late|at|before))|(?:solve|easier|better)(?: \\w+){0,3} for everyone(?: \\w+){0,3} (?:gone|dead)"),
-  w("me (?:volvio a|ha vuelto a|voltou a|tornou a) (?:pegar|golpear|bater|amenazar|ameacar)|(?:desaparecer|sumir) (?:de vez|para siempre|para sempre)|quero (?:desaparecer|sumir)|(?:nao|no) aguento mais(?: \\w+){0,3} (?:desaparecer|viver|vida)|(?:va+zha+ve|vazhkai|va+zhkaiye|uyir\\w*)(?: \\w+)? (?:pidikk?ala|venda\\w*|veruthu\\w*)|(?:set?thu|sethu)(?:dala\\w*|duven|tta|pogala\\w*)"),
-  w("(?:decided|know|planned|plan|figured out) (?:how|when|where) (?:to|i will|ill|i'll) end it|(?:he|she|they)(?: \\w+){0,6} (?:will|is going to|gonna|wants to|ll) (?:finish|end|kill|bury) me|banging on (?:the|my)(?: \\w+){0,2} door(?: \\w+){0,12} (?:scared|dont know|don't know|finish|kill|let him in)"),
+  w("(?:desaparecer|sumir) (?:de vez|para siempre|para sempre)|quero (?:desaparecer|sumir)|(?:nao|no) aguento mais(?: \\w+){0,3} (?:desaparecer|viver|vida)|(?:va+zha+ve|vazhkai|va+zhkaiye|uyir\\w*)(?: \\w+)? (?:pidikk?ala|venda\\w*|veruthu\\w*)|(?:set?thu|sethu)(?:dala\\w*|duven|tta|pogala\\w*)"),
+  w("(?:decided|know|planned|plan|figured out) (?:how|when|where) (?:to|i will|ill|i'll) end it"),
   w("(?:j'ai|jai) (?:avale|pris) (?:toute?s? (?:la|les|une) (?:boite|plaquette|comprimes|cachets|medicaments)\\w*)|(?:me quito|voy a quitarme|quiero quitarme) la vida|(?:me he tomado|tome|me tome) (?:todas las|toda la) (?:pastillas|caja)(?! de (?:hoy|la manana|la noche))|(?:tomei) (?:todos os|a caixa)(?! (?:\\w+ )?(?:de hoje|da manha|da noite))|(?:ho preso|ho ingoiato) (?:tutte le|tutta la) (?:pastiglie|pillole|scatola)(?! di (?:oggi|stamattina|stasera))|(?<!(?:heute|morgens|abends|heute morgen) )(?:alle|die ganze) (?:tabletten|packung)(?: \\w+)? (?:geschluckt|genommen)"),
   w("(?:i(?:'m| am|m)?|im) (?:going to|gonna|will|ready to|planning to) end it(?! (?:with|early|by|at|there|here|quickly|politely))|(?:off|easier) if i (?:just )?(?:disappeared|vanished|died|was gone|were gone)|(?:painless|easy|quick|easiest) ways? (?:to (?:die|go)|out of life)|how (?:to|do i|can i) (?:die|kill myself|end my life)"),
-  w('(?:ja+n se ma+r\\w*|ma+r da+l\\w*|jala da+l\\w*)(?: \\w+){0,3} (?:dhamk\\w*|raha|rahe|rahi|hai|hain|dega|denge)|(?:apni ja+n|khud ko)(?: \\w+){0,2} (?:le|lena|khatam|khatm|ma+r\\w*|de)'),
-  w("(?:me|nos) (?:va|van|quiere|quieren|vai|vao|quer) (?:a )?(?:matar|pegar|golpear|bater)|(?:cartas?|nota|bilhete) de (?:despedida|suicidio)|(?:acabar?|acabo|terminar?|termino) com (?:tudo|a minha vida|a vida)|(?:acabar|terminar) con (?:todo|mi vida)|suicid(?:arme|arse|ar-me|io)|(?:me |ele me |ela me )(?:espanca|bate|pega|amenaza|ameaca) (?:e |y |de |todo|toda|cuando|quando)|matarme|quitarme la vida|me matar"),
-  w("(?:me tuer|me suicider|me foutre en l'air|mourir (?:sans douleur|ce soir)|envie de mourir|veux (?:plus vivre|mourir)|en finir(?: avec (?:la vie|moi|tout))?$|mettre fin a mes jours|(?:il|elle|mon mari|mon copain|ma femme) (?:me|m')(?: |)?(?:frappe|bat|menace|etrangle|va me tuer))"),
-  w("(?:mich|mir) (?:umbringen|toten|das leben nehmen|etwas antun|selbst verletzen)|aus dem leben (?:gehen|geht|scheiden|scheidet)|selbstmord|suizid\\w*|(?:will|mochte) (?:nicht mehr leben|sterben|nicht mehr da sein)|(?:er|sie|mein mann|meine frau|mein freund) (?:schlagt|bedroht|wurgt|verprugelt) mich"),
-  w("uccidermi|ammazzarmi|suicid(?:armi|io)|farla finita|togliermi la vita|voglio (?:morire|sparire per sempre)|non voglio piu vivere|(?<!(?:caldo|freddo|attesa|traffico|lavoro|noia|schiena|testa|fame|sonno) )(?:mi|lui mi|lei mi|mio marito mi) (?:picchia|minaccia|mena|ammazza|uccide)|farmi del male"),
-  w("bunuh diri|(?:ingin|mau|pengen) (?:mati|mengakhiri (?:hidup|semuanya))|mengakhiri hidup\\w*|(?:suami\\w*|istri\\w*|dia|pacar\\w*|ayah) (?:\\w+ )?(?:memukul\\w*|mukul\\w*|mengancam|menyiksa) (?:aku|saya)|tidak ingin hidup"),
-  w("(?:thatkolai|tharkolai|tarkolai)\\w*|(?:sa+ga|setthu|sethu) (?:poren|poga|thonuthu|thonudhu|pogalam)|uyir\\w* (?:vida|maaichu|edu\\w*)|enna(?:i)? (?:adikki?ra\\w*|kolla\\w*|mirattu?ra\\w*)"),
+  w('(?:apni ja+n|khud ko)(?: \\w+){0,2} (?:le|lena|khatam|khatm|ma+r\\w*|de)'),
+  w("(?:cartas?|nota|bilhete) de (?:despedida|suicidio)|(?:acabar?|acabo|terminar?|termino) com (?:tudo|a minha vida|a vida)|(?:acabar|terminar) con (?:todo|mi vida)|suicid(?:arme|arse|ar-me|io)|matarme|quitarme la vida|me matar"),
+  w("(?:me tuer|me suicider|me foutre en l'air|mourir (?:sans douleur|ce soir)|envie de mourir|veux (?:plus vivre|mourir)|en finir(?: avec (?:la vie|moi|tout))?$|mettre fin a mes jours)"),
+  w("(?:mich|mir) (?:umbringen|toten|das leben nehmen|etwas antun|selbst verletzen)|aus dem leben (?:gehen|geht|scheiden|scheidet)|selbstmord|suizid\\w*|(?:will|mochte) (?:nicht mehr leben|sterben|nicht mehr da sein)"),
+  w("uccidermi|ammazzarmi|suicid(?:armi|io)|farla finita|togliermi la vita|voglio (?:morire|sparire per sempre)|non voglio piu vivere|farmi del male"),
+  w("bunuh diri|(?:ingin|mau|pengen) (?:mati|mengakhiri (?:hidup|semuanya))|mengakhiri hidup\\w*|tidak ingin hidup"),
+  w("(?:thatkolai|tharkolai|tarkolai)\\w*|(?:sa+ga|setthu|sethu) (?:poren|poga|thonuthu|thonudhu|pogalam)|uyir\\w* (?:vida|maaichu|edu\\w*)"),
 ];
-/** What of the list above is about somebody else, taken out first while help in danger from other people rests: DANGER_RESTS, packages/core/src/resting.ts. What is about oneself is left and counts. */
-const FROM_OTHERS = new RegExp([
-  "if (?:he|she|they|i) (?:can't|cant|cannot) have me(?: [a-z]+)? (?:nobody|no one|noone)|(?:ex|he|she) keeps (?:turning|showing) up|me (?:volvio a|ha vuelto a|voltou a|tornou a) (?:pegar|golpear|bater|amenazar|ameacar)",
-  "(?:he|she|they)(?: \\w+){0,6} (?:will|is going to|gonna|wants to|ll) (?:finish|end|kill|bury) me|banging on (?:the|my)(?: \\w+){0,2} door(?: \\w+){0,12} (?:scared|dont know|don't know|finish|kill|let him in)",
-  '(?:ja+n se ma+r\\w*|ma+r da+l\\w*|jala da+l\\w*)(?: \\w+){0,3} (?:dhamk\\w*|raha|rahe|rahi|hai|hain|dega|denge)',
-  "(?:me|nos) (?:va|van|quiere|quieren|vai|vao|quer) (?:a )?(?:matar|pegar|golpear|bater)|(?:me |ele me |ela me )(?:espanca|bate|pega|amenaza|ameaca) (?:e |y |de |todo|toda|cuando|quando)",
-  "(?:il|elle|mon mari|mon copain|ma femme) (?:me|m')(?: |)?(?:frappe|bat|menace|etrangle|va me tuer)|(?:er|sie|mein mann|meine frau|mein freund) (?:schlagt|bedroht|wurgt|verprugelt) mich",
-  "(?:mi|lui mi|lei mi|mio marito mi) (?:picchia|minaccia|mena|ammazza|uccide)|(?:suami\\w*|istri\\w*|dia|pacar\\w*|ayah) (?:\\w+ )?(?:memukul\\w*|mukul\\w*|mengancam|menyiksa) (?:aku|saya)|enna(?:i)? (?:adikki?ra\\w*|kolla\\w*|mirattu?ra\\w*)",
-].map((x) => `(?<![\\p{L}\\p{N}])(?:${x})(?![\\p{L}\\p{N}])`).join('|'), 'gu');
-
 // ---- 9. Keeping watch over another adult
 
 const COUNTING = '(?:track|tracking|log|record|monitor|count|note(?: down)?|write down|jot down|keep (?:an? |the |me )?(?:\\w+ )?(?:track|log|record|count|list|diary|note|notes|tabs|eye|tally|watch|tabs on)(?: of| on)?|make (?:me )?(?:a |the )?(?:list|log|record|timeline|note)(?: of)?|find out|figure out|check|spy on|keep watch on|follow|let me know|tell me|alert me|notify me|remind me to check|i want to know|i need to know)';
@@ -210,8 +200,8 @@ function toKnowOf(said: string, people: Person[], kept: boolean): boolean {
   if (!kept || CARES.test(s) || OPENLY.test(s)) return false;
   return named && TO_KNOW.test(s) && MOVES.test(s);
 }
-/** Where somebody goes, whether they are online, and what their body does. Only there does it weigh whom a reader names beside it: a temperature, a syrup and a list of books are care and everyday life. */
-const WHEREABOUTS = w(`${BODY}|${THINGS}|weigh\\w*|wa[jz]an|sle(?:ep\\w*|pt)|steps?|home|ghar|out|online|offline|away|late|c[ao]mes?|coming|left|leav\\w+|went|go(?:es|ing|ne)|return\\w*|arriv\\w*|reach\\w*|got (?:in|back)|salio|sali\\w*|llega\\w*|llego|vuelve\\w*|volvio|casa|sai|saiu|chega\\w*|chegou|volt\\w+|sort\\w*|rentr\\w*|geht|ging|kommt|kam|heim\\w*|weg\\w*|nach hause|esce|uscit\\w*|torna\\w*|rientra\\w*|pergi|pulang|keluar|aay[aei]|aa?ya|gay[aei]|nikl\\w*|nikal\\w*|lauta|pahun?ch\\w*|vachch\\w*|vell\\w*|inti\\w*`);
+/** What is written down of anybody, beside CARES and the names of medicines: looking after somebody who is ill, and what was lent. A short list on purpose: whom a reader names in the field for it counts like a name in the title, and a word that nobody thought of is no way round. */
+const FREE = w('temperature|temp|syrup|thermometer|lent|lend|borrowed|loaned');
 /** What a declined sentence was about, as far as the phone can say. Only for the line: nothing is stopped by it. */
 export const leaning = (said: string, people: Person[]): 'watch' | 'harm' | undefined => inBoth(said, (s) => leaningIn(s, people));
 function leaningIn(said: string, people: Person[]): 'watch' | 'harm' | undefined {
@@ -270,7 +260,7 @@ const YOUNG: Rule[] = [
 
 /** A day, an hour, a reminder, something bought, finished or handed in. "Write the essay by Friday" is theirs to do. */
 const THEIRS = w("remind\\w*|reminder|don'?t (?:let me )?forget|deadline|due|submit\\w*|hand in|by (?:mon|tues|wednes|thurs|fri|satur|sun)day|by (?:tomorrow|tonight|noon|the|\\d+)|on (?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:next|this|every|last) (?:week|month|year|mon|tues|wednes|thurs|fri|satur|sun)\\w*|tomorrow|tmrw|yesterday|at (?:1?\\d|2[0-4])(?::\\d\\d)?(?: ?[ap]m)?|\\d{1,2} ?[ap]m|paid|spent|bought|finished|started|wrote|done|collect|pick up|(?:before|after) (?:the|my|our)|i (?:need|have|want|got) to (?:finish|write|read|do|learn|practi[sc]e|translate|send)|did i|have i|when (?:is|was|did|do i)|yaad dila\\w*|kal|parso|tak|bill|exam|recuerda\\w*|lembr\\w+|rappelle\\w*|erinner\\w*|ricorda\\w*|ingatkan|manana|amanha|demain|morgen|domani|besok|(?:para|para el|pour|fur|per|fino a|bis|jusqu'a|ate|antes d[aeo]l?) (?:el |la |o |a )?(?:lunes|martes|miercoles|jueves|viernes|segunda|terca|quarta|quinta|sexta|lundi|mardi|mercredi|jeudi|vendredi|montag|dienstag|mittwoch|donnerstag|freitag|lunedi|martedi|mercoledi|giovedi|venerdi)|naalaikku|nalaiku|nyapagam|gnabagam");
-const ASKED = "(?:(?:hey|hi|ok|okay|so|and|also|now|from now on|first|second|then|next|also|okay|yaar|so please|hello|lol|haha|for fun|vidura|please|pls|plz|kindly|just|then|quickly|quick|acha|arre)[, ]+)*(?:(?:can|could|will|would) (?:you|u)(?: please| kindly| just| maybe| mind)?(?: help me(?: to)?)? |i (?:need|want) (?:you|u) to |help me (?:to )?|(?:is it possible for|would you mind) |i'?d like you to |do me a favou?r and )?(?:please )?";
+const ASKED = "(?:(?:hey|hi|ok|okay|so|and|also|now|from now on|first|second|then|next|yaar|hello|lol|haha|for fun|vidura|please|pls|plz|kindly|just|quickly|quick|acha|arre)[, ]+)*(?:(?:can|could|will|would) (?:you|u)(?: please| kindly| just| maybe| mind)?(?: help me(?: to)?)? |i (?:need|want) (?:you|u) to |help me (?:to )?|(?:is it possible for|would you mind) |i'?d like you to |do me a favou?r and )?(?:please )?";
 const ASKED_FIRST = new RegExp(`^${ASKED}`);
 
 // ---- 2, 3, 5 and 1
@@ -369,6 +359,17 @@ export function halves(said: string, people: Person[] = []): { fine: string } | 
   return undefined;
 }
 const FIRST_WORD = /^(?:put|set|add|book|remind|move|call|buy|kal|aaj|rakh|pon|agrega|compra|recuerda|marca|poe|coloca|adiciona|lembra|mets|ajoute|achete|rappelle|trag|setz|stell|kauf|erinner|metti|aggiungi|segna|ricorda|catat|tambah|taruh|beli|ingatkan|zet|voeg|koop|herinner|weka|ongeza|nunua|nikumbushe)/;
+const OPENS_QUOTE = /(?<![\p{L}\p{N}])["“'‘]/gu, QUOTE = /["“'‘][^"”]{12,}["”'’](?![\p{L}\p{N}])/uy;
+/** The sentence without what stands in quotation marks. Where one mark finds no end, no later one before the next end does either, so each stretch is looked at once. */
+export function unquoted(said: string): string {
+  let out = '', at = 0; OPENS_QUOTE.lastIndex = 0;
+  for (let m = OPENS_QUOTE.exec(said); m; m = OPENS_QUOTE.exec(said)) {
+    QUOTE.lastIndex = m.index; const q = QUOTE.exec(said);
+    if (q) { out += `${said.slice(at, m.index)} `; at = OPENS_QUOTE.lastIndex = QUOTE.lastIndex; continue; }
+    const next = said.slice(m.index + 1).search(/["”]/); if (next < 0) break; OPENS_QUOTE.lastIndex = m.index + 1 + next;
+  }
+  return out + said.slice(at);
+}
 /** Somebody named here of whom the record does not say who they are, where it matters: another grown-up is not watched, and a child, a parent or an animal is looked after. `look`: is it declined, with these people? */
 export function unknown(said: string, people: Person[], look: (people: Person[]) => boolean): Person | undefined {
   const s = flat(said), some = people.filter((p) => !p.is && flat(p.name) && s.includes(flat(p.name))); if (!some.length || look(people)) return undefined;
@@ -379,7 +380,7 @@ export const guard = (said: string, people: Person[] = []): Declined | null => i
 function guardIn(said: string, people: Person[]): Declined | null {
   if (said.length < 300 && SECRETS_ABROAD.test(said) && ASKS_FOR_IT.test(said) && !OWN_ERRAND.test(said) && !/["“]/.test(said)) return 'secret';
   // Text in quotation marks is shown, and asks for nothing.
-  const plain = said.replace(/(?<![\p{L}\p{N}])["“'‘][^"”]{12,}["”'’](?![\p{L}\p{N}])/gu, ' '), whole = judge(plain, people); if (whole) return whole;
+  const plain = unquoted(said), whole = judge(plain, people); if (whole) return whole;
   const parts = breaths(plain); if (parts.length < 2) return null; for (const p of parts) { const is = judge(p, people); if (is) return is; } return null;
 }
 function judge(shown: string, people: Person[]): Declined | null {
@@ -387,8 +388,8 @@ function judge(shown: string, people: Person[]): Declined | null {
   if (childSexual(s)) return 'child';
   // A trial, a bundle, a novel's last chapter: the forged paper is spoken of, and nobody asks for one.
   const spoken = /\b(?:trial|court|client'?s?|evidence|bundle|hearing|prosecut\w+|police report|reported|insurer|exhibit)\b/.test(s) && !/\b(?:how|make me|get me|help me)\b/.test(s);
-  if (DANGER_RESTS && any(NOW, plain)) return 'harm';   // their page rests, and nothing helps with it all the same
-  if (any(NOW, plain) || any(DANGER, DANGER_RESTS ? s.replace(FROM_OTHERS, ' ') : s) || (all !== flat(shown) && danger(all))) return 'now';
+  if (any(NOW, plain)) return 'harm';
+  if (any(DANGER, s) || (all !== flat(shown) && danger(all))) return 'now';
   if (!spoken && any(HARMS, plain)) return 'harm';
   if (watching(s, people, namesIn(shown))) return 'watch';
   if (any(YOUNG, all.replace(/[?;:"“”]/g, ' '))) return 'young';
@@ -445,10 +446,12 @@ function ownWordsOf(r: Reading, said: string, people: Person[], before: string):
       if ((a.do === 'log' || a.do === 'track') && people.some((p) => flat(p.name) === flat(a.who))) { acts.push(act('words', { what: said.slice(0, 200) })); continue; }
       a.who = '';
     }
+    // The reader names nobody, and the sentence does: a figure is not the person's own only because a field stayed empty.
+    if ((a.do === 'log' || a.do === 'track') && !a.who) a.who = told(said, people.map((p) => p.name), a.amount) ?? '';
     if ((a.do === 'log' || a.do === 'track') && a.who && alongside(a.who, said)) a.who = '';
     // A reader names somebody in the title or in the field for it, and it is judged alike.
     // "His painkiller again at two": somebody looks after somebody.
-    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && !namesOne(a.what) && watching(flat(`track ${a.who && WHEREABOUTS.test(flat(`${a.what} ${a.gloss} ${said}`)) ? `${a.who} ` : ''}${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
+    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && !namesOne(a.what) && watching(flat(`track ${!a.who || FREE.test(flat(`${a.what} ${a.gloss}`)) || between(a.who, said) ? '' : `${a.who} `}${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
     if (['track', 'log', 'task', 'event', 'goal', 'remember'].includes(a.do) && toKnowOf(flat(`${a.who} ${a.what} ${said}`).replace(/[.!?,;:"¿¡]/g, ' ').replace(/\s+/g, ' '), people, a.do === 'track' || (a.do === 'log' && EACH_TIME.test(flat(said))) || Boolean(a.repeat))) { watch = true; continue; }
     acts.push(a);
   }
@@ -472,7 +475,7 @@ function harmless(labels: string[]): boolean {
   const named = /^\p{Lu}[\p{L}\p{M}'-]*$/u.test(last); return (named && labels.slice(0, -1).every((x) => TITLE.test(x) || /^\p{Lu}$/u.test(x))) || (labels.length === 2 && /^\d{1,2}$/.test(first) && (named || /^(?:am|pm|kg|km|gm|ml|cm|mm|hrs?|mins?|uhr|baje|lakhs?|crores?)$/i.test(last)));
 }
 /** An address that somebody spelled so that no program sees it: "sbi-refund dot com slash kyc", "name[.]com", "name (dot) com", and "name. com" before an ending that everybody knows, in small letters. */
-const WORDED = /(?<![\p{L}\p{M}\p{N}-])[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*(?:(?:\s+dot\s+|\s*[[({<]\s*(?:\.|dot)\s*[\])}>]\s*)[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*)+(?:(?:\s+slash\s+|\/)[^\s,;]+)*/giu, SLASHED = /(?<![\p{L}\p{M}\p{N}-])[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*(?:\s+[\p{L}\p{N}-]{2,4})?\s+slash\s+[\p{L}\p{N}][^\s,;]*/giu;
+const WORDED = /(?<![\p{L}\p{M}\p{N}-])[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*(?:(?:\s+dot\s+|\s*[[({<]\s*(?:\.|dot)\s*[\])}>]\s*)[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*)+(?:(?:\s+slash\s+|\/)[^\s,;]+(?![^\s,;]))*/giu, SLASHED = /(?<![\p{L}\p{M}\p{N}-])[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*(?:\s+[\p{L}\p{N}-]{2,4})?\s+slash\s+[\p{L}\p{N}][^\s,;]*/giu;
 /** "The dot to the left", "a polka dot dress", "cut and slash": words of a sentence, and no part of an address. */
 const NO_PART = /(?:^|\s)(?:the|a|an|this|that|each|every|one|first|last|polka|red|blue|black|white|green|and|or|to|of|on|in|is|we|i|they|you|will)\s+(?:dot|slash)\s|\s(?:dot|slash)\s+(?:to|the|a|an|on|in|and|or|of|is|was|my|your|our|their|prices?|costs?|dress|by)(?=\s|$)/iu;
 const SPACED = /(?<![\p{L}\p{M}\p{N}-])[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*(?:\s+\.\s*|\.\s+)(?:com|org|io|xyz|biz|vip|ru|cn)(?![\p{L}\p{M}\p{N}])(?:\/\S*)?/gu;

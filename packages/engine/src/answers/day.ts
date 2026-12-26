@@ -1,5 +1,5 @@
 import { couldBeTask } from '@vidura/assistant/could-be';
-import { addDays, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, type Thing, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { addDays, unanswered, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, type Thing, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -14,8 +14,8 @@ import { READ } from '../opens.ts';
 import { dayRow, ends, goTo, inCalendar, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
-const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
-const isSleep = (h: Happening) => h.effects.some((e) => goesBy(e.thing, 'sleep'));
+export const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
+export const isSleep = (h: Happening) => h.effects.some((e) => goesBy(e.thing, 'sleep'));
 const minutesPast = (c: Ctx, h: Happening) => span(h.when, c.w.zone)![1];
 
 /** Time asleep. From lights out to getting up is longer, when a watch has seen the times awake. */
@@ -44,31 +44,31 @@ export function sleepAfter(c: Ctx, d: Day): DayViews['day']['out']['sleepAfter']
 function runsInto(c: Ctx): { mine: Happening; line: string } | undefined {
   const all = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && h.state === 'planned' && h.when.start && h.when.minutes && span(h.when, c.w.zone)![1] > c.w.now), at = (h: Happening) => span(h.when, c.w.zone)!;
   const own = all.filter((h) => { const t = c.s.find(h.thing), give = giveOf(c.s, h); return !inCalendar(h) && !isNight(c.s, h) && !t?.serves && give !== 'hold' && give !== 'squeeze' && (!t || t.role === 'task' || ends(t)); });
-  for (const mine of own) for (const h of all.filter(inCalendar)) { const [a, b] = at(mine), [x, y] = at(h); if (x >= b || a >= y) continue;
+  for (const mine of own) for (const h of all.filter((x) => inCalendar(x) && !unanswered(x))) { const [a, b] = at(mine), [x, y] = at(h); if (x >= b || a >= y) continue;
     const name = nameOf(c.s, h).trim(); return { mine, line: L.runsInto(inSentence(nameOf(c.s, mine)), name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name, c.f.clock((a < x ? h : mine).when.start!), Math.sign(a - x)) }; }
   return undefined;
 }
 /** What is left of today, in one sentence. A short night is named without an address, as health always is. */
 function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefined): string | undefined {
   const a = to(c.address), at = (h: Happening) => c.f.clock(h.when.start!), role = (h: Happening) => c.s.find(h.thing)?.role;
-  const ahead = parts.below.filter((h) => span(h.when, c.w.zone)![0] > c.w.now), tasks = ahead.filter((h) => role(h) === 'task'), big = tasks.filter((h) => (h.when.minutes ?? 0) >= 45);
+  const ahead = parts.below.filter((h) => !unanswered(h) && span(h.when, c.w.zone)![0] > c.w.now), tasks = ahead.filter((h) => role(h) === 'task'), big = tasks.filter((h) => (h.when.minutes ?? 0) >= 45);
   if (night && isShort(c, night) && c.f.clock(wallAt(c.w.now, c.w.zone)) < '12:00') return L.shortNight(c.f.minutes(asleepFor(night)));
   const moved = ahead.map((h) => ({ h, times: new Set((h.moves ?? []).map((m) => m.from.day).filter((d) => d !== h.when.day)).size })).find((x) => x.times && role(x.h) === 'task');
   if (moved) return L.movedHere(nameOf(c.s, moved.h), at(moved.h), moved.times, a);
   // An evening with a concert in it is not free, whoever wrote the concert down.
-  const evening = ahead.some((h) => !role(h) && wallAt(span(h.when, c.w.zone)![1], c.w.zone) > `${c.today}T17:00`);
+  const evening = parts.below.some((h) => !role(h) && span(h.when, c.w.zone)![0] > c.w.now && wallAt(span(h.when, c.w.zone)![1], c.w.zone) > `${c.today}T17:00`);
   if (big.length === 1 && !evening) return L.freeAfterOne(inSentence(nameOf(c.s, big[0]), 'one'), a);
   if (big.length > 1 && !evening) return L.freeAfterSome(big.length, a);
   const out = ahead.filter((h) => !role(h));
   // Nobody is told that nothing waits above a tablet or a reminder that does. The frame of a day, as dinner, waits for nobody.
-  const asks = (h: Happening) => { const t = c.s.find(h.thing); return isDose(c.s, h) || t?.role !== 'rhythm' || (ends(t) && !t.sameDay && !t.serves && t.give !== 'squeeze'); };
+  const asks = (h: Happening) => { if (unanswered(h)) return false; const t = c.s.find(h.thing); return isDose(c.s, h) || t?.role !== 'rhythm' || (ends(t) && !t.sameDay && !t.serves && t.give !== 'squeeze'); };
   const open = [...parts.notMarked, ...parts.noHour, ...parts.below].filter(asks), next = ahead.find(asks), only = (h: Happening) => open.every((x) => x.id === h.id) ? L.onlyThis(nameOf(c.s, h), at(h), a) : L.isAt(isDose(c.s, next!) ? doseName(c.s, next!) : nameOf(c.s, next!), at(next!));
   if (out.length) return only(out[0]);
   const last = parts.noHour.find((h) => c.s.find(h.thing)?.due?.day === c.today);
   if (last) return L.lastDay(upper(inSentence(nameOf(c.s, last))), !open.some((h) => isDose(c.s, h)));
   if (tasks.length) return only(tasks[0]);
   if (next) return L.isAt(isDose(c.s, next) ? doseName(c.s, next) : nameOf(c.s, next), at(next));
-  if (open.length && (parts.above.length || parts.below.length || parts.notMarked.length)) return L.nothingAhead;
+  if ((open.length || parts.below.some(unanswered)) && (parts.above.length || parts.below.length || parts.notMarked.length)) return L.nothingAhead;
   return parts.above.length || parts.below.length ? L.freeAlready(a, c.now.slice(11)) : undefined;
 }
 

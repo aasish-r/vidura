@@ -5,11 +5,11 @@ import { LINES, type LineId } from './pack.ts';
 import { digitsOf } from './money.ts';
 import { noise } from './match.ts';
 import { alike, fold, tag, telling } from './text.ts';
+import { UNSORTED } from './unsorted.ts';
 
 /** The words that make a shop itself, in any order a bank prints them. */
 export const shopKey = (d: Draft, payee: string) => telling(payee, noise(d)).slice(0, 3).join(' ') || fold(payee);
 const spendLeg = (d: Draft, h: Happening) => h.effects.find((e) => e.kind === 'moves' && d.isSpend(e.thing) && e.thing !== d.find(UNSORTED, e.unit!));
-export const UNSORTED: LineId = 'unsorted';
 
 export type Why = 'taught' | 'last time' | 'known shop';
 /** The line for a payee, and what it rests on. Undefined: not known, so it lands on "Not sorted yet" and still counts in the total. */

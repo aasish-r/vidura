@@ -1,7 +1,7 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
-import { addDays, dayNo, dow, type Happening, type Id, isThing, spotOf, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, dayNo, dow, type Happening, type Id, isThing, spotOf, type Thing, upwards, goesBy, livedOn } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -15,7 +15,7 @@ import { shortDate } from './drawing.ts';
 import { cardLines, cardSent, factRow, factText, facts, live, ON_CARD, usedIn, } from './known.ts';
 import { copied } from './first.ts';
 import { someNames } from './line.ts';
-import { came, handed, readable, } from './reads.ts';
+import { atGoogle, came, handed, readable, } from './reads.ts';
 import { goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';
 
@@ -28,7 +28,7 @@ const UNNAMED = 'unnamed';
 function shelf(c: Ctx, t: Thing): Shelf {
   if (t.page === 'body') return 'body'; if (t.page === 'money') return 'money'; const a = c.s.find(t.about); if (!a && t.role === 'known' && t.about !== c.w.me) return 'people'; if (!a || a.id === c.w.me) return 'you';
   if (a.role === 'person' || a.role === 'group') return 'people'; if (a.role === 'service' || a.page === 'money' || a.line?.kind === 'account' || a.line?.kind === 'spend') return 'money'; if (a.page === 'body') return 'body';
-  for (let p: Thing | undefined = a; p; p = c.s.find(p.parent)) { if (goesBy(p.id, 'work')) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
+  for (const p of upwards(c.s, a)) { if (goesBy(p.id, 'work')) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
 }
 const usedBy = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.act === 'said' && h.effects.some((e) => e.kind === 'uses' && e.thing === id)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? 1 : -1));
 /** How many lines a page about one thing shows before "All 14". */
@@ -53,7 +53,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
       name: c.s.find(c.w.me)?.name || P.you, address: c.address ? P.callsYou(c.address) : L.noAddress,
       groups: [{ title: P.aboutYouHead, rows: [{ id: 'known', name: P.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : P.none, go: { to: 'known' } }, { id: 'sealed', name: P.sealed, note: P.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : P.none, go: { to: 'sealed' } }] },
         { title: P.connected, rows: [{ id: 'reads', name: P.whatIRead, right: P.someOn(on, can.length + 1), go: { to: 'reads' } }] },
-        { title: here === 'phone' ? P.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: [c.place.vault && !copied(c) ? L.keys.onlyHere : '', c.place.copy ?? L.copy.none].filter(Boolean).join(' '), go: { to: 'devices' } }, { id: 'recovery', name: P.recoveryKey, right: c.place.paper ? P.keyKept : P.keyNone, go: { to: 'recovery' } }] }],
+        { title: here === 'phone' ? P.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: [c.place.vault && !copied(c) ? L.keys.onlyHere : '', c.place.copy ?? L.copy.none].filter(Boolean).join(' '), go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, ...(c.place.eight ? { note: L.keys.eightAsk } : {}), right: c.place.paper ? P.keyKept : P.keyNone, go: { to: 'recovery' } }] }],
       exits: [{ id: 'forget', name: P.exits.none, note: P.exits.noneNote, say: P.exits.none }],
     };
   },
@@ -112,24 +112,24 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
 
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && sentOf(h).length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
-    return { title: P.whatLeavesTitle(c.place.kind), promises: P.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: P.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
+    return { title: P.whatLeavesTitle(c.place.kind), promises: P.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(atGoogle(c) ? { google: true as const } : {}), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: P.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
   recovery(c) {
-    const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices?.length ?? 0) > 1, to = c.address ? `, ${c.address}` : '';
-    return { ...(c.place.asked ? { asked: c.place.asked } : {}), about: P.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? P.keyIsKept : more ? P.keyLast(to) : P.keyWarning(c.place.kind, to) };
+    const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices ?? []).filter((d) => !d.closed).length > 1, to = c.address ? `, ${c.address}` : '';
+    return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...c.place.guests?.recovery(c.place), about: P.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? P.keyIsKept : more ? P.keyLast(to) : P.keyWarning(c.place.kind, to) };
   },
 
   devices(c) {
     const ds = c.place.devices ?? [], ways = c.place.ways ?? [];
     return {
-      ...(c.place.alone ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.some((w) => !w.unsure), passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
+      ...c.place.guests?.devices(c.place), ...(c.place.alone && !c.place.early ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.some((w) => !w.unsure), passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
       devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne && !c.place.vault ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper && !w.unsure ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
     };
   },
   device(c, { id }) {
     const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
-    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? [...(d.thisOne && c.doubts?.().length ? [L.waitsToo(c.doubts().length, 'shut')] : []), ...L.keys.lost] : [], ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? [...(d.thisOne && c.doubts?.().length ? [L.waitsToo(c.doubts().length, 'shut')] : []), ...L.keys.lost] : [], ...(d && c.place.guests?.device(c.place, d)), ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
   },
 };
 

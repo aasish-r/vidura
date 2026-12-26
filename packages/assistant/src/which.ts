@@ -11,7 +11,7 @@ import type { Medicine } from './hands.ts';
 import { likeness, ownerOf } from './alike.ts';
 import { byMeal, mealed, plain } from './meals.ts';
 import { inEnglish } from './remedy.ts';
-import { leftOut, meant, namedIn, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
+import { leftOut, meant, namedIn, namesOne, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
 
 /** `m`: this one. `ask`: several fit, or none, and these are offered. `words`: it is about no medicine that anybody spoke of, so what was said is kept. */
 export type Which = { m: Medicine } | { ask: Medicine[] } | 'words' | undefined;
@@ -35,7 +35,7 @@ export function hourSaid(at: string, words: string): boolean {
 }
 const EARLY = { test: (w: string) => partOf(w) === 'morning' }, LATE = { test: (w: string) => ['afternoon', 'evening', 'night'].includes(partOf(w) ?? '') };
 /** The part of the day that was said, when no hour was. It helps to read the answer to "At what time?", and gives no hour by itself. */
-export const partSaid = (said: string): DayPart | undefined => { const all = [...new Set((said.match(/[\p{L}\p{M}]+/gu) ?? []).map(partOf).filter((x): x is DayPart => !!x))]; return all.length === 1 ? all[0] : all.length === 2 && all.includes('night') && all.includes('evening') ? 'night' : undefined; };
+export const partSaid = (said: string): DayPart | undefined => { const all = [...new Set((said.replace(/apr[eè]s[- ]midi/giu, 'apresmidi').match(/[\p{L}\p{M}]+/gu) ?? []).map(partOf).filter((x): x is DayPart => !!x))]; return all.length === 1 ? all[0] : all.length === 2 && all.includes('night') && all.includes('evening') ? 'night' : undefined; };
 /** With each meal as one word. Where there is none, nothing is changed. */
 const withMeals = (said: string): string => { const p = plain(said), m = mealed(p); return m === p ? norm(said) : m; };
 /** Is this an answer that says an hour and nothing else? */
@@ -55,6 +55,8 @@ export function hoursIn(text: string, part = ''): string[][] {
   const day = w.flatMap((x, i) => (partOf(x) ? [i] : [])), hour = w.flatMap((x, i) => (isNumber(x) && !isAmount(w, i, isNumber) ? [i] : [])), all = !day.length || hour.length < 2 || (day.length === 1 && !w.some((x) => /^[ap]m$/.test(x)) && (day[0] < hour[0] || day[0] > hour.at(-1)!)); if (!all) part = '';
   w.forEach((x, i) => {
     const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : partOf(x) || (x === 'saat' && isNumber(w[i + 1] ?? '')) ? undefined : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|et|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage|vagye|horas?)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
+    // "Dawai leni hai" says "is", and no two of Vietnam: that one has its "giờ" behind it. Its question rang at two in the night (#158).
+    if (x === 'hai' && !/^(?:gi[oờ]|[ap]m)$/u.test(w[i + 1] ?? '')) return;
     if (isAmount(w, i, isNumber) || unsure(w, i)) return;   // "2 tablets", "500 mg", "for 5 days", "6 at 9 pm", and a half or some minutes that nobody could reckon
     const m = t?.[2] ?? '00', both = () => { out.push([pad(h % 12, m), pad(h % 12 + 12, m)]); }; if (NOON.test(x)) { out.push(['12:00']); return; } if (MIDNIGHT.test(x)) { out.push(['00:00']); return; }
     // Its own am or pm is the last word. No meal, no part of the day and no habit has a say after it.
@@ -134,6 +136,12 @@ export function repairs(said: string, what: string, all: Medicine[], strange: (w
   const tail = said.trim().replace(/^(?:no|nope|nein|n[aã]o|non|nahi+n?|नहीं|కాదు|இல்லை)[,.! ]+(?:sorry |perd[oó]n |pardon |desculpa |scusa )?/iu, ''); if (tail !== said.trim() && hoursIn(tail).length === 1 && timeOnly(tail)) return true;
   const rest = content(said), mine = tokens(what); return REPAIR.test(norm(said)) && rest.every((w) => mine.includes(w)) && (!rest.length || strange(rest.join(' ')));
 }
+/** "The tablet is for Amma", "it is for my sugar", "before breakfast": whom or what it is for, and when, is no name of a medicine. `what` is what a reader would call it from now on. */
+export function noName(said: string, what: string): boolean {
+  const w = what.trim(), at = said.toLowerCase().indexOf(w.toLowerCase()); if (!w || namesOne(w) || saysMedicine(w)) return false;
+  return BEFORE_ONE.test(w) || AFTER_ONE.test(w) || (at > 0 && /(?<![\p{L}\p{M}])(?:is|was|are|'s|it's|its|es|est|ist|è|é)\s+(?:only |just )?(?:for|para|pour|für|per)\s+(?:(?:my|the|his|her|our|mi|la|el|mon|ma|meine?n?|o|a)\s+)?$/iu.test(said.slice(0, at))) || (at >= 0 && /^\s*(?:ke liye|के लिए|के लिये|కోసం|kosam|க்காக)/iu.test(said.slice(at + w.length)));
+}
+const BEFORE_ONE = /^(?:only |just )?(?:for|before|after|with|against|para|antes|despu[eé]s|con|depois|com|pour|avant|apr[eè]s|avec|für|vor|nach|mit|gegen|per|prima|dopo)\s/iu, AFTER_ONE = /(?:\s(?:ke liye|ke? ?(?:pehle|pahle|baad)|के लिए|के लिये|से पहले|के बाद|కోసం|kosam)|க்காக|kkaga|ക്ക് വേണ്ടി)$/iu;
 /** Latin letters, small and without their marks. */
 export const unmarked = (w: string): string => latin(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const EVERY = /^(?:every|each|daily|ro[jz]\w*|har|cada|tod[oa]s|chaque|tous|jede[nrsm]?|taglich|ogni|tutti)$/;

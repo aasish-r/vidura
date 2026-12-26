@@ -54,7 +54,6 @@ packages/core/src/meera.ts world: the example life, as tests and evaluations beg
 packages/crypto/src/bytes.ts hex: writes the published test vectors
 packages/crypto/src/server.ts newChallenge: for the tests' server; the vault makes its own (challenge.ts)
 packages/crypto/src/bytes.ts unhex: reads the published test vectors
-packages/crypto/src/ring.ts replay: a ring worked out from its whole history, to hold the short way against
 packages/sync/src/account.ts Declined: what a test's phone throws; the app knows it by its message
 packages/sync/src/protocol.ts PER_MINUTE: the tests' server counts by it, and a test holds the real one against it
 packages/sync/src/protocol.ts CALLS: a test goes through every call there is
@@ -64,10 +63,10 @@ packages/money/src/packs/de.ts DE: found by going through all packs
 workers/relay/src/tally.ts Tally: Cloudflare starts it, named in wrangler.jsonc
 workers/relay/src/till.ts Till: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
+workers/vault/src/people.ts People: the relay calls it through Cloudflare, named in its wrangler.jsonc
 workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
 
-# Issue 142: what rests is cut in parts. Each of these goes with its cut (V1), and all of them with the file before the issue is closed.
-packages/core/src/resting.ts MONEY_RESTS: its cut comes with V1's part, #142
-packages/core/src/resting.ts MAIL_RESTS: its cut comes with V1's part, #142
-packages/core/src/resting.ts HEALTH_RESTS: its cut comes with V1's part, #142
-packages/core/src/resting.ts PAPERS_REST: its cut comes with V1's part, #142
+# Issue 142: what rests is cut in parts. Each of these goes with its cut, and all of them with the file before the issue is closed.
+packages/core/src/resting.ts MAIL_RESTS: its cut comes with the offers and the list of what is read, #142
+packages/core/src/resting.ts PAPERS_REST: its cut comes with files that are only kept, #142
+packages/core/src/screens.ts haveOwe: the tests of papers ask it what a statement left behind; it goes with them, when files are only kept, #142

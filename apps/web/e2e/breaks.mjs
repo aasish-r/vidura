@@ -1,13 +1,24 @@
 // Tests of the tests: breaks one rule at a time, builds, and expects the test that guards it to fail. `node e2e/breaks.mjs`
 // It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them. Words of a fault's name run only those: `node e2e/breaks.mjs 'a sent sentence'`.
 import { execFile, execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
+import { pick } from '../../../tools/safe/changed.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
+  ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
+  ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
+  ['a wider leave than the one asked for is taken', 'src/google.ts', 'one(\'scope\') !== LEAVE', '!one(\'scope\').includes(LEAVE)', 'another leave than the one'],
+  ['the page keeps its right to speak to Google', 'src/google.ts', 'history.replaceState(null, \'\', \'/#/reads\'); location.reload();', 'location.hash = \'#/reads\';', 'the leave is nowhere'],
+  ['the page that closes takes the words meant for the next one', 'src/google.ts', 'if (passing) return undefined; ', '', 'what is said waits for the next page'],
+  ['the leave is kept beside the question', 'src/google.ts', '  return { how, leave: one(\'access_token\') };', '  sessionStorage.setItem(\'google-leave\', one(\'access_token\')); return { how, leave: one(\'access_token\') };', 'the leave is nowhere'],
+  ['Google\'s calendar is offered where Google does not come back to', 'src/google-on.ts', 'at && at === location.origin ?', 'at ?', 'switched off, or at another address'],
+  ['the worker that keeps the files answers where Google comes back', 'src/sw.ts', '  if (asked.replace(/\\/$/, \'\') === NEVER) return;\n  if (name === PAGE', '  if (asked === NEVER || name === PAGE', 'it leaves the address alone'],
+  ['a leave that Google did not take back is said to be gone', 'src/google.ts', '  return false;\n}', '  return true;\n}', 'stopping takes everything out'],
   ['the page is empty until the engine has answered', 'src/app.tsx', 'else if (!stands.current.full ||', 'else if (key ||', 'no picture between them is empty'],
   ['the page of before can be pressed while it goes', 'src/parts/frame.tsx', " inert={is === 'leaving'}", '', 'no picture between them is empty'],
   ['a sealed number stands on when its page is left', 'src/app.tsx', ' || GOES.has(stands.current.at.to)', '', 'a page with keys on it goes at once'],
@@ -15,6 +26,8 @@ const BREAKS = [
   ['the old page stands for ever', 'src/app.tsx', 'const LONGEST = 1000;', 'const LONGEST = 60_000;', 'no reason to show the old one'],
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
+  ['a note is forgotten, and the page is silent about the sentence that stays', 'src/screens/notes/notes.tsx', 'if (d.too) still.value = { id: at.id, d }; else back();', 'back();', 'still stands: that is said'],
+  ['a line is forgotten, and the page is silent about the sentence that stays', 'src/screens/you/known.tsx', 'if (d.too) still.value = { id: at.id, d }; else back();', 'back();', 'still stands: that is said'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['an example nobody touched comes back as a half sentence', 'src/say/draft.ts', 'const own = half.own ?? half.text,', 'const own = half.text,', 'an example that was tapped'],
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
@@ -34,7 +47,7 @@ const BREAKS = [
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
-  ['what came of keeping a plan is not read', 'src/screens/say/ahead.tsx', 'box.current?.focus(); }', '}', 'nothing is saved until'],
+  ['what came of keeping a plan is not read', 'src/screens/say/ahead.tsx', 'box.current?.focus(); }', '{ } }', 'nothing is saved until'],
   ['a wrong number of hours is lost from sight', 'src/screens/say/ahead.tsx', 'if (!ok) field.current?.focus();', '', 'one tap opens the hours'],
   ['the bars of a day are read one by one', 'src/screens/say/ahead.tsx', '<span aria-hidden="true"><Bars bars={d.before} /></span>', '<span><Bars bars={d.before} /></span>', 'each day is one sentence'],
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "(v?.said || v?.doubt) && v.state !== 'reading'", 'v?.said', ' Ask$'],
@@ -116,28 +129,29 @@ const BREAKS = [
   ['a page that fails takes everything with it, or nobody is told', 'src/parts/cannot-show.tsx', 'caught(e); breaks(this.part);', 'caught(e);', 'says so when a page fails while it is drawn'],
   ['"Try again" brings the broken version again', 'src/offline.ts', 'if (await loadNewest().catch(() => false)) return;', '', 'says so when the engine fails while it opens'],
   ['a mistake that keeps the records shut leaves no trace', '../../packages/engine/src/client.ts', "if (m.k === 'mistake') mistake(m.what);", '', 'says so when the engine fails while it opens'],
+  ['a word of somebody stands in the trace of a mistake', '../../packages/engine/src/fault.ts', '.test(e.name) ? e.name :', ".test(e.name) ? e.message.split(' ').at(-1) :", 'says so when the engine fails while it opens'],
+  ['a mistake of the page never reaches the records', 'src/mistakes.ts', "await e.run({ do: 'mistake', at, made, what })", 'await Promise.resolve()', 'says so when a page fails while it is drawn'],
   ['another window keeps the words that were forgotten', 'src/start.ts', 'at === null ? forgetting : undefined', 'undefined', 'every other one lets go'],
   ['the engine waits until the page has been read', 'src/early.ts', "try { first = make(); first.addEventListener('error', lost); } catch", 'try { void lost; } catch', 'on its way while the page'],
   ['a thread that did not load is handed over in silence', 'src/early.ts', "first.addEventListener('error', lost);", '', 'asked for once more'],
   ['the engine waits for ever for an SQLite that the page could not make ready', 'src/early.ts', "() => { w.postMessage({ k: 'sqlite' }); }", '() => {}', 'the thread fetches it itself'],
-  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money';", "import { pdfThread } from '@vidura/money'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
+  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money/thread';", "import { pdfThread } from '@vidura/money/thread'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
+  ['the page about the early version is not there', 'vite.config.ts', "'early.html', ", '', 'the page that says early version'],
+  ['what somebody types about a mistake lands in the bar below', 'src/screens/you/makers.tsx', "x.querySelector('textarea')?.focus({ preventScroll: true });", '', 'tell us what went wrong'],
+  ['beside a hard moment stands a line about our mistakes', 'src/screens/say/turn.tsx', '{!care && !t.near && !t.apart && t.state', '{t.state', 'tell us what went wrong'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
-  ['the privacy page is not kept for offline', 'tools/kept.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
-  ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],
+  ['the privacy page is not kept for offline', 'tools/kept.ts', ", 'privacy', 'early'].sort()", ", 'early'].sort()", 'no connection'],
+  ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'gap in a lane and a payment of today'],
   ['lanes are laid after the goals and not under them', 'src/look/track.css', 'grid-auto-flow: column dense;', 'grid-auto-flow: column;', 'stands under its own goal'],
-  ['a name lies on the line of now', 'src/parts/drawing.tsx', 'm.ahead && m.x > d.now + 0.03', 'm.ahead', 'lies on another: Money'],
-  ['December stands under October', 'src/look/track.css', '.weeks p span:not(:first-child, :last-child) { display: none; }', '', 'months of a drawing', 'chromium-large'],
+  ['a name lies on the line of now', 'src/parts/drawing.tsx', 'm.ahead && m.x > d.now + 0.03', 'm.ahead', 'gap in a lane and a payment of today'],
   ['a month lies on Now', 'src/parts/drawing.tsx', 'top + high > line - high - 2', 'false', 'months beside a line'],
   ['two months lie on each other', 'src/parts/drawing.tsx', 'top + high > next', 'false', 'the later one is named'],
   ['with large text six lanes stay as narrow as on a usual phone', 'src/look/track.css', '.lane-row, .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84%, 1fr); }', '.lane-row { grid-auto-columns: minmax(84%, 1fr); }', 'six lines with long names', 'chromium-large'],
   ['a long word leaves its lane', 'src/look/track.css', 'min-width: 0; overflow-wrap: break-word; }', '}', 'six lines with long names', 'chromium-light'],
-  ['the arrow says Track for Money', 'src/parts/frame.tsx', '? PAGES[p.page] : NAMES[p.to]', '? NAMES.track : NAMES[p.to]', 'arrow names'],
+  ['an old address of Body or Money opens the day', 'src/routes.ts', "if (to === 'entries' || to === 'haveOwe') return { to: 'track' };", '', 'Track is one page'],
   ['notes beside a line lie on each other', 'src/parts/drawing.tsx', 'for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + high[i - 1]);', 'for (const [i, m] of d.marks.entries()) out[i] = m.x * tall - 8;', 'lies on another'],
-  ['a payment is sorted as something else', 'src/screens/track/records.tsx', 'void sort(o.key)', 'void sort(row.asks!.options[0].key)', 'answer sorts it'],
   ['an example is sent from an empty page', 'src/screens/track/index.tsx', 'onClick={() => void offer(x)}', 'onClick={() => { location.hash = `#/turn/${x}`; }}', 'only fills the say bar'],
-  ['the fund that gives way cannot be moved', 'src/screens/track/index.tsx', 'set: { givesWay: true }', 'set: {}', 'saves for something each month'],
-  ['the old fund is read aloud after it was moved', 'src/screens/track/index.tsx', 'if (d.line) announce(d.line); } };\n  return (\n    <section class="gutter giving">', 'announce(g.text); } };\n  return (\n    <section class="gutter giving">', 'saves for something each month'],
   ['the answer to a step has no Undo', 'src/screens/track/index.tsx', 'did.value.change && <Undo', 'false && <Undo', 'answer to a step'],
   ['a file is not read', 'src/say/hand.ts', "type, bytes: new Uint8Array(await f.arrayBuffer())", "type, bytes: new Uint8Array(3)", 'chosen is read here'],
   ['a question about a paper is lost on the way', 'src/say/hand.ts', "handed.value.filter((h) => !h.done || h.done.asks); };", 'handed.value.filter((h) => !h.done); };', 'leaves a question open'],
@@ -209,7 +223,7 @@ const BREAKS = [
   ['a tick swallows Ctrl+Z', 'src/keys.ts', 'input:not([type=checkbox], [type=radio])', 'input', 'what it took back, until'],
   ['what was taken back is only spoken', 'src/app.tsx', '{tookBack.value && !first &&', '{false &&', 'what it took back, until'],
   // the first minute
-  ['a new person meets an empty day', 'src/app.tsx', '{first ? <Safe key="first">', '{first && !first ? <Safe key="first">', 'from nothing to a first thing'],
+  ['a new person meets an empty day', 'src/app.tsx', 'first ? <Safe key="first">', 'first && !first ? <Safe key="first">', 'from nothing to a first thing'],
   ['Hello does not say what it is', 'src/screens/first/first.tsx', '{v.about} <a', '<a', 'from nothing to a first thing'],
   ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => void offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],
@@ -232,11 +246,21 @@ const BREAKS = [
   ['every sentence counts as spoken', 'src/say/draft.ts', 'if (heard) spoke();', 'spoke();', 'typed ones do not count'],
   ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how, ...(turn ? { turn } : {}) }); };", 'void how; };', 'on an iPhone in Safari'],
   ['the answer to an offer is read aloud twice', 'src/parts/offer.tsx', '<p>{answered.value}</p>', '<p role="status">{answered.value}</p>', 'on an iPhone in Safari'],
+  ['everybody sees the first page before the lead has switched it on', 'src/first-page.ts', 'ON: boolean = false', 'ON: boolean = true', 'until it is switched on nobody sees'],
+  ['a window that keeps nothing says that its records are locked', 'src/screens/first/first.tsx', 'status.value?.forgets ? COPY.forgets : COPY.story.locked', 'COPY.story.locked', 'in a window that keeps nothing the first page'],
+  ['for adults stands under every answer', 'src/screens/you/makers.tsx', 'mine && at.value === turn ?', 'mine && at.value ?', 'without an invite: for adults'],
+  ['for adults stands beside a hard moment', 'src/screens/say/turn.tsx', "{!care && !t.near && !t.apart && t.state", '{t.state', 'without an invite: for adults'],
+  ['an invite is used up before the yes', 'src/invited.ts', "void keep('invite', code); }", "void keep('invite', code); void use(code); }", 'an invite is not used before the yes'],
+  ['"Not now" throws the invite away', 'src/invited.ts', "void keep('invite', code); }", '}', 'an invite is not used before the yes'],
+  ['the page of an invite stands over the answer to a hard sentence', 'src/invited.ts', 'at = now; askingInvite.value = false;', 'at = now;', 'a sentence said while an invite waits'],
+  ['the engine waits for the page, because two files have one name', 'vite.config.ts', "!!f.facadeModuleId?.endsWith('/src/early.ts')", "f.isEntry && f.name === 'early' && !f.facadeModuleId?.endsWith('/src/early.ts')", 'the engine is on its way while the page'],
+
   // These need the server too. They run in the workflow's job "world".
   // Every change of the box leaks, not only the first: that one may be from before the sentence, and then no word has left.
   ['words leave beside the locked box, as text', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new Uint8Array(b.changes.flatMap((c) => [...c])), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['words leave beside the locked box, as base64', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new TextEncoder().encode(btoa(String.fromCharCode(...b.changes.flatMap((c) => [...c])))), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['words leave squeezed and not locked', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = plain, all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
+  ['whoever has a vault is asked about an invite', 'src/screens/first/invite.tsx', 'if (has) void use();', '', 'an invite is used by the yes on its page', 'world'],
   ['the browser is never asked to keep the records', 'src/engine.ts', 'void (ASKS_ALOUD ?', 'void (true ?', 'asked to keep the records', 'world'],
   ['what came of locking is gone before it is read', 'src/screens/keys/devices.tsx', 'if (done.value) return', 'if (done.value && when) return', 'two browsers, one life', 'world'],
   ['the no of the lock lies under its yes, out of sight', 'src/look/parts.css', '  .pair.beside { grid-template-columns: repeat(2, minmax(0, 1fr)); }', '', 'seen together at 360', 'world'],
@@ -244,13 +268,14 @@ const BREAKS = [
   ['the button always says fingerprint', 'src/own.ts', 'own(line, OWN)', 'own(line)', 'has the word for the device it is on'],
   ['whoever comes back has to look for the way in', 'src/look/first.css', '.first .back-again { margin: -24px 0 -8px; }', '.first .back-again { order: 9; }', 'finds the way in before anything else'],
   ['somebody with a used invite is shown everything at once', 'src/screens/keys/link.tsx', 'const all = !usedUp.value', 'const all = true', 'tapped again', 'world'],
+  ['whoever has only a key on paper is asked for another lock first', 'src/screens/keys/gate.tsx', "status.value?.lock === 'paper'", 'false', 'the lock is asked for before the passkey is made', 'world'],
   ['the lock is asked for twice in a row', 'src/screens/keys/devices.tsx', 'makePasskey(undefined, first)', 'makePasskey()', 'let in with one touch', 'world'],
   ['a browser without passkeys is offered one', 'src/can-prf.ts', 'if (!P) return false;', 'if (!P) return true;', 'without passkeys says so', 'world'],
   ['the page shows what was true of the copy when it was last open', 'src/screens/keys/devices.tsx', 's?.copy ?? v.copy', 'v.copy', 'said to be waiting at once', 'world'],
   ['the page of sealed facts asks nobody', 'src/screens/keys/sealed.tsx', 'if (vault) void step(', 'if (vault && !vault) void step(', 'comes late shows itself', 'world'],
   ['a sealed row looks ready while the lock is at work', 'src/screens/keys/sealed.tsx', 'aria-disabled={seen === undefined && lock.busy}', 'aria-disabled={seen === undefined && !lock}', 'while the lock is at work', 'world'],
   ['nobody can ask to try again', 'src/screens/keys/devices.tsx', "{(s?.stopped === 'fault' || asking.value) && <div", '{false && <div', 'put back to an earlier day', 'world'],
-  ['nobody can go on without the piece that does not open', 'src/screens/keys/devices.tsx', "{s?.stopped === 'broken' && <div", '{false && <div', 'a piece of the copy that does not open', 'world'],
+  ['nobody can go on without the piece that does not open', 'src/screens/keys/devices.tsx', '{s?.goOn && <div', '{false && <div', 'a piece of the copy that does not open', 'world'],
   ['the paper key that was written down never counts', 'src/screens/keys/recovery.tsx', "const d = await step({ step: 'wrote' }); if (!d.ok)", "const d = { ok: true, line: '' }; if (!d.ok)", 'shown once, a wrong one', 'world'],
   ['the page never says that a key was asked for', 'src/screens/keys/asked.tsx', 'if ((!line && !said.value) || seen.value', 'if ((line && !said.value) || seen.value', 'somebody at an open browser', 'world'],
   ['a passkey is made before the lock is open', 'src/lock.ts', 'if (ask.first && !opened) return', 'if (ask.first && opened) return', 'a passkey beside a key on paper', 'world'],
@@ -259,6 +284,8 @@ const BREAKS = [
   ['a first request that was ended is not sent again', '../../packages/sync/src/http.ts', 'if (r.status < 500 ||', 'if (r.status > 0 ||', 'without a word', 'world'],
   ['a newer page is told that it is too old', '../../packages/engine/src/relay.ts', "early: 'resting'", "early: 'old'", 'for the minutes in which', 'world'],
   ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
+  ['a key is confirmed although somebody came in with it', 'src/screens/keys/recovery.tsx', '{v?.came ? <Mine', '{v?.came && !v ? <Mine', 'the page asks that first', 'world'],
+  ['nobody can say that a device is theirs', 'src/screens/keys/devices.tsx', '{v?.guest && !line.value && <Card>', '{v?.guest && !v && <Card>', 'its number there is enough', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <Told', '{v?.notice && !v.notice && <Told', 'put back to an earlier day', 'world'],
   // ---- Promises that no test held (proposal 024)
   ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(got === 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "end(got !== 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "leave to ring is asked"],
@@ -299,7 +326,9 @@ if (process.argv[2] === '--lines') {
   const alone = BREAKS.filter(([, , , , guard, project = 'chromium-light']) => { const r = new RegExp(guard, 'i'); return !(project === 'world' ? tests.world : tests.usual.filter((t) => t.project === project)).some((t) => r.test(t.all)); }); for (const [what, , , , guard] of alone) console.log(`ALONE   ${what}: no test is called "${guard}"`);
   const bad = new Set([...gone, ...alone]).size; console.log(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} lines are there, and the tests that must notice them`); process.exit(bad ? 1 : 0);
 }
-const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', words = process.argv[['world', 'usual'].includes(process.argv[2]) ? 3 : 2] ?? '', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world') && b[0].includes(words)).filter((_, i) => i % of === share0);
+// --since origin/main, or world --since origin/main: only those near what has changed. A test is found by its name in the files.
+const specs = globSync('apps/web/e2e/**/*.spec.ts', { cwd: root }).map((f) => [f, readFileSync(path.join(root, f), 'utf8')]);
+const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', rest = process.argv.slice(['world', 'usual'].includes(process.argv[2]) ? 3 : 2), here = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')), close = pick(root, here, (b) => [path.posix.join('apps/web', b[1]), ...specs.filter(([, s]) => new RegExp(b[4], 'i').test(s)).map(([f]) => f)], rest), words = close ? '' : rest[0] ?? '', mine = (close ?? here.filter((b) => b[0].includes(words))).filter((_, i) => i % of === share0);
 if (words && !mine.length) { console.log(`No fault here has "${words}" in its name${place === 'world' ? '' : '. Those that need the server: world, and then the words'}`); process.exit(1); }
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.

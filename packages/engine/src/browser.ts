@@ -110,5 +110,6 @@ export async function program(at: string, pauses = [500, 2000]): Promise<WebAsse
   throw new Error('no program');
 }
 
+
 /** Does this window have private storage at all? A private window in Safari and Firefox does not. */
 export const hasStorage = async (): Promise<boolean> => { try { await navigator.storage.getDirectory(); return true; } catch { return false; } };

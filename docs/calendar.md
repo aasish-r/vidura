@@ -10,9 +10,9 @@ By U2, 25 December 2026, for [issue 140](https://github.com/aasish-r/vidura/issu
 | What it can then read | Every calendar that is switched on in the phone's calendar app, also those of work or family | The calendars that the person owns. Vidura reads the main one |
 | Google's check of our app | **None.** Nothing of Google is asked | **Yes:** the leave is *sensitive* |
 | How many people before the check | No limit | **100 in the whole life of the project,** and each sees "Google hasn't verified this app" |
-| Where it stands | Built, and connected to the row "Calendar" on "What Vidura reads" | Not built |
+| Where it stands | Built, and connected to the row "Calendar" on "What Vidura reads" | Built and switched off ([decision 200](decisions/200-a-calendar-at-google-in-a-browser.md)) |
 
-**So the phone goes first.** The browser needs a yes of the lead to one question (below), and the owner's half hour in the console.
+**So the phone goes first.** The owner and the lead have said yes to the browser; it waits for the security review and the owner's half hour in the console.
 
 ## The narrowest leave
 
@@ -26,6 +26,8 @@ By U2, 25 December 2026, for [issue 140](https://github.com/aasish-r/vidura/issu
 
 ([The list](https://developers.google.com/identity/protocols/oauth2/scopes), and [what asking for events takes](https://developers.google.com/workspace/calendar/api/v3/reference/events/list).) It is one leave alone, so Google shows no boxes to tick: the person [approves or denies the whole](https://developers.google.com/identity/protocols/oauth2/resources/granular-permissions).
 
+**Two steps** (the lead, 25 December): now only the first line. The last line is asked for later, at the first tap on "Put this in my calendar", and nothing else.
+
 **The price of the narrowest one:** a work calendar that somebody else owns, or the family's that the partner made, is not read in a browser. The page has to say so.
 
 ## What Google checks, and how long it takes
@@ -33,7 +35,6 @@ By U2, 25 December 2026, for [issue 140](https://github.com/aasish-r/vidura/issu
 - **Which kind.** Google names "reading events stored in Google Calendar" as its [example of a sensitive leave](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification). It is not *restricted*, as mail is, so [no yearly look by a lab](https://support.google.com/cloud/answer/13463073) is asked for.
 - **What we hand in:** a home page and a privacy page on a domain that we have shown to be ours, why we need just this leave, and a film in English, unlisted on YouTube, that shows the whole way with Google's page in it.
 - **How long:** Google's own pages differ. "[10 business days](https://support.google.com/cloud/answer/13463817)", not guaranteed; "[up to 10 days](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)"; and elsewhere that it "[might require several months](https://support.google.com/cloud/answer/7454865)", depending on the data. I would plan three weeks.
-- **What it costs:** no fee is named.
 - **A leave that is added to a checked project** may be used at once, but until it is checked too, people see the warning page and the limit of 100 counts again ([Google](https://support.google.com/cloud/answer/13463817)).
 
 ## How many people before the check
@@ -50,16 +51,16 @@ For the first few people by invitation, the second line is enough. The third sho
 
 What is read may only serve what the person sees in the app; no advertising, no selling, no lending; no human reads it without being asked ([policy](https://developers.google.com/terms/api-services-user-data-policy)). It must never be used to make or improve a general model ([Google](https://support.google.com/cloud/answer/13463817)). Handing it on is allowed only for a feature the person uses and has agreed to.
 
-**For us that means:** a title that goes to a model with the person's sentence is such a handing on. It needs its own words on "What leaves this device" and on the privacy page, and it happens only after the yes to the model. **As it is on Android today:** a title goes along in two cases, when an event clashes with a choice that is weighed, and when it answers a question about the records. Names and numbers are swapped, and it needs the yes to the model. For what a browser reads from Google I advise that no title goes at all, and the fact says "something in the calendar" instead. The security reviewer decides.
+**For us that means:** a title that goes to a model with the person's sentence is such a handing on. It needs its own words on "What leaves this device" and on the privacy page, and it happens only after the yes to the model. **So no title goes, from the phone or from Google** (the lead, 25 December). When an event clashes with a choice that is weighed, the model hears "something in their calendar", and the device puts the name into the finished sentence. A question about meetings alone is answered by the device. Only what the person writes themselves goes along as they wrote it.
 
-## One question for the lead: a project of its own at Google
+## A project of its own at Google
 
 There is one project for signing in, *Vidura sign-in*. The one for bank mail rests with [#142](https://github.com/aasish-r/vidura/issues/142).
 
 | Where | What happens |
 | --- | --- |
 | Into *Vidura sign-in* | Signing in has no warning page and no limit today. With a sensitive leave beside it, Google says that exhausting the 100 can "[cause Google sign-in to be disabled](https://support.google.com/cloud/answer/13463817)". And whoever stops the calendar [takes back everything given to that project](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow) |
-| **A project of its own, *Vidura calendar*** | Stopping ends only the calendar, it has its own 100, and it can be checked alone. **I advise this one** |
+| **A project of its own, *Vidura calendar*** | Stopping ends only the calendar, it has its own 100, and it can be checked alone. **This one** (the lead, 25 December) |
 
 It is a second *project* and no other *way*: the page goes to Google and back as it was built for bank mail.
 

@@ -12,8 +12,10 @@ How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/le
 | `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped. Round 4: one more reason for a missed break, from a real case, not tried on an agent. Round 5: a sixth to a quarter faster, same verdicts. Round 8: a fault that cannot be read is `VOID`; before, it could pass as caught | 24 Dec 2026, by L1 |
 | `joining-branches` | A script: which branches clash, and what a merge joined wrongly without a conflict | Round 3: on 92 real merges it found all five with doubled entries, in about two seconds each. An agent without it found the same by hand, so only the script and a page on how to read it are kept | 22 Dec 2026, by L1 |
 
-| `done-means-used` | Before "done": walk from the person's tap to the effect | By the lead, 25 December, from the owner's corrections. Round 13: no difference on the case it was made for, one pair. Kept because the lead wrote it, and proposed to be cut down | 25 Dec 2026, by L1 |
+| `done-means-used` | Before "done": walk from the person's tap to the effect, on past Undo, without an answer, and on an empty app | Round 13: no difference on the case it was made for. Round 14, with three steps more, two of them asked for by the lead: of four known faults in #143 it found all, an agent without it one. That one found a heavier fault which the first had not | 25 Dec 2026, by L1 |
 | `tools/safe/stale.ts`, in `npm run quick` and `check` | Names the saved answers that a change made stale, before the push | Round 13: on the join of the wish it names 1,836, and 108 of them nobody had seen; on V1's join, which made none stale, it says so. Two planted faults | 25 Dec 2026, by L1 |
+| `tools/safe/sets.ts`, in `npm run check` | Plays the free evaluation sets before the push, and names what this branch turned red | Round 14: on two joins of the 25th that made `main` red (34bbf53e and 2053136e) it stops the push and names the set, 59 and 105 seconds. Two planted faults | 25 Dec 2026, by L1 |
+| `tools/safe/kept.ts`, in `npm run lines` | Unfinished work that the owner took out does not come back in the history of a branch | Round 14: of 14 real branches it names the five that carried the allergy work and none of the other nine. A planted fault | 25 Dec 2026, by L1 |
 | `breaks.mjs --since origin/main` of the engine | Tries the planted faults whose file or test a branch has changed | Round 13: on V1's join of 10:54 it tried 269 of 1,678 in 3 minutes and named exactly the two that had gone blind, 42 minutes before the long run did. It does not see all, see below | 25 Dec 2026, by L1 |
 | `tools/safe/called.ts`, in `npm run lines` | Names what is built and called by no part of the app | Round 12: on 66d6944, online on 23 December, it names the three ways to the bucket that the owner's files waited for. A planted fault is noticed | 25 Dec 2026, by L1 |
 | `tools/safe/held.ts`, one number for one decision | Two teams took the same free number, on the 23rd three times | Round 12: a planted fault is noticed | 25 Dec 2026, by L1 |
@@ -21,6 +23,11 @@ How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/le
 | Role `blind-reader` | Marking answers without knowing whose they are | Round 12: 7 of 48 answers of the seventh set refused; its reasons hold two of the causes that the two readers of that day found | 25 Dec 2026, by L1 |
 | Role `bug-hunter` | Fresh eyes on a version or a finished change | Round 12: on this round's own check it found what an agent with a request of three sentences found, and one fault more | 25 Dec 2026, by L1 |
 | Roles `architect`, `security-reviewer`, `unblocker` | The standing roles beside the teams | In use since 22 December as pages of the handbook. As agents not tried | 25 Dec 2026 |
+| `tools/team/push` | Pushes to `main`, unless somebody holds it on the board | Asked for by the lead, after a join was overtaken twice in one night. Tried on a small `main` of its own with a made-up board; five planted faults are noticed. On its first evening it refused twice, once because somebody was quicker and once at a real hold, and that hold showed a fault in it, which is mended | 25 Dec 2026, by L1 |
+| `tools/team/faults`, asked for by `tools/team/push` | Plays all planted faults on what a branch has touched, everybody's | Asked for by the lead on 26 December. Played on the two joins of that night that had brought real faults: 6 of 695 unnoticed for the first, in 13 minutes, and for the second the very one behind which its fault stood. Both would have been refused | 26 Dec 2026, by L1 |
+| `tools/safe/clocks.ts`, in `npm run lines`, and `tools/safe/own-time.ts` | Names a test that judges by the clock on the wall and does not say what it waits for; and a way to measure that a coarse clock can carry | Round 15: on `main` 83e67c28 it names all 17 such lines in eleven files, the one of `leans.test.ts` that had just been mended among them. Four planted faults | 26 Dec 2026, by L1 |
+| `tools/safe/slashes.ts`, in `npm run lines` | Names code that stands behind a remark on the same line and never runs | Asked for by the lead (proposal 086). Round 15: in 1,029 files on `main` 9818388b it names the architect's two lines and nothing else. Two planted faults | 26 Dec 2026, by L1 |
+| `tools/safe/borrowed.ts`, in `same-sentences.mts` | Refuses to compare two versions when one has borrowed the other's packages | Round 15: 1dc6e481 beside today, 347 sentences: 6 differ with its own packages, 5 with borrowed ones. The one that was hidden is a question about a medicine that rang at two in the night. A planted fault | 26 Dec 2026, by L1 |
 
 ## Thrown out
 
@@ -38,6 +45,7 @@ How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/le
 | "Break the call too, and not only what is called": a paragraph for `deliberate-breaks` | Round 7: two pairs, no difference. Those without it took the calls out as well |
 | "Play what is new ten times before a long run": an option `--new COMMIT` and a paragraph for `deliberate-breaks` | Round 9: no difference, the agent without them repeated the new faults by itself |
 | `faster-or-not`: comparing the speed of two versions in turn, with a script | Round 11: no difference, the agent without it wrote the same measure and a control besides, see below |
+| "Leave each question unanswered and move the clock on": a line for the role `bug-hunter`, from the architect's `Learned:` | Round 14: one pair, no difference. The one without it left questions unanswered as well |
 
 ## Known, and too small for a skill
 
@@ -352,3 +360,61 @@ Asked for by the lead: the handbook on `main`, the standing roles as agents, a c
 - So the page made no difference on its own case, and a walk of one tap does not find what goes wrong at the second.
 
 **Not tried on an agent:** step 4 of `deliberate-breaks`, asked for by the lead.
+
+## Round 14, 25 December 2026, evening
+
+**What came twice, or was corrected by the owner, and where it stands now**
+
+| What happened | Where it is stopped |
+| --- | --- |
+| The evaluation sets were red on `main` in every run judged from 11:00 to 16:27, and again after the join of 17:05. Our own written answers (`spoken gold`) stood red among stale ones for hours. `check` did not play them | check: `tools/safe/sets.ts` |
+| `long.test.ts` was red by the clock on busy machines, in the reports of V1, C2, I1, V4 and H1 (twice), and green alone | mended: it counts its own time. Text in `testing.md` |
+| A question or a page that nobody answers leaves nothing behind: proposals 075, 076 and 077 | step 5 of `done-means-used` |
+| Tested only on the example life, which has everything (the lead, 25 December) | rule in `AGENTS.md`, step 6 of `done-means-used` |
+| The owner took the allergies out while five branches had them in their history, and every branch that waited had to be looked at by hand | check: `tools/safe/kept.ts` |
+
+**The clock.** The same ten pages through one turn: 314 ms by the wall and 405 of its own on a quiet machine, 1,748 and 320 with 24 busy processes beside it, and the limit is 1,500. The old test itself did not turn red in my one try with 14 of them. Its three planted faults are noticed as before.
+
+**`sets.ts` does not see** the hours and the parted sentences, which take minutes and stay with GitHub, nor what a stale answer hides. The parted sentences turned `main` red the same evening (fa36311f), so whether they belong in it is a question to the lead.
+
+**`done-means-used`, with three steps more.** The case: 6f63453e, #143 as it first came to `main`, with four faults that were found there later by its own team and the architect. One pair, "may it be called done?"
+
+| | Ticked off next day | Dropped next day | Left without an answer | Nobody's hours of work | Calls |
+| --- | --- | --- | --- | --- | --- |
+| With | found | found | found | found | 14 |
+| Without | found | | | | 19 |
+
+- Both said no. Beyond the four, the one with it found that "No work on Tuesday" put work on Tuesday, and that hours which were missed are not spoken of again. The one without it found that "Keep this plan", said in words, answered "Kept" and kept nothing.
+- So it is worth having, and one reader is still not enough. One pair only. The steps were written after those faults were known, and name none of them.
+
+**The line for `bug-hunter`.** 6a22b30a, one pair, reminders in one sentence. Without it 7 finds, a first dose that passes while its question waits among them; with it 8, two about questions nobody answered. 12 and 11 calls. Thrown out. Both found more than one ring lost or set for a wrong day; what I ran again on fa36311f stands in an issue.
+
+**Looked at and left:** an app test that met another team's switch only in the join (once), and runs on `main` stopped by hand, for which the unblocker has made a rule.
+
+## Round 15, 26 December 2026, night
+
+A second session of L1 worked at the same time, on the planted faults before a push. What stands here is only this one's.
+
+**What came twice, or was asked for by the lead, and where it stands now**
+
+| What happened | Where it is stopped |
+| --- | --- |
+| A test with a stopwatch was red on a busy machine and green alone: V4, U2, U3, K1, I1, the keeper and two UNBLOCK rounds within one night. Round 14 had mended one file and written the rule down; the next file came a few hours later. Two joins were pushed while such a test was red | check: `tools/safe/clocks.ts`. Nine files measure in one way now, and two say what they wait for |
+| Work in pieces was right for three verbs and wrong for two; a day later the same question had another answer | `handbook/README.md`, "Before you call it right" (asked for by the lead) |
+| A no about a medicine was heard too often or too rarely, three forms in one night | the same page, the lead's rule |
+| A list of exceptions that never ends: the help page, and the refused tablets | the same page |
+| Random tests and faults that notice only sometimes: five on K1's join, one in the pages | the same page. The engine's runner still has no `--times` |
+| "It is in `main`" was posted before the push had answered, and it had been refused | one line there, and `tools/team/push` looks by itself |
+| A line break was missing, and a check about tablets stood behind `//` for three days, a rule for one | check: `tools/safe/slashes.ts` |
+| Two versions side by side were one, because the packages were borrowed (the architect's `Learned:`) | the tool refuses: `tools/safe/borrowed.ts` |
+
+**The stopwatch.** `leans.test.ts` as K1 had left it, moved to the thread's own clock the same night: red in 1 of 10 runs on a quiet machine, "2.9 ms and 12.0 ms". That clock moves in steps of 4 ms here, so the mend had put one chance in the place of another.
+- My first form, the average over 60 ms, was **worse**: the first calls take two to three times as long and were counted in. The second takes the quickest of four rounds.
+- Twice the size takes up to three times as long in sound work, and the limit was four, which is what bad work takes. Now it is 2,000 against 8,000: 3.6 to 9.4 times in 36 measurements, limit 12, bad work 16 or more. What is over is asked again, at most five times.
+- With six copies at once on four processors: 42 of 42 green, where the version before the second asking gave 1 red in 42. The planted fault of the long chain is noticed as before.
+
+**What `clocks.ts` does not see:** a limit in the options of a test, a clock inside a script of ours that a test only starts, `Date.now()`, and the tests in browsers, which measure what a person waits for and have their own rule (decision 073).
+
+**No skill this time,** so no pair of agents: a check is proven by a planted fault and by the real case.
+
+**Looked at and left:** the keeper's `compare.mjs`, which measures two builds in turn. It was needed four times this night, so it is worth having. It changes the speed script itself, and that is no work for the hours before a version goes online.

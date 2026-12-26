@@ -30,6 +30,24 @@ export function alongside(who: string, said: string): boolean {
   const n = `(?<!\\p{L})${plainly(who).replace(/[^\p{L}\p{M}\p{N} ]/gu, '.')}`, end = "(?![\\p{L}\\p{M}'’])";
   return new RegExp(`(?:with|con|com|avec|mit|i and|me and|(?:i|we)(?: have| had|['’]ve)? (?:met|called|rang|phoned|texted|visited|helped|thanked|told)) (?:my )?${n}${end}|${n}(?: (?:and|aur|y|e|et|und) (?:i|me|main|yo|eu|moi|ich|io)${end}| ke saa?th| se mil[aei]| के साथ| ?తో)`, 'u').test(plainly(said));
 }
+const DID = 'weighed|weighs|slept|sleeps|walked|walks|ran|jogged|cycled|swam|soya|soyi|chala|chali|dauda|daudi', FIGURE = 'weight|sleep|steps|bp|sugar|pulse|height|waist|wazan|neend';
+const NOBODY = /^(?:i|we|it|just|also|only|today|tonight|yesterday|now|then|finally|again|still|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:last )?(?:night|week|month|year)|(?:this )?(?:morning|afternoon|evening)|doctor|scale|scales|weight|my|mera|meri|mere|apna|apni|aaj|kal|abhi|maine|main)$/;
+/** Of whom a figure of a body is told, when the reader names nobody: who stands before the verb, or whose it is. "Tara weighed 71 kg", "my son slept 9 hours", "Bruno's weight is 21 kg". Somebody on record, a word for a relative, or a name with its capital. Nobody where the person speaks of themselves in the same clause. */
+export function told(said: string, people: string[], amount = ''): string | undefined {
+  const all = said.split(/[;!?।\n]+|,(?!\d)|\.(?!\d)|(?<=\d.*) (?:and|aur) (?=.*\d)/), n = /\d+/.exec(amount)?.[0], own = n ? all.filter((x) => new RegExp(`(?<!\\d)${n}(?!\\d)`).test(x)) : [];   // two figures in one breath may be of two people: each looks at its own clause
+  for (const part of own.length ? own : all) {
+    if (/(?<!\p{L})(?:I|i|we|maine|main|hum|my own|my (?:weight|sleep|steps|bp|sugar)|mer[ai] (?:wazan|neend)|मैं|मैंने|मेरा|मेरी)(?!\p{L})/u.test(part)) { const m = /(?<!\p{L})(?:weighed|measured) (?:my |our )?(\p{L}[\p{L}\p{M}]*)(?!\p{L})/u.exec(part), w = m?.[1]; if (w && (people.some((p) => plainly(p).split(' ')[0] === plainly(w)) || new RegExp(`^(?:${KIN})$`, 'iu').test(w))) return w; continue; }
+    const m = new RegExp(`(?:^|\\s)((?:my |our |the )?)(\\p{L}[\\p{L}\\p{M}]*)(?:(['’]s| k[aei]) (?:\\p{L}+ )?(?:${FIGURE})| (?:(?:has|had|just|only|today|also|now) )*(?:${DID})| ne |( )(?:${FIGURE}))(?!\\p{L}{2})`, 'iu').exec(`${part} `), w = m?.[2]; if (!w || NOBODY.test(plainly(w))) continue;
+    // "Current weight 72" and "Deep sleep 2 hours" name nobody. Before a bare word for a figure it has to be somebody they know.
+    if (people.some((p) => plainly(p).split(' ')[0] === plainly(w)) || new RegExp(`^(?:${KIN})$`, 'iu').test(w) || (!m![4] && (m![1] || /^\p{Lu}/u.test(w)))) return w;
+  }
+  return undefined;
+}
+/** "Gave Tara the keys", "Tara returned my book": it went between the two of them. One clause and nothing else, without an hour and without "log it", or a movement could stand behind it. */
+export function between(who: string, said: string): boolean {
+  const s = plainly(said).replace(/[.!\s]+$/, ''), n = plainly(who).replace(/[^\p{L}\p{M}\p{N} ]/gu, '.'), verb = '(?:gave|sent|returned|handed|lent|brought)';
+  return !/[,;:.?\d]| (?:and|then|when|while|at|till|until|after|before|from|with|log|note|track|keep|every|each|always|again) /.test(`${s} `) && new RegExp(`^(?:(?:i )?${verb} ${n} |${n} ${verb} (?:me|us|my|our|back) )`, 'u').test(`${s} `);
+}
 /** The person who speaks, by a word or by their own name. */
 export const oneself = (who: string, me = ''): boolean => /^(?:i|me|my|mine|myself|self|user|main|mera|meri|yo|eu|moi|ich|io|मैं|నేను)$/.test(plainly(who)) || (!!me && [plainly(me), plainly(me).split(' ')[0]].includes(plainly(who)));
 /** A figure or a movement of somebody else carries their name, so that nobody reads it as the person's own. "She" names nobody. */

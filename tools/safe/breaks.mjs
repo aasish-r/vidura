@@ -3,15 +3,40 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pick } from './changed.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['a line of code behind two slashes is not seen', 'tools/safe/slashes.ts', "if (/[;}]$/.test(tail) &&", 'if (false &&', 'tools/safe/test/slashes.test.ts', 'code behind a remark'],
+  ['an entry of a list behind two slashes is not seen', 'tools/safe/slashes.ts', 'if (/^[[{(].*,$/.test(tail) &&', 'if (false &&', 'tools/safe/test/slashes.test.ts', 'code behind a remark'],
+  ['two versions are compared, and both are the same one', 'tools/safe/borrowed.ts', "=== path.join(realpathSync(folder), 'packages', name) ?", '!== folder ?', 'tools/safe/test/borrowed.test.ts', 'borrowed packages'],
+  ['a test goes by the clock on the wall and nobody says so', 'tools/safe/clocks.ts', 'CLOCK.test(text', 'false && CLOCK.test(text', 'tools/safe/test/clocks.test.ts', 'a clock without a reason'],
+  ['a clock with its reason above it is refused all the same', 'tools/safe/clocks.ts', " && !REASON.test(all[i - 1] ?? '')", '', 'tools/safe/test/clocks.test.ts', 'a clock with a reason'],
+  ['a short piece is measured by one step of the clock', 'tools/safe/own-time.ts', 'while (used < long)', 'while (!n)', 'tools/safe/test/clocks.test.ts', 'shorter than a step'],
+  ['the time of the slow first calls is counted in', 'tools/safe/own-time.ts', 'Math.min(best, used / n)', 'used / n + (best === Infinity ? 0 : best)', 'tools/safe/test/clocks.test.ts', 'quickest round'],
+  ['a life that failed is counted as a good one', 'tools/safe/lives.ts', "return n('fail') || (code && n('tests')) ? 'failed' :", 'return', 'tools/safe/test/lives.test.ts', 'no good lives'],
+  ['dice that were never thrown make a green run', 'tools/safe/lives.ts', 'return bad || !n.size ? 1 : 0;', 'return 0;', 'tools/safe/test/lives.test.ts', 'makes the run red'],
+  ['a join goes in with planted faults nobody has played', 'tools/team/push.ts', 'if (open.length) stop(4,', 'if (open.length > 99) stop(4,', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
+  ['green for another commit is green for this one', 'tools/team/faults.ts', '&& l.commit === commit && older(', '&& older(', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
+  ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok }', 'list: list.name, green: true }', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],
+  ['a list that ended early counts as played', 'tools/team/faults.ts', 'code === 0 && played >= n', 'code === 0', 'tools/team/test/faults.test.ts', 'a list that ends early'],
+  ['a list that cannot count has no faults', 'tools/team/faults.ts', "throw new Error(`${list.script} does not say", "return { list, n: 0 }; if (!list) throw new Error(`${list.script} does not say", 'tools/team/test/faults.test.ts', 'one that cannot count stops the push'],
+  ['a part of a run on GitHub counts as the whole', 'tools/team/faults.ts', " && !/, only /.test(r.display_title)", '', 'tools/team/test/faults.test.ts', 'a whole green run on GitHub'],
+  ['somebody pushes while main is held', 'tools/team/push.ts', 'if (hold && !mine(hold, word)) stop(', 'if (!hold && word) stop(', 'tools/team/test/push.test.ts', 'while main is held'],
+  ['a stranger holds main for everybody', 'tools/team/push.ts', '.filter((p) => p.user.login === owner)', '.filter(() => true)', 'tools/team/test/push.test.ts', 'a stranger holds nothing'],
+  ['a hold never ends', 'tools/team/push.ts', ' || until <= now ?', ' ?', 'tools/team/test/push.test.ts', 'a hold stands until its hour'],
+  ['a board that cannot be read counts as free', 'tools/team/push.ts', 'if (!Array.isArray(got)) return stop(', 'if (!Array.isArray(got)) return all; if (page < 0) return stop(', 'tools/team/test/push.test.ts', 'when the board cannot be read'],
+  ['talk behind a hold lets somebody through', 'tools/team/push.ts', '.split(/\\*\\*|[.!](?=[\\s*]|$)/)[0]', '', 'tools/team/test/push.test.ts', 'what is written behind the hold'],
+  ['a mistyped hold is passed over in silence', 'tools/team/push.ts', 'return { until: Number.NaN,', 'return undefined; if (!last) return { until: Number.NaN,', 'tools/team/test/push.test.ts', 'a hold that nobody can read'],
+  ['work the owner took out goes to main in the history of a branch', 'tools/safe/kept.ts', '.filter((c) => mine.has(c))', '.filter((c) => !c)', 'tools/safe/test/kept.test.ts', 'on its way to main'],
+  ['a set that a branch turned red is only a line', 'tools/safe/sets.ts', 'return { stop: true,', 'return { stop: false,', 'tools/safe/test/sets.test.ts', 'turned red stops the push'],
+  ['a set of the workflow is not played, and nobody says so', 'tools/safe/sets.ts', '!plain.includes(l)', '!l', 'tools/safe/test/sets.test.ts', 'those of the workflow'],
   ['a set that broke off counts as one without stale answers', 'tools/safe/stale.ts', '? undefined : 0', '? 0 : 0', 'tools/safe/test/stale.test.ts', 'broke off'],
   ['a branch makes saved answers stale, and nobody hears of it', 'tools/safe/stale.ts', 'n > 0)', 'n > 1e9)', 'tools/safe/test/stale.test.ts', 'only what this branch made stale'],
   ['a planted fault whose test has changed is not tried', 'tools/safe/changed.ts', '.some((f) => set.has(f))', '.slice(0, 1).some((f) => set.has(f))', 'tools/safe/test/changed.test.ts', 'its file or its test'],
   ['an unknown main counts as nothing changed', 'tools/safe/changed.ts', 'catch { return undefined; }', "catch { return { base: '', files: [] }; }", 'tools/safe/test/changed.test.ts', 'what a branch has changed'],
-  ['the app no longer calls something that is built, and nobody hears of it', 'packages/engine/src/keys.ts', 'await account.wroteDown();', '', 'tools/safe/test/called.test.ts', 'in the app itself'],
+  ['the app no longer calls something that is built, and nobody hears of it', 'packages/engine/src/keys.ts', /await account\.wroteDown\([^)]*\);/g, '', 'tools/safe/test/called.test.ts', 'in the app itself'],
   ['two decisions get one number', 'tools/safe/held.ts', 'twice(files).concat(', '([] as string[]).concat(', 'tools/safe/test/held.test.ts', 'one number, one decision'],
   ['a rule in a workflow names a branch that will be gone', '.github/workflows/web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", 'tools/safe/test/workflows.test.ts'],
   ['a run on main is cut off by the next push', '.github/workflows/codeql.yml', "cancel-in-progress: \"${{ github.ref != 'refs/heads/main' }}\"", 'cancel-in-progress: true', 'tools/safe/test/workflows.test.ts'],
@@ -25,6 +50,9 @@ const BREAKS = [
   ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
   ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
   ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
+  ['every page may speak to Google', 'apps/front/build.ts', '[rule(\'/*\', HEADERS)', '[rule(\'/*\', { ...HEADERS, \'Content-Security-Policy\': AT_GOOGLE })', 'apps/front/test/front.test.ts'],
+  ['at /g the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
+  ['a calendar can be read at Google and the page about privacy does not say so', 'apps/front/build.ts', "(calendar ? inside : '')", "''", 'apps/front/test/front.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
   ['the page may ask for the camera', 'apps/front/policy.ts', "['microphone=(self)'", "['camera=(self)', 'microphone=(self)'", 'apps/front/test/front.test.ts'],
   ['another app sends the page anywhere', 'apps/web/src/opened.ts', "&& (u.pathname === '/i' || u.pathname === '/link')", '', 'apps/web/test/opened.test.ts'],
@@ -41,7 +69,7 @@ const BREAKS = [
   ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a file that found no room is called saved', 'packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'packages/phone/test/phone.test.ts', 'a file goes out whole and in order, and one that breaks off '],
-  ['everybody\'s browser asks to ring before anybody has tried it', 'packages/phone/src/web.ts', 'const RINGS: boolean = false', 'const RINGS: boolean = true', 'packages/phone/test/phone.test.ts', 'ringing in a browser is switched off'],
+  ['everybody\'s browser asks to ring before anybody has tried it', 'packages/phone/src/web.ts', 'const RINGS: boolean = WHERE_IT_RINGS.browser', 'const RINGS: boolean = true', 'packages/phone/test/phone.test.ts', 'ringing in a browser is switched off'],
   ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
   ['the line may name another version than the one online', 'workers/online.ts', 'if (!line.startsWith(commit)) throw', 'if (!line) throw', 'workers/shared/test/online.unit.test.ts', 'the line that names what is online'],
   ['a deployment that stopped half-way cannot be started again', 'workers/online.ts', 'if (named && commit === again) return', 'if (named && !commit) return', 'workers/shared/test/online.unit.test.ts', 'the line that names what is online'],
@@ -51,6 +79,7 @@ const BREAKS = [
   ['a missing secret stops nothing', 'workers/online.ts', 'if (missing.length) throw', 'if (missing.length > 9) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['people\'s vaults are started anew', 'workers/online.ts', 'p.anew !== undefined && (goOn || opened || !was)', 'p.anew !== undefined && !was', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
   ['going back to the old version opens the way to starting anew', 'workers/online.ts', 'const opened = named ||', 'const opened = named; void', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
+  ['nobody asks for the chains of the version that is online', 'workers/online.ts', 'if (!existsSync(path.join(h.root, file))) throw', 'if (!file) throw', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
   ['a token that ends soon is told of on the last day', 'workers/online.ts', 'strict ? SOON : 0', 'strict ? 0 : 0', 'workers/shared/test/online.unit.test.ts', 'once a day'],
   ['a Worker that was ended leaves the phone app without a word', 'apps/front/functions/v1/[[path]].ts', '} catch { out = new Response(null, { status: 502 }); }', '} finally { void 0; }', 'apps/front/test/front.test.ts'],
   ['another number than the one that was counted will do', 'workers/online.ts', 'if (n !== p.anew) throw', 'if (n < p.anew) throw', 'workers/shared/test/online.unit.test.ts', 'before anything'],
@@ -70,9 +99,11 @@ if (process.argv[2] === '--lines') {
   }
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
 }
-for (const test of new Set(BREAKS.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
+// --since origin/main: only those near what has changed.
+const mine = pick(root, BREAKS, (b) => [b[1], b[4]]) ?? BREAKS;
+for (const test of new Set(mine.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
 let missed = 0;
-for (const [what, file, from, to, test, name] of BREAKS) {
+for (const [what, file, from, to, test, name] of mine) {
   const at = path.join(root, file), whole = readFileSync(at, 'utf8'), broken = whole.replace(from, typeof to === 'string' ? () => to : to);
   if (broken === whole) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }
   let r; try { writeFileSync(at, broken); r = run(test, name); } finally { writeFileSync(at, whole); }

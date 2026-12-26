@@ -147,10 +147,15 @@ Drawn in [BeforeYes](screens/BeforeYes.dc.html). What the drawing leaves open:
 | State | What shows | Vidura says | To do |
 | --- | --- | --- | --- |
 | Nobody said how long it takes | The days as they are, and the field for the hours, open | "About how long will it take? Until Wednesday 20 you have 37 hours free." | The hours. Nothing can be kept before |
-| Something fixed stands at the same hour | Both in the picture, no "Keep this plan" | "Review with Arjun is fixed at the same hour. Which of the two gives way is yours to say." | "Leave out Review with Arjun", or "Not now" |
+| Something fixed stands at the same hour | The new thing in the picture, no "Keep this plan" | "Review with Arjun is fixed at the same hour. Which of the two gives way is yours to say." | "Give a talk at 14:00", the nearest free hour; "Leave out Review with Arjun"; "Not now" |
+| A promise goes in two parts | Both in the picture | "For that, Brochure goes in two parts, on Monday 18 and Tuesday 19." | Keep it, or not |
+| Kept | The same days | "Kept. The website is ready on Thursday 21, Pricing page on Friday 22." | Undo |
 | It fits, and nothing moves | No second day to choose | "It fits, and nothing you have planned has to move." | Keep it |
 | No room in two months | The days as they are | "I looked two months ahead and found no room for the website." | "Not now", or fewer hours |
 | The plan changed meanwhile | The new picture | That something has changed since | Keep it, or not |
+| Nobody has said when they work | A line under the headline, with the days and hours behind "Change it" | "I do not know when you work, so I counted Monday to Friday, 09:00 to 17:00." | "That is right", or "Change it". Asked once |
+| Left open | A row in the bell that leads back | "Meridian website, not in your plan yet, by Fri 8 Jan" | Open it. On its last day it rings once, a question does not |
+| A plain task | It is on the list, with "See how it fits" under the answer | "On your list, not in your days yet" | Keep it, or leave it on the list |
 | Said in the bar, and not understood | The same picture | "I did not understand that, so the picture stays as it is." | Say it another way |
 | Undone after it was kept | The picture as before, open again | "Nothing is saved yet" | Whatever they like |
 
@@ -219,6 +224,7 @@ Then, in Inter at 17/24:
 
 Then one plain text button: "Stay here a while". It leads to the empty say bar. Whatever is typed next is kept as their words and answered with "Kept." and the numbers still showing.
 
+- **The last line, and only where the sentence names an appointment** ("Session about my suicidal thoughts with the therapist on Friday at 5 pm"): "Add the appointment: Fri 18, 17:00", a quiet button at the very end. Nothing above it moves. A tap files it, the numbers stay, and Undo stands beside it. The entry leaves the thoughts out: "Session with the therapist". It is offered for one closed form, a visit or a call to a clinician and one time, in English, and never for anything else that has an hour.
 - The buttons open the phone's dialler with the number filled in. **Vidura places no call and tells nobody.** If they ask: "Nobody has been told."
 - No address, no question back, no advice, no "are you sure". No sound and no animation.
 - The words that brought it up are never quoted back, never used in a later answer, and never named in a notification.

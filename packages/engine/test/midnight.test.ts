@@ -64,8 +64,8 @@ test('what is said after midnight is kept on the hour that is meant, and never o
   const l = life('2026-12-18T00:18'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const last = (name: RegExp) => [...e.store.haps()].filter((h) => h.act !== 'said' && name.test(h.text ?? e.store.find(h.thing)?.name ?? '')).at(-1)!;
   await l.say('Dentist today at 16:00', act('event', { what: 'dentist', day: 'today', time: '16:00' })); assert.deepEqual([last(/dentist/i).when.start, last(/dentist/i).state], ['2026-12-18T16:00', 'planned']);
   // It has just happened: the hour is of this night and the day is the one that is being lived.
-  await l.say('Paid 200 for the taxi at 00:10', act('spend', { what: 'taxi', amount: '200', time: '00:10' })); assert.deepEqual([last(/taxi/i).when.day, last(/taxi/i).when.start], ['2026-12-17', '2026-12-18T00:10']);
-  await l.say('Paid 90 for tea at 23:50', act('spend', { what: 'tea', amount: '90', time: '23:50' })); assert.equal(last(/tea/i).when.start, '2026-12-17T23:50');
+  await l.say('Took the taxi at 00:10', act('log', { what: 'taxi', time: '00:10' })); assert.deepEqual([last(/taxi/i).when.day, last(/taxi/i).when.start], ['2026-12-17', '2026-12-18T00:10']);
+  await l.say('Had tea at 23:50', act('log', { what: 'tea', time: '23:50' })); assert.equal(last(/tea/i).when.start, '2026-12-17T23:50');
   await l.say('Call Kiran at 01:30', act('task', { what: 'call Kiran', time: '01:30' })); const call = last(/kiran/i); await e.run({ do: 'move', id: call.id, day: '2026-12-17', at: '02:15' }); assert.equal(last(/kiran/i).when.start, '2026-12-18T02:15');
 });
 

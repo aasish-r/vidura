@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
+import { EVENED } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
@@ -19,8 +20,8 @@ async function town(n = 2) {
   const t = { time: Date.parse('2026-12-17T10:00:00+05:30') }, server = new MemoryServer(() => t.time), m = meeting(); let reads: Act[] | undefined;
   const relay: Relay = async (job) => (job === 'understand' && reads ? { ok: true, out: { acts: reads, unsure: 'none' } } : { ok: false, why: 'offline' });
   const all = await Promise.all(Array.from({ length: n }, async () => {
-    const d = { cut: false } as { e: Host; cut: boolean; linked?: true; away?: boolean; v: Awaited<ReturnType<Host['vault']>> }, kept = new Map<string, Uint8Array>(), seeds: Seeds = { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); } };
-    d.e = createEngine({ clock: () => ++t.time, random: (x) => crypto.getRandomValues(new Uint8Array(x)), zone: 'Asia/Kolkata', locale: 'en-IN', relay }); await d.e.run({ do: 'connect', source: 'model', on: true });
+    const d = { cut: false } as { e: Host; cut: boolean; seed?: string; linked?: true; away?: boolean; v: Awaited<ReturnType<Host['vault']>> }, kept = new Map<string, Uint8Array>(), seeds: Seeds = { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); } };
+    d.e = createEngine({ clock: () => ++t.time, random: (x) => { const s = x === 16 ? d.seed : undefined; if (!s) return crypto.getRandomValues(new Uint8Array(x)); d.seed = undefined; return Uint8Array.from(s, (c) => parseInt(c, 32)); }, zone: 'Asia/Kolkata', locale: 'en-IN', relay }); await d.e.run({ do: 'connect', source: 'model', on: true });
     d.v = await d.e.vault({ seeds, host: 'app.example', clockwork: { now: () => t.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (d.cut) throw new Offline('cut'); }) }); return d;
   }));
   const go = async (d: (typeof all)[number]) => { await d.v.go(); await d.e.idle(); await new Promise((yes) => { setTimeout(yes, 5); }); };
@@ -30,7 +31,7 @@ async function town(n = 2) {
     const secret = newLinkSecret(), [old, fresh] = await Promise.all([all[0].v.account.linkOther(secret), all[i].v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); all[i].linked = true; await meet();
   };
   const at = (s: string) => { t.time = Math.max(t.time, Date.parse(`${s}:00+05:30`)); for (const d of all) d.e.tick(); };
-  const say = async (i: number, text: string, act?: Act | Act[], id?: string, open = false) => { reads = act && [act].flat(); let r = await all[i].e.say(text, undefined, undefined, id); await all[i].e.idle(); if (open) return { line: '', change: undefined }; for (let k = 0; k < 3 && r.question; k++) { const o = r.question.options; assert.ok((await all[i].e.run({ do: 'choose', turn: r.id, key: (o.find((x) => /^(?:yes|end)/i.test(x.label)) ?? o[0]).key })).ok); r = await all[i].e.once('turn', { id: r.id }) as typeof r; } assert.equal(r.state, 'done', `${text}: ${r.line} ${r.question?.text ?? ''}`); return { line: r.line ?? '', change: replyOf(all[i].e.store.get(r.id) as never)?.change }; };
+  const say = async (i: number, text: string, act?: Act | Act[], id?: string, open = false) => { reads = act && [act].flat(); if (id?.length === 16) all[i].seed = id; let r = await all[i].e.say(text, undefined, undefined, id); await all[i].e.idle(); if (open) return { line: '', change: undefined }; for (let k = 0; k < 3 && r.question; k++) { const o = r.question.options; assert.ok((await all[i].e.run({ do: 'choose', turn: r.id, key: (o.find((x) => /^(?:yes|end)/i.test(x.label)) ?? o[0]).key })).ok); r = await all[i].e.once('turn', { id: r.id }) as typeof r; } assert.equal(r.state, 'done', `${text}: ${r.line} ${r.question?.text ?? ''}`); return { line: r.line ?? '', change: replyOf(all[i].e.store.get(r.id) as never)?.change }; };
   return { all, e: all.map((d) => d.e), go, meet, link, at, say, cut() { for (const d of all) d.cut = true; }, stop() { for (const d of all) d.e.stop(); } };
 }
 type Town = Awaited<ReturnType<typeof town>>;
@@ -40,8 +41,8 @@ const rings = async (e: Host, day: string) => (await agenda(e)).entries.filter((
 const D = '2026-12-17', DAILY = 'Take Metformin every day at 8 pm', hours = (e: Host) => e.store.things('rhythm').filter((t) => t.state !== 'dropped' && t.rule), doses = (e: Host, d: string) => e.store.between(d, d).filter((h) => h.slot).map((h) => `${h.when.start?.slice(11)} ${h.state}`);
 const bell = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.id.startsWith('both:'));
 const tick = async (e: Host, d: string) => { const h = e.store.between(d, d).find((x) => x.slot && x.state === 'planned')!; const d2 = await e.run({ do: 'tick', id: h.id, done: true }); assert.ok(d2.ok); return d2.change!; };
-/** Names for the sentences of two devices, so that the medicine of `first` has the lower id and is the one that stays. Chance would try only one of the two. */
-function names(t: Town, first: number): string[] { const of = (x: string) => idsFrom(t.e[0].ctx(), x)('rhythm'); for (let i = 0; ; i++) { const a = `first${i}`, b = `other${i}`; if (of(a) < of(b)) return first ? [b, a] : [a, b]; } }
+/** Names for the sentences of two devices, which are their seeds as well, so that the medicine of `first` has the lower id and is the one that stays. Chance would try only one of the two. */
+function names(t: Town, first: number): string[] { const of = (x: string) => idsFrom(t.e[0].ctx(), x)('rhythm'); for (let i = 0; ; i++) { const [a, b] = ['f', 'o'].map((k) => `${k}${i}`.padEnd(16, '0')); if (of(a) < of(b)) return first ? [b, a] : [a, b]; } }
 async function linked(first: number): Promise<Town> { const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); await t.link(); return t; }
 
 test('told to two devices, a medicine stands once: taken on one, neither rings again, and the answer names one dose', async () => {
@@ -61,8 +62,9 @@ test('a dose of today that only the earlier one has still rings after the hour, 
   for (const first of [0, 1]) for (const i of [0, 1]) { const t = await town(), n = names(t, first); await t.say(i, DAILY, undefined, n[i]); t.at(`${D}T20:10`); await t.say(1 - i, DAILY, undefined, n[1 - i]); await t.link(); for (const e of t.e) assert.deepEqual(await rings(e, D), [`${D}T20:00/0`, `${D}T20:00/1`]); t.stop(); }
 });
 test('a salary and a rent that were said on both count once, and what was paid stays paid', async () => {
-  const t = await town(), rent = A('spend', { what: 'rent', amount: '20000', day: '5', repeat: 'monthly' }), pay = A('receive', { what: 'salary', amount: '90000', day: '1', repeat: 'monthly' });
-  for (const i of [0, 1]) { await t.say(i, 'Rent 20000 every month on the 5th', rent); await t.say(i, 'Salary 90000 every month on the 1st', pay); } t.at('2027-01-05T10:00'); const h = t.e[1].store.between('2027-01-05', '2027-01-05').find((x) => x.slot)!; await t.e[1].run({ do: 'tick', id: h.id, done: true }); await t.link();
+  const t = await town(), own = { by: 'me', via: 'said' as const, made: `${D}T09:00` }, flow = (from: string, to: string, n: number) => [{ thing: from, kind: 'moves' as const, n: -n, unit: 'INR' }, { thing: to, kind: 'moves' as const, n, unit: 'INR' }], line = (id: string, kind: 'account' | 'spend' | 'income') => ({ id, role: 'line' as const, name: id, ...own, line: { unit: 'INR', shape: 'level' as const, kind } });
+  // As they lie in two vaults from before money rested (#142): each device wrote its own.
+  for (const i of [0, 1]) t.e[i].change(() => { const { store } = t.e[i], me = t.e[i].ctx().w.me, a = [['rent', 5, flow('account', 'food', 2_000_000)], ['salary', 1, flow('pay', 'account', 9_000_000)]] as const; store.commit(me, [line('account', 'account'), line('food', 'spend'), line('pay', 'income')]); for (const [name, monthDay, does] of a) store.commit(me, [{ id: `said-${name}${i}`, act: 'said', state: 'done', text: `${name} every month`, when: { day: D, start: `${D}T09:0${i}` }, effects: [], ...own }, { id: `${name}${i}`, role: 'rhythm', name: name === 'rent' ? 'Rent' : 'Salary', ...own, from: [{ id: `said-${name}${i}`, as: 'said' }], rule: { freq: 'month', monthDay, from: D }, does: [...does] }], { from: `said-${name}${i}` }); }); t.at('2027-01-05T10:00'); const h = t.e[1].store.between('2027-01-05', '2027-01-05').find((x) => x.slot)!; await t.e[1].run({ do: 'tick', id: h.id, done: true }); await t.link();
   for (const e of t.e) { assert.deepEqual(e.store.between('2027-01-01', '2027-01-05').filter((x) => x.slot).map((x) => x.state), ['planned', 'done']); assert.equal(e.store.between('2027-02-01', '2027-02-05').filter((x) => x.slot).length, 2); } t.stop();
 });
 test('two on one device, another hour, other days, another person or another sum are two, as before', async () => {
@@ -119,7 +121,8 @@ test('by dice: whenever they meet and whoever marked what, one medicine rings on
     t.at(`2026-12-${day}T20:05`); let on = 0; for (const s of steps) {
       const today = `2026-12-${day}`; if (s.act === 'tick') { if (t.e[s.d].store.between(today, today).some((x) => x.slot && x.state === 'planned')) ticks.push({ d: s.d, day: today, change: await tick(t.e[s.d], today) }); }
       else if (s.act === 'undo') { const x = ticks.findLast((y) => y.d === s.d && !y.back); if (x) { const u = await t.e[s.d].run({ do: 'undo', change: x.change }); if (u.ok) x.back = u.change; } }
-      else if (s.act === 'redo') { const x = ticks.findLast((y) => y.d === s.d && y.back); if (x && (await t.e[s.d].run({ do: 'undo', change: x.back! })).ok) delete x.back; }
+      // Where it was ticked anew meanwhile on that very device, nothing is brought back, and the person is told so: it is one tablet with one tick, and whoever takes that one back means the tablet (#100).
+      else if (s.act === 'redo') { const x = ticks.findLast((y) => y.d === s.d && y.back); if (x && (await t.e[s.d].run({ do: 'undo', change: x.back! })).ok && !ticks.some((y) => y.d === x.d && y.day === x.day && !y.back)) delete x.back; }
       else if (s.act === 'meet') { if (on < 2) { for (const d of t.all) d.cut = false; await t.link(++on); } else await t.meet(); } else if (s.act === 'day') { if (day < 20) t.at(`2026-12-${++day}T20:05`); } else t.cut();
     }
     for (const d of t.all) d.cut = false; while (on < 2) await t.link(++on); await t.meet();
@@ -184,14 +187,14 @@ test('an Undo names what somebody changed on the other device, and not the accou
   assert.match((await u.e[0].run({ do: 'undo', change: own })).line ?? '', /except Push-ups/); t.stop(); u.stop();
 });
 
-test('and what was done to the milk and the money meanwhile on the other device holds, also when both answer, or were linked after the sentence', async () => {
-  const W = 'Remind me to take Zorbix every day at 9 pm and buy milk, paid 500 for lunch', acts = [A('task', { what: 'take Zorbix', time: '21:00', repeat: 'daily' }), A('task', { what: 'Buy milk' }), A('spend', { what: 'lunch', amount: '500' })];
+test('and what was done to the milk and the lunch meanwhile on the other device holds, also when both answer, or were linked after the sentence', async () => {
+  const W = 'Remind me to take Zorbix every day at 9 pm and buy milk, lunch with Asha at 1 pm', acts = [A('task', { what: 'take Zorbix', time: '21:00', repeat: 'daily' }), A('task', { what: 'Buy milk' }), A('event', { what: 'lunch', day: 'today', time: '13:00' })];
   for (const later of [false, true]) for (const [a, b] of [['no', ''], ['no', 'no'], ['no', 'yes'], ['yes', 'no']]) {
     const t = await town(); if (!later) await t.link(); await t.say(0, W, acts, undefined, true); const id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id; if (later) await t.link(); else await t.meet(); t.cut();
     // The one that was linked later cannot take back what was said before the link, so its "No" is refused there, and the other answer stands on both.
-    const won = later && b === 'no' ? a : b || a, e = t.e[1], milk = e.store.things('task')[0], lunch = e.store.between(D, D).find((h) => h.text === 'Lunch')!; e.change(() => e.store.commit('me', [{ ...milk, name: 'Buy oat milk' }, { ...lunch, effects: lunch.effects.map((x) => (x.n ? { ...x, n: x.n * 1.2 } : x)) }]));
+    const won = later && b === 'no' ? a : b || a, e = t.e[1], milk = e.store.things('task')[0], lunch = e.store.between(D, D).find((h) => h.text === 'Lunch')!; e.change(() => e.store.commit('me', [{ ...milk, name: 'Buy oat milk' }, { ...lunch, text: 'Late lunch' }]));
     t.at(`${D}T10:20`); await t.e[0].run({ do: 'choose', turn: id, key: a }); t.at(`${D}T10:30`); if (b) await e.run({ do: 'choose', turn: id, key: b }); await t.meet(); t.at('2026-12-18T09:00'); await t.meet();
-    for (const x of t.e) { assert.deepEqual(x.store.things('task').map((y) => y.name), ['Buy oat milk'], `${later}, ${a}, ${b}`); assert.deepEqual(x.store.between(D, D).filter((h) => h.text === 'Lunch').map((h) => h.effects.map((y) => y.n)), [[-60000, 60000]], `${later}, ${a}, ${b}`); assert.deepEqual(hours(x).map((y) => y.name), [won === 'no' ? 'Take Zorbix' : 'Zorbix'], `${later}, ${a}, ${b}`); } t.stop();
+    for (const x of t.e) { assert.deepEqual(x.store.things('task').map((y) => y.name), ['Buy oat milk'], `${later}, ${a}, ${b}`); assert.deepEqual(x.store.between(D, D).filter((h) => /lunch$/i.test(h.text ?? '')).map((h) => h.text), ['Late lunch'], `${later}, ${a}, ${b}`); assert.deepEqual(hours(x).map((y) => y.name), [won === 'no' ? 'Take Zorbix' : 'Zorbix'], `${later}, ${a}, ${b}`); } t.stop();
   }
 });
 
@@ -229,11 +232,8 @@ test('left out on one before the other one was told, it rings; left out or moved
     const u = await town(), [v, w] = names(u, first); await u.say(0, DAILY, undefined, v); await u.say(1, DAILY, undefined, w); await u.say(0, 'Skip Metformin today', skip); await u.say(1, 'Move Metformin to 10 pm today', later); await u.link(); for (const e of u.e) assert.deepEqual(doses(e, D), ['22:00 planned']); u.stop();
   }
 });
-test('a second rent "as well" stays one of its own when its sentence is forgotten, and so do two that were paid with different sums', async () => {
-  const pay = (n: string) => A('spend', { what: 'rent', amount: n, day: '5', repeat: 'monthly' }), text = (n: string) => `Rent ${n} every month on the 5th`;
-  const t = await town(); await t.say(0, text('20000'), pay('20000')); await t.say(1, text('20000'), pay('20000')); const h = [...t.e[1].store.haps()].find((x) => x.act === 'said' && x.text === text('20000'))!; await t.e[1].run({ do: 'forget', id: h.id }); await t.link(); for (const e of t.e) assert.equal(hours(e).length, 2, 'nobody can know any more'); t.stop();
-  const u = await town(); for (const i of [0, 1]) await u.say(i, text('20000'), pay('20000')); u.at('2027-01-05T10:00'); for (const i of [0, 1]) { const p = u.e[i].store.between('2027-01-05', '2027-01-05').find((x) => x.slot)!; await u.e[i].run({ do: 'tick', id: p.id, done: true }); if (i) await u.e[i].run({ do: 'edit', id: p.id, set: { amount: 2100000 } }); }
-  await u.link(); for (const e of u.e) assert.equal(hours(e).length, 2); u.stop();
+test('a medicine whose sentence was forgotten on one device before they met is one all the same, and rings once', async () => {
+  const t = await town(); for (const i of [0, 1]) await t.say(i, DAILY); const h = [...t.e[1].store.haps()].find((x) => x.act === 'said' && x.text === DAILY)!; await t.e[1].run({ do: 'forget', id: h.id }); await t.link(); for (const e of t.e) assert.equal(hours(e).length, 1); assert.equal((await rings(t.e[0], '2026-12-18')).length, (await rings(t.e[1], '2026-12-18')).length); t.stop();
 });
 test('an Undo takes back its own mark and no other: what was taken since stays taken, and what stood before it is there again', async () => {
   for (const first of [0, 1]) for (const [one, two, want] of [['later', 'tick0', '20:05 done'], ['later', 'tick1', '20:05 done'], ['tick0', 'tick1', 'done'], ['before', 'skip', '22:00 planned']] as const) {
@@ -270,21 +270,27 @@ test('the mark is taken off on either device after they became one: it rings; an
 test('a device that comes back after two months with a mark: it is taken', async () => {
   for (const first of [0, 1]) { const t = await town(3), [x, y] = names(t, first), L = '2027-02-10'; await t.link(2); await t.say(0, DAILY, undefined, x); await t.meet(); t.all[2].away = t.all[2].cut = true; await t.say(1, DAILY, undefined, y); await t.link(1); t.at(`${L}T20:05`); await tick(t.e[2], L); t.all[2].away = false; await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, L), ['20:05 done']); assert.deepEqual(await rings(e, L), []); } t.stop(); }
 });
-/** A life with two that became one, beside one in which the medicine was told once and all is done to that. */
+/** One thing done to that day on one of two devices. `undo` takes back the last thing that stands, `redo` the last of those. `move` is a button, `tell` the same in words. */
+interface Step { d: number; act: 'tick' | 'untick' | 'skip' | 'move' | 'tell' | 'undo' | 'redo' }
+/** A life in which the medicine was told once, or twice and the two became one, and what the day says after each step. */
+async function dayOf(once: boolean, first: number, steps: Step[]): Promise<string[]> {
+  const t = await town(), [x, y] = names(t, first), done: { change: string; before: string[]; n: number; back?: string }[] = []; await t.link(); if (!once) t.cut(); await t.say(0, DAILY, undefined, x); if (once) await t.meet(); else await t.say(1, DAILY, undefined, y); await t.meet(); t.at(`${D}T19:00`); const all: string[] = [];
+  for (const s of steps) {
+    const e = t.e[s.d], h = e.store.between(D, D).find((z) => z.slot)!, before = doses(e, D); let change: string | undefined, want: string[] | undefined;
+    if (s.act === 'tick' || s.act === 'untick') { if ((h.state === 'done') === (s.act === 'tick')) continue; change = (await e.run({ do: 'tick', id: h.id, done: s.act === 'tick' })).change; } else if (s.act === 'move') { if (h.state !== 'planned') continue; change = (await e.run({ do: 'move', id: h.id, day: D, at: '22:00' })).change; } else if (s.act === 'skip') { if (h.state !== 'planned') continue; change = (await t.say(s.d, 'Skip Metformin today', skip)).change; } else if (s.act === 'tell') { if (h.state !== 'planned') continue; change = (await t.say(s.d, 'Move Metformin to 10 pm today', later)).change; }
+    else { const u = done.findLast((z) => !z.back === (s.act === 'undo')); if (!u) continue; const got = await e.run({ do: 'undo', change: s.act === 'undo' ? u.change : u.back! }); if (got.ok) { if (s.act === 'undo') { u.back = got.change; if (u.n === all.length) want = u.before; } else delete u.back; } }
+    if (change) done.push({ change, before, n: all.length + 1 }); await t.meet(); assert.deepEqual(doses(t.e[0], D), doses(t.e[1], D)); if (want) assert.deepEqual(doses(e, D), want, `an Undo brings back what stood right before the last act: ${[...all, s.act].join(', ')}`); all.push(`${s.act}: ${doses(e, D).map((z) => (z.endsWith('planned') ? z : z.slice(6)))}`);
+  } t.stop(); return all;
+}
 test('by dice: whatever is done to a day and taken back, it is as if the medicine had been told once', async () => {
-  const step = fc.record({ d: fc.nat(1), act: fc.constantFrom('tick', 'untick', 'skip', 'move', 'undo', 'redo') });
-  await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 7 }), fc.nat(1), async (steps, first) => {
-    const seen: string[][] = []; for (const twin of [false, true]) {
-      const t = await town(), [x, y] = names(t, first), done: { change: string; back?: string }[] = []; await t.link(); if (!twin) t.cut(); await t.say(0, DAILY, undefined, x); if (twin) await t.meet(); else await t.say(1, DAILY, undefined, y); await t.meet(); t.at(`${D}T19:00`); const all: string[] = [];
-      for (const s of steps) {
-        const e = t.e[s.d], h = e.store.between(D, D).find((z) => z.slot)!; let change: string | undefined;
-        if (s.act === 'tick' || s.act === 'untick') { if ((h.state === 'done') === (s.act === 'tick')) continue; change = (await e.run({ do: 'tick', id: h.id, done: s.act === 'tick' })).change; } else if (s.act === 'move') { if (h.state !== 'planned') continue; change = (await e.run({ do: 'move', id: h.id, day: D, at: '22:00' })).change; } else if (s.act === 'skip') { if (h.state !== 'planned') continue; change = (await t.say(s.d, 'Skip Metformin today', skip)).change; }
-        else { const u = done.findLast((z) => !z.back === (s.act === 'undo')); if (!u) continue; const got = await e.run({ do: 'undo', change: s.act === 'undo' ? u.change : u.back! }); if (got.ok) { if (s.act === 'undo') u.back = got.change; else delete u.back; } }
-        if (change) done.push({ change }); await t.meet(); assert.deepEqual(doses(t.e[0], D), doses(t.e[1], D)); all.push(`${s.act}: ${doses(e, D).map((z) => (z.endsWith('planned') ? z : z.slice(6)))}`);
-      } seen.push(all); t.stop();
-    } assert.deepEqual(seen[0], seen[1]);
-  }), { numRuns: +(process.env.DICE ?? 12) });
+  const step = fc.record({ d: fc.nat(1), act: fc.constantFrom('tick', 'untick', 'skip', 'move', 'tell', 'undo', 'redo') });
+  await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 7 }), fc.nat(1), async (steps, first) => { assert.deepEqual(await dayOf(true, first, steps), await dayOf(false, first, steps)); }), { numRuns: +(process.env.DICE ?? 12), ...(process.env.SEED ? { seed: +process.env.SEED } : {}) });
 });
+// The lead's rule: an Undo brings back what stood right before the last act. The dice found the first of these on 25 December 2026: where the medicine was told only once, the last Undo cleared the day away with the first skip.
+for (const [act, stood] of [['skip', 'skipped'], ['tell', '22:00 planned']] as const) test(`${act === 'skip' ? 'skipped' : 'moved'} in words, taken back, done once more, ticked, and the tick taken back: it is ${stood}, told once or told on two devices`, async () => {
+  for (const once of [true, false]) for (const first of [0, 1]) for (const on of [0, 21]) { const steps = [act, 'undo', act, 'tick', 'undo'].map((a, i) => ({ act: a as Step['act'], d: (on >> i) & 1 })), all = await dayOf(once, first, steps); assert.equal(all.length, 5); assert.equal(all.at(-1), `undo: ${stood}`, `${once ? 'once' : 'twice'}, ${first}, ${steps.map((s) => s.d).join('')}: ${all.join(', ')}`); }
+});
+test('and when the second skip is taken back as well, it rings at its hour', async () => { for (const once of [true, false]) assert.deepEqual((await dayOf(once, 0, (['skip', 'undo', 'skip', 'tick', 'undo', 'undo'] as const).map((act) => ({ act, d: 0 })))).slice(-2), ['undo: skipped', 'undo: 20:00 planned']); });
 
 // What the architect found, and what was left of the reader's.
 test('marked, taken back, marked again, linked, and taken back: it rings, whichever stays', async () => {
@@ -294,7 +300,7 @@ test('marked, taken back, marked again, linked, and taken back: it rings, whiche
 });
 test('three devices, each told, two of them marked it before their link; both take it back, one after the other: it rings', async () => {
   for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
-    const t = await town(3), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = ['p', 'q', 'r'].sort((a, b) => (of(a) < of(b) ? -1 : 1)); for (const i of [0, 1, 2]) await t.say(i, DAILY, undefined, sorted[order[i]]); t.at(`${D}T19:50`);
+    const t = await town(3), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = ['p', 'q', 'r'].map((z) => z.padEnd(16, '0')).sort((a, b) => (of(a) < of(b) ? -1 : 1)); for (const i of [0, 1, 2]) await t.say(i, DAILY, undefined, sorted[order[i]]); t.at(`${D}T19:50`);
     const a = await tick(t.e[0], D); await t.link(1); const b = await tick(t.e[2], D); await t.link(2); const u = await t.e[2].run({ do: 'undo', change: b }); await t.meet(); const v = await t.e[0].run({ do: 'undo', change: a }); await t.meet(); const both = u.ok && v.ok;
     for (const e of t.e) { assert.deepEqual(doses(e, D), [both ? '20:00 planned' : '19:50 done'], order.join()); assert.equal((await rings(e, D)).length, both ? 2 : 0); } t.stop();
   }
@@ -306,6 +312,24 @@ test('ticked early and taken back, and only weeks later linked: the day is where
   for (const first of [0, 1]) for (const i of [0, 1]) {
     const t = await town(), [x, y] = names(t, first), L = '2027-01-22', on = (e: Host) => e.store.between(L, L).find((z) => z.slot)!; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); const mark = await tick(t.e[i], L); assert.ok((await t.e[i].run({ do: 'undo', change: mark })).ok);
     t.at('2027-01-21T09:00'); await t.link(); assert.ok((await t.e[0].run({ do: 'move', id: on(t.e[0]).id, day: L, at: '22:00' })).ok); await t.meet(); for (const e of t.e) assert.deepEqual(doses(e, L), ['22:00 planned'], `${first} ${i}`); t.stop();
+  }
+});
+test('ticked more than a month ahead and taken back, and on that day taken on either device, linked before it or only then: it was taken, and rings on neither', async () => {
+  const L = '2027-01-22', wait = () => new Promise((r) => { setTimeout(r, 120); });       // what is tidied at a later opening is tidied by then
+  for (const first of [0, 1]) for (const i of [0, 1]) for (const by of [0, 1]) for (const linked of [false, true]) {
+    const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); if (linked) { await t.link(); t.cut(); }
+    const mark = await tick(t.e[i], L); assert.ok((await t.e[i].run({ do: 'undo', change: mark })).ok); for (const day of ['2026-12-27', '2027-01-20', '2027-01-21']) { t.at(`${day}T09:00`); await wait(); }
+    t.at(`${L}T20:05`); await tick(t.e[by], L); if (linked) for (const d of t.all) d.cut = false; else await t.link(); await t.meet();
+    for (const e of t.e) { assert.deepEqual(doses(e, L), ['20:05 done'], `${first} ${i} ${by} ${linked}`); assert.equal((await rings(e, L)).length, 0); } t.stop();
+  }
+});
+test('the same with a third device that was away while two became one: what is taken there on that day counts for the one that stays', async () => {
+  const L = '2027-01-22', wait = () => new Promise((r) => { setTimeout(r, 120); });
+  for (const first of [0, 1]) {
+    const t = await town(3), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.link(2); const mark = await tick(t.e[0], L); assert.ok((await t.e[0].run({ do: 'undo', change: mark })).ok); await t.meet();
+    t.all[2].away = true; t.all[2].cut = true; await t.say(1, DAILY, undefined, y); await t.link(1); for (const day of ['2026-12-27', '2027-01-20', '2027-01-21']) { t.at(`${day}T09:00`); await wait(); await t.meet(); }
+    t.at(`${L}T20:05`); await tick(t.e[2], L); t.all[2].away = false; t.all[2].cut = false; await t.meet(); await t.meet();
+    for (const e of t.e) { assert.deepEqual(doses(e, L), ['20:05 done'], `${first}`); assert.equal((await rings(e, L)).length, 0, `${first}`); } t.stop();
   }
 });
 test('an early dose on one, moved on the other: it is done, and no other medicine is held up by it', async () => {
@@ -322,6 +346,28 @@ test('a move and a tick over it are both taken back after the link, and the tick
     for (const z of t.all) z.cut = false; await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['19:50 done']); assert.equal((await rings(e, D)).length, 0); } t.stop();
   }
 });
+for (const [name, rows] of [
+  ['and it is brought back after they met: it was taken', [['tick undo tick undo meet redo', 'done'], ['tick undo tick meet undo redo', 'done'], ['tick meet undo redo', 'done']]],
+  ['the first Undo is taken back beside the second tick, and that tick is taken back: it is one tablet, and it rings', [['tick undo tick redo undo meet', 'planned'], ['tick undo meet tick redo undo', 'planned'], ['tick meet undo tick redo undo', 'planned'], ['tick undo tick meet redo undo', 'planned']]],
+] as [string, [string, string][]][]) test(`ticked on one device alone, taken back, ticked again, ${name}, whichever of the two medicines stays`, async () => {
+  for (const [what, want] of rows) for (const first of [0, 1]) for (const d of [0, 1]) {
+    const t = await town(), [x, y] = names(t, first), marks: { change: string; back?: string }[] = []; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T20:05`); let on = false;
+    const undo = async (change: string) => { const u = await t.e[d].run({ do: 'undo', change }); assert.ok(u.ok); return u.change!; };
+    for (const step of what.split(' ')) {
+      if (step === 'tick') marks.push({ change: await tick(t.e[d], D) }); else if (step === 'undo') { const m = marks.findLast((z) => !z.back)!; m.back = await undo(m.change); } else if (step === 'redo') { const m = marks.findLast((z) => z.back)!; await undo(m.back!); delete m.back; }
+      else if (on) await t.meet(); else { on = true; await t.link(); }
+    }
+    await t.meet(); for (const e of t.e) { assert.deepEqual(e.store.between(D, D).filter((h) => h.slot).map((h) => h.state), [want], `${what}, ${first}, on ${d}`); assert.equal((await rings(e, D)).length, want === 'done' ? 0 : 2); } t.stop();
+  }
+});
+test('the first Undo is taken back beside the second tick: all three devices think the same of it at once, and do not first write against each other', async () => {
+  for (const first of [0, 1]) for (const d of [0, 1]) for (const late of [false, true]) {
+    const t = await town(3), [x, y] = names(t, first), undo = async (change: string) => (await t.e[d].run({ do: 'undo', change })).change!; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T20:05`);
+    const back = await undo(await tick(t.e[d], D)); await t.link(1); if (!late) await t.link(2); const again = await tick(t.e[d], D); await t.meet(); await undo(back); await t.meet(); await undo(again); await t.meet(); if (late) await t.link(2); await t.meet();
+    // On the one that stays there is less to say than on the one that gave way.
+    for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:00 planned']); const said = [...e.store.log.values()].filter((c) => c.say === EVENED).length; assert.ok(said <= (first === d ? 6 : 3), `${first}, ${d}: ${said}`); } t.stop();
+  }
+});
 test('marked, taken back and put back several times before the link: both devices come to rest, and it rings', async () => {
   for (const first of [0, 1]) {
     const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); const undo = async (change: string) => { const d = await t.e[0].run({ do: 'undo', change }); assert.ok(d.ok); return d.change!; };
@@ -335,13 +381,14 @@ test('marked, taken back and put back several times before the link: both device
 // What a second reader found, as steps: a digit is the device, the first two or three are told apart and `link1` joins the second to the first. Each in every order of who stays.
 const orders = (n: number): number[][] => (n === 1 ? [[0]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, i) => [...o.slice(0, i), n - 1, ...o.slice(i)])));
 const steps = async (order: number[], what: string): Promise<{ states: string[][]; rings: number[] }> => {
-  const t = await town(order.length), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = order.map((_, i) => `name${i}`).sort((a, b) => (of(a) < of(b) ? -1 : 1)), done: string[][] = order.map(() => []), linked = new Set<number>(); let min = 0;
+  const t = await town(order.length), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = order.map((_, i) => `name${i}`.padEnd(16, '0')).sort((a, b) => (of(a) < of(b) ? -1 : 1)), done: string[][] = order.map(() => []), undone: string[][] = order.map(() => []), linked = new Set<number>(); let min = 0;
   for (const i of order.keys()) await t.say(i, DAILY, undefined, sorted[order[i]]); t.at(`${D}T19:00`);
   const link = async (i: number) => { if (linked.has(i)) return; linked.add(i); for (const x of t.all) x.cut = false; await t.link(i); t.cut(); };
   for (const step of what.split(' ')) {
     min += 2; const i = +step.slice(-1), e = t.e[i], act = step.slice(0, -1), day = () => e.store.between(D, D).find((h) => h.slot)!; t.at(`${D}T19:${String(min).padStart(2, '0')}`);
     if (act === 'link') await link(i); else if (act === 'tick') done[i].push(await tick(e, D)); else if (act === 'untick') assert.ok((await e.run({ do: 'tick', id: day().id, done: false })).ok);
-    else if (act === 'undo') assert.ok((await e.run({ do: 'undo', change: done[i].pop()! })).ok); else done[i].push((await t.say(i, act === 'skip' ? 'Skip Metformin today' : 'Move Metformin to 10 pm today', act === 'skip' ? skip : later)).change!);
+    else if (act === 'undo') { const u = await e.run({ do: 'undo', change: done[i].pop()! }); assert.ok(u.ok); undone[i].push(u.change!); } else if (act === 'redo') { const u = await e.run({ do: 'undo', change: undone[i].pop()! }); assert.ok(u.ok); done[i].push(u.change!); }
+    else done[i].push((await t.say(i, act === 'skip' ? 'Skip Metformin today' : 'Move Metformin to 10 pm today', act === 'skip' ? skip : later)).change!);
   }
   for (const i of order.keys()) if (i) await link(i); for (const x of t.all) x.cut = false; await t.meet(); const out = { states: t.e.map((e) => doses(e, D)), rings: await Promise.all(t.e.map(async (e) => (await rings(e, D)).length)) }; t.stop(); return out;
 };
@@ -359,6 +406,7 @@ for (const [name, rows] of [
   ['taken back on one, taken on the other, and then moved on the first: it was taken', [['tick0 undo0 tick1 move0 link1', 'done'], ['tick0 undo0 tick1 skip0 link1', 'done']]],
   ['marked twice and taken back twice, and the move on the other one holds', [['tick0 undo0 tick0 move1 link1 undo0', '22:00 planned'], ['tick0 undo0 tick0 skip1 link1 undo0', '20:00 skipped']]],
   ['ticked and taken back on one, left out on the other, and that taken back and moved after the link', [['tick1 skip0 undo1 link1 undo0 move0', '22:00 planned']]],
+  ['ticked, taken back, ticked and taken back before the link, and the last Undo is taken back after it: it was taken', [['tick0 undo0 tick0 undo0 link1 redo0', 'done'], ['tick1 undo1 tick1 undo1 link1 redo1', 'done'], ['tick0 undo0 tick0 undo0 link1 redo0 link2', 'done'], ['tick1 undo1 tick1 undo1 link1 redo1 link2', 'done']]],
   ['taken back on one, and marked again on another', [['tick0 link2 undo0 link1 tick2', 'done']]],
 ] as [string, [string, string][]][]) test(`by steps: ${name}`, async () => {
   for (const [what, want] of rows) for (const order of orders(/2/.test(what) ? 3 : 2)) { const got = await steps(order, what); for (const [i, x] of got.states.entries()) { assert.equal(x.length, 1); assert.ok(x[0].endsWith(want), `${what}, ${order.join('')}: ${x[0]}`); assert.equal(got.rings[i], want.endsWith('planned') ? 2 : 0, `${what}, ${order.join('')}`); } }

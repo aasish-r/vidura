@@ -11,13 +11,24 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **`npm run check` takes about five minutes on four processors, and under two on GitHub**, where four machines share the tests: `gh workflow run check.yml --ref <your branch>`. While nothing waits there, use it and work on meanwhile. A run on GitHub of the tree you close with counts as `check` in the line below.
 
+**`check` plays the evaluation sets too, when a file they hang on has changed** (`tools/safe/sets.ts`, about a minute more on four processors, and half a minute when one is red). The list is the one in `.github/workflows/evals.yml`. A set that your branch turned red stops the push and names the sentences. One that was red on `main` already, or whose answers are only stale, is a line. The hours and the parted sentences take minutes each and stay with GitHub.
+
 **One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not ten. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
 
 **Before every run you ask GitHub for: `npm run quick`,** under half a minute. It looks at types, lint, the lines of the planted faults and every size limit. Has what a model is told changed, it also counts the saved answers that no longer fit, a line and not a red, and takes half a minute longer. On 23 December four runs of `check` between 04:51 and 05:02 were red by one of these, and with three of them the web and engine runs of the same commit had been asked for too, while everybody else waited.
 
 **What is already inside the step being joined is not asked for again by its team:** the run on the joined commit judges it. A team asks for the one part that judges what it is mending (`-f only=...`).
 
-**`npm run lines`** says in some seconds whether every planted fault still finds its line and its test, whether every test that a decision names is there, whether two decisions have one number, and whether something is built that no part of the app calls (`tools/safe/called.ts`). It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
+**`tools/team/faults`** plays every planted fault that stands on what a branch has touched, from all seven lists, in a copy of the commit, and writes down what was green. Each list does it by itself too: `--since origin/main`, and with `--count` it only says how many. What is green already for this commit is not played again. The list of the Android app is played on GitHub only: `gh workflow run android.yml --ref <your branch>`.
+
+**`npm run lines`** says in some seconds whether every planted fault still finds its line and its test, whether every test that a decision names is there, whether two decisions have one number, and whether something is built that no part of the app calls (`tools/safe/called.ts`), whether code stands behind `//` where it never runs (`tools/safe/slashes.ts`), and whether a branch carries unfinished work that the owner took out (`tools/safe/kept.ts`). It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
+
+## A limit of time counts the test's own time
+
+- **Work is measured with `own` or `each` from `tools/safe/own-time.ts`, and not with `performance.now()`.** `npm run lines` names a test that reads a clock by itself. The clock on the wall also counts what the machine does for others. On 25 December the same page took 314 ms on a quiet machine and 1,748 on a busy one, over its limit of 1,500; its own time was 405 and 320.
+- **The process's own clock moves in steps, of 4 ms on our machines.** What is shorter is repeated: `each`. On 26 December `leans.test.ts` read 3 and 12 ms for work that takes 4 and 12, and was red in one run of ten on a quiet machine, the same night in which it had been moved to that clock.
+- **Two sizes are compared four times apart, and what is over is asked again.** Twice the size takes up to three times as long in honest work and four times in bad work. Four times the size takes 4 to 9 times as long, and 16 or more.
+- Where something *waits*, for a phone or a server, the wall is right, and the limit has to be generous. `// waits:` and for what, on the line or above it, says so.
 
 ## A wait has an end, and says what it saw
 

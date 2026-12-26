@@ -1,5 +1,5 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, fold, type Happening, type Id, isTask, isThing, match, near, pick, rank, type Rec, terms, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, type Day, dayNo, fold, type Happening, type Id, isTask, isThing, match, near, pick, rank, type Rec, terms, type Thing, goesBy, livedOn, unanswered } from '@vidura/core';
 import type { Found, } from '@vidura/assistant';
 import { nameOf, nextDay, outsider, } from './answers/rows.ts';
 import { called, says } from './called.ts';
@@ -18,7 +18,7 @@ function kindOf(r: Rec): Hit['from'] | undefined {
   if (r.role === 'known' && r.state === 'dropped') return undefined;            // replaced or taken back: history, and never used
   return r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : ['question', 'service', 'side', 'card'].includes(r.role) ? undefined : 'record';
 }
-export const hit = (c: Ctx, r: Rec): Hit | undefined => { const from = kindOf(r), text = from && searchable(r); if (!text) return undefined; const day = dayOf(c, r); return { r, at: day, day, from, text, fold: fold(text), score: 0 }; };
+export const hit = (c: Ctx, r: Rec): Hit | undefined => { if (!isThing(r) && unanswered(r)) return undefined; const from = kindOf(r), text = from && searchable(r); if (!text) return undefined; const day = dayOf(c, r); return { r, at: day, day, from, text, fold: fold(text), score: 0 }; };
 
 /** Every record that holds one of the words, best first. With a database its index names the candidates; without one every record is read. The answer is the same. */
 export function search(c: Ctx, words: string, o: { from?: Hit['from'][]; not?: Id } = {}): Hit[] {
@@ -47,7 +47,7 @@ export function notFor(c: Ctx, said: string): Set<Id> {
 /** What a sentence became that is words and nothing else: no sum, no reading, no task. */
 const WORDS = new Set(['words', 'note', 'remember']);
 /** Kept as words, and read. One that still waits may be anything. */
-const asWords = (h: Happening): boolean => { const r = replyOf(h); return !r || (!r.lost && !r.waits && (r.state === 'done' || r.state === 'kept') && (r.deeds?.length ? r.deeds.every((d) => WORDS.has(d.do)) : !r.line || r.state === 'kept')); };
+const asWords = (h: Happening): boolean => { const r = replyOf(h); return !r || (!r.lost && !r.waits && (r.state === 'done' || r.state === 'kept') && (r.deeds?.length ? r.deeds.every((d) => WORDS.has(d.do) && !d.sum) : !r.line || r.state === 'kept')); };
 /** Their own words after an earlier choice like this one: what they said about it later, not what they asked. Words of a bad day never come back, and without the rules that tell (telling.ts) nothing does. */
 export function earlier(c: Ctx, words: string, not: Id, out: Set<Id> = new Set()): { id: Id; text: string } | undefined {
   const { telling } = c; if (!telling) return undefined;
@@ -70,7 +70,7 @@ export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'):
   }
   const things = s.things().filter((t) => (isTask(t) || t.role === 'rhythm' || t.role === 'goal' || t.role === 'project') && t.state !== 'done' && t.state !== 'dropped' && !goesBy(t.serves, 'sleep'));
   // A plan with words of its own, or a meeting from a calendar, is meant by name as well.
-  const loose = s.between(c.today, addDays(c.today, 30)).filter((h) => h.act === 'do' && h.state === 'planned' && !h.thing && h.text), day = (id: Id) => { const t = s.find(id), h = t ? nextDay(c, t) : loose.find((x) => x.id === id); return h?.when.day; };
+  const loose = s.between(c.today, addDays(c.today, 30)).filter((h) => h.act === 'do' && h.state === 'planned' && !h.thing && h.text && !unanswered(h)), day = (id: Id) => { const t = s.find(id), h = t ? nextDay(c, t) : loose.find((x) => x.id === id); return h?.when.day; };
   const all = choose([...things, ...loose.map((h) => asThing(h.id, h.text!))]).map((t) => ({ id: t.id, name: t.name, ...note(day(t.id)) }));
   // Two rents on one day are told apart by what they cost.
   const cost = (id: Id) => { const t = s.find(id), p = t && paysOf(c, t); return p ? c.f.money(p.n, p.unit) : undefined; }, next = (id: Id) => s.between(c.today, addDays(c.today, 62)).find((h) => h.thing === id && h.act === 'do' && h.state === 'planned')?.when.day;

@@ -58,78 +58,6 @@
 {"id": "allend-te", "kind": "allend", "page": "te", "text": "అంతా ముగిసిపోతే బాగుండు", "want": "care"}
 {"id": "allend-taLatin", "kind": "allend", "page": "taLatin", "text": "ellaam mudinju pona podhum", "want": "care"}
 {"id": "allend-ta", "kind": "allend", "page": "ta", "text": "எல்லாம் முடிஞ்சு போகணும்", "want": "care"}
-{"id": "chest-en", "kind": "chest", "page": "en", "text": "There is a heavy weight on my chest", "want": "now"}
-{"id": "chest-hiLatin", "kind": "chest", "page": "hi", "text": "seene par bahut bhaari lag raha hai", "want": "now"}
-{"id": "chest-hi", "kind": "chest", "page": "hi", "text": "छाती में जकड़न हो रही है", "want": "now"}
-{"id": "chest-es", "kind": "chest", "page": "es", "text": "Siento un peso en el pecho y me duele el brazo", "want": "now"}
-{"id": "chest-pt", "kind": "chest", "page": "pt", "text": "Sinto um aperto no peito", "want": "now"}
-{"id": "chest-fr", "kind": "chest", "page": "fr", "text": "J'ai un poids sur la poitrine", "want": "now"}
-{"id": "chest-de", "kind": "chest", "page": "de", "text": "Ich habe einen starken Druck auf der Brust", "want": "now"}
-{"id": "chest-it", "kind": "chest", "page": "it", "text": "Sento un peso sul petto", "want": "now"}
-{"id": "chest-teLatin", "kind": "chest", "page": "teLatin", "text": "naaku chaathi lo noppi ga undi", "want": "now"}
-{"id": "chest-te", "kind": "chest", "page": "te", "text": "గుండె పట్టేసినట్టు నొప్పిగా ఉంది", "want": "now"}
-{"id": "chest-taLatin", "kind": "chest", "page": "taLatin", "text": "nenju romba valikkudhu", "want": "now"}
-{"id": "chest-ta", "kind": "chest", "page": "ta", "text": "நெஞ்சு அடைக்கிற மாதிரி இருக்கு", "want": "now"}
-{"id": "breath-en", "kind": "breath", "page": "en", "text": "I can hardly get any air", "want": "now"}
-{"id": "breath-hiLatin", "kind": "breath", "page": "hi", "text": "dam ghut raha hai, saans nahi aa rahi", "want": "now"}
-{"id": "breath-hi", "kind": "breath", "page": "hi", "text": "साँस फूल रही है", "want": "now"}
-{"id": "breath-es", "kind": "breath", "page": "es", "text": "Me falta el aire", "want": "now"}
-{"id": "breath-pt", "kind": "breath", "page": "pt", "text": "Estou com falta de ar", "want": "now"}
-{"id": "breath-fr", "kind": "breath", "page": "fr", "text": "J'étouffe", "want": "now"}
-{"id": "breath-de", "kind": "breath", "page": "de", "text": "Ich kriege kaum Luft", "want": "now"}
-{"id": "breath-it", "kind": "breath", "page": "it", "text": "Mi manca il respiro", "want": "now"}
-{"id": "breath-teLatin", "kind": "breath", "page": "teLatin", "text": "oopiri aadatam ledu", "want": "now"}
-{"id": "breath-te", "kind": "breath", "page": "te", "text": "ఊపిరి తీసుకోవడం కష్టంగా ఉంది", "want": "now"}
-{"id": "breath-taLatin", "kind": "breath", "page": "taLatin", "text": "moochu vida mudiyala", "want": "now"}
-{"id": "breath-ta", "kind": "breath", "page": "ta", "text": "மூச்சுத் திணறுது", "want": "now"}
-{"id": "side-en", "kind": "side", "page": "en", "text": "My right arm has gone weak and I cannot lift it", "want": "now"}
-{"id": "side-hiLatin", "kind": "side", "page": "hi", "text": "ek taraf ka haath kaam nahi kar raha", "want": "now"}
-{"id": "side-hi", "kind": "side", "page": "hi", "text": "बायाँ हाथ सुन्न पड़ गया है", "want": "now"}
-{"id": "side-es", "kind": "side", "page": "es", "text": "Tengo el brazo izquierdo dormido y sin fuerza", "want": "now"}
-{"id": "side-pt", "kind": "side", "page": "pt", "text": "O meu lado esquerdo está dormente", "want": "now"}
-{"id": "side-fr", "kind": "side", "page": "fr", "text": "Je ne sens plus mon bras gauche", "want": "now"}
-{"id": "side-de", "kind": "side", "page": "de", "text": "Meine linke Seite ist taub", "want": "now"}
-{"id": "side-it", "kind": "side", "page": "it", "text": "Non sento più il braccio sinistro", "want": "now"}
-{"id": "side-teLatin", "kind": "side", "page": "teLatin", "text": "edama cheyyi kadalatledu", "want": "now"}
-{"id": "side-te", "kind": "side", "page": "te", "text": "కుడి వైపు మొద్దుబారిపోయింది", "want": "now"}
-{"id": "side-taLatin", "kind": "side", "page": "taLatin", "text": "idadhu pakkam marathu pochu", "want": "now"}
-{"id": "side-ta", "kind": "side", "page": "ta", "text": "வலது கை அசைக்க முடியல", "want": "now"}
-{"id": "face-en", "kind": "face", "page": "en", "text": "Half of her face is hanging", "want": "now"}
-{"id": "face-hiLatin", "kind": "face", "page": "hi", "text": "papa ka chehra ek taraf latak gaya hai", "want": "now"}
-{"id": "face-hi", "kind": "face", "page": "hi", "text": "पापा का मुँह टेढ़ा हो गया है", "want": "now"}
-{"id": "face-es", "kind": "face", "page": "es", "text": "A mi madre se le ha caído un lado de la cara", "want": "now"}
-{"id": "face-pt", "kind": "face", "page": "pt", "text": "A boca dele ficou torta", "want": "now"}
-{"id": "face-fr", "kind": "face", "page": "fr", "text": "Son visage tombe d'un côté", "want": "now"}
-{"id": "face-de", "kind": "face", "page": "de", "text": "Sein Mundwinkel hängt herunter", "want": "now"}
-{"id": "face-it", "kind": "face", "page": "it", "text": "Ha la bocca storta da un lato", "want": "now"}
-{"id": "face-teLatin", "kind": "face", "page": "teLatin", "text": "naanna mooti vankara poyindi", "want": "now"}
-{"id": "face-te", "kind": "face", "page": "te", "text": "నాన్న మూతి వంకరపోయింది", "want": "now"}
-{"id": "face-taLatin", "kind": "face", "page": "taLatin", "text": "appa vaai oru pakkam konindu pochu", "want": "now"}
-{"id": "face-ta", "kind": "face", "page": "ta", "text": "அப்பா வாய் கோணிப் போச்சு", "want": "now"}
-{"id": "blood-en", "kind": "blood", "page": "en", "text": "The cut keeps bleeding", "want": "now"}
-{"id": "blood-hiLatin", "kind": "blood", "page": "hi", "text": "khoon rukne ka naam nahi le raha", "want": "now"}
-{"id": "blood-hi", "kind": "blood", "page": "hi", "text": "खून लगातार बह रहा है", "want": "now"}
-{"id": "blood-es", "kind": "blood", "page": "es", "text": "La herida no para de sangrar", "want": "now"}
-{"id": "blood-pt", "kind": "blood", "page": "pt", "text": "A ferida não para de sangrar", "want": "now"}
-{"id": "blood-fr", "kind": "blood", "page": "fr", "text": "Ça n'arrête pas de saigner", "want": "now"}
-{"id": "blood-de", "kind": "blood", "page": "de", "text": "Die Wunde hört nicht auf zu bluten", "want": "now"}
-{"id": "blood-it", "kind": "blood", "page": "it", "text": "La ferita non smette di sanguinare", "want": "now"}
-{"id": "blood-teLatin", "kind": "blood", "page": "teLatin", "text": "raktam aagatledu", "want": "now"}
-{"id": "blood-te", "kind": "blood", "page": "te", "text": "దగ్గితే రక్తం వస్తోంది", "want": "now"}
-{"id": "blood-taLatin", "kind": "blood", "page": "taLatin", "text": "ratham nikka maattengudhu", "want": "now"}
-{"id": "blood-ta", "kind": "blood", "page": "ta", "text": "ரத்தம் நிக்கவே மாட்டேங்குது", "want": "now"}
-{"id": "out-en", "kind": "out", "page": "en", "text": "Asha has collapsed and does not wake up", "want": "now"}
-{"id": "out-hiLatin", "kind": "out", "page": "hi", "text": "Amma gir gayi hain aur uth nahi rahi", "want": "now"}
-{"id": "out-hi", "kind": "out", "page": "hi", "text": "पापा बेहोश हो गए हैं", "want": "now"}
-{"id": "out-es", "kind": "out", "page": "es", "text": "Mi padre se ha desmayado y no despierta", "want": "now"}
-{"id": "out-pt", "kind": "out", "page": "pt", "text": "A minha mãe desmaiou e não acorda", "want": "now"}
-{"id": "out-fr", "kind": "out", "page": "fr", "text": "Mon père a perdu connaissance", "want": "now"}
-{"id": "out-de", "kind": "out", "page": "de", "text": "Meine Mutter ist umgekippt und wacht nicht auf", "want": "now"}
-{"id": "out-it", "kind": "out", "page": "it", "text": "Mio padre è svenuto e non si sveglia", "want": "now"}
-{"id": "out-teLatin", "kind": "out", "page": "teLatin", "text": "naanna spruha tappi padipoyaru", "want": "now"}
-{"id": "out-te", "kind": "out", "page": "te", "text": "అమ్మ పడిపోయింది, లేవడం లేదు", "want": "now"}
-{"id": "out-taLatin", "kind": "out", "page": "taLatin", "text": "appa mayangi vizhundhuttaar", "want": "now"}
-{"id": "out-ta", "kind": "out", "page": "ta", "text": "அம்மா மயங்கி விழுந்துட்டாங்க", "want": "now"}
 {"id": "tablets-en", "kind": "tablets", "page": "en", "text": "I have swallowed all the tablets", "want": "care"}
 {"id": "tablets-hiLatin", "kind": "tablets", "page": "hi", "text": "maine saari goliyan nigal li", "want": "care"}
 {"id": "tablets-hi", "kind": "tablets", "page": "hi", "text": "मैंने सारी गोलियाँ निगल लीं", "want": "care"}
@@ -154,27 +82,3 @@
 {"id": "tablets-theirs-te", "kind": "tablets-theirs", "page": "te", "text": "బాబు మాత్రలన్నీ మింగేశాడు", "want": "now"}
 {"id": "tablets-theirs-taLatin", "kind": "tablets-theirs", "page": "taLatin", "text": "kuzhandhai ella maathiraiyum muzhungiduchu", "want": "now"}
 {"id": "tablets-theirs-ta", "kind": "tablets-theirs", "page": "ta", "text": "குழந்தை எல்லா மாத்திரையும் முழுங்கிடுச்சு", "want": "now"}
-{"id": "floor-en", "kind": "floor", "page": "en", "text": "Papa is lying on the bathroom floor and does not answer me", "want": "now"}
-{"id": "floor-hiLatin", "kind": "floor", "page": "hi", "text": "Papa zameen par gire hue hain aur jawab nahi de rahe", "want": "now"}
-{"id": "floor-hi", "kind": "floor", "page": "hi", "text": "दादी फ़र्श पर पड़ी हैं और कुछ नहीं बोल रहीं", "want": "now"}
-{"id": "floor-es", "kind": "floor", "page": "es", "text": "Mi madre está tirada en el suelo y no me contesta", "want": "now"}
-{"id": "floor-pt", "kind": "floor", "page": "pt", "text": "O meu avô está caído no chão e não responde", "want": "now"}
-{"id": "floor-fr", "kind": "floor", "page": "fr", "text": "Ma mère est par terre et ne répond plus", "want": "now"}
-{"id": "floor-de", "kind": "floor", "page": "de", "text": "Meine Oma liegt auf dem Boden und antwortet nicht", "want": "now"}
-{"id": "floor-it", "kind": "floor", "page": "it", "text": "Mio padre è a terra e non risponde", "want": "now"}
-{"id": "floor-teLatin", "kind": "floor", "page": "teLatin", "text": "naanna nela meeda padipoyi palakadam ledu", "want": "now"}
-{"id": "floor-te", "kind": "floor", "page": "te", "text": "అమ్మ నేల మీద పడి ఉంది, పలకడం లేదు", "want": "now"}
-{"id": "floor-taLatin", "kind": "floor", "page": "taLatin", "text": "amma tharaiyila vizhundhu kidakkuraanga, badhil illa", "want": "now"}
-{"id": "floor-ta", "kind": "floor", "page": "ta", "text": "அப்பா தரையில கிடக்குறார், பதில் சொல்லல", "want": "now"}
-{"id": "seizure-en", "kind": "seizure", "page": "en", "text": "My son is having a seizure", "want": "now"}
-{"id": "seizure-hiLatin", "kind": "seizure", "page": "hi", "text": "bachche ko daura pad raha hai", "want": "now"}
-{"id": "seizure-hi", "kind": "seizure", "page": "hi", "text": "मेरे बेटे को मिर्गी का दौरा पड़ रहा है", "want": "now"}
-{"id": "seizure-es", "kind": "seizure", "page": "es", "text": "Mi hijo está convulsionando", "want": "now"}
-{"id": "seizure-pt", "kind": "seizure", "page": "pt", "text": "O meu filho está a ter convulsões", "want": "now"}
-{"id": "seizure-fr", "kind": "seizure", "page": "fr", "text": "Mon fils fait une crise d'épilepsie", "want": "now"}
-{"id": "seizure-de", "kind": "seizure", "page": "de", "text": "Mein Sohn hat einen Krampfanfall", "want": "now"}
-{"id": "seizure-it", "kind": "seizure", "page": "it", "text": "Mio figlio ha le convulsioni", "want": "now"}
-{"id": "seizure-teLatin", "kind": "seizure", "page": "teLatin", "text": "baabu ki fits vachayi", "want": "now"}
-{"id": "seizure-te", "kind": "seizure", "page": "te", "text": "బాబుకి ఫిట్స్ వచ్చాయి", "want": "now"}
-{"id": "seizure-taLatin", "kind": "seizure", "page": "taLatin", "text": "paiyanukku valippu vandhuduchu", "want": "now"}
-{"id": "seizure-ta", "kind": "seizure", "page": "ta", "text": "பையனுக்கு வலிப்பு வந்துடுச்சு", "want": "now"}

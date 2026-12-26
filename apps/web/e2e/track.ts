@@ -5,7 +5,7 @@ import type { Shot } from './screens.ts';
 
 type Records = Parameters<Host['store']['commit']>[1];
 /** What a view says for a life that the demo does not have. The engine's own answer, made here, stands in for the one of the page's worker. */
-export const shows = (view: 'track', input: { page: 'body' }, records: Records, at = '2026-12-17T11:12:00Z') => async (page: Page) => {
+export const shows = (view: 'track', input: Record<string, never>, records: Records, at = '2026-12-17T11:12:00Z') => async (page: Page) => {
   const e = createEngine({ clock: () => Date.parse(at), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
   e.change(() => e.store.commit(e.ctx().w.me, records));
   await stands(page, view, await e.once(view, input));
@@ -33,10 +33,7 @@ export const ISSUES = [
 const down = async (p: Page) => { await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); };
 export const TRACK: Shot[] = [
   { name: 'Lines', at: '#/track' },
-  { name: 'Money', at: '#/track/money' },
-  { name: 'Time', at: '#/track/time' },
-  { name: 'Body', at: '#/track/body' },
-  { name: 'BodyIssues', own: true, at: '#/track/body', before: shows('track', { page: 'body' }, ISSUES) },
+  { name: 'TrackMedicines', own: true, at: '#/track', before: shows('track', {}, ISSUES) },
   { name: 'Goal', at: '#/goal/goa' },
   { name: 'GoalEnd', at: '#/goal/goa', act: down },
   { name: 'HomeGoal', at: '#/goal/home' },
@@ -47,25 +44,15 @@ export const TRACK: Shot[] = [
   { name: 'LineSteps', at: '#/line/steps' },
   { name: 'LineLoan', at: '#/line/loan' },
   { name: 'LineCycle', at: '#/line/cycle' },
-  { name: 'Entries', at: '#/entries' },
-  { name: 'EntriesEnd', at: '#/entries', act: down },
-  { name: 'HaveOwe', at: '#/haveOwe' },
-  { name: 'Health', at: '#/health' },
+  { name: 'Medicines', at: '#/health' },
   { name: 'SayFile', act: async (p) => { await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click(); await expect(p.getByRole('button', { name: 'Hand over a statement or a picture' })).toBeVisible(); } },
   { name: 'NewTrack', own: true, at: '#/track' },
-  { name: 'NewEntries', own: true, at: '#/entries' },
-  { name: 'NewHaveOwe', own: true, at: '#/haveOwe' },
-  { name: 'NewHealth', own: true, at: '#/health' },
+  { name: 'NewMedicines', own: true, at: '#/health' },
   { name: 'NoLine', at: '#/line/nothing' },
 ];
 export const TRACK_LAPTOP: Shot[] = [
   { name: 'Web', at: '#/track' },
-  { name: 'WebMoney', at: '#/track/money' },
-  { name: 'WebTime', at: '#/track/time' },
-  { name: 'WebBody', at: '#/track/body' },
   { name: 'WebGoal', at: '#/goal/goa' },
   { name: 'WebLineFocus', at: '#/line/deep' },
-  { name: 'WebEntries', at: '#/entries' },
-  { name: 'WebHaveOwe', at: '#/haveOwe' },
   { name: 'WebNewTrack', own: true, at: '#/track' },
 ];

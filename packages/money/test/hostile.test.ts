@@ -10,6 +10,7 @@ import { wrong } from '@vidura/core';
 import { isDamaged } from '../src/damage.ts';
 import { accountPdf, appPdf, cardPdf, type Account } from './make/banks.ts';
 import { month, SECRETS } from './make/month.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 import { writePdf, type Word } from './make/pdf-writer.ts';
 
 const IN = packs.IN, M = month(), WHY = ['locked', 'too big', 'too slow', 'broken', 'picture', 'unread', 'not a statement'];
@@ -20,7 +21,7 @@ function sane(p: Paper): void {
   const s = meera(), f = propose(p, { s, me: 'meera', pack: IN, today: '2026-12-17' }); for (const r of f.records) assert.deepEqual(wrong(r, (id) => f.records.find((x) => x.id === id) ?? s.get(id)), []);
   for (const l of p.ok ? p.statements.flatMap((x) => x.lines) : []) { assert.ok(Number.isSafeInteger(l.n)); assert.ok(l.payee.length <= 80 && l.words.length <= 200, 'a line has a length'); assert.ok(!/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(l.words + l.payee)); }
 }
-const quick = async (b: Uint8Array, ms = 6000, more = {}): Promise<Paper> => { const t = performance.now(), p = await readPaper(b, { thread: 'here', pack: IN, today: '2027-01-20', ...more }); assert.ok(performance.now() - t < ms, `took ${Math.round(performance.now() - t)} ms`); sane(p); return p; };
+const quick = async (b: Uint8Array, ms = 6000, more = {}): Promise<Paper> => { const t = own(), p = await readPaper(b, { thread: 'here', pack: IN, today: '2027-01-20', ...more }); const took = own() - t; assert.ok(took < ms, `took ${Math.round(took)} ms`); sane(p); return p; };
 
 const GOOD = [accountPdf(small), accountPdf(small, 'reversed'), accountPdf(small, 'typewriter'), cardPdf(M.card), appPdf({ from: '2026-12-01', to: '2026-12-17', ends: '1234', txs: [{ day: '2026-12-16', n: -12_000, words: '', who: 'Rapido', ref: '600000000111' }] }), writePdf({ pages: [{ words: [{ x: 10, y: 10, s: 'hello' }] }], plain: true }), accountPdf(small, 'lined', { lock: { with: 'aes-128', password: 'x' } })];
 test('broken files: cut short, bytes changed, pieces swapped, or noise', async () => {
@@ -104,6 +105,7 @@ test('a paper with very many figures for one label is not read, and one with som
 });
 test('what is done with the words is under the same clock: a step of ours that never ends is ended too', async () => {
   const stuck = threadOf(`import(${JSON.stringify(import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs'))}).then((m) => { const { port } = require('node:worker_threads').workerData; m.WorkerMessageHandler.initializeFromPort(port); port.on('message', (d) => { if (d.work) for (;;); }); })`);
+  // waits: for the clock of the reading, which ends a step that hangs after 2.5 seconds
   const t = performance.now(), p = await quick(accountPdf(small), 6000, { thread: stuck, limits: { ms: 2500 } }); assert.ok(!p.ok && p.why === 'too slow', JSON.stringify(p)); assert.ok(performance.now() - t < 3500); assert.equal(stuck.stopped, true); await stuck.end();
 });
 test('nothing of a file is looked at in the thread that asks for it', async () => {
@@ -118,7 +120,7 @@ test('looking for damage goes through a file once: beginnings that all share one
   // An unused part of its own stands in front, so that the junk is not taken for the paper's last part.
   const rows = `9 0 obj <<>>stream\nx\nendstream\n${'>>stream\n'.repeat(80_000)}`, spaces = `<</Filter${' '.repeat(3900)}>>stream\nx\nendstream\n`.repeat(180), none = `${' '.repeat(10)}<<>>stream\nx\nendstream\n`;
   for (const [name, b] of [['one far end', join(good, rows, 'endstream')], ['no end at all', join(good, rows)], ['spaces', join(good, '9 0 obj ', spaces)], ['parts without number', join(none.repeat(20_000))]] as const) {
-    assert.ok(b.length > 650_000, name); const t = performance.now(); await isDamaged(b); const took = performance.now() - t; assert.ok(took < 1000, `${name}: ${Math.round(took)} ms`);
+    assert.ok(b.length > 650_000, name); const t = own(); await isDamaged(b); const took = own() - t; assert.ok(took < 1000, `${name}: ${Math.round(took)} ms`);
   }
   // What it is for stays: a damaged part is found, also behind plain ones, and a plain part counts like any other.
   assert.equal(await isDamaged(good), false); assert.equal(await isDamaged(torn), true); assert.equal(await isDamaged(join(none.repeat(100), torn)), true); assert.equal(await isDamaged(join(none.repeat(401), torn)), false);

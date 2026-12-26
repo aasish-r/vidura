@@ -1,9 +1,11 @@
-// Break each rule on purpose and see a test fail. `node packages/sync/tools/mutate.ts`, or with part of a rule's name to run some.
+// Break each rule on purpose and see a test fail. `node packages/sync/tools/mutate.ts`, or with part of a rule's name to run some. `--since origin/main`: those near what has changed.
 // No file is touched: the broken line is put in while the tests load it. SHARE=0/4 runs a quarter of them, as CI does.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import * as fc from 'fast-check';
+import { fileURLToPath } from 'node:url';
+import { pick } from '../../../tools/safe/changed.ts';
 import { MUTANTS, SUITES } from './mutants.ts';
 
 const root = new URL('../../../', import.meta.url), broken = process.env.MUTANT;
@@ -25,9 +27,9 @@ if (broken !== undefined) {
     groups.add(pid); const limit = setTimeout(() => { late = true; end(pid); }, LIMIT); p.stdout.setEncoding('utf8').on('data', (x: string) => { stdout += x; });
     p.on('close', () => { clearTimeout(limit); end(pid); groups.delete(pid); yes({ stdout, late }); });
   });
-  const only = process.argv[2] ?? '', [share, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), missed: string[] = []; let run = 0;
+  const near = pick(fileURLToPath(root), MUTANTS, (x) => [x.file, SUITES[x.tests]]), only = near ? '' : process.argv[2] ?? '', [share, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), missed: string[] = []; let run = 0;
   for (const [i, x] of MUTANTS.entries()) {
-    if (!`${x.rule} ${x.file}`.includes(only) || i % of !== share) continue;
+    if (near ? !near.includes(x) : !`${x.rule} ${x.file}`.includes(only) || i % of !== share) continue;
     const times = readFileSync(new URL(x.file, root), 'utf8').split(x.find).length - 1;
     if (times !== 1) { missed.push(`"${x.rule}": its line stands ${times} times in ${x.file}`); console.log(`? ${x.rule}`); continue; }
     const r = await tried(i, SUITES[x.tests]);

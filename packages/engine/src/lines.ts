@@ -21,6 +21,13 @@ export const L = {
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   forgetAgain: (kind: 'phone' | 'web', joined: boolean, guest = false) => guest ? `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}. The key you came in with was never confirmed, so the locked copy and the other devices keep theirs. Shall I?` : joined ? 'Everything goes, from every device of yours and from the locked copy. Nobody can bring it back. Shall I?' : `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}, and nobody can bring it back. Shall I?`,
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
+  /** What stands in the place of a sentence that asked for something to be forgotten. */
+  askedToForget: 'You asked me to forget something.',
+  stillSaid: (n: number, day: string, made: string[]) => {
+    const some = made.slice(0, 3).map((x) => `“${x}”`), list = made.length > 3 ? `${some.join(', ')} and ${made.length - 3} more` : some.join(' and '), stay = made.length === 1 ? 'which stays' : 'which stay';
+    return n === 1 ? { text: made.length ? `What you said ${day} also made ${list}, ${stay}. The sentence itself still stands among your words.` : `What you said ${day} still stands among your words.`, label: 'Forget that too' }
+      : { text: `${made.length ? `What you said about it also made ${list}, ${stay}. ` : ''}${n} things you said about it still stand among your words.`, label: 'Forget them too' };
+  },
   forgotten: (joined: boolean, deposits = false) => `Forgotten${deposits ? ', and what was to be put in each time with it' : ''}.${joined ? ' It leaves your other devices when they next open.' : ''}`,
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day
@@ -28,6 +35,8 @@ export const L = {
   freeAfterSome: (n: number, a: string) => `${upper(inWords(n))} things stand between you and a free evening${a}.`,
   /** #140. `theirs`: the name an event has in the calendar, as it stands there. The earlier one runs into the later one, whichever that is. */
   runsInto: (mine: string, theirs: string, at: string, order: number) => order === 0 ? `${upper(mine)} and “${theirs}” both begin at ${at}.` : order < 0 ? `${upper(mine)} runs into “${theirs}” at ${at}.` : `“${theirs}” runs into ${mine} at ${at}.`,
+  /** What an invitation is called until it is answered. Its title is whatever a stranger wrote, and stands behind a tap. */
+  invitation: 'An invitation, not answered yet',
   moveIt: (mine: string) => (mine.startsWith('the ') ? `Move ${mine}` : 'Move it'),
   /** `clock`: "12:16". At noon there is more left than the evening, and late at night there is nothing left to give. */
   freeAlready: (a: string, clock: string) => `Nothing is waiting${a}.${clock < '04:00' || clock >= '22:00' ? '' : clock >= '12:00' && clock < '17:00' ? ' The rest of the day is yours.' : ' The evening is yours.'}`,
@@ -124,6 +133,7 @@ export const L = {
   whatIFound: 'What I found', theFigures: 'The figures',
   // a choice, and a number that was caught
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
+  partNow: (to: string, n: number, from: string, stays: (readonly [string, number])[]) => { const h = (x: number) => (x === 60 ? 'one hour' : x < 60 ? `${x} minutes` : `${Math.round(x / 15) / 4} hours`); return `${upper(to)} now holds the ${h(n)} of ${from}. ${upper(stays.map(([d, x], i) => `${h(x)} ${i ? '' : x === 60 ? 'stays ' : 'stay '}on ${d}`).join(', '))}.`; },
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
@@ -136,7 +146,7 @@ export const L = {
   isSealed: 'Sealed. No model sees it.', sealOffer: 'I would use it to open what it locks, and for nothing else. No model would see it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
-  hint: { look: 'Or say what should stay where it is', any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
+  hint: { promised: 'Ravi’s draft, 4 hours, by Thursday', moreTold: 'Anything else you have promised?', look: 'Or say what should stay where it is', any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
   // the first minute and the first days
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
@@ -147,7 +157,7 @@ export const L = {
       say: (a: string, what: string) => `Noted${a}. I will ${what}.`,
       ask: (what: string, time: string) => `ask about the ${what} ${time}`, repeat: (what: string, time: string) => `put ${what} in your day ${time}`,
       hold: (when: string, what: string) => `keep ${when} for ${what}`, remind: (what: string, when: string) => `remind you ${what} ${when}`, until: (what: string, day: string) => `keep ${what} in sight until ${day}`, noDay: (what: string) => `keep ${what} on your list`,
-      count: (sum: string, kind: string | undefined) => `count ${sum}${kind ? ` under ${kind}` : ' in this month'}`, tally: (what: string) => `count the ${what} as you mention them`, line: (what: string) => `draw your ${what} from today on`,
+      count: (sum: string, kind: string | undefined) => `count ${sum}${kind ? ` under ${kind}` : ' in this month'}`, tally: (what: string) => `count the ${what} as you mention them`, line: (what: string) => `write your ${what} down when you tell me`,
       goal: (what: string) => `keep a line for ${what} on Track`, note: 'keep your words in Notes',
     },
   },
@@ -160,7 +170,7 @@ export const L = {
   pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
   atWork: (n: number, today: string[], a: string) => `${upper(inWords(n))} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
   sideEmpty: 'Nothing waiting on this side.',
-  lastDayToday: 'Today is the last day.',
+  notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
   anotherTablet: (at: string, tablet: boolean) => `Another ${tablet ? 'tablet' : 'medicine'}, ${at}`,
   othersTablet: (at: string, tablet: boolean) => `A ${tablet ? 'tablet' : 'medicine'} for somebody else, ${at}`, yours: 'Yours', somebody: 'Somebody else', tookIt: (which?: string) => `Taken${which ? `: ${which}` : ''}`,
@@ -177,6 +187,7 @@ export const L = {
   },
   ringStopped: 'This browser has stopped ringing. Once it may show notifications again, I ring as before.', ringsLikeThis: 'This is how I ring.', openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',
+  recoveryKey: 'Recovery key',
   waited: (weeks: number) => `This has waited ${inWords(weeks)} weeks. Give it a day, or let it go?`,
   // a drawn line, for someone who does not see it
   noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`, wentTo: (a: string, then: string, b: string) => `From ${a} on ${then} to ${b}.`,
@@ -185,7 +196,7 @@ export const L = {
   aiming: (aim: string, day: string) => `Aiming for ${aim} by ${day}.`,
   takenAt: (hour: string, before: boolean) => `Taken: ${before ? 'yesterday ' : ''}${hour}`, nextAt: (day: string, hour: string) => `Next ${day === 'today' ? '' : `${day} `}at ${hour}`, stopThis: 'Stop this', already: 'I took it already', tookEarly: (due: string, at: string) => `The one of ${due}, taken at ${at}.`,
   /** `name`: a medicine, whose name stands in the line. `rests`: its other hours, which go on. `pays`: it never rang. */
-  stoppedNow: (name: string, hour: string, rests: string[], pays: boolean) => rests.length ? `${name} at ${hour} is stopped. ${rests.length > 1 ? `The ones at ${rests.join(' and ')} ring` : `The one at ${rests[0]} rings`} on.` : `${name ? `${name} is stopped` : 'Stopped'}. It will not ${pays ? 'come' : 'ring'} again.`, stepStops: 'Stopped. The line goes on without it.', stepStays: 'It stays as it is.',
+  stoppedNow: (name: string, hour: string, rests: string[], never: boolean) => rests.length ? `${name} at ${hour} is stopped. ${rests.length > 1 ? `The ones at ${rests.join(' and ')} ring` : `The one at ${rests[0]} rings`} on.` : `${name ? `${name} is stopped` : 'Stopped'}. It will not ${never ? 'come' : 'ring'} again.`, stepStops: 'Stopped. The line goes on without it.', stepStays: 'It stays as it is.',
   noStatement: (name: string, days: string) => `No statement of ${name} covers ${days}, so a payment may be missing.`, whatOwesMe: (who: string) => `what ${who} owes you`, whatIOwe: (who: string) => `what you owe ${who}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
   nowGives: (name: string) => `${name} gives way from now on.`, balanceOld: (day: string) => `The last balance I have is of ${day}, so I do not know whether the money is there.`, balanceNone: 'I know no balance, so I do not know whether the money is there.',
   // notes and search
@@ -202,9 +213,13 @@ export const L = {
   answerGone: 'This answer used something you have since forgotten.',
   // keys, devices and the copy on the server
   copy: {
-    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.',
+    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.', orWithout: 'I can also go on without it, if you say so.',
     refused: (copied: boolean) => `For an hour the server has not taken what is here, so ${copied ? 'the locked copy is an older one' : 'there is no locked copy yet'}. Your records are safe on this device. I try again every quarter of an hour.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
+    /** A passkey or a key on paper that was used here and is of no use on a new device any more. */
+    hollow: (paper: boolean) => paper ? 'Your key on paper does not open your records any more. Somebody changed the key to them and left yours out. Make a new one now, while this device opens them.' : 'The lock of this device does not open your records any more. Somebody changed the key to them and left yours out. Make a key on paper now, while this device opens them.',
+    /** `who`: the device or the key whose change it was. */
+    strange: (who: string) => `The key to your records was changed from ${who}, and the new one does not open here. So I have stopped copying. Your records are safe on this device, and new words are kept here. If you did not do that, look at who can open your records.`,
     stopped: {
       copy: 'This is a copy of another device of yours, so I have stopped copying. Open your lock here, and it goes on as a device of its own.',
       full: 'The locked copy is full. New words are kept on this device only.', lone: 'This is a copy of your only device. Make a key on paper, and it can join.', update: 'A newer Vidura is needed before anything is copied. Load the page again.',
@@ -217,21 +232,24 @@ export const L = {
   noCopySince: (when: string) => `This device’s records have no copy since ${when}. A connection is all it needs.`,
   keys: {
     offline: 'That needs a connection. Nothing was changed.', failed: 'That did not work, and nothing was changed.', staysHere: 'On one device only', onlyHere: 'Only this device opens your records.',
-    leftHere: 'Closed here. Your records are on your other devices and in the locked copy. This device stands in their list until you take it out there.', leaveLone: 'Nothing but this device opens your records, so I cannot close them here. Lock them with {lock} or make a key on paper first.', leaveFiles: 'There are files here that lie on no other device, and they would go with this one. Nothing is closed yet.', leaveSealed: 'Only this device opens what you sealed, so I did not close it. Lock it with {lock} or make a key on paper first.', leaveWaits: 'Something here has not reached the locked copy yet, so I did not close it. Try again when there is a connection.', coming: 'You are in. Your records are still on their way, and need a connection.',
+    leftHere: 'Closed here. Your records are on your other devices and in the locked copy. This device stands in their list until you take it out there.', leaveLone: 'Nothing but this device opens your records, so I cannot close them here. Lock them with {lock} or make a key on paper first.', closedOn: (when: string) => `Says that it was closed, ${when}`, leaveOn: (names: string[]) => `Your records stay on ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}` : names[0]}. Do you still have ${names.length > 1 ? 'one of them' : 'it'}? Nothing is closed yet.`, leaveFiles: 'There are files here that lie on no other device, and they would go with this one. Nothing is closed yet.', leaveSealed: 'Only this device opens what you sealed, so I did not close it. Lock it with {lock} or make a key on paper first.', leaveWaits: 'Something here has not reached the locked copy yet, so I did not close it. Try again when there is a connection.', coming: 'You are in. Your records are still on their way, and need a connection.',
     sealedNone: 'Nothing is sealed yet.', sealedNotHere: 'Nothing sealed has reached this device yet.', wayGone: 'That way in is closed.', same: 'Both were the same, so one is kept.',
     gone: 'Nothing opens what you sealed before, on any device. It is not erased. You can begin afresh, and tell me again what you need.',
     twoSealed: (name: string) => `${name}: two were sealed`, twoWhich: 'On two devices that had not heard of each other. Which one is right?', twoFirst: (name: string) => `${name}: two are sealed already, on two devices. Say under Sealed which one is right, and then there is room for this.`, sealedOn: (where: string, when: string) => `On ${where}, ${when}`,
+    /** About a device that came in with a key nobody has confirmed. */
+    keyToo: 'It came in with your key on paper before you confirmed it, so whoever has it knows the key. Shall the key go too?', cameWith: (name: string) => `${name} came in with this key. Is it yours?`, eightAsk: 'Is it at hand? Then it counts.',
     sealAnew: 'What you sealed before no longer opens, on any device. Shall I start again with this one?',
     asked: (where: string | undefined, from: string) => `A new key on paper was asked for on ${where ?? 'this device'}. It can be made ${where ? 'there' : 'here'} from ${from}. If that was not you, stop it.`,
     askedReady: (where: string | undefined) => `A new key on paper was asked for on ${where ?? 'this device'}, and can be made ${where ? 'there' : 'here'} now. If that was not you, stop it.`,
-    guest: 'This key was never confirmed, so you can read and write everything here now, and shut another device out in three days, once you have asked for a new key here.',
+    guest: 'This key was never confirmed, so you can read and write everything here now, and change nothing about who else can. If another device of yours is at hand, say there, under Your devices, that this one is yours.',
     /** `until`: when it ends by itself if nobody confirms it. */
     unsure: (since: string, until: string | undefined) => `Not confirmed yet. ${since}${until ? `. It ends ${until} by itself` : ''}`,
     /** Who came and who went. One row each, and the day beside it. */
     told: {
+      odd: (name: string) => `${name} sent something that I cannot read`, oddMore: 'I left it out, on every device. The rest is here. If it goes on, that app wants an update',
       askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
       made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
-      on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, three days after it was asked for`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With your device’s lock', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
+      on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, after the days it had to wait`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With your device’s lock', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },
     yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Your device’s lock', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
     lost: ['Once it is shut out, it can open nothing new. What is already on it may still be there, behind its own lock.', 'If that device’s lock opened Vidura, sign it out of your Google or Apple account as well.'],
@@ -249,7 +267,7 @@ export const L = {
     answer: (yes: boolean) => yes ? 'Yes' : 'No', turned: 'turned round by chance', goes: (day: string) => `It goes on ${day} or later, unless you hold it back.`, with: (month: string, on: 'android' | 'iphone' | 'web') => [month && `began in ${month}`, { android: 'on the Android app', iphone: 'on an iPhone', web: 'in a browser' }[on]].filter(Boolean).join(', '),
   },
   tell: {
-    title: 'Tell the people who make Vidura', note: 'They read every line and cannot answer, because they do not know who wrote it.', sent: 'Sent. I cannot tell you if or when something comes of it.',
+    title: 'Tell the people who make Vidura', note: 'You see everything before it goes.', sent: 'Sent. I cannot tell you if or when something comes of it.',
     many: 'Five this month have gone. This one is kept here.', full: 'Nothing more can go today. Your words are still in the box.', offline: 'I could not reach the server. Your words are still in the box.', empty: 'There is nothing to send yet.',
     sealed: 'There is a number or a password in it that I do not pass on. Take it out, and the rest can go.', misuse: 'I pass nothing like that on. Your words are still in the box.',
     medicine: 'It has to do with a medicine, and I pass nothing like that on. Take that part out, and the rest can go.',
@@ -259,22 +277,23 @@ export const L = {
   saidOn: (day: string) => `You said so ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}.`, noAddress: 'Vidura uses no form of address.', iCallYou: (as: string) => `I call you ${as}.`,
   workedOut: 'Worked out from your days', fromNote: (name: string) => `From your note “${name}”`, youToldMe: 'You told me', goneSince: 'Something you have since forgotten',
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
+  readAt: (day: string, at: string) => `Read ${day} at ${at}`,
   onlyOnPhone: 'Only the phone app can read this', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
-  readsLine: (kind: 'phone' | 'web', n: number, a: string) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
+  readsLine: (kind: 'phone' | 'web', n: number, a: string, google = false) => google ? `Here, your calendar at Google, and what you hand over${a}. None of it is required.` : kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
 };
 /** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
 export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };
 export const EXAMPLES = {
-  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
-  day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team, 400', 'What do you know about me?', 'What can you do?'],
-  evening: ['Plan tomorrow', 'Good day. Tired, but glad I went.', 'Lunch with the team, 400', 'What do you know about me?'],
+  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Buy milk and eggs', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'What has waited longest?', 'What do you know about me?'] }],
+  day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team on Friday at one', 'What do you know about me?', 'What can you do?'],
+  evening: ['Plan tomorrow', 'Good day. Tired, but glad I went.', 'Lunch with the team on Friday at one', 'What do you know about me?'],
   // Every one of these is read on the device alone: nobody has said yes to anything yet. (packages/engine/test/first.test.ts says each of them.)
-  first: ['Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'Paid 600 for dinner', 'I want to save for a trip by March', 'Count my headaches', 'What can you do?'],
+  first: ['Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'Buy milk and eggs', 'I want to save for a trip by March', 'Count my headaches', 'What can you do?'],
   week: ['Move my run to evenings on Fridays', 'Plan my week', 'What is free on Saturday?'], tasks: ['Remind me to pay the electricity bill', 'Move the review to Saturday morning', 'What has waited longest?'],
   notes: ['The long run felt easy today', 'What did I say about the budget?'], you: ['What do you know about me?', 'Call me by my name', 'I never want calls after ten'],
-  goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'],
+  goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Remind me to pay the electricity bill'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'],
   /** Those of all these that the device reads by itself. `test/halves.test.ts` asks the rules, for each of them. */
   /** Not shown to somebody for whom medicines are not open. */ dose: 'Remind me to take my tablet every morning at eight',
-  here: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green', 'What now?', 'Plan my week', 'What did I say about the budget?', 'What do you know about me?', 'Lunch with the team, 400', 'What can you do?', 'Plan tomorrow', 'Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'I want to save for a trip by March', 'Count my headaches', 'Remind me to pay the electricity bill', 'Call me by my name', 'Save for a trip by March', 'Weight 64.1', 'Slept 11 to 6', 'Buy milk and eggs', 'Call the landlord on Friday at five', 'Pay rent on the 5th'] as string[],
+  here: ['Dentist on Tuesday at four', 'Buy milk and eggs', 'Note: the blue tiles, not the green', 'What now?', 'Plan my week', 'What did I say about the budget?', 'What do you know about me?', 'Lunch with the team on Friday at one', 'What can you do?', 'Plan tomorrow', 'Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'I want to save for a trip by March', 'Count my headaches', 'Remind me to pay the electricity bill', 'Call me by my name', 'Save for a trip by March', 'Weight 64.1', 'Slept 11 to 6', 'Call the landlord on Friday at five', 'Pay rent on the 5th'] as string[],
   // In place of what only a model reads, for somebody who has not said yes to one.
   alone: { evening: ['What can you do?'], week: ['Dentist on Tuesday at four', 'What now?'], tasks: ['Buy milk and eggs', 'Call the landlord on Friday at five'], notes: ['Note: the blue tiles, not the green'], money: ['Pay rent on the 5th'], time: ['What now?'] } };

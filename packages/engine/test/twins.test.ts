@@ -29,6 +29,8 @@ async function pair(): Promise<{ a: Dev; b: Dev; meet(): Promise<void>; t: { tim
   const a = await make(), b = await make(); await a.v.account.begin(server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown();
   const secret = newLinkSecret(), [old, fresh] = await Promise.all([a.v.account.linkOther(secret), b.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]);
   const meet = async () => { a.d.cut = b.d.cut = false; for (let i = 0; i < 3; i++) for (const x of [a.d, b.d]) await x.go(); assert.equal(a.d.e.store.face(), b.d.e.store.face(), 'the same records on both'); };
+  // What money can be for (#142).
+  a.d.e.change(() => a.d.e.store.commit(a.d.e.ctx().w.me, ['Rent', 'Bread', 'Milk', 'Lunch', 'Tea'].map((name) => ({ id: `plan-${name}`, role: 'project' as const, name, by: a.d.e.ctx().w.me, via: 'said' as const }))));
   await a.d.e.run({ do: 'connect', source: 'model', on: true }); await meet(); return { a: a.d, b: b.d, meet, t };
 }
 type Pair = Awaited<ReturnType<typeof pair>>;
@@ -74,7 +76,7 @@ test('two devices read another sum: one stands, and the other is asked about wit
     [[spend('rent', '400')], [A('task', { what: 'pay the rent' })], ['other', 'stands'], { stands: [], other: [400] }],
   ];
   for (const [a, b, keys, ends] of CASES) for (const key of keys) {
-    const id = await apart(p, 'the things of today, 400 and 90 and 4,000 it was', a, b), stood = paid(p.b, id); await p.meet();
+    const id = await apart(p, 'the rent, the milk and the bread of today, 400 and 90 and 4,000 it was', a, b), stood = paid(p.b, id); await p.meet();
     for (const d of [p.a, p.b]) { assert.deepEqual(paid(d, id), stood, 'only one of the two counts'); const t = await d.e.once('turn', { id }); assert.equal(t.state, 'asking'); assert.deepEqual(t.question!.options.map((o) => o.key), keys); assert.match(t.question!.text, /₹/); }
     assert.ok((await p.a.e.run({ do: 'choose', turn: id, key })).ok); await p.meet(); for (const d of [p.a, p.b]) { assert.deepEqual(paid(d, id), ends[key], `${key}`); assert.equal(reply(d, id).state, 'done', 'and it is not asked again'); }
   }
@@ -97,7 +99,7 @@ test('what is forgotten leaves an id that says nothing about it, and the other d
 });
 test('a question answered with a tap on both, each another way: the later tap stands, whole', async () => {
   for (const [one, two, want] of [['stands', 'other', [400]], ['other', 'stands', [90]], ['both', 'both', [90, 400]]] as const) {
-    const p = await pair(), id = await apart(p, 'the things, 400 and 90 it was', [A('spend', { what: 'rent', amount: '400' })], [A('spend', { what: 'tea', amount: '90' })]); await p.meet(); p.a.cut = p.b.cut = true;
+    const p = await pair(), id = await apart(p, 'the rent and the tea, 400 and 90 it was', [A('spend', { what: 'rent', amount: '400' })], [A('spend', { what: 'tea', amount: '90' })]); await p.meet(); p.a.cut = p.b.cut = true;
     assert.ok((await p.a.e.run({ do: 'choose', turn: id, key: one })).ok); p.t.time += 60_000; assert.ok((await p.b.e.run({ do: 'choose', turn: id, key: two })).ok); await p.meet(); for (const d of [p.a, p.b]) assert.deepEqual(paid(d, id), want, `${one}, then ${two}`);
   }
 });
@@ -114,6 +116,7 @@ test('a device that wakes up hears what the other has done before it reads: no s
   p.b.cut = false; p.b.acts = pay; const before = p.b.asked; p.b.e.tick(); await p.b.e.idle(); assert.equal(p.b.asked, before, 'it did not ask a model again'); assert.deepEqual(paid(p.b), [400]);
 });
 test('a server that never answers holds nobody up for longer than three seconds', async () => {
+  // waits: for a server that never answers, three seconds
   const p = await pair(); await p.b.e.say('the rent thing, 400 it was', undefined, undefined, 'one'); await p.meet(); p.t.time += 90 * 60_000; p.b.dead = true; p.b.acts = [A('spend', { what: 'rent', amount: '400' })]; const from = performance.now(); p.b.e.tick(); await p.b.e.idle(); const took = performance.now() - from; assert.deepEqual(paid(p.b), [400]); assert.ok(took > 2500 && took < 8000, `${took} ms`); p.b.dead = false;
 });
 test('the answer to "which is right" is taken back, and the device looks at the sentence once more: nothing of it is on record, on either (#87)', async () => {
@@ -161,4 +164,4 @@ test('dice for the medicine: taps on two devices, whenever they meet, and it rin
 });
 const ALONE = new Map<string, [string, number[]]>();
 /** One that only a model can read, and one that the phone files for the time being and has read again. */
-const LATER = 'the things: 400, 90, a tablet at 6 am, 9 or 6 pm', ALREADY = 'Lunch 400';
+const LATER = 'the rent and the bread: 400, 90, a tablet at 6 am, 9 or 6 pm', ALREADY = 'Lunch 400';

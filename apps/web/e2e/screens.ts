@@ -18,6 +18,8 @@ export const say = async (page: Page, words: string) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
+/** Somebody who has just begun has the real clock, so the last day is the last of a month that is still to come. */
+export const MERIDIAN = `Take on the Meridian website, 14 hours, due ${new Date(Date.now() + 20 * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })}`;
 /** Their days before and after something is taken on. */
 export const ahead = async (page: Page, words = 'Take on the Meridian website, 44 hours, due the 24th') => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.look-ahead')).toBeVisible(); };
 /** The day of somebody whose first sentence made nothing: the first minute is over, and the day is empty. */
@@ -37,6 +39,10 @@ export const PHONE: Shot[] = [
   { name: 'Ask', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
   { name: 'Fit', act: async (p) => { await say(p, 'Asha wants to see a film tonight. Should I say yes?'); await p.getByRole('button', { name: /^Go/ }).click(); await expect(p.getByText('Moved off today')).toBeVisible(); } },
   { name: 'BeforeYes', act: (p) => ahead(p) },
+  { name: 'BeforeYesNew', own: true, act: async (p) => { await emptyDay(p); await ahead(p, MERIDIAN); } },
+  { name: 'BeforeYesNewTold', own: true, act: async (p) => { await emptyDay(p); await ahead(p, MERIDIAN); await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(`Ravi's draft, 4 hours, by ${new Date(Date.now() + 6 * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Asia/Kolkata' })}`); await p.keyboard.press('Enter'); await expect(p.getByText('Room is kept for')).toBeVisible(); } },
+  { name: 'BeforeYesNotCounted', own: true, act: async (p) => { await emptyDay(p); await ahead(p, MERIDIAN); await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('The audit thing with Meera, you know'); await p.keyboard.press('Enter'); await expect(p.locator('.look-ahead .voice')).toContainText('I did not count'); } },
+  { name: 'BeforeYesNewHours', own: true, act: async (p) => { await emptyDay(p); await ahead(p, MERIDIAN); await p.getByRole('button', { name: 'Change', exact: true }).click(); } },
   { name: 'BeforeYesHours', act: async (p) => { await ahead(p); await p.getByRole('button', { name: 'Change the hours' }).click(); } },
   { name: 'BeforeYesAsks', act: (p) => ahead(p, 'Take on the Meridian website, due the 24th') },
   { name: 'BeforeYesKept', act: async (p) => { await ahead(p); await p.getByRole('button', { name: 'Keep this plan' }).click(); await expect(p.locator('.look-kept')).toBeVisible(); } },

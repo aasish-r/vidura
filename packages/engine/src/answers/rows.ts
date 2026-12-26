@@ -1,8 +1,9 @@
 // How a record looks as a row, wherever it is listed.
-import { addDays, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
+import { addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday, tonight } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
+import { inTens } from '../place.ts';
 import type { Ctx } from '../views/types.ts';
 
 /** The name under a row that somebody else wrote. */
@@ -14,7 +15,7 @@ export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefine
 }
 
 export { inSentence } from '@vidura/assistant/phrase';
-export const nameOf = (s: Store, h: Happening): string => h.text ?? s.find(h.thing)?.name ?? '';
+export const nameOf = (s: Store, h: Happening): string => unanswered(h) ? L.invitation : h.text ?? s.find(h.thing)?.name ?? '';
 
 /** What repeats has a page where it can be ended, whether it rings or not: a class and the rent as well (027). Not what Vidura made, what only holds hours free, or what was read: a calendar would bring it back. */
 export const ends = (t: Thing): boolean => t.role === 'rhythm' && t.by !== 'vidura' && t.via !== 'read' && t.give !== 'hold';
@@ -23,6 +24,8 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
   if (!isThing(r)) {
     if (r.act === 'said') return { to: 'said', id: r.id };
     const t = c.s.find(r.thing), line = r.effects.map((e) => c.s.find(e.thing)).find((x) => x?.role === 'line' && x.page);
+    // Money leads to the plan it was for, and any other payment to its own page: the account it left holds many (#142).
+    if (r.act === 'do' && r.effects.some((e) => isMoney(e.unit))) { const plan = c.s.find(r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit))?.thing); return (t && goTo(c, t)) ?? (plan ? goTo(c, plan) : undefined) ?? { to: 'line', id: r.id }; }
     return goTo(c, t) ?? (line ? { to: 'line', id: line.id } : undefined);
   }
   switch (r.role) {
@@ -64,6 +67,8 @@ export function medicineRow(c: Ctx, h: Happening): Row {
 }
 /** An event that was read from a calendar. It belongs there: Vidura shows it and plans around it, and never changes it (#140). What it does with its own copy alone would only hide that the meeting still stands. */
 export const inCalendar = (h: Happening | undefined): boolean => !!h && h.via === 'read' && h.id.startsWith('cal:');
+/** A stranger's title: one line of plain text, and not a long one. */
+const oneLine = (s: string): string => { const x = [...s.replace(/\p{C}+/gu, ' ').replace(/\s+/g, ' ').trim()]; return x.length > 100 ? `${x.slice(0, 99).join('')}…` : x.join(''); };
 /** A row of the day. */
 export function dayRow(c: Ctx, h: Happening): Row {
   if (isDose(c.s, h)) return medicineRow(c, h);
@@ -73,7 +78,7 @@ export function dayRow(c: Ctx, h: Happening): Row {
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
   // A meeting is over when it is over. Nobody is asked whether it was done.
-  if (inCalendar(h)) { row.tone = 'theirs'; if (h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); } return row; }
+  if (inCalendar(h)) { row.tone = 'theirs'; if (h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); } if (unanswered(h)) row.under = oneLine(h.text ?? ''); return row; }
   if (h.state === 'done') { const right = cameTo(c, h); return { ...row, tone: 'done', ...(right ? { right } : {}), ...(t?.role === 'task' ? { tick: 'done' as const } : {}) }; }
   if (h.state === 'skipped') return { ...row, tone: 'done', right: 'left out' };
   if (x && x[1] <= c.w.now && h.when.day < c.today && t?.role === 'rhythm') return { ...row, tick: 'open' };   // a routine on a day that is over: it can still be marked, and nothing is said about it
@@ -94,7 +99,7 @@ export function ruleText(c: Ctx, r: Rule): string {
   if (r.freq === 'day') return (r.every ?? 1) === 1 ? 'every day' : r.every === 2 ? 'every other day' : `every ${r.every} days`;
   if (r.freq === 'week' && r.on?.length === 6 && (r.every ?? 1) === 1) return `every day but ${weekday(addDays('2026-12-20', [0, 1, 2, 3, 4, 5, 6].find((d) => !r.on!.includes(d))!))}`;
   if (r.freq === 'week') return (r.every ?? 1) === 1 ? `${on || weekday(r.from).slice(0, 3)}, weekly` : `${on || weekday(r.from).slice(0, 3)}, every ${r.every} weeks`;
-  return r.every === 12 ? `${c.f.day(r.from, { from: c.today })}, yearly` : `day ${r.monthDay ?? +r.from.slice(8)}, ${(r.every ?? 1) > 1 ? `every ${r.every} months` : 'monthly'}`;
+  return r.every === 12 ? `${c.f.day(r.from, { from: c.today })}, yearly` : `${(r.monthDay ?? +r.from.slice(8)) === 31 ? 'last day' : `day ${r.monthDay ?? +r.from.slice(8)}`}, ${(r.every ?? 1) > 1 ? `every ${r.every} months` : 'monthly'}`;
 }
 /** The next planned day of a task, if it has one. */
 export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && h.when.day >= c.today).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day))[0];
@@ -132,7 +137,7 @@ export function strip(c: Ctx, day: string): Strip {
   const from = instant(wall(day, '00:00'), c.w.zone), to = instant(wall(addDays(day, 1), '00:00'), c.w.zone), n = to - from, bar = new Uint8Array(n);
   const paint = (h: Happening, k: number) => { const x = span(h.when, c.w.zone); if (x) for (let i = Math.max(0, x[0] - from); i < Math.min(n, x[1] - from); i++) if (k > bar[i]) bar[i] = k; };
   for (const h of c.s.between(addDays(day, -1), addDays(day, 1))) {
-    if (h.act !== 'do' || h.state === 'skipped') continue; const t = c.s.find(h.thing);
+    if (h.act !== 'do' || h.state === 'skipped' || unanswered(h)) continue; const t = c.s.find(h.thing);
     if (goesBy(t?.serves, 'sleep') || h.effects.some((e) => goesBy(e.thing, 'sleep'))) paint(h, 3);
     else if (t?.give === 'hold' || sideOf(c.s, t) === 'work' || h.effects.some((e) => goesBy(e.thing, 'worktime'))) paint(h, 2); else if (!t?.serves) paint(h, 1);
   }
@@ -141,9 +146,11 @@ export function strip(c: Ctx, day: string): Strip {
   const free = bar.reduce((a, x) => a + (x ? 0 : 1), 0);
   return { parts, spoken: `${c.f.minutes(Math.round(free / 30) * 30)} free` };
 }
+/** An example as somebody says it where this person is: nobody in London pays 600 for a dinner, and a weight in the United States is in pounds. */
+export const asHere = (c: Ctx, x: string): string => { const y = inTens(c.country) ? x.replace('22,000', '2,200').replace(/(?<![\d,])([46])00(?![\d,])/, '$10') : x; return c.country === 'US' ? y.replace('Weight 64.1', 'Weight 141 lb') : c.country === 'GB' ? y.replace('Weight 64.1', 'Weight 64.1 kg') : y; };
 /** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself: a list, because to ask the rules would mean to load them before the first day. */
 export function suggest(c: Ctx, given: string[], alone: string[] = []): string[] {
   const all = c.medicines ? given.filter((x) => x !== EXAMPLES.dose) : given;
-  const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named;
-  return [...new Set([...named.filter((x) => EXAMPLES.here.includes(x)), ...alone])];
+  const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named.map((x) => asHere(c, x));
+  return [...new Set([...named.filter((x) => EXAMPLES.here.includes(x)), ...alone])].map((x) => asHere(c, x));
 }

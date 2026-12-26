@@ -8,7 +8,7 @@ import { demoEngine } from '../src/demo.ts';
 import { connect, nothingYet, serve, type Port } from '../src/wire.ts';
 
 const TODAY = '2026-12-17', rest = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
-const VIEWS: { [K in ViewName]?: In<K>[] } = { day: [{ day: TODAY }, { day: '2026-12-19' }], tasks: [{ side: 'work' }, { side: 'personal' }], task: [{ id: 'electricity' }], track: [{ page: 'goals' }, { page: 'money' }] };
+const VIEWS: { [K in ViewName]?: In<K>[] } = { day: [{ day: TODAY }, { day: '2026-12-19' }], tasks: [{ side: 'work' }, { side: 'personal' }], task: [{ id: 'electricity' }], track: [{}] };
 const each = Object.entries(VIEWS).flatMap(([v, ins]) => ins.map((i) => [v as ViewName, i] as const));
 const DO: Command[] = [{ do: 'tick', id: 'electricity', done: true }, { do: 'move', id: 'call1', day: '2026-12-18' }, { do: 'tick', id: 'nothing', done: true }, { do: 'move', id: 'flights', day: '2026-12-22', at: '19:00' }];
 
@@ -49,6 +49,12 @@ test('today goes along with the first look: drawn at once for whoever asks, befo
     await e.run({ do: 'tick', id: 'electricity', done: true }); s.attach(e); await until(() => drawn.length > 1); assert.equal(drawn[1], canon(await e.once('day', { day: TODAY })));
     const again: string[] = []; client.watch('day', { day: TODAY }, (out) => { again.push(canon(out)); }); await until(() => again.length > 0); await rest(); assert.deepEqual(again, [drawn[1]], 'what was sent along is not shown any more'); close();
   }
+});
+test('a window that is told that everything is forgotten keeps no day: whoever asks for today afterwards gets nothing, also when it was asked a moment before', async () => {
+  const { s, client, close } = pair(), day = await demoEngine().once('day', { day: TODAY }), drawn: unknown[] = [], watch = () => client.watch('day', { day: TODAY }, (out) => { drawn.push(out); }), start = { locale: 'en-IN', zone: 'Asia/Kolkata' }; client.status(() => {});
+  s.look(nothingYet(start, { dayAt: TODAY }), async () => day); await rest(); watch(); await rest(); assert.equal(drawn.length, 1, 'until then it is drawn at once');
+  watch(); client.end(nothingYet(start, { trouble: 'forgetting' })); await rest(); assert.equal(drawn.length, 1, 'asked just before'); watch(); await rest(); assert.equal(drawn.length, 1, 'asked afterwards');
+  client.end(nothingYet(start, { trouble: 'held' })); watch(); await rest(); assert.equal(drawn.length, 1); close();
 });
 test('a worker that never spoke did not load: the page is told, and nothing waits for ever. One that spoke is not called broken', async () => {
   const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']); await assert.rejects(client.run(DO[0]), /NotOpen/, 'nor what is asked later'); const later: unknown[] = []; client.status((x) => later.push(x.trouble)); assert.deepEqual(later, ['broken'], 'and who comes late is told');

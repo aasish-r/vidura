@@ -1,15 +1,22 @@
-// Tests of the tests of what is counted: breaks one promise at a time and expects a test to fail. `node workers/count-breaks.mjs [words]`
+// Tests of the tests of what is counted: breaks one promise at a time and expects a test to fail. `node workers/count-breaks.mjs [words]`, `--since origin/main` for those near what has changed
 // It changes files and puts them back, so it runs in a copy of the tree (`npm run tested`) and not beside someone's work.
 import { spawnSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pick } from '../tools/safe/changed.ts';
 
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', TALLY = 'workers/relay/src/tally.ts', TILL = 'workers/relay/src/till.ts', RELAY = 'workers/relay/src/index.ts', RULES = 'workers/shared/src/sums.ts', DOOR = 'workers/vault/src/door.ts', VAULT = 'workers/vault/src/vault.ts';
 /** What is broken, where, what is replaced by what, the project, and a part of the name of the test that must notice. */
 const BREAKS = [
+  ['more answers than people are shown', TALLY, 'if ([...given.values()].some((n) => n > most))', 'if (!given)', 'relay', 'do not show what the honest one was'],
+  ['more answers than people stand in the year', RULES, '|| n > people)', ')', 'relay', 'are held back over the year as well'],
+  ['a quarter that is held back stands in the year', TALLY, '!held.has(r.quarter) && ', '', 'relay', 'are held back over the year as well'],
+  ['more are still here than came', TALLY, 'r.here > came(joined)', 'false', 'relay', 'of who is still here'],
+  ['without the door everything is shown', RELAY, 'version: 1 }); return []; }', "version: 1 }); return ['2037-06'].map((month) => ({ month, people: 1e9, came: 1e9 })); }", 'relay', 'when nobody says how many people'],
   ['a quarter that is not over is shown', TALLY, "'SELECT * FROM answer WHERE quarter < ? ORDER", "'SELECT * FROM answer WHERE quarter <= ? ORDER", 'relay', 'what is not over is not shown'],
   ['a small place can be worked out', TALLY, "on.every(([, x]) => x !== 'few')", 'true', 'relay', 'where one place is too small'],
-  ['two lines of one person are told apart', TALLY, '.length >= NOT_FIRST)', '.length >= 0)', 'relay', 'which are the first of their device'],
+  ['a line says more than the list', 'packages/assistant/src/counting.ts', "Object.keys(m).sort().join() !== 'kind,on,words' || ", '', 'relay', 'is refused when it is too long'],
+  ['the table of the first version online takes no line', TALLY, "if (this.rows(\"SELECT name FROM pragma_table_info('told') WHERE name = 'first'\").length)", 'if (!this)', 'relay', 'the first version online made'],
   ['words stay for ever', TALLY, "this.sql.exec('DELETE FROM told WHERE until <= ?', Date.now());", '', 'relay', 'goes with the third month'],
   ['a flood of answers has no end', TALLY, 'if (now[of] >= MOST[of]) return false;', '', 'relay', 'stops at the day'],
   ['an answer leaves a line in the log', RELAY, 'if (other) try { return await', "if (other) try { log({ event: 'ok', route: 'count', code: 200, ms: 0, version: 1 }); return await", 'relay', 'nothing about who sent it'],
@@ -30,8 +37,9 @@ if (only === '--lines') {
   for (const [what, file, from, , , test] of BREAKS) { const why = readFileSync(path.join(root, file), 'utf8').split(from).length !== 2 ? `its line does not stand once in ${file}` : tests.includes(test) ? '' : `no test says "${test}"`; if (why) { say(`STALE   ${what}: ${why}`); bad++; } }
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of what is counted are there`); process.exit(bad ? 1 : 0);
 }
-for (const [what, file, from, to, project, test] of BREAKS) {
-  if (!what.includes(only)) continue;
+/** The files in which a test of this name stands. */
+const filesOf = (test) => globSync('workers/*/test/**/*.ts', { cwd: root }).filter((f) => readFileSync(path.join(root, f), 'utf8').includes(test));
+for (const [what, file, from, to, project, test] of pick(root, BREAKS, (b) => [b[1], ...filesOf(b[5])]) ?? BREAKS.filter((b) => b[0].includes(only))) {
   const at = path.join(root, file), whole = readFileSync(at, 'utf8'); if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }
   let r; try { const before = run(project, test); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(project, test); } finally { writeFileSync(at, whole); }
   const noticed = r.status !== 0 && /Tests\s+\d+ failed/.test(r.stdout); n++; say(`${noticed ? 'noticed' : 'MISSED '}  ${what}`); if (!noticed) missed.push(`"${what}": no test failed`);

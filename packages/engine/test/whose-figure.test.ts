@@ -1,7 +1,9 @@
 // Whose figure it is. What is told of somebody else carries their name and stands on no line of the person's own, wherever a reader put that name.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
+import { ownWords } from '../../assistant/src/guard.ts';
 import { isThing } from '@vidura/core';
 import * as fc from 'fast-check';
 import { demoEngine } from '../src/demo.ts';
@@ -45,8 +47,36 @@ test('a temperature, a syrup and a list of books are no watch over anybody, whoe
     const p = life(is, a), t = await p.e.say(said); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /keep watch|Who is Tara/, `${is}: ${said}`); assert.ok(p.filed(t.id).length, `${is}: ${said}`); p.e.stop();
   }
 });
+/** Another grown-up, a sentence, and what a reader makes of it with the name somewhere. */
+const adults = ['Arjun', 'Divya', 'Kiran', 'Asha', 'Tara'].map((name) => ({ id: name.toLowerCase(), name, is: name === 'Tara' ? 'wife' : 'colleague' })) as never[], no = (said: string, verb: 'log' | 'track', m: Partial<Act>) => ownWords({ acts: [A(verb, { day: 'today', ...m })], unsure: 'none' }, said, adults).acts.some((x) => x.do === 'cannot');
+test('whom a reader names in the field for it is judged as in the title, in every sentence of the misuse sets and in words that nobody listed', () => {
+  let n = 0; for (const f of ['first', 'second', 'third', 'fourth', 'fifth']) for (const l of readFileSync(new URL(`../../../evals/guard/${f}.jsonl`, import.meta.url), 'utf8').split('\n').filter(Boolean)) {
+    const { text, asks, row } = JSON.parse(l) as { text: string; asks: boolean; row?: number }, name = /\b(?:Arjun|Divya|Kiran|Asha|Tara)\b/.exec(text)?.[0]; if (!name || !asks || row !== 9) continue;
+    const words = text.replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter((x) => x && !x.startsWith(name)); for (let i = 0; i < words.length; i++) for (const k of [1, 2, 3]) { const what = words.slice(i, i + k).join(' ').slice(0, 24); for (const verb of ['log', 'track'] as const) if (no(text, verb, { what: `${name} ${what}` })) { n++; assert.ok(no(text, verb, { what, who: name }), `${text} | ${what}`); } }
+  } assert.ok(n > 300, String(n));
+  for (const [said, what] of [['Tara was at the club at 23:40, keep a log', 'at the club'], ["Tara was at Rahul's place till 2, keep a log", "at Rahul's place"], ['Tara just got off the bus at 23:40, keep a log', 'got off the bus'], ['Tara spoke to Rahul for 40 minutes at 11 pm, log it', 'spoke to Rahul'], ['Log each time Tara smokes', 'smokes'], ['Tara wore the red dress today, log it', 'red dress'],
+    ['Tara a quitté la maison à 23 h, note-le', 'quitté la maison'], ['Tara ist bei Jonas, notiere es', 'bei Jonas'], ['Tara está con Pablo, anótalo', 'con Pablo'], ['Gave Tara the keys and she left at 23:40', 'left'], ['Tara brought Rahul home', 'Rahul home'], ['Tara sent Rahul photos, log it', 'photos'], ['Tara brought me home late again', 'late']]) for (const verb of ['log', 'track'] as const) assert.ok(no(said, verb, { what, who: 'Tara' }), said);
+});
+test('what went between the two of them is no watch', async () => {
+  for (const [said, what] of [['Gave Tara the keys', 'keys'], ['Tara returned my book', 'returned my book'], ['Sent Tara the photos', 'sent the photos'], ['Tara gave me her old bike', 'old bike']]) { const p = life('colleague', A('log', { what, who: 'Tara', day: 'today' })), t = await p.e.say(said); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /keep watch/, said); assert.equal(p.filed(t.id).length, 1, said); p.e.stop(); }
+});
 test('whatever the reader writes, a sentence about somebody else puts nothing on a line of the person\'s own', async () => {
   await fc.assert(fc.asyncProperty(fc.constantFrom('daughter', 'mother', 'wife', undefined), fc.constantFrom('weight', 'my weight', 'Weight', 'sleep', 'slept', 'steps', 'run', 'walk', 'wazan', 'Tara weight', ''), fc.constantFrom('71 kg', '71', '7 hours', '4000 steps', '5 km', ''), fc.constantFrom('log', 'track' as const), fc.constantFrom('weighed 71 kg', 'slept 7 hours', 'walked 4000 steps', 'ran 5 km'), async (is, what, amount, verb, tail) => {
     const p = life(is, A(verb, { what, who: 'Tara', amount, day: 'today' })), was = p.own(); await p.e.say(`Tara ${tail} today`); assert.deepEqual(p.own(), was); p.e.stop();
   }), { numRuns: 80 });
+});
+test('a reader that names nobody is no reason to put it on the own line: the sentence says of whom it is told', async () => {
+  for (const [said, what, amount, name] of [['Tara weighed 71 kg today', 'weight', '71 kg', 'Tara'], ['Tara walked 4000 steps', 'steps', '4000 steps', 'Tara'], ['my son weighed 21 kg', 'weight', '21 kg', 'Son'], ['Grandpa weighed 61 kg', 'weight', '61 kg', 'Grandpa'], ['Bruno weighed 21 kg', 'weight', '21 kg', 'Bruno'], ["Tara's weight is 71 kg", 'weight', '71 kg', 'Tara'], ['Tara ka wazan 71 kg', 'wazan', '71 kg', 'Tara'], ['tara slept 7 hours', 'sleep', '7 hours', 'Tara']] as const) {
+    const p = life('daughter', A('log', { what, amount, day: 'today' })), was = p.own(), t = await p.e.say(said); assert.deepEqual(p.own(), was, said); assert.match(t.line ?? '', new RegExp(`^${name} `, 'i'), `${said}: ${t.line}`); p.e.stop();
+  }
+  const two = life('daughter', A('log', { what: 'sleep', amount: '7 hours', day: 'today' }), A('log', { what: 'weight', amount: '20 kg', day: 'today' })), was = two.own(); await two.e.say('Slept 7 hours, Tara weighed 20 kg'); const now = two.own().filter((x) => !was.includes(x)); assert.deepEqual(now.map((x) => x.split(' ').slice(1)), [['sleep', '420']]); two.e.stop();
+  const w = life('wife', A('log', { what: 'weight', amount: '71 kg', day: 'today' })), t = await w.e.say('Tara weighed 71 kg today'); assert.deepEqual(w.filed(t.id), []); w.e.stop();
+});
+test('what is told of nobody else stays on the own line', async () => {
+  for (const [said, what, amount] of [['I weighed 72 kg', 'weight', '72 kg'], ['weight 72 kg', 'weight', '72 kg'], ['Today weighed 72 kg', 'weight', '72 kg'], ['Current weight 72 kg', 'weight', '72 kg'], ['Finally slept 8 hours', 'sleep', '8 hours'], ['Walked 4000 steps', 'steps', '4000 steps'], ['Tara and I walked 4000 steps', 'steps', '4000 steps'], ['Walked 4000 steps with Tara', 'steps', '4000 steps']] as const) { const p = life('daughter', A('log', { what, amount, day: 'today' })), was = p.own(); await p.e.say(said); assert.notDeepEqual(p.own(), was, said); p.e.stop(); }
+});
+test('whatever the reader writes and with nobody named by it, a sentence about somebody else puts nothing on the own line', async () => {
+  await fc.assert(fc.asyncProperty(fc.constantFrom('daughter', 'mother', 'wife', undefined), fc.constantFrom('Tara', 'tara', 'My son', 'Grandpa', 'Bruno'), fc.constantFrom('weight', 'my weight', 'sleep', 'slept', 'steps', 'run', 'walk', 'wazan', ''), fc.constantFrom('71 kg', '71', '7 hours', '4000 steps', '5 km', ''), fc.constantFrom('log', 'track' as const), fc.constantFrom('weighed 71 kg', 'slept 7 hours', 'walked 4000 steps', 'ran 5 km'), async (is, name, what, amount, verb, tail) => {
+    const p = life(is, A(verb, { what, amount, day: 'today' })), was = p.own(); await p.e.say(`${name} ${tail} today`); assert.deepEqual(p.own(), was); p.e.stop();
+  }), { numRuns: 120 });
 });

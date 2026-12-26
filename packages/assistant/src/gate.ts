@@ -7,12 +7,13 @@ import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
 import { resolveDay } from './days.ts';
 import { isAmount, isMeasure } from './amount.ts';
-import { doseAlone, dosesAlone, isHour, isPart, ROUND, saysNo, wordsOf } from './dose-alone.ts';
+import { doseAlone, dosesAlone, hoursSaid, isHour, isPart, ROUND, saysNo, wordsOf } from './dose-alone.ts';
 import { mealed, plain } from './meals.ts';
 import type { Medicine } from './hands.ts';
 import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
-import { placesIn, rhythmIn, type Said } from './days-said.ts';
+import { owned } from './whose.ts';
+import { END_OF_MONTH, endOf, placesIn, rhythmIn, type Said, TOO } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
 export { dayOfIt, rhythmOf } from './when-said.ts';
 import { ending } from './shapes.ts';
@@ -50,7 +51,7 @@ const COUNT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', '
   AWAY = new RegExp(String.raw`(?<!\p{L})(?<!once )(?:in|after|en|dentro de|em|daqui a|dans|tra|fra) ${SPAN}(?!\p{L})(?! time)|(?<!\p{L})(?<!har )${SPAN} (?:baad|ke baad|from now|later)(?!\p{L})`, 'iu');
 /** How many days such a piece is. */
 const span = (m: RegExpExecArray): number => { const [n, unit] = m[1] ? [m[1], m[2]] : [m[3], m[4]]; return (+n || COUNT.indexOf(n.toLowerCase()) + 1) * (/^(?:week|haft|seman|semain|woche|settiman)/i.test(unit) ? 7 : 1); };
-const TODAY = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:today|tonight|this (?:morning|afternoon|evening)|aaj|hoy|hoje|heute|oggi|aujourd['’]hui)(?: only)?(?!\p{L})/iu, TOMORROW = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:tomorrow|kal|amanhã|demain|domani)(?: only)?(?!\p{L})/iu, WEEKDAY = /(?<!\p{L})(?:on |this |coming )?(sun|mon|tues|wednes|thurs|fri|satur)day(?!\p{L})/iu;
+const TODAY = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:today|tonight|this (?:morning|afternoon|evening)|aaj|hoy|hoje(?: à (?:noite|tarde))?|heute(?: (?:abend|nachmittag|nacht))?|oggi(?: pomeriggio)?|aujourd['’]hui|esta (?:noche|tarde|noite)|ce soir|cet apr[eè]s[- ]midi|stasera|stanotte|questa (?:sera|notte)|questo pomeriggio)(?: only)?(?!\p{L})/iu, TOMORROW = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:tomorrow|kal|amanhã|demain|domani)(?: only)?(?!\p{L})/iu, WEEKDAY = /(?<!\p{L})(?:on |this |coming )?(sun|mon|tues|wednes|thurs|fri|satur)day(?!\p{L})/iu;
 /** To ask for a reminder, to take, every day, please and thank you, in the other languages, as `plain` writes them. They say nothing that a medicine would have to keep to. No word for "not" and none for a day is here. No native speaker has read them. */
 const ASKING = new Set((
   'naku maku gurtu cheyi cheyandi cheyyi cheyyandi cheyu gurtucheyi gurtucheyandi vesukovali vesukovalani tisukovali tisukovalani prati roju pratiroju dayachesi ki ku gantalaku gantaku ani undi '
@@ -106,14 +107,24 @@ export function takenApart(said: string, today: Day, medicines: Medicine[] = [],
   const but = WITHOUT.exec(said), tail = but?.[0].replace(/^[,;\s]+|[\s.!]+$/g, ''); if (!but || !tail || !placesIn(tail, today).places.length || /\d ?(?:[ap]\.?m\b|baje|o'?clock)|\d:\d\d/i.test(tail)) return apart(said, today, medicines, names);
   const g = apart(`${said.slice(0, but.index)}${said.slice(but.index + but[0].length)}`, today, medicines, names); return { ...g, over: [tail, g.over].filter(Boolean).join(', ') };
 }
+/** "Don't stop giving Amma Ecosprin", "I must never miss Metformin", "it is not optional": a no to leaving it out asks for it (#159). */
+const KEPT = /(?<!\p{L})(?:(?:(?:i|we|you|he|she|\p{Lu}\p{L}+) )?(?:must|should|can) never|(?:(?:i|we|you|he|she) )?(?:must not|mustn['’]?t|cannot|can['’]?t)|do not|don['’]?t|never)(?: ever)?(?: let (?:me|him|her|(?:my )?\p{L}+))? (?:stop|skip|miss|quit)(?: (?:taking|take))?(?!\p{L})(?: giving(?=\s))?|(?<!\p{L})(?:(?:it|this|that)(?:['’]s| is) )?not optional\s*[:,;–-]?/iu;
+/** "Never give Amma Ecosprin without food at 8 am": the no is about the food, and the hour stands. It is asked with the condition named, and is neither refused nor filed (#159). */
+const ON_TERMS = /(?<!\p{L})(?<no>do not|don['’]?t|never|(?:must|should) (?:not|never)|mustn['’]?t|shouldn['’]?t)(?: ever)? (?<verb>give|take|swallow)(?<mid>(?: (?!or(?!\p{L}))[^\s,;.]+)+?) (?<terms>(?:without|before|after|with|on) (?:(?:an?|any|the|his|her|my|your) )?(?:food|meals?|eating|breakfast|lunch|dinner|milk|water|alcohol|tea|coffee|juice|empty stomach))(?!\p{L}| or(?!\p{L}))(?<tail>.*)$/iu;
 function apart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
   let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
+  if (hoursSaid(rest).length === 1 && !medicines.some((m) => m.at && namedIn(rest, [m]).length)) {
+    rest = owned(rest.replace(KEPT, (x) => (/optional/i.test(x) ? ' ' : new RegExp(`[,;]|${AND}`, 'iu').test(rest) ? x : /giving$/i.test(x) ? 'give' : ' '))).replace(/\s+/g, ' ').trim();
+    const on = ON_TERMS.exec(rest), x = on?.groups; if (on && x) { const g = apart(`${rest.slice(0, on.index)}${x.verb}${x.mid}${x.tail.replace(/^[\s,;]*(?:(?:but|and) )?(?:give|take) (?:it|them)(?= )/iu, '')}`, today, medicines, names); return { ...g, over: [`${x.no} … ${x.terms}`, g.over].filter(Boolean).join(', ') }; }
+  }
   const cut = (re: RegExp) => { const m = re.exec(rest); if (m) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`.replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').replace(/[ ,]+$/, '').trim(); return m; };
   // "Also at 8" says that it is one more hour (other-hour.ts reads that), and is no word that nobody understood.
   if (medicines.some((m) => m.at)) cut(/(?<!\p{L})(?:also|too|as well|bhi)(?!\p{L})/iu);
   rest = rest.replace(/(?<!\p{L})(?:(?:once|one time) (?:a|per|every|each|in a) day|(?:once|one time) daily|una vez (?:al|por) día|uma vez (?:ao|por) dia|une fois par jour|einmal (?:am Tag|täglich|pro Tag)|una volta al giorno|(?:din mein|roz) ek baar|ek baar roz)(?!\p{L})/giu, 'every day');
   // For how long and in how many days come first, so that neither is taken for how often.
   { const m = LONG.exec(rest); if (m) { last = span(m); cut(LONG); } else { const away = AWAY.exec(rest); if (away) { once = addDays(today, span(away)); cut(AWAY); } } }
+  // "On the last day of February", "of this month": that one date. "Of the month" and "at month end" may be every one, so for a medicine that is asked.
+  if (!once && !TOO.test(rest)) { const m = END_OF_MONTH.exec(rest), day = m && (m[1] || /this/i.test(m[0])) ? endOf(m[1], today) : undefined; if (day) { once = day; cut(END_OF_MONTH); } }
   const read = rhythmIn(rest, today), days = read?.odd ? undefined : read, often = read?.odd; if (days) rest = days.rest;
   { const m = HOURLY.exec(rest), n = m ? +m[1] || HOURS_OF[m[1].toLowerCase()] || COUNT.indexOf(m[1].toLowerCase()) + 1 : 0; if (n >= 4 && 24 % n === 0) { step = n; cut(HOURLY); rest = rest.replace(/(?<!\p{L})(?:starting|beginning|start|first|from|ab|desde|a partir de|depuis|da|dalle|se shuru|shuru)(?: (?:at|a las|as|um|alle|one at|dose at))?(?= \S)/giu, 'at').replace(/(?:at\s+)+at(?!\p{L})/giu, 'at'); } }
   if (days?.until) last = undefined;

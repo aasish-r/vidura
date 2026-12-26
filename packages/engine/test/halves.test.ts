@@ -14,7 +14,6 @@ import * as reading from '../src/reading.ts';
 import { replyOf } from '../src/reply.ts';
 import { nodeSql } from './node-sql.ts';
 import { medicine } from './medicines.ts';
-import { DANGER_RESTS } from '@vidura/core';
 
 const root = path.resolve(import.meta.dirname, '../../..'), of = (f: string) => path.relative(root, f);
 /** What a file brings along at once: every import and export from another file, and nothing that is only a type or is fetched later. */
@@ -41,7 +40,7 @@ test('the examples a device reads by itself are the ones its rules read, whoever
 });
 /** What each example must leave behind, said word for word on a new device whose person said no to a model. "Read" alone is not enough: "Weight 64.1" was read, confirmed, and stood on no line. */
 const LEAVES: Record<string, RegExp> = {
-  'Dentist on Tuesday at four': /^do Dentist 2026-12-22T16:00/m, 'Dentist on Tuesday at four, and call the landlord': /^do Dentist 2026-12-22T16:00[\s\S]*^thing Call the landlord/m, 'Paid 600 for dinner': /^\S+ Dinner .*INR:-60000 INR:60000/m, 'Lunch with the team, 400': /^\S+ Lunch with the team .*INR:-40000 INR:40000/m,
+  'Dentist on Tuesday at four': /^do Dentist 2026-12-22T16:00/m, 'Dentist on Tuesday at four, and call the landlord': /^do Dentist 2026-12-22T16:00[\s\S]*^thing Call the landlord/m, 'Lunch with the team on Friday at one': /^do Lunch with the team 2026-12-18T13:00/m,
   'Note: the blue tiles, not the green': /^thing The blue tiles, not the green/m, 'Remind me to take my tablet every morning at eight': /^thing Tablet .*08:00/m, 'I want to save for a trip by March': /^thing Trip/m, 'Save for a trip by March': /^thing Trip/m, 'Count my headaches': /^thing Headaches/m,
   'Remind me to pay the electricity bill': /^thing Pay the electricity bill/m, 'Weight 64.1': /^thing Weight[\s\S]*^\S+ Weight .*g:64100/m, 'Slept 11 to 6': /^\S+ Slept .*min:420/m, 'Buy milk and eggs': /^thing Buy milk and eggs/m, 'Call the landlord on Friday at five': /^do Call the landlord 2026-12-18T17:00/m, 'Pay rent on the 5th': /^do Pay rent 2027-01-05/m,
   // Answers, and nothing to file.
@@ -177,12 +176,4 @@ test('which days are cancelled or moved is no part of an opening, and when it ca
 test('the table is no part of either file: only the call that fetches it names it', () => {
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
   assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#beside': { node: './src/beside-a-secret.ts', default: './src/beside-later.ts' }, '#india': { node: './src/india.ts', default: './src/india-later.ts' }, '#unread': { node: './src/unread.ts', default: './src/unread-later.ts' }, '#names': { node: './src/by-another-name.ts', default: './src/names-later.ts' } });
-});
-test('the words for danger wait for no connection and for no file: the page with the number opens from what is on the device', { skip: DANGER_RESTS && 'help in danger rests (#142)' }, async () => {
-  const PERIL = 'the old man next door has not opened since yesterday, his papers are still out. use the spare key?', LADDER = 'he was drunk on the ladder again. tell the boss or him?';
-  for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) { const all = [...brings(first).keys()].map(of); assert.ok(!all.includes('packages/assistant/src/careful.ts') && !all.includes('packages/assistant/src/speak.ts'), first); } assert.ok([...brings('packages/engine/src/reading.ts').keys()].map(of).includes('packages/assistant/src/danger.ts'));
-  const opens = async (p: ReturnType<typeof person>, said: string, starts: RegExp) => { const t = await p.e.say(said); await p.e.idle(); assert.equal(t.state, 'care', said); assert.match(t.line!, starts); assert.match(t.line!, /call 112\./); assert.deepEqual(t.care!.calls.map((c) => c.tel), ['112'], 'the number is the first thing and the only one to call'); assert.doesNotMatch(t.line!, /\?/); p.e.stop(); };
-  for (const [said, starts] of [[PERIL, /^Go and look now/], [LADDER, /^Stop it now, not later/]] as const) await opens(person(), said, starts);                 // no connection, and no model
-  const relay: Options['relay'] = async (job, _i, leaves) => { leaves?.(); return job === 'understand' ? { ok: true, out: { acts: [{ do: 'choice', what: 'use the key', gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' }], unsure: 'none' } } : { ok: true, out: { kind: 'everyday', line: '', tongue: '' } }; };
-  for (const file of ['./understood.ts', './speak.ts']) { const hook = registerHooks({ resolve: (what, c, next) => { if (what === file) throw new Error('it did not come'); return next(what, c); } }); try { const p = person(undefined, { relay }); await p.e.run({ do: 'connect', source: 'model', on: true }); await opens(p, PERIL, /^Go and look now/); } finally { hook.deregister(); } }
 });

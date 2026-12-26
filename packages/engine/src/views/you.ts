@@ -23,15 +23,15 @@ export interface YouViews {
   sealed: { in: Record<string, never>; out: { note: Text; none: Text; rows: { kind: string; name: Text; use: Text; set: boolean; id?: Id;
     /** Two devices sealed one each without knowing of the other. Both are kept until one is chosen (`keys`, step `keep`). The newest first. */ apart?: { key: string; note: Text }[] }[];
     /** Nothing opens these any more, on any device. `keys` can begin afresh (step `afresh`). */ gone?: Line } };   // id: for `forget`, when it is set
-  reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; came: boolean; can: boolean; right?: Text }[]; line: Line; foot: Text; leaves: Row } };
-  leaves: { in: Record<string, never>; out: { title: Text; promises: { id: 'vault' | 'model' | 'counts' | 'makers' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[];
+  reads: { in: Record<string, never>; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; came: boolean; can: boolean; right?: Text; /** A browser read it at Google, and `note` says when. */ google?: true }[]; line: Line; foot: Text; leaves: Row } };
+  leaves: { in: Record<string, never>; out: { title: Text; /** A browser read a calendar there. The page has the words. */ google?: true; promises: { id: 'vault' | 'model' | 'counts' | 'makers' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[];
     /** One answer a week. `next`: what goes next, and can be held back. `list`: every question there is, with its kind. */
     counts?: { next?: Row; goes: Text; hold: Text; went: Row[]; list: { title: Text; note: Text; rows: Text[] }[] };
     /** The box for a line to the people who make Vidura. */
     tell?: { title: Text; note: Text; max: number } } };
-  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean;
-    /** A key on paper that waits its three days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
+  recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean; /** Ask for the last eight letters of the key that was made here (`keys`: `have`, `haveNot`). */ eight?: Text; /** Somebody came in with the key that is to be confirmed. That is asked first (`keys`: `vouch`, or `remove`, which ends the key too). */ came?: { id: string; line: Text }; /** What asking for a key without a lock means for a guest. */ without?: Text;
+    /** A key on paper that waits its days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */
   devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; link: boolean; passkey: boolean } };
-  device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[]; /** Why this device cannot shut anybody out yet. */ wait?: Text } };
+  device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[]; /** It knows the key on paper: asked before it is shut out (`remove`, with `key`). */ key?: Text; /** The number of this device, for a person who has two of one name. Never that of a guest: it is asked for, and has to be read on the other screen. */ number?: Text; /** It is a guest here, and its number says that it is the person's own (`keys`, step `vouch`). */ guest?: Text; /** Why this device cannot shut anybody out yet. */ wait?: Text } };
 }

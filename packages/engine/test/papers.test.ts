@@ -10,6 +10,7 @@ import { createEngine, type Host, type Options } from '../src/host.ts';
 import { TooLong } from '../src/papers.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 import { forgetAll } from './twice.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
 const engine = (records: Store = meera(), more: Partial<Options> = {}): Host => createEngine({ records, sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...more });
@@ -76,13 +77,13 @@ test('a year of payments is one change that can be sent; more than a change can 
   const e = engine(), d = await hand(e, paper(2000)); assert.ok(d.change, d.line); const bytes = packChange(e.store.log.get(d.change!)!).length; assert.ok(bytes < CHANGE_MAX * 0.95, `${bytes}`); assert.equal(LARGEST, CHANGE_MAX);
   const f = engine(), before = whole(f.store), no = await hand(f, paper(4000)); assert.equal(no.ok, false); assert.match(no.line!, /more than I can take in at once/); assert.equal(whole(f.store), before);
 });
-test('the entries and the account say which days no statement covers, and an account without a paper says nothing about any day', async () => {
-  const e = engine(), page = async (month?: string, line?: string) => (await e.once('entries', { ...(line ? { line } : {}), ...(month ? { month } : {}) })).uncovered; assert.equal(await page(), undefined);
-  await hand(e, accountPdf(small([{ day: '2026-11-05', n: -100, words: 'X' }], { from: '2026-11-04', to: '2026-11-10' }))); assert.equal(await page('2026-11'), 'No statement of Salary account covers Sun 1 Nov to Tue 3 Nov and Wed 11 Nov to Mon 30 Nov, so a payment may be missing.');
-  const d = await hand(e, accountPdf(small([{ day: '2026-11-22', n: -100, words: 'X' }], { from: '2026-11-21', to: '2026-12-10' }))), nov = await page('2026-11'), days = 'Wed 11 Nov to Fri 20 Nov';
-  assert.ok(d.line!.includes(days)); assert.equal(nov, `No statement of Salary account covers Sun 1 Nov to Tue 3 Nov and ${days}, so a payment may be missing.`, 'the paper and the page name the same days');
-  const dec = await page(); assert.equal(dec, 'No statement of Salary account covers Fri 11 to today, so a payment may be missing.'); assert.equal(await page(undefined, 'account'), dec); assert.equal((await e.once('line', { id: 'account' })).note, dec); assert.equal(await page(undefined, 'fund'), undefined); assert.equal((await e.once('line', { id: 'fund' })).note, undefined);
-  const f = engine(); await hand(f, accountPdf(month(true).account)); assert.equal((await f.once('entries', {})).uncovered, undefined, 'a statement for the whole of it leaves nothing to say');
+test('the account says which days no statement covers, and an account without a paper says nothing about any day', async () => {
+  const e = engine(), note = async (id = 'account') => (await e.once('line', { id })).note; assert.equal(await note(), undefined);
+  await hand(e, accountPdf(small([{ day: '2026-11-05', n: -100, words: 'X' }], { from: '2026-11-04', to: '2026-11-10' }))); const d = await hand(e, accountPdf(small([{ day: '2026-11-22', n: -100, words: 'X' }], { from: '2026-11-21', to: '2026-12-10' })));
+  assert.ok(d.line!.includes('Wed 11 Nov to Fri 20 Nov')); assert.equal(await note(), 'No statement of Salary account covers Fri 11 to today, so a payment may be missing.'); assert.equal(await note('fund'), undefined);
+  // Two papers of one month with days between them.
+  const f = engine(); await hand(f, accountPdf(small([{ day: '2026-12-02', n: -100, words: 'X' }], { from: '2026-12-01', to: '2026-12-05' }))); await hand(f, accountPdf(small([{ day: '2026-12-10', n: -100, words: 'X' }], { from: '2026-12-09', to: '2026-12-17' })));
+  assert.match((await f.once('line', { id: 'account' })).note!, /covers Sun 6 to Tue 8, so/);
 });
 
 const pdf = accountPdf(month().account), MINE = { ...month().account, holder: 'ARJUN SAMPLE', ends: '9999' }, whose = accountPdf(MINE);
@@ -148,7 +149,7 @@ test('with any paper waiting, a tick stays under a tenth of a second, whatever t
   const torn = accountPdf(many(2000)); torn[Buffer.from(torn).lastIndexOf('\nendstream') - 1] ^= 1; const nameless = () => { const s = meera(); s.commit('meera', [{ ...(s.thing('account') as Thing), ends: undefined } as Rec, ...Array.from({ length: 8 }, (_, i) => ({ id: `other${i}`, role: 'line' as const, name: `Other ${i}`, by: 'meera', via: 'said' as const, line: { unit: 'INR', shape: 'level' as const, kind: 'account' as const } }))]); return s; };
   for (const [name, papers, records] of [['another balance', [clashing, accountPdf(many(2000))], meera()], ['which account', [accountPdf(many(2000))], nameless()], ['whose', [accountPdf(many(2000, { holder: 'ARJUN SAMPLE', ends: '9999' }))], meera()], ['damaged', [torn], meera()]] as const) {
     let now = NOW; const e = engine(records, { clock: () => now }); for (const [i, b] of papers.entries()) { await give(e, `p${i}`, b); await e.idle(); } assert.equal((await opens(e)).length, 1, name);
-    const drawn: unknown[] = [], stop = e.status((x) => { drawn.push(x); }), took: number[] = []; for (let i = 0; i < 6; i++) { now += 60_000; const t = performance.now(); if (i % 2) await e.run({ do: 'write', text: `Line ${i}` }); await opens(e); await e.once('bell', {}); took.push(performance.now() - t); } stop();
+    const drawn: unknown[] = [], stop = e.status((x) => { drawn.push(x); }), took: number[] = []; for (let i = 0; i < 6; i++) { now += 60_000; const t = own(); if (i % 2) await e.run({ do: 'write', text: `Line ${i}` }); await opens(e); await e.once('bell', {}); took.push(own() - t); } stop();
     assert.ok(Math.min(took[1], took[3], took[5]) < 100 && Math.min(took[0], took[2], took[4]) < 100, `${name}: ${took.map(Math.round).join(', ')} ms`); assert.equal((await opens(e)).length, 1, name);
   }
 });

@@ -23,7 +23,7 @@ export interface DayViews {
   week: { in: { day: Day }; out: {
     title: Text; line?: Line; from: Clock; to: Clock; minutes: number; hours: { at: number; label: Text }[]; now?: { day: Day; at: number };
     days: { day: Day; label: Text; name: Text; isToday: boolean; past: boolean; go: Go; shortNight?: Text; strip: Strip;   // label: T 17. name: Thursday 17 December
-      blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go; dose?: true; daily?: true; theirs?: true }[] }[];   // theirs: it stands in the person's calendar. daily: it is there every day of this week at this hour, so it steps back
+      blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go; dose?: true; daily?: true; theirs?: true; open?: true }[] }[];   // theirs: it stands in the person's calendar. open: an invitation nobody has answered. daily: it is there every day of this week at this hour, so it steps back
     noDay: { count: number; text: Text };
   } };
   /** How a day closed: its last row, and a short note. No parts and no words: no note. `next` is the day that opens under it. */
@@ -44,8 +44,8 @@ export interface DayViews {
   planned: { in: { change: string }; out: { title: Text; line: Line; placed: Row[]; out: { row: Row; futures: FutureCard[] }[]; undo: Text } };
 }
 
-/** taken: already full. free: nothing stands there. new: what was asked for. moved, promise: what goes elsewhere or could, and what somebody waits for. `share` is a part of that day's hours. */
-export interface Bar { kind: 'taken' | 'free' | 'new' | 'moved' | 'promise'; share: number; text?: Text }
+/** room: kept for an older promise that has no hours yet. taken: already full. free: nothing stands there. new: what was asked for. moved, promise: what goes elsewhere or could, and what somebody waits for. `share` is a part of that day's hours. */
+export interface Bar { kind: 'room' | 'taken' | 'free' | 'new' | 'moved' | 'promise'; share: number; text?: Text }
 /** `spoken`: the whole day as one sentence, for whoever does not see the bars. `gap`: a week ends above it. */
 export interface DayBars { id: string; day: Text; gap?: true; before: Bar[]; after: Bar[]; spoken: Text }
 export interface AheadOut {
@@ -55,6 +55,10 @@ export interface AheadOut {
   changes: { title: Text; rows: { id: string; what: Text; from?: Text; /** It stands where it stood: the words before the day. */ stays?: Text; to: Text }[] };
   /** How long it takes, said or guessed. `open`: nobody knows, so it is asked. Send `choose` with `hours:12.5`. */
   hours?: { text?: Text; value?: string; open?: true; button: Text; label: Text; set: Text };
+  /** Nobody has said when they work: what was taken for it stands under the headline, and can be put right there. No `yes`: the headline asks something already, so this is one line and no second question. Send `choose` with `works:1.2.3@09:00-17:00`. */
+  asks?: { text: Text; yes?: { key: string; label: Text }; change: Text; daysName: Text; days: { n: number; label: Text; on: boolean }[]; from: { label: Text; value: string }; to: { label: Text; value: string }; set: Text };
+  /** They were said just now, on this page. */
+  works?: { text: Text; change: string };
   notes?: Text[]; keep?: { key: string; label: Text }; chips: { key: string; label: Text; on: boolean }[];
   /** It is over: kept, with the change that Undo takes back, or left as it was. */
   kept?: { text: Text; change?: string };

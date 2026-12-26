@@ -19,6 +19,7 @@ import { back, go, place } from '../../router.ts';
 import { answers, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
+import { ForAdults, WentWrong } from '../you/makers.tsx';
 import { opens } from '../left.ts';
 import { LookAhead } from './ahead.tsx';
 
@@ -94,8 +95,8 @@ function WhatNow() {
   );
 }
 
-const Shown = ({ shows, of }: { shows: NonNullable<Turn['shows']>; of: string }) =>
-  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
+const Shown = ({ shows, of, silent }: { shows: NonNullable<Turn['shows']>; of: string; silent: boolean }) =>
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
@@ -129,13 +130,14 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
 
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
-const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
-  <div class={care.now ? 'gutter-card care now' : 'gutter-card care'}>
+const Care = ({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) => (
+  <div class="gutter-card care">
     <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
     {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
     {care.foot && <p class="second">{care.foot}</p>}
     {care.stay && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
     {care.can && <Button look="text" class="quiet" onClick={() => void offer('What can you do?')}>{care.can}</Button>}
+    {care.put && <Button look="text" class="quiet" onClick={() => void run({ do: 'choose', turn: of.id, key: 'put' })}>{care.put}</Button>}
   </div>
 );
 
@@ -181,7 +183,7 @@ const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
 );
 
 export function Answer({ t }: { t: Turn }) {
-  const care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0 && !t.first, said = useSignal(false);
+  const beside = t.shows?.view === 'ahead' && t.shows.in.turn !== t.id, care = t.state === 'care', rows = !t.shows && (!care || !!t.care?.filed) && t.became.length > 0 && !t.first, said = useSignal(false);
   // Said yes to, and on its way: the line that asked for the yes has had its answer.
   const going = said.value && t.unread === 'unasked';
   return (
@@ -196,26 +198,30 @@ export function Answer({ t }: { t: Turn }) {
       {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} quiet={!!t.near} /></div>}
-      {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. */}
-      {t.alone?.try && !t.near && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
-      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
-      {t.care && <Care care={t.care} />}
+      {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. On the page of a look the picture says how to say it. */}
+      {t.alone?.try && !t.near && !beside && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
+      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
+      {t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.mayRing && t.question && <NoRing />}
       {t.ringsOff && <LetRing />}
-      {t.shows && <Shown shows={t.shows} of={t.id} />}
-      {t.first && <NowInVidura t={t} title={t.first.title} />}
+      {/* Told on the page of a look: its own way back stands under it, and the picture comes after. */}
+      {beside && t.change && (t.state === 'done' || t.state === 'asking') && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.shows && <Shown shows={t.shows} of={t.id} silent={!t.line} />}
+      {t.first && !beside && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
-      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.change && !t.first && (t.state === 'done' || t.state === 'asking' || t.care?.filed) && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.fits && !beside && <div class="gutter see-fit"><Button small onClick={() => void decide({ do: 'choose', turn: t.id, key: 'fit' })}>{t.fits}</Button></div>}
       {(t.state === 'done' || t.became.length > 0) && !care && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
+      {!care && !t.near && !t.apart && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong /></>}
     </>
   );
 }

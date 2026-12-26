@@ -1,6 +1,6 @@
 // Where a person lives, as far as a clock and a language can tell: it settles the money a bare "400" is in and whom the care page names.
 // The clock comes first. Many phones in India are set to American English.
-import { homeUnit, type Store } from '@vidura/core';
+import { MONEY_RESTS, homeUnit, type Store } from '@vidura/core';
 import { saidPacks, type SaidPack } from '@vidura/money';
 
 const ZONES: Record<string, string> = {
@@ -24,8 +24,12 @@ const NEAR: Record<string, RegExp> = Object.fromEntries(Object.entries({
 export const nearby = (locale: string, zone: string): string => Object.keys(NEAR).find((c) => NEAR[c].test(zone)) ?? (!zone.includes('/') || zone.startsWith('Etc/') ? countryOf(locale, zone) : '');
 /** The currency of the account they use, and before there is one, of the country they are in. */
 export function currencyOf(s: Store, locale: string, zone: string): string {
-  const held = homeUnit(s); if (held) return held;
+  // Money for a plan in another currency ("200 dollars on the website") says nothing about what a bare "500" means the next time (packages/core/src/resting.ts).
+  const first = s.find('account')?.line?.unit, held = MONEY_RESTS ? first ?? s.things('line').filter((t) => t.line!.kind === 'account' && !t.with).sort((x, y) => ((x.made ?? '9') + x.id < (y.made ?? '9') + y.id ? -1 : 1))[0]?.line?.unit : homeUnit(s); if (held) return held;
   const country = countryOf(locale, zone); return MONEY[country] ?? (EURO.has(country) ? 'EUR' : 'USD');
 }
+/** Is a dinner some tens there, and not some hundreds? By the money of the country, as above. */
+const TENS = new Set(['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'SGD', 'CHF']);
+export const inTens = (country: string): boolean => TENS.has(MONEY[country] ?? (EURO.has(country) ? 'EUR' : 'USD'));
 /** The words of a country about money. Without a pack the lines are the same and no shop is known. */
 export const packOf = (unit: string): SaidPack => Object.values(saidPacks).find((p) => p.unit === unit) ?? { country: '', unit, noise: saidPacks.IN_SAID.noise, shops: [], issuers: [] };

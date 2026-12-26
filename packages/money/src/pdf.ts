@@ -1,8 +1,7 @@
 // pdf.js, loaded the first time a file is opened. It is used for one thing: words and where they stand on the page.
 // Never loaded: its viewer, its script sandbox, its fonts and its image decoders. So a script inside a file has nothing to run it.
 import { clean } from './text.ts';
-import { quickCheck } from './lock6.ts';
-import { candidates, missing, type Secrets } from './passwords.ts';
+import type { Secrets } from './passwords.ts';
 import type { Secret } from './pack.ts';
 
 export const LIMITS = { bytes: 10_000_000, pages: 120, cells: 120_000, letters: 3_000_000, ms: 20_000, tries: 400, lines: 5000 };       // lines: about twice what one change can hold, so nothing is refused here that could be filed
@@ -37,11 +36,11 @@ export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
     // A copy: pdf.js takes the memory away from whoever owns it.
     const t = pdf.getDocument({ data: bytes.slice(), verbosity: 0, disableFontFace: true, useSystemFonts: false, useWasm: false, useWorkerFetch: false, enableXfa: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false, maxImageSize: 0, ...(pdfWorker ? { worker: pdfWorker as never } : {}) });
     task = t;
-    const quick = quickCheck(bytes);
-    let next: Iterator<{ shape: string; password: string }> | undefined, facts: Secrets | undefined, tries = 0, handing: Promise<void> = Promise.resolve();
+    let quick: ((password: string) => Promise<boolean>) | undefined, next: Iterator<{ shape: string; password: string }> | undefined, facts: Secrets | undefined, tries = 0, handing: Promise<void> = Promise.resolve();
     t.onPassword = (give: (password: string) => void) => {
       handing = handing.then(async () => {
-        if (!next) { facts = (await o.secrets?.()) ?? {}; next = candidates(facts, o.shapes, o.first); }
+        const { quickCheck, candidates, missing } = await import('./locked-pdf.ts');
+        if (!next) { quick = quickCheck(bytes); facts = (await o.secrets?.()) ?? {}; next = candidates(facts, o.shapes, o.first); }
         let got = next.next();
         while (quick && !got.done && !late && tries < max.tries && !(await quick(got.value.password))) { tries++; got = next.next(); }
         if (got.done || tries++ >= max.tries) { gaveUp = missing(facts ?? {}, o.shapes); facts = undefined; await t.destroy(); return; }

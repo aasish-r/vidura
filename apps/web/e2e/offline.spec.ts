@@ -77,9 +77,10 @@ test('the two fonts of the first words are asked for by the page itself, once', 
 const broken = test.extend({ uncaught: async ({ browserName: _ }, use) => { await use(undefined); } });
 broken.describe('a version with a mistake of ours in it', () => {
   const dist = path.resolve(import.meta.dirname, '../dist'), MINE = 'I cannot show this page properly. The mistake is mine, and your records are safe.', SHUT = 'Your records are here, and I cannot open them. I have changed nothing.';
-  for (const [wrong, what, line, kind] of [['view', 'a view fails in the engine', MINE, /^TypeError worker-/], ['page', 'a page fails while it is drawn', MINE, /^TypeError index-/], ['start', 'the engine fails while it opens', SHUT, /^RangeError worker-/]] as const) broken(`says so when ${what}, "Try again" brings the mended one, and it leaves a trace without a word of anyone's`, async ({ page }, info) => {
+  for (const [wrong, what, line, kind] of [['view', 'a view fails in the engine', MINE, /^TypeError opening-/], ['page', 'a page fails while it is drawn', MINE, /^TypeError index-/], ['start', 'the engine fails while it opens', SHUT, /^RangeError opening-/]] as const) broken(`says so when ${what}, "Try again" brings the mended one, and it leaves a trace without a word of anyone's`, async ({ page }, info) => {
     broken.setTimeout(120_000); broken.skip(!info.project.name.endsWith('light'));
-    const bad = mkdtempSync(path.join(tmpdir(), 'vidura-wrong-')); execFileSync('node', ['e2e/later.ts', bad, wrong], { cwd: path.dirname(dist), stdio: 'inherit', timeout: 120_000 });
+    // The mended version is this one, and tells the site what trace it finds on the disk.
+    const [bad, mended] = [wrong, 'seen'].map((what) => { const to = mkdtempSync(path.join(tmpdir(), 'vidura-wrong-')); execFileSync('node', ['e2e/later.ts', to, what], { cwd: path.dirname(dist), stdio: 'inherit', timeout: 120_000 }); return to; });
     const s = await site(dist);
     /** What happens when all windows were closed: the version that the site has now comes in. */
     const next = () => page.evaluate(async () => { const r = (await navigator.serviceWorker.getRegistration())!; await r.update(); const w = r.installing ?? r.waiting; if (!w) throw new Error('nothing new'); await new Promise<void>((yes) => { const look = () => { if (w.state === 'installed') w.postMessage('come in'); if (w.state === 'activated') yes(); }; w.addEventListener('statechange', look); look(); }); });
@@ -91,11 +92,15 @@ broken.describe('a version with a mistake of ours in it', () => {
         await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toBeVisible(); await expect(says).toHaveCount(0);
         await page.goto(`${s.at}/#/today`); await expect(says).toBeVisible();
       }
-      s.put(dist); await page.reload(); await expect(says, 'a reload alone brings the same version').toBeVisible();
+      s.put(mended); await page.reload(); await expect(says, 'a reload alone brings the same version').toBeVisible();
       await page.getByRole('main').getByRole('button', { name: 'Try again' }).click(); await expect(page.locator('.day')).toBeVisible({ timeout: 30_000 }); await expect(says).toHaveCount(0);
       await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toBeVisible();
       await page.goto(`${s.at}/#/leaves`); const version = /version (\w{7})\./.exec(await page.getByText('This is version', { exact: false }).innerText())![1];
-    } finally { await s.close(); rmSync(bad, { recursive: true, force: true }); }
+      // What the page had in its drawer goes to the records after they have opened, and is found there at the next start.
+      type Trace = { at: string; made: string; what: string }[]; const noted = () => s.asked.filter((f) => f.startsWith('/noted/')).map((f) => JSON.parse(decodeURIComponent(f.slice('/noted/'.length))) as Trace).at(-1) ?? [];
+      await expect(async () => { const n = s.asked.length; await page.reload(); await expect(ladder(page).or(page.getByText('This is version', { exact: false })).first()).toBeVisible(); await expect.poll(() => s.asked.slice(n).some((f) => f.startsWith('/noted/'))).toBe(true); expect(noted().some((m) => kind.test(m.what)), JSON.stringify(noted())).toBe(true); }).toPass({ timeout: 30_000 });
+      for (const m of noted()) { expect(m.made).toBe(version); expect(m.at).toMatch(/^\d{4}-\d\d-\d\dT\d\d$/); expect(Object.keys(m).sort()).toEqual(['at', 'made', 'what']); } expect(JSON.stringify(noted())).not.toMatch(/ladder/i);
+    } finally { await s.close(); for (const x of [bad, mended]) rmSync(x, { recursive: true, force: true }); }
   });
 });
 

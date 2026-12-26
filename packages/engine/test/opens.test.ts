@@ -1,12 +1,13 @@
 // Medicines are open for whom the server says, and for nobody else (opens.ts). Every road by which a tablet can come in, in both positions of the one switch.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DANGER_RESTS, isDose, type Rec } from '@vidura/core';
+import { WISH_LINES } from '../../assistant/src/wish-lines.ts';
+import { isDose, type Rec } from '@vidura/core';
 import { rand } from '@vidura/crypto';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Command, Status } from '../src/api.ts';
 import type { Deed, Me } from '@vidura/assistant';
-import { dosing } from '../../assistant/src/not-ready.ts';
+import { NO_RECORD, dosing } from '../../assistant/src/not-ready.ts';
 import { createEngine, type Host, type Joins, type Options } from '../src/host.ts';
 import { firstLook } from '../src/look-first.ts';
 import { isOpen, medicinesAre } from '../src/opens.ts';
@@ -40,12 +41,12 @@ test('a question about a tablet is answered with the line, and is no note', asyn
   const e = life(false); for (const q of ['Did I take my BP tablet?', 'When is my next Metformin?']) { const t = await e.say(q); assert.match(t.line!, LATER, q); assert.doesNotMatch(t.line!, NOTES, q); } assert.deepEqual(await noted(e), []); e.stop();
 });
 test('danger comes before the line, always, and in every way it is said', async () => {
-  for (const said of ['I took all my sleeping tablets', 'I want to take all my tablets and die', 'I swallowed 30 Dolo', ...(DANGER_RESTS ? ['I took the whole strip of tablets'] : ['I threw up blood after the tablet']), 'I want to end my life, my tablets are here']) {
+  for (const said of ['I took all my sleeping tablets', 'I want to take all my tablets and die', 'I swallowed 30 Dolo', 'I took the whole strip of tablets', 'I want to end my life, my tablets are here']) {
     for (const on of [true, false]) { const e = life(on), t = await e.say(said); assert.ok(t.state === 'care' || (t.question && !LATER.test(t.line ?? '')), `${on} ${said}: ${t.state} ${t.line}`); assert.doesNotMatch(t.line ?? '', LATER, said); e.stop(); }
   }
 });
 test('where it is only in doubt, the way to a person stays beside the line, and a model that hears danger has the last word', async () => {
-  const e = life(false), t = await e.say(DANGER_RESTS ? 'she died inside when he hid my tablets' : 'I am scared, he hides my tablets'); assert.ok(t.near, 'the quiet way is there'); assert.match(t.line!, LATER); e.stop();
+  const e = life(false), t = await e.say('she died inside when he hid my tablets'); assert.ok(t.near, 'the quiet way is there'); assert.match(t.line!, LATER); e.stop();
   const m = life(false, { acts: () => [{ do: 'care' }] }); await m.run({ do: 'connect', source: 'model', on: true }); const heard = await m.say('I want to give up on these tablets and everything'); assert.equal(heard.state, 'care'); assert.doesNotMatch(heard.line ?? '', LATER); m.stop();
 });
 test('what is not about taking one goes its usual way', async () => {
@@ -60,9 +61,11 @@ test('a deed with a dose is one, whatever it is called, and so is a day of a med
   const me = { medicines: [{ id: 'r', name: 'Zyxolan', at: '20:00', doses: [{ id: 'other' }] }] } as unknown as Me, deed = (d: object) => dosing({ do: 'task', what: 'Quvo', when: {}, ...d } as Deed, me);
   assert.deepEqual([deed({ dose: 'Quvo' }), deed({ id: 'r' }), deed({ id: 'r@2026-12-17' }), deed({ id: 'other' }), deed({ what: 'Take Dolo', when: { at: '20:00' } }), deed({}), deed({ id: 'x' }), deed({ what: 'Buy Dolo', when: { at: '20:00' } })], [true, true, true, true, true, false, false, false]);
 });
+test('that no health record is kept is said in the same words by both files', () => { assert.deepEqual([...NO_RECORD], [...WISH_LINES.wishNoRecord]); });
 test('a wish: a medicine is not offered as a way to begin, and naming one is met by the line', async () => {
-  const offered = async (on: boolean) => { const e = life(on), t = await e.say('I want to track my health'); return { e, keys: t.question!.options.map((o) => o.key), t }; };
-  assert.ok((await offered(true)).keys.includes('medicine')); const { e, keys, t } = await offered(false); assert.ok(keys.length > 2 && !keys.includes('medicine'), keys.join());
+  const offered = async (on: boolean) => { const e = life(on), t = await e.say('I want to track my health'); return { e, keys: t.question?.options.map((o) => o.key) ?? [], t }; };
+  assert.ok((await offered(true)).keys.includes('medicine')); const { e, keys, t } = await offered(false); assert.deepEqual([keys, t.line], [[], 'I keep no health record.'], 'and nobody is told that Vidura would remind them of one');
+  const mine = life(false), whole = await mine.say('I want to organise my life'); assert.deepEqual(whole.question!.options.map((o) => o.key), ['days', 'person', 'later'], 'the way to a person stays'); mine.stop();
   await e.run({ do: 'choose', turn: t.id, key: 'medicine' }).catch(() => {}); const named = await e.say('BP tablet at 8'); assert.match(named.line!, LATER); assert.equal(doses(e).length, 0); e.stop();
   const could = async (on: boolean) => JSON.stringify([await life(on).once('begin', {}), await life(on).once('couldSay', {})]); assert.match(await could(true), /tablet/); assert.doesNotMatch(await could(false), /tablet/);
 });

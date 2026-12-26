@@ -86,7 +86,7 @@ export type What =
   | { source: 'share'; kind: 'text'; body: { text: string } }
   | { source: 'share'; kind: 'file'; body: { name: string; type: string; size: number } }
   /** From here on each fact is all that the source says about a stretch of time. What it does not hold is not there any more, or is not known. */
-  | { source: 'calendar'; kind: 'events'; body: Stretch & { events: CalendarEvent[] } }
+  | { source: 'calendar'; kind: 'events'; body: Stretch & { events: CalendarEvent[]; /** Read by a browser from Google, and not by the phone. */ by?: 'google'; /** There was more than was taken. */ cut?: true } }
   | { source: 'sleep'; kind: 'nights'; body: Stretch & { nights: { from: number; to: number; asleep: number }[] } }          // asleep: whole minutes, without the times awake when the source knows them
   | { source: 'steps'; kind: 'days'; body: Stretch & { days: { day: string; steps: number }[] } }                            // a day that is left out is unknown, and never zero
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
@@ -95,7 +95,7 @@ export type What =
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };   // whole: the phone still knew the full day
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
-export type CalendarEvent = { id: string; title: string; place?: string; calendar: string } & ({ from: number; to: number } | { day: string; last: string });
+export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });
 
 export interface Inbox {
   /** Oldest first. They are still there afterwards: a crash before they are filed loses nothing. */

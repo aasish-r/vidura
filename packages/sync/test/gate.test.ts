@@ -2,8 +2,8 @@
 // rings must be as they were, on the device and on the server. A new method of Account has to be put in one of the two lists below, or this fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, hash, newLinkSecret, ownerId, rand } from '@vidura/crypto';
-import { Account, Copied, Declined, Refused, type Seeds, Shut } from '../src/account.ts';
+import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, apply, b64, hash, holder, newLinkSecret, ownerId, packRing, rand, unpackRing } from '@vidura/crypto';
+import { Account, CameIn, Copied, Declined, NotThat, Refused, type Seeds, Shut, Strange } from '../src/account.ts';
 import { encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
 import { Offline } from '../src/protocol.ts';
@@ -21,11 +21,14 @@ class Browser implements Seeds { kept: Partial<Record<Which, Bytes>> = {}; async
 class Key implements Passkeys { secret = rand(32); vault: Bytes | null = null; gives = true;
   answer(): PasskeyAnswer { const of = (x: Bytes) => hash(new Uint8Array([...this.secret, ...x])); return { credential: rand(16), host: 'app.example', vault: this.vault!, ...(this.gives ? { prf: { vault: of(PRF_INPUT.vault), sealed: of(PRF_INPUT.sealed) } } : {}) }; }
   async create(vault: Bytes) { this.vault = vault; return this.answer(); } async get() { return this.vault ? this.answer() : null; } }
+/** The seeds of each device, for a test that signs in its place. */
+const theirs = new Map<Account, Phone | Browser>();
 class Town { time = 1_797_000_000_000; server = new MemoryServer(() => this.time); cut = false;
-  open(seeds: Seeds, store = new MemoryStore()) { return Account.open({ store, seeds, transport: this.server.transport(() => { if (this.cut) throw new Offline('cut'); }), host: 'app.example', now: () => this.time, wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); } }); }
+  async open(seeds: Seeds, store = new MemoryStore()) { const a = await this.#open(seeds, store); theirs.set(a, seeds as Phone); return a; }
+  #open(seeds: Seeds, store: MemoryStore) { return Account.open({ store, seeds, transport: this.server.transport(() => { if (this.cut) throw new Offline('cut'); }), host: 'app.example', now: () => this.time, wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); } }); }
   get rings() { return [...this.server.spaces.values()][0].rings; } }
 interface Scene { t: Town; a: Account; seeds: Phone | Browser; store: MemoryStore; other: Account; key: Key; paper: string; left: string }
-const kinds = (a: Account) => a.holders.map((h) => h.kind + (h.unsure ? '?' : '')).sort(), mine = (a: Account) => a.holders.find((h) => h.me)!.id;
+const kinds = (a: Account) => a.holders.map((h) => h.kind + (h.unsure ? '?' : '')).sort(), mine = (a: Account) => a.holders.find((h) => h.me)!.id, number = (a: Account, id: string) => a.holders.find((h) => h.id === id)!.number;
 /** One device with a passkey, a key on paper, a second device, and one more key on paper that nobody has confirmed. `a` has just been opened again. */
 async function scene(web: boolean, sealed: boolean): Promise<Scene> {
   const t = new Town(), seeds = web ? new Browser() : new Phone(), store = new MemoryStore(), first = await t.open(seeds, store), key = new Key(); await first.begin(t.server.invite());
@@ -41,6 +44,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   wroteDown: (s) => s.a.wroteDown(),
   linkOther: (s) => s.a.linkOther(newLinkSecret()),
   renew: (s) => s.a.renew(true),
+  vouch: (s) => s.a.vouch(mine(s.other), number(s.a, mine(s.other))),
   'renew, when nobody is looking': (s) => s.a.renew(),
   'remove, a device': (s) => s.a.remove([mine(s.other)]),
   'remove, a passkey': (s) => s.a.remove([s.a.holders.find((h) => h.kind === 'passkey')!.id]),
@@ -50,7 +54,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'keyBehind', 'hollow', 'early', 'asNew', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');
@@ -78,7 +82,7 @@ for (const [name, web, shut] of SHUT) for (const sealed of [true, false]) test(`
 });
 test('the same steps go through once the lock is open, so the table above says something', async () => {
   for (const web of [true, false]) for (const [step, go] of Object.entries(STEPS)) {
-    if (/^(conceal|enterWithPasskey|linkOther)$/.test(step) || step.includes('nobody')) continue;
+    if (/^(conceal|enterWithPasskey|linkOther|vouch)$/.test(step) || step.includes('nobody')) continue;
     const s = await scene(web, true); if (web) await s.a.unlock(s.paper); const n = s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n; await go(s);
     if (step !== 'sealed') assert.ok(s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n > n, step);
   }
@@ -94,7 +98,7 @@ test('somebody at an open device: no key, no way back in, and what they do leave
     // All that is left is to ask. It is seen at once, waits, and one tap ends it, on a device with no lock at hand.
     await a.askPaper(); await other.refresh(); assert.deepEqual([other.asked!.by, other.asked!.me, other.asked!.ready], [mine(a), false, false]); assert.equal(other.told.at(-1)!.did, 'ask'); assert.ok(Math.abs(other.asked!.from - t.time - 3 * DAY) <= 900_000);
     t.time += 2 * DAY; await assert.rejects(a.newPaper(), Shut); t.time -= 1.5 * DAY; await assert.rejects(a.newPaper(), Shut); t.time += 1.5 * DAY;
-    await other.stopPaper(); t.time += 5 * DAY; await assert.rejects(a.newPaper(), Shut); assert.equal(a.asked, undefined); await a.refresh(); assert.deepEqual(a.told.slice(-2).map((x) => x.did), ['ask', 'stop']);
+    await other.stopPaper(); t.time += 5 * DAY; await assert.rejects(a.newPaper(), Shut); assert.equal(a.asked, undefined); await a.refresh(); assert.deepEqual(a.told.filter((x) => !x.lapsed).slice(-2).map((x) => x.did), ['ask', 'stop']);
     assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true, 'the key of the person who lives here');
   }
 });
@@ -112,7 +116,7 @@ test('coming in with a new key confirms nothing: the old one works, and whoever 
   for (const seeds of [new Browser(), new Phone()]) {
   const { t, a, paper, left } = await scene(false, true), b = await t.open(seeds); assert.equal(await b.enterWithPaper(left), true); assert.deepEqual(kinds(b).filter((k) => k.startsWith('paper')), ['paper', 'paper?']);
   assert.equal(await b.unlock(left), true); for (const go of [() => b.wroteDown(), () => b.remove([mine(a)]), () => b.newPaper(), () => b.addPasskey(new Key())]) await assert.rejects(go(), (e) => e instanceof Shut || e instanceof Refused); b.shut(); await assert.rejects(b.remove([mine(a)]), Shut, 'with its own finger neither'); if (seeds instanceof Phone) { await b.unlock(paper); assert.ok(await b.addPasskey(new Key()), 'the confirmed key is a lock here too'); b.shut(); }
-  assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true); await a.refresh(); assert.deepEqual(a.told.filter((x) => x.did === 'add' && x.by.kind === 'paper').length, 3, 'each entry is in the list'); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false); await b.refresh(); if (seeds instanceof Phone) assert.ok(await b.addPasskey(new Key()), 'confirmed: now it is a device like any other');
+  assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), true); await a.refresh(); assert.deepEqual(a.told.filter((x) => x.did === 'add' && x.by.kind === 'paper').length, 3, 'each entry is in the list'); assert.equal(a.unanswered.length, seeds instanceof Phone ? 0 : 1, 'the phone had a confirmed key behind it, and is hers since then'); if (a.unanswered.length) await assert.rejects(a.wroteDown(), (e) => e instanceof CameIn && e.ids.includes(mine(b))); for (const id of a.unanswered) await a.vouch(id, number(a, id)); await a.wroteDown(); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false); await b.refresh(); if (seeds instanceof Phone) assert.ok(await b.addPasskey(new Key()), 'confirmed: now it is a device like any other');
   }
 });
 test('a lost phone: whoever comes in with the key on paper shuts it out at once, on a new phone and in a browser', async () => {
@@ -185,10 +189,6 @@ test('somebody makes the first key on paper at an open device and does not confi
     await a.remove([mine(b), a.holders.find((h) => h.unsure)!.id]); assert.deepEqual(kinds(a), ['device']); assert.ok(await a.addPasskey(new Key())); await assert.rejects(b.refresh());
   }
 });
-test('the only device is lost and the key on paper was never confirmed: it reads at once, and shuts the old device out after three days', async () => {
-  const t = new Town(), a = await t.open(new Browser()); await a.begin(t.server.invite()); const left = await a.newPaper(), b = await t.open(new Browser()); await b.enterWithPaper(left); await b.askPaper(); await a.refresh(); assert.equal(a.asked!.by, mine(b)); t.time += 3 * DAY + 900_000;
-  const next = await b.newPaper(); await b.wroteDown(); await b.unlock(next); await b.remove([mine(a)]); assert.deepEqual(kinds(b), ['device', 'paper']); await assert.rejects(a.refresh());
-});
 test('whoever asks and stops over and over pushes nobody out of the list of who came', async () => {
   const { t, a, other, paper } = await scene(true, true); await a.unlock(paper); await a.addPasskey(new Key()); a.shut(); const came = () => a.told.filter((x) => x.did === 'add').map((x) => x.n), was = came(); assert.ok(was.length >= 5);
   for (let i = 0; i < 60; i++) { await a.askPaper(); await a.stopPaper(); } assert.deepEqual(came(), was); const line = a.told.filter((x) => x.did === 'ask' || x.did === 'stop'); assert.deepEqual(line.map((x) => [x.did, x.times]), [['stop', 60]]);
@@ -205,4 +205,93 @@ test('a browser in which nothing opens the sealed values any more begins a new l
   const now = () => encode([t.rings.vault.changes, t.rings.sealed.changes].map((r) => r.map((c) => c.sig))), before = now(); await assert.rejects(a.sealAnew(), Shut); await a.unlock(paper); await assert.rejects(a.sealAnew(), Shut); assert.equal(await a.unlock(key.answer()), false); await assert.rejects(a.sealAnew(), Shut); assert.deepEqual(now(), before);
   assert.equal(await a.unlock(next), true); await a.sealAnew(); assert.equal(a.sealedGone, false); a.shut(); await assert.rejects(a.sealed(), Shut); assert.equal(await a.unlock(next), true); await a.sealed(true); assert.deepEqual(kinds(a), ['device', 'paper']);
   const phone = await t.open(new Phone()); await phone.enterWithPaper(next); assert.equal(phone.opensSealed, true, 'whoever comes in with that key opens them too');
+});
+
+// ---- a new key for everybody ----
+
+/** The other device of the scene is a phone that is nobody's guest. It takes a key on paper out by the rules, and writes noise where others would find the new key. `spoil`: whose place. */
+async function hostile(s: Scene, spoil: (id: string) => boolean, how: 'noise' | 'lost' = 'noise'): Promise<void> {
+  const { rekey, follows, signed } = await import('../../crypto/src/ring.ts'), r = s.other.lock.ring, me = mine(s.other), left = s.other.holders.find((h) => h.unsure)!.id, h = await holder(theirs.get(s.other)!.kept.vault!);
+  const k = await rekey(r.ring, r.epoch + 1, how === 'lost' ? rand(32) : s.other.lock.key, [...r.members.values()].filter((m) => m.id !== left)); for (const id of Object.keys(k.part.wraps)) if (spoil(id)) k.part.wraps[id] = { enc: b64(rand(1120)), ct: b64(rand(48)) };
+  assert.deepEqual(await s.other.call('ringAdd', { vault: [signed({ ...follows(r, me, s.t.time), kind: 'remove', ids: [left], ...k.part }, h)], sealed: [] }), {});
+}
+test('a new key that does not open here: the device keeps the old one, says who signed it, and takes up nothing of it', async () => {
+  for (const web of [true, false]) for (const how of ['noise', 'lost'] as const) {
+    const s = await scene(web, true), { a, other, store } = s, was = [a.lock.ring.n, a.lock.epoch]; await other.refresh(); await hostile(s, (id) => how === 'noise' && id === mine(a), how);
+    for (let i = 0; i < 2; i++) await assert.rejects(a.refresh(), (e) => e instanceof Strange && e.by === mine(other)); assert.deepEqual([a.lock.ring.n, a.lock.epoch, a.strange], [...was, mine(other)]);
+    const again = await s.t.open(s.seeds, store); assert.deepEqual([again.lock.epoch, again.strange], [was[1], mine(other)], 'also after a restart, and without a connection'); await assert.rejects(again.finish().then(() => again.refresh()), Strange);
+  }
+});
+test('a new key that opens here is taken up, with the rest of what changed, and no word is said', async () => {
+  const s = await scene(true, true); await s.other.refresh(); await s.other.remove([s.other.holders.find((h) => h.unsure)!.id]); await s.a.refresh(); assert.deepEqual([s.a.strange, s.a.lock.epoch], [undefined, s.other.lock.epoch]);
+});
+test('a browser replaces its key on paper: the new one takes the old one out itself, and where it is not at hand any more the lock does at its next opening', async () => {
+  for (const restart of [false, true]) {
+    const s = await scene(true, true), { t, seeds, store, paper } = s; let { a } = s; await a.unlock(paper); const next = await a.newPaper(); a.shut();
+    if (restart) { t.cut = true; await a.wroteDown().catch(() => { /* remembered */ }); assert.equal(a.remembered, true); t.cut = false; a = await t.open(seeds, store); await a.finish(); assert.deepEqual(kinds(a).filter((k) => k.startsWith('paper')), ['paper', 'paper'], 'both are good until then'); await a.unlock(next); } else await a.wroteDown();
+    assert.deepEqual(kinds(a).filter((k) => k.startsWith('paper')), ['paper']); assert.equal(await (await t.open(new Phone())).enterWithPaper(paper), false); assert.equal(await (await t.open(new Browser())).enterWithPaper(next), true);
+  }
+});
+test('browsers alone: a key on paper that nobody confirmed ends for everybody after its day, though none of them takes it out by itself', async () => {
+  const t = new Town(), a = await t.open(new Browser()), key = new Key(); await a.begin(t.server.invite()); await a.addPasskey(key); await a.unlock(key.answer()); const left = await a.newPaper(); a.shut(); const b = await t.open(new Browser()); await b.enterWithPasskey(key);
+  t.time += DAY + 900_000; await b.finish(); assert.equal(t.rings.vault.ring!.unsure.length, 1, 'it stands there still'); for (const x of [a, b]) { assert.ok(!x.holders.some((h) => h.kind === 'paper')); assert.deepEqual([x.told.at(-1)!.did, x.told.at(-1)!.lapsed], ['remove', true]); }
+  await assert.rejects((await t.open(new Browser())).enterWithPaper(left)); await b.unlock(key.answer()); assert.equal(t.rings.vault.ring!.unsure.length, 0, 'and goes with the next lock that is opened'); assert.equal(b.told.filter((x) => x.lapsed).length, 1);
+});
+test('a guest waits seven days, and only while no other device of hers is in use; one tap there makes it her own', async () => {
+  for (const seeds of [new Browser(), new Phone()]) {
+    const { t, a, left } = await scene(false, true), b = await t.open(seeds); await b.enterWithPaper(left); await a.refresh(); assert.deepEqual([b.guest, a.holders.find((h) => h.id === mine(b))!.guest], [true, true]);
+    await assert.rejects(b.askPaper(), (e) => e instanceof Refused && e.why === 'near'); assert.equal(b.asked, undefined); await assert.rejects(b.vouch(mine(b), number(b, mine(b))), Shut);
+    (theirs.get(a) as Phone).code = 'no'; (theirs.get(a) as Phone).finger = 'no'; await assert.rejects(a.vouch(mine(b), number(b, mine(b))), Shut, 'the phone asks for its lock'); (theirs.get(a) as Phone).finger = 'fits'; const wrong = a.holders.find((h) => h.me)!.number; await assert.rejects(a.vouch(mine(b), wrong), (e) => e instanceof NotThat && !e.alike); await a.vouch(mine(b), number(b, mine(b))); await b.refresh(); assert.equal(b.guest, false); if (seeds instanceof Phone) assert.ok(await b.addPasskey(new Key()));
+  }
+});
+test('the only device is lost for good: the guest waits seven days after nobody has used another for a month', async () => {
+  const t = new Town(), a = await t.open(new Browser()); await a.begin(t.server.invite()); const left = await a.newPaper(), b = await t.open(new Browser()); await b.enterWithPaper(left); await assert.rejects(b.askPaper(), Refused); t.time += 36 * DAY; await b.askPaper(); assert.equal(b.asked!.from - t.time > 6.9 * DAY, true);
+  t.time += 3 * DAY + 900_000; assert.equal(b.asked!.ready, false); await assert.rejects(b.newPaper(), Shut); t.time += 4 * DAY; const next = await b.newPaper(); await b.wroteDown(); await b.unlock(next); await b.remove([mine(a)]); assert.deepEqual(kinds(b), ['device', 'paper']);
+});
+test('a server that lets a guest wait although another device is in use is not believed by that device', async () => {
+  for (const lately of [true, false]) {
+    const { t, a, left } = await scene(false, true), b = await t.open(new Browser()); await b.enterWithPaper(left); await a.refresh(); const [space] = [...t.server.spaces.values()];
+    // It forgets who has been here, as a server would that helps somebody.
+    const forget = () => { for (const [k, x] of [...space.sessions]) if (x.member !== mine(b)) space.sessions.delete(k); space.sent.clear(); };
+    if (!lately) t.time += 40 * DAY; forget(); await b.askPaper(); t.time += 7 * DAY + 900_000; forget(); await b.newPaper(); const was = a.lock.ring.n;
+    if (lately) { await assert.rejects(a.refresh(), /did not wait/); assert.equal(a.lock.ring.n, was); } else { await a.refresh(); assert.ok(a.lock.ring.n > was, 'it was away for longer itself'); }
+  }
+});
+test('a device signs in anew now and then, so that the server knows it has been here', async () => {
+  const { t, a } = await scene(false, true), since = () => Math.max(...[...[...t.server.spaces.values()][0].sessions.values()].filter((x) => x.member === mine(a)).map((x) => x.since)); await a.refresh(); const first = since(); t.time += 4 * DAY; await a.refresh(); assert.equal(since(), first); t.time += 2 * DAY; await a.refresh(); assert.equal(since(), t.time);
+});
+test('a new key that leaves out only the passkey and the key on paper: nobody sees it until one of them is used, and then it is said and mended', async () => {
+  const s = await scene(true, true), { a, other, paper, key } = s, id = (k: string) => a.holders.find((h) => h.kind === k && !h.unsure)!.id, was = { paper: id('paper'), passkey: id('passkey') }; await other.refresh(); await hostile(s, (x) => x === was.paper || x === was.passkey); await a.refresh(); assert.deepEqual([a.strange, a.hollow], [undefined, undefined]);
+  assert.equal(await a.unlock(key.answer()), true); assert.equal(a.hollow, was.passkey); assert.equal(await a.unlock(paper), true); assert.equal(a.hollow, was.paper); const next = await a.newPaper(); await a.wroteDown(); assert.equal(a.hollow, undefined); s.t.time += DAY; assert.equal(await (await s.t.open(new Browser())).enterWithPaper(next), true); await a.unlock(next); assert.equal(a.hollow, undefined);
+});
+test('not mine: everybody who came in with that key goes with it, and who was said to be hers stays', async () => {
+  const { t, a, left } = await scene(false, true); t.time += 1; const all = await Promise.all([1, 2, 3].map(() => t.open(new Browser()))); for (const x of all) { await x.enterWithPaper(left); await a.refresh(); } await a.vouch(mine(all[2]), number(all[2], mine(all[2])));
+  assert.equal(a.unanswered.length, 2); await a.remove([mine(all[0])]); assert.deepEqual([a.unanswered.length, a.holders.some((h) => h.unsure)], [0, false]); for (const x of all.slice(0, 2)) await assert.rejects(x.refresh()); await all[2].refresh(); assert.equal(all[2].guest, false);
+});
+test('two devices with the same digits: neither is taken for hers', async () => {
+  // One pair of keys and many ids: somebody who chooses the id finds a pair soon.
+  const { t, a, left } = await scene(false, true), { add, memberEntry, newMemberId, paperHolder, parseRecovery, numberOf } = await import('@vidura/crypto'), h = await holder(), seen = await paperHolder(parseRecovery(left)!, 'vault'), by = a.holders.find((x) => x.unsure)!.id, ring = () => t.rings.vault.ring!; const had = new Map<string, string>(); let pair: string[] = [];
+  for (let i = 0; i < 200_000 && !pair.length; i++) { const id = newMemberId(), n = numberOf(ring(), { id, role: 'owner', kind: 'device', sign: b64(h.signPub), kem: b64(h.kemPub), accept: '' }); if (had.has(n)) pair = [had.get(n)!, id]; had.set(n, id); } assert.equal(pair.length, 2);
+  const guest = await t.open(new Browser()); await guest.enterWithPaper(left); let { ring: r } = guest.lock; const { apply } = await import('@vidura/crypto'), ops = []; for (const id of pair) { const op = await add(r, seen, by, guest.lock.key, memberEntry(r.ring, h, 'device', id), { at: t.time }); ops.push(op); r = apply(r, op); }
+  const s = [...t.server.spaces.values()][0]; s.rings.vault.ring = r; s.rings.vault.changes.push(...ops); await a.refresh(); for (const id of pair) await assert.rejects(a.vouch(id, number(a, id)), (e) => e instanceof NotThat && e.alike);
+});
+/** A vault with a change in it that the rules of today refuse, as an older version could write one. The device and the server both hold it. */
+async function begunEarly(which: 'vault' | 'sealed') {
+  const { follows, signed } = await import('../../crypto/src/ring.ts'), { opHash } = await import('../../crypto/src/rules.ts'), s = await scene(false, true), { t, store, seeds } = s;
+  const kept = unpackRing(store.slot(`ring.${which}`)!), h = await holder((which === 'vault' ? seeds : s.seeds).kept[which]!), me = [...kept.members.values()].find((m) => m.kind === 'device' && m.sign === b64(h.signPub))!.id;
+  const change = signed({ ...follows(kept, me, t.time), kind: 'sure', ids: ['nobody'] }, h), head = opHash(change), ring = { ...kept, n: kept.n + 1, head, heads: [...kept.heads, b64(head)] };
+  assert.throws(() => apply(kept, change, which)); t.rings[which].changes.push(change); t.rings[which].ring = ring; store.write({ slots: { [`ring.${which}`]: packRing(ring) } }); return { ...s, change, a: await t.open(seeds, store) };
+}
+test('a vault begun under older rules, which refuses every new device, is known on a device that is in, once, and after a restart too', async () => {
+  for (const which of ['vault', 'sealed'] as const) {
+    const { t, a, store, seeds, paper } = await begunEarly(which); assert.equal(a.early, false, 'not looked at yet'); await assert.rejects((await t.open(new Phone())).enterWithPaper(paper), 'a new device is refused');
+    t.cut = true; await assert.rejects(a.asNew(), Offline); assert.equal(a.early, false); t.cut = false; assert.equal(await a.asNew(), true); assert.equal(a.early, true, which); assert.equal(await a.asNew(), false, 'once is enough'); assert.equal((await t.open(seeds, store)).early, true);
+  }
+  const { a } = await scene(false, true); assert.equal(await a.asNew(), true); assert.equal(a.early, false, 'a vault of today'); assert.equal(await a.asNew(), false);
+});
+test('a server that hands out other changes than those this device holds cannot have a good vault taken for an early one', async () => {
+  const { t, a } = await scene(false, true); await a.refresh(); const { changes } = t.rings.vault, bent = (i: number) => changes.map((c, n) => n === i ? { ...c, sig: c.sig.map((x, k) => k ? x : x ^ 1) } : c);
+  for (const lie of [bent(0), bent(1), bent(changes.length - 1), changes.slice(1), changes.slice(0, -1), [], [...changes].reverse()]) { t.rings.vault.changes = lie; assert.equal(await a.asNew(), false); assert.equal(a.early, false); }
+  t.rings.vault.changes = changes; const inner = t.rings.sealed.changes; t.rings.sealed.changes = inner.map((c) => ({ ...c, sig: c.sig.map((x) => x ^ 1) })); assert.equal(await a.asNew(), false); assert.equal(a.early, false);
+  t.rings.sealed.changes = inner; assert.equal(await a.asNew(), true); assert.equal(a.early, false);
 });

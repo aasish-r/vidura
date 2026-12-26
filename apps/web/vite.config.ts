@@ -1,3 +1,4 @@
+import { ON, STORY } from './src/first-page.ts';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -56,7 +57,7 @@ function fonts(): Plugin {
   return {
     name: 'vidura-fonts',
     transformIndexHtml: { order: 'post', handler(_, { bundle, filename }) {
-      if (!bundle || !/(index|privacy)\.html$/.test(filename)) return [];
+      if (!bundle || !/(index|privacy|early)\.html$/.test(filename)) return [];
       return FIRST.map((name) => {
         const file = Object.keys(bundle).find((f) => name.test(f)); if (!file) throw new Error(`no font fits ${name}`);
         return { tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${file}`, crossorigin: '' }, injectTo: 'head' as const };
@@ -65,13 +66,21 @@ function fonts(): Plugin {
   };
 }
 
+/** What stands beside a link to Vidura that somebody shares. It says what the first page says, so it comes with the first page. */
+function shared(): Plugin {
+  return { name: 'vidura-shared', transformIndexHtml: { order: 'post', handler(_, { filename }) {
+    if (!ON || !/(^|\/)index\.html$/.test(filename)) return []; const title = STORY.line.join(' ');
+    return [{ name: 'description', content: `${title} ${STORY.knows}` }, { property: 'og:title', content: title }, { property: 'og:description', content: STORY.knows }, { property: 'og:site_name', content: 'Vidura' }].map((attrs) => ({ tag: 'meta', attrs, injectTo: 'head' as const }));
+  } } };
+}
+
 /** The engine's thread is started by a small file that comes before the page's own script (src/early.ts). */
 function early(): Plugin {
   return {
     name: 'vidura-early',
     transformIndexHtml: { order: 'post', handler(_, { bundle, filename }) {
       if (!bundle || !/(^|\/)index\.html$/.test(filename)) return [];
-      const file = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry && f.name === 'early'); if (!file) throw new Error('no file starts the engine');
+      const file = Object.values(bundle).find((f) => f.type === 'chunk' && !!f.facadeModuleId?.endsWith('/src/early.ts')); if (!file) throw new Error('no file starts the engine');
       return [{ tag: 'script', attrs: { type: 'module', crossorigin: '', src: `./${file.fileName}` }, injectTo: 'head-prepend' as const }];
     } },
   };
@@ -109,20 +118,24 @@ function made(): string {
   try { return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().slice(0, 7); } catch { return (process.env.GITHUB_SHA ?? 'unknown').slice(0, 7); }
 }
 
+/** What a thread needs at its start goes into one file. Left to itself the bundler makes some twenty-five of it, and a browser pays for each one: to ask for it, to read it, to tie it to the others. Measured, a fifth of the engine's start.
+ *  The example's thread is cut otherwise, so it brings its own copy of the engine. No device keeps that one: see tools/kept.ts. */
+const OPENING = { groups: [{ name: 'opening', tags: ['$initial' as const], test: (id: string) => !/\/(?:worker|example|long-worker)\.ts$/.test(id) }] };
+
 export default defineConfig(({ mode }) => {
   const packages = shipped(mode === 'production');
   return {
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
   define: { __MADE__: JSON.stringify(made()), __HOSTS__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts) },   // the first for the phone's shell, whose own address is localhost, and all of them because a passkey may have been made at another
-  plugins: [tokens(), fonts(), early(), files(), left(), likePages(), packages.page], worker: { format: 'es', plugins: () => [sqlite(), packages.worker(), ...(process.env.PLAIN ? [] : [short()])] },
+  plugins: [tokens(), fonts(), early(), shared(), files(), left(), likePages(), packages.page], worker: { format: 'es', rolldownOptions: { output: { codeSplitting: OPENING } }, plugins: () => [sqlite(), packages.worker(), ...(process.env.PLAIN ? [] : [short()])] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {
     target: ['chrome144', 'safari18'],
     manifest: true,
     // The page of parts and the long life to measure with are for us, not for a release.
-    rollupOptions: { input: ['index.html', 'privacy.html', 'src/sw.ts', 'src/early.ts', ...(mode === 'pictures' ? ['parts.html', 'long.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
+    rollupOptions: { input: ['index.html', 'privacy.html', 'early.html', 'src/sw.ts', 'src/early.ts', ...(mode === 'pictures' ? ['parts.html', 'long.html'] : [])], output: { entryFileNames: (c) => (c.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') } },
   },
   };
 });

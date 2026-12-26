@@ -11,6 +11,7 @@ export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, ready
 export { blank, inDoubt, keptNone, type Known, leaks, type Mark, Mask, names, type Person, sealed } from './mask.ts';
 export { listHere, setList } from './beside.ts';
 export { lacksList } from './sealed.ts';
+export { STAND_INS } from './sealed.ts';
 export { fillIndia, lacksIndia, needsIndia, NoTable, setIndia } from './numbers.ts';
 export * from './hands.ts';
 export type { Standing } from './right-one.ts';
@@ -19,7 +20,7 @@ export { inSentence } from './phrase.ts';
 export { medicineIn } from './shapes.ts';
 export { whoseIs } from './whose.ts';
 export { saysMedicine, meant, namedIn, namesOne, overdose } from './medicine.ts';
-export { again, askFirst, asTask, carePage, askTime, atHours, secretKind, settle, surelyDanger, turn, warm, without } from './turn.ts';
+export { again, askFirst, asTask, carePage, putIt, putOn, askTime, atHours, secretKind, settle, yesOrNo, turn, warm, without } from './turn.ts';
 export { firstHour, hoursIn } from './which.ts';
 export { lengthOf } from './work-said.ts';
 export * from './guess.ts';

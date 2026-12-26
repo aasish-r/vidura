@@ -467,10 +467,10 @@ export class Store {
    *  Each record is laid down once at the end, however many writes it got. Copied for each of them, the fields of one record cost their square, and a few thousand small changes stopped a device for minutes. */
   private laying: Laid | undefined;
   private lay(at: Laid, touched: Set<Id>): void {
-    if (at.forgot.length) {
-      this.erase(at.forgot.flatMap((x) => x.ids)); for (const theirs of [true, false]) if (at.forgot.some((x) => x.theirs === theirs)) for (const id of this.untake(theirs)) touched.add(id);
-    }
+    if (at.forgot.length) this.erase(at.forgot.flatMap((x) => x.ids));
     for (const [id, w] of at.recs) if (!this.forgotten.has(id)) this.set(id, w, at.indexed.has(id));
+    // Only now: a sentence of this very lump may have taken along what was forgotten in it.
+    for (const theirs of [true, false]) if (at.forgot.some((x) => x.theirs === theirs)) for (const id of this.untake(theirs)) touched.add(id);
     for (const id of at.hide) if (!this.forgotten.has(id)) this.hide(id);
     for (const id of this.lean()) { touched.add(id); this.dirty.recs.add(id); }
     this.regs.rest();
@@ -519,7 +519,7 @@ export class Store {
     if (o.f === 'gone') { if (!cur || cur.at < at) { regs.gone = { at, src: mine.src, ...(o.v ? { hides: o.over ?? [] } : {}) }; this.hide(o.id); } return; }
     // Something forgotten in the same box may stand in what is written over here, and was mine.
     if (this.laying?.forgot.length && cur && holdsTaken(o.f) && deviceOf(cur.at) === this.device) this.clean(o.f, this.becoming(o.id)?.[o.f], this.laying.forgot.some((x) => x.theirs));
-    if (!isWords(o.f)) { if (!cur || cur.at < at) { regs[o.f] = { at, src: mine.src }; this.write(o.id, o.f, o.v); if (o.f === 'did') this.hide(o.id); } return; }
+    if (!isWords(o.f)) { if (!cur || cur.at < at) { regs[o.f] = { at, src: mine.src }; this.write(o.id, o.f, o.v); if (o.f === 'did' || o.f === 'role') this.hide(o.id); } return; }      // a kind that others lean on may be gone and still stand, any other not
     // Words: every version stands until someone who had it in front of them replaces it. The newest one is shown.
     mine.v ??= undefined;
     const now = this.becoming(o.id)?.[o.f], over = new Set(o.over ?? []), dead = new Set(cur?.dead ?? []);
@@ -709,7 +709,7 @@ export class Store {
     for (const r of this.recs.values()) {
       // Not asked whether it is a sentence: what made it one may still be on its way from another device.
       let next: Record<string, unknown> | undefined;
-      for (const f in r) { if (!holdsTaken(f)) continue; const v = (r as unknown as Record<string, unknown>)[f], left = this.clean(f, v, theirs && deviceOf(this.regs.get(r.id)?.[f]?.at ?? '') === this.device); if (left !== v) { next ??= { ...r }; next[f] = left; } }
+      for (const f in r) { if (!holdsTaken(f)) continue; const v = (r as unknown as Record<string, unknown>)[f], left = this.clean(f, v, theirs && deviceOf(this.regs.get(r.id)?.[f]?.at ?? '') === this.device); if (left !== v) { next ??= { ...r }; next[f] = left; const w = this.raw.get(r.id); if (w) this.raw.set(r.id, { ...w, [f]: left } as Rec); } }
       if (next) { this.recs.set(r.id, next as unknown as Rec); this.dirty.recs.add(r.id); out.push(r.id); }
     }
     for (const [k, x] of this.log) { const ops = x.ops.map((o) => this.cleanOp(o, false)); if (ops.some((o, i) => o !== x.ops[i])) { this.log.set(k, { ...x, ops }); this.dirty.log.add(k); } }

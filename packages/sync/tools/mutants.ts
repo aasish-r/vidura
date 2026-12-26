@@ -87,6 +87,7 @@ export const MUTANTS: Mutant[] = [
   m('strict', SYNC, 'and the server is not asked again for the rest', '? rows.slice(opened.length) : [];', '? [] : [];'),
   m('merge', STORE, 'something of mine that is written over in the lump in which it is forgotten is still mine', 'if (this.laying?.forgot.length && cur &&', 'if (this.laying?.forgot.length === -1 && cur &&'),
   m('merge', STORE, 'what is forgotten in a lump is forgotten for the changes after it', '{ this.forgotten.add(id); this.blank(id); touched.add(id);', '{ this.blank(id); touched.add(id);'),
+  m('merge', STORE, 'a sentence that comes with the forgetting of what it names loses those words too', '    for (const [id, w] of at.recs) if (', '    if (at.forgot.length) this.untake(true); at.forgot.length = 0; for (const [id, w] of at.recs) if ('),
   m('merge', STORE, 'a lump puts a record under its new day', 'if (INDEXED.has(f)) at.indexed.add(id);', ''),
   m('strict', SHAPE, 'no field is called as what a record is found by', "const TAKEN = new Set(['id',", 'const TAKEN = new Set(['),
   m('strict', SHAPE, 'a name has no comma', '{0,63}$/;', '{0,63}(,.*)?$/;'),

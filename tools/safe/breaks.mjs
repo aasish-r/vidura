@@ -60,6 +60,7 @@ const BREAKS = [
   ['a line of the message is taken for the place', 'workers/shared/src/log.ts', 'from = head.length + message.length', 'from = stack.indexOf("\\n")', 'workers/shared/test/log.unit.test.ts'],
   ['a line is searched however long it is', 'workers/shared/src/log.ts', /\{1,80\}\\\.\(\?:ts\|js\|mjs\)([\s\S]*?)from \+ 300/, (_, between) => `+\\.(?:ts|js|mjs)${between}stack.length`, 'workers/shared/test/log.unit.test.ts'],
   ['the phone app makes requests past the rules of its page', 'apps/android/app/src/main/assets/capacitor.config.json', '"CapacitorHttp": { "disabled": true }', '"CapacitorHttp": {}', 'apps/android/test/guard.test.ts'],
+  ['in a test nobody looks for what a sentence costs us', 'tools/safe/sums.ts', '(ABOUT_US.test(q) ? q : "\'\'")', '"\'\'"', 'tools/safe/test/sums.test.ts', 'a word about us is found there too'],
   ['a page says what a sentence costs us', 'docs/testing.md', '# Where a test runs', '# Where a test runs\n\nA sentence costs $77.', 'tools/safe/test/sums.test.ts'],
   ['a version goes online before its new address is there', 'workers/online.ts', 'if (said !== ours) throw', 'if (said !== said) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['what is added to a file on the way is not noticed', 'workers/live.ts', 'if (!here.equals(there)) throw', 'if (!there.length) throw', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],

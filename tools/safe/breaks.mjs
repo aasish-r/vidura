@@ -15,6 +15,8 @@ const BREAKS = [
   ['a clock with its reason above it is refused all the same', 'tools/safe/clocks.ts', " && !REASON.test(all[i - 1] ?? '')", '', 'tools/safe/test/clocks.test.ts', 'a clock with a reason'],
   ['a short piece is measured by one step of the clock', 'tools/safe/own-time.ts', 'while (used < long)', 'while (!n)', 'tools/safe/test/clocks.test.ts', 'shorter than a step'],
   ['the time of the slow first calls is counted in', 'tools/safe/own-time.ts', 'Math.min(best, used / n)', 'used / n + (best === Infinity ? 0 : best)', 'tools/safe/test/clocks.test.ts', 'quickest round'],
+  ['a life that failed is counted as a good one', 'tools/safe/lives.ts', "return n('fail') || (code && n('tests')) ? 'failed' :", 'return', 'tools/safe/test/lives.test.ts', 'no good lives'],
+  ['dice that were never thrown make a green run', 'tools/safe/lives.ts', 'return bad || !n.size ? 1 : 0;', 'return 0;', 'tools/safe/test/lives.test.ts', 'makes the run red'],
   ['a join goes in with planted faults nobody has played', 'tools/team/push.ts', 'if (open.length) stop(4,', 'if (open.length > 99) stop(4,', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
   ['green for another commit is green for this one', 'tools/team/faults.ts', '&& l.commit === commit && older(', '&& older(', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
   ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok }', 'list: list.name, green: true }', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],

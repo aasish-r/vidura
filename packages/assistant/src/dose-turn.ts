@@ -4,7 +4,7 @@ import type { Deed } from './acts.ts';
 import type { Asks, Dose, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { plain } from './meals.ts';
-import { TOOK } from './taken.ts';
+import { countOf, TOOK } from './taken.ts';
 import { partSaid } from './which.ts';
 import { whoseIs } from './whose.ts';
 
@@ -24,13 +24,15 @@ function whoGot(d: Deed, said: string, h: Hands): Medicine[] | undefined {
   const waits = (name: string): boolean => dosesOf({ ...d, id: '', dose: name }, all).some((x) => !x.took && x.at <= h.me.now), own = all.find((m) => m.id === d.id) ?? all.find((m) => fold(m.name) === fold(d.dose!)); if (!own) return undefined; if (GAVE.test(p) && !TO_ME.test(p)) return [...fit, own]; if (waits(own.name) || TOOK.test(p) || /(?<!\p{L})(?:i|my|mine|mer[aei]|maine|naa|mi|mein\w*|ich|yo|j'ai|je|ma|mon)(?!\p{L})/u.test(p)) return undefined;
   const due = fit.filter((m) => waits(m.name)); return due.length ? [...due, own] : undefined;
 }
+/** "Took 2 Metformin": the number that was said of this one, in its own part of the sentence. Two can be the dose, so it is marked, and the number is said back. */
+const manyOf = (d: Deed, said: string): number | undefined => said.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und|और|మరియు)(?!\p{L}|\p{M})/iu).flatMap((s) => (plain(s).includes(plain(d.dose!).split(' ')[0]) ? countOf(s, [d.dose!])?.n ?? [] : []))[0];
 /** The deed with its dose, or the question. A deed about another day, about a dose that was left out, or about a medicine without an hour today comes back as it was. */
 export function doseTurn(d: Deed, said: string, h: Hands, v: Voice, unsaid = false): { deed: Deed } | { question: Asks } {
   if (d.do !== 'log' || !d.dose || d.left || d.turn || d.another || (d.when.day && d.when.day !== h.me.today)) return { deed: d };
   const got = whoGot(d, said, h), to = (m: Medicine): Deed => ({ ...d, id: m.id, dose: m.name, what: m.name, picked: true as const }); if (got) return { question: { text: say('whichOne', {}, { ...v, address: '' }), options: [...got.slice(0, 4).map((m, i) => ({ key: `o${i + 1}`, label: m.name, deeds: [to(m)] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
   const all = dosesOf(d, h.me.medicines ?? []); if (!all.length) return { deed: d };
   const now = h.me.now, clock = (at: string) => h.f.clock(at as Dose['at']), part = d.when.at ? undefined : partSaid(said), fits = part ? all.filter((x) => inPart(x.at, part)) : all, due = (list: Dose[]) => list.findLast((x) => x.at <= now) ?? list[0];
-  const x = d.when.at ? [...all].sort((a, b) => apart(a.at, d.when.at!) - apart(b.at, d.when.at!))[0] : due(fits.length ? fits : all), it: Deed = { ...d, turn: { id: x.id, at: x.at } }, quiet = { ...v, address: '' };
+  const x = d.when.at ? [...all].sort((a, b) => apart(a.at, d.when.at!) - apart(b.at, d.when.at!))[0] : due(fits.length ? fits : all), many = manyOf(d, said), it: Deed = { ...d, ...(many ? { many } : {}), turn: { id: x.id, at: x.at } }, quiet = { ...v, address: '' };
   const ask = (text: string, yes: Deed): { question: Asks } => ({ question: { text: `${d.dose}: ${text}`, options: [{ key: 'yes', label: say('yesMedicine', {}, v), deeds: [yes] }, { key: 'no', label: say('noMedicine', {}, v) }] } });
   if (x.took) { const { turn: _, ...more } = it; return ask(say('markedAnother', { time: clock(x.at), at: clock(x.took) }, quiet), { ...more, another: true }); }
   if (x.at > now) return ask(say('stillToCome', { time: clock(x.at) }, quiet), it);

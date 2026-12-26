@@ -57,8 +57,7 @@ export function tooMuch(said: string, named: (x: string) => boolean, names: stri
     const alone = here ? null : ALONE.exec(s), so = alone ? worth(alone[2]) : 0; if (so && counts(alone) && (alone![3] || !/^\d/.test(alone![2]) || (alone![1] && so > 12))) { if (so >= 10) return 'page'; if (so >= 3 || (so === 2 && SLIP.test(p))) ask = true; }
     const behind = BEHIND.exec(s); if (behind) return 'page';
     const lot = here ? A_LOT.exec(s) : null; if (lot && !/(?<!\p{L})(?:of|from|out of|mein se|de|von|des)(?: \p{L}+)?\s*$/u.test(s.slice(0, lot.index)) && counts(lot) && worth(lot[1]) >= 10) return 'page';
-    // "A double dose", with no word of a slip, stays marked with its line about a pharmacist (dose-mark.test.ts).
-    if ((counts(DOUBLE.exec(s)) && (SLIP.test(p) || !/(?<!\p{L})double dose(?!\p{L})/u.test(s))) || (EXTRA.test(s) && (counts(EXTRA.exec(s)) || SLIP.test(s)) && (here || SLIP.test(p)))) ask = true;
+    if (counts(DOUBLE.exec(s)) || (EXTRA.test(s) && (counts(EXTRA.exec(s)) || SLIP.test(s)) && (here || SLIP.test(p)))) ask = true;
   }
   return ask ? 'ask' : undefined;
 }

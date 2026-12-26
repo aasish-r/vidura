@@ -187,8 +187,8 @@ class Filing {
   private parent(what = ''): Id {
     const h = this.here, g = this.goalHere(); if (g) return g;
     if (h?.to === 'tasks' && h.side === 'work') return this.side('work');
-    // Told on the page of a look at work, as what else is promised: that is work too, unless its words say otherwise.
-    const l = h?.to === 'turn' ? lookOn(this.c, h.id) : undefined; if (l && !l.wants.every((w) => w.home) && !HOME.test(what)) return this.side('work');
+    // Told on the page of a look at work, as what else is promised: that is work too, unless its words say otherwise. What is for somebody by name is work also in a kitchen.
+    const l = h?.to === 'turn' ? lookOn(this.c, h.id) : undefined; if (l && !l.wants.every((w) => w.home) && (!HOME.test(what) || /(?<!\p{L})(?:for|para|pour|für|per|ke liye) (?:the )?\p{Lu}/u.test(what))) return this.side('work');
     const t = h?.to === 'task' ? this.c.s.find(h.id) : undefined; return t && sideOf(this.c.s, t) === 'work' ? this.side('work') : this.side('personal');
   }
 
@@ -324,7 +324,8 @@ class Filing {
     if (day) { const by = this.byPlace(x); this.change(moved(c, id, day, at).map((r) => ('when' in r ? { ...r, ...by } : r)) as Next[]); return; }
     // "Next week", with no day: it waits without one until then.
     const owner = t ?? c.s.find(what?.thing), wait = this.limits(w); if (!owner || owner.role !== 'task' || !Object.keys(wait).length) return;
-    this.change([...(now ? moved(c, owner.id, null) : []), { ...owner, ...wait, needs: { ...owner.needs, ...wait.needs } }]);
+    // "Is due on the 12th now" is a new last day, and takes nothing off the plan (the lead, 26 December). "Next week" waits without a day until then.
+    this.change([...(now && wait.needs ? moved(c, owner.id, null) : []), { ...owner, ...wait, needs: { ...owner.needs, ...wait.needs } }]);
   }
   private planOf(task: Id): Happening | undefined { return this.c.s.touching(task).find((h) => h.act === 'do' && h.thing === task && h.state === 'planned'); }
   /** The day of something that has happened. No day later than today can be meant. */

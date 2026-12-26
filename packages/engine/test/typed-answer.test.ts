@@ -32,7 +32,8 @@ test('the words on a button do what the button does', async () => {
   { const l = await life(); await l.say('Metformin every day at 8 pm'); const q = await l.say('Stop Metformin'), good = q.question?.options.find((o) => o.key === 'good' || o.key === 'end'); assert.ok(good, JSON.stringify(q.question)); await l.say(good.label.toLowerCase()); assert.deepEqual([l.rings(), await l.open(q.id)], [[], false]); }
 });
 test('after "undo", "no" or "I don\'t know" the answer still reaches the question that stands open', async () => {
-  for (const between of ['undo', 'no', "I don't know", 'hmm']) { const l = await life(); await l.say('Lunch 400'); const q = await l.say(ASHA); await l.say(between); await l.say('Friday'); assert.deepEqual([l.at(), await l.open(q.id)], [['2026-12-25T17:00'], false], between); }
+  // The second has no "remind me", so it is not brought up, and nothing but this rule keeps the ear open for it.
+  for (const words of [ASHA, 'Call Asha on Wednesday at 5 pm']) for (const between of ['undo', 'no', "I don't know", 'hmm']) { const l = await life(); await l.say('Lunch 400'); const q = await l.say(words); await l.say(between); await l.say('Friday'); assert.deepEqual([l.at(), await l.open(q.id)], [['2026-12-25T17:00'], false], between); }
   // A bare day finds its question by another way as well (#149). A sum and a button have only this one.
   for (const between of ['undo', 'no', "I don't know", 'hmm']) {
     { const l = await life(true), q = await l.say('I paid the plumber', { do: 'spend', what: 'Plumber' }); await l.say(between); await l.say('640'); assert.deepEqual([l.spent(), await l.open(q.id)], [[-64_000], false], `a sum after "${between}"`); }

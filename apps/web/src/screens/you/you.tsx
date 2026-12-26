@@ -4,6 +4,7 @@ import type { Go, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
+import { client } from '../../google-on.ts';
 import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
@@ -75,6 +76,12 @@ export function UsedScreen({ at }: { at: Extract<Go, { to: 'used' }> }) {
 type Source = Out<'reads'>['rows'][number];
 const list = new Intl.ListFormat('en', { type: 'conjunction' }), upper = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** What the phone found wins over what the records know, because it is about now. "On" is said only of what was really read. */
+type Row = typeof import('./google-row.tsx')['GoogleRow'];
+/** Google's row is fetched where it is offered at all. A calendar that a phone brings needs no second way, and keeps the plain row. */
+function Calendar({ r }: { r: Source }) {
+  const Google = useSignal<Row | undefined>(undefined); useEffect(() => { void import('./google-row.tsx').then((m) => { Google.value = m.GoogleRow; }).catch(() => { /* then nothing is offered */ }); }, []);
+  const G = Google.value; return G ? <G r={r} /> : <Reading r={r} />;
+}
 function Reading({ r }: { r: Source }) {
   const refused = useRefused(), connect = async (source: Exclude<Source['source'], 'files'>, on: boolean) => { refused.told(await run({ do: 'connect', source, on })); };
   const how = r.on && r.can ? rowState(r.source) : undefined, S = COPY.source, shut = how?.is === 'no' || how?.is === 'ask';
@@ -100,7 +107,7 @@ export function ReadsScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <div class="line"><Voice heading>{v.line}</Voice></div>}
-      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => <Reading key={r.source} r={r} />)}</ul></div>
+      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => (client && r.source === 'calendar' && !r.can && (r.google || !r.came) ? <Calendar key={r.source} r={r} /> : <Reading key={r.source} r={r} />))}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v && <Speaks />}
@@ -117,7 +124,7 @@ export function LeavesScreen() {
       <BackBar />
       {v && <Title>{v.title}</Title>}
       <Older />
-      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}</div>}
+      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}{v.google && <section><h2>{COPY.google.leaves.title}</h2><p>{COPY.google.leaves.text}</p><p class="plan strong">{COPY.google.leaves.when}</p></section>}</div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v?.counts && <Counted v={v.counts} />}
       {v?.tell && <TellMakers v={v.tell} />}

@@ -1,8 +1,9 @@
 name: Sync, the long way
-# Random histories by the thousand, every rule broken on purpose, and a new device with 50,000 records. Too slow for every push elsewhere.
+# Random histories by the thousand, thousands of lives with a medicine on two devices, every rule broken on purpose, and a new device with 50,000 records. Too slow for every push elsewhere.
 on:
   # Only where syncing itself is worked on, and where everything comes together. Elsewhere: gh workflow run sync.yml --ref <branch>
   push: { branches: [main], paths: ['packages/core/src/store.ts', 'packages/core/src/merge.ts', 'packages/sync/**', 'packages/crypto/**', 'workers/vault/**', 'workers/breaks.mjs', '.github/workflows/sync.yml'] }
+  schedule: [{ cron: '40 4 * * *' }]                                    # once a day on main, for the many lives below
   workflow_dispatch:
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
@@ -31,6 +32,16 @@ jobs:
       - uses: ./.github/actions/packages
       - run: node packages/sync/tools/mutate.ts
         env: { SHARE: '${{ matrix.share }}/4' }
+  # Medicines on two and three devices, thrown until twenty minutes are over. Each check throws a dozen; a fault of 26 December had been lucky with that for days.
+  lives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { hand: [1, 2] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node tools/safe/lives.ts 20
   worker:
     runs-on: ubuntu-latest
     timeout-minutes: 30

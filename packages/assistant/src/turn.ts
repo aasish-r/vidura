@@ -7,7 +7,7 @@ import { quietly } from './body.ts';
 import { careScreen, danger, doubtful, heavy as heavyWords, joking, othersTablets, notOneself, uneasy, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
 import { pageIn } from './signs.ts';
-import { butNot, cap, confirm, daysText, hasDays, plainVoice, whenText, ringsSay } from './confirm.ts';
+import { butNot, cap, confirm, daysText, hasDays, notTold, partLine, plainVoice, whenText, ringsSay } from './confirm.ts';
 import { onDays, type Rhythm } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
@@ -253,8 +253,14 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   if (!wants(text, h.me)) { const a = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
   // "Don't remind me to call Kiran": the reminder goes, and no new one is made of these words, whatever hour stands in them.
   const none = mute && !here?.took && !wants(text, h.me) && wantsNone(text); if (none) return unreminded(text, h, v, keep, sent, got.why);
+  // On the page of a look, where it was asked what else is promised: plain words need no model either (#148).
+  if (h.me.looks && !here?.took && !wants(text, h.me) && !advice(text) && !tender(text) && !saysMedicine(text) && !heavyWords(text) && !(await import('./work-said.ts')).TAKES_ON.test(text)) {
+    const d = await daysSaid(), m = await import('./work-said.ts'), { hoursIn } = await import('./work-hours.ts'), xs = m.readTold(text, (y) => d.dateAlone(y, h.me.today) ?? d.oneDay(y, h.me.today)?.day, hoursIn), endOf = (c: string, n: number) => { const t = +c.slice(0, 2) * 60 + +c.slice(3) + n; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+    const deeds = xs?.map((x): Deed => (x.at ? { do: 'event', what: x.name, when: { day: x.at.day, at: x.at.clock as never, untilAt: endOf(x.at.clock, x.at.minutes) as never } } : { do: 'task', what: x.name, when: { untilDay: x.due! }, ...(x.minutes ? { work: { text: h.f.minutes(x.minutes), n: x.minutes, unit: 'min' } } : {}) }));
+    if (deeds?.length && !against(deeds, text, h).length) return commit(deeds, h, v, keep, sent);
+  }
   // Work with a last day, in plain words: the days are worked out on the phone, so no model is needed for it (#143).
-  if (h.ahead && !here?.took && (WORKS.test(text) || / off\b/i.test(text)) && !wants(text, h.me) && !advice(text) && !tender(text) && !saysMedicine(text) && !heavyWords(text)) { const d = await daysSaid(), x = (await import('./work-said.ts')).readAlone(text, (y) => d.dateAlone(y, h.me.today) ?? d.oneDay(y, h.me.today)?.day, h.me.looks); if (x && !against([{ do: 'task', what: x.name, when: {} }], text, h).length) {
+  if (h.ahead && !here?.took && (WORKS.test(text) || / off\b/i.test(text)) && !wants(text, h.me) && !advice(text) && !tender(text) && !saysMedicine(text) && !heavyWords(text)) { const d = await daysSaid(), x = (await import('./work-said.ts')).readAlone(text, (y) => d.dateAlone(y, h.me.today) ?? d.oneDay(y, h.me.today)?.day); if (x && !against([{ do: 'task', what: x.name, when: {} }], text, h).length) {
       if (x.off || (await import('./work-said.ts')).TAKES_ON.test(text) || /^(?:should|shall|can|could) /i.test(text.trim())) { if (await h.ahead([x], ...(/[?]\s*$|^(?:should|shall|can|could) /i.test(text.trim()) ? [true as const] : []))) return { ...nothing(keep), sent, state: 'done', opens: 'ahead' }; }
       else if (x.minutes && x.due) { const a = await commit([{ do: 'task', what: x.name, when: { untilDay: x.due }, work: { text: h.f.minutes(x.minutes), n: x.minutes, unit: 'min' } }], h, v, keep, sent); return a.change && !a.question ? { ...a, fits: true } : a; }
     } }
@@ -1238,7 +1244,7 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
   if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
   if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
   const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent, ...(must.length ? { must } : {}) }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
-  if (!plans) return { ...base, line: [confirm(deeds, h, v, done.untold), ringsSay(done.rings, h, v)].filter(Boolean).join(' ') };
+  if (!plans) return { ...base, line: [done.part && deeds.length === 1 ? [partLine(done.part, h, v), ...(done.untold === undefined ? [] : [notTold(done.untold, v)])].join(' ') : confirm(deeds, h, v, done.untold), ringsSay(done.rings, h, v)].filter(Boolean).join(' ') };
   const n = done.placed ?? 0, left = done.left ?? 0;
   return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };
 }

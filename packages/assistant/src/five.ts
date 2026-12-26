@@ -38,6 +38,8 @@ export const FIVE: Record<string, Row> = {
   partTheirs: ['De eso, {amount} son de {who}.', 'Desse valor, {amount} são de {who}.', 'Là-dessus, {amount} sont à {who}.', 'Davon gehören {amount} {who}.', 'Di questi, {amount} sono di {who}.'],
   youOweBare: ['Debes {amount}.', 'Você deve {amount}.', 'Vous devez {amount}.', 'Du schuldest {amount}.', 'Devi {amount}.'],
   moved: ['{thing} queda ahora: {when}{, address}.', '{thing} fica agora: {when}{, address}.', '{thing}, désormais {when}{, address}.', '{thing} ist jetzt {when}{, address}.', '{thing}, adesso {when}{, address}.'],
+  partNow: ['{when}: ahora con las {n} de {day}.', '{when}: agora com as {n} de {day}.', '{when} : désormais les {n} de {day}.', '{when}: jetzt mit den {n} von {day}.', '{when}: ora con le {n} di {day}.'],
+  partStays: ['El resto queda donde estaba: {list}.', 'O resto fica onde estava: {list}.', 'Le reste ne bouge pas : {list}.', 'Der Rest bleibt, wo er war: {list}.', 'Il resto rimane dov’era: {list}.'],
   noDayNow: ['{thing} ya no tiene día.', '{thing} já não tem dia.', "{thing} n'a plus de jour.", '{thing} hat jetzt keinen Tag.', '{thing} ora non ha un giorno.'],
   dropped: ['{thing}, quitado.', '{thing}, retirado.', '{thing}, retiré.', '{thing} ist gestrichen.', '{thing}, tolto.'],
   droppedFrom: ['{thing}, quitado desde: {day}.', '{thing}, retirado a partir de: {day}.', '{thing}, retiré à partir de : {day}.', '{thing} ist gestrichen, ab: {day}.', '{thing}, tolto a partire da: {day}.'],

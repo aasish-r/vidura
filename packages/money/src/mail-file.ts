@@ -1,6 +1,7 @@
 // Facts from mails to records. The other half, `mail.ts`, reads without a screen and without core; this half runs in the engine.
 import type { Day, Id, Source } from '@vidura/core';
-import { past, sort, UNSORTED } from './categories.ts';
+import { past, sort } from './categories.ts';
+import { UNSORTED } from './unsorted.ts';
 import { addDays, Draft, gap, leg, moves, total, type PaperKnown } from './draft.ts';
 import { type Answers, bill, empty, fileLines, type Filing, home } from './file.ts';
 import type { MailFact } from './mail.ts';

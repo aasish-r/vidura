@@ -967,7 +967,7 @@ const BREAKS = [
   ['"after" stays in the name of what rings at three', 'packages/assistant/src/reader.ts', 'pattern(fromHour(paidWith(raw))', 'pattern(paidWith(raw)', '../assistant/card-and-after', 'is three'],
   ['a page that has to be fetched is never drawn, and nobody is told', 'packages/engine/src/host.ts', 'mistake(e); failed?.(); }); return () => { left = true;', 'mistake(e); }); return () => { left = true;', 'further', 'when it does not come'],
   ['a page that was left is drawn all the same', 'packages/engine/src/host.ts', 'if (!left && !over) stop = begin();', 'stop = begin();', 'further', 'whoever has left it gets nothing'],
-  ['a window that has ended still fetches the rules', 'packages/engine/src/host.ts', 'if (over) return;   // a window that has ended', '// a window that has ended', 'host', 'a window that has ended fetches no rules'],
+  ['a window that has ended still fetches the rules', 'packages/engine/src/host.ts', '      if (over) return;     ', '      ', 'host', 'a window that has ended fetches no rules'],
   ['rules that did not come are caught too late', 'packages/engine/src/host.ts', 'rules.catch(() => { /* said below, once there is quiet */ }); ', '', 'host', 'a window that has ended fetches no rules'],
   ['the other pages come only when one is opened', 'packages/engine/src/host.ts', 'await quiet(); void ahead();', 'await quiet();', 'further', 'in the quiet after the first day'],
   ['pages that did not come are not asked for on waking', 'packages/engine/src/host.ts', 'async wake() { void ahead();', 'async wake() {', 'further', 'in the quiet after the first day'],

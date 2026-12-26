@@ -2329,6 +2329,11 @@ const BREAKS = [
   ['a tablet that no list knows is only "kept"', 'packages/assistant/src/confirm.ts', '=> !!d.dose || ((d.do', '=> !!d.dose || (!d && (d.do', 'name-each', 'two that ring from now on'],
   ['past four a tablet is one of a number', 'packages/assistant/src/confirm.ts', 'all = deeds.length < 5 || rest < 2 ? deeds : pills', 'all = deeds.length < 5 || rest < 2 ? deeds : []', 'name-each', 'past four the medicines'],
   ['beside a question a tablet that rings is "the rest"', 'packages/assistant/src/turn.ts', ' || p.deeds.some(mayRing) ? a.line', ' ? a.line', 'name-each', 'beside a medicine everything else'],
+  // "She had it", and a course from today (blind reading of 26 December)
+  ['"she had it" is only kept', 'packages/assistant/src/understood.ts', 'a.do === \'log\' && !a.amount && a.who && !own(a.who, text)', 'a.do === \'log\' && !a.amount && !a', 'had-it', '"she had it" after her ring'],
+  ['a medicine that only the reader named beside "it" is lost', 'packages/assistant/src/understood.ts', 'what: own(a.what, text) ? a.what : \'it\' }', 'what: a.what }', 'had-it', '"she had it" after her ring'],
+  ['a course from today loses its hour', 'packages/assistant/src/dose-said.ts', 'g.over.replace(FROM_NOW, \' \')', 'g.over', 'had-it', 'a course that begins today'],
+  ['a day that nobody understood is offered with an hour', 'packages/assistant/src/dose-said.ts', '((x) => daySaid(x) || ofCalendar(x))(', '((x) => !x)(', 'had-it', 'a course that begins today'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

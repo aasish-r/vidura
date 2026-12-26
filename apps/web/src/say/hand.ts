@@ -1,14 +1,14 @@
-// A paper or a picture, handed over: chosen in the say bar, or dropped anywhere on the page. The engine reads it and keeps it. This only carries it there,
+// A paper or a picture, handed over: chosen in the say bar, or dropped anywhere on the page. The engine keeps it, and reads none. This only carries it there,
 // and shows what came of it where the person is looking.
 import { signal } from '@preact/signals';
-import type { Asks, Done, Go } from '@vidura/engine';
+import type { Done, Go } from '@vidura/engine';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { announce } from '../parts/announce.tsx';
 import { place } from '../router.ts';
 import { asGo } from './say.ts';
 
-/** `done` is missing while the file is being read. */
+/** `done` is missing while the file is being kept. */
 export interface Handed { id: string; name: string; done?: Done }
 export const handed = signal<Handed[]>([]);
 export const takes = 'application/pdf,image/*';
@@ -19,8 +19,7 @@ const MOST = 25_000_000;
 const typeOf = (f: File) => f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : '');
 const set = (id: string, done: Done) => {
   handed.value = handed.value.map((h) => (h.id === id ? { ...h, done } : h));
-  const said = done.asks?.text ?? done.line;
-  if (said) announce(said);
+  if (done.line) announce(done.line);
 };
 const refused = (line: string): Done => ({ ok: false, line });
 
@@ -30,28 +29,23 @@ async function take(f: File, here: Go | undefined): Promise<Done> {
   if (!f.size || f.size > MOST) return refused(COPY.tooBig);
   try {
     const d = await run({ do: 'file', name: f.name, type, bytes: new Uint8Array(await f.arrayBuffer()), ...(here ? { here } : {}) });
-    return d.line || d.asks || d.ok ? d : { ...d, line: COPY.notHanded };
+    return d.line || d.ok ? d : { ...d, line: COPY.notHanded };
   } catch {
     return refused(COPY.notHanded);
   }
 }
 
-/** One after the other, so that two papers for one account never race. */
+/** One after the other, so that they stand in the order in which they were chosen. */
 let before: Promise<unknown> = Promise.resolve();
 export function hand(files: Iterable<File>) {
   const here = asGo(place.value);
   const all = [...files].map((file) => ({ file, id: crypto.randomUUID() }));
-  handed.value = [...all.map(({ file, id }) => ({ id, name: file.name })), ...handed.value.filter((h) => !h.done || h.done.asks)];
+  handed.value = [...all.map(({ file, id }) => ({ id, name: file.name })), ...handed.value.filter((h) => !h.done)];
   for (const { file, id } of all) before = before.then(async () => set(id, await take(file, here)));
 }
-export async function settle(h: Handed, a: Asks, option: string): Promise<Done> {
-  const d = await run({ do: 'paper', paper: a.paper, key: a.key, option }).catch(() => refused(COPY.notHanded));
-  if (!d.need) set(h.id, d);                                         // while the lock is shut the question stays
-  return d;
-}
 export const putAway = (id: string) => { handed.value = handed.value.filter((h) => h.id !== id); };
-/** What was said about a file goes when the person moves on. A question stays until it is answered or put away. */
-export const moveOn = () => { if (handed.value.some((h) => h.done)) handed.value = handed.value.filter((h) => !h.done || h.done.asks); };
+/** What was said about a file goes when the person moves on. */
+export const moveOn = () => { if (handed.value.some((h) => h.done)) handed.value = handed.value.filter((h) => !h.done); };
 
 /** A file is held over the page. */
 export const held = signal(false);

@@ -55,7 +55,7 @@ test('nothing for a later day is fetched while the first screen waits for its re
   go(); await expect(page.getByRole('button', { name: 'Madam', exact: true })).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
   const kept = await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(new URL(r.url).pathname); return all; });
-  expect(kept).toContain('/'); expect(kept.some((f) => f.includes('pdf-thread')), 'a statement can be read with no connection').toBe(true);
+  expect(kept).toContain('/'); expect(kept.filter((f) => /pdf/i.test(f)), 'nothing here reads a file').toEqual([]);
   expect(kept.filter((f) => /example/.test(f))).toEqual([]); expect(kept.filter((f) => /assets\/reading-/.test(f)).length, 'the rules are there with no connection, and once').toBe(1); expect(kept.filter((f) => /assets\/india-/.test(f)).length, 'the number words of India too, though no sentence asked for them').toBe(1);
   for (const name of ['gate', 'days-said', 'dose-said', 'said-taken', 'right-one', 'which-days', 'nameless', 'answered', 'choices']) expect(kept.filter((f) => f.includes(`assets/${name}-`)).length, `what is fetched on demand is there with no connection: ${name}`).toBeGreaterThan(0);
 });

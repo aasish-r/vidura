@@ -15,7 +15,7 @@ import { shortDate } from './drawing.ts';
 import { cardLines, cardSent, factRow, factText, facts, live, ON_CARD, usedIn, } from './known.ts';
 import { copied } from './first.ts';
 import { someNames } from './line.ts';
-import { atGoogle, came, handed, readable, } from './reads.ts';
+import { atGoogle, came, readable } from './reads.ts';
 import { goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';
 
@@ -48,11 +48,11 @@ function shown(c: Ctx, about: Id): Row[] {
 
 export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   you(c) {
-    const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length + (handed(c).length ? 1 : 0);
+    const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length;
     return {
       name: c.s.find(c.w.me)?.name || P.you, address: c.address ? P.callsYou(c.address) : L.noAddress,
       groups: [{ title: P.aboutYouHead, rows: [{ id: 'known', name: P.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : P.none, go: { to: 'known' } }, { id: 'sealed', name: P.sealed, note: P.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : P.none, go: { to: 'sealed' } }] },
-        { title: P.connected, rows: [{ id: 'reads', name: P.whatIRead, right: P.someOn(on, can.length + 1), go: { to: 'reads' } }] },
+        { title: P.connected, rows: [{ id: 'reads', name: P.whatIRead, right: P.someOn(on, can.length), go: { to: 'reads' } }] },
         { title: here === 'phone' ? P.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: [c.place.vault && !copied(c) ? L.keys.onlyHere : '', c.place.copy ?? L.copy.none].filter(Boolean).join(' '), go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, ...(c.place.eight ? { note: L.keys.eightAsk } : {}), right: c.place.paper ? P.keyKept : P.keyNone, go: { to: 'recovery' } }] }],
       exits: [{ id: 'forget', name: P.exits.none, note: P.exits.noneNote, say: P.exits.none }],
     };

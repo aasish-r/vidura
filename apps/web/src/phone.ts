@@ -69,7 +69,7 @@ async function stillRings(e: Engine): Promise<void> {
 export const addTile = async () => (await phone).offerTile().catch(() => 'cannot' as const);
 
 /** What one row of "What Vidura reads" means on the phone. Mail and files are not read there. */
-const READS: Record<Out<'reads'>['rows'][number]['source'], SourceName[]> = { calendar: ['calendar'], health: ['sleep', 'steps', 'weight', 'cycle', 'exercise'], screen: ['screen'], mail: [], files: [] };
+const READS: Record<Out<'reads'>['rows'][number]['source'], SourceName[]> = { calendar: ['calendar'], health: ['sleep', 'steps', 'weight', 'cycle', 'exercise'], screen: ['screen'], mail: [] };
 
 /** What came of each source when the phone last looked. Empty in a browser, and until it has looked. It stays on this phone. */
 export const sources = signal<Partial<Record<SourceName, SourceState>>>({});

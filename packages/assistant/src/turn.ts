@@ -591,9 +591,14 @@ function noCount(r: Reading, said: string, h: Hands): Reading {
   const hours = hoursSaid(c.rest).flat(), pills = (x: string): boolean => saysMedicine(x) || unnamed(x) || meant(x, meds).length > 0;
   return { ...r, acts: r.acts.map((x) => { if (!['log', 'done', 'spend'].includes(x.do) || !(pills(x.what) || pills(x.gloss))) return x; const sum = /^\D*(\d+)\D*$/.exec(x.amount)?.[1], much = !!x.amount && (sum ? +sum === c.n : !/\d/.test(x.amount)), hour = !!x.time && +x.time.slice(0, 2) % 12 === c.n % 12 && !hours.includes(x.time); return { ...x, ...(much ? { do: x.do === 'spend' ? 'log' as const : x.do, amount: '' } : {}), ...(hour ? { time: '' as Act['time'] } : {}) }; }) };
 }
+/** A word that may refuse. What it is said of is looked at in one-take.ts. */
+const REFUSES = /(?<!\p{L})(?:never|not|cannot|no|(?:do|ca|must|should)n['’]?t|stop(?:ped)?|quit|skip|avoid|discontinued|cancelled|nunca|jam[aá]s|dej[ae]|mat|nah[ií]n?|na|band)(?!\p{L})/iu;
 export async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
-  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = rested(noCount(read, said, h), said, h.me), r: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
+  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = rested(noCount(read, said, h), said, h.me), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
+  // What is refused by its name is none of what follows, whatever a reader made of it.
+  const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [], r: Reading = off.length ? { ...r0, acts: r0.acts.filter((x) => !off.includes(x)) } : r0;
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
+  if (off.length) { p.line = say('nothingRings', {}, plainVoice(v)); if (!r.acts.length) return p; }
   // One question at a time, and each has its turn: one that is dropped takes its thing with it, and "Noted" would stand over a tablet that never rings (#116). What rings comes first, or it would be silent until the others are answered.
   const behind = (q: Asks) => { const all = p.question ? inLine(p.question) : [], same = JSON.stringify(q), at = q.rings ? all.filter((x) => x.rings).length : all.length; if (!all.some((x) => JSON.stringify(x) === same)) p.question = asLine([...all.slice(0, at), ...inLine(q), ...all.slice(at)]); };
   const wonder = (text: string, options: Option[], pending?: Pending, rings?: string[]) => behind({ text, options, ...(pending ? { pending } : {}), ...(rings ? { rings } : {}) });

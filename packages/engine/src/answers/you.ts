@@ -1,7 +1,7 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
-import { addDays, dayNo, dow, type Happening, type Id, isThing, spotOf, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, dayNo, dow, type Happening, type Id, isThing, spotOf, type Thing, upwards, goesBy, livedOn } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -28,7 +28,7 @@ const UNNAMED = 'unnamed';
 function shelf(c: Ctx, t: Thing): Shelf {
   if (t.page === 'body') return 'body'; if (t.page === 'money') return 'money'; const a = c.s.find(t.about); if (!a && t.role === 'known' && t.about !== c.w.me) return 'people'; if (!a || a.id === c.w.me) return 'you';
   if (a.role === 'person' || a.role === 'group') return 'people'; if (a.role === 'service' || a.page === 'money' || a.line?.kind === 'account' || a.line?.kind === 'spend') return 'money'; if (a.page === 'body') return 'body';
-  for (let p: Thing | undefined = a; p; p = c.s.find(p.parent)) { if (goesBy(p.id, 'work')) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
+  for (const p of upwards(c.s, a)) { if (goesBy(p.id, 'work')) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
 }
 const usedBy = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.act === 'said' && h.effects.some((e) => e.kind === 'uses' && e.thing === id)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? 1 : -1));
 /** How many lines a page about one thing shows before "All 14". */

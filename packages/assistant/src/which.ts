@@ -55,6 +55,8 @@ export function hoursIn(text: string, part = ''): string[][] {
   const day = w.flatMap((x, i) => (partOf(x) ? [i] : [])), hour = w.flatMap((x, i) => (isNumber(x) && !isAmount(w, i, isNumber) ? [i] : [])), all = !day.length || hour.length < 2 || (day.length === 1 && !w.some((x) => /^[ap]m$/.test(x)) && (day[0] < hour[0] || day[0] > hour.at(-1)!)); if (!all) part = '';
   w.forEach((x, i) => {
     const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : partOf(x) || (x === 'saat' && isNumber(w[i + 1] ?? '')) ? undefined : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|et|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage|vagye|horas?)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
+    // "Dawai leni hai" says "is", and no two of Vietnam: that one has its "giờ" behind it. Its question rang at two in the night (#158).
+    if (x === 'hai' && !/^(?:gi[oờ]|[ap]m)$/u.test(w[i + 1] ?? '')) return;
     if (isAmount(w, i, isNumber) || unsure(w, i)) return;   // "2 tablets", "500 mg", "for 5 days", "6 at 9 pm", and a half or some minutes that nobody could reckon
     const m = t?.[2] ?? '00', both = () => { out.push([pad(h % 12, m), pad(h % 12 + 12, m)]); }; if (NOON.test(x)) { out.push(['12:00']); return; } if (MIDNIGHT.test(x)) { out.push(['00:00']); return; }
     // Its own am or pm is the last word. No meal, no part of the day and no habit has a say after it.

@@ -13,7 +13,7 @@ if (process.env.BREAK_ONE) {                                      // inside the 
   registerHooks({ load: (u, context, next) => { const got = next(u, context); if (u.split('?')[0] !== url) return got; appendFileSync(seen, 'x'); return { ...got, source: String(got.source).replace(from, () => to) }; } });
 } else {
   const since = process.argv[2] === '--since';
-  await main((since ? process.argv[4] : process.argv[2]) ?? '', since ? process.argv[3] ?? 'origin/main' : '');
+  await main((since ? process.argv[4]?.replace(/^--count$/, '') : process.argv[2]) ?? '', since ? process.argv[3] ?? 'origin/main' : '');
 }
 
 async function main(only, since) {
@@ -252,14 +252,14 @@ const BREAKS = [
   ['the other hour of a medicine stays silent when "No" is taken back', 'packages/engine/src/turns.ts', "(x, i) => goes.has(i) || (", "(x, i) => (", 'held', 'the other hour rings too'],
   ['an evening out takes off again what an Undo of "No" gave back', 'packages/engine/src/twins.ts', "(!gone && !c.s.undone(x.at) && givenBack(c, h.id, id))", 'false', 'both-said', 'also after a later change'],
   ['one of two that said "No" takes it back, and every hour rings twice', 'packages/engine/src/twins.ts', '(took(y) || (makes(y)', '(false && (makes(y)', 'both-said', 'no hour rings twice'],
-  ['an Undo that was put back and taken back again loses an hour', 'packages/engine/src/twins.ts', 'let x = first; while (x?.undoes)', 'let x = first; if (x?.undoes)', 'both-said', 'no hour rings twice'],
+  ['an Undo that was put back and taken back again loses an hour', 'packages/engine/src/twins.ts', 'x?.undoes && !seen.has(x.at); x =', 'x?.undoes && !seen.size; x =', 'both-said', 'no hour rings twice'],
   ['the second of two that said "No" takes it back, and nothing rings', 'packages/engine/src/twins.ts', '(rest(x) || gave(x))', 'rest(x)', 'both-said', 'no hour rings twice'],
   ['a mark that was taken back comes back with the next word about that day', 'packages/engine/src/both-said.ts', 'if (x.say === EVENED) { for', 'if (cancels(x)) continue; if (x.say === EVENED) { for', 'both-said', 'it is left out and not marked as taken'],
   ['a day that is moved after two became one is marked with an old tick', 'packages/engine/src/both-said.ts', "if (o.id === id && o.f !== 'gone') every[o.f] = o.v; continue;", 'void o; continue;', 'both-said', 'taken back and moved after the link'],
   ['a mark that another device took back stays on the one that is left, and nothing rings', 'packages/engine/src/both-said.ts', 'return strayed(c);', 'return undefined;', 'both-said', 'neither is left as taken'],
   ['a mark on the one that is gone is lost, and a dose that was taken rings again', 'packages/engine/src/both-said.ts', 'for (const [now, was] of parted(c)) {', 'for (const [now, was] of [] as [Thing, Thing][]) {', 'both-said', 'the mark holds on the one that is left'],
   ['a mark that was put back when the two were parted stays, and nothing rings', 'packages/engine/src/both-said.ts', '!put(id)', 'true', 'both-said', 'neither is left as taken'],
-  ['what was taken back and put back counts as taken back, and nothing rings', 'packages/core/src/store.ts', '(this.undoings.get(at) ?? []).some((u) => !this.undone(u))', 'this.undoings.has(at)', 'both-said', 'put back again rings as it says'],
+  ['what was taken back and put back counts as taken back, and nothing rings', 'packages/core/src/store.ts', 'return all.some((u) => !this.undone(u, now));', 'return true;', 'both-said', 'put back again rings as it says'],
   ['an Undo that put nothing back marks a moved dose as taken', 'packages/engine/src/both-said.ts', 'if (x.undoes && !idle(x))', 'if (x.undoes)', 'both-said', 'puts nothing back, says so'],
   ['what an older device has taken in is looked for under another name', 'packages/engine/src/saved.ts', "seen: read<[string, Stamp][]>('seen') ?? []", "seen: read<[string, Stamp][]>('taken') ?? []", 'saved-by-online', 'wrote on the disk is read by ours'],
   ['the short log of an older version loses its fields', 'packages/engine/src/saved.ts', "names = fs.split(' '); known.set(fs, names);", "names = fs.split(','); known.set(fs, names);", 'saved-by-online', 'wrote on the disk is read by ours'],
@@ -326,7 +326,7 @@ const BREAKS = [
   ['two devices write against each other for ever', 'packages/engine/src/both-said.ts', "?? ''; if (seen.some(", "?? ''; if (now && seen.some(", 'both-said', 'come to rest'],
   ['what an Undo gives back is not heard on the other device', 'packages/engine/src/both-said.ts', "if (x.undoes && !cancels(x) && !back(x.at))", "if (false)", 'both-said', 'gives back the move below it'],
   ['a dose that was moved long ago, and is still to come, falls back', 'packages/engine/src/both-said.ts', "if (raw(c, x) && !isOff(c, x)) of.add(", "if (false) of.add(", 'both-said', 'moved long ago'],
-  ['an Undo that is taken back itself does nothing', 'packages/engine/src/both-said.ts', ".some((u) => !back(u))", ".length > 0", 'both-said', 'an Undo that is taken back itself'],
+  ['an Undo that is taken back itself does nothing', 'packages/engine/src/both-said.ts', ".some((u) => !back(u, [...seen, at]))", ".length > 0", 'both-said', 'an Undo that is taken back itself'],
   ['the later word wins over what was taken', 'packages/engine/src/both-said.ts', "if (rec.did !== undefined) { rec.state = 'done';", "if (rec.state !== 'done') delete rec.did; else if (rec.did !== undefined) { rec.state = 'done';", 'both-said', 'left out or moved on the other after that'],
   ['two that were said on one device are made one', 'packages/engine/src/both-said.ts', "deviceOf(da) === deviceOf(db)", "false", 'both-said', 'another person or another sum'],
   ['the dose of today that only the earlier one has is silent', 'packages/engine/src/both-said.ts', "keep(c, a.id, 'rule', first.rule); if (made) keep(c, a.id, 'made', made);", "", 'both-said', 'a dose of today'],
@@ -1026,6 +1026,8 @@ const BREAKS = [
   ['what is over is still said not to ring', 'packages/engine/src/ringing.ts', 'return at && at > c.now ? at : undefined;', 'return at;', 'ringing', 'still something to ring for'],
   ['it is said twice, in the sentence and in grey', 'packages/engine/src/answers/said.ts', '!mute && madeBy', 'madeBy', 'ringing', 'grey line'],
   ['the offer to ring looks at the hour alone', 'packages/engine/src/answers/first.ts', "const hours = made.map((r) => nextRing(c, r)?.slice(11))", "const hours = made.map((r) => (isThing(r) ? r.rule?.at : r.when.start?.slice(11)))", 'ringing', 'on the agenda, at that very hour'],
+  ['a thing that would stand under itself does not stand on its own', 'packages/core/src/futures.ts', 'q && !seen.has(q.id)', 'q && (!seen.has(q.id) || seen.add(`${seen.size}`).size < 1e5)', 'chains', 'stands on its own'],
+  ['two changes that name each other are asked for ever', 'packages/core/src/store.ts', 'if (seen.has(at)) return false; ', '', 'chains', 'looked at once'],
   ['a chore with an hour is an appointment, and silent', 'packages/assistant/src/shapes.ts', '&& CHORE.test(what) && !PLACES.test(what)', '&& false', 'chores', 'none is filed and silent'],
   ['what is on in the park is a chore', 'packages/assistant/src/shapes.ts', '(?:up|out|off|down|away|back|over|through)', '(?:up|out|off|down|away|back|over|through|in|on)', 'chores', 'it is an appointment, as before'],
   ['what is no medicine stops ringing', 'packages/assistant/src/turn.ts', "[plain.do === 'event' ? { ...plain, do: 'task' } : plain]", '[plain]', 'chores', 'it is no medicine'],
@@ -2246,6 +2248,50 @@ const BREAKS = [
   ['my tablet becomes Amma\'s', 'packages/assistant/src/one-take.ts', "if (ownerOf(text.slice(0,", "if (!text && ownerOf(text.slice(0,", 'second-question', 'nothing is shared out'],
   ['of two hours each tablet gets both', 'packages/assistant/src/one-take.ts', "hoursSaid(tail).length > 1", "false", 'second-question', 'nothing is shared out'],
   ['a day of one of them is taken for both', 'packages/assistant/src/one-take.ts', "|| drug(tail) ||", "||", 'second-question', 'nothing is shared out'],
+  // However two medicines are said together (#152)
+  ['"both" makes one record of two', 'packages/assistant/src/one-take.ts', 'lead = head.replace(BOTH, \'\')', 'lead = head', 'second-question', 'however two medicines are said together'],
+  ['"as well as" parts two medicines', 'packages/assistant/src/one-take.ts', '(?:and|plus|y|e|aur|as well as|along with|together with)', '(?:and|plus|y|e|aur)', 'second-question', 'however two medicines are said together'],
+  ['"to Amma" behind them is nobody\'s', 'packages/assistant/src/one-take.ts', 'const to = GIVE.test(lead) &&', 'const to = !lead &&', 'second-question', 'however two medicines are said together'],
+  ['"to me" is somebody called Me', 'packages/assistant/src/one-take.ts', '(?!(?:me|us|him|her|them|it|eat|take)(?!\\p{L}))', '', 'second-question', 'and a no stays a no'],
+  ['a verb behind the names is none', 'packages/assistant/src/one-take.ts', 'VERB_LAST.test(tail)', '!tail', 'second-question', 'however two medicines are said together'],
+  ['ten days are ten tablets', 'packages/assistant/src/one-take.ts', '|din|hafte|mahine|', '|', 'second-question', 'however two medicines are said together'],
+  ['1-0-1 is one tablet', 'packages/assistant/src/one-take.ts', '|-\\d))?`;', '))?`;', 'second-question', 'however two medicines are said together'],
+  ['the third one behind its own hour is lost', 'packages/assistant/src/one-take.ts', 'shared: [...run, ...also]', 'shared: run', 'second-question', 'however two medicines are said together'],
+  ['the day off of one is lost beside the other', 'packages/assistant/src/one-take.ts', 'if (not && its0 >= 0) {', 'if (!not && its0 >= 0) {', 'second-question', 'however two medicines are said together'],
+  ['"pay Divya" takes the condition from the tablets', 'packages/assistant/src/one-take.ts', 'at.length && at.every(', '!at.length && at.every(', 'second-question', 'however two medicines are said together'],
+  ['lunch behind the tablets is a tablet', 'packages/assistant/src/one-take.ts', 'namedIn(n, me.medicines ?? []).length > 0 || (acts[i].do === \'task\' && acts[i].repeat === \'daily\' && !/\\s/.test(n) && strange(n, names)))', '!!n)', 'second-question', 'and a no stays a no'],
+  ['two hours for two are filed as the first', 'packages/assistant/src/one-take.ts', 'if (run.some((i) => acts[i].time) || hoursSaid(tail).length || /(?<!\\p{L})(?:on|today|tonight|tomorrow|kal|aaj)(?!\\p{L})/iu.test(tail)) return undefined; tail = tail.trimEnd() || \' every day\';', 'return undefined;', 'second-question', 'and a no stays a no'],
+  ['both hours said of both are asked away', 'packages/assistant/src/one-take.ts', 'new Set(run.map((i) => acts[i].time).filter(Boolean)).size !== 1', '!!run', 'second-question', 'however two medicines are said together'],
+  ['the hour stays with the first of two', 'packages/assistant/src/understood.ts', 'one?.run?.includes(i) && !a0.time', '!one && !a0.time', 'second-question', 'however two medicines are said together'],
+  ['to Kiran at another hour is forgotten beside Amma', 'packages/assistant/src/one-take.ts', '(to && /(?<!\\p{L})(?:to|not)(?!\\p{L})/iu.test(tail))', '(!to && !tail)', 'second-question', 'and a no stays a no'],
+  ['the H of Telma H is lost behind an owner', 'packages/assistant/src/one-take.ts', '(to || BOTH.test(head) || /', '(!to && /', 'second-question', 'and a no stays a no'],
+  ['on travel days is taken for days', 'packages/assistant/src/one-take.ts', 'on ((?:(?:mon|', 'on ((?:travel days|(?:mon|', 'second-question', 'and a no stays a no'],
+  ['the weekend that is left out is the only one that rings', 'packages/assistant/src/one-take.ts', '? \' except Saturday and Sunday\' :', '? \' on weekends\' :', 'second-question', 'and a no stays a no'],
+  ['one each is both for each', 'packages/assistant/src/one-take.ts', '|one (?:each|at|in|for)|', '|', 'second-question', 'and a no stays a no'],
+  ['my own tablet behind Amma\'s is hers', 'packages/assistant/src/one-take.ts', '!!x && hoursSaid(x).length === 1 && !ownerOf(lead) && !/(?<!\\p{L})to(?!\\p{L})/iu.test(x) &&', '!!x &&', 'second-question', 'and a no stays a no'],
+  ['Kiran and Asha are swallowed', 'packages/assistant/src/one-take.ts', '!run.some((i) => drug(bare(acts[i].what)))) return undefined;', '!run.length) return undefined;', 'second-question', 'and a no stays a no'],
+  ['remind me to give Amma is nobody\'s', 'packages/assistant/src/one-take.ts', 'if (given && !', 'if (given && !given && !', 'second-question', 'and a no stays a no'],
+  ['three hours for two are one for each', 'packages/assistant/src/one-take.ts', 'hoursSaid(tail).length === run.length && new', 'new', 'second-question', 'and a no stays a no'],
+  ['a refused tablet nobody knows rings', 'packages/assistant/src/turn.ts', 'const no = !(\'tier\' in r0) &&', 'const no = !r0 &&', 'second-question', 'what is refused by its name'],
+  ['a refusal is heard with anything behind it', 'packages/assistant/src/one-take.ts', 'new RegExp(`^${x}$`, \'iud\')', 'new RegExp(`^${x}`, \'iud\')', 'second-question', 'a tablet that somebody wants'],
+  ['a refusal is heard with anything before it', 'packages/assistant/src/one-take.ts', 'new RegExp(`^${x}$`, \'iud\')', 'new RegExp(`${x}$`, \'iud\')', 'second-question', 'a tablet that somebody wants'],
+  ['mat dena is no refusal', 'packages/assistant/src/one-take.ts', '(?:(?:mat|nah', '(?:(?:nah', 'second-question', 'what is refused by its name'],
+  ['what rings already is refused without a word about it', 'packages/assistant/src/one-take.ts', '&& !namedIn(name, me.medicines ?? []).length && !DOES', '&& !DOES', 'second-question', 'what is refused by its name'],
+  ['of a list that is refused the ones without a rhythm are asked about', 'packages/assistant/src/one-take.ts', 'unknownDose({ ...a, repeat: a.repeat || \'daily\' }, me)', 'unknownDose(a, me)', 'second-question', 'what is refused by its name'],
+  ['one that is started is refused with the one that is stopped', 'packages/assistant/src/one-take.ts', 'its.slice(from, from + said.slice(at[0], at[1]).split(\'§\').length - 1)', 'its.slice(from)', 'second-question', 'a no ends where something else begins'],
+  ['the one that is started first is refused', 'packages/assistant/src/one-take.ts', 'const from = said.slice(0, at[0]).split(\'§\').length - 1', 'const from = 0', 'second-question', 'a no ends where something else begins'],
+  ['Xyzol stop at eight rings', 'packages/assistant/src/one-take.ts', '(?:(?:is|are|was|were|has been|have been|should be|must be) )?(?:stop|', '(?:(?:is|are|was|were|has been|have been|should be|must be) )(?:stop|', 'second-question', 'a no ends where something else begins'],
+  ['the doctor stopped it, and it rings', 'packages/assistant/src/one-take.ts', '(?:(?:stop|stopped|quit', '(?:(?:stop|quit', 'second-question', 'a no ends where something else begins'],
+  ['must never get is heard as a yes', 'packages/assistant/src/one-take.ts', 'swallow|get|have|be given)', 'swallow|be given)', 'second-question', 'a no ends where something else begins'],
+  ['a comma alone joins two names', 'packages/assistant/src/one-take.ts', '(?:(?:, §)*,? (?:and|', '(?:(?:, §)*,? ?(?:|and|', 'second-question', 'a tablet that somebody wants'],
+  // What is refused in rarer words, and what a no does not reach (#159)
+  ['a no with a condition is silent', 'packages/assistant/src/gate.ts', 'if (on && x) { const g = apart(', 'if (on && !x) { const g = apart(', 'second-question', 'a no with a condition is asked about'],
+  ['the condition of a no is not said', 'packages/assistant/src/gate.ts', 'over: [`${x.no} … ${x.terms}`, g.over]', 'over: [g.over]', 'second-question', 'a no with a condition is asked about'],
+  ['not to stop giving is a refusal', 'packages/assistant/src/gate.ts', '/giving$/i.test(x) ? \'give\' : \' \'', 'x', 'second-question', 'a no with a condition is asked about'],
+  ['two that are not to be stopped become one record', 'packages/assistant/src/gate.ts', 'new RegExp(`[,;]|${AND}`, \'iu\').test(rest) ? x : ', '', 'second-question', 'a no with a condition is asked about'],
+  ['with or without food is a condition', 'packages/assistant/src/gate.ts', '(?!\\p{L}| or(?!\\p{L}))(?<tail>', '(?!\\p{L})(?<tail>', 'second-question', 'a no with a condition is asked about'],
+  ['"hai" is two o\'clock in Vietnam and in Hindi', 'packages/assistant/src/which.ts', "if (x === 'hai' && !", "if (x === 'hai' && !x && !", 'open-hour', '"hai" is no hour'],
+  ['tomorrow is a quarter of an hour', 'packages/assistant/src/clock.ts', '(!tomorrow && odd(w[i - 1]))', 'odd(w[i - 1])', 'open-hour', '"hai" is no hour'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],
@@ -2398,7 +2444,7 @@ const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(N
 let list = BREAKS;
 if (since) {
   const { changed, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
-  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]); console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
+  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]); if (process.argv[4] === '--count') { console.log(list.length); process.exit(0); } console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
 }
 const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 // Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.

@@ -1,9 +1,10 @@
 // Tests of the tests: breaks one rule at a time, builds, and expects the test that guards it to fail. `node e2e/breaks.mjs`
 // It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them. Words of a fault's name run only those: `node e2e/breaks.mjs 'a sent sentence'`.
 import { execFile, execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
+import { pick } from '../../../tools/safe/changed.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
@@ -325,7 +326,9 @@ if (process.argv[2] === '--lines') {
   const alone = BREAKS.filter(([, , , , guard, project = 'chromium-light']) => { const r = new RegExp(guard, 'i'); return !(project === 'world' ? tests.world : tests.usual.filter((t) => t.project === project)).some((t) => r.test(t.all)); }); for (const [what, , , , guard] of alone) console.log(`ALONE   ${what}: no test is called "${guard}"`);
   const bad = new Set([...gone, ...alone]).size; console.log(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} lines are there, and the tests that must notice them`); process.exit(bad ? 1 : 0);
 }
-const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', words = process.argv[['world', 'usual'].includes(process.argv[2]) ? 3 : 2] ?? '', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world') && b[0].includes(words)).filter((_, i) => i % of === share0);
+// --since origin/main, or world --since origin/main: only those near what has changed. A test is found by its name in the files.
+const specs = globSync('apps/web/e2e/**/*.spec.ts', { cwd: root }).map((f) => [f, readFileSync(path.join(root, f), 'utf8')]);
+const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', rest = process.argv.slice(['world', 'usual'].includes(process.argv[2]) ? 3 : 2), here = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')), close = pick(root, here, (b) => [path.posix.join('apps/web', b[1]), ...specs.filter(([, s]) => new RegExp(b[4], 'i').test(s)).map(([f]) => f)], rest), words = close ? '' : rest[0] ?? '', mine = (close ?? here.filter((b) => b[0].includes(words))).filter((_, i) => i % of === share0);
 if (words && !mine.length) { console.log(`No fault here has "${words}" in its name${place === 'world' ? '' : '. Those that need the server: world, and then the words'}`); process.exit(1); }
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.

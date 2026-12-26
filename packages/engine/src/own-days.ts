@@ -1,57 +1,81 @@
 // What stands on their own days, for a question about them (#153). The rows are those of the page of the day, so an answer cannot leave out what the page shows. The words are in assistant/own-days.ts.
-import { addDays, day as pageDay, type Day, fold, giveOf, goesBy, type Happening, isDose, isNight, isTask, isThing, pageOf, span, terms, type Thing, unanswered, type Wall, wall, wallAt, instant } from '@vidura/core';
+import { addDays, day as pageDay, type Day, fold, giveOf, goesBy, type Happening, type Id, instant, isDose, isNight, isTask, isThing, pageOf, span, terms, type Thing, unanswered, type Wall, wall, wallAt } from '@vidura/core';
 import type { DaysAbout, DaysSeen, PlanRow } from '@vidura/assistant';
 import { inPassing, isSleep } from './answers/day.ts';
-import { dayRow, nextDay, standsAt } from './answers/rows.ts';
+import { dayRow, standsAt } from './answers/rows.ts';
+import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 const PARTS = { morning: ['04:00', '12:00'], afternoon: ['12:00', '17:00'], evening: ['17:00', '28:00'], night: ['17:00', '28:00'] } as const;
-const mine = (c: Ctx, t: Thing | undefined): boolean => t?.holder === undefined || t.holder === c.w.me;
-/** One thing, with the hour at which it stands on the page. */
+const mine = (c: Ctx, t: Thing | undefined): boolean => t?.holder === undefined || t.holder === c.w.me, holds = (c: Ctx, h: Happening): boolean => giveOf(c.s, h) === 'hold';
+/** One thing, with the hour at which it stands on the page. An hour long is what we take where nobody said how long. */
 function row(c: Ctx, h: Happening): PlanRow {
-  const t = c.s.find(h.thing), x = h.when.start && h.when.minutes ? wallAt(span(h.when, c.w.zone)![1], c.w.zone) : undefined, at = (h.state === 'done' ? h.when.start : standsAt(c, h) ?? h.when.start) as Wall | undefined;
-  return { id: h.id, day: h.when.day, name: dayRow(c, h).name, ...(at ? { at } : {}), ...(x && !isDose(c.s, h) && (h.via === 'read' || h.when.minutes !== 60) ? { to: x } : {}), ...(h.state === 'done' ? { done: true as const } : {}), ...(t?.role === 'task' && t.due?.day === h.when.day ? { last: true as const } : {}) };
+  const t = c.s.find(h.thing), dose = isDose(c.s, h), end = h.when.start && h.when.minutes && !dose ? wallAt(span(h.when, c.w.zone)![1], c.w.zone) : undefined, at = (h.state === 'done' ? h.when.start : standsAt(c, h) ?? h.when.start) as Wall | undefined, gone = h.state === 'planned' && (at ? (end ?? at) <= c.now : h.when.day < c.today);
+  return { id: h.id, day: h.when.day, name: dayRow(c, h).name, ...(at ? { at } : {}), ...(end ? { to: end } : {}), ...(h.via === 'read' || h.when.minutes !== 60 ? { sure: true as const } : {}), ...(h.state === 'done' ? { done: true as const } : {}), ...(gone ? { over: true as const } : {}), ...(t?.role === 'rhythm' ? { each: t.id } : {}), ...(t?.role === 'task' && t.due?.day === h.when.day ? { last: true as const } : {}) };
 }
-/** Everything of that day: what has an hour, what has none, and what has its last day. Hours of work and the night are the frame of a day and nothing in it. */
+/** Everything of that day: what has an hour, what has none, and what has its last day. Hours of work and the night are the frame of a day and nothing in it.
+ *  What is planned after midnight stands on the page of the evening before, and is told on both: there with these words, and by the calendar on its own day. */
 function rowsOf(c: Ctx, d: Day, past: boolean): PlanRow[] {
   const p = pageDay(c.w, d), hs = past
     // What was done, bought and taken. The page of a day leaves out what was paid in passing, and here it was asked for.
     ? c.s.between(d, addDays(d, 1)).filter((h) => pageOf(c.w, h) === d && h.act === 'do' && h.state === 'done' && !isSleep(h) && !isNight(c.s, h) && !h.effects.some((e) => goesBy(e.thing, 'screen')) && (!h.thing || mine(c, c.s.find(h.thing))))
-    : [...p.above.filter((h) => !isSleep(h) && !inPassing(c, h) && (!!h.thing || !h.effects.some((e) => e.kind === 'moves'))), ...p.notMarked, ...p.noHour, ...p.below.filter((h) => !isNight(c.s, h) && giveOf(c.s, h) !== 'hold')], out = hs.map((h) => ({ ...row(c, h), day: d })).filter((r) => r.name);
+    : [...p.above.filter((h) => !isSleep(h) && !inPassing(c, h) && (!!h.thing || !h.effects.some((e) => e.kind === 'moves'))), ...p.notMarked, ...p.noHour, ...p.below.filter((h) => !isNight(c.s, h) && !holds(c, h)), ...c.s.between(d, d).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.when.start && h.when.start.slice(0, 10) === d && pageOf(c.w, h) !== d && !isNight(c.s, h) && !holds(c, h) && mine(c, c.s.find(h.thing)))];
+  const out = hs.map((h) => { const r = row(c, h); return { ...r, day: d, ...(r.at && r.at.slice(0, 10) > d && !past ? { night: true as const } : {}) }; }).filter((r) => r.name);
   if (!past) for (const t of c.s.things('task')) if (t.state !== 'done' && t.state !== 'dropped' && t.due?.day === d && mine(c, t) && !hs.some((h) => h.thing === t.id)) out.push({ id: t.id, day: d, name: t.name, last: true });
   return out.sort((a, b) => (`${a.at ?? '9'} ${a.name}` < `${b.at ?? '9'} ${b.name}` ? -1 : 1));
 }
-/** Where hours of sleep are on record, what is left of the day beside them, of today from now on. Where only hours of work are, what is left of those. Where neither is, nobody can know. */
-function freeOf(c: Ctx, d: Day): Pick<DaysSeen['days'][number], 'work' | 'free'> {
-  const from = Math.max(instant(wall(d, '00:00'), c.w.zone), d === c.today ? c.w.now : 0), to = instant(wall(addDays(d, 1), '00:00'), c.w.zone), n = Math.max(0, to - from), busy = new Uint8Array(n), work = new Uint8Array(n), hours: [Wall, Wall][] = []; let sleeps = false;
+/** Where hours of sleep are on record, what is left of the day beside them, of today from now on. Where only hours of work are, what is left of those. Where neither is, nobody can know, and neither on a day with something that has no hour: a trip may take all of it. */
+function freeOf(c: Ctx, d: Day, rows: PlanRow[]): Pick<DaysSeen['days'][number], 'work' | 'free'> {
+  const from = Math.max(instant(wall(d, '00:00'), c.w.zone), d === c.today ? Math.ceil(c.w.now / 5) * 5 : 0), to = instant(wall(addDays(d, 1), '00:00'), c.w.zone), n = Math.max(0, to - from), busy = new Uint8Array(n), work = new Uint8Array(n), hours: [Wall, Wall][] = []; let sleeps = false;
   for (const h of c.s.between(addDays(d, -1), addDays(d, 1))) {
     if (h.act !== 'do' || h.state === 'skipped' || unanswered(h)) continue; const x = span(h.when, c.w.zone), t = c.s.find(h.thing); if (!x || x[1] <= from || x[0] >= to) continue; const paint = (on: Uint8Array) => { on.fill(1, Math.max(0, x[0] - from), Math.min(n, x[1] - from)); };
-    if (isNight(c.s, h) || h.effects.some((e) => goesBy(e.thing, 'sleep'))) { sleeps = true; paint(busy); } else if (giveOf(c.s, h) === 'hold') { paint(work); if (h.when.day === d) hours.push([h.when.start as Wall, wallAt(x[1], c.w.zone)]); } else if (!t?.serves) paint(busy);
+    if (isNight(c.s, h) || isSleep(h)) { sleeps = true; paint(busy); } else if (holds(c, h)) { paint(work); if (h.when.day === d) hours.push([h.when.start as Wall, wallAt(x[1], c.w.zone)]); } else if (!t?.serves) paint(busy);
   }
-  const left = (f: (i: number) => boolean) => { let m = 0; for (let i = 0; i < n; i++) if (!busy[i] && f(i)) m++; return Math.floor(m / 30) * 30; };
-  return { ...(hours.length ? { work: hours.sort() } : {}), ...(sleeps ? { free: { minutes: left((i) => !work[i]), of: 'sleep' as const } } : hours.length ? { free: { minutes: left((i) => !!work[i]), of: 'work' as const } } : {}) };
+  const worked = hours.length ? { work: hours.sort() } : {}; if (rows.some((r) => !r.at && !r.last && !r.done && !isThing(c.s.get(r.id)!) && !(c.s.get(r.id) as Happening).thing) || (!sleeps && !hours.length)) return worked;
+  const spans: [Wall, Wall][] = [], ok = (i: number) => i < n && !busy[i] && !!work[i] !== sleeps; for (let i = 0, a = -1; i <= n; i++) if (ok(i)) { if (a < 0) a = i; } else if (a >= 0) { if (i - a >= 15) spans.push([wallAt(from + a, c.w.zone), wallAt(from + i, c.w.zone)]); a = -1; }
+  return { ...worked, free: { spans, of: sleeps ? 'sleep' : 'work' } };
 }
-/** Something that is on record by that name: every word of it has to be there, or "Amma's birthday" would find the call to Amma. */
-function named(c: Ctx, what: string): PlanRow[] {
-  const ws = terms(what).map(fold).filter((w) => w.length > 1), fits = (name: string) => { const f = fold(name); return ws.length > 0 && ws.every((w) => f.includes(w)); }, out: PlanRow[] = [];
-  for (const t of c.s.things()) if ((t.role === 'task' || t.role === 'rhythm') && t.state !== 'dropped' && mine(c, t) && t.give !== 'hold' && !t.serves && fits([t.name, c.s.find(t.about)?.name].filter(Boolean).join(' '))) out.push(ofThing(c, t));
-  for (const h of c.s.between(c.today, addDays(c.today, 400))) if (h.act === 'do' && !h.thing && h.state === 'planned' && !unanswered(h) && fits(dayRow(c, h).name) && !out.some((r) => r.name === dayRow(c, h).name && !r.done)) out.push(row(c, h));
-  // The latest that was done answers "Did I finish it?". For "When is it?" what is still to come goes first.
-  return out.sort((a, b) => Number(!!a.done) - Number(!!b.done) || `${a.day ?? '9'}${a.at ?? ''}`.localeCompare(`${b.day ?? '9'}${b.at ?? ''}`));
+/** Whole words, and the long ones also by how they begin: "tea" is no team and "car" no cardigan. */
+const wordsOf = (s: string): string[] => (s.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(fold).filter(Boolean);
+/** Every word that was asked for has to be in the name, or "the call with Kiran" would find the one with Asha. */
+function fitsTo(what: string): (name: string) => boolean { const ws = terms(what).flatMap(wordsOf).filter((w) => w.length > 1); return (name) => { const all = wordsOf(name); return ws.length > 0 && ws.every((w) => all.some((x) => x === w || (w.length > 3 && x.startsWith(w)) || (x.length > 3 && w.startsWith(x)))); }; }
+function named(c: Ctx, q: DaysAbout): PlanRow[] {
+  const fits = fitsTo(q.what!), out: PlanRow[] = [], seen = c.s.between(addDays(c.today, -60), addDays(c.today, 400)).filter((h) => h.act === 'do' && !unanswered(h) && !holds(c, h));
+  for (const t of c.s.things()) if ((t.role === 'task' || t.role === 'rhythm') && t.state !== 'dropped' && mine(c, t) && t.give !== 'hold' && !isDoseThing(c, t) && fits([t.name, c.s.find(t.about)?.name].filter(Boolean).join(' '))) out.push(ofThing(c, t, seen));
+  for (const h of seen) if (!h.thing && (h.state === 'planned' || h.state === 'done') && !h.effects.some((e) => e.kind === 'moves') && fits(dayRow(c, h).name)) out.push({ ...row(c, h), ...(h.when.minutes && h.when.start ? { minutes: h.when.minutes } : {}) });
+  // What is still to come goes first. What is over is told only where nothing is.
+  const ahead = out.filter((r) => !r.done && !r.over), past = out.filter((r) => r.over).slice(-1), done = out.filter((r) => r.done).slice(-1); return inOrder(q.ask === 'finished' ? [...ahead, ...(ahead.length ? [] : done.length ? done : past)] : ahead.length ? ahead : past);
 }
-function ofThing(c: Ctx, t: Thing): PlanRow {
-  const h = nextDay(c, t), base = { id: t.id, name: t.name, ...(t.minutes ? { minutes: t.minutes } : {}) }; if (t.state === 'done') return { ...base, done: true, ...(t.closed ? { day: t.closed.slice(0, 10) as Day } : {}) };
+const inOrder = (rs: PlanRow[]): PlanRow[] => rs.sort((a, b) => `${a.day ?? '9'}${a.at ?? ''}`.localeCompare(`${b.day ?? '9'}${b.at ?? ''}`));
+const isDoseThing = (c: Ctx, t: Thing): boolean => !!t.serves && c.s.find(t.serves)?.line?.unit === 'dose';
+/** A thing with the next day on which it stands, or with the last one where that is gone and nobody marked it. */
+function ofThing(c: Ctx, t: Thing, seen: Happening[]): PlanRow {
+  const base: PlanRow = { id: t.id, name: t.name, ...(t.minutes && !(t as { guessed?: unknown }).guessed ? { minutes: t.minutes } : {}) }; if (t.state === 'done') return { ...base, done: true, ...(t.closed ? { day: t.closed.slice(0, 10) as Day } : {}) };
+  const own = inOrder(seen.filter((h) => h.thing === t.id && h.state === 'planned').map((h) => row(c, h))), r = own.find((x) => !x.over) ?? own.at(-1), at = r ? { day: r.day!, ...(r.at ? { at: r.at } : {}), ...(r.over ? { over: true as const } : {}) } : undefined;
   // A last day is what was promised, and the hours that were kept for it are when they mean to do it. Both are said.
-  if (t.due && t.role === 'task' && !h?.when.start) return { ...base, day: t.due.day, last: true }; return h ? { ...base, day: h.when.day, ...(h.when.start ? { at: h.when.start as Wall } : {}), ...(t.due ? { due: t.due.day } : {}) } : { ...base, ...(t.due ? { day: t.due.day, last: true as const } : {}) };
+  if (t.due && t.role === 'task' && (!at || !at.at)) return { ...base, day: t.due.day, last: true }; return at ? { ...base, ...at, ...(t.due && t.role === 'task' ? { due: t.due.day } : {}) } : base;
+}
+/** Their own words about it that nothing was made of. What was taken back or forgotten is not among them. */
+function saidOf(c: Ctx, what: string, not: Id | undefined): DaysSeen['said'] {
+  const fits = fitsTo(what); for (const h of [...c.s.between(addDays(c.today, -400), c.today)].reverse()) { const r = h.act === 'said' && h.id !== not && h.text ? replyOf(h) : undefined; if (r && r.state === 'kept' && !r.change && !(r as { hush?: true }).hush && !/[?？]|^(?:when|what|how|did|do|is|am)\b|(?:kab|eppudu)/i.test(h.text!) && fits(h.text!)) return { id: h.id, text: h.text!, day: h.when.day }; }
+  return undefined;
 }
 
-export function ownDays(c: Ctx, q: DaysAbout): DaysSeen {
+/** `not`: the sentence that asks. */
+export function ownDays(c: Ctx, q: DaysAbout, not?: Id): DaysSeen {
   if (q.ask === 'date') return { days: [] };
-  if (q.what) { const all = named(c, q.what); return { days: [], things: q.ask === 'when' || q.ask === 'long' ? all.filter((r) => !r.done) : all }; }
-  if (q.ask === 'tasks') return { days: [], things: c.s.things().filter((t) => isTask(t) && mine(c, t)).map((t) => ofThing(c, t)).sort((a, b) => `${a.day ?? '9'}${a.at ?? ''}`.localeCompare(`${b.day ?? '9'}${b.at ?? ''}`)) };
-  if (q.ask === 'next') { const h = c.s.between(c.today, addDays(c.today, 60)).filter((x) => x.act === 'do' && x.state === 'planned' && !!x.when.start && x.when.start > c.now && !isNight(c.s, x) && giveOf(c.s, x) !== 'hold' && !unanswered(x) && (!x.thing || mine(c, c.s.find(x.thing)))).sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1))[0]; return { days: [], things: h ? [row(c, h)] : [] }; }
-  const list: Day[] = []; for (let d = q.from; d <= q.to && list.length < 400; d = addDays(d, 1)) list.push(d); if (q.also) list.push(q.also);
-  if (q.ask === 'due') { const until = list.at(-1)!; if (list.length > 60) return { days: [], things: c.s.things('task').filter((t) => t.state !== 'done' && t.state !== 'dropped' && !!t.due && t.due.day <= until && mine(c, t)).map((t): PlanRow => ({ id: t.id, name: t.name, day: t.due!.day, last: true })).sort((a, b) => (a.day! < b.day! ? -1 : 1)) }; }
-  const inPart = (r: PlanRow): boolean => { if (!q.part || !r.at) return true; const [a, b] = PARTS[q.part], hour = r.at.slice(0, 10) > r.day! ? `${+r.at.slice(11, 13) + 24}${r.at.slice(13, 16)}` : r.at.slice(11, 16), till = r.to && r.to.slice(0, 10) === r.at.slice(0, 10) ? r.to.slice(11, 16) : hour; return hour < b && (hour >= a || till > a); };
-  return { days: list.map((d) => ({ day: d, rows: rowsOf(c, d, q.ask === 'did').filter((r) => (q.ask === 'due' ? r.last : q.ask === 'did' ? r.done : inPart(r)) && !(q.ask === 'free' && (r.done || (d === c.today && !!r.at && (r.to ?? r.at) < c.now)))), ...(q.ask === 'free' && d >= c.today ? freeOf(c, d) : {}) })) };
+  if (q.what) { const things = named(c, q), said = things.length ? undefined : saidOf(c, q.what, not); return { days: [], things, ...(said ? { said } : {}) }; }
+  if (q.ask === 'tasks') { const seen = c.s.between(addDays(c.today, -60), addDays(c.today, 400)).filter((h) => h.act === 'do'); return { days: [], things: inOrder(c.s.things().filter((t) => isTask(t) && mine(c, t)).map((t) => ofThing(c, t, seen))) }; }
+  if (q.ask === 'next') {
+    const all = c.s.between(addDays(c.today, -1), addDays(c.today, 60)).filter((x) => x.act === 'do' && x.state === 'planned' && !!x.when.start && x.when.start > c.now && !isNight(c.s, x) && !holds(c, x) && !unanswered(x) && mine(c, c.s.find(x.thing)) && !(q.meets && x.thing)).sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1));
+    return { days: [], things: all.filter((x) => x.when.start === all[0].when.start).map((x) => row(c, x)).sort((x, y) => (x.name < y.name ? -1 : 1)) };                // two at one hour are both next
+  }
+  const list: Day[] = []; for (let d = q.from; d <= q.to && list.length < 400; d = addDays(d, 1)) list.push(d); if (q.also) list.push(q.also); list.sort();
+  if (q.ask === 'due') {
+    const open = inOrder(c.s.things('task').filter((t) => t.state !== 'done' && t.state !== 'dropped' && !!t.due && mine(c, t)).map((t): PlanRow => ({ id: t.id, name: t.name, day: t.due!.day, last: true }))), late = open.filter((r) => r.day! < c.today); if (list.length > 60) return { days: [], things: open };
+    return { days: list.map((d) => ({ day: d, rows: open.filter((r) => r.day === d) })), ...(late.length && q.from <= c.today ? { late } : {}) };
+  }
+  const [a, b] = q.hours ?? (q.part ? PARTS[q.part] : ['', '']), short = !!q.hours && b !== '24:00' && a !== '00:00', hour = (w: Wall, d: Day) => (w.slice(0, 10) > d ? `${+w.slice(11, 13) + 24}${w.slice(13, 16)}` : w.slice(0, 10) < d ? '00:00' : w.slice(11, 16));
+  const inside = (r: PlanRow): boolean => { if (!a) return true; if (!r.at) return !(short && r.last); const x = hour(r.at, r.day!), y = r.to ? hour(r.to, r.day!) : x; return x < (b === '24:00' ? '28:00' : b) && (x >= a || y > a); };
+  return { days: list.map((d) => { const all = rowsOf(c, d, q.ask === 'did').filter((r) => !(r.night && list.includes(addDays(d, 1)))); return { day: d, rows: all.filter((r) => (q.ask === 'did' ? r.done : inside(r) && !(q.ask === 'free' && (r.done || r.over)))), ...(q.ask === 'free' && d >= c.today ? freeOf(c, d, all) : {}) }; }) };
 }

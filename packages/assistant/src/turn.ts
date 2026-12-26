@@ -124,7 +124,7 @@ const WAY = { commit: (...x: Parameters<typeof commit>) => commit(...x), asks: (
 /** The last word on a sentence where they are not open. `settled`: a button was tapped, and the sentence itself has had its answer. */
 const noDose = async (a: Answer, said: string, h: Hands, settled = false): Promise<Answer> => h.me.noMedicines && !a.care && a.state !== 'care' && nearOne(said, h.me, [a.question, a.deeds]) ? (await notReady())?.lastWord(a, said, h, WAY, settled) ?? a : a;
 /** A sentence that may ask about their own days: a question, or a word that shows them, and not a long one. What it asks is read in own-days.ts. */
-const OWN_DAYS = /^(?=.{3,120}$)(?:.*[?？]\s*$|(?:(?:hey|ok|okay|so|please|vidura|can you|tell me)[, ]+)*(?:what|whats|when|how|am i|do i|did i|have i|is there|any|anything|show|read|give me|tell me|list|my (?:day|week|plan|schedule)|mer[aei]|mujhe|aa?j|kal|kya|is ha|iss ha|agle|na|naa|naku|ee|repu|nenu|ivala|ivvala)(?![\p{L}\p{M}])|.*(?:dikhao|batao|kab hai|kya hai|eppudu|emundi|chupinchu)[ .!]*$|[\u0900-\u097f\u0c00-\u0c7f\s\d.!।]+$)/isu;
+const OWN_DAYS = /^(?=.{3,120}$)(?:.*[?？]\s*$|(?:(?:hey|ok|okay|so|please|vidura|can you|could you|tell me|remind me)[, ]+)*(?:what|whats|when|how|am i|do i|did i|have i|is there|any|anything|show|read|give me|tell me|list|free|busy|agenda|schedule|plans?|calendar|my (?:day|week|plan|schedule)|mer[aei]|mujhe|aa?j|kal|kya|is ha|iss ha|agle|na|naa|naku|ee|repu|nenu|ivala|ivvala|day after|next|this|the rest)(?![\p{L}\p{M}])|.*(?<!\p{L})(?:kya|kab|kuch|dikhao|batao|eppudu|emundi|emaina|unda|unnayi|chupinchu)(?!\p{L}).*$|[\u0900-\u097f\u0c00-\u0c7f\s\d.!।]+$)/isu;
 async function answered(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = keepable(text, h.me.cleared), quiet = plainVoice(v);
   if (!text) return nothing('');
@@ -165,10 +165,10 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
   const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
   // "What do I have today?" The device knows, and nobody else is asked (#153). A name that is not on record goes its usual way.
-  let missed: Query | undefined;
-  if (!weighs && h.days && here?.opens === undefined && !(h.me.noting && !asks(text)) && OWN_DAYS.test(text)) {
-    const m = await import('./own-days.ts'), q = m.askedDays(text, h.me.today), told = q && m.daysLine(q, await h.days(q), h, v); if (told) return { ...nothing(keep), state: 'done', ...told };
-    if (q?.what) missed = { do: 'ask_records', what: q.what, when: {}, said: text };
+  let missed: Pick<Answer, 'line' | 'show'> | undefined;
+  if (!weighs && h.days && !(here?.tier === 'command' && (here.opens || here.acts.length)) && !(h.me.noting && !asks(text)) && OWN_DAYS.test(text)) {
+    const m = await import('./own-days.ts'), q = m.askedDays(text, h.me.today, h.me.now), l = q && await h.days(q), told = l && m.daysLine(q, l, h, v); if (told) return { ...nothing(keep), state: 'done', ...told };
+    if (l) missed = m.notOnRecord(q, l, h, v);
   }
   if (!weighs && !h.me.noting && !asks(text) && asked?.need === 'wish') { const a = await (await onWish())?.wishAnswered(text, asked, here, h, v, keep); if (a) return a; }
   // "I want to track my health" begins something, the same with a model and without one. It is no entry, and nobody is shown a list of examples for it.
@@ -220,8 +220,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   const got = await understand(text, h, mask, sent);
   const near = h.me.near ? await nearRules() : undefined;
   if ('reading' in got) { const w = heardCare(got) ? undefined : await beginsWith(text, got.reading, v, keep, true); if (w) return { ...w, sent }; const a = await carryOut(near ? near.ringing(got.reading, h.me) : got.reading, text, h, mask, v, keep, sent); return near ? near.certain(a, h.me) : a; }
-  // No model to ask. What was asked about by its name is looked for here all the same, and a question is no note.
-  if (missed && ['alone', 'no', 'offline', 'unasked'].includes(got.why)) return answerIt([missed], text, h, mask, v, { ...nothing(keep), sent }, true);
+  // No model to ask, and nothing by that name has a day here. That is said, and a question is no note.
+  if (missed && ['alone', 'no', 'offline', 'unasked'].includes(got.why)) return { ...nothing(keep), sent, state: 'done', ...missed };
   return onRecord(warned(await unread(text, weighs, here, got, h, mask, v, keep, sent), text, h), text, h, quiet);
 }
 /** Nobody read it, because there is no model, or it was late, or the day's share is used. What somebody named in it must not have stands on record all the same, and is shown word for word. Nothing is judged and nothing is weighed. */

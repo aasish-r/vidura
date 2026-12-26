@@ -103,12 +103,12 @@ export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt';
 /** A medicine that was set, moved or started again. `next`: the first ring, where days before it are left out. `last`: an end that stands, and nobody said it now. */
 /** `often`: it was moved to another hour, and rings on these days only. */
 export interface Rings { dose: string; next?: Day; last?: Day; often?: Rhythm; /** Today's stands at another hour than the one it has from now on. */ today?: `${string}T${string}` }
-/** A question about their own days (own-days.ts). `also`: "Friday", asked on a Friday, may be the next one too. `week`: they asked for a stretch and not for each day. `what`: one thing they asked about by its name. */
-export interface DaysAbout { ask: 'day' | 'free' | 'due' | 'did' | 'when' | 'long' | 'finished' | 'tasks' | 'next' | 'date'; from: Day; to: Day; also?: Day; part?: 'morning' | 'afternoon' | 'evening' | 'night'; week?: true; what?: string }
-/** One thing on a day. `last`: it is its last day, and no hour was kept for it. */
-export interface PlanRow { id: Id; name: string; day?: Day; at?: Wall; to?: Wall; last?: true; done?: true; minutes?: number; /** Its last day, where it stands on another day before that. */ due?: Day }
-/** `free`: only where it is on record when they sleep, or when they work. */
-export interface DaysSeen { days: { day: Day; rows: PlanRow[]; work?: [Wall, Wall][]; free?: { minutes: number; of: 'sleep' | 'work' } }[]; things?: PlanRow[] }
+/** A question about their own days (own-days.ts). `also`: "Friday", asked on a Friday, may be the next one too. `week`: they asked for a stretch and not for each day. `hours`: from when to when. `what`: one thing they asked about by its name, and `named`: on these days. `meets`: only what they meet for. */
+export interface DaysAbout { ask: 'day' | 'free' | 'due' | 'did' | 'when' | 'long' | 'finished' | 'tasks' | 'next' | 'date'; from: Day; to: Day; also?: Day; part?: 'morning' | 'afternoon' | 'evening' | 'night'; hours?: [string, string]; week?: true; what?: string; named?: true; /** Where nothing by that name is on record, the question was perhaps about something else. */ only?: true; meets?: true }
+/** One thing on a day. `last`: it is its last day, and no hour was kept for it. `due`: its last day, where it stands on another day before that. `sure`: how long it lasts was said, and is no guess of ours. `over`: its hour is gone, and nobody marked it. `night`: after midnight, so by the calendar it is on the day after. `each`: it comes again, and what does. */
+export interface PlanRow { id: Id; name: string; day?: Day; at?: Wall; to?: Wall; sure?: true; last?: true; done?: true; over?: true; night?: true; each?: Id; minutes?: number; due?: Day }
+/** `free`: only where it is on record when they sleep, or when they work. `late`: its last day is over and it is open. `said`: their own words about what was asked for, that nothing was made of. */
+export interface DaysSeen { days: { day: Day; rows: PlanRow[]; work?: [Wall, Wall][]; free?: { spans: [Wall, Wall][]; of: 'sleep' | 'work' } }[]; things?: PlanRow[]; late?: PlanRow[]; said?: { id: Id; text: string; day: Day } }
 export interface Hands {
   me: Me;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };

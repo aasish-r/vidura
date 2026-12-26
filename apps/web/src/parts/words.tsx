@@ -101,6 +101,13 @@ export function Forget({ ask, onYes, look = 'plain' }: { ask: string; onYes: () 
   );
 }
 
+/** It is forgotten, and the sentence it came from still stands: that is said where the thing was, with one button to forget it as well. */
+export function StillSaid({ d, onForgotten }: { d: Done; onForgotten: () => void }) {
+  const head = useRef<HTMLHeadingElement>(null); useLayoutEffect(() => { head.current?.focus(); }, []);           // it took the place of the button that was pressed, and is read for that
+  const refused = useRefused(), too = async () => { for (const id of d.too!.ids) { const x = await run({ do: 'forget', id }); if (!x.ok) { refused.told(x); return; } } onForgotten(); };
+  return <div class="gutter-card stack"><h1 class="voice" ref={head} tabIndex={-1} data-lead>{d.line}</h1><Button onClick={() => void too()}>{d.too!.label}</Button>{refused.line}</div>;
+}
+
 /** `wrong`: why what was typed was refused. It stands under the field, and the field is where the person is then. */
 /** `here`: a tap opened it, so the cursor stands in it. */
 export function Field({ label, wrong, here, ...rest }: { label: string; wrong?: string; here?: boolean } & JSX.IntrinsicElements['input']) {

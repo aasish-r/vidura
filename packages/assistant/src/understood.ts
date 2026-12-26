@@ -11,6 +11,8 @@ import { loosened } from './loose.ts';
 import type { Mask } from './mask.ts';
 import { doseIn, namedIn, saysMedicine } from './medicine.ts';
 import { shares } from './shares.ts';
+import { owned } from './whose.ts';
+import { DOES, oneTake } from './one-take.ts';
 import { limited, namesOf, offered, open, unmarked } from './turn.ts';
 
 /** "Co-op ki kisht NUMBER1", ticked off with the sum left in its name. The model cannot see that it is money; the phone can, by its thousands mark. Then it was paid. */
@@ -23,17 +25,18 @@ const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p
 const TAKES = /(?<!\p{L})(take|taking|swallow|pop|tomar|tomarme|tomo|toma)(?!\p{L})/giu, JOINED = /[,&+]|(?<!\p{L})(?:and|plus|y|e)(?!\p{L})/iu;
 /** What may stand in "I need to take Metformin and also my Xyzol every day" beside the names: nothing that says how much, until when, on which days or at what hour. With any of these the sentence has to be asked about as a whole, and a second name would be lost there. */
 const BESIDE = /[\s,&+.!]+|(?<!\p{L})(?:i|please|remind me|need|have|want|to|and|plus|also|then|y|e|my|the|mi|el|la|daily|everyday|(?:every|each) (?:day|morning|evening|night)|todos los días|cada día|todos os dias)(?!\p{L})/giu;
-const DOES = /^(?:pray|meditate|stretch|journal|read|write|walk|run|jog|swim|cycle|exercise|breathe|relax|rest|cook|bake|study|learn|clean|tidy|draw|paint|sing|dance|practi[sc]e|train|bathe|wash|brush|floss|shave|sleep|wake|eat|drink|hydrate|call|text|email|check|weigh|log|note|record|track|think|reflect|plan|review|work|play|go|do|skip|avoid|stop|be|get|make|smile|gargle|fast|steam|knit|garden|hike|ride|climb|row|code|blog|budget|moisturi[sz]e|drive)(?!\p{L})/iu;
 /** The words without the names of these acts. */
 const nameless = (words: string, of: Act[]): string => of.reduce((t, b) => { const n = b.what.trim().toLowerCase(), i = n ? t.toLowerCase().indexOf(n) : -1; return i < 0 ? t : `${t.slice(0, i)} ${t.slice(i + n.length)}`; }, words);
-const taken = (r: Reading, text: string, me: Me): Reading => ({ ...r, acts: r.acts.map((a) => {
+const taken = (r: Reading, text: string, me: Me): Reading => { const shared = r.acts.length > 1 ? oneTake(owned(text), r.acts, me)?.shared : undefined; return { ...r, acts: r.acts.map((a, i) => {
+  // One "take" for several names and a condition that is meant for each: every one of them is a medicine (#151).
+  if (shared?.includes(i) && !doseIn(a, me.medicines, namesOf(me))) return { ...a, what: `Take ${a.what.trim()}` };
   const name = a.what.trim(), names = namesOf(me); if (a.do !== 'task' || !a.repeat || a.time || a.amount || !name || doseIn(a, me.medicines, names) || r.acts.some((b) => b !== a && ((b.day && !b.repeat) || b.who) && doseIn(b, me.medicines, names))) return a;
   const at = new RegExp(String.raw`(?<!\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\p{L}\p{N}])`, 'iu').exec(text), verb = at && [...text.slice(0, at.index).matchAll(TAKES)].at(-1); if (!verb) return a;
   // "Take Metformin and Xyzol every day": the word stands once, before the first. Only where the whole sentence is these names and how often; "and pray" is something to do.
   const between = text.slice(verb.index + verb[0].length, at.index), next = /^\s+(?:my )?$/i.test(between); if (!next && (nameless(text, r.acts).replace(TAKES, ' ').replace(BESIDE, ' ').trim() || nameless(between, r.acts.filter((b) => b !== a && doseIn({ ...b, what: `Take ${b.what.trim()}` }, me.medicines, names))).replace(BESIDE, ' ').trim() || (JOINED.test(between) && DOES.test(name)))) return a;
   const whole = { ...a, what: `${verb[1][0].toUpperCase()}${verb[1].slice(1).toLowerCase()} ${name}` };
   return whole && doseIn(whole, me.medicines, names) ? whole : a;
-}) });
+}) }; };
 /** The names put back, each rule in its order, and our limits last. */
 export function understood(out: unknown, text: string, me: Me, mask: Mask): { reading: Reading } | { why: 'doubt' } {
   const raw = toReading(out); if (!raw) return { why: 'doubt' };

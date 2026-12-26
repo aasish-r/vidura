@@ -47,7 +47,7 @@ export function notFor(c: Ctx, said: string): Set<Id> {
 /** What a sentence became that is words and nothing else: no sum, no reading, no task. */
 const WORDS = new Set(['words', 'note', 'remember']);
 /** Kept as words, and read. One that still waits may be anything. */
-const asWords = (h: Happening): boolean => { const r = replyOf(h); return !r || (!r.lost && !r.waits && (r.state === 'done' || r.state === 'kept') && (r.deeds?.length ? r.deeds.every((d) => WORDS.has(d.do)) : !r.line || r.state === 'kept')); };
+const asWords = (h: Happening): boolean => { const r = replyOf(h); return !r || (!r.lost && !r.waits && (r.state === 'done' || r.state === 'kept') && (r.deeds?.length ? r.deeds.every((d) => WORDS.has(d.do) && !d.sum) : !r.line || r.state === 'kept')); };
 /** Their own words after an earlier choice like this one: what they said about it later, not what they asked. Words of a bad day never come back, and without the rules that tell (telling.ts) nothing does. */
 export function earlier(c: Ctx, words: string, not: Id, out: Set<Id> = new Set()): { id: Id; text: string } | undefined {
   const { telling } = c; if (!telling) return undefined;

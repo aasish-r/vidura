@@ -55,7 +55,7 @@ test('somebody who has just begun is told that nothing is fixed, and a question 
 });
 test('"Friday", asked on a Friday, is today and the next one', async () => { using l = await life(['Dentist on Friday at 5 pm']); l.to('2027-01-01T09:00'); await l.say('Lunch with Kiran on 8 January at 1 pm'); assert.equal((await l.say('What do I have on Friday?')).line, 'Today: 17:00, Dentist. Friday the 8th: 13:00, Lunch with Kiran.'); });
 test('done, paid and moved: what is done stands apart, and yesterday is told as it was', async () => {
-  using l = await life(['Call the bank today at 11 am', 'Paid 600 for dinner', 'Buy stamps today at 6 pm']); const h = l.e.store.between(MON, MON).find((x) => x.act === 'do' && x.thing && x.when.start?.endsWith('11:00'))!; assert.ok((await l.e.run({ do: 'tick', id: h.id, done: true })).ok);
+  using l = await life(['Call the bank today at 11 am', 'Buy stamps today at 6 pm']); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [{ id: 'goa', role: 'project', name: 'Goa trip', by: l.e.ctx().w.me, via: 'said' }] as never)); await l.say('Paid 600 for dinner for the Goa trip'); const h = l.e.store.between(MON, MON).find((x) => x.act === 'do' && x.thing && x.when.start?.endsWith('11:00'))!; assert.ok((await l.e.run({ do: 'tick', id: h.id, done: true })).ok);
   assert.equal((await l.say('What do I have today?')).line, 'Today: 18:00, Buy stamps. Done: Call the bank.'); l.to('2026-12-29T09:00'); const line = (await l.say('What did I do yesterday?')).line!; assert.match(line, /Call the bank/); assert.match(line, /Dinner/); assert.doesNotMatch(line, /Buy stamps/);
 });
 test('an event of the calendar is told with its hour, and an invitation that nobody answered without its name', async () => {

@@ -311,3 +311,10 @@ test('a warning that came with a question stays when the question is answered wi
   const l = await life(); await l.told('Kiran', 'allergic to nuts'); const t = await l.say('Buy nuts for Kiran and remind me to call Asha', { do: 'task', what: 'Buy nuts', who: 'Kiran' }, { do: 'task', what: 'Call Asha' }); const page = (x: Turn) => `${x.line ?? ''} ${x.question?.text ?? ''}`;
   assert.equal(often(page(t)), 1, page(t)); await l.e.run({ do: 'choose', turn: t.id, key: 'none' }); await l.e.idle(); const end = await l.e.once('turn', { id: t.id }); assert.equal(often(page(end)), 1, page(end));
 });
+test('"have" and "try" are said of a Friday too: a question about days or work has no warning before it, and one about a medicine keeps it (#142)', async () => {
+  const told = async (text: string, act?: object): Promise<boolean> => { const l = await life(); await l.say('I am allergic to penicillin', { do: 'remember', what: 'allergic to penicillin', who: 'me' }); const t = await l.say(text, ...(act ? [act] : [])); return /penicillin/i.test(`${t.line ?? ''} ${t.question?.text ?? ''}`); };
+  for (const model of [false, true]) {
+    for (const text of ['What do I have on Friday?', 'Can I have Friday off?', 'What do I have tomorrow?', 'Do I have anything on Monday?', 'Can I have a free evening this week?', 'When do I have the dentist?', 'Should I have the car washed?', 'Should I try to finish painting the gate by Sunday?', 'Should I take the free trial of the music app?']) assert.equal(await told(text, model ? { do: 'choice', what: text.replace(/^(?:Can|Should|What do|Do|When do) I /, '').replace('?', '') } : undefined), false, `${text} ${model}`);
+    for (const text of ['Can I have a Crocin?', 'Can I have an injection on Friday?', 'Can I take the antibiotic?', ...(model ? ['Can I have Xyzol?'] : [])]) assert.equal(await told(text, model ? { do: 'choice', what: text.replace(/^Can I (?:have|take) (?:an? |the )?/, '').replace('?', '') } : undefined), true, `${text} ${model}`);
+  }
+});

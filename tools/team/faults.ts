@@ -1,0 +1,81 @@
+// tools/team/faults      plays every planted fault, one's own and everybody's, that stands on what this branch has changed, and writes down for this commit what was green.
+//
+// `tools/team/push` asks for that before it pushes. On the night of 26 December two real faults of the app stood behind planted faults that nobody noticed any more, and nobody had looked:
+// their own faults were all caught, and the blind ones stood in the lists of others. So an unnoticed one is a question about the app first, and about the test second.
+// It plays in a copy of the commit, so nothing here is changed. What is green already for exactly this commit is not played again; a run of the whole list on GitHub for this commit counts as well.
+// A branch that changes only tests, tools or words has nothing to show.
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import path from 'node:path';
+import { changed } from '../safe/changed.ts';
+
+export interface List { name: string; script: string; place?: string; run: string; here: boolean }
+/** Every list there is: which script plays it, and which workflow plays all of it. A new list is written in here, and a test says so when it is not. */
+export const LISTS: List[] = [
+  { name: 'engine', script: 'packages/engine/tools/breaks.mjs', run: 'engine.yml', here: true },
+  { name: 'syncing', script: 'packages/sync/tools/mutate.ts', run: 'sync.yml', here: true },
+  { name: 'servers', script: 'workers/breaks.mjs', run: 'sync.yml', here: true },
+  { name: 'counting', script: 'workers/count-breaks.mjs', run: '', here: true },
+  { name: 'gates', script: 'tools/safe/breaks.mjs', run: 'check.yml', here: true },
+  { name: 'pages', script: 'apps/web/e2e/breaks.mjs', run: 'web.yml', here: true },
+  { name: 'world', script: 'apps/web/e2e/breaks.mjs', place: 'world', run: 'web.yml', here: true },
+  { name: 'Android app', script: 'apps/android/breaks.mjs', run: 'android.yml', here: false },       // needs Gradle and the Android tools: only GitHub has them
+];
+export interface Line { commit: string; base: string; list: string; green: boolean }
+
+/** Tests, tools and words: they are no part of what a person gets. */
+const BESIDE = /(^|\/)(tests?|e2e|tools)\/|\.(md|webp|png)$|^(evals|docs|\.claude|\.github)\//;
+export const touchesApp = (files: string[]): boolean => files.some((f) => !BESIDE.test(f));
+/** Is this list green for exactly this commit? What was played against an older `main` counts, because then it was more; `older` says whether one commit lies in the other. */
+export const green = (lines: Line[], list: string, commit: string, main: string, older: (a: string, b: string) => boolean): boolean => lines.some((l) => l.green && l.list === list && l.commit === commit && older(l.base, main));
+
+const out = (cwd: string, cmd: string, ...a: string[]): string | undefined => { const r = spawnSync(cmd, a, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }); return r.status === 0 ? r.stdout.trim() : undefined; };
+const book = (root: string): string => path.resolve(root, out(root, 'git', 'rev-parse', '--git-common-dir') ?? '.git', 'vidura-faults.json');
+export function read(root: string): Line[] { try { const all: unknown = JSON.parse(readFileSync(book(root), 'utf8')); return Array.isArray(all) ? all as Line[] : []; } catch { return []; } }
+const write = (root: string, l: Line): void => { writeFileSync(book(root), JSON.stringify([...read(root).slice(-400), l], null, 1)); };
+
+/** How many of each list stand on what has changed. A list that cannot say is an error, and not none. */
+function near(root: string, main: string): { list: List; n: number }[] {
+  return LISTS.map((list) => { const said = out(root, 'node', list.script, ...(list.place ? [list.place] : []), '--since', main, '--count')?.split('\n').at(-1) ?? ''; if (!/^\d+$/.test(said)) throw new Error(`${list.script} does not say how many planted faults stand on what has changed`); return { list, n: +said }; }).filter((x) => x.n > 0);
+}
+/** Did GitHub play the whole list on this commit, and was it green? No answer is no. */
+function onGitHub(repo: string, file: string, commit: string): boolean {
+  if (!file) return false; const said = out('.', 'gh', 'api', `repos/${repo}/actions/workflows/${file}/runs?head_sha=${commit}&per_page=30`);
+  try { return (JSON.parse(said ?? '{}') as { workflow_runs?: { head_sha: string; conclusion: string; display_title: string }[] }).workflow_runs?.some((r) => r.head_sha === commit && r.conclusion === 'success' && !/, only /.test(r.display_title)) ?? false; } catch { return false; }
+}
+export interface Missing { list: List; n: number; red: boolean }
+/** What has still to be shown for this commit before it may go into `main`. */
+export function missing(root: string, repo: string, commit: string, main: string): Missing[] {
+  const c = changed(root, main); if (!c) throw new Error('It is not known what this branch has changed'); if (!touchesApp(c.files)) return [];
+  const lines = read(root), older = (a: string, b: string) => spawnSync('git', ['merge-base', '--is-ancestor', a, b], { cwd: root }).status === 0;
+  return near(root, main).filter(({ list }) => !green(lines, list.name, commit, main, older) && !onGitHub(repo, list.run, commit)).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
+}
+export const repoOf = (root: string): string | undefined => process.env.BOARD ?? /[:/]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(out(root, 'git', 'remote', 'get-url', 'origin') ?? '')?.[1];
+
+async function main(root: string): Promise<number> {
+  const say = (s: string) => process.stdout.write(`${s}\n`);
+  if (out(root, 'git', 'status', '--porcelain') !== '') { say('Commit first: what is written down speaks about a commit, and here is something that is in none.'); return 2; }
+  if (out(root, 'git', 'fetch', '--quiet', 'origin', 'main') === undefined) { say('main could not be fetched, so it is not known what has changed.'); return 2; }
+  const commit = out(root, 'git', 'rev-parse', 'HEAD')!, base = out(root, 'git', 'rev-parse', 'origin/main')!, todo = missing(root, repoOf(root) ?? '', commit, base);
+  if (!todo.length) { say(`Nothing to play for ${commit.slice(0, 9)}: no planted fault stands on what has changed, or all are green.`); return 0; }
+  say(`For ${commit.slice(0, 9)}: ${todo.map((t) => `${t.list.name} ${t.n}`).join(', ')}`);
+  const home = mkdtempSync(path.join(tmpdir(), 'faults-')), at = path.join(home, 'tree'), browsers = path.join(homedir(), '.cache/vidura-browsers'), env = { ...process.env, ...(!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(browsers) ? { PLAYWRIGHT_BROWSERS_PATH: browsers } : {}) };
+  let child: ReturnType<typeof spawn> | undefined; const tidy = () => { if (child?.pid) try { process.kill(-child.pid, 'SIGTERM'); } catch { /* it has ended */ } out(root, 'git', 'worktree', 'remove', '--force', at); rmSync(home, { recursive: true, force: true }); };
+  process.on('exit', tidy); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(s, () => process.exit(1));
+  if (out(root, 'git', 'worktree', 'add', '--detach', '--quiet', at, commit) === undefined || (existsSync(path.join(at, 'package-lock.json')) && out(at, 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent') === undefined)) { say('A copy of the commit could not be made ready. Nothing was played.'); return 2; }
+  const logs = path.join(tmpdir(), `faults-${commit.slice(0, 9)}`); mkdirSync(logs, { recursive: true }); let bad = 0;
+  for (const { list, n } of todo) {
+    if (!list.here) { say(`${list.name}: ${n}, only on GitHub: gh workflow run ${list.run} --ref <your branch>, and push when that run is green`); bad++; continue; }
+    const began = Date.now(), log = path.join(logs, `${list.name.replaceAll(' ', '-')}.txt`); let text = '';
+    const code = await new Promise<number | null>((done) => { const p = child = spawn('node', [list.script, ...(list.place ? [list.place] : []), '--since', base], { cwd: at, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); for (const s of [p.stdout, p.stderr]) s?.on('data', (x) => { text += x; }); p.on('error', () => done(1)); p.on('close', done); }); child = undefined;
+    writeFileSync(log, text); const played = [...text.matchAll(/^\s*(caught|noticed)\b/gm)].length;
+    // Green is only what was played to the end, and not a script that ended early without a word.
+    const ok = code === 0 && played >= n; write(root, { commit, base, list: list.name, green: ok }); if (!ok) bad++;
+    say(`${ok ? 'green' : 'RED  '} ${list.name}: ${played} of ${n} noticed, ${((Date.now() - began) / 60_000).toFixed(1)} min${ok ? '' : `, all of it in ${log}`}`);
+    if (!ok) for (const l of text.split('\n').filter((x) => /^\s*(MISSED|STALE|CRASHED|UNKNOWN|\?)/.test(x)).slice(0, 20)) say(`      ${l.trim().slice(0, 220)}`);
+  }
+  if (bad) say('An unnoticed fault is a question about the app first: is the rule still kept, or did something get lost? Only then about the test.');
+  return bad ? 1 : 0;
+}
+if (import.meta.main) process.exit(await main(out('.', 'git', 'rev-parse', '--show-toplevel') ?? '.'));

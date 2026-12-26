@@ -150,3 +150,8 @@ test('offline, not reached, turned away and too busy are four sentences, and eac
   try { const no = async () => { throw new TypeError('no'); }; lines.push(await said(false, no), await said(true, no), await said(true, async () => ({ no: 'busy' })), await said(true, turned)); } finally { if (real) Object.defineProperty(globalThis, 'navigator', real); }
   assert.match(lines[0], /when there is a connection/); assert.match(lines[1], /could not reach the server/); assert.doesNotMatch(lines[1], /when there is a connection/); assert.equal(new Set(lines).size, 4); assert.match(lines[2], /The reader is busy/); assert.match(lines[3], /Our server turned me away/);
 });
+test('health or money as a whole, in a language that this phone does not read: no line of that name, in the words of a second reader', async () => {
+  for (const [said, what, gloss] of [['Quiero llevar un registro de mi salud', 'salud', 'health'], ['Ich möchte meine Gesundheit verfolgen', 'Gesundheit', 'health'], ['Je veux suivre ma santé', 'santé', 'my health']]) { const l = await withModel(A('track', { what, gloss })), t = await l.e.say(said); assert.equal(t.state, 'asking', said); assert.deepEqual(kept(l.e), [], said); }
+  const m = await withModel(A('track', { what: 'gastos', gloss: 'expenses' })); await m.e.say('Quiero controlar mis gastos'); assert.deepEqual(kept(m.e), []);
+  const w = await withModel(A('track', { what: 'peso', gloss: 'weight' })); await w.e.say('Quiero seguir mi peso'); assert.deepEqual(kept(w.e), ['line Peso'], 'one thing that is counted is still counted');
+});

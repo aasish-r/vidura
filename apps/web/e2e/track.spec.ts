@@ -40,6 +40,14 @@ test('Track is one page: an old address of Money, Body, Time or the entries open
   await steps.getByRole('link').click(); await expect(page.getByRole('heading', { name: 'Weight' })).toBeVisible(); await expect(page.locator('.title')).toContainText(shown);
 });
 
+test('a payment from before is found, opens with its sum and its day, and is forgotten there (#142)', async ({ page, look }) => {
+  small(look);
+  await page.goto('/?demo'); await say(page, 'What did I say about Zara?'); await page.getByRole('main').getByRole('link').filter({ hasText: 'Zara' }).filter({ hasText: 'Wed 16' }).first().click();
+  await expect(page.locator('.title')).toContainText('Zara'); await expect(page.locator('.title')).toContainText(/₹[\d,]+, /);
+  await page.getByRole('button', { name: 'Forget it' }).click(); await expect(page.getByText('Nothing brings it back', { exact: false })).toBeVisible(); await page.getByRole('button', { name: 'Forget it' }).last().click();
+  await expect(page).not.toHaveURL(/#\/line\//); await expect(page.locator('.turn')).toBeVisible(); await expect(page.getByRole('main').getByRole('link').filter({ hasText: 'Zara' }).filter({ hasText: 'Wed 16' }), 'and the answer does not show it any more').toHaveCount(0);
+});
+
 test('days that were not measured are named, seen and heard', async ({ page, look }) => {
   small(look);
   await page.goto('/?demo#/line/steps');

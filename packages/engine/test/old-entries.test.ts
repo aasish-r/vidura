@@ -55,6 +55,17 @@ test('it comes along: another device gets all of it, and keeps it when it is clo
 for (const o of OLD.filter((x) => x.at !== 's1')) test(`it is found by its words: ${o.kind}`, async () => {
   const { e } = device(true), found = await e.once('find', { words: o.word }), ids = found.groups.flatMap((g) => g.rows.map((r) => r.id)), own = [o.at, ...o.recs.map((r) => r.id)]; assert.ok(ids.some((id) => own.includes(id)), `${o.word}: ${found.line}`);
 });
+/** What the page behind each row of a search must show. A row that leads to an empty page is no way to what somebody saved. */
+const SHOWS: Record<string, RegExp> = { e1: /₹400, Thursday 10 December/, e2: /\$\d/, e3: /₹50,000, /, e4: /₹500, Ravi, /, e5: /₹[\d,.]+, /, e6: /₹200, / };
+for (const o of OLD.filter((x) => SHOWS[x.at])) test(`it opens with its sum and its day, and is forgotten from there: ${o.kind}`, async () => {
+  const { e } = device(true), row = (await e.once('find', { words: o.word })).groups.flatMap((g) => g.rows).find((r) => r.id === o.at)!; assert.deepEqual(row.go, { to: 'line', id: o.at });
+  const page = await e.once('line', { id: o.at }); assert.ok(page.title.toLowerCase().includes(o.word.toLowerCase()), page.title); assert.match(page.text, SHOWS[o.at]); assert.ok(page.forget!.ask);
+  assert.ok((await e.run({ do: 'forget', id: page.forget!.id })).ok); assert.equal((await e.once('line', { id: o.at })).title, ''); assert.deepEqual((await e.once('find', { words: o.word })).groups.flatMap((g) => g.rows).filter((r) => r.id === o.at), []);
+});
+test('an account, and what somebody owes, list their payments, and a line of their own can be forgotten on its page', async () => {
+  const { e } = device(true); for (const [id, name] of [['account', 'Paratha breakfast'], ['owed:ravi', 'Lent to Ravi']]) { const v = await e.once('line', { id }); const row = v.values?.find((r) => r.name === name); assert.deepEqual(row?.go?.to, 'line', id); assert.doesNotMatch(v.text, /Nothing here yet/, id); }
+  const w = await e.once('line', { id: 'weight' }); assert.ok(w.forget); await e.run({ do: 'forget', id: 'weight' }); assert.equal((await e.once('line', { id: 'weight' })).title, '');
+});
 for (const o of OLD) test(`it can be forgotten, on both devices: ${o.kind}`, async () => {
   const a = device(true), b = device(false); b.e.store.join(a.e.store.snapshot()); for (const x of [a.e, b.e]) assert.ok(holds(x).includes(o.word), 'it is there first'); const done = await a.e.run({ do: 'forget', id: o.at }); assert.notEqual(done.ok, false, done.line);
   b.e.store.join(a.e.store.snapshot()); for (const x of [a.e, b.e]) assert.ok(!x.store.find(o.at) || o.at === 's1', 'it is gone'); for (const x of [a.e, b.e]) assert.ok(!holds(x).includes(o.word), `${o.word} stands nowhere any more`);

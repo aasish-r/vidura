@@ -26,6 +26,8 @@ export interface TrackViews {
   line: { in: { id: string }; out: { title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[];
     /** The values of a lab: of one test by their days, or of one report by their names. `open`: the paper itself, with the command of that name. */
     values?: Row[]; open?: { id: string; name: Text };
+    /** It can be forgotten here, with this question first. */
+    forget?: { id: string; ask: Text };
     /** A medicine: its doses of today, and what it repeats by, each of which can be stopped. */
     doses?: Row[]; hours?: { id: string; name: Text; stop: Text }[];
     step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[]; bars?: Bar[] }; kinds?: Bar[]; kindsTitle?: Text } };

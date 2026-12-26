@@ -120,7 +120,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'remember': return say('remembered', {}, v);
     case 'who_is': return say(d.what ? 'whoNoted' : 'kept', { name: d.who?.name ?? '' }, v);
     case 'address': return say('addressed', {}, v);
-    case 'correct': return d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
+    case 'correct': return d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
     case 'forget': return say('forgotten', {}, v);
     // Whoever was misheard sees it here: "Lunch 500", and it was 450.
     case 'note': return d.sum ? say('sumNoted', { words: d.what.trim().replace(/[.!]+$/, '').slice(0, 160) }, plainVoice(v)) : say('noted', {}, v);

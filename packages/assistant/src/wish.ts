@@ -139,6 +139,11 @@ export function vague(what: string, counted = false): Kind | undefined {
   if (/^(?:my |meri |apni |naa )?(?:life|zindagi|jindagi|jeevitham|everything|things)$/.test(bare(what))) return 'life';
   const r = readOf(latinOf(what).toLowerCase().replace(/[^\p{L}]+/gu, ' ')), [one] = r.about; return r.odd || r.about.size !== 1 || !['health', 'money', 'days'].includes(one) || (!counted && /\b(?:sugar|shugar|bp|bipi|thyroid|cholesterol|diabetes|budget)\b/i.test(latinOf(what))) ? undefined : kindOf(one);
 }
+/** "Mi salud", "meine Gesundheit": a word that nobody here knows, and the reader's English for it is their health or their money as a whole. */
+export function vagueElsewhere(what: string, gloss: string): Kind | undefined {
+  const plain = (x: string) => latinOf(x).toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim(), g = readOf(plain(gloss)), [one] = g.about; if (!plain(gloss) || !readOf(plain(what)).odd || g.odd || g.about.size !== 1) return undefined;
+  return one === 'health' || kindOf(one) === 'money' ? kindOf(one) : undefined;
+}
 /** What a model answered, as one word of its list (the `help` of its instructions). Anything else is no wish: a model's words never become a question of ours. */
 const HEARD: Record<string, [Kind, string?]> = { health: ['health'], medicine: ['health', 'medicine'], feeling: ['health', 'feel'], weight: ['health', 'slim'], sleep: ['health', 'sleep'], movement: ['health', 'move'], money: ['money'], spending: ['money', 'out'], saving: ['money', 'save'], debts: ['money', 'owe'], appointments: ['days', 'fixed'], habits: ['days', 'weekly'], tasks: ['days', 'list'], days: ['days'], trip: ['trip'] };
 /** A no, whoever else has read a wish in the sentence. */

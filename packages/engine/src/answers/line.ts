@@ -1,5 +1,5 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
-import { addDays, canGive, type Day, doseName, givesWay, goal, type Happening, history, type Id, isDose, isMoney, judge, livedOn, path, type Rule, type StepDay, sameDose, standing, startOf, type Thing } from '@vidura/core';
+import { addDays, canGive, type Day, doseName, givesWay, goal, type Happening, history, type Id, isDose, isMoney, isThing, judge, livedOn, path, type Rec, type Rule, type StepDay, sameDose, standing, startOf, type Thing } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { inWords, spoken, upper, } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -98,8 +98,20 @@ function givingOf(c: Ctx, funds: Thing[]): { id: string; text: string; button?: 
 function paidFor(c: Ctx, id: Id): Row[] {
   const of = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && isMoney(e.unit))).sort((a, b) => (`${b.when.day}${b.id}` < `${a.when.day}${a.id}` ? -1 : 1)), by = new Map<string, { n: number; times: number }>();
   const own = (h: Happening) => h.effects.find((e) => e.thing === id && e.kind === 'serves' && isMoney(e.unit))!; for (const h of of) { const e = own(h), was = by.get(e.unit!) ?? { n: 0, times: 0 }; by.set(e.unit!, { n: was.n + e.n!, times: was.times + 1 }); }
-  return [...[...by].map(([u, x]) => ({ id: `money:${u}`, name: P.moneySpent, right: `${c.f.money(x.n, u)}, ${c.f.count(x.times, 'entry', 'entries')}` })), ...of.slice(0, 30).map((h) => ({ id: h.id, name: h.text || P.moneySpent, right: `${c.f.money(own(h).n!, own(h).unit!)}, ${c.f.day(h.when.day, { from: c.today })}` }))];
+  return [...[...by].map(([u, x]) => ({ id: `money:${u}`, name: P.moneySpent, right: `${c.f.money(x.n, u)}, ${c.f.count(x.times, 'entry', 'entries')}` })), ...of.slice(0, 30).map((h) => ({ id: h.id, name: h.text || P.moneySpent, right: `${c.f.money(own(h).n!, own(h).unit!)}, ${c.f.day(h.when.day, { from: c.today })}`, go: { to: 'line' as const, id: h.id } }))];
 }
+
+/** What one entry moved: the sum of it, whichever way it went. */
+const movedBy = (h: Happening): { n: number; unit: string } | undefined => { const e = h.effects.find((x) => x.kind === 'serves' && isMoney(x.unit)) ?? h.effects.find((x) => x.kind === 'moves' && isMoney(x.unit) && x.n! > 0); return e && { n: Math.abs(e.n!), unit: e.unit! }; };
+const entryName = (c: Ctx, h: Happening): string => nameOf(c.s, h) || c.s.find(h.effects.find((e) => e.kind === 'moves' && e.n! > 0)?.thing)?.name || P.moneySpent;
+/** One payment, as it was kept: its sum, its day and what it was for. Nothing is added up, and it can be forgotten here (#142). */
+function entryPage(c: Ctx, h: Rec | undefined): TrackViews['line']['out'] | undefined {
+  if (!h || isThing(h) || h.gone || h.act !== 'do') return undefined; const m = movedBy(h); if (!m) return undefined;
+  const plan = c.s.find(h.effects.find((e) => e.kind === 'serves' && isMoney(e.unit))?.thing), who = c.s.find(h.about)?.name;
+  return { title: entryName(c, h), text: [c.f.money(m.n, m.unit), who, c.f.day(h.when.day, { long: true, from: c.today })].filter(Boolean).join(', '), list: [], ...(plan && goTo(c, plan) ? { parent: { name: plan.name, go: goTo(c, plan)! } } : {}), forget: { id: h.id, ask: P.forgetFact } };
+}
+/** The payments of an account or of what somebody owes, the newest first: each leads to its own page. */
+const entriesOn = (c: Ctx, t: Thing): Row[] => [...c.s.touching(t.id)].filter((h) => h.act === 'do' && h.state === 'done' && h.effects.some((e) => e.thing === t.id && e.kind === 'moves')).sort((a, b) => (a.when.day < b.when.day ? 1 : a.when.day > b.when.day ? -1 : a.id < b.id ? 1 : -1)).slice(0, 60).map((h) => ({ id: h.id, name: entryName(c, h), note: c.f.day(h.when.day, { from: c.today }), right: c.f.money(movedBy(h)?.n ?? 0, movedBy(h)?.unit ?? t.line!.unit), go: { to: 'line', id: h.id } }));
 
 export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'health'> = {
   goal(c, { id }) {
@@ -114,6 +126,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'health'> = {
   },
 
   line(c, { id }) {
+    const own = entryPage(c, c.s.get(id)); if (own) return own;
     const t = c.s.find(id), report = t?.role === 'file' ? reportPage(c, t) : undefined; if (report) return report; if (t?.line && isLabLine(t)) return labLine(c, t); if (!t?.line) return { title: '', text: P.noneYet, list: [] };
     const up = c.s.find(t.parent), over = stretchOf(c, t);
     const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, few = !held(t) && readings(c, t) < 3, drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : few ? undefined : draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 });
@@ -122,9 +135,10 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'health'> = {
     const dose = t.line.unit === 'dose', mineToo = (r: Thing | Happening) => isDose(c.s, r) && sameDose(doseName(c.s, r), t.name), doses = dose && c.medicines !== 'still' ? c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && mineToo(h) && (h.when.day <= c.today || (h.when.start ?? '9') <= c.now)) : [];
     const next = dose && !doses.some((h) => h.state === 'planned' && (h.when.start ?? '') <= c.now) ? c.s.things('rhythm').filter((x) => x.state !== 'dropped' && mineToo(x) && (x.holder === undefined || x.holder === c.w.me)).flatMap((x) => earlyDose(c, x) ?? []).sort((x, y) => (x.when.start! < y.when.start! ? -1 : 1))[0] : undefined;
     const hours = dose ? c.s.things('rhythm').filter((r) => r.state !== 'dropped' && !!r.rule && mineToo(r) && (r.holder === undefined || r.holder === c.w.me) && (!r.rule.until || r.rule.until >= c.today)).map((r) => ({ id: r.id, name: `${upper(ruleText(c, r.rule!))}${r.rule!.at ? ` at ${c.f.clock(`${c.today}T${r.rule!.at}`)}` : ''}`, stop: L.stopThis })) : [];
+    const entries = isMoney(t.line.unit) ? entriesOn(c, t) : [];
     return {
       ...(doses.length || next ? { doses: [...doses, ...(next && !doses.some((h) => h.id === next.id) ? [next] : [])].map((h) => ({ ...medicineRow(c, h), go: undefined, ...(h.when.day < c.now.slice(0, 10) ? { note: P.yesterday } : {}), ...(h.state === 'done' ? { mark: 'Open it again' } : h.id === next?.id ? { tick: 'open' as const, mark: L.already } : {}) })) } : {}), ...(hours.length ? { hours } : {}),
-      title: lineName(c, t), ...(dose ? { dose: true as const } : {}), ...stillTested(dose && c.medicines !== 'still'), ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: lineText(c, t), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), 
+      title: lineName(c, t), ...(dose ? { dose: true as const } : {}), ...stillTested(dose && c.medicines !== 'still'), ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: entries.length && !standingText(c, t) ? c.f.count(entries.length, 'entry', 'entries') : lineText(c, t), ...(entries.length ? { values: entries } : {}), ...(!dose && !isMoney(t.line.unit) ? { forget: { id: t.id, ask: P.forgetFact } } : {}), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), 
       ...(step ? { step } : {}), ...(broke ? { broke } : {}), ...(kinds.length ? { kinds, kindsTitle: P.whereWent(c.f.month(c.today, { long: true })) } : {}),
     };
   },

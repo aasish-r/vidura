@@ -33,10 +33,28 @@ const TO_COME = /(?<!\p{L})(?:will|shall|pays?|gives?|returns?|sends?|is (?:to|g
 function planFor(said: string, what: string, me: Me): { one?: Named; among?: Named[] } {
   const all = planIn(said, me); if (!all.among) return all; const own = planIn(what, { plans: all.among }).one, words = new Set(terms(fold(said))); return own && terms(fold(own.name)).every((w) => words.has(w) || SHARED.has(w)) ? { one: own } : all;
 }
+/** The plan that a few words are the name of, all of them and nothing more: "the Goa trip", said when it is put right. Any plan has its own words. */
+export const planNamed = (what: string, me: Me): Named | undefined => { const said = own(what), { one } = planIn(what, { plans: me.plans }), name = one ? own(one.name) : []; return one && name.length > 0 && name.every((w) => said.includes(w)) && said.every((w) => name.includes(w) || /^(?:not?|was|is|that|this|money|actually)$/.test(w)) ? one : undefined; };
+/** In other letters than the plan's own name, the reader's English word for it counts, where that is the whole name. */
+const byGloss = (said: string, gloss: string, me: Me): { one?: Named } => { const one = /[\p{L}--\p{Script=Latin}]/v.test(said) ? planNamed(gloss, me) : undefined; return one ? { one } : {}; };
+/** "The client paid me 20,000 for the website": it came in, and nothing was spent on the plan. "Got the domain for 200" is bought. */
+const CAME_IN = /(?<!\p{L})(?:(?:paid|gave|sent|pays|transferred|refunded|reimbursed) (?:me|us|mujhe)|got paid|received|earned|mujhe [^,;]{0,40}(?:diy?[aeo]|mil[aei]|bhej[aei])|मुझे [^,;]{0,40}(?:दि\p{M}?[यए]\p{M}?|मिल\p{M}*))(?!\p{L})/iu;
+/** A dose was taken or left out, in the same breath as the money. */
+const DOSED = /(?<!\p{L})(?:skip\w*|miss(?:ed)?|forg[eo]t|took|taken|had|left out|did(?: not|n't) take|bhool\w*|chhod\w*|chod\w*|nahi (?:li|khayi|khai)|kha (?:li|liya)|le li)(?!\p{L})/iu;
+/** The phone read money in it, and it speaks of a medicine as well: that part would be lost in the name of the payment. Then nobody has read it. */
+export const doseBeside = (r: Pick<Reading, 'acts'> | null | undefined, said: string, me: Me): boolean => { if (!r || !r.acts.length || !r.acts.every((a) => MONEY.has(a.do))) return false; const pill = saysMedicine(said) || namesOne(said) || namedIn(said, me.medicines ?? []).length > 0, plan = planIn(said, me); return pill && (DOSED.test(said) || !!plan.one || !!plan.among); };
+const DAYS7 = 'sun|mon|tue|wed|thu|fri|sat', WHEN = new RegExp(String.raw`,?(?<!\p{L})(?:(yesterday|kal)|(?:on |last |this )*(${DAYS7})[a-z]*|(today|aaj|just now|this morning))(?!\p{L})`, 'iu');
+/** The day that the name of a payment still has in it, said of money that is gone: "the website last Friday". `odd`: there is another day in it, which nobody here reads. */
+function dayIn(what: string): { what: string; day: string; odd?: true } {
+  const m = WHEN.exec(what), rest = (m ? what.replace(m[0], ' ') : what).replace(/\s+/g, ' ').trim(), day = !m ? '' : m[1] ? 'yesterday' : m[2] ? `last-${m[2].toLowerCase()}` : 'today';
+  return { what: rest, day, ...(/(?<!\p{L})(?:ago|last|week|month|year|day before|weekend|(?:jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)[a-z]*|morning|evening|night)(?!\p{L})|\d/iu.test(rest) || WHEN.test(rest) ? { odd: true as const } : {}) };
+}
 /** The sum in the words of a task or a goal, where they do not have it yet. */
 const worded = (a: Act): Act => ({ ...a, what: !a.amount || fold(`${a.what} `).includes(fold(a.amount)) ? a.what : [a.what || a.who, a.amount].filter(Boolean).join(', '), amount: '' });
 /** What each act becomes. `said`: the whole sentence. What becomes a note is one note, in the person's own words, however many sums stood in it. */
 export function rested<R extends Reading>(r: R, said: string, me: Me): R {
+  // "It was for the Goa trip": what is put right is the plan that the money hangs on (deeds.ts looks whether it was money).
+  if (r.acts.some((a) => a.do === 'correct' && a.what && !a.amount)) r = { ...r, acts: r.acts.map((a) => { const on = a.do === 'correct' && a.what && !a.amount && !a.day && !a.time ? planNamed(a.what, me) ?? (/(?<!\p{L})(?:for|ke liye|para|pour|für|per)(?!\p{L})/iu.test(said) ? planNamed(a.gloss, me) : undefined) : undefined; return on ? { ...a, on } : a; }) };
   if (!MONEY_RESTS || !r.acts.some((a) => a.amount || MONEY.has(a.do) || a.do === 'goal')) return r;
   let noted = false; const note = (words: string): Act[] => { if (rest && noted) return []; noted = true; return [act('note', { what: words, paid: true })]; };
   const pill = (a: Act) => saysMedicine(`${a.what} ${a.gloss}`) || namesOne(a.what) || namedIn(a.what, me.medicines ?? []).length > 0;
@@ -50,14 +68,19 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
     // An entry was always of a day that is over, so the readers make last Tuesday of "Tuesday". "Ravi pays me back on Tuesday" is the one that comes.
     const a = MONEY.has(a0.do) && a0.day.startsWith('last-') && TO_COME.test(said) && !/(?<!\p{L})last(?!\p{L})/iu.test(said) ? { ...a0, day: a0.day.slice(5) } : a0;
     if (MONEY.has(a.do)) {
-      const real = heardOf(a), { one, among } = a.do === 'spend' ? planFor(r.acts.length === 1 || !real ? said : `${a.what} ${a.gloss}`, a.what, me) : {};
+      const real = heardOf(a), by = a.do === 'spend' && !CAME_IN.test(said) ? planFor(r.acts.length === 1 || !real ? said : `${a.what} ${a.gloss}`, a.what, me) : {}, { one, among } = !by.one && !by.among && a.do === 'spend' && real && !CAME_IN.test(said) ? { among: undefined, ...byGloss(said, a.gloss, me) } : by;
       // Nobody said it. Only where the sentence names a plan, or stands on its page, is the sum asked for, as it always was.
       if (!real) return one || among ? [{ ...a, day: '', repeat: '', ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }] : [];
       const d = day(a), past = /(?<!\p{L})(?:paid|spent|gave|got|received|lent|borrowed)(?!\p{L})/iu.test(said), later = !!a.repeat || (!!d && !past && (d > me.today || (d === me.today && !!a.day && a.do !== 'spend' && !/today|aaj/i.test(a.day))));
       // One that comes again keeps its sum until it was looked whether it stands on record already (said-again.ts). Which way it goes counts for that. Then the engine writes down something to do, with the sum in its words.
       if (a.repeat) return [a];
       if (later) { const t = worded({ ...a, do: 'task' }); return [{ ...t, what: rest && r.acts.length === 1 && a.do !== 'spend' ? said.trim().replace(/[.!]+$/, '') : t.what, who: '' }]; }
-      if (one || among) return [{ ...a, ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
+      if (one || among) {
+        // The phone's own reader leaves "last Friday" in the name, and files it for today. A day that nobody here reads keeps the whole sentence as it was said.
+        const names = own([one, ...among ?? []].map((p) => p?.name ?? '').join(' ')), of = !a.day || a.day === 'today' ? dayIn(a.what.split(/\s+/).map((w) => (own(w).some((x) => names.includes(x)) ? w.replace(/\d/g, '~') : w)).join(' ')) : undefined; if (of?.odd) return note(said.trim());
+        const at = of?.day ? { ...a, what: a.what.replace(WHEN, ' ').replace(/\s+/g, ' ').trim(), day: of.day } : a;
+        return [{ ...at, ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
+      }
       return note(rest ? said.trim() : own1([a.do === 'spend' ? '' : a.do, a.what, a.amount].filter(Boolean).join(' ')));
     }
     if (a.do === 'task' || a.do === 'event') return [sum(a) && !a.repeat ? worded(a) : a];
@@ -77,7 +100,7 @@ export function sumAsked(q: Query, said: string, me: Me): { plan?: Named; among?
   if (!MONEY_RESTS || (q.do !== 'ask_records' && !(q.do === 'ask_known' && HOW_MUCH.test(said.trim())))) return undefined; const own = !HOW_MUCH.test(said.trim()) && /^[\p{ASCII}\s₹€£’]*$/u.test(said); if (own && /(?<!\p{L})(?:when|where|did i say|told)(?!\p{L})/iu.test(said)) return undefined;
   // Said in letters that these words are not in, the reader's English counts as well. "How did I sleep?" is about sleep, whatever a reader makes of it.
   const all = own ? said : `${said} ${q.what} ${q.gloss ?? ''}`;
-  const { one, among } = planIn(said, me); if (/(?<!\p{L})(?:gone into|cost|costs|paid|put into)(?!\p{L})/iu.test(all) && (one || among)) return { plan: one, among };
+  const here = planIn(said, me), { one, among } = here.one || here.among ? here : { among: undefined, ...byGloss(said, q.gloss ?? '', me) }; if (/(?<!\p{L})(?:gone into|cost|costs|paid|put into)(?!\p{L})/iu.test(all) && (one || among)) return { plan: one, among };
   if (!ASKS.test(all) && !(saysOwed(all) && /(?<!\p{L})(?:owe[sd]?|udh\p{L}*|debts?)(?!\p{L})/iu.test(all))) return undefined; return { plan: one, among };
 }
 /** Where no model reads: "How much did I spend on the website?" */
@@ -89,5 +112,5 @@ export function sumFor(said: string, me: Me): Reading | undefined {
   const plain = said.trim().replace(/[.!]+$/, ''), m = /^(?:i |we |today i |maine |have |i have |i've )*(?:spent|paid|put|spend|pay)(?: about)? ([₹$€£]? ?\d[\d,]*(?:\.\d+)?k?(?: (?:rs|rupees?|dollars?|bucks|euros?|pounds?|usd|inr|eur|gbp|lakhs?|crores?))?) (?:more )?(?:on|for|into|to|towards) (?:the |my |our )?([^\d?]+)$/iu.exec(plain);
   // One thing and no more. "…and took my tablet" is a second one, and it would be lost in the name of the first.
   if (m && (/[,;:]|(?<!\p{L})(?:and|then|also|but|aur|plus|took|take|taken)(?!\p{L})/iu.test(m[2]) || saysMedicine(said) || namesOne(said) || namedIn(said, me.medicines ?? []).length)) return undefined;
-  return m && !/(?<!\p{L})(?:tomorrow|next|will|not|never)(?!\p{L})/iu.test(plain) ? { acts: [act('spend', { what: m[2].trim(), amount: m[1] })], unsure: 'none' } : undefined;
+  const d = m ? dayIn(m[2]) : undefined; return m && d && !d.odd && !/(?<!\p{L})(?:tomorrow|next|will|not|never)(?!\p{L})/iu.test(plain) ? { acts: [act('spend', { what: d.what, amount: m[1], day: d.day })], unsure: 'none' } : undefined;
 }

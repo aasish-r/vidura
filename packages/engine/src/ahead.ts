@@ -8,7 +8,7 @@ import { goodWorks, holdsOf, sides, workRecs } from './hours-record.ts';
 import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars } from './views/day.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
-import { apartOf, lastStep, mend, putAside, toldTasks, untaken, withTold } from './look-told.ts';
+import { apartOf, asked, lastBeside, lastStep, mend, putAside, toldTasks, untaken, withTold } from './look-told.ts';
 import { madeOf } from './made-of.ts';
 import type { Reply } from './reply.ts';
 import type { Ctx, Impl } from './views/types.ts';
@@ -103,7 +103,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
 
   if (blank && !a.fresh.some((f) => f.unknown)) line.push(say('blank'));
   // What was told and is not counted is named, and what is missing is asked: one thing at a time.
-  const wants = open.find((x) => x.id); if (open.length) { line.push(say('notTaken', { x: [...open.slice(0, open.length > 4 ? 3 : 4).map((x) => `“${cap(x.text)}”`), ...(open.length > 4 ? [say('andMore', { n: String(open.length - 3) }).toLowerCase()] : [])].join(', ') })); if (!l.sure && !a.fresh.some((f) => f.unknown)) line.push(open.length > 1 && wants ? say('howLongIs', { x: `“${cap(wants.text)}”` }) : wants ? say('howLong') : open.some((x) => x.words) ? say('sayLike') : ''); }
+  const wants = asked(open); if (open.length) { line.push(say('notTaken', { x: [...open.slice(0, open.length > 4 ? 3 : 4).map((x) => `“${cap(x.text)}”`), ...(open.length > 4 ? [say('andMore', { n: String(open.length - 3) }).toLowerCase()] : [])].join(', ') })); if (!l.sure && !a.fresh.some((f) => f.unknown)) line.push(open.length > 1 && wants ? say('howLongIs', { x: `“${cap(wants.text)}”` }) : wants ? say('howLong') : open.some((x) => x.words) ? say('sayLike') : ''); }
   const changes: AheadOut['changes']['rows'] = [], where = (w: { day: Day; start?: Wall }, by = false) => `${say.day(w.day, true)}${by && w.start ? `, ${clock(w.start)}` : ''}`, unknown = a.fresh.some((f) => f.unknown);
   if (!no) for (const f of a.fresh) { const d = due(f); if (f.ready) changes.push({ id: f.id, what: cap(f.name), ...(f.late && d ? { from: say.day(d, true), to: say.day(readyDay(f), true) } : { to: say('ready', { d: say.day(readyDay(f), true) }).toLowerCase().replace(say.day(readyDay(f), true).toLowerCase(), say.day(readyDay(f), true)) }) }); else if (f.none) changes.push({ id: f.id, what: cap(f.name), to: say('nowhere').toLowerCase() }); }
   for (const m of a.moved) { const same = m.to?.day === m.from.day; use(m.id, m.name); changes.push({ id: m.id, what: ((y: string) => (m.also ? say('inTwo', { x: y }) : y))(m.promised ? cap(say('promised', { x: m.name, d: say.day(m.promised, true) })) : cap(m.name)), from: where(m.from, same), to: m.to && m.also ? `${where(m.to, m.to.day === m.also.day)} + ${where(m.also, m.to.day === m.also.day)}` : m.to ? where(m.to, same) : m.promised ? say('nowhere').toLowerCase() : say('out').toLowerCase() }); }
@@ -266,7 +266,7 @@ function hears(c: Ctx, id: Id, text: string): Heard {
   if (NONE_ELSE.test(s) && !x.l.sure && (x.l.told?.length || knowsNothing(c, x.l))) return { look: tapped(x.l, 'sure')!, quiet: true };
   const press = pressed(c, id, x.l, x.say, s) ?? (say.tongue !== x.say.tongue ? pressed(c, id, x.l, say, s) : undefined); if (press) return press;
   // The last thing goes first. What was told here is a change like any other, and "undo" takes that back as it does everywhere.
-  if (UNDO.test(s)) { const step = lastStep(c, x.l), told = step?.undo, hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : step && (!hours || !told || told > hours) ? step : hours ? { key: 'unhours' } : { line: say('open') }; }
+  if (UNDO.test(s)) { const other = lastBeside(c, x.l, id), page = lastStep(c, x.l)?.undo; if (other && (x.l.back ? other > (c.s.wrote(id, 'reply') ?? '') : (!page || other > page) && (!x.l.hours || c.s.undone(x.l.hours) || other > x.l.hours))) return undefined; const step = lastStep(c, x.l), told = step?.undo, hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : step && (!hours || !told || told > hours) ? step : hours ? { key: 'unhours' } : { line: say('open') }; }
   const parts = s.split(JOIN).filter(Boolean); if (parts.length < 2) return one(c, x.l, s, say);
   // "Ravi's draft, 4 hours, by Thursday" names a thing, how long it takes and its day: it is told, and no change to what was asked for.
   if (!/^(?:it|that|this|make it|yeh|es|das|cela|ça|isso|questo)(?!\p{L})/iu.test(s) && tells(c, x.l, s)) return undefined;

@@ -20,6 +20,8 @@ const changed = (c: Ctx, t: Id): Stamp | undefined => c.s.causedBy(t).filter((x)
 export function lastStep(c: Ctx, l: Look): { undo?: Stamp; look: Look } | undefined {
   const { older = [], back: _, ...rest } = l; for (let k = older.length; k-- > 0;) { const x = older[k], undo = changed(c, x.t), left = older.slice(0, k), next: Look = { ...rest, ...(left.length ? { older: left } : {}), ...(x.back ? { back: x.back } : {}) }; if (undo || x.back) return { ...(undo ? { undo } : {}), look: next }; } return undefined;
 }
+/** The last change by a sentence that has nothing to do with the picture, "lunch 400" or "buy milk", made since this one was opened. */
+export const lastBeside = (c: Ctx, l: Look, of: Id): Stamp | undefined => { const from = c.s.wrote(of, 'act') ?? '', told = new Set(l.told ?? []); return [...c.s.history.fresh()].filter((x) => x.at > from && !x.undoes && !x.forget && !!x.from && x.from !== of && !told.has(x.from) && x.by === c.w.me && x.ops.some((o) => o.id !== x.from) && !!replyAt(c, x.from) && !c.s.undone(x.at)).map((x) => x.at).sort().at(-1); };
 /** Said to somebody, and no promise. Everything else that nobody understood is named, however short it is. */
 const CHAT = /^(?:have an? (?:nice|good|great|lovely)|see you|thank (?:god|goodness|heavens))(?!\p{L})|^(?:(?:ok(?:ay)?|thanks?(?: you)?|thank you|thx|great|good|nice|cool|fine|wow|hm+|yes|no|yeah|hello|hi|hey|please|sorry|bye|haha|really|sure|perfect|lovely|shukriya|dhanyavaad|accha|theek hai|gracias|vale|obrigad[oa]|merci|d['’]accord|danke|gut|grazie|bene|so much|very much|a lot|vidura|sir|madam)[\s,.!]*)+$|^(?:i['’]?m|i am|i feel|you are|you['’]re|that is|that['’]s|this is|it is|it['’]s)(?!\p{L})(?!.*(?:\d|away|off|travel|leave|busy|booked|due|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|week))/iu;
 /** The same thing told again, and not another one for the same person: a word that names the thing is in both, and nobody else is named. A cake for Divya is no card for Divya, and no cake for Amma. */
@@ -29,10 +31,12 @@ const alike = (a: string, b: string): boolean => {
 /** "Mark" and "marking". */
 const near = (a: string, b: string): boolean => a === b || (Math.min(a.length, b.length) > 3 && (a.startsWith(b) || b.startsWith(a)));
 const TELLS = /^(?:promised?|owe|have|need|must|finish|half|day|days|some|also|still|helping|help)$/iu;
+/** The one whose length the headline asks for: what was told last. */
+export const asked = (open: Untaken[]): Untaken | undefined => open.filter((x) => x.id).at(-1);
 /** Tasks that were told here and are still open. */
 export const toldTasks = (c: Ctx, l: Look): Thing[] => [...new Map((l.told ?? []).flatMap((t) => madeAt(c, t)).filter(isThing).map((t) => [t.id, t] as const)).values()];
 /** What was told with an hour of its own and lies outside the hours of work: no bar shows it, so it is said. */
-export const apartOf = (c: Ctx, l: Look, a: Ahead): string[] => { const seen = new Set(a.days.flatMap((d) => d.before.map((p) => p.id))); return [...new Set((l.told ?? []).flatMap((t) => madeAt(c, t)).filter((r): r is Happening => !isThing(r) && !!r.when.start && !seen.has(r.thing ?? r.id)).map((r) => titleOf(c, r)))].filter(Boolean); };
+export const apartOf = (c: Ctx, l: Look, a: Ahead): string[] => { const seen = new Set(a.days.flatMap((d) => d.before.map((p) => p.id))), again = (l.told ?? []).flatMap((t) => c.s.causedBy(t).filter((x) => x.from === t && !x.undoes && !c.s.undone(x.at)).flatMap((x) => x.ops.map((o) => c.s.find(o.id)))).filter((r): r is Thing => r?.role === 'rhythm' && r.give !== 'hold' && r.state !== 'dropped' && !r.gone && !seen.has(r.id)).map((r) => r.name); return [...new Set([...again, ...(l.told ?? []).flatMap((t) => madeAt(c, t)).filter((r): r is Happening => !isThing(r) && !!r.when.start && !seen.has(r.thing ?? r.id)).map((r) => titleOf(c, r))])].filter(Boolean); };
 export interface Untaken { text: string; /** A task: only its length is missing, and it is asked for. */ id?: Id; /** The words as a whole were not understood. */ words?: true; turn?: Id }
 /** What was told here and is not in the picture. */
 export function untaken(c: Ctx, l: Look): Untaken[] {
@@ -76,11 +80,11 @@ export function mend(c: Ctx, l: Look, page: Id, of: Id, text: string, dayIn: (x:
   // Something is named that was not told here: then it is a sentence of its own, or about the new thing.
   if (left.length && (!fits.length || ![...said].every((w) => fits.some((x) => x.own.includes(w))))) return undefined;
   // On the page of the look itself the last thing that was told is meant, as long as the picture was not changed since.
-  const last = l.told?.at(-1), here = page !== of ? madeAt(c, page) : [], own = here.length ? here : last && !l.back ? madeAt(c, last) : [], one = l.wants.length === 1 && !l.wants[0].at ? l.wants[0] : undefined;
+  const right = RIGHTS.test(text) || moves, last = right ? l.told!.filter((t) => madeAt(c, t).length).at(-1) : l.told!.at(-1), here = page !== of ? madeAt(c, page) : [], own = here.length ? here : last && !l.back ? madeAt(c, last) : [], one = l.wants.length === 1 && !l.wants[0].at ? l.wants[0] : undefined;
   // The new thing is meant by its own name, by a length that answers "About how long will it take?", or right after it was spoken of.
-  if (long && one && (left.length ? words(one.name).filter((w) => said.has(w)).length >= Math.max(0, ...fits.map((x) => x.n)) && words(one.name).some((w) => said.has(w)) : (!one.minutes && !(own.length && RIGHTS.test(text))) || (!here.length && !!l.back))) return { recs: [], name: '', fresh: long.n };
-  const open = untaken(c, l).find((x) => x.id)?.id, pool = (left.length ? fits.map((x) => x.r) : own.length ? own : open && !moves ? all.filter((r) => r.id === open) : []).filter(can); if (pool.length > 1) return { recs: [], name: '', which: pool.map(nameOf) };
-  if (!pool.length) return (own.length || (last && !l.back && untaken(c, l).some((x) => x.words && x.turn === last))) && !left.length && !!long ? { recs: [], name: '', none: true } : undefined;
+  if (long && one && (left.length ? words(one.name).filter((w) => said.has(w)).length >= Math.max(0, ...fits.map((x) => x.n)) && words(one.name).some((w) => said.has(w)) : (!one.minutes && !(own.length && RIGHTS.test(text))) || (!here.length && !!l.back && (right || !asked(untaken(c, l)))))) return { recs: [], name: '', fresh: long.n };
+  const open = asked(untaken(c, l))?.id, pool = (left.length ? fits.map((x) => x.r) : open && long && !right && !l.sure ? all.filter((r) => r.id === open) : own.length ? own : open && !moves ? all.filter((r) => r.id === open) : []).filter(can); if (pool.length > 1) return { recs: [], name: '', which: pool.map(nameOf) };
+  if (!pool.length) return (own.length || (last && !l.back && untaken(c, l).some((x) => x.words && x.turn === last))) && !left.length && (!!long || moves) ? { recs: [], name: '', none: true } : undefined;
   const r = pool[0], name = nameOf(r); if (moves && isThing(r)) return { recs: [{ ...r, due: { ...r.due, day: when } }], name, due: when }; if (moves && !isThing(r)) { const next: Happening = { ...r, when: { ...r.when, day: when, ...(r.when.start ? { start: `${when}T${r.when.start.slice(11)}` } : {}) } }; return { recs: [next], name, from: next }; }
   if (long && isThing(r)) { const { guessed: _, ...rest } = r, guessed = r.guessed?.filter((x) => x !== 'minutes'); return { recs: [{ ...rest, ...(guessed?.length ? { guessed } : {}), minutes: long.n }], name, minutes: long.n }; }
   if (long && !isThing(r)) { const next: Happening = { ...r, when: { ...r.when, minutes: long.n } }; return { recs: [next], name, from: next }; }

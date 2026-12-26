@@ -124,3 +124,9 @@ test('a field for own words that only a later version knows is merged here as it
   for (const s of apart(says('mine'), says('yours'))) { assert.equal(of(s).whyWords, 'yours'); assert.deepEqual(s.versions('n', 'whyWords').map((x) => x.v), ['mine'], 'both are kept'); }
   for (const s of apart(says('still wanted'), (x) => x.commit(by, [{ id: 'n', gone: true }]))) { assert.ok(!of(s).gone, 'words written meanwhile keep the record'); assert.equal(of(s).whyWords, 'still wanted'); }
 });
+test('two answers to one sentence, and only the later stands: a device that knows the other only from a snapshot does not bring back what that one had made', () => {
+  let now = 1_797_000_000_000; const make = (tag: string) => new Store(tag, () => { now += 1000; return now; }), [a, b, c] = ['aaaa', 'bbbb', 'cccc'].map(make);
+  const one = a.commit('me', [T('paid', 'task', 'Pay the clinic')], { from: 'said' }); c.join(a.snapshot()); const two = b.commit('me', [T('known', 'note', 'About the clinic')], { from: 'said' }); b.receive(one);
+  const later = (x: Change) => x.at === two.at, evened = b.agree('said', later, 'vidura')!; c.receive(two); c.receive(evened);
+  assert.ok(!c.log.has(one.at), 'it never saw who had made it'); for (const s of [b, c]) { assert.equal(s.agree('said', later, 'vidura'), undefined); assert.equal(s.get('paid'), undefined); assert.equal((s.get('known') as Thing).name, 'About the clinic'); } assert.equal(b.face(), c.face());
+});

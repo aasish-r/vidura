@@ -90,6 +90,12 @@ test('without a change by hand it goes with the last that leans on it, as before
   const s = made('aaaaaa'), one = s.commit('me', [T('trip', 'goal')]), two = s.commit('me', [H('put', { about: 'trip' })]); s.undo(one.at, 'me'); s.undo(two.at, 'me'); assert.equal(stands(s, 'trip'), false);
 });
 
+test('something planned for a thing that is up again holds up what else it names, whichever of the two was taken off first', () => {
+  for (const order of [['trip', 'asha'], ['asha', 'trip']]) {
+    const s = made('aaaaaa'); s.commit('me', [T('trip', 'goal'), T('asha', 'person')]); s.commit('me', [H('visit', { state: 'planned', thing: 'trip', about: 'asha' })]); const at = order.map((id) => s.commit('me', [{ id, gone: true as const }]).at);
+    assert.ok(stands(s, 'trip'), 'by what is planned for it'); assert.ok(stands(s, 'asha'), `${order.join(', ')}: and she by that`); assert.equal(at.length, 2);
+  }
+});
 test('random small lives of things that lean on each other in every way, in rings too: what stands is what the slow way finds', async () => {
   const n = fc.nat(7), thing = fc.record({ role: fc.constantFrom('side', 'person', 'goal', 'project', 'line', 'task', 'rhythm'), parent: fc.option(n), about: fc.option(n), serves: fc.option(n), does: fc.array(n, { maxLength: 2 }), members: fc.array(n, { maxLength: 2 }) }), hap = fc.record({ planned: fc.boolean(), thing: fc.option(n), about: fc.option(n), effects: fc.array(fc.tuple(n, fc.boolean()), { maxLength: 3 }) });
   let up = 0, down = 0;

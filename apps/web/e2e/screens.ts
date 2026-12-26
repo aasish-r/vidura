@@ -41,6 +41,7 @@ export const PHONE: Shot[] = [
   { name: 'BeforeYes', act: (p) => ahead(p) },
   { name: 'BeforeYesNew', own: true, act: async (p) => { await emptyDay(p); await ahead(p, MERIDIAN); } },
   { name: 'BeforeYesNewTold', own: true, act: async (p) => { await emptyDay(p); await ahead(p, MERIDIAN); await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(`Ravi's draft, 4 hours, by ${new Date(Date.now() + 6 * 864e5).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Asia/Kolkata' })}`); await p.keyboard.press('Enter'); await expect(p.getByText('Room is kept for')).toBeVisible(); } },
+  { name: 'BeforeYesNotCounted', own: true, act: async (p) => { await emptyDay(p); await ahead(p, MERIDIAN); await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('The audit thing with Meera, you know'); await p.keyboard.press('Enter'); await expect(p.locator('.look-ahead .voice')).toContainText('I did not count'); } },
   { name: 'BeforeYesNewHours', own: true, act: async (p) => { await emptyDay(p); await ahead(p, MERIDIAN); await p.getByRole('button', { name: 'Change', exact: true }).click(); } },
   { name: 'BeforeYesHours', act: async (p) => { await ahead(p); await p.getByRole('button', { name: 'Change the hours' }).click(); } },
   { name: 'BeforeYesAsks', act: (p) => ahead(p, 'Take on the Meridian website, due the 24th') },

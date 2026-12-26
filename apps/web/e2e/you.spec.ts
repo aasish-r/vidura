@@ -124,7 +124,11 @@ for (const how of ['refuses to open or to delete', 'holds on to'] as const) usua
 });
 test('a way out that breaks off says so, and can be pressed again', async ({ page }) => {
   await page.goto('/?demo'); await tell(page, 'Forget everything'); await page.getByRole('main').getByRole('button', { name: 'Forget everything' }).click(); const yes = page.getByRole('button', { name: 'Yes, forget it all' });
-  await yes.evaluate((b: HTMLElement) => { b.click(); setTimeout(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); });
+  // It breaks off as soon as the engine has been asked: before that nothing would have begun, and a moment later the answer may be there on a fast machine.
+  await yes.evaluate((b: HTMLElement) => {
+    const wire = Worker.prototype, post = wire.postMessage; wire.postMessage = function (this: Worker, ...a: unknown[]) { wire.postMessage = post; (post as (...x: unknown[]) => void).apply(this, a); queueMicrotask(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); };
+    b.click();
+  });
   await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible(); // The engine is a new one and was not asked the first time, so it asks again before anything goes.
   await yes.click(); await expect(page.locator('.leaving .second')).toHaveText(/Shall I\?$/); await yes.click(); await expect(page.getByText(/^Gone from this device now/).first()).toBeVisible();
 });
@@ -178,7 +182,7 @@ usual('"Forget everything" in one window: every other one lets go, says the same
   const ask = page.getByRole('button', { name: 'Forget everything' }), words = 'Forget everything';
   await expect(async () => { await bar(page).fill(words); await expect(bar(page)).toHaveValue(words, { timeout: 1000 }); }).toPass();
   await expect(async () => { if (!await ask.isVisible() && await bar(page).inputValue() === words) await bar(page).press('Enter'); await expect(ask).toBeVisible({ timeout: 2000 }); }).toPass();
-  await ask.click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
+  await ask.click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();   // one yes, as with a single window
   for (const p of [page, ...others]) {
     await expect(p.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await expect(p.getByText('Some words you were typing', { exact: false })).toHaveCount(0);
     await expect(p.locator('body')).not.toContainText(/ladder|half a sentence/); expect(await p.evaluate(() => sessionStorage.length)).toBe(0);

@@ -8,6 +8,16 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
+  ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
+  ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
+  ['a wider leave than the one asked for is taken', 'src/google.ts', 'one(\'scope\') !== LEAVE', '!one(\'scope\').includes(LEAVE)', 'another leave than the one'],
+  ['the page keeps its right to speak to Google', 'src/google.ts', 'history.replaceState(null, \'\', \'/#/reads\'); location.reload();', 'location.hash = \'#/reads\';', 'the leave is nowhere'],
+  ['the page that closes takes the words meant for the next one', 'src/google.ts', 'if (passing) return undefined; ', '', 'what is said waits for the next page'],
+  ['the leave is kept beside the question', 'src/google.ts', '  return { how, leave: one(\'access_token\') };', '  sessionStorage.setItem(\'google-leave\', one(\'access_token\')); return { how, leave: one(\'access_token\') };', 'the leave is nowhere'],
+  ['Google\'s calendar is offered where Google does not come back to', 'src/google-on.ts', 'at && at === location.origin ?', 'at ?', 'switched off, or at another address'],
+  ['the worker that keeps the files answers where Google comes back', 'src/sw.ts', '  if (asked.replace(/\\/$/, \'\') === NEVER) return;\n  if (name === PAGE', '  if (asked === NEVER || name === PAGE', 'it leaves the address alone'],
+  ['a leave that Google did not take back is said to be gone', 'src/google.ts', '  return false;\n}', '  return true;\n}', 'stopping takes everything out'],
   ['the page is empty until the engine has answered', 'src/app.tsx', 'else if (!stands.current.full ||', 'else if (key ||', 'no picture between them is empty'],
   ['the page of before can be pressed while it goes', 'src/parts/frame.tsx', " inert={is === 'leaving'}", '', 'no picture between them is empty'],
   ['a sealed number stands on when its page is left', 'src/app.tsx', ' || GOES.has(stands.current.at.to)', '', 'a page with keys on it goes at once'],
@@ -124,7 +134,7 @@ const BREAKS = [
   ['the engine waits until the page has been read', 'src/early.ts', "try { first = make(); first.addEventListener('error', lost); } catch", 'try { void lost; } catch', 'on its way while the page'],
   ['a thread that did not load is handed over in silence', 'src/early.ts', "first.addEventListener('error', lost);", '', 'asked for once more'],
   ['the engine waits for ever for an SQLite that the page could not make ready', 'src/early.ts', "() => { w.postMessage({ k: 'sqlite' }); }", '() => {}', 'the thread fetches it itself'],
-  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money';", "import { pdfThread } from '@vidura/money'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
+  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money/thread';", "import { pdfThread } from '@vidura/money/thread'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
   ['the page about the early version is not there', 'vite.config.ts', "'early.html', ", '', 'the page that says early version'],
   ['what somebody types about a mistake lands in the bar below', 'src/screens/you/makers.tsx', "x.querySelector('textarea')?.focus({ preventScroll: true });", '', 'tell us what went wrong'],

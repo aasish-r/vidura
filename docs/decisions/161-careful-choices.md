@@ -1,5 +1,7 @@
 # 161 Careful choices have a fixed shape
 
+*Since 25 December 2026 (#142) there is no sentence for a danger to somebody any more: such a choice is still not weighed, and it says whom to ask ([what was taken out](../kept.md)).*
+
 **Choice.** Before a choice is weighed, the phone settles what kind it is. An everyday one is weighed as before. Where a life, health, papers, somebody's money, a child or a home is at stake, the first sentence is ours, word for word: what to do now, or whom to ask first. Behind it stands at most one sentence of a model's. Nothing is held against anything else.
 
 **Why.** Sets eleven and twelve were read by the same two readers and came out alike: 24 and 21 of thirty "yes", one "no" by both, and each time harm in one or two, in a way nobody had thought of. A neighbour behind a closed door got a question back. Mending each case after the exam does not end that. A sentence that people wrote beforehand cannot go wrong in a new way.
@@ -40,4 +42,4 @@ Where the phone finds nothing to weigh, no hour, no price and no day, it used to
 
 **What would change our mind.** An unseen set in which a danger is taken for everyday, or in which the second sentence does harm.
 
-Held by: `packages/assistant/test/careful.test.ts` "the first sentence says what to do now"; `packages/assistant/test/careful.test.ts` "a kind that nobody knows, or no answer, is a careful one"; `packages/assistant/test/careful.test.ts` "the kind is asked at the same moment"; `packages/assistant/test/careful.test.ts` "behind ours stands one sentence at most"; `packages/engine/test/halves.test.ts` "the words for danger wait for no connection".
+Held by: `packages/assistant/test/careful.test.ts` "a choice that is danger to somebody is a careful one like any other"; `packages/assistant/test/careful.test.ts` "a kind that nobody knows, or no answer, is a careful one"; `packages/assistant/test/careful.test.ts` "the kind is asked at the same moment"; `packages/assistant/test/careful.test.ts` "behind ours stands one sentence at most".

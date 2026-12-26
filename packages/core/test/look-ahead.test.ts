@@ -88,6 +88,20 @@ test('by dice: nothing stands on something else, nobody older is late for work w
   }), { numRuns: RUNS }); assert.ok([late, moved, fits].every((x) => x * 20 > RUNS), `${late} late, ${moved} moved, ${fits} fitted of ${runs}`);
 });
 
+test('by dice: what was promised before has its room on both sides, and what is gone from the free hours is exactly what the new thing takes', async () => {
+  // The lead saw it on a picture: 80 hours became 62 for a website of 14, because the four for Ravi were counted as if the website had taken them.
+  const held = fc.record({ n: fc.integer({ min: 1, max: 40 }), due: fc.integer({ min: 11, max: 25 }), home: fc.boolean() }), inWork = (a: Ahead, d: Day): number => a.fresh.flatMap((f) => f.pieces).filter((p) => p.start.slice(0, 10) <= d).reduce((n, p) => n + p.minutes, 0), rooms = (a: Ahead, side: 'before' | 'after') => a.days.flatMap((d) => d[side].filter((p) => p.room)).reduce((m, p) => m.set(p.id!, (m.get(p.id!) ?? 0) + p.b - p.a), new Map<string, number>());
+  let two = 0, moved = 0; await fc.assert(fc.property(fc.array(some, { maxLength: 12 }), fc.array(held, { minLength: 1, maxLength: 4 }), fc.integer({ min: 1, max: 120 }), fc.integer({ min: 11, max: 25 }), (things, olds, q, due) => {
+    const s = planOf(things); s.commit(by, olds.map((x, i) => task(`old${i}`, `Old ${i}`, x.n * 15, { due: { day: D(x.due) }, parent: x.home ? 'personal' : 'work' }))); const last = D(Math.max(due, ...olds.map((x) => x.due))), a = look(s, [{ id: 'new', name: 'New', minutes: q * 15, due: D(due) }], undefined, last);
+    if (a.moved.length) { moved++; return; } assert.equal(a.free.before - a.free.after, inWork(a, last), 'exactly what the new thing takes'); if (inWork(a, last) < q * 15) return; const was = rooms(a, 'before'), now = rooms(a, 'after'); assert.deepEqual([...was].sort(), [...now].sort(), 'the same rooms before and after'); if (was.size > 1) two++;
+  }), { numRuns: RUNS }); assert.ok(two * 10 > RUNS, `${two} with two older promises of ${RUNS}, ${moved} moved`);
+});
+test('the room for an older promise is seen before and after, on an empty plan and on a full one', () => {
+  for (const [s, from, to] of [[life([task('sketch', 'Sketch', 240, { due: { day: D(15) } })]), 33, 19], [new Store('bare', () => NOW * 60_000), 60, 46]] as const) {
+    if (to === 46) s.commit(by, [BASE[0], BASE[1], task('sketch', 'Sketch', 240, { due: { day: D(15) } })]); const a = look(s, [site(14)]); assert.deepEqual([a.free.before / 60, a.free.after / 60], [from, to]); for (const side of ['before', 'after'] as const) assert.equal(a.days.flatMap((d) => d[side]).filter((p) => p.room).reduce((n, p) => n + p.b - p.a, 0), 240, side);
+  }
+});
+
 test('by dice: with hours of its own, what may move goes to a free place, what is fixed is named and stays, and who is late is said', async () => {
   let late = 0, clash = 0, all = 0, split = 0; await fc.assert(fc.property(fc.array(some, { minLength: 6, maxLength: 30 }), fc.integer({ min: 11, max: 19 }), fc.integer({ min: 1, max: 23 }), fc.integer({ min: 2, max: 20 }), fc.integer({ min: 0, max: 4 }), (things, n, at, long, more) => {
     const s = planOf(things.map((x) => ({ ...x, slack: x.slack % 2 }))), hours: [number, string, number][] = more ? Array.from({ length: more + 1 }, (_, i) => [n + i, '07:00', 15]) : [[n, `${String(at).padStart(2, '0')}:00`, long / 4]], a = look(s, [own('new', 'New', ...hours)]), put = hours.map(([d, x, h]): [number, number] => { const b = instant(`${D(d)}T${x}` as Wall, IST); return [b, b + h * 60]; }); if (put[0][0] < NOW) return; all++;   // one stretch, or some whole days

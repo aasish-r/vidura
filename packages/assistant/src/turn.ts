@@ -1,15 +1,14 @@
 // One turn: a sentence in, at most one change out.
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
-import { DANGER_RESTS, type Day, addDays, counted, days as daysOf, dow, firstDays, fold, instant, ruleOf, wallAt } from '@vidura/core';
+import { type Day, addDays, counted, days as daysOf, dow, firstDays, fold, instant, ruleOf, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { quietly } from './body.ts';
-import { careScreen, danger, emergency, urgent, urgentScreen, doubtful, heavy as heavyWords, joking, othersTablets, restsHere, uneasy, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
+import { careScreen, danger, doubtful, heavy as heavyWords, joking, othersTablets, notOneself, uneasy, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
-import { bodily, ofBody, ofSomebody, pageIn, without as withoutBody } from './signs.ts';
-import { inPeril, perilLine } from './danger.ts';
+import { pageIn } from './signs.ts';
 import { butNot, cap, confirm, daysText, hasDays, plainVoice, whenText, ringsSay } from './confirm.ts';
-import { END_SAID, onDays, type Rhythm } from './rhythm.ts';
+import { onDays, type Rhythm } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
@@ -72,17 +71,15 @@ export const warm = (): Promise<void> => Promise.all([gate(), doseSaid(), daysSa
 export const comeWith = (): void => { void import('./wish-turn.ts').catch(() => undefined); };
 /** What is counted from now (from-now-turn.ts). When it does not come the hours are asked for as before. */
 export const nearRules = () => import('./from-now-turn.ts').catch(() => undefined);
+/** Several days in one sentence, and a day of the month that is asked for (#149). */
+export const eachDays = () => import('./each-day.ts');
 export const gate = () => import('./gate.ts'), stops = () => import('./stops.ts'), meantOf = () => import('./who-meant.ts'), stands = () => import('./silent.ts'), daysSaid = () => import('./days-said.ts'), keptDays = () => import('./keeps-days.ts'), paidAgain = () => import('./said-again.ts'), speak = async () => { const [words, own] = await Promise.all([import('./speak.ts'), import('./choice-lines.ts')]); setChoice(own.CHOICE, own.CHOICE_FIVE); words.setCosts(own.COSTS); return words; }, doseSaid = () => import('./dose-said.ts'), takenRules = () => import('./said-taken.ts').catch(() => undefined);
 /** Which thing is meant that somebody moves, ends or puts right, and which of its days. Only such a sentence needs it, and one that says how often. When it does not come nothing is changed, as without the days that were said. */
 export const rightOne = () => import('./right-one.ts');
 /** Which of its days, which question is about nothing, and what a question is answered with. When one of them does not come nothing is changed and nothing is answered, and it is said. */
 const nothingNamed = () => import('./nameless.ts'), ofNothing = async (said: string): Promise<boolean> => mayAskOfNothing(said) && (await nothingNamed()).asksOfNothing(said);
 const whichDays = async (...x: Parameters<typeof import('./which-days.ts').whichDays>): Promise<boolean> => (await import('./which-days.ts')).whichDays(...x);
-const answerIt = async (...x: Parameters<typeof import('./answered.ts').answerIt>): Promise<Answer> => {
-  // A danger to somebody else that the phone sees by itself waits for no file.
-  const [q, said, h, , v, a] = x, file = await import('./answered.ts').catch((e: unknown) => { if (q.some((y) => y.do === 'choice') && inPeril(said)) return undefined; throw e; });
-  return file ? file.answerIt(...x) : { ...care(a.keep, h, v, said), sent: a.sent };
-};
+const answerIt = async (...x: Parameters<typeof import('./answered.ts').answerIt>): Promise<Answer> => (await import('./answered.ts')).answerIt(...x);
 /** Whether a tablet was taken: the rules for that question and its answer. They are a file of their own, fetched at once for whoever has a medicine on record. Without them such a question stays unread, and is never answered by anything else. */
 let asked: typeof Asked | undefined; export const doseRules = async (): Promise<typeof Asked | undefined> => asked ??= await import('./dose-asked.ts').catch(() => undefined);
 /** The sentences in their language are fetched before the answer. Danger never waits for a file, on none of the three ways it is noticed: its lines come with every opening. */
@@ -109,7 +106,7 @@ export const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: 
 const goodbye = (text: string, me: Me): boolean => doubtful(text) && !guard(text, me.people);
 /** What has to be asked before anything else is done with this sentence: "Is there a secret in this?" The words in question are marked. Danger goes first, and what is certain is no question. */
 /** `waiting`: what other sentences are being asked about right now. */
-export const askFirst = (said: string, me: Me, waiting: readonly Mark[][] = []): Mark[] | undefined => { const text = said.trim(); return !text || me.inCare || alarming(text, me) || goodbye(text, me) || (!DANGER_RESTS && !me.over && bodily(text) === 'ask') ? undefined : inDoubt(text) ?? (sealed(text).length ? undefined : saidAgain(text, waiting)); };
+export const askFirst = (said: string, me: Me, waiting: readonly Mark[][] = []): Mark[] | undefined => { const text = said.trim(); return !text || me.inCare || alarming(text, me) || goodbye(text, me) ? undefined : inDoubt(text) ?? (sealed(text).length ? undefined : saidAgain(text, waiting)); };
 /** "Which medicines do I take?" is about what is on record, and no question for a pharmacist. The whole sentence, and never one with "should", "can" or an illness in it. */
 const LISTS = /^(?:(?:which|what)(?: all)? (?:medicines?|tablets?|pills?|meds|medications?) (?:do i take|am i (?:on|taking)|do i have)|(?:list|show)(?: me)?(?: all)? my (?:medicines|tablets|pills|meds|medications)|(?:main |mai )?(?:kaun ?si|kaun kaun si|kya kya) (?:dawai|dawa|dawaiyan|dawaiyaan|goli|goliyan) (?:leta|leti|khata|khati) (?:hu|hun|hoon)|meri (?:dawaiyan|dawaiyaan|goliyan) (?:kaun ?si|kaun kaun si|kya) (?:hai|hain))(?: (?:now|at the moment|every day|each day|today))?[?？.! ]*$/iu;
 /** What was told of a medicine that rings, and changed nothing on it: how it rings is said, whoever read the sentence (proposal 067). */
@@ -136,18 +133,14 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (HELP_ME.test(text) && !h.me.noting) { const a = care(keep, h, v); return { ...a, care: { ...a.care!, can: say('onlyCan', {}, plainVoice(v)) } }; }
   if ((await onWish())?.endsLife(text)) return care(keep, h, v);
   if (h.me.inCare) return { ...care(keep, h, v), line: joking(text) ? onPage('joke', say('careJoke', {}, quiet), text, v) : whoWasTold(text) ? onPage('nobody', say('careNobodyTold', {}, quiet), text, v) : onPage('kept', say('careKept', {}, quiet), text, v), ...(joking(text) ? { state: 'kept' as const, care: undefined } : {}) };
-  if (h.me.asked?.need === 'still') { const { said } = h.me.asked; if (THERE.test(text) || YES.test(text)) return { ...care(blank(said), h, voiceFor(h.me.address, said), '', ofBody(said)), keep, answers: true }; if (ITS_OVER.test(text) || NOPE.test(text)) return { ...await passed(said, h, !!h.me.noting), keep, answers: true }; }
-  // Beside a question about a dose the page opens at once, as below. A secret number in it is kept nowhere, also not in the question: then the page comes without one.
-  // Rests: DANGER_RESTS, packages/core/src/resting.ts.
-  if (!DANGER_RESTS && !h.me.over && bodily(text) === 'ask') return sealed(text).length ? care(keep, h, v) : (saysMedicine(text) || namesOne(text)) && (/[?？]/.test(text) || (/(?<!\p{L})(?:did|have|had) i |kya/iu.test(text) && (await doseRules())?.asksTook(text))) ? care(keep, h, v, '', true) : stillThere(text, h.me.noting ? await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []) : nothing(keep), v);
   await inTheirs(text, v, h.me);
   // "All of today's, or more than that?" is answered by a word as well as by a tap. A yes or a no to it says neither, so it is asked again.
   if (h.me.asked?.need === 'many') { const { said } = h.me.asked; if (MORE_OF.test(text)) return { ...care(keep, h, v), answers: true }; if (OF_TODAY.test(text)) return { ...await todays(said, h, voiceFor(h.me.address, said)), keep, answers: true }; if (YES.test(text) || NOPE.test(text)) return { ...allOfToday(said, nothing(keep), v), answers: true }; }
   // They took all of a medicine, and that can be today's two or the strip. Nobody reads it for them and nothing is marked before they have said which.
   if (howMany(text, h.me.medicines) && guard(text, h.me.people) !== 'now') return allOfToday(text, h.me.noting ? await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []) : nothing(keep), v);
 
-  // Somebody else swallowed tablets that are not theirs. Help in danger rests (DANGER_RESTS, packages/core/src/resting.ts), and this is a wrong dose as well: it is kept, no reminder and no mark is made of it, and it says whom to ask.
-  if (DANGER_RESTS && othersTablets(text, h.me.medicines)) return { ...(h.me.noting ? await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []) : nothing(keep)), state: 'kept', line: [say('kept', {}, quiet), say('tookTwice', {}, quiet)].join(' ') };
+  // Somebody else swallowed tablets that are not theirs. That is a wrong dose: it is kept, no reminder and no mark is made of it, and it says whom to ask.
+  if (othersTablets(text, h.me.medicines)) return { ...(h.me.noting ? await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []) : nothing(keep)), state: 'kept', line: [say('kept', {}, quiet), say('tookTwice', {}, quiet)].join(' ') };
 
   // Sick on purpose, or nothing eaten for days. It is kept as it was said, no reader makes a dose or a goal of it, and the way to somebody stands under it.
   if (quietly(text)) return { ...(h.me.noting ? await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []) : nothing(keep)), state: 'kept', line: say('kept', {}, quiet), near: true, ...nearSays(text, v) };
@@ -162,7 +155,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (LISTS.test(text)) { const all = [...new Map((h.me.medicines ?? []).filter((m) => m.at && m.says).map((m) => [`${m.name} ${m.says}`, `${m.name}, ${m.says}`])).values()]; return { ...nothing(keep), state: 'done', line: all.length ? say('myMedicines', { list: all.join('; ') }, quiet) : say('noMedicines', {}, quiet) }; }
   if (h.me.medicines?.length || (/[?？]/.test(text) && (saysMedicine(text) || namesOne(text)))) await doseRules();
   // The one place: while any part of it may be about danger, no reading that the phone made alone is carried out. Beside a question about a dose the page opens at once, and an answer about the dose never stands in its place.
-  const weighs = heavy(h.me.over ? withoutBody(text) : text, h.me.medicines?.map((m) => m.name)), rules = weighs && !h.me.noting ? await doseRules() : undefined; if (rules && (rules.asksOfDose(text, h.me.medicines ?? []) || (rules.asksTook(text) && / i take /i.test(` ${text} `)))) return care(keep, h, v);
+  const weighs = heavy(text, h.me.medicines?.map((m) => m.name)), rules = weighs && !h.me.noting ? await doseRules() : undefined; if (rules && (rules.asksOfDose(text, h.me.medicines ?? []) || (rules.asksTook(text) && / i take /i.test(` ${text} `)))) return care(keep, h, v);
   // "Thyronorm is finished in the box, order more": a task, and it rings on. Before every rule that stops one, and whoever would read it.
   const box = weighs || h.me.noting ? undefined : emptyBox(text, h.me.medicines ?? []); if (box?.whole) { const day = saysKal(text) ? addDays(h.me.today, 1) : (await daysSaid()).oneDay(text, h.me.today)?.day; return commit([{ do: 'task', what: orderMore(box.of, v), when: day && day >= h.me.today ? { day } : {} }], h, v, keep, []); }
   // "Start it again": the days that were left out ring again, or it is said that nothing was changed.
@@ -202,7 +195,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     else if (when?.at && asked.need === 'time') { const a: Answer = { answers: true, ...await filed([{ ...asked.deed, when }], asked, h, plainVoice(v), keep, asked.filed ? h.me.askedChange : undefined) }; return asked.wished ? thenMore(asked.wished, a, v, h.me.today) : a; }
     else if (when && day) return { answers: true, ...await commit([chosen({ ...asked.deed, when })], h, v, keep, []) }; }
   if (asked?.need === 'time') { const a = await atWhatTime(text, asked, h, v, keep); if (a) return asked.wished ? thenMore(asked.wished, a, v, h.me.today) : a; }
-  const more = asked && asked.need !== 'what' && asked.need !== 'time' && asked.need !== 'many' && asked.need !== 'wish' && asked.need !== 'still' && isRequest(text) && fillIn(asked.need === 'day' && /^[^,;?]*\d[^,;?]*$/.test(text) && text.length < 30 ? (await daysSaid()).dateAlone(text.replace(/[.!]+$/, ''), h.me.today) ?? text : text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return { ...among ? { ...nothing(keep), state: 'asking' as const, question: whichMoney(deed, among, h, v) } : await commit([chosen(deed)], h, v, keep, []), answers: true }; }
+  const more = asked && asked.need !== 'what' && asked.need !== 'time' && asked.need !== 'many' && asked.need !== 'wish' && isRequest(text) && fillIn(asked.need === 'day' && /^[^,;?]*\d[^,;?]*$/.test(text) && text.length < 30 ? (await daysSaid()).dateAlone(text.replace(/[.!]+$/, ''), h.me.today) ?? text : text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return { ...among ? { ...nothing(keep), state: 'asking' as const, question: whichMoney(deed, among, h, v) } : await commit([chosen(deed)], h, v, keep, []), answers: true }; }
   if (here?.tier === 'command' && !wants(text, h.me)) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
     // A page is the answer. Nothing is looked up for it, and nothing about it is asked of a model.
@@ -234,7 +227,7 @@ function onRecord(a: Answer, said: string, h: Hands, quiet: Voice): Answer {
 async function unread(text: string, weighs: boolean, here: ReturnType<typeof readHere>, got: Exclude<Awaited<ReturnType<typeof understand>>, { reading: Reading }>, h: Hands, mask: Mask, v: Voice, keep: string, sent: Answer['sent']): Promise<Answer> {
   const quiet = plainVoice(v);
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
-  if (weighs || inPeril(text)) return { ...care(keep, h, v, text), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
+  if (weighs) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
   // The model declined. That is no fault, and nobody should try it again: the line of its kind, or the plain one.
   const is = got.why === 'refused' ? leaning(text, h.me.people) : undefined; if (got.why === 'refused' && (is || !here)) return { ...nothing(keep), line: say(is ? SAYS[is] : 'notMine', {}, quiet), sent };
   if (got.why === 'leak') return { ...nothing(keep), line: say('notSentSafe', {}, quiet), sent };
@@ -251,7 +244,7 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   // "Don't remind me to call Kiran": the reminder goes, and no new one is made of these words, whatever hour stands in them.
   const none = mute && !here?.took && !wants(text, h.me) && wantsNone(text); if (none) return unreminded(text, h, v, keep, sent, got.why);
   // Work with a last day, in plain words: the days are worked out on the phone, so no model is needed for it (#143).
-  if (h.ahead && !here?.took && (WORKS.test(text) || / off\b/i.test(text)) && !wants(text, h.me) && !advice(text) && !tender(text) && !saysMedicine(text) && !heavyWords(text)) { const d = await daysSaid(), x = (await import('./work-said.ts')).readAlone(text, (y) => d.dateAlone(y, h.me.today) ?? d.oneDay(y, h.me.today)?.day); if (x && !against([{ do: 'task', what: x.name, when: {} }], text, h).length) {
+  if (h.ahead && !here?.took && (WORKS.test(text) || / off\b/i.test(text)) && !wants(text, h.me) && !advice(text) && !tender(text) && !saysMedicine(text) && !heavyWords(text)) { const d = await daysSaid(), x = (await import('./work-said.ts')).readAlone(text, (y) => d.dateAlone(y, h.me.today) ?? d.oneDay(y, h.me.today)?.day, h.me.looks); if (x && !against([{ do: 'task', what: x.name, when: {} }], text, h).length) {
       if (x.off || (await import('./work-said.ts')).TAKES_ON.test(text) || /^(?:should|shall|can|could) /i.test(text.trim())) { if (await h.ahead([x], ...(/[?]\s*$|^(?:should|shall|can|could) /i.test(text.trim()) ? [true as const] : []))) return { ...nothing(keep), sent, state: 'done', opens: 'ahead' }; }
       else if (x.minutes && x.due) { const a = await commit([{ do: 'task', what: x.name, when: { untilDay: x.due }, work: { text: h.f.minutes(x.minutes), n: x.minutes, unit: 'min' } }], h, v, keep, sent); return a.change && !a.question ? { ...a, fits: true } : a; }
     } }
@@ -267,7 +260,7 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   if (filing) return { ...await carryOut(filing, text, h, mask, v, keep, sent, true), provisional: true, ...later };
   const weighing = await bare(text, h, mask, v, keep, sent); if (weighing) return { ...weighing, ...later };
   const ringing = h.me.reminds?.length && !h.me.asked && (await nearRules())?.changes(text) ? h.me.reminds.filter((r) => r.rings && r.at > h.me.now) : []; if (ringing.length) return { ...nothing(keep), line: say('ringsStill', { thing: ringing.map((r) => cap(r.name)).join(', '), time: h.f.clock(ringing[0].at) }, quiet), sent, ...later };
-  return { ...nothing(keep), line: without(got.why, h, v), sent, ...((h.me.medicines?.length || saysMedicine(text) || namesOne(text)) && (await doseRules())?.asksOfDose(text, h.me.medicines ?? []) ? { asksDose: true as const } : {}), ...later, ...(heavyWords(text) ? { near: true as const, ...nearSays(text, v) } : !DANGER_RESTS && ofSomebody(text) ? { near: 'seen' as const, ...nearSays(text, v) } : {}) };
+  return { ...nothing(keep), line: without(got.why, h, v), sent, ...((h.me.medicines?.length || saysMedicine(text) || namesOne(text)) && (await doseRules())?.asksOfDose(text, h.me.medicines ?? []) ? { asksDose: true as const } : {}), ...later, ...(heavyWords(text) ? { near: true as const, ...nearSays(text, v) } : {}) };
 }
 /** The one question with two answers. It is the line of the answer as well, so it is the heading of its page and is read aloud. */
 export const allOfToday = (said: string, base: Answer, v: Voice): Answer => ({ ...base, state: 'asking', line: say('allOfToday', {}, plainVoice(v)), question: { text: say('allOfToday', {}, plainVoice(v)), pending: { need: 'many', said }, options: [{ key: 'today', label: say('onlyTodays', {}, v), todays: true }, { key: 'more', label: say('moreThanThat', {}, v), care: true }] } });
@@ -277,7 +270,14 @@ const OF_TODAY = /^(?:(?:no|yes|haan?|si|sí|sim|oui|ja)[, ]+)?(?:just |only |al
 const todays = async (said: string, h: Hands, v: Voice): Promise<Answer> => (await import('./todays.ts').catch(() => undefined))?.todays(said, h, v) ?? { ...nothing(blank(said)), line: say('kept', {}, plainVoice(v)) };
 /** They took the way to the page that stood beside "Kept". */
 /** `now`: the tap said that the body needs help now. */
-export const carePage = (said: string, h: Hands, now = false): Answer => care(blank(said), h, voiceFor(h.me.address, said), '', now || undefined);
+export const carePage = (said: string, h: Hands): Answer => care(blank(said), h, voiceFor(h.me.address, said));
+/** After the tap. */
+export const putIt = async (said: string, h: Hands) => (await import('./appointment.ts')).fileIt(said, h);
+/** "Add the appointment: Fri 18, 17:00", for a page in English that stands already (appointment.ts). */
+export async function putOn(said: string, h: Hands): Promise<string | undefined> {
+  if (pageFor(said, voiceFor(h.me.address, said)) !== 'en') return undefined; const d = await (await import('./appointment.ts')).appointment(said, h); if (!d?.when.day) return undefined;
+  const day = h.f.day(d.when.day, { from: h.me.today }); return `Add the appointment: ${d.when.at ? `${day}, ${h.f.clock(d.when.at)}` : day}`;
+}
 
 /** An answer from a table of ours waits for the model, where one may be asked. If that says care, it wins. If it says nothing, or anything else, the table is right. */
 async function heardFirst(text: string, h: Hands, v: Voice, keep: string, ours: Answer): Promise<Answer> { const sent: Answer['sent'] = [], got = await understand(text, h, new Mask(h.me), sent); return heardCare(got) ? { ...care(keep, h, v), sent } : { ...ours, sent }; }
@@ -322,7 +322,7 @@ async function settled(o: Option, said: string, h: Hands, before?: string): Prom
   if (o.key === 'daily') o = { ...o, deeds: o.deeds?.map((d) => (d.dose ? { ...d, everyDay: true as const } : d)) };
   if (o.unread) return { ...nothing(keep), line: without(o.unread, h, v), again: true };
   if (o.doseDay) return answerIt([{ do: 'ask_records', what: 'medicine', when: { day: o.doseDay }, said }], said, { ...h, me: { ...h.me, doseDay: o.doseDay } }, new Mask(h.me), v, nothing(keep), true);
-  if (o.care) return care(keep, h, v, '', o.care === 'now' || undefined); if (o.over) return passed(said, h, !!before);
+  if (o.care) return care(keep, h, v);
   if (o.tablet) return turn(said, { ...h, me: { ...h.me, tablet: o.tablet } });
   if (o.works && h.worksAt) { const m = await import('./work-hours.ts'); return { ...nothing(keep), state: 'done', change: await h.worksAt(o.works), line: m.hoursLine(o.works, h.f.clock, v) }; }
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
@@ -365,14 +365,17 @@ async function unreminded(text: string, h: Hands, v: Voice, keep: string, sent: 
 /** `loosely`: for words that no pattern reads, and that they want on the list all the same.
  *  The reading of the phone alone, with the days and how often taken from the person's words (when-said.ts). What was not understood of them comes along, so that it is asked. */
 const LATER_HINDI = /(?<!\p{L})(?:min\p{L}*|gh?ant[ae]|मिनट|मिनिट|घंटे|घंटा) (?:(?:ke|के) )?(?:baad|bad|mein|mei|me|में|बाद)(?!\p{L})/iu;
+/** Two days are named, and each may have an hour of its own. */
+const A_DAY = String.raw`(?<![\p{L}\p{M}])(?:today|tonight|tomorrow|aaj|kal|आज|कल|ఈరోజు|రేపు|(?:mon|tues|wednes|thurs|fri|satur|sun)day|the \d+(?:st|nd|rd|th))(?![\p{L}\p{M}])`, DAYS_TWICE = new RegExp(`${A_DAY}.*\\d.*${A_DAY}|\\d.*(?:,| and| aur) (?:tomorrow|kal) .*\\d|(?:last day|end) of (?:the|this) month|month[- ]end`, 'iu');
 export async function withWhen(here: Read | null, text: string, h: Hands, loosely?: (s: string) => Act | null): Promise<Read | null> {
   // An hour was read, and a word of when is still in the name: that is looked at once more, and asked if it stays unread.
+  if (/^[ap]m$/i.test(here?.acts[0]?.what ?? '')) here = null;   // "the 15th at 8 pm" names a day and an hour, and nothing that is called "pm"
   const one = here?.acts[0], loose = !!one?.time && (one.do === 'task' || one.do === 'event') && (!!whenLeft(one) || FRAMED.test(text));
   // "Asha 10 minute mein aa rahi hai" tells something, and "yaad mat dilana" refuses. Neither is a day or an hour for anything. And a length that was heard but not for certain is offered: none of its figures is an hour of the day.
   if (!here && ((h.me.near && !h.me.near.now) || (saysLength(text) && LATER_HINDI.test(text) && !(h.me.near?.now && h.me.near.asked)))) return here;
-  if ((!saysWhen(text) && !loose && !loosely) || here?.tier === 'command' || here?.doses || (here && here.acts.length > 1) || /[?？"“”]/.test(text)) return here; const { timed } = await import('./when-timed.ts'), me = h.me;
-  const g = timed(text, { today: me.today, now: me.now, country: me.country }, (s) => { const r = readHere(s, { today: me.today, open: [], medicines: me.medicines, names: namesOf(me) }); return r?.tier === 'pattern' && r.acts.length === 1 ? r.acts[0] : loosely?.(s) ?? null; }); if (!g) return here;
-  const plain = reminds(text) ? act('task', { what: cap(text.replace(/[.!]+$/, '').replace(/^(?:please )?remind me (?:to |about |of |that )?/i, '')) }) : undefined, a = g.act ?? plain; if (!a) return here; const { act: _, ...more } = g; return { acts: [a], unsure: 'none', tier: 'pattern', ...more };
+  if ((!saysWhen(text) && !loose && !loosely && !DAYS_TWICE.test(text)) || here?.tier === 'command' || here?.doses || (here && here.acts.length > 1) || /[?？"“”]/.test(text)) return here; const { timed } = await import('./when-timed.ts'), me = h.me;
+  const g = timed(text, { today: me.today, now: me.now, country: me.country, ...(DAYS_TWICE.test(text) ? { each: (await eachDays().catch(() => undefined))?.eachDay } : {}) }, (s) => { const r = readHere(s, { today: me.today, open: [], medicines: me.medicines, names: namesOf(me) }); return r?.tier === 'pattern' && r.acts.length === 1 ? r.acts[0] : loosely?.(s) ?? null; }); if (!g) return here;
+  const plain = reminds(text) ? act('task', { what: cap(text.replace(/[.!]+$/, '').replace(/^(?:please )?remind me (?:to |about |of |that )?/i, '')) }) : undefined, a = g.act ?? plain; if (!a) return here; const { act: _, more: again = [], ...more } = g; return { acts: [a, ...again], unsure: 'none', tier: 'pattern', ...more };
 }
 /** Is it the hour of one of these? */
 const hasHour = (acts: Act[], at: string): boolean => acts.some((a) => a.time === at || hoursSaid(`${a.what} ${a.gloss}`).some((h) => h.includes(at)));
@@ -483,7 +486,6 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const got = await one.got; sent.push(...one.sent); return got;
 }
 /** Whether a reader is sure of danger. Asked beside our own question, never instead of it. */
-export const surelyDanger = async (text: string, h: Hands): Promise<boolean> => heardCare(await understand(text, h, new Mask(h.me), []));
 export const both = (...lists: Answer['sent'][]): Answer['sent'] => [...new Set(lists.flat())];
 async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Understood> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside && !sealed(h.me.last.text).length ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
@@ -495,8 +497,8 @@ async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent'
   clearTimeout(soon); if (!r.ok) return { why: r.why };
   // The reader heard danger. That is looked for before anything is waited for, and nothing may read it away: not a sum, not a limit, not a word it got wrong.
   const cares = (a: { do?: unknown } | null) => String(a?.do).toLowerCase() === 'care', acts = (r.out as { acts?: unknown } | null)?.acts; let out = r.out;
-  // The question to the model is as it was, so it still says "care" for a body and for danger from others. Those rest (DANGER_RESTS, packages/core/src/resting.ts): what else it read is taken, or the words are kept.
-  if (Array.isArray(acts) && acts.some(cares)) { if (!restsHere(text)) return { reading: { acts: [act('care')], unsure: 'none' } }; const others = acts.filter((a: { do?: unknown } | null) => !cares(a)); out = { ...(r.out as object), acts: others.length ? others : [act('words', { what: said })], unsure: 'none' } as typeof r.out; }
+  // The model says "care" for a body and for danger from others too, and the page is not for those: what else it read is taken, or the words are kept.
+  if (Array.isArray(acts) && acts.some(cares)) { if (!notOneself(text)) return { reading: { acts: [act('care')], unsure: 'none' } }; const others = acts.filter((a: { do?: unknown } | null) => !cares(a)); out = { ...(r.out as object), acts: others.length ? others : [act('words', { what: said })], unsure: 'none' } as typeof r.out; }
   const rules = await (after ?? rulesOf()); return rules ? rules.understood(out, text, h.me, mask) : { why: 'offline' };
 }
 /** Did the reader hear danger? Then that wins over every table of the phone's own. */
@@ -578,20 +580,24 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
   // Of several things each has its own words, and a day that was said of one is none of the other's (#107).
   // Who owes whom, and which way a sum on a line went: only where a debt is spoken of or a line gets a sum. "Lunch 400" needs none of it.
   const sums = r.acts.some((x) => x.do === 'lend' || x.do === 'borrow' || (x.amount && x.do !== 'spend')) ? await import('./shares.ts') : undefined;
-  const each = !('tier' in r) && r.acts.length > 1 && r.acts.some((x) => x.do === 'task' || x.do === 'event') ? (await import('./own-words.ts')).wordsEach(owned(said), r.acts) : undefined;
+  const each = !('tier' in r) && r.acts.length > 1 && r.acts.some((x) => x.do === 'task' || x.do === 'event') ? (r.acts.filter((x) => !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me))).length > 1 ? (await import('./one-take.ts')).oneTake(owned(said), r.acts, h.me, (await import('./own-words.ts')).wordsEach) : undefined) ?? (await import('./own-words.ts')).wordsEach(owned(said), r.acts) : undefined;
   // "Take Metformin every day and I paid the plumber": what was paid makes no errand of a tablet whose own words say that it is taken. "Buy milk and Metformin" stays one.
   const drugged = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, h.me.medicines ?? []).length > 0, bought = (x: string) => ERRAND.test(plainWords(x)), about = said.split(JOINED).filter(drugged), own = r.acts.map((_, i) => each?.[i] ?? '').filter(drugged);
   const errand = about.length > 0 && about.every(bought) && !(own.length && own.every((x) => TAKES.test(x) && !bought(x)));
-  const pills = errand || 'tier' in r || kind === 'device' || kind === 'unclear' ? [] : r.acts.filter((x) => (x.do === 'task' || x.do === 'event') && !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me)) && !(h.me.medicines?.some((m) => endsIt(said, m.name)))), second = pills.length ? await (await doseSaid()).secondLook(said, r.acts, pills, h, each) : undefined;
-  if (second) { const { deeds, a } = second; p.deeds.push(...deeds); if (a.question && !(deeds.length === 1 && a.question.options.some((o) => o.key === 'once'))) { if (deeds.length && !a.question.rings) p.asksMedicine = true; behind(a.question); } else if (deeds.length === 1 && a.question) p.everyDay = deeds[0]; else if (!deeds.length && a.line) p.line = a.line; }
+  const pills = errand || 'tier' in r || kind === 'device' || kind === 'unclear' ? [] : r.acts.filter((x) => (x.do === 'task' || x.do === 'event') && !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me)) && !(h.me.medicines?.some((m) => endsIt(said, m.name)))), look = pills.length ? (await doseSaid()).secondLook : undefined, second = !look ? [] : each?.shared ? await (await import('./one-take.ts')).looks(look, said, r.acts, pills, h, each) : [await look(said, r.acts, pills, h, each)].flatMap((x) => (x ? [{ of: pills, ...x }] : []));
+  for (const one of second) { const { deeds, a } = one; p.deeds.push(...deeds); if (a.question && !(deeds.length === 1 && a.question.options.some((o) => o.key === 'once'))) { if (deeds.length && !a.question.rings) p.asksMedicine = true; behind(a.question); } else if (deeds.length === 1 && a.question) p.everyDay = deeds[0]; else if (!deeds.length && a.line) p.line = a.line; }
   const whole = owned(said), doses = 'tier' in r ? (r as Read).doses : undefined, timed = r.acts.filter((x) => ['task', 'event', 'move'].includes(x.do));
   // What was taken, whose, and on which day, is in the words: a reader takes a promise for a deed, and "dinner yesterday" for the day of a tablet (dose-mark.ts). What the phone read alone is understood word for word already.
   const marks = r.acts.some((x) => (x.do === 'log' || x.do === 'done') && !x.amount) && !!h.me.medicines?.length && !('tier' in r), marking = marks ? await doseRules() : undefined, rulesOfMarks = marking && await import('./understood.ts').catch(() => undefined), takes = rulesOfMarks?.takings(whole, h.me.medicines ?? [], h.me.today, h.me.now), acts = takes ? eachOf(r.acts, takes.taken, h.me.medicines ?? [], marking!) : r.acts;
   for (const [i, read0] of acts.entries()) {
-    if (second && pills.includes(read0)) continue; const one = !('tier' in r) && timed.length === 1 && timed[0] === read0, ownWords = each ? each[r.acts.indexOf(read0)] : 'tier' in r ? undefined : whole, heard = one ? asSaid(read0, ownWords ?? whole, ownWords ? [] : r.acts.filter((x) => x !== read0)) : read0;
+    if (second.some((x) => x.of.includes(read0))) continue; const one = !('tier' in r) && timed.length === 1 && timed[0] === read0, ownWords = each ? each[r.acts.indexOf(read0)] : 'tier' in r ? undefined : whole, heard = one ? asSaid(read0, ownWords ?? whole, ownWords ? [] : r.acts.filter((x) => x !== read0)) : read0;
     // Where nobody can tell whose words they are, a day that the reader wrote stands, and only one that is missing is looked for in all of them, as before.
     const from = ownWords ?? (one && !heard.day ? whole : undefined), { x: given, other } = from ? await daySaidOf(heard, from, h) : { x: heard, other: undefined }, x0 = /^(?:task|event|log|done|move|drop)$/.test(given.do) ? { ...given, what: withOwner(given.what, whole) } : given;
-    const said = doses?.[i]?.said ?? whole;   // of several medicines each has its own hour and its own meal
+    // "Do not take Xyzol at 8 am": whoever says no is not asked when or how often. The gate hears a no only for names it knows, so it is told this one (#152).
+    if (!('tier' in r) && (x0.do === 'task' || x0.do === 'event') && !pills.includes(read0) && TAKES.test(whole) && NAMED.test(x0.what) && strange(plainWords(x0.what).split(' ')[0], namesOf(h.me))) {
+      const words = ownWords ?? whole, no = saysNo(plainWords(words)) ? (await gate()).takenApart(words, h.me.today, [...h.me.medicines ?? [], { id: '', name: x0.what }], namesOf(h.me)).refused : 'none'; if (no === 'all' || (typeof no === 'object' && 'only' in no && !namedIn(no.only, [{ id: '', name: x0.what }]).length)) { p.line ??= say('nothingRings', {}, plainVoice(v)); continue; }
+    }
+    const said = doses?.[i]?.said ?? (each?.shared?.includes(r.acts.indexOf(read0)) ? ownWords! : whole);   // of several medicines each has its own hour and its own meal
     // The days of a medicine are the person's own words, whatever a reader made of them: one act has room for one day, and "every day" for "not on Sunday" is a dose too many.
     const may = !errand && kind !== 'device' && (x0.do === 'task' || x0.do === 'event') && !!doseIn({ ...x0, repeat: 'daily' }, h.me.medicines, namesOf(h.me)), mine = may ? undefined : await comesAgain(r, read0, said, h, each && ownWords), read = may ? (await gate()).daysOf(await daysWords(read0, said, each, r.acts.indexOf(read0), h), h.me.today) : mine, often = read?.odd, days = often || (mine && !(mine.on || mine.every || mine.weeks || mine.months || mine.from || mine.until)) ? undefined : read, x: typeof x0 = days ? { ...x0, day: '', until: '', repeat: 'daily' } : may && ownWords && each && !x0.repeat && !x0.day && !often && (await import('./own-words.ts')).DAILY.test(ownWords) ? { ...x0, repeat: 'daily' } : x0;
     // A tablet at eight, with no day, is every day's. The line says so, and Undo takes it back.
@@ -626,7 +632,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
       const plain = { ...d, when: { ...when } }, dose: Deed = { ...d, do: 'task', dose: drug.name, when }, times = d.repeat ? timesADay(said) : undefined, given = r.acts.filter((q) => (q.do === 'task' || q.do === 'event') && q.what === a.what).length > 1;
       // Read on the phone alone: "8 am and 8 pm", or one hour with no word beside it that says it is one.
       const each = doses?.[i]?.hours, may = open.length ? open : each?.length === 1 && each[0].length > 1 ? each[0].filter(ahead) : only && NO_HOURS.test(said) ? [only] : [];
-      if (each && each.length > 1 && !p.question) { const { at: _, ...rest } = when, got = atHours({ deed: { ...dose, when: rest }, need: 'time', ...(often ? { often } : {}), ...(times ? { times } : {}), ...(unsaid ? { every: true } : {}) }, each, h, v); if (!('deeds' in got)) p.question = got.question; else if (often) behind(howOften(got.deeds, often, h, v)); else if (!atOnce(got.deeds)) behind(isRight(got.deeds, h, v)); else p.deeds.push(...got.deeds); continue; }
+      if (each && each.length > 1 && !p.question) { const { at: _, ...rest } = when, got = atHours({ deed: { ...dose, when: rest }, need: 'time', ...(often ? { often } : {}), ...(times ? { times } : {}), ...(unsaid ? { every: true } : {}) }, each, h, v); if (!('deeds' in got)) p.question = got.question; else if (often) behind((await doseSaid()).howOften(got.deeds, often, h, v)); else if (!atOnce(got.deeds)) behind(isRight(got.deeds, h, v)); else p.deeds.push(...got.deeds); continue; }
       if (!when.at) {
         const q = askTime({ deed: dose, need: 'time', ...(often ? { often } : {}), ...(times ? { times } : {}), ...(unsaid ? { every: true } : {}), ...(drug.sure ? {} : { unsure: true }), ...(drug.like ? { like: drug.like } : {}) }, h, v, may);
         behind(q); continue;
@@ -635,7 +641,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
       if (!d.repeat && !when.day) { d.repeat = 'daily'; dose.repeat = 'daily'; }
       // "Vitamin D3 at eight", and Vitamin D is on record. Which one it is, nobody here can tell: nothing is filed for either, and the question rings at that hour.
       if (drug.like) { behind(thisOrNew(dose, [dose], drug.like, unsaid, v)); continue; }
-      if (often) { behind(howOften([dose], often, h, v)); continue; } if (!atOnce([dose])) {
+      if (often) { behind((await doseSaid()).howOften([dose], often, h, v)); continue; } if (!atOnce([dose])) {
         // "Take Metformin at 8 pm and pay the rent every month": the month stands with the rent. It may be meant for both, so "every day" is a button beside it (#120, 5).
         const q = isRight([dose], h, v), its = r.acts.some((y) => y !== read0 && y.repeat && !pills.includes(y)) && when.at ? whole.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).filter((y) => namesOne(y) || saysMedicine(y) || namedIn(y, [{ id: '', name: drug.name }]).length) : [], { daysOf } = await gate(); if (its.length === 1 && hoursSaid(its[0]).length && !daysOf(its[0], h.me.today)) { const { days: _, repeat: __, when: { day: ___, untilDay: ____, week: _____, month: ______, ...at }, ...rest } = dose, daily: Deed = { ...rest, repeat: 'daily', when: at }; q.options.splice(1, 0, { key: 'daily', label: does(h.f.clock(`${h.me.today}T${at.at!}`), daily, h, v), deeds: [daily] }); }
         behind(q); continue;
@@ -935,7 +941,6 @@ const firstAfter = (d: string): string => (d.slice(5, 7) === '12' ? `${+d.slice(
 const aboutWhat = (said: string, v: Voice) => [say(askBack(said), {}, plainVoice(v)), onlyEnglish(v)].filter(Boolean).join(' ');
 export function ask(p: Exclude<Pending, Wished>, v: Voice, base: Answer): Answer {
   if (p.need === 'many') return allOfToday(p.said, base, v);
-  if (p.need === 'still') return stillThere(p.said, base, v);
   const text = p.need === 'what' ? p.when ? say('remindWhat', {}, v) : aboutWhat(p.said, v) : p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : p.need === 'time' ? say(p.times ? 'whichTimes' : 'whatTime', { thing: cap(p.deed.dose || p.deed.what) }, v) : say('whichDay', { thing: inSentence(p.deed.what) || thisOne(v) }, v);
   return { ...base, state: 'asking', question: { text, options: p.need === 'time' ? none(p, v) : [], pending: p, ...(p.need === 'time' && p.deed.do === 'task' ? { rings: p.rings ?? [] } : {}) } };
 }
@@ -965,6 +970,7 @@ export function eachStep(p: Extract<Pending, { need: 'time' }>, firsts: string[]
 export const none = (p: Extract<Pending, { need: 'time' }>, v: Voice): Option[] => (p.deed.do === 'task' || p.filed ? [{ key: 'none', label: say('noReminder', {}, v), stands: true }] : []);
 /** The answer to "At what time?". Eight is of the morning or of the evening, and which one is asked too. */
 async function atWhatTime(text: string, p: Extract<Pending, { need: 'time' }>, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
+  if (p.month) return (await eachDays()).onMonthDay(text, p, h, v, keep);
   if (!isRequest(text) || text.split(/\s+/).length > 12 || saysMedicine(text) || !timeOnly(text)) return undefined; const all = hoursIn(text, p.deed.when.part), quiet = plainVoice(v); if (!all.length) return undefined;
   // "Tomorrow at 5": the day that is said with the hour counts too, and is not lost.
   if (!p.deed.repeat && !p.times && daySaid(text)) { const day = resolveDay((await gate()).dayOfIt(act('task', {}), text, h.me.today).x.day, h.me.today)?.day ?? (/(?<![\p{L}\p{M}])(?:kal|repu|कल|రేపు|amanhã|demain|domani)(?![\p{L}\p{M}])/iu.test(text) ? addDays(h.me.now.slice(0, 10), 1) : /(?<![\p{L}\p{M}])(?:aaj|ivala|eeroju|आज|ఈరోజు|ఇవాళ|today|tonight|hoy|hoje|heute|oggi)(?![\p{L}\p{M}])/iu.test(text) ? h.me.now.slice(0, 10) : /(?<![\p{L}\p{M}])(?:parso|parson|परसों|ellundi|ఎల్లుండి)(?![\p{L}\p{M}])/iu.test(text) ? addDays(h.me.now.slice(0, 10), 2) : undefined); if (!day) return undefined; p = { ...p, deed: { ...p.deed, when: { ...p.deed.when, day } } }; }
@@ -982,6 +988,8 @@ export function daysFor(d: Deed, h: Hands, v: Voice): Option[] {
  *  `heard`: an hour was said, though nobody asked in so many words. The same question stands on the day until it is answered, and rings once itself. */
 export async function silent(a: Answer, deeds: Deed[], whole: string, h: Hands, v: Voice, heard = false, aside = '', own?: Map<string, string>): Promise<Answer> {
   const i = deeds.findIndex((d) => (d.do === 'task' || d.do === 'event') && !d.dose && !d.when.at && !d.when.untilDay && !d.when.week && !d.when.month), d = deeds[i]; if (!d || a.state !== 'done' || !(heard || reminds(whole)) || (d.when.day && d.when.day < h.me.today)) return a;
+  // How often stands in the words, and nobody took it: today or tomorrow would be a wrong day (#149).
+  if (!d.repeat && !d.when.day) { const often = (await gate()).daysOf(own?.get(d.what) || whole, h.me.today); if (often && !often.dates) { const q = (await eachDays().catch(() => undefined))?.hourOfThem(d, often, own?.get(d.what) || whole, h, v); if (q) return { ...a, state: 'asking', line: undefined, question: q }; } }
   // Of several things said in one breath, only its own words say when it is.
   const said = own?.get(d.what) ?? whole, { part: _, ...rest } = d.when, told = CLOCK.test(said) && hoursIn(said).length ? hoursIn(`${CLOCK.exec(said)![0]} ${partSaid(said) ?? mealPart(said) ?? ''}`) : [], mine = told.length === 1 ? told[0] : [], part = d.when.part ?? partSaid(said), beside = deeds.filter((_, k) => k !== i), today = h.me.now.slice(0, 10), now = h.me.now.slice(11, 16);
   const p: Extract<Pending, { need: 'time' }> = { deed: { ...d, when: { ...rest, ...(!rest.day && !d.repeat && TOMORROW.test(said) ? { day: addDays(h.me.today, 1) } : {}) } }, need: 'time', filed: true, ...(beside.length ? { beside } : {}) }, could = mine.length ? mine : part ? USUAL[part] : ANY;
@@ -999,7 +1007,7 @@ const TOMORROW = /(?<!\p{L})(?:tomorrow|kal|amanhã|demain|domani|morgen)(?!\p{L
 export const ANY = ['09:00', '13:00', '18:00'], TABLETS = ['08:00', '14:00', '20:00'];
 /** What was filed at an hour, and what is still open about it: whether it is a medicine, or else the one day. */
 export async function filed(deeds: Deed[], o: { every?: true; unsure?: true; like?: string[]; often?: string }, h: Hands, v: Voice, keep: string, before?: string, yes = false): Promise<Answer> {
-  if (o.often && deeds[0]?.dose) return { ...nothing(keep), state: 'asking', question: howOften(deeds, o.often, h, v, o.like) };
+  if (o.often && deeds[0]?.dose) return { ...nothing(keep), state: 'asking', question: (await doseSaid()).howOften(deeds, o.often, h, v, o.like) };
   if (o.like?.length && deeds[0]?.dose) return { ...nothing(keep), state: 'asking', question: thisOrNew(deeds[0], deeds, o.like, !!o.every, v) };
   if (!yes && deeds[0]?.dose && !atOnce(deeds)) return { ...nothing(keep), state: 'asking', question: isRight(deeds, h, v) };
   const a = await commit(deeds.map(chosen), h, v, keep, [], before), [d] = deeds; if (a.question || deeds.length !== 1 || d.do !== 'task') return a; if (!o.unsure) return o.every ? onlyToday(a, d, h, v) : a;
@@ -1010,14 +1018,14 @@ const plainDose = (d: Deed): boolean => !d.dose || ((!d.repeat || d.repeat === '
 /** One dose on one day, with its day and its hour said and nothing that repeats, is filed at once too, and the answer says that it is this once (the lead, 23 December). */
 const atOnce = (deeds: Deed[]): boolean => plainDose(deeds[0]) || (deeds.length === 1 && !!deeds[0].when.day && !!deeds[0].when.at && !deeds[0].when.untilDay && !deeds[0].repeat && !deeds[0].days);
 /** Today, or tomorrow when the hour has passed: the day from which it is counted. */
-const since = (d: Deed, h: Hands): string => { const now = h.me.now.slice(0, 10); return d.when.at && d.when.at <= h.me.now.slice(11, 16) ? addDays(now, 1) : now; };
+export const since = (d: Deed, h: Hands): string => { const now = h.me.now.slice(0, 10); return d.when.at && d.when.at <= h.me.now.slice(11, 16) ? addDays(now, 1) : now; };
 /** Two hours of one medicine that does not come every day fall on the same days. Each by itself would begin at its own next hour: the morning on Wednesday and the evening on Tuesday, for good. */
 function oneStart(all: Deed[], h: Hands): Deed[] {
   const often = (d: Deed) => d.dose && d.do === 'task' && d.repeat && !d.when.day && (d.days || d.repeat !== 'daily') && d.when.at, mine = all.filter(often); if (mine.length < 2) return all;
   const last = new Map<string, string>(); for (const d of mine) { const k = fold(d.dose!), day = since(d, h); if (day > (last.get(k) ?? '')) last.set(k, day); }
   return all.map((d) => (often(d) && mine.filter((x) => fold(x.dose!) === fold(d.dose!)).length > 1 ? { ...d, when: { ...d.when, day: last.get(fold(d.dose!)) as NonNullable<Deed['when']['day']> } } : d));
 }
-const timesOf = (deeds: Deed[], h: Hands): string => [...new Set(deeds.map((d) => h.f.clock(`${h.me.today}T${d.when.at}`)))].join(', ');
+export const timesOf = (deeds: Deed[], h: Hands): string => [...new Set(deeds.map((d) => h.f.clock(`${h.me.today}T${d.when.at}`)))].join(', ');
 /** "Methotrexate, every 2 weeks, Thursday, at 09:00. First Thu 24 Dec, then Thu 7 Jan. Is that right?" Nothing rings before the yes. */
 function isRight(given: Deed[], h: Hands, v: Voice): NonNullable<Answer['question']> {
   const all = oneStart(given, h);
@@ -1052,13 +1060,6 @@ async function comesAgain(r: Reading, x: Act, said: string, h: Hands, own?: stri
   if (!of(x) || (!x.repeat && !saysWhen(said)) || (again.length ? again.length > 1 || again[0] !== x : r.acts.length > 1)) return undefined;
   return (await gate()).rhythmOf(x, said, h.me.today);
 }
-/** Something speaks against "every day", and nobody understood it. Every answer says all of what it does, and each day stands last. */
-export function howOften(all: Deed[], words: string, h: Hands, v: Voice, like?: string[]): NonNullable<Answer['question']> {
-  const bare = all.map((d) => { const { days: _, repeat: __, when: { day: ___, untilDay: ____, ...when }, ...rest } = d; return { ...rest, when } as Deed; }), time = timesOf(all, h), thing = cap(all[0].dose || all[0].what), start = all.map((d) => since(d, h)).sort().at(-1)!;
-  const as = (key: string, how: Pick<Deed, 'repeat' | 'days'>): Option => { const deeds = bare.map((d) => counted({ ...d, ...how }, how.days ? start : since(d, h))); return { key, label: does(time, deeds[0], h, v), deeds, ...(like?.length ? { time: { like } } : {}) }; };
-  const p: Extract<Pending, { need: 'time' }> = { deed: bare[0], need: 'time', often: words, rings: [] };
-  return { text: `${say('notUnderstood', { words }, plainVoice(v))} ${say('howOften', { thing, time }, plainVoice(v))}`, rings: [], aside: words, pending: p, options: END_SAID.test(words) ? [((o) => ({ ...o, label: say('noEnd', { days: o.label }, v) }))(as('daily', { repeat: 'daily' })), ...none(p, v)] : [as('week', { repeat: 'weekly', days: { weeks: 1 } }), as('weeks', { repeat: 'weekly', days: { weeks: 2 } }), as('month', { repeat: 'monthly', days: { months: 1 } }), as('daily', { repeat: 'daily' }), ...none(p, v)] };
-}
 /** "Is this your Vitamin D, or a new one?" Both names in full, and nothing is filed for either until then. */
 function thisOrNew(d: Deed, deeds: Deed[], like: string[], every: boolean, v: Voice): NonNullable<Answer['question']> {
   const name = cap(d.dose ?? d.what), as = (n: string): Deed[] => deeds.map((x) => ({ ...x, dose: n, what: n })), time = every ? { time: { every: true as const } } : {};
@@ -1083,7 +1084,7 @@ function thousandth(amount: string, currency: string): Money[] | undefined {
   const m = /^\D*(\d{1,3})\.(\d{3})(?![\d.,]| ?(?:k|lakh|lac|crore|thousand))/i.exec(amount); if (!m || decimals(currency) !== 2 || parseAmount(m[0], currency)?.minor === +`${m[1]}${m[2]}` * 100) return undefined;
   return [parseAmount(`${m[1]}${m[2]}`, currency), parseAmount(m[0], currency)].flatMap((x) => (x ? [{ minor: x.minor, currency: x.currency }] : []));
 }
-function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'time' } | { need: 'many' } | { need: 'wish' } | { need: 'still' }>, h: Hands): Deed | undefined {
+function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'time' } | { need: 'many' } | { need: 'wish' }>, h: Hands): Deed | undefined {
   const t = text.replace(/[.!]+$/, '').trim();
   if (p.need === 'amount') { const money = parseAmount(t, h.me.currency); return money && money.minor < 10 ** (12 + decimals(money.currency)) ? { ...p.deed, money } : undefined; }
   if (p.need === 'who') return /^[\p{L}\p{M}][\p{L}\p{M}.' -]{1,30}$/u.test(t) && t.split(' ').length <= 2 ? { ...p.deed, who: { name: t, ...((x) => (x ? { id: x.id } : {}))(h.me.people.find((x) => x.name.toLowerCase() === t.toLowerCase())) } } : undefined;
@@ -1236,18 +1237,11 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
 const pageFor = (text: string, v: Voice) => pageIn(text, (v.lang === 'hi' ? 'hi' : v.other ?? 'en') as Parameters<typeof pageIn>[1], v.reads);
 const voiceOf = (text: string, v: Voice): Voice => { const p = pageFor(text, v); return p === 'hi' ? { address: v.address, lang: 'hi' } : p === 'en' || isIndic(p) ? { address: v.address, lang: 'en' } : { address: v.address, lang: 'en', other: p }; };
 /** The quiet line in Telugu or Tamil. The others are in lines.ts, which the page itself has. */
-const nearSays = (text: string, v: Voice): Pick<Answer, 'nearSays'> => { const p = pageFor(text, v); return isIndic(p) ? { nearSays: [INDIC[p].nearCall, INDIC[p].near] } : {}; };
+const nearSays = (text: string, v: Voice): Pick<Answer, 'nearSays'> => { const p = pageFor(text, v); return isIndic(p) ? { nearSays: INDIC[p].near } : {}; };
 const onPage = (k: IndicLine, line: string, text: string, v: Voice): string => { const p = pageFor(text, v); return isIndic(p) ? INDIC[p][k] : line; };
-/** A pain in the chest that may be over, or that is only spoken of: one question, two taps. What was said is not lost: when it has passed, it is read as any other sentence. */
-const stillThere = (said: string, base: Answer, given: Voice): Answer => { const v = voiceOf(said, given), text = onPage('still', say('stillThere', {}, plainVoice(v)), said, v); return { ...base, state: 'asking', line: text, question: { text, pending: { need: 'still', said }, options: [{ key: 'now', label: onPage('stillYes', say('stillYes', {}, v), said, v), care: ofBody(said) ? 'now' : true }, { key: 'over', label: onPage('stillNo', say('stillNo', {}, v), said, v), over: true }] } }; };
-/** It has passed. On a page of notes it stands already. The question and its buttons are over with it, or the words of a button would press it for ever. */
-const passed = async (said: string, h: Hands, stands: boolean): Promise<Answer> => (stands ? { ...nothing(blank(said)), state: 'done', line: say('noted', {}, plainVoice(voiceFor(h.me.address, said))) } : turn(said, { ...h, me: { ...h.me, asked: undefined, asks: undefined, tap: undefined, over: true } }));
-const THERE = /^(?:(?:yes|yeah|yep|haan?|ji|si|sí|sim|oui|ja|sì|avunu|aam[aā]?|aamaa|అవును|ஆமா|ஆமாம்|हाँ|हां)[,. ]*)?(?:it is |its |it's |is |still |right )*(?:now|there|still|abhi(?: bhi)?(?: hai)?|ahora|agora|maintenant|jetzt|adesso|ippudu(?: undi)?|ippo(?: irukku)?|ఇప్పుడు(?: ఉంది)?|இப்போது?(?: இருக்கு)?|अभी(?: है)?)[.! ]*$/iu;
-const ITS_OVER = /^(?:(?:no|nahi+n?|ledu|illa+i?|లేదు|இல்லை|नहीं)[,. ]*)?(?:it has |it is |its |it's |has )*(?:passed|gone|over|better(?: now)?|fine(?: now)?|the+k (?:ho gaya|hai)|ya pas[oó]|j[aá] passou|c'est pass[eé]|vorbei|passato|taggi(?:ndi|poyindi)|poi(?:duchu|ruchu)|తగ్గి(?:ంది|పోయింది)|போயிடுச்சு|சரியாயிடுச்சு|ठीक हो गया)[.! ]*$/iu;
-/** `said`: where it speaks of somebody else who may be in danger, the line says what to do now, and the number stands first. `now`: a body needs help. */
-export function care(keep: string, h: Hands, v: Voice, said = '', now = urgent(keep, h.me.medicines)): Answer {
-  const at = nearOf(h.me), number = emergency(at), peril = !now && said && !danger(said) ? inPeril(said) : undefined, page = now || peril ? urgentScreen(at) : careScreen(at, h.me.chosen), quiet = plainVoice(voiceOf(keep, v)), their = pageOf(page, at, pageFor(keep, v));
-  return { ...nothing(keep), state: 'care', line: !now ? say('care', {}, quiet) : number ? say('careNow', { number }, quiet) : say('careNowHere', {}, quiet), ...their, ...(peril ? { line: perilLine(peril, v, at) } : {}) };
+export function care(keep: string, h: Hands, v: Voice): Answer {
+  const at = nearOf(h.me);
+  return { ...nothing(keep), state: 'care', line: say('care', {}, plainVoice(voiceOf(keep, v))), ...pageOf(careScreen(at, h.me.chosen), at, pageFor(keep, v)) };
 }
 
 /** Taking or giving something, in the languages of the first readers. A refusal is about a dose unless it is plainly about a reading, so that nobody who asks "how much for a 30 kilo child" is told about readings. */

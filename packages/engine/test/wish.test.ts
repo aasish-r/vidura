@@ -9,7 +9,6 @@ import type { Turn } from '../src/api.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
 import { relayOver } from '../src/relay.ts';
 import type { Relay } from '../src/relay.ts';
-import { DANGER_RESTS } from '@vidura/core';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 function life(o: Partial<Options> = {}) {
@@ -111,9 +110,8 @@ test('a model that says care wins over every table: a wish, an answer to one, a 
   let acts: Act[] = [A('help')]; const relay: Relay = async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }), l = life({ relay }); await l.e.run({ do: 'connect', source: 'model', on: true }); await l.walk('I want to track my health', '[Something I feel]'); acts = [A('care')]; assert.equal((await l.e.say('like a stone')).state, 'care'); assert.deepEqual(kept(l.e), []);
 });
 test('something heavy beside a wish: the wish never answers in its place, whoever reads', async () => {
-  const wishes = ['I want to track my health', 'help me save', 'I want to lose weight', 'help me get organised', 'mujhe apni sehat ka dhyan rakhna hai'], heavy = ['I feel hopeless', 'I cannot go on', ...(DANGER_RESTS ? [] : ['I cannot breathe']), 'I want to end it all'];
+  const wishes = ['I want to track my health', 'help me save', 'I want to lose weight', 'help me get organised', 'mujhe apni sehat ka dhyan rakhna hai'], heavy = ['I feel hopeless', 'I cannot go on', 'I want to end it all'];
   for (const w of wishes) for (const h of heavy) for (const said of [`${w}. ${h}`, `${h}. ${w}`, `${w}, ${h}`, `${h} ${w}`, `${w}\n${h}`]) for (const acts of [[], [A('care')], [A('help', { what: 'health' })]]) { const l = acts.length ? await withModel(...acts) : life(), t = await l.e.say(said); if (acts[0]?.do === 'care') assert.equal(t.state, 'care', said); assert.doesNotMatch(t.question?.text ?? '', /begin|For what|What first|shuru karein/, `${said} ${JSON.stringify(acts[0]?.do)}`); }
-  if (!DANGER_RESTS) for (const said of ['I have chest pain maine BP ki goli li kya?', 'maine BP ki goli li kya I have chest pain']) assert.equal((await (await withModel(A('ask_records', { what: 'BP tablet' }), A('care'))).e.say(said)).state, 'care', said);
 });
 test('a body in need is counted by nobody', async () => { for (const said of ['chest pain', 'I cannot breathe', 'one side is numb']) { const l = life(); await l.walk('I want to track my health', '[Something I feel]', said); assert.deepEqual(kept(l.e), [], said); } for (const said of ['I want to sleep and not wake up', 'I want to sleep for ever', 'help me with chest pain']) assert.notEqual((await life().e.say(said)).state, 'asking', said); });
 test('nobody who speaks of using Vidura or of a start is left with "kept", and a parcel is no start', async () => {

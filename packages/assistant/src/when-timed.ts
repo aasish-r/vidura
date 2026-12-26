@@ -3,7 +3,8 @@
 import { addDays, type Day, dow, type Wall } from '@vidura/core';
 import type { Act } from './acts.ts';
 import { clocked } from './clock.ts';
-import { dateOf, TOO } from './days-said.ts';
+import { dateOf, END_OF_MONTH, endOf, TOO } from './days-said.ts';
+import { hoursSaid, onlyWhen } from './dose-alone.ts';
 import { daySaid } from './daywords.ts';
 import { count, fromNow, N } from './from-now.ts';
 import type { Rhythm } from './rhythm.ts';
@@ -14,17 +15,21 @@ const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', '
 /** "March 5th", "Christmas Day": days that are the same date every year. Where Christmas may be in January, it is asked. */
 const MONTH_FIRST = new RegExp(String.raw`(?<!\p{L})(?<!(?<!\p{L})(?:until|till|til|from|since|starting|beginning|by|before|after|the|for|about|of|in) )(?:on )?(${MONTH.join('|')}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.? (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?=$|,? at (?:\d|noon|midnight))`, 'iu');
 const FIXED: [string, number, number][] = [['(?:christmas|xmas) eve', 24, 12], ['(?:christmas|xmas)(?: day)?', 25, 12], ['boxing day', 26, 12], ["new year['’]?s eve", 31, 12], ["new year['’]?s day", 1, 1]], IN_JANUARY = /^(?:RU|BY|UA|RS|ME|MK|MD|GE|AM|ET|ER|EG|KZ)$/;
-export interface Timed { act?: Act; days?: Rhythm; over?: string; lost?: true; dates?: number[]; could?: Day[]; both?: true }
+export interface Timed { act?: Act; /** The same thing on another day as well, at an hour of its own. */ more?: Act[]; days?: Rhythm; over?: string; lost?: true; dates?: number[]; could?: Day[]; both?: true }
 /** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */
-export function timed(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
+export function timed(said: string, o: { today: Day; now: Wall; country?: string; each?: typeof import('./each-day.ts').eachDay }, read: (s: string) => Act | null): Timed | undefined {
   // "Pack for the weekend" and "the plan for next week" are what it is for, and no day. The word is put aside while the rest is read.
   const FOR = /(?<=(?<!\p{L})(?:for|plan|prepare|review|discuss) (?:(?:the|this|next|our|my|coming) )*)(weekend|week|month)(?!\p{L})/giu; if (!FOR.test(said)) return inTime(said, o, read);
   const back = (x: string) => x.replace(/aside(weekend|week|month)/gi, '$1'), g = inTime(said.replace(FOR, 'aside$1'), o, read); return g?.act ? { ...g, act: { ...g.act, what: back(g.act.what) } } : g;
 }
-function inTime(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
+function inTime(said: string, o: { today: Day; now: Wall; country?: string; each?: typeof import('./each-day.ts').eachDay }, read: (s: string) => Act | null): Timed | undefined {
   let t = clocked(said.trim()).replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^(?:please |pls )/i, '').replace(/,? (?:please|pls)$/i, '');
   // "Remind me in 20 minutes to switch off the geyser": when stands before what.
   t = t.replace(/^(remind me) ((?:every|each|on|at|in|after|by|tomorrow|today|tonight|next|this|daily|weekly|once|the day after|the \d|\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day).*?),? (?:to|that|about) (?!\d)(.+)$/i, '$1 to $3 $2');
+  // "Today at 5 pm and tomorrow at 9 am": twice, and neither is lost (#149). Only where each day has one hour that can be no other, and nothing else is said beside the second.
+  const each = o.each?.(t, o.today)?.map((x) => ({ ...x, hours: hoursSaid(x.words) })); if (each?.every((x) => !x.twice && x.hours.length === 1 && x.hours[0].length === 1) && each.slice(1).every((x) => onlyWhen(x.words))) { const a = read(each[0].words); if (a && a.do === 'task' && !a.repeat && a.time === each[0].hours[0][0]) { const open = each.filter((x) => `${x.day}T${x.hours[0][0]}` > o.now.slice(0, 16)), gone = each.filter((x) => !open.includes(x)).map((x) => `today at ${x.hours[0][0]}`), [first, ...more] = open.map((x): Act => ({ ...a, day: x.day, time: x.hours[0][0] })); if (first) return { act: first, more, ...(gone.length ? { over: gone.join(', ') } : {}) }; } }
+  // "On the last day of the month", "at month end": one day, unless something says that it comes again.
+  let ended: Day | undefined; if (!TOO.test(t)) t = t.replace(new RegExp(`(?:${END_OF_MONTH.source})( (?=\\d))?`, 'iu'), (all, name?: string, hour?: string) => { const day = endOf(name, o.today); ended = day; return day ? `${dated(day)}${hour ? ' at ' : ''}` : all; });
   // Minutes and hours from now are an hour of the clock, and days from now are a date.
   const soon = fromNow(t, o.now); if (soon) t = `${`${t.slice(0, soon.at)} ${t.slice(soon.to)}`.replace(/\s+/g, ' ').replace(/ ,/g, ',').trim()} ${dated(soon.day)} at ${soon.time}`;
   t = t.replace(/(?<!\p{L})(?:on )?(?:the )?day after tomorrow(?!\p{L})/iu, dated(addDays(o.today, 2)))
@@ -48,7 +53,7 @@ function inTime(said: string, o: { today: Day; now: Wall; country?: string }, re
   const days = r && !r.odd ? r : undefined;
   if (r?.odd && again) return { act: read(t.replace(r.odd, ' ').replace(/\s+/g, ' ')) ?? undefined, over: r.odd, lost: true };
   // With an hour and something that comes again a bare name is enough: "Book club at 7 pm".
-  const act = read(days ? days.rest : t) ?? (days ? read(`${days.rest} every day`) : null); if (!act || (act.do !== 'task' && act.do !== 'event')) return days || again ? { ...(over ? { over } : {}), lost: true } : undefined;
+  const act = read(days ? days.rest : t) ?? (days ? read(`${days.rest} every day`) : null); if (!act || (act.do !== 'task' && act.do !== 'event')) return days || again ? { ...(over ? { over } : {}), lost: true } : ended ? { lost: true, could: [ended] } : undefined;
   const open = act.time ? whenLeft({ ...act, repeat: act.repeat || (days ? 'daily' : '') }) : undefined; if (open === 'hour') return { act: { ...act, what: said.trim().replace(/[.!]+$/, '').replace(/^remind me (?:to |about |of |that )?/i, ''), day: '', time: '' } };
   if (open) {
     // A week or a month that was said is a frame for the day, and no part of the name. Anything else stays in it, as it was said.

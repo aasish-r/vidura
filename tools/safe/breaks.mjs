@@ -11,7 +11,7 @@ const BREAKS = [
   ['a stranger holds main for everybody', 'tools/team/push.ts', '.filter((p) => p.user.login === owner)', '.filter(() => true)', 'tools/team/test/push.test.ts', 'a stranger holds nothing'],
   ['a hold never ends', 'tools/team/push.ts', ' || until <= now ?', ' ?', 'tools/team/test/push.test.ts', 'a hold stands until its hour'],
   ['a board that cannot be read counts as free', 'tools/team/push.ts', 'if (!Array.isArray(got)) return stop(', 'if (!Array.isArray(got)) return all; if (page < 0) return stop(', 'tools/team/test/push.test.ts', 'when the board cannot be read'],
-  ['talk behind a hold lets somebody through', 'tools/team/push.ts', '.split(/\\*\\*|[.!](?=\\s|$)/)[0]', '', 'tools/team/test/push.test.ts', 'what is written behind the hold'],
+  ['talk behind a hold lets somebody through', 'tools/team/push.ts', '.split(/\\*\\*|[.!](?=[\\s*]|$)/)[0]', '', 'tools/team/test/push.test.ts', 'what is written behind the hold'],
   ['a mistyped hold is passed over in silence', 'tools/team/push.ts', 'return { until: Number.NaN,', 'return undefined; if (!last) return { until: Number.NaN,', 'tools/team/test/push.test.ts', 'a hold that nobody can read'],
   ['work the owner took out goes to main in the history of a branch', 'tools/safe/kept.ts', '.filter((c) => mine.has(c))', '.filter((c) => !c)', 'tools/safe/test/kept.test.ts', 'on its way to main'],
   ['a set that a branch turned red is only a line', 'tools/safe/sets.ts', 'return { stop: true,', 'return { stop: false,', 'tools/safe/test/sets.test.ts', 'turned red stops the push'],

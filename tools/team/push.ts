@@ -15,7 +15,7 @@ const LONGEST = 3 * 3600_000, LINE = /^\s*\**(?:[A-Z][\w ,]{0,30}:)?[\s*]*HOLD m
 export function holdAt(posts: Post[], owner: string, now: number): Hold | undefined {
   const lines = posts.filter((p) => p.user.login === owner).sort((a, b) => a.created_at.localeCompare(b.created_at))
     .flatMap((p) => p.body.split('\n').map((l) => LINE.exec(l.replace(/\r$/, ''))).filter((m) => m !== null).map((m) => ({ m, at: Date.parse(p.created_at) })));
-  const last = lines.at(-1), said = last?.m[1].split(/\*\*|[.!](?=\s|$)/)[0].trimEnd(); if (!last || said === undefined || said === ' over' || now - last.at > LONGEST) return undefined;
+  const last = lines.at(-1), said = last?.m[1].split(/\*\*|[.!](?=[\s*]|$)/)[0].trimEnd(); if (!last || said === undefined || said === ' over' || now - last.at > LONGEST) return undefined;
   const [, h, min, why] = WHAT.exec(said) ?? []; if (!why || +h > 23 || +min > 59) return { until: Number.NaN, why: `HOLD main${said}` };
   const day = new Date(last.at); day.setUTCHours(+h, +min, 0, 0); let until = day.getTime(); if (until < last.at - 60_000) until += 24 * 3600_000;       // "until 00:20", written before midnight
   // An hour that lay behind the post already is a hold that is over, and not one until tomorrow evening.

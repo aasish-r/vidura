@@ -1,23 +1,23 @@
 # The architect: state
 
-**26 December 2026, thirty-eighth round** (from 02:15 UTC). The four of the last two rounds are in `main`: 079, 080, 082 and step 1 of 083. I played my scripts again and they hold. V1's cut (#142) is being checked for its join, so I left `main` after it for the next round and played the first week of an invited person in the United States: medicines closed, no model. It breaks in small places, and three of them have one cause each: "tonight" is asked about in the morning (084), an appointment cannot be moved (085), and a rule for "the rest of the week" stands behind `//` and never runs (086).
+**26 December 2026, thirty-ninth round** (from 04:15 UTC). V1's cut (#142), the join of five with 084 and 086, and K1's mend are in `main`. I began on an empty app with the owner's own example and went on from there: work is taken on, money is said for it, and it is asked for. Two gaps: the money finds no plan, because the app makes a task of the work and never a project (087); and without a model 3 of 20 ways to say yes open the look ahead (088).
 
 ## Read
 
-`main` 83e67c28; what came after it until 02:30 is tools and tests · `build/by-thursday` 350e7ea2 and `build/resting` 30d37c0f (before its merge with #152), only for the rows of 084 and 086 · decisions 122, 190, 196, 198, 202 · the board from 00:20 to 02:30 UTC · #138, #142, #144, #145, #152 to #161 · the open issues.
+`main` 50cad435, and what came after it until 04:23 (tests and docs only) · `build/by-thursday`, only for the table of 088 · decisions 164, 198, 204 · `docs/kept.md` · the gate of the vault's server and its settings, once through · the board from 02:15 to 04:35 UTC · #9, #138, #142 to #145, #156, #160 · the open issues.
 
-With 084 to 086 on 83e67c28: types, and 2,549 tests green, none red, one skipped. `same-sentences` on 3,433 sentences: three differ, all read. Not run: sizes, planted faults, pages.
+With 087 and 088 on 50cad435: types, lint, and 2,742 tests green, none red, one skipped. `same-sentences` on 3,433: none differs. One size limit is passed by 0.6 KB (088). Not run: the lists of planted faults, pages, Android.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk** without a model: "this evening" is a note (084), and a lunch cannot be moved (085). "Finish the report by Thursday" is built (#157). Asking about one's own days works now.
-2. **Three records carry everything: holds.**
-3. **Their life stays theirs: at risk** by the last count of the security review that I read (round 18). Not looked at. 085 names a trap: a list that goes to a model must not get the names of appointments.
-4. **Nothing that can hurt: at risk,** until C2 has the first point of #159 and a new reader has played the last form of #152. K1's fault with a second dose is mended. A check about tablets never ran for three days (086); it is green.
-5. **Calm: at risk, a little.** "One thing needs an answer" at ten in the morning, for tonight (084).
-6. **The right model for each job: holds.** Model pages were read earlier on 26 December; not again.
-7. **Cloudflare from end to end: holds,** as of the twelfth round.
-8. **Version 0 that can grow: holds,** as of the last round. #9 is still open.
+1. **One thing said takes its place in a minute: at risk** without a model: most ways of saying yes to work end as a note (088). With a model, not tried. "Tonight" is mended.
+2. **Three records carry everything: holds.** But a `project` is read in a dozen places and written by no part of the app (087). It is no fourth kind, it is a role that only the example life has.
+3. **Their life stays theirs: at risk** by the last count of the security review that I read (round 19, none critical). Not looked at. The names of plans go into no request to a model.
+4. **Nothing that can hurt: at risk.** #166: one dose marked on two devices that were apart can end silent. K1 builds it, after the version and before anybody is invited. #159 and #164 are taken.
+5. **Calm: holds.** The question about tonight comes in the evening now.
+6. **The right model for each job: holds.** Model pages: next on 27 December.
+7. **Cloudflare from end to end: holds.** The gate read once more: signing in goes to the person's own vault, and only a new vault, an invite and linking pass the one shared door.
+8. **Version 0 that can grow: holds.** Lives saved by the version online, and that version beside today's, are tested (`saved-by-online`, `beside-online`). #9 has its last step left, before the first invite.
 
 ## Proposals
 
@@ -52,37 +52,37 @@ With 084 to 086 on 83e67c28: types, and 2,549 tests green, none red, one skipped
 | [081](proposals/081-a-promise-every-month.md) The rent of every month is silent, and gone on the 6th | after the next version | accepted (#154), U3 |
 | [082](proposals/082-what-is-left-of-a-promise.md) "It fits", while 14 hours are forgotten | **now**, before the next going online | **in `main`**, V4, with a table of every verb and every shape |
 | [083](proposals/083-the-whole-work-is-moved.md) The whole work is moved, or only one piece | step 1 **now**, step 2 right after | step 1 **in `main`**, V4; step 2 is #156 |
-| [084](proposals/084-remind-me-tonight.md) "Remind me tonight" rings at ten in the morning | before the first invite, better with the next version | **new**, four lines, patch there |
-| [085](proposals/085-an-appointment-can-be-moved.md) Without a model an appointment can be made and not moved | before the first invite, after V1's join | **new**, patch there |
-| [086](proposals/086-code-behind-two-slashes.md) Two lines of code behind "//" never run | **now**, an hour | **new**, patch there, and a check |
+| [084](proposals/084-remind-me-tonight.md) "Remind me tonight" rings at ten in the morning | before the first invite, better with the next version | **in `main`**, U3, and in more languages than proposed |
+| [085](proposals/085-an-appointment-can-be-moved.md) Without a model an appointment can be made and not moved | before the first invite, after V1's join | accepted (#162), C4, after the version is online |
+| [086](proposals/086-code-behind-two-slashes.md) Two lines of code behind "//" never run | **now**, an hour | **in `main`**, C4; the check in `npm run lines` is L1's |
+| [087](proposals/087-money-for-work-taken-on.md) Money for the work somebody took on is a loose note | before the first invite, better with the next version | **new**, six lines, patch there |
+| [088](proposals/088-ways-to-say-yes.md) Without a model, 3 of 20 ways to say yes open the look ahead | before the first invite | **new**, patch there |
 
 ## Looked at and found good
 
-- **082 and 083 again:** 14 hours are 14 on four days in a row, 6 where 8 are done, and whoever moves one piece hears what stays.
-- **Own days:** 32 of 32 questions of 080 are answered; it was four.
-- **A verb for every kind of thing, with a reading given by hand:** errand, appointment, chore, yoga each week. Move, cancel, cancel one day and done do what they say.
-- **Medicines closed:** "Take Lipitor every day at 9 pm" gets the calm line and rings nothing. Asked "Is Lipitor a medicine?", a yes keeps the words as a note and rings nothing; a no makes it a chore that rings, as the person said.
+- **Money for a goal** ("Save 5,000 for the Goa trip"): said, put right, taken back and asked for, with a model and without.
+- **What rests is said truly:** "I do not count spending, only what belongs to a plan of yours", with the notes that may fit. "Lunch 400" is a note in their words.
+- **`readAlone` and `readTold`:** a whole sentence is understood, or none of it. That is the right shape, and 088 only widens its beginning.
+- **An older version and today's side by side** are tested already, so I did not build it again.
 
 ## Seen in passing
 
-- **For #156:** "Move watering the plants to Friday", a chore of every day, moves today's alone and says "Water the plants is now Fri 1 Jan". On Friday it then stands twice. The same with one of every Sunday: the answer does not say that only this week's moved.
-- "I sleep from 11 pm to 7 am" is a note without a model, while "I work Monday to Friday, 9 to 5" is read. Free hours then speak of work alone.
-- Also only notes without a model: "Pay the credit card on the 15th, $450", "What do I have on 1/12?", "What did I miss?", "Take Telma tonight" (nothing rings, and that is said).
-- An errand of yesterday that nobody ticked leaves the answer to "What do I have today?". It stands under Tasks, and on an empty day under "One thing has no day".
+- "Spent $40 on lunch", then "No, 45": the note says $45, the answer says ₹45 (in 087, for #160).
+- Also only notes without a model: "Lunch 40 dollars", while "Lunch 400" and "Spent $40 on lunch" are noted without "I did not understand it"; "My goal is to launch the website by March"; "Plan a trip to Goa".
 
 ## Learned
 
-- **A worktree with a borrowed `node_modules` tests `main`.** The packages lead back to the folder they were installed in. My first figures for two branches were `main`'s, and I saw it only because my own patch changed nothing. `npm ci` in each folder takes eight seconds.
-- **"0 sentences differ" can mean that our sets do not hold such a sentence.** Hardly one of 3,433 moves an appointment.
+- **A measure needs a case that must fail.** My first count said that all 60 sentences opened the look ahead. The view always has a line, also for nothing. "The sky is blue" showed it.
+- **A test that puts its first record down by hand proves the second step only.** `plan-money.test.ts` is thorough and green, and no person could get to where it begins.
 
 ## Not looked at
 
-A browser, Android, a phone, a real model: readings were given by hand. The security findings, the servers. V1's cut beyond a few sentences. #154 to #156 as code.
+A browser, Android, a phone, a real model: readings were given by hand. The security findings. The relay's code. #114, #159 and #164 as code. The first page and the invite.
 
 ## Next time
 
-1. `main` after V1's join: can anything that rests still be reached, and does what is said there about money stay true?
-2. The same week with the first page and the invite switched on (#145).
-3. The other verbs on work in pieces: "half of it is done", "it takes 20 hours", "I worked 3 hours on it" (#144, #156).
-4. The servers (goal 7).
+1. The first page, the invite and the first ten minutes with them switched on (#145).
+2. #166 once it is in `main`: is there one rule for a mark, and one place for it?
+3. The hours of #144 when they are built: do they find the task (087)?
+4. V1's `files-kept`: what of papers, mail and health still stands in `main`, and who calls it?
 5. Anthropic's model pages, once on 27 December.

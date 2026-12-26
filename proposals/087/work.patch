@@ -1,0 +1,87 @@
+diff --git a/packages/engine/src/answers/paid.ts b/packages/engine/src/answers/paid.ts
+new file mode 100644
+index 00000000..d5684051
+--- /dev/null
++++ b/packages/engine/src/answers/paid.ts
+@@ -0,0 +1,8 @@
++// What was told so far for a piece of work: one sum for each currency, never added up. The page of a goal lists what it went to as well (line.ts).
++import { type Id, isMoney } from '@vidura/core';
++import type { Ctx } from '../views/types.ts';
++
++export function paidOn(c: Ctx, id: Id): string {
++  const by = new Map<string, number>(); for (const h of c.s.touching(id)) if (h.state === 'done') for (const e of h.effects) if (e.thing === id && e.kind === 'serves' && isMoney(e.unit)) by.set(e.unit!, (by.get(e.unit!) ?? 0) + e.n!);
++  return [...by].map(([u, n]) => c.f.money(n, u)).join(', ');
++}
+diff --git a/packages/engine/src/answers/tasks.ts b/packages/engine/src/answers/tasks.ts
+index 50e07180..67596f91 100644
+--- a/packages/engine/src/answers/tasks.ts
++++ b/packages/engine/src/answers/tasks.ts
+@@ -2,6 +2,7 @@ import { addDays, dayNo, type Day, doseName, type Happening, isDose, isMoney, is
+ import type { Row } from '../api.ts';
+ import type { TaskViews } from '../views/tasks.ts';
+ import type { Ctx, Impl } from '../views/types.ts';
++import { paidOn } from './paid.ts';
+ import { spoken, upper } from '../format.ts';
+ import { stillTested } from '../tested.ts';
+ import { L, to } from '../lines.ts';
+@@ -52,6 +53,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
+       ...(done && t.rule ? [{ label: 'Done', value: 'Today' }] : []),                       // before what it repeats by, because "You said it yesterday" under the card is about that
+       ...(t.rule ? [{ label: t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
+       ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
++      ...((paid) => (paid ? [{ label: 'Spent', value: paid }] : []))(paidOn(c, id)),
+       ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
+       ...(parent && parent.role !== 'side' ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
+       ...(done && !t.rule ? [{ label: 'Done', value: upper(spoken(c.f, t.closed ? livedOn(c.w, t.closed) : c.today, c.today)) }] : []),
+diff --git a/packages/engine/src/turns.ts b/packages/engine/src/turns.ts
+index b6c3c409..b66cfb4d 100644
+--- a/packages/engine/src/turns.ts
++++ b/packages/engine/src/turns.ts
+@@ -445,12 +445,14 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
+     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
+     medicines: medicinesOf(c), ...(c.medicines ? { noMedicines: true as const } : {}),
+     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
+-    plans: things.filter((t) => (t.role === 'goal' || t.role === 'project') && t.state !== 'done' && t.state !== 'dropped' && !t.sealed).map((t) => ({ id: t.id, name: t.name })),
++    plans: things.filter((t) => (t.role === 'goal' || t.role === 'project' || isWork(t)) && t.state !== 'done' && t.state !== 'dropped' && !t.sealed).map((t) => ({ id: t.id, name: t.name })),
+     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
+     ...(reminds.length ? { reminds } : {}), ...(last ? { last: { ...last, text: it && isThing(it) && it.role === 'note' ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(it && isThing(it) && it.role === 'note' && paidOut(c, it) ? { sum: true as const } : {}), ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.tap ? { tap: asked.tap } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(here?.to === 'turn' && lookOn(c, here.id) ? { looks: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
+     ...(o.weighs?.() === false ? { unweighed: true as const } : {}),
+   };
+ }
++/** Work that somebody took on, with hours of its own: what is paid for it hangs on it, as on a goal. "Pay the rent" is an errand and none. */
++const isWork = (t: Thing): boolean => t.role === 'task' && (t.minutes ?? 0) >= 120;
+ /** What was made to ring, or moved, a moment ago: "cancel that" is about this. Sentences that changed nothing and asked nothing are looked past, because that is how somebody tries again. A medicine comes along only to be named: it is stopped by its own rules. */
+ function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
+   for (const h of saidBefore(c, id).slice(-3).reverse()) {
+diff --git a/packages/engine/test/work-money.test.ts b/packages/engine/test/work-money.test.ts
+new file mode 100644
+index 00000000..32c1923f
+--- /dev/null
++++ b/packages/engine/test/work-money.test.ts
+@@ -0,0 +1,27 @@
++// The owner's own example (#142, #143): work is taken on in a sentence, and money said for it stands with it. Nothing is put on record by hand here.
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { createEngine } from '../src/host.ts';
++
++async function empty() {
++  let now = Date.parse('2026-12-28T09:00:00+05:30');
++  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
++  const say = async (text: string) => { const t = await e.say(text); await e.idle(); return e.once('turn', { id: t.id }); };
++  const took = async (text: string) => { const t = await say(text), v = await e.once('ahead', { turn: t.id }); await e.run({ do: 'choose', turn: t.id, key: v.keep!.key }); await e.idle(); };
++  return { e, say, took, work: () => e.store.things('task').find((t) => /website/i.test(t.name))! };
++}
++
++test('money said for work that was taken on in a sentence stands on its page, is put right, taken back and asked for', async () => {
++  const l = await empty(); await l.took('Take on the Meridian website, 14 hours, due the 20th');
++  const spent = async () => (await l.e.once('task', { id: l.work().id })).facts.find((f) => f.label === 'Spent')?.value;
++  assert.equal(await spent(), undefined, 'nothing told: nothing said, and no zero');
++  assert.equal((await l.say('Spent 200 dollars on the Meridian website')).line, '$200 for Meridian website, today.'); assert.equal(await spent(), '$200');
++  const t = await l.say('It was 250, not 200'); assert.equal(await spent(), '$250'); await l.e.run({ do: 'undo', change: t.change! }); assert.equal(await spent(), '$200');
++  assert.equal((await l.say('How much have I spent on the Meridian website?')).line, '$200 for Meridian website so far. I count only what you told me.');
++  assert.equal(l.work().state, 'open', 'a payment finishes nothing');
++});
++
++test('an errand is no plan: what was paid for it is a note', async () => {
++  const l = await empty(); await l.say('Call the bank on Wednesday'); await l.say('Spent $20 on call the bank');
++  assert.equal([...l.e.store.haps()].filter((h) => h.effects.some((x) => x.kind === 'serves')).length, 0);
++});

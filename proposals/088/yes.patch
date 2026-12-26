@@ -1,0 +1,53 @@
+diff --git a/packages/assistant/src/turn.ts b/packages/assistant/src/turn.ts
+index a7185358..f26293d2 100644
+--- a/packages/assistant/src/turn.ts
++++ b/packages/assistant/src/turn.ts
+@@ -261,8 +261,8 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
+     if (deeds?.length && !against(deeds, text, h).length) return commit(deeds, h, v, keep, sent);
+   }
+   // Work with a last day, in plain words: the days are worked out on the phone, so no model is needed for it (#143).
+-  if (h.ahead && !here?.took && (WORKS.test(text) || / off\b/i.test(text)) && !wants(text, h.me) && !advice(text) && !tender(text) && !saysMedicine(text) && !heavyWords(text)) { const d = await daysSaid(), x = (await import('./work-said.ts')).readAlone(text, (y) => d.dateAlone(y, h.me.today) ?? d.oneDay(y, h.me.today)?.day); if (x && !against([{ do: 'task', what: x.name, when: {} }], text, h).length) {
+-      if (x.off || (await import('./work-said.ts')).TAKES_ON.test(text) || /^(?:should|shall|can|could) /i.test(text.trim())) { if (await h.ahead([x], ...(/[?]\s*$|^(?:should|shall|can|could) /i.test(text.trim()) ? [true as const] : []))) return { ...nothing(keep), sent, state: 'done', opens: 'ahead' }; }
++  if (h.ahead && !here?.took && (WORKS.test(text) || / off\b/i.test(text)) && !wants(text, h.me) && !advice(text) && !tender(text) && !saysMedicine(text) && !heavyWords(text)) { const d = await daysSaid(), w = await import('./work-said.ts'), taken = w.asTaken(text), x = w.readAlone(taken, (y) => d.dateAlone(y, h.me.today) ?? d.oneDay(y, h.me.today)?.day); if (x && !against([{ do: 'task', what: x.name, when: {} }], text, h).length) {
++      if (x.off || w.TAKES_ON.test(taken) || /^(?:should|shall|can|could) /i.test(text.trim())) { if (await h.ahead([x], ...(/[?]\s*$|^(?:should|shall|can|could) /i.test(text.trim()) ? [true as const] : []))) return { ...nothing(keep), sent, state: 'done', opens: 'ahead' }; }
+       else if (x.minutes && x.due) { const a = await commit([{ do: 'task', what: x.name, when: { untilDay: x.due }, work: { text: h.f.minutes(x.minutes), n: x.minutes, unit: 'min' } }], h, v, keep, sent); return a.change && !a.question ? { ...a, fits: true } : a; }
+     } }
+   // Money and a dose in one breath, read by the phone alone: the dose would go into the name of the payment (rests.ts).
+diff --git a/packages/assistant/src/work-said.ts b/packages/assistant/src/work-said.ts
+index 3a1e9e1f..923f5d72 100644
+--- a/packages/assistant/src/work-said.ts
++++ b/packages/assistant/src/work-said.ts
+@@ -62,6 +62,11 @@ export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'w
+   // Days away, and not a rhythm or a rent: "from Tuesday to Thursday" is said of a fast and of a diet as well.
+   if (!untilDay || untilDay <= day || n || !AWAY.test(said)) return undefined; const days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= untilDay); return days.length > 14 ? undefined : { ...base, at: days.map((d) => ({ start: `${d}T07:00`, minutes: 900 })) };
+ }
++/** Other ways to say yes to work, or to ask whether it fits. What follows is read as after "take on", whole or not at all (`readAlone`). `SURE`: said of nothing but work. `MAYBE`: also said of a gift or a rent, so it counts only where the hours are said as well. */
++const SURE = /^(?:(?:ok|okay|so|well|yes),? )?(?:(?:i['’]m|i am|we are|we['’]re) (?:taking on|thinking (?:of|about) taking on|about to (?:take on|say yes to|accept))|(?:i|we)(?:['’]ve| have)?(?: just)? (?:said yes to|agreed to(?: do)?|took on|taken on)|(?:i|we) (?:want to|would like to|might|may|will)(?: do)? (?:take on|say yes to|accept)|(?:i|we)['’](?:d like to|ll) (?:take on|say yes to|accept)|what if (?:i|we) (?:take|took|say yes to|said yes to|accept|accepted)(?: on)?|new (?:project|client|job|commission|assignment)(?::| -| –|,))\s+(?!(?:none|no|nothing|too|less|more|fewer|take|give|have|it|that|this|them)(?!\p{L}))/iu;
++const MAYBE = /^(?:(?:ok|okay|so|well|yes),? )?(?:(?:can|could) (?:i|we) (?:still )?fit in|do (?:i|we) (?:still )?have (?:the |any )?(?:time|room) for|is there (?:still )?(?:time|room) for|(?:i|we)(?:['’]ve| have)?(?: just)? (?:got|promised to do)|\p{Lu}[\p{L}\p{M}'’]{1,20} (?:wants|has asked|asked|needs) (?:me|us) to(?: do)?)\s+(?!(?:none|no|nothing|too|less|more|fewer|take|give|have|it|that|this|them)(?!\p{L}))/iu;
++/** "I said yes to the Meridian website, due the 20th" as "Take on the Meridian website, due the 20th". Anything else stays as it was. */
++export function asTaken(said: string): string { const t = said.trim(), sure = SURE.exec(t); if (sure) return `Take on ${t.slice(sure[0].length)}`; const may = MAYBE.exec(t); return may && (lengthOf(t)?.n ?? 0) >= 120 ? `Take on ${t.slice(may[0].length)}` : said; }
+ const BEGINS = /^(?:(?:please|ok|okay)[, ]+)?(?:(?:should|shall|can|could) i )?((?:take on|accept|agree to|commit to|say yes to|write|build|design|prepare|draft|translate|edit|paint|make|finish)\s.+)$/iu, UNTIL = /[\s,;–-]+(?:(?:which|that|it) is |it['’]s )?(?:due|by)(?: on| by)? ((?:the |next |this )?[^,;?!.]{2,24}?)(?=\s*(?:[,;?!.]|$))/iu;
+ /** What the phone reads of it alone, where no model reads: one thing in plain English, with its last day, and nothing left over. Everything else waits, as before. */
+ export function readAlone(said: string, dayOf: (x: string) => Day | undefined): NonNullable<ReturnType<typeof looksAhead>> | undefined {
+diff --git a/packages/engine/test/said-yes.test.ts b/packages/engine/test/said-yes.test.ts
+new file mode 100644
+index 00000000..6b2849bf
+--- /dev/null
++++ b/packages/engine/test/said-yes.test.ts
+@@ -0,0 +1,16 @@
++// People say yes to work in many ways, and each opens the look ahead on the phone alone (#143). What only sounds like it does not. Nothing is on record before.
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { createEngine } from '../src/host.ts';
++
++async function looked(text: string): Promise<string | undefined> {
++  let now = Date.parse('2026-12-28T09:00:00+05:30');
++  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
++  const t = await e.say(text), v = await e.once('ahead', { turn: t.id }); await e.idle(); if (v.gone) return undefined; if (!v.keep) return v.line;
++  await e.run({ do: 'choose', turn: t.id, key: v.keep.key }); return [...e.store.things('task')].map((x) => `${x.name}, ${x.minutes}`).join('; ');
++}
++const HOURS = ', 14 hours, due the 20th';
++for (const s of ['Take on', 'I am taking on', 'I said yes to', 'I want to say yes to', 'I agreed to do', 'I just took on', 'What if I take on', 'New project:', 'I got', 'Asha wants me to do', 'Can I fit in', 'Do I have time for', 'I promised to do'])
++  test(`"${s} the website" with its hours opens the look ahead`, async () => { assert.equal(await looked(`${s} the Meridian website${HOURS}`), 'Meridian website, 840'); });
++for (const s of ['I got the invoice, due the 20th', 'I agreed to the terms by the 20th', 'I did not say yes to the website, 14 hours, due the 20th', 'I never agreed to do the website, due the 20th', 'I took on too much, due the 20th', 'I might take on less work by the 20th', 'New project: none by the 20th', 'Asha asked me to take Telma, 14 hours, by the 20th', 'Do I have time for a film by 9?', 'I said yes to dinner on Friday'])
++  test(`"${s}" does not`, async () => { assert.equal(await looked(s), undefined); });

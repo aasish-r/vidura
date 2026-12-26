@@ -1,0 +1,8 @@
+// Without a model: how people say that they are about to say yes to work. What opens the look ahead, what is filed, what is a note?
+import {eng} from '../077/lib.mts'; const F=process.argv[2]; const n:Record<string,number>={};
+const T=['14 hours, due the 20th','by the 20th, 14 hours','due the 20th'];
+const S=['The sky is blue over the Meridian website, #','Take on the Meridian website, #','I am taking on the Meridian website, #','Accept the Meridian website, #',
+'Should I take on the Meridian website, #?','I said yes to the Meridian website, #','I want to say yes to the Meridian website, #','I got the Meridian website, #','Asha wants me to do the Meridian website, #','Asha asked me to build the Meridian website, #','New project: Meridian website, #','New client website, #','Meridian website, #','I agreed to do the Meridian website, #','I promised Asha the Meridian website, #','Can I fit in the Meridian website, #?','Do I have time for the Meridian website, #?','What if I take the Meridian website, #?','I need to do the Meridian website, #','I have to deliver the Meridian website, #','Add the Meridian website, #'];
+for(const s0 of S) for(const [i,t0] of T.entries()){ const s=s0.replace('#',t0), l=await eng(F), t:any=await l.say(s); const r=l.recs().filter((x:any)=>['task','goal','rhythm'].includes(x.role)).map((x:any)=>`${x.role} "${x.name}" ${x.minutes??''} ${x.due?.day??''}`).join(', ');
+ const v:any=await l.e.once('ahead',{turn:t.id}), end=t.state==='asking'?'asks':v.line&&!v.gone?'LOOK AHEAD':r?'filed':'note'; n[`${i}:${end}`]=(n[`${i}:${end}`]??0)+1; console.log(end.padEnd(11),s.padEnd(66),r||(t.question?.text??'')); l.e.stop(); }
+console.log(n); process.exit(0)

@@ -4,15 +4,20 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { deviceOf, type Rec } from '@vidura/core';
+import type { Rec } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
 const DAY = 86_400_000;
+/**
+ * A device's own mark is six letters or digits by chance and stands in every stamp of the file, right behind a running number. By itself or with the number it made three letters of the
+ * forgotten word, once in about eight hundred lives. So no mark here has the last letter of any of them, an r or an x, and the tests below go on looking at every byte of the file.
+ */
+const last = [...'rx'].map((x) => parseInt(x, 36)), dice = (n: number) => Uint8Array.from({ length: n }, () => { for (;;) { const [b] = crypto.getRandomValues(new Uint8Array(1)); if (!last.includes(b % 36)) return b; } });
 function device(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout'] }); const dir = mkdtempSync(path.join(tmpdir(), 'renew-')), file = path.join(dir, 'life.db'), sql = nodeSql(file); t.after(() => { sql.db.close(); rmSync(dir, { recursive: true, force: true }); });
   let time = Date.UTC(2026, 11, 17, 11), renewed = 0, full = false; const run = sql.run.bind(sql); sql.run = (q, a) => { if (q === 'VACUUM') { if (full) throw new Error('database or disk is full'); renewed++; } run(q, a); };
-  const start = () => createEngine({ clock: () => time, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', me: 'meera', sql });
+  const start = () => createEngine({ clock: () => time, random: dice, zone: 'Asia/Kolkata', locale: 'en-IN', me: 'meera', sql });
   const quiet = async (ms = 60_000) => { for (let i = 0; i < ms; i += 500) { t.mock.timers.tick(500); await new Promise((r) => { setImmediate(r); }); } };
   return { start, quiet, sql, file, day() { time += DAY; }, raw: () => readFileSync(file).toString('latin1').toLowerCase().split('zorblax').length - 1, times: () => renewed, full(yes: boolean) { full = yes; } };
 }
@@ -32,8 +37,6 @@ test('said, taken back and forgotten among other records: not even three letters
   for (let n = 0; n < 120 && (n < 40 || !before); n++) {
     const d = device(t), e = d.start(); d.sql.db.exec('PRAGMA journal_mode = WAL'); await d.quiet(); for (let i = 0; i < 30; i++) e.change(() => e.store.commit('meera', [{ id: `t${i}`, role: 'task', name: `mango lantern ${(i * 7919 + n) % 997} ${'garden '.repeat((i + n) % 9)}`, by: 'meera', via: 'said', state: 'open', made: '2026-12-17T10:00' }] as never));
     e.change(() => e.store.commit('meera', [{ id: 'one', act: 'said', by: 'meera', via: 'said', text: `Ask the zorblax ${n}`, state: 'done', effects: [], when: { day: '2026-12-17' } }] as never)); const c = e.change(() => e.store.commit('meera', [{ id: 'job', role: 'task', name: `Zorblax ${n}`, by: 'meera', via: 'said', state: 'open', from: [{ id: 'one', as: 'said' }] }] as never, { from: 'one' }));
-    // A device's own mark is made of random letters and stands in the file for good, right behind a running number. One that can make these three, by itself or with the number, is drawn again.
-    if (/^(?:a?x|o?r)|zor|lax/.test(deviceOf(c.at))) { e.stop(); t.mock.timers.reset(); n--; continue; }
     e.change(() => e.store.undo(c.at, 'meera')); await e.run({ do: 'forget', id: 'one' }); const over = () => { d.sql.db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); }; over(); if (raw(d.file).length) before++;
     d.day(); e.tick(); await d.quiet(); over(); assert.deepEqual(raw(d.file), [], `life ${n}`); e.stop(); t.mock.timers.reset();
   }

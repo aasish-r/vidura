@@ -108,6 +108,7 @@ test('a thing that repeats is found on every one of its days', async () => {
   await later(['Standup every weekday at 9:30 am', 'Yoga every Saturday at 7 am', 'Swim every Tuesday at 6 pm'], '', [['Do I have standup tomorrow?', 'Standup: tomorrow, 09:30.'], ['When is yoga on 9 January?', 'Yoga: Saturday 9 January, 07:00.'], ['What time is swim next Tuesday?', 'Swim: Tuesday 5 January, 18:00.'], ['When is swim on Friday?', 'Friday: no swim. Swim: tomorrow, 18:00.']]);
 });
 test('what runs across midnight is there after midnight', async () => {
+  await later(['Movie on Saturday at 10 pm', 'Party on Saturday at 11:30 pm'], '', [['Am I free on Saturday?', 'Saturday: 22:00, Movie; 23:30, Party. Nothing is planned after 23:30.']]);
   await later(['Party on Friday at 11:30 pm'], '2027-01-02T00:10', [['Am I free now?', 'Now: until 00:30, Party.']]);
   await withEvents([event('f', 'Flight to Delhi', '2026-12-29T23:30', 315), event('s', 'Night shift', '2027-01-03T20:00', 720)], [['Am I free at 2 am on Wednesday?', 'Wednesday, 02:00: until 04:45, Flight to Delhi.'], ['What do I have on Wednesday?', 'Wednesday: until 04:45, Flight to Delhi.'], ['Am I free next Monday morning?', 'Monday 4 January morning: until 08:00, Night shift.']]);
 });
@@ -115,7 +116,7 @@ test('"my next dentist appointment" is the dentist, and an appointment is no les
   await later(['Dentist on Friday at 5 pm', 'Call with the bank on Thursday at 3 pm', 'Meeting with Rohan every Tuesday at 4 pm'], '', [['When is my next dentist appointment?', 'Dentist: Friday, 17:00.'], ['When is my appointment with the dentist?', 'Dentist: Friday, 17:00.'], ['bank wala call kab hai', 'Call with the bank: Thursday, 15:00.'], ['What is my next meeting?', 'Next: Meeting with Rohan, tomorrow, 16:00.']]);
 });
 test('after midnight "today" is the day that has begun', async () => {
-  await later(['Submit the tax form by 31 December', 'Standup every weekday at 9:30 am'], '2026-12-31T00:20', [['What is due today?', 'Thursday 31 December: Submit the tax form, last day.'], ['What do I have this morning?', 'Thursday 31 December: 09:30, Standup; Submit the tax form, last day.']]);
+  await later(['Submit the tax form by 31 December', 'Standup every weekday at 9:30 am'], '2026-12-31T00:20', [['What is due today?', 'Thursday 31 December: Submit the tax form, last day.'], ['What do I have this morning?', 'Thursday 31 December morning: 09:30, Standup; Submit the tax form, last day.']]);
 });
 test('an hour without its half of the day is not answered with the empty one alone', async () => {
   await later(['Yoga every Saturday at 7 am', 'Stretch every day at 8 pm'], '', [['What do I have on Saturday at 7?', 'Saturday, 19:00: nothing is planned. Saturday, 07:00: 07:00, Yoga.'], ['Am I free tonight after 9?', 'Today after 21:00: nothing is planned.'], ['Am I free tonight at 8?', 'Today, 20:00: 20:00, Stretch.']]);

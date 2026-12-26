@@ -159,7 +159,7 @@ export function daysLine(q: DaysAbout, seen: DaysSeen, h: Pick<Hands, 'me' | 'f'
   const done = (more = '') => ({ line: [...said, more, onlyEnglish(voice)].filter(Boolean).join(' '), show }), counted = (n: number) => { if (n > 0) said.push(put('more', { n: count(n, code).toLowerCase() })); };
   // Asked at half past midnight, "tomorrow" is the day that has begun. Its name says which, and "today" would be the evening before.
   const label = (d: Day): string => {
-    if (q.now) return put('now'); const t = d > today && d === now.slice(0, 10) ? h.f.day(d, { long: true }) : d === today && q.part && code === 'en' ? (q.part === 'night' ? 'tonight' : `this ${q.part}`) : `${day(d)}${q.part ? ` ${IN[q.part][i]}` : ''}`; if (!q.hours) return cap(t); const [a, b] = q.hours;
+    if (q.now) return put('now'); const t = d > today && d === now.slice(0, 10) ? `${h.f.day(d, { long: true })}${q.part ? ` ${IN[q.part][i]}` : ''}` : d === today && q.part && code === 'en' ? (q.part === 'night' ? 'tonight' : `this ${q.part}`) : `${day(d)}${q.part ? ` ${IN[q.part][i]}` : ''}`; if (!q.hours) return cap(t); const [a, b] = q.hours;
     return cap(b === '24:00' ? put('since', { d: t, t: clock(a) }) : a === '00:00' ? put('until', { d: t, t: clock(b) }) : +b.slice(0, 2) - +a.slice(0, 2) === 1 && a.slice(3) === b.slice(3) ? `${t}, ${clock(a)}` : `${t}, ${clock(a)}–${clock(b)}`);
   };
   if (q.ask === 'date') { const d = q.from; said.push(`${cap(day(q.from))}: ${h.f.day(d, { long: true })}.`); return done(); }
@@ -191,7 +191,7 @@ export function daysLine(q: DaysAbout, seen: DaysSeen, h: Pick<Hands, 'me' | 'f'
   if (q.ask === 'free' && !q.part && !q.hours && days.length < 8) {
     const spans = (x: [Wall, Wall][]) => (x.length ? x.slice(0, 5).map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ') + (x.length > 5 ? ` +${x.length - 5}` : '') : raw('full'));
     if (many) for (const of_ of ['sleep', 'work'] as const) { const some = days.filter((d) => d.free?.of === of_); if (some.length) said.push(put(of_ === 'sleep' ? 'awake' : 'atWork', { n: some.map((d) => `${day(d.day)} ${spans(d.free!.spans)}`).join('; ') })); }
-    else { const [d] = days, till = d.rows.filter((r) => r.at && !r.done && !r.night).map((r) => (r.sure && r.to ? r.to : r.at!)).sort().at(-1), blank = d.rows.some((r) => !r.at && !r.last); if (till && !d.free && !blank) said.push(put('after', { t: clock(till) })); if (d.work?.length) said.push(put('works', { t: d.work.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ') })); if (d.free) said.push(put(d.free.of === 'sleep' ? 'awake' : 'atWork', { n: spans(d.free.spans) })); }
+    else { const [d] = days, till = d.rows.filter((r) => r.at && !r.done && !r.night).map((r) => (r.sure && r.to ? r.to : r.at!)).sort().at(-1), blank = d.rows.some((r) => !r.at && !r.last); if (till && till.slice(0, 10) === d.day && !d.free && !blank) said.push(put('after', { t: clock(till) })); if (d.work?.length) said.push(put('works', { t: d.work.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ') })); if (d.free) said.push(put(d.free.of === 'sleep' ? 'awake' : 'atWork', { n: spans(d.free.spans) })); }
   }
   return done();
 }

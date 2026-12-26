@@ -10,7 +10,7 @@ import { ringsSay, whenText } from './confirm.ts';
 import { bare, partOf } from './daywords.ts';
 import type { Asks, Dose, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { apostrophes } from './whose.ts';
+import { apostrophes, firstNames } from './whose.ts';
 import { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
 
 const all = (list: string): RegExp => new RegExp(`(?<![\\p{L}\\p{M}])(?:${list.normalize('NFC')})(?![\\p{L}\\p{M}])`, 'giu');
@@ -77,7 +77,8 @@ const line = (key: keyof typeof LINE, v: Voice, slots: Record<string, string>): 
 export const daySaid = (said: string, day: Day, today: Day): boolean => ((p) => p.length === 1 && p[0].from === day && p[0].to === day)(placesIn(said, today).places);
 const of = (d: Deed, meds: Medicine[]): Medicine | undefined => (d.do === 'drop' || (d.do === 'log' && d.left) ? meds.find((m) => m.at && (m.id === (d.replaces ?? d.id) || (!!d.dose && fold(m.name) === fold(d.dose)))) : undefined);
 /** Before the question which hour is meant. "Stop it today", and the reader lost the day: it is today's, and never all of them. "Do not stop it": nothing goes, and `kept` says that it rings on. */
-export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[]; kept?: string; question?: Asks } {
+export function firstHeard(given: Deed[], raw: string, h: Hands, v: Voice): { deeds: Deed[]; kept?: string; question?: Asks } {
+  const said = apostrophes(raw, firstNames(h.me));
   let question: Asks | undefined; const meds = h.me.medicines ?? [], kept: string[] = [], deeds = given.flatMap((d0) => {
     let d = d0; const own = d.do === 'drop' && !d.dose && d.id?.includes('@') ? meds.find((x) => x.at && x.id === d.id!.split('@')[0]) : undefined;
     // "Took it", and then "Forget it": what was taken never becomes left out by that, only by "I did not take it" (#86). "Skip it" is then about another one, and is asked.
@@ -94,7 +95,8 @@ export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { d
   }); return { deeds, ...(kept.length ? { kept: [...new Set(kept)].join(' ') } : {}), ...(question ? { question } : {}) };
 }
 /** The deeds that may be filed at once, and a question for each medicine that would fall silent on words nobody understood. */
-export function stopSure(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+export function stopSure(deeds: Deed[], raw: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+  const said = apostrophes(raw, firstNames(h.me));
   const today: Day = h.me.today, meds = h.me.medicines ?? [], now = h.me.now, quiet = { ...v, address: '' }, clock = (at: string): string => clockOf(h, at);
   const openOf = (m: Medicine): Dose[] => [...new Map(same(m, meds).flatMap((x) => x.doses ?? []).map((x) => [x.id, x])).values()].filter((x) => !x.took).sort((a, b) => (a.at < b.at ? -1 : 1));
   const open = deeds.filter((d) => {

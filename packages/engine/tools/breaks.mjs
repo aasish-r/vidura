@@ -585,7 +585,7 @@ const BREAKS = [
   ['the one that is not marked is not named', 'packages/assistant/src/turn.ts', 'if (p.unmarked?.length && p.deeds.length && a.line)', 'if (false && a.line)', 'dose-mark', 'of two that were taken both'],
   ['a promise is marked as taken', 'packages/assistant/src/dose-mark.ts', 'TO_COME.test(p.s) || NOT_YET', 'NOT_YET', 'dose-mark', 'a promise, a doubt'],
   ['a doubt is marked as taken', 'packages/assistant/src/dose-mark.ts', 'unsure = UNSURE.test(all) ||', 'unsure = false ||', 'dose-mark', 'a promise, a doubt'],
-  ['a month end nobody understood is offered as every day', 'packages/assistant/src/dose-said.ts', '(daySaid(g.over) || ofCalendar(g.over))', 'daySaid(g.over)', 'month-days', 'words of the calendar that nobody understood'],
+  ['a month end nobody understood is offered as every day', 'packages/assistant/src/dose-said.ts', '((x) => daySaid(x) || ofCalendar(x))(', '((x) => daySaid(x))(', 'month-days', 'words of the calendar that nobody understood'],
   ['except February, and February rings', 'packages/assistant/src/dose-said.ts', '!days.monthDay || ofCalendar(g.over)', '!days.monthDay', 'month-days', 'words of the calendar that nobody understood'],
   ['the hour before "and tomorrow" is tomorrow\'s as well', 'packages/assistant/src/each-day.ts', ': `${a} today${b}`));', ': all));', 'month-days', 'the first is today'],
   ['a Thursday said on a Thursday is today', 'packages/assistant/src/each-day.ts', '!open.some((x) => x.twice)', 'true', 'month-days', 'the first is today'],
@@ -2330,6 +2330,10 @@ const BREAKS = [
   ['a tablet that no list knows is only "kept"', 'packages/assistant/src/confirm.ts', '=> !!d.dose || ((d.do', '=> !!d.dose || (!d && (d.do', 'name-each', 'two that ring from now on'],
   ['past four a tablet is one of a number', 'packages/assistant/src/confirm.ts', 'all = deeds.length < 5 || rest < 2 ? deeds : pills', 'all = deeds.length < 5 || rest < 2 ? deeds : []', 'name-each', 'past four the medicines'],
   ['beside a question a tablet that rings is "the rest"', 'packages/assistant/src/turn.ts', ' || p.deeds.some(mayRing) ? a.line', ' ? a.line', 'name-each', 'beside a medicine everything else'],
+  // "She had it", and a course from today (blind reading of 26 December)
+  ['"she had it" is only kept', 'packages/assistant/src/understood.ts', 'a.do === \'log\' && !a.amount && a.who && !own(a.who, text)', 'a.do === \'log\' && !a.amount && !a', 'had-it', '"she had it" after her ring'],
+  ['a medicine that only the reader named beside "it" is lost', 'packages/assistant/src/understood.ts', 'what: own(a.what, text) ? a.what : \'it\' }', 'what: a.what }', 'had-it', '"she had it" after her ring'],
+  ['a course from today loses its hour', 'packages/assistant/src/dose-said.ts', 'g.over.replace(FROM_NOW, \' \')', 'g.over', 'had-it', 'a course that begins today'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

@@ -2251,6 +2251,12 @@ const BREAKS = [
   ['of a list that is refused the ones without a rhythm are asked about', 'packages/assistant/src/one-take.ts', "return sure.length ? acts.filter(", "return !sure ? acts.filter(", 'second-question', 'what is refused by its name'],
   ['a no before two hours is meant for both', 'packages/assistant/src/one-take.ts', "if (hoursSaid(said).length > 1) return [];", "", 'both-roads', 'ends the same with a reader that leaves things out'],
   ['do not let me skip is a no', 'packages/assistant/src/one-take.ts', "(?: \\p{L}+){0,3} (?:stop|", " (?:stop|", 'second-question', 'what is refused by its name'],
+  // What is refused in rarer words, and what a no does not reach (#159)
+  ['a no reaches the tablet that is started', 'packages/assistant/src/one-take.ts', '!!no && !BEGINS.test(no.groups!.between)', '!!no', 'second-question', 'a no ends where something else begins'],
+  ['Xyzol stop at eight rings', 'packages/assistant/src/one-take.ts', ' || (STOPS.test(after) && !TAKEN.test(ahead))', '', 'second-question', 'a no ends where something else begins'],
+  ['the doctor stopped it, and it rings', 'packages/assistant/src/one-take.ts', '(?:stop(?:ped)?|quit|discontinued|cancelled|avoid)(?: (?:giving|taking))?|skip|', '(?:stop|quit)(?: (?:giving|taking))?|skip|', 'second-question', 'a no ends where something else begins'],
+  ['must never get is heard as a yes', 'packages/assistant/src/one-take.ts', '(?:get|have|be given)|', '(?:be given)|', 'second-question', 'a no ends where something else begins'],
+  ['cannot skip is a no', 'packages/assistant/src/one-take.ts', 'never|not|cannot|nobody|', 'never|not|nobody|', 'second-question', 'a no ends where something else begins'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

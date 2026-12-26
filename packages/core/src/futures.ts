@@ -60,7 +60,9 @@ export const unanswered = (h: Happening): boolean => h.via === 'read' && h.id.st
 const mine = (s: Store, h: Happening, me: Id) => { if (unanswered(h)) return false; const t = thingOf(s, h); return !t?.with || t.holder === undefined || t.holder === me; };
 
 /** Work or Personal: the side a thing sits under. */
-export const sideOf = (s: Store, t?: Thing): Id | undefined => { for (let q = t; q; q = s.find(q.parent)) if (q.role === 'side') return q.id; return undefined; };
+/** Itself and what it stands under, each of them once. */
+export function* upwards(s: Store, t?: Thing): Generator<Thing> { const seen = new Set<Id>(); for (let q = t; q && !seen.has(q.id); q = s.find(q.parent)) { seen.add(q.id); yield q; } }
+export const sideOf = (s: Store, t?: Thing): Id | undefined => { for (const q of upwards(s, t)) if (q.role === 'side') return q.id; return undefined; };
 /** Cut the given stretches out of the open ones. */
 export const without = (open: [number, number][], cut: { a: number; b: number }[]): [number, number][] => cut.reduce((o, c) => o.flatMap(([a, b]) => c.b <= a || c.a >= b ? [[a, b] as [number, number]] : [[a, c.a], [c.b, b]].filter(([x, y]) => y > x) as [number, number][]), open);
 /** Where a thing may lie from `now` to the horizon: its own hours if it has any, else nine to nine; never in sleep, never late. */

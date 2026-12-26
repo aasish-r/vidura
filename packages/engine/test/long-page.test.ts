@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 import { begun } from './begun.ts';
 
-const own = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; }, LIMIT = 5000;
+const LIMIT = 5000;
 test('a page of signs is answered at once', async () => {
   for (const p of ['๏ ', '“', 'k̀']) { const e = createEngine({ clock: () => Date.parse('2026-12-28T09:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), text = p.repeat(Math.floor(16_000 / p.length)), from = own(); await e.say(text); assert.ok(own() - from < LIMIT, `${Math.round(own() - from)} ms for ${p}`); }
 });

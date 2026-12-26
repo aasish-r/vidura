@@ -5,7 +5,7 @@ import type { Deed } from './acts.ts';
 import type { Own } from './own-words.ts';
 import { hoursSaid, saysNo } from './dose-alone.ts';
 import { KIN, ownerOf } from './alike.ts';
-import { doseIn, saysMedicine, namedIn, namesOne, strange } from './medicine.ts';
+import { doseIn, saysMedicine, namedIn, namesOne, strange, timesADay } from './medicine.ts';
 import { daysWords, namesOf } from './turn.ts';
 
 /** What stands before the first name: "Take", "I have to take my", "Remind Amma to take", "Give Amma", which stands here as "Amma's" (whose.ts). */
@@ -89,7 +89,9 @@ const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these
 /** "Take Folic acid at 8 pm for 10 days and Methotrexate at 9 pm until 5 January": each says its own days and nothing stands behind them for all, and one of them holds what a look at both together cannot keep apart, an end or "three times a day". Then each is looked at alone, as behind one "take" (#114). */
 export async function eachAlone(secondLook: typeof import('./dose-said.ts').secondLook, said: string, acts: Act[], own: Act[], h: Hands, each: Own | undefined): Promise<Own | undefined> {
   if (!each || each.shared || !await free(said, acts, own, h, each)) return each;
-  const at = own.map((a) => acts.indexOf(a)), alone = own.some((a) => !a.time) || (await Promise.all(own.map((a, k) => secondLook(each[at[k]]!, [a], [a], h, undefined, bare(a.what))))).some((x) => x); return alone ? Object.assign([...each], { last: each.last, tail: '', shared: at }) : each;
+  // Of two with one hour between them the hour is meant for both (#116), so only "three times a day" is asked for hours of its own.
+  const at = own.map((a) => acts.indexOf(a)), often = own.some((a, k) => !a.time && !!timesADay(each[at[k]]!)); if (own.some((a) => a.time) && own.some((a, k) => !a.time && !timesADay(each[at[k]]!) && !hoursSaid(each[at[k]]!).length)) return each;
+  const alone = often || (await Promise.all(own.map((a, k) => secondLook(each[at[k]]!, [a], [a], h, undefined, bare(a.what))))).some((x) => x); return alone ? Object.assign([...each], { last: each.last, tail: '', shared: at }) : each;
 }
 /** Two medicines of one's own, each with its own words, and nothing in the sentence that takes days from the other one, ends it, or may stand for both. A closed form, because a reader found what an open one lets through: an end that is lost, my tablet under Amma's name, and "avoid Telma" that rings. What does not fit stays with the question about the whole sentence. */
 export const free = async (said: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<boolean> => {

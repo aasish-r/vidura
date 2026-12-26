@@ -2251,7 +2251,7 @@ const BREAKS = [
   ['a day of one of them is taken for both', 'packages/assistant/src/one-take.ts', "|| drug(tail) ||", "||", 'second-question', 'nothing is shared out'],
   // Two medicines, each with an end or hours of its own (#114)
   ["the course of one of two medicines never ends", 'packages/assistant/src/turn.ts', "each = look && pills.length > 1 ?", "each = look && pills.length > 9 ?", 'each-days', "two courses in one sentence"],
-  ["three times a day takes the hour of the other one", 'packages/assistant/src/one-take.ts', "alone = own.some((a) => !a.time) ||", "alone =", 'each-days', "takes none of the other one"],
+  ["three times a day takes the hour of the other one", 'packages/assistant/src/one-take.ts', "alone = often ||", "alone =", 'each-days', "takes none of the other one"],
   ["a tablet with no hour gets the one beside it", 'packages/assistant/src/dose-said.ts', "if (times ? hours.length : !time && !several) return undefined;", "", 'each-days', "never gets the one beside it"],
   ["an end beside another end is lost", 'packages/assistant/src/dose-said.ts', "if (each && (!own ||", "if (each && (!!each ||", 'each-days', "what an independent reader found"],
   ["a tablet to be avoided rings", 'packages/assistant/src/one-take.ts', "|| names.some(odd) ||", "||", 'each-days', "what an independent reader found"],

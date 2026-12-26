@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pick } from './changed.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
@@ -11,6 +12,12 @@ const BREAKS = [
   ['a clock with its reason above it is refused all the same', 'tools/safe/clocks.ts', " && !REASON.test(all[i - 1] ?? '')", '', 'tools/safe/test/clocks.test.ts', 'a clock with a reason'],
   ['a short piece is measured by one step of the clock', 'tools/safe/own-time.ts', 'while (used < long)', 'while (!n)', 'tools/safe/test/clocks.test.ts', 'shorter than a step'],
   ['the time of the slow first calls is counted in', 'tools/safe/own-time.ts', 'Math.min(best, used / n)', 'used / n + (best === Infinity ? 0 : best)', 'tools/safe/test/clocks.test.ts', 'quickest round'],
+  ['a join goes in with planted faults nobody has played', 'tools/team/push.ts', 'if (open.length) stop(4,', 'if (open.length > 99) stop(4,', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
+  ['green for another commit is green for this one', 'tools/team/faults.ts', '&& l.commit === commit && older(', '&& older(', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
+  ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok }', 'list: list.name, green: true }', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],
+  ['a list that ended early counts as played', 'tools/team/faults.ts', 'code === 0 && played >= n', 'code === 0', 'tools/team/test/faults.test.ts', 'a list that ends early'],
+  ['a list that cannot count has no faults', 'tools/team/faults.ts', "throw new Error(`${list.script} does not say", "return { list, n: 0 }; if (!list) throw new Error(`${list.script} does not say", 'tools/team/test/faults.test.ts', 'one that cannot count stops the push'],
+  ['a part of a run on GitHub counts as the whole', 'tools/team/faults.ts', " && !/, only /.test(r.display_title)", '', 'tools/team/test/faults.test.ts', 'a whole green run on GitHub'],
   ['somebody pushes while main is held', 'tools/team/push.ts', 'if (hold && !mine(hold, word)) stop(', 'if (!hold && word) stop(', 'tools/team/test/push.test.ts', 'while main is held'],
   ['a stranger holds main for everybody', 'tools/team/push.ts', '.filter((p) => p.user.login === owner)', '.filter(() => true)', 'tools/team/test/push.test.ts', 'a stranger holds nothing'],
   ['a hold never ends', 'tools/team/push.ts', ' || until <= now ?', ' ?', 'tools/team/test/push.test.ts', 'a hold stands until its hour'],
@@ -87,9 +94,11 @@ if (process.argv[2] === '--lines') {
   }
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
 }
-for (const test of new Set(BREAKS.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
+// --since origin/main: only those near what has changed.
+const mine = pick(root, BREAKS, (b) => [b[1], b[4]]) ?? BREAKS;
+for (const test of new Set(mine.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
 let missed = 0;
-for (const [what, file, from, to, test, name] of BREAKS) {
+for (const [what, file, from, to, test, name] of mine) {
   const at = path.join(root, file), whole = readFileSync(at, 'utf8'), broken = whole.replace(from, typeof to === 'string' ? () => to : to);
   if (broken === whole) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }
   let r; try { writeFileSync(at, broken); r = run(test, name); } finally { writeFileSync(at, whole); }

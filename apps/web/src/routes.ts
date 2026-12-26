@@ -11,7 +11,7 @@ type FieldsOf<P> = Exclude<keyof P, 'to'>;
 const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[] } = {
   today: [], day: ['day'], week: ['day'], night: ['day'], words: ['day'], said: ['id'], turn: ['id'], care: [],
   tasks: ['side'], task: ['id'],
-  track: ['page'], goal: ['id'], line: ['id'], entries: ['line', 'month'], haveOwe: [], health: [],
+  track: [], goal: ['id'], line: ['id'], health: [],
   notes: ['filter'], note: ['id'], bell: [],
   you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [], devices: [], device: ['id'], link: [], enter: [],
 };
@@ -33,6 +33,7 @@ export function address(place: Place): string {
 
 export function placeAt(hash: string): Place {
   const [to, ...parts] = hash.replace(/^#?\/?/, '').split('/');
+  if (to === 'entries' || to === 'haveOwe') return { to: 'track' };            // Pages that were: an old address opens Track.
   if (!Object.hasOwn(SHAPES, to) || to === 'care') return { to: 'today' };
   const place: Record<string, string> = { to };
   for (const [i, field] of (SHAPES[to as PlaceName] as readonly string[]).entries()) {
@@ -50,7 +51,7 @@ export function wordOf(place: Place): Word | undefined {
   switch (place.to) {
     case 'today': case 'day': case 'week': case 'night': case 'words': case 'said': case 'turn': case 'care': return 'day';
     case 'tasks': case 'task': return 'tasks';
-    case 'track': case 'goal': case 'line': case 'entries': case 'haveOwe': case 'health': return 'track';
+    case 'track': case 'goal': case 'line': case 'health': return 'track';
     case 'notes': case 'note': return 'notes';
     default: return undefined;
   }
@@ -59,8 +60,6 @@ export function wordOf(place: Place): Word | undefined {
 /** Where "back" leads when there is nothing behind, as after opening a link. */
 export function parentOf(place: Place): Place {
   const word = wordOf(place);
-  if (place.to === 'entries' || place.to === 'haveOwe') return { to: 'track', page: 'money' };
-  if (place.to === 'health') return { to: 'track', page: 'body' };
   if (word === 'tasks' || word === 'track' || word === 'notes') return place.to === word ? { to: 'today' } : { to: word };
   if (place.to === 'card' || place.to === 'fact' || (place.to === 'known' && place.about !== undefined)) return { to: 'known' };
   if (['known', 'sealed', 'reads', 'leaves', 'recovery', 'devices'].includes(place.to)) return { to: 'you' };

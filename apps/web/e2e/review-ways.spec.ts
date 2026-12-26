@@ -31,7 +31,7 @@ usual.describe('with the files kept', () => {
 
 // ---- Only a keyboard
 
-const PAGES = ['', '#/tasks/personal', '#/track', '#/track/body', '#/notes', '#/note/places', '#/task/electricity', '#/bell', '#/you', '#/known', '#/entries', '#/sealed', '#/devices', '#/reads', '#/leaves', '#/line/fund', '#/goal/goa', '#/week/2026-12-17'];
+const PAGES = ['', '#/tasks/personal', '#/track', '#/health', '#/notes', '#/note/places', '#/task/electricity', '#/bell', '#/you', '#/known', '#/sealed', '#/devices', '#/reads', '#/leaves', '#/line/fund', '#/goal/goa', '#/week/2026-12-17'];
 test('by keyboard alone everything that can be pressed is reached, seen, marked, and never lies under a bar', async ({ page, look, browserName }) => {
   on(look, 'light', 'laptop'); test.setTimeout(150_000); test.skip(browserName === 'webkit', 'this WebKit leaves links out of the Tab order, as Safari does by itself');
   const wrong: string[] = [];

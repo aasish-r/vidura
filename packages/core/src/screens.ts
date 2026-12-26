@@ -3,7 +3,7 @@ import { isMoney } from './currency.ts';
 import { isThing, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
-import { giveOf, opens, sideOf, unanswered, weigh, without, type Future, type World } from './futures.ts';
+import { giveOf, opens, sideOf, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dayOf, instant, nightOf, offset, span, wall, wallAt } from './time.ts';
@@ -98,7 +98,7 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
 
 /** Goal: what serves it, and what went into it. No one links these by hand twice: they are effects with kind 'serves'. Money is in the currency they live in; what was paid in others stands beside it, in its own. */
 export function goal(s: Store, id: Id) {
-  const under = (t: Thing): boolean => { const up = s.find(t.parent); return t.parent === id || !!up && under(up); }, gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
+  const under = (t: Thing): boolean => [...upwards(s, t)].some((q) => q.parent === id), gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
   const home = homeUnit(s) ?? '', other = new Map<string, number>(); for (const h of gave) for (const e of h.effects) if (e.thing === id && e.kind === 'serves' && isMoney(e.unit) && e.unit !== home) other.set(e.unit, (other.get(e.unit) ?? 0) + e.n!);
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
   const t = s.things().filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(home), other, time: sum('min') };
@@ -126,13 +126,6 @@ export const committed = (s: Store, line: Id, a: Day, b: Day) => s.between(a, b)
 /** HaveOwe. */
 export const haveOwe = (s: Store, now: Day) => { const v = s.things().filter((t) => ['account', 'fund', 'loan'].includes(t.line?.kind ?? '') && !t.with).map((t) => ({ t, v: balance(s, t, now) })).filter((x): x is { t: Thing; v: number } => x.v !== null); return { have: v.filter((x) => x.v > 0), owe: v.filter((x) => x.v < 0) }; };
 
-/** Time: every minute of the stretch goes to exactly one kind; what is left was not seen. A minute claimed twice goes to the earlier kind in `order`. */
-export function ledger(s: Store, a: Day, b: Day, zone: string, kindOf: (h: Happening) => string | undefined, order: string[]) {
-  const A = instant(wall(a, '00:00'), zone), B = instant(wall(addDays(b, 1), '00:00'), zone), took = new Uint8Array(B - A), out: Record<string, number> = {};
-  const done = s.between(addDays(a, -7), addDays(b, 2)).filter((h) => h.state === 'done' && h.act === 'do').map((h) => ({ h, kind: kindOf(h) }));             // a night belongs to the day it ends on, and nothing that is done lasts longer than a week
-  for (const [i, k] of order.entries()) { for (const { h, kind } of done) { if (kind !== k) continue; const x = span(h.when, zone); if (x) for (let t = Math.max(x[0], A); t < Math.min(x[1], B); t++) if (!took[t - A]) took[t - A] = i + 1; } out[k] = 0; }
-  let unseen = 0; for (const q of took) if (q) out[order[q - 1]]++; else unseen++; return { ...out, unseen, total: B - A } as Record<string, number>;
-}
 /** Bell: questions still open, and tasks due before their next free chance that have no day. */
 export const bell = (s: Store, me: Id, d: Day) => [...s.things('question').filter((t) => t.state === 'open' && (!t.with || t.by !== me)), ...noDay(s, me, d).filter((t) => t.due && t.due.day <= addDays(d, 4))];
 /** Said: a sentence and what it became: every record whose `from` is that sentence, and every change it caused. */

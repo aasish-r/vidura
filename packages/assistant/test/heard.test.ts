@@ -24,9 +24,10 @@ test('every hundred from one to ninety-nine in Hindi letters is that hundred', (
   HINDI.split(' ').forEach((ws, n) => { for (const w of ws.split('/')) if (n) { assert.equal(parseAmount(`${w} सौ`)?.minor, n * 10000, w); assert.deepEqual(amountsIn(`लंच पे ${w} सौ लगे`).filter((x) => x.sure).map((x) => x.minor), [n * 10000], w); } });
   assert.equal(HINDI.split(' ').length, 100);
 });
-test('three hundred is filed as three hundred, and what nobody can read is asked for', async () => {
-  for (const [s, amount, want] of [['लंच पे तीन सौ लगे', 'तीन सौ', 30000], ['ऑटो के साढ़े तीन सौ दिए', 'साढ़े तीन सौ', 35000], ['दवाई सात सौ की आई', 'सात सौ', 70000], ['paid thirteen hundred for shoes', 'thirteen hundred', 130000], ['paid six hundred for dinner', 'six hundred', 60000], ['cab was one hundred and eighty', 'one hundred and eighty', 18000], ['paid two thousand three hundred and five', 'two thousand three hundred and five', 230500], ['paid sixteen for the tea', 'sixteen', 1600]] as const) { const a = await turn(s, new Engine({ understand: reading(['spend', { what: 'lunch', amount }]) }).hands('turn-1')); assert.equal(a.deeds[0]?.money?.minor, want, s); assert.equal(a.question, undefined, s); }
-  for (const [s, amount] of [['auto ki aaru sau ichanu', 'aaru sau'], ['ఆటో కి ఆరు sau', 'ఆరు sau'], ['taxi do sau aravai', 'do sau aravai'], ['auto do sau panchash', 'do sau panchash'], ['auto do sau sathottar', 'do sau sathottar']] as const) { const a = await turn(s, new Engine({ understand: reading(['spend', { what: 'auto', amount }]) }).hands('turn-1')); assert.equal(a.state, 'asking', s); assert.deepEqual(a.deeds, [], s); }
+test('three hundred for a plan is filed as three hundred, and what nobody can read is asked for', async () => {
+  const plans = [{ id: 'w' as Id, name: 'Website' }];
+  for (const [s, amount, want] of [['लंच पे तीन सौ लगे', 'तीन सौ', 30000], ['ऑटो के साढ़े तीन सौ दिए', 'साढ़े तीन सौ', 35000], ['दवाई सात सौ की आई', 'सात सौ', 70000], ['paid thirteen hundred for shoes', 'thirteen hundred', 130000], ['paid six hundred for dinner', 'six hundred', 60000], ['cab was one hundred and eighty', 'one hundred and eighty', 18000], ['paid two thousand three hundred and five', 'two thousand three hundred and five', 230500], ['paid sixteen for the tea', 'sixteen', 1600]] as const) { const a = await turn(s, { ...new Engine({ understand: reading(['spend', { what: 'website', amount }]) }).hands('turn-1'), me: { ...me, plans, here: plans[0] } }); assert.equal(a.deeds[0]?.money?.minor, want, s); assert.equal(a.question, undefined, s); }
+  for (const [s, amount] of [['auto ki aaru sau ichanu', 'aaru sau'], ['ఆటో కి ఆరు sau', 'ఆరు sau'], ['taxi do sau aravai', 'do sau aravai'], ['auto do sau panchash', 'do sau panchash'], ['auto do sau sathottar', 'do sau sathottar']] as const) { const a = await turn(s, { ...new Engine({ understand: reading(['spend', { what: 'website', amount }]) }).hands('turn-1'), me: { ...me, plans, here: plans[0] } }); assert.equal(a.state, 'asking', s); assert.deepEqual(a.deeds, [], s); }
   for (const s of ['sau rupaye diye', 'lunch pe sau lage', 'chai ke sau diye']) assert.deepEqual(amountsIn(s).filter((x) => x.sure).map((x) => x.minor), [10000], s);
   for (const [s, n] of [['2 x 350', 700], ['2x350', 700], ['840/2', 420], ['six', 6]] as const) assert.equal(parseAmount(s)?.minor, n * 100, s);
 });
@@ -38,11 +39,11 @@ test('how much was measured is always said back, a dose first of all', async () 
   assert.equal(parseMeasure('one ten over seventy')?.n, undefined);
 });
 test('the sum of a bill that is still to be paid stands in the line', async () => {
-  const a = await turn('the electricity bill is 1814', new Engine({ understand: reading(['task', { what: 'electricity bill', amount: 'NUMBER1' }]) }).hands('turn-1')); assert.match(a.line ?? '', /1,814/); assert.equal(a.deeds[0].money?.minor, 181400);
+  const a = await turn('the electricity bill is 1814', new Engine({ understand: reading(['task', { what: 'electricity bill', amount: 'NUMBER1' }]) }).hands('turn-1')); assert.match(a.line ?? '', /1814/); assert.deepEqual([a.deeds[0].do, a.deeds[0].what, a.deeds[0].money], ['task', 'electricity bill, 1814', undefined]);
 });
 test('one name in two scripts is one person, and two who fit are asked about', async () => {
   const kiran = { id: 'p2' as Id, name: 'Kiran' }, other = { id: 'p9' as Id, name: 'किरण' };
   for (const n of ['किरण', 'కిరణ్', 'ಕಿರಣ್', 'Kiran', 'kiran']) assert.deepEqual(whoIs({ people: [kiran], places: [] }, n).map((p) => p.id), ['p2'], n);
   assert.deepEqual(whoIs({ people: [kiran, other], places: [] }, 'కిరణ్').map((p) => p.id), ['p2', 'p9']); assert.deepEqual(whoIs({ people: [kiran], places: [] }, 'करण'), []); assert.deepEqual(whoIs({ people: [kiran, other], places: [] }, 'Kiran').map((p) => p.id), ['p2']);
-  const a = await turn('किरण को 2000 उधार दिए', new Engine({ understand: reading(['lend', { who: 'P1', amount: '2000' }]) }).hands('turn-1')); assert.equal(a.deeds[0]?.who?.id, me.people.find((p) => p.name === 'Kiran')!.id);
+  const a = await turn('किरण को कल फ़ोन करना है', new Engine({ understand: reading(['task', { what: 'call', who: 'P1', day: 'tomorrow' }]) }).hands('turn-1')); assert.equal(a.deeds[0]?.who?.id, me.people.find((p) => p.name === 'Kiran')!.id);
 });

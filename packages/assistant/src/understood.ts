@@ -27,7 +27,11 @@ const TAKES = /(?<!\p{L})(take|taking|swallow|pop|tomar|tomarme|tomo|toma)(?!\p{
 const BESIDE = /[\s,&+.!]+|(?<!\p{L})(?:i|please|remind me|need|have|want|to|and|plus|also|then|y|e|my|the|mi|el|la|daily|everyday|(?:every|each) (?:day|morning|evening|night)|todos los días|cada día|todos os dias)(?!\p{L})/giu;
 /** The words without the names of these acts. */
 const nameless = (words: string, of: Act[]): string => of.reduce((t, b) => { const n = b.what.trim().toLowerCase(), i = n ? t.toLowerCase().indexOf(n) : -1; return i < 0 ? t : `${t.slice(0, i)} ${t.slice(i + n.length)}`; }, words);
-const taken = (r: Reading, text: string, me: Me): Reading => { const shared = r.acts.length > 1 ? oneTake(owned(text), r.acts, me)?.shared : undefined; return { ...r, acts: r.acts.map((a, i) => {
+/** The hour and the days that a reader wrote, where all who wrote any wrote the same. */
+const said = (of: Act[]): Partial<Act> => { const wrote = of.filter((x) => x.time || x.day || x.repeat || x.until).map(({ time, day, repeat, until }) => ({ time, day, repeat, until })); return wrote.length && wrote.every((x) => JSON.stringify(x) === JSON.stringify(wrote[0])) ? wrote[0] : {}; };
+const taken = (r: Reading, text: string, me: Me): Reading => { const one = r.acts.length > 1 ? oneTake(owned(text), r.acts, me) : undefined, shared = one?.shared; return { ...r, acts: r.acts.map((a0, i) => {
+  // "At 8 am" said once of two, and a reader wrote it with the first alone: the second would need a day, and never ring (#152).
+  const a = one?.run?.includes(i) && !a0.time && !a0.day && !a0.repeat && !a0.until ? { ...a0, ...said(one.run.map((k) => r.acts[k])) } : a0;
   // One "take" for several names and a condition that is meant for each: every one of them is a medicine (#151).
   if (shared?.includes(i) && !doseIn(a, me.medicines, namesOf(me))) return { ...a, what: `Take ${a.what.trim()}` };
   const name = a.what.trim(), names = namesOf(me); if (a.do !== 'task' || !a.repeat || a.time || a.amount || !name || doseIn(a, me.medicines, names) || r.acts.some((b) => b !== a && ((b.day && !b.repeat) || b.who) && doseIn(b, me.medicines, names))) return a;

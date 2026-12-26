@@ -202,7 +202,7 @@ async function answered(e: E, said: string): Promise<string[]> {
   const first = await e.say(said), asked: string[] = []; await e.idle(); let own = '';
   for (let i = 0; i < 20; i++) {
     const open = async (id: string) => { const q = id ? (await e.once('turn', { id })).question : undefined; return q && !(q.options.length && q.options.every((o) => o.key === 'once')) ? q : undefined; }, mine = await open(own), q = mine ?? await open(first.id); if (!q) return asked;
-    asked.push(q.text); if (/At what times/.test(q.text) || (/does not ring yet/.test(q.text) && q.options.every((o) => o.key === 'none'))) own = (await e.say('8 am and 10 pm')).id; else if (/At what time/.test(q.text)) own = (await e.say('10 pm')).id; else { const key = q.options[0]?.key; assert.ok(key && key !== 'none', `${said}: ${q.text}`); await e.run({ do: 'choose', turn: mine ? own : first.id, key }); } await e.idle();
+    asked.push(q.text); if (/At what times/.test(q.text) || (/does not ring yet/.test(q.text) && q.options.every((o) => o.key === 'none'))) own = (await e.say('8 am and 10 pm')).id; else if (/At what time|A qué hora/.test(q.text)) own = (await e.say('10 pm')).id; else { const key = q.options[0]?.key; assert.ok(key && key !== 'none', `${said}: ${q.text}`); await e.run({ do: 'choose', turn: mine ? own : first.id, key }); } await e.idle();
   }
   return assert.fail(`${said}: it asks without end: ${asked.join(' / ')}`);
 }
@@ -253,4 +253,33 @@ test('a no is heard for a medicine nobody here knows too, alone and beside anoth
   // What is refused is the one that was named, and a request is no no.
   const e = await life([M, X]); await answered(e, 'Take Metformin at 8 am, not Xyzol'); assert.deepEqual(daily(e).filter((x) => /Metformin|Xyzol/.test(x)), ['Metformin day  08:00']);
   const f = await life([X]); await answered(f, 'Take Xyzol every day at 8 am'); assert.deepEqual(daily(f).filter((x) => /Xyzol/.test(x)), ['Xyzol day  08:00']);
+});
+test('however two medicines are said together, each ends as it does when it is said alone (#152)', async () => {
+  const AM = { who: 'Amma' }, two = (m: Partial<Act> = {}) => [pill('Metformin', '', m), pill('Xyzol', '', m)], names = ['Metformin', 'Xyzol']; let rang = 0;
+  const each = async (said: string, acts: Some[], alone: [string, Some][], of = names) => {
+    const got = await stood(said, acts, of); rang += got.all.filter((x) => x.rule?.at).length;
+    for (const [i, [one, act]] of alone.entries()) assert.deepEqual(got.of[i], (await stood(one, [act], [of[i]])).of[0], `${said}: ${of[i]}`);
+    assert.ok(got.all.every((x) => of.filter((n) => x.name.includes(n)).length < 2), `${said}: ${got.all.map((x) => x.name).join(' / ')}`);
+  };
+  for (const [said, one, m] of [['Take both Metformin and Xyzol every day', 'Take # every day'], ['Take both Metformin and Xyzol every day except Sunday', 'Take # every day except Sunday'], ['Take Metformin as well as Xyzol every day', 'Take # every day'], ['Take Metformin along with Xyzol for 10 days', 'Take # for 10 days'], ['Take Metformin together with Xyzol every day except Sunday', 'Take # every day except Sunday'],
+    ['Metformin aur Xyzol 10 din tak lena', '# 10 din tak lena'], ['Metformin aur Xyzol roz subah 8 baje lena', '# roz subah 8 baje lena'], ['Take half a Metformin and half a Xyzol every day', 'Take half a # every day'], ['Take Metformin and Xyzol 1-0-1 for 10 days', 'Take # 1-0-1 for 10 days'], ['Toma Metformin y Xyzol cada día', 'Toma # cada día'], ['Take Metformin and Xyzol every day after food', 'Take # every day after food'],
+    ['Give Metformin and Xyzol to Amma every day', 'Give Amma # every day', AM], ['Give Metformin and Xyzol to Amma for 10 days', 'Give Amma # for 10 days', AM], ['Give both Metformin and Xyzol to Amma every day except Sunday', 'Give Amma # every day except Sunday', AM], ['Dar a Amma Metformin y Xyzol cada día', 'Dar a Amma # cada día', AM]] as [string, string, Partial<Act>?][]) await each(said, two(m), names.map((n) => [one.replace('#', n), pill(`Take ${n}`, '', m)]));
+  // The hour written with the first alone; a third one with an hour of its own and no verb; and a day that is taken from one of them.
+  await each('Take Metformin and Xyzol at 8 am', [pill('Metformin', '08:00'), { do: 'task', what: 'Xyzol' }], names.map((n) => [`Take ${n} at 8 am`, pill(`Take ${n}`, '08:00')]));
+  await each('Take Metformin and Xyzol at 8 am and 8 pm', names.map((n) => pill(n, '08:00')), names.map((n) => [`Take ${n} at 8 am and 8 pm`, pill(`Take ${n}`, '08:00')]));
+  await each('Take Metformin and Xyzol at 8 am and Zorvex at 9 pm', [...two(), pill('Zorvex', '')], [['Take Metformin at 8 am', pill('Take Metformin', '')], ['Take Xyzol at 8 am', pill('Take Xyzol', '')], ['Take Zorvex at 9 pm', pill('Take Zorvex', '')]], [...names, 'Zorvex']);
+  await each('Take Metformin and Xyzol every day but not Xyzol on Sunday', two(), [['Take Metformin every day', pill('Take Metformin', '')], ['Take Xyzol every day but not on Sunday', pill('Take Xyzol', '')]]);
+  await each('Take Metformin and Xyzol for 10 days and pay 500 to Divya on Friday', [...two(), { do: 'task', what: 'Pay Divya', who: 'Divya', amount: '500', day: 'fri' as Act['day'] }], names.map((n) => [`Take ${n} for 10 days`, pill(`Take ${n}`, '')]));
+  assert.ok(rang >= 42, `only ${rang} of them ring`);
+});
+test('two medicines said together in another way take nothing that is not theirs, and a no stays a no (#152)', async () => {
+  const two = (m: Partial<Act> = {}) => [pill('Metformin', '', m), pill('Xyzol', '', m)], all = async (said: string, acts: Some[]) => { const e = await life(acts), asked = await answered(e, said); return { asked, on: holds(e).filter((x) => !/^BP|^Dentist (?!done)/.test(x)) }; };
+  for (const said of ['Metformin aur Xyzol nahi lena', 'Do not take both Metformin and Xyzol every day', 'Do not take Metformin as well as Xyzol at 8 am']) { const x = await all(said, two()); assert.deepEqual([x.asked, x.on.filter((y) => /\d\d:/.test(y))], [[], []], said); }
+  assert.deepEqual((await all('Do not give Metformin and Xyzol to Amma', two({ who: 'Amma' }))).on.filter((y) => /\d\d:/.test(y)), []);
+  // "To me" is nobody's name.
+  assert.ok((await all('Give Metformin and Xyzol to me every day', two())).on.every((x) => !/Me's/.test(x)));
+  // Two hours for two of them, and the reader does not say which is whose: none is filed at one of them unasked.
+  assert.deepEqual((await all('Take Metformin and Xyzol at 8 am and 8 pm', two())).asked.filter((x) => /At what time/.test(x)).length, 2);
+  // Lunch and the dentist are no tablets, though "take" stands before them.
+  for (const [what, tail] of [['Lunch', 'lunch at 1 pm'], ['Dentist', 'dentist at 5 pm']] as const) { const x = await all(`Take Metformin and Xyzol at 8 am and ${tail}`, [...two(), { do: 'event', what, time: what === 'Lunch' ? '13:00' : '17:00' }]); assert.ok(!x.asked.some((q) => q.toLowerCase().includes(what.toLowerCase())), x.asked.join(' / ')); }
 });

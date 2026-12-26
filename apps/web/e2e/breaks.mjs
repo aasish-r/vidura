@@ -124,7 +124,7 @@ const BREAKS = [
   ['the engine waits until the page has been read', 'src/early.ts', "try { first = make(); first.addEventListener('error', lost); } catch", 'try { void lost; } catch', 'on its way while the page'],
   ['a thread that did not load is handed over in silence', 'src/early.ts', "first.addEventListener('error', lost);", '', 'asked for once more'],
   ['the engine waits for ever for an SQLite that the page could not make ready', 'src/early.ts', "() => { w.postMessage({ k: 'sqlite' }); }", '() => {}', 'the thread fetches it itself'],
-  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money';", "import { pdfThread } from '@vidura/money'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
+  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { pdfThread } from '@vidura/money/thread';", "import { pdfThread } from '@vidura/money/thread'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
   ['the page about the early version is not there', 'vite.config.ts', "'early.html', ", '', 'the page that says early version'],
   ['what somebody types about a mistake lands in the bar below', 'src/screens/you/makers.tsx', "x.querySelector('textarea')?.focus({ preventScroll: true });", '', 'tell us what went wrong'],

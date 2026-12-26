@@ -28,6 +28,12 @@ export function page(html: string, calendar: string, host: string): string {
   return calendar ? html.replace(empty, () => `<meta name="google-calendar" content="${calendar}" data-at="https://${host}" />`) : html;
 }
 
+/** The page about privacy says what is read at Google where that can happen, and nothing of it where it cannot. */
+export function privacy(html: string, calendar: string): string {
+  const part = /[ \t]*<section data-when="google-calendar" hidden>\n([\s\S]*?)[ \t]*<\/section>\n/; if (!part.test(html)) throw new Error('the page about privacy has no part about Google');
+  return html.replace(part, (_, inside: string) => (calendar ? inside : ''));
+}
+
 export function files(s: Site): Record<string, string> {
   const rule = (path: string, headers: Record<string, string>) => `${path}\n${Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n`;
   return {
@@ -64,6 +70,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (built) cpSync(app, out, { recursive: true });
   const read = (name: string) => readFileSync(join(here, name), 'utf8'), settings = site(read('../../workers/vault/wrangler.jsonc'), read('android.json'), read('google.json')), made = files(settings);
   if (built) writeFileSync(join(out, 'index.html'), page(readFileSync(join(out, 'index.html'), 'utf8'), settings.calendar, settings.hosts[0]));
+  if (built) writeFileSync(join(out, 'privacy.html'), privacy(readFileSync(join(out, 'privacy.html'), 'utf8'), settings.calendar));
   mkdirSync(join(out, '.well-known'), { recursive: true });
   for (const [name, text] of Object.entries(made)) writeFileSync(join(out, name), text);
   if (built) { const gone = unanswered(readFileSync(join(out, 'sw.js'), 'utf8'), filesIn(out)); if (gone.length) throw new Error(`the service worker asks for what this site does not answer: ${gone.join(' ')}`); }

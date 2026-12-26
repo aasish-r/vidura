@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { files, page, site, unanswered } from '../build.ts';
+import { files, page, privacy, site, unanswered } from '../build.ts';
 import { AT_GOOGLE, HEADERS } from '../policy.ts';
 import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
@@ -104,5 +104,9 @@ test('one empty setting is the switch for Google’s calendar: off, there is no 
 test('at /g the page may ask Google at two addresses and do nothing else that it may not do elsewhere', () => {
   const parts = (p: string) => new Map(p.split('; ').map((x) => [x.split(' ')[0], x])), a = parts(HEADERS['Content-Security-Policy']), b = parts(AT_GOOGLE); assert.deepEqual([...b.keys()], [...a.keys()]);
   for (const [k, v] of b) assert.equal(v, k === 'connect-src' ? "connect-src 'self' https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke" : a.get(k));
+});
+test('the page about privacy names Google where a calendar can be read, and only there', () => {
+  const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, ''), on = privacy(html, 'x'); assert.doesNotMatch(off, /Your calendar at Google|data-when/); assert.match(on, /<h2>Your calendar at Google<\/h2>/); assert.doesNotMatch(on, /data-when|hidden>/);
+  for (const x of [off, on]) assert.match(x, /What goes to a model/); assert.throws(() => privacy('<p>', '')); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to an AI model', 'kept nowhere']) assert.ok(on.includes(x), x);
 });
 test('the switch is off in what is deployed today', () => { assert.equal(JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')).calendar, ''); });

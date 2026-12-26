@@ -28,7 +28,7 @@ export const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || reads(c,
 export const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
 
 /** When a browser last read the calendar at Google, where no phone brings it. */
-const atGoogle = (c: Ctx): string | undefined => { const t = c.s.find('reads:calendar'); return t && t.state !== 'dropped' && t.text && ![...c.s.haps()].some((h) => inCalendar(h) && !h.id.startsWith('cal:g:')) ? t.text : undefined; };
+export const atGoogle = (c: Ctx): string | undefined => { const t = c.s.find('reads:calendar'); return t && t.state !== 'dropped' && t.text && ![...c.s.haps()].some((h) => inCalendar(h) && !h.id.startsWith('cal:g:')) ? t.text : undefined; };
 export const readsViews: Pick<Impl<YouViews>, 'reads'> = {
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';

@@ -23,7 +23,7 @@
 
 **Not known.** Whether this leave reads the calendar called "primary", and how an event without guests looks. Both show with the first real account.
 
-**Before it is switched on:** the reviewer attacks `/g`; the page about privacy and "What leaves this device" name Google; the owner has made the client.
+**Before it is switched on:** the reviewer attacks `/g`, and the owner has made the client. The page about privacy and "What leaves this device" name Google by the same switch: the first when a client id stands there, the second once somebody has read a calendar.
 
 **What would change our mind.** Google ends the implicit way, or offers one for pages without a secret.
 

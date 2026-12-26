@@ -235,7 +235,16 @@ test('two hours a day beside a weekly medicine stay every day\'s, and the weekly
 });
 test('a medicine that says no hour never gets the one beside it unasked, and an end that may be meant for both is asked about', async () => {
   const lost = await alone('Take Folic acid after breakfast and the BP tablet at 9 pm', []); assert.match((await lost.turn()).question!.text, /Folic acid/); assert.equal(lost.at(/Folic/), '');
-  for (const said of ['Take Folic acid twice a day and Methotrexate every day', "Take Amma's Telma every day and Methotrexate every day at 7 am and 9 pm", 'Take Metformin every day at 8 pm and Telma every day at 9 pm for 10 days', 'Take Metformin every day at 8 pm for 10 days and Telma every day at 9 pm', "Take Amma's Telma for 5 days and the BP tablet every day at 9 pm until 5 January"]) {
+  for (const said of ['Take Folic acid twice a day and Methotrexate every day', "Take Amma's Telma every day and Thyronorm every Sunday at 9 pm", "Take Amma's Telma every day and Methotrexate every day at 7 am and 9 pm", 'Take Metformin every day at 8 pm and Telma every day at 9 pm for 10 days', 'Take Metformin every day at 8 pm for 10 days and Telma every day at 9 pm', "Take Amma's Telma for 5 days and the BP tablet every day at 9 pm until 5 January"]) {
     const a = await alone(said, []); assert.ok((await a.turn()).question, said); assert.deepEqual(names(a.e), [], said);
   }
+});
+test('what an independent reader found: no end is lost, no tablet goes under another name, and none that is to be avoided rings', async () => {
+  for (const said of ['Take Metformin at 8 am for 10 days and Telma at 9 pm until 5 January', 'Take Metformin at 8 am until 5 January and Telma at 9 pm for 10 days', "Amma's Metformin three times a day and my Metformin daily at 9 pm", "Amma's Metformin three times a day and Telma daily at 9 pm", 'Amma takes Metformin three times a day and Telma once a day at 9 pm', 'Give Zoya Metformin three times a day and Telma daily at 9 pm', 'Metformin three times a day and avoid Telma daily at 9 pm', 'Metformin three times a day and pause Telma daily at 9 pm', 'Metformin three times a day and boycott Telma daily at 9 pm']) {
+    const a = await alone(said, []); assert.deepEqual(names(a.e), [], said); assert.ok((await a.turn()).question, said);
+  }
+  // One begins after the other, or both on the day that is said first: no end is counted from today.
+  for (const said of ['Take Metformin at 8 am for 10 days, then Telma at 8 am for 5 days', 'From Monday take Metformin at 8 am for 10 days and Telma at 9 pm for 5 days', 'Take Metformin at 8 am for 10 days and avoid Telma at 9 pm for 5 days']) { const q = (await (await alone(said, [])).turn()).question!; assert.ok(!q.options.some((o) => o.key === 'yes' || /^Yes/.test(o.label)), said); }
+  // With a reader the same: a tablet beside Amma's is not mine without a question.
+  for (const who of ['Amma', 'Zoya']) { const a = await read(`Remind ${who} to take Metformin three times a day and Telma at 9 pm every day`, M('Metformin', 'daily', { time: '' }), M('Telma', 'daily', { time: '21:00' })); assert.deepEqual(names(a.e), [], who); assert.ok((await a.turn()).question, who); }
 });

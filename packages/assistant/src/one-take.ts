@@ -88,11 +88,22 @@ const ALL = /(?<!\p{L})(?:both(?: of them)?|all of them|each of them)\s+/giu;
 const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these|those|only|unless|until|till|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?))(?!\p{L})/iu;
 /** "Take Folic acid at 8 pm for 10 days and Methotrexate at 9 pm until 5 January": each says its own days and nothing stands behind them for all, and one of them holds what a look at both together cannot keep apart, an end or "three times a day". Then each is looked at alone, as behind one "take" (#114). */
 export async function eachAlone(secondLook: typeof import('./dose-said.ts').secondLook, said: string, acts: Act[], own: Act[], h: Hands, each: Own | undefined): Promise<Own | undefined> {
-  if (!each || each.shared || own.length < 2 || !await free(said, acts, own, h, each)) return each;
+  if (!each || each.shared || !await free(said, acts, own, h, each)) return each;
   const at = own.map((a) => acts.indexOf(a)), alone = own.some((a) => !a.time) || (await Promise.all(own.map((a, k) => secondLook(each[at[k]]!, [a], [a], h, undefined, bare(a.what))))).some((x) => x); return alone ? Object.assign([...each], { last: each.last, tail: '', shared: at }) : each;
 }
-/** Has each its own words, and does nothing in the sentence take days from another one or end it? */
-export const free = async (said: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<boolean> => !each.tail && (await Promise.all(own.map(async (a) => !!each[acts.indexOf(a)] && await daysWords(a, said, each, acts.indexOf(a), h) !== said))).every((x) => x);
+/** Two medicines of one's own, each with its own words, and nothing in the sentence that takes days from the other one, ends it, or may stand for both. A closed form, because a reader found what an open one lets through: an end that is lost, my tablet under Amma's name, and "avoid Telma" that rings. What does not fit stays with the question about the whole sentence. */
+export const free = async (said: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<boolean> => {
+  const names = own.map((a) => bare(a.what)), somebody = [...namesOf(h.me).filter((x) => x.trim()).map(quoted), KIN].join('|'), odd = (x: string) => { const [first, ...rest] = x.split(/\s+/); return NOT_NOW.test(x) || (!namesOne(first) && namesOne(rest.join(' '))); };
+  if (new Set(names.map((x) => x.toLowerCase())).size !== 2 || each.tail || names.some(odd) || LINKED.test(said) || OTHERS.test(said) || ownerOf(said) !== undefined || new RegExp(String.raw`(?<!\p{L})(?:${somebody})(?!\p{L})`, 'iu').test(said)) return false;
+  return (await Promise.all(own.map(async (a) => { const x = each[acts.indexOf(a)]; return !!x && !(EXCEPT.test(x) && FOR.test(x)) && await daysWords(a, said, each, acts.indexOf(a), h) !== said; }))).every((x) => x);
+};
+/** One begins where the other ends, or a beginning is said that may be both's. */
+const LINKED = /(?<!\p{L})(?:from|starting|starts?|beginning|begins?|then|after that|afterwards|phir|instead|se|desde|luego)(?!\p{L})/iu;
+/** Somebody else takes it, whoever that is. */
+const OTHERS = /(?<!\p{L})(?:takes|needs|give|gives|(?:remind|tell|ask) (?!me(?!\p{L}))\p{L}+)(?!\p{L})/iu;
+/** Not to be taken now, said with a word that is no plain no. */
+const NOT_NOW = /^(?:avoid|pause|hold|withhold|suspend|leave|finish|end|quit|stop|skip|drop|cancel|reduce|refuse|miss|pausa|evita\p{L}*)(?!\p{L})/iu;
+const EXCEPT = /(?<!\p{L})(?:except|excluding|but|other than|apart from)(?!\p{L})/iu, FOR = /(?<!\p{L})for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?)(?!\p{L})/iu;
 /** Several medicines behind one "take", each with the condition that is meant for all of them (one-take.ts): each is looked at alone, and each has its own question. Asked about together, two are one record with both names, or the second is lost (#151). */
 export async function looks(secondLook: typeof import('./dose-said.ts').secondLook, whole: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<{ of: Act[]; deeds: Deed[]; a: Answer }[]> {
   const shared = own.filter((a) => each.shared?.includes(acts.indexOf(a))), rest = own.filter((a) => !shared.includes(a)), got: { of: Act[]; deeds: Deed[]; a: Answer }[] = [];

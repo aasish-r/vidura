@@ -580,7 +580,7 @@ function noCount(r: Reading, said: string, h: Hands): Reading {
   return { ...r, acts: r.acts.map((x) => { if (!['log', 'done', 'spend'].includes(x.do) || !(pills(x.what) || pills(x.gloss))) return x; const sum = /^\D*(\d+)\D*$/.exec(x.amount)?.[1], much = !!x.amount && (sum ? +sum === c.n : !/\d/.test(x.amount)), hour = !!x.time && +x.time.slice(0, 2) % 12 === c.n % 12 && !hours.includes(x.time); return { ...x, ...(much ? { do: x.do === 'spend' ? 'log' as const : x.do, amount: '' } : {}), ...(hour ? { time: '' as Act['time'] } : {}) }; }) };
 }
 /** A word that may refuse. What it is said of is looked at in one-take.ts. */
-const REFUSES = /(?<!\p{L})(?:never|not|no|don['’]?t|mustn['’]?t|shouldn['’]?t|stop|quit|skip|nunca|jam[aá]s|dej[ae]|mat|nah[ií]n?|na|band)(?!\p{L})/iu;
+const REFUSES = /(?<!\p{L})(?:never|not|cannot|no|(?:do|ca|must|should)n['’]?t|stop(?:ped)?|quit|skip|avoid|discontinued|cancelled|nunca|jam[aá]s|dej[ae]|mat|nah[ií]n?|na|band)(?!\p{L})/iu;
 export async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = noCount(read, said, h), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
   // What is refused by its name is none of what follows, whatever a reader made of it.

@@ -318,3 +318,12 @@ test('what is refused by its name does not ring and is not offered, whatever a r
   const act = (what: string) => ({ do: 'task', what, gloss: '', who: '', amount: '', day: '', time: '08:00', until: '', repeat: 'daily' }) as Act, me = (name?: string) => ({ people: [], places: [], open: [], medicines: name ? [{ id: 'm', name, at: '08:00' }] : [] }) as unknown as Parameters<typeof refused>[2];
   assert.deepEqual([refused('Stop Ecosprin at 8 am', [act('Ecosprin')], me()).length, refused('Stop Ecosprin at 8 am', [act('Ecosprin')], me('Ecosprin')).length], [1, 0]);
 });
+test('a no ends where something else begins, and is heard in rarer words too (#159)', async () => {
+  const play = async (said: string, names: string[]) => { const e = await life(names.map((n) => pill(n, '08:00'))), t = await e.say(said); await e.idle(); return { asks: !!(await e.once('turn', { id: t.id })).question, on: holds(e).filter((x) => /\d\d:\d\d$/.test(x) && !/^(?:BP|Dentist)/.test(x)) }; };
+  // Refused: nothing rings, and nothing is offered.
+  for (const said of ['Xyzol stop at 8 am', 'The doctor stopped Xyzol', 'Xyzol is stopped', 'Amma must never get Xyzol at 8 am', "Can't give Xyzol to Amma at 8 am", "Xyzol: don't give to Amma", 'Do not let Amma have Xyzol at 8 am', 'I want Amma to stop Xyzol at 8 am', 'Avoid Xyzol at 8 am']) assert.deepEqual(await play(said, ['Xyzol']), { asks: false, on: [] }, said);
+  // One is stopped and the other begins: only the other rings.
+  for (const [said, names] of [['Stop Metformin and start Xyzol at 8 am', ['Metformin', 'Xyzol']], ['Stop Metformin and start Xyzol at 8 am', ['Xyzol']], ['Stop Zorvex and start Xyzol at 8 am', ['Zorvex', 'Xyzol']], ['The doctor stopped Zorvex and started Xyzol at 8 am', ['Zorvex', 'Xyzol']], ['Start Xyzol and stop Zorvex at 8 am', ['Xyzol', 'Zorvex']]] as [string, string[]][]) assert.deepEqual((await play(said, names)).on, ['Xyzol day  08:00'], said);
+  // A no to leaving it out is none, and neither is one about something else.
+  for (const said of ["I can't skip Xyzol at 8 am", 'We cannot stop Xyzol at 8 am', "The doctor hasn't stopped Xyzol at 8 am", "Don't let Amma miss Xyzol at 8 am", 'Amma stopped smoking and takes Xyzol at 8 am', "I can't sleep and need Xyzol at 8 am"]) assert.equal((await play(said, ['Xyzol'])).on.length, 1, said);
+});

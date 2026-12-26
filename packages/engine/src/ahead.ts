@@ -8,7 +8,7 @@ import { goodWorks, holdsOf, sides, workRecs } from './hours-record.ts';
 import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars } from './views/day.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
-import { lastTold, lessTold, mend, putAside, untaken, withTold } from './look-told.ts';
+import { apartOf, lastStep, mend, putAside, toldTasks, untaken, withTold } from './look-told.ts';
 import { madeOf } from './made-of.ts';
 import type { Reply } from './reply.ts';
 import type { Ctx, Impl } from './views/types.ts';
@@ -16,7 +16,7 @@ import type { Views } from './views/index.ts';
 
 /** What stands on the sentence. `later`: the day behind the second answer. `kept`: the picture as it was when it was kept. */
 /** `back`: how it was before the last change, for "undo" said on its page. */
-export interface Look { back?: Pick<Look, 'wants' | 'said' | 'way' | 'later' | 'first' | 'called' | 'back' | 'sure'>; /** What could be taken back before each thing was told. */ older?: (NonNullable<Look['back']> | null)[]; wants: Wanted[]; said: Said; way: 'asked' | 'later' | 'no'; later?: Day; /** Another hour was taken than the one that was asked for, and this one was. */ first?: Wall; /** "The Meridian website": as the person said it. */ called?: Record<Id, string>; /** They were asked what else there is, and said nothing. */ sure?: true; /** The sentences in which something else was told on its page, in their order. */ told?: Id[]; /** A question: it waits in the bell and does not ring. */ ask?: true; /** It stood on the list before it was looked at. */ task?: true; /** The change that kept it, and the one in which the hours of work were told here. */ change?: Stamp; hours?: Stamp; left?: true; kept?: AheadOut }
+export interface Look { back?: Pick<Look, 'wants' | 'said' | 'way' | 'later' | 'first' | 'called' | 'back' | 'sure'>; /** What could be taken back before each thing was told. */ older?: { t: Id; back?: NonNullable<Look['back']> }[]; wants: Wanted[]; said: Said; way: 'asked' | 'later' | 'no'; later?: Day; /** Another hour was taken than the one that was asked for, and this one was. */ first?: Wall; /** "The Meridian website": as the person said it. */ called?: Record<Id, string>; /** They were asked what else there is, and said nothing. */ sure?: true; /** The sentences in which something else was told on its page, in their order. */ told?: Id[]; /** A question: it waits in the bell and does not ring. */ ask?: true; /** It stood on the list before it was looked at. */ task?: true; /** The change that kept it, and the one in which the hours of work were told here. */ change?: Stamp; hours?: Stamp; left?: true; kept?: AheadOut }
 export type Asked = NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>;
 
 const tongueIn = (said: string): Tongue => { const f = foreign(said); return TONGUES.find((t) => t === f) ?? (tongueOf(said) === 'hi' ? 'hi' : 'en'); };
@@ -62,10 +62,12 @@ function laterDay(c: Ctx, l: Look, asked: Ahead): Day | undefined {
   if (l.later) return l.later; const due = l.wants.flatMap((w) => (w.due ? [w.due] : [])).sort().at(-1); if (!due || clean(asked) || asked.fresh.some((f) => f.unknown)) return undefined;
   for (let k = 1; k <= 4; k++) { const d = addDays(due, 7 * k); if (clean(lookAhead(c.w, dueTo(l, d), { ...l.said, still: true }))) return d; } return undefined;
 }
-const edgeOf = (l: Look, later: Day | undefined): Day | undefined => [...l.wants.flatMap((w) => [w.due, ...(w.at ?? []).map((p) => p.start.slice(0, 10) as Day)]), l.way === 'later' ? later : undefined].filter((d): d is Day => !!d).sort().at(-1);
+/** As far as something told on this page has its day, but for what is months away: that is said beside the picture. */
+const edgeOf = (c: Ctx, l: Look, later: Day | undefined): Day | undefined => { const last = ownEdge(l, later), far = last ? addDays(last, 28) : undefined; return last && far ? [last, ...toldTasks(c, l).flatMap((t) => (t.due && t.due.day <= far ? [t.due.day] : []))].sort().at(-1) : last; };
+const ownEdge = (l: Look, later: Day | undefined): Day | undefined => [...l.wants.flatMap((w) => [w.due, ...(w.at ?? []).map((p) => p.start.slice(0, 10) as Day)]), l.way === 'later' ? later : undefined].filter((d): d is Day => !!d).sort().at(-1);
 function work(c: Ctx, l: Look): { a: Ahead; later?: Day } {
-  const asked = lookAhead(c.w, l.wants, l.said, edgeOf(l, undefined)), later = laterDay(c, l, asked);
-  return { a: l.way === 'later' && later ? lookAhead(c.w, dueTo(l, later), { ...l.said, still: true }, edgeOf(l, later)) : l.way === 'no' ? lookAhead(c.w, [], {}, edgeOf(l, undefined)) : asked, ...(later ? { later } : {}) };
+  const asked = lookAhead(c.w, l.wants, l.said, edgeOf(c, l, undefined)), later = laterDay(c, l, asked);
+  return { a: l.way === 'later' && later ? lookAhead(c.w, dueTo(l, later), { ...l.said, still: true }, edgeOf(c, l, later)) : l.way === 'no' ? lookAhead(c.w, [], {}, edgeOf(c, l, undefined)) : asked, ...(later ? { later } : {}) };
 }
 /** The same picture has the same face. A plan that has changed since it was drawn is drawn again, and nothing is written. */
 const face = (a: Ahead): string => { let h = 5381; for (const x of JSON.stringify([a.fresh, a.moved, a.clash])) h = (Math.imul(h, 33) ^ x.charCodeAt(0)) >>> 0; return h.toString(36); };
@@ -82,7 +84,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   const last = shown.at(-1)?.day ?? c.today, fixed = [...new Map(c.s.between(c.today, last).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.when.start && h.when.start >= c.now && !a.dropped.some((x) => x.id === h.id) && !a.clash.some((x) => x.id === h.id) && shown.some((d) => d.before.some((p) => p.id === (h.thing ?? h.id))) && (h.give ?? c.s.find(h.thing)?.give ?? (h.via === 'read' || !h.thing ? 'fixed' : '')) === 'fixed').map((h) => [h.id, h] as const)).values()].filter((h, _, all) => all.filter((y) => (y.text ?? y.thing) === (h.text ?? h.thing)).length === 1).slice(0, 2).map((h) => use(h.id, `${h.text ?? c.s.find(h.thing)?.name ?? ''} ${say.day(h.when.day, true)}`));
 
   // What it says. What somebody would notice most stands first: an older promise that breaks, then two things at one hour, then the day it is ready.
-  const open = no ? [] : untaken(c, l), blank = !no && !l.sure && !open.length && knowsNothing(c, l);
+  const open = no ? [] : untaken(c, l), beyond = no ? [] : toldTasks(c, l).filter((t) => !!t.minutes && !!t.due && t.due.day > a.free.until), blank = !no && !l.sure && !open.length && knowsNothing(c, l);
   const line: string[] = [], late = a.moved.filter((m) => m.promised && (m.late || !m.to)), bad = late.filter((m) => !late.some((n) => taskOf(n.id) === taskOf(m.id) && n !== m && ((n.late ?? 999) > (m.late ?? 999) || ((n.late ?? 999) === (m.late ?? 999) && late.indexOf(n) < late.indexOf(m))))), one = a.fresh[0], due = (f: Ahead['fresh'][number]): Day | undefined => (l.way === 'later' && later ? later : l.wants.find((w) => w.id === f.id)?.due);
   const readyDay = (f: Ahead['fresh'][number]): Day => { const p = f.pieces.at(-1)!; return (f.ready!.slice(11) === '00:00' ? p.start : f.ready!).slice(0, 10) as Day; };
   const heard = (f: { id: Id; name: string }): string => l.called?.[f.id] ?? (DOES.test(f.name) ? `“${cap(f.name)}”` : f.name);
@@ -94,7 +96,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
       const x = cap(heard(f)), d = due(f); if (f.unknown) line.push(say('ask', { d: say.day(a.free.until), n: say.hours(roughly(a.free.before)) })); else if (f.none) line.push(say('noRoom', { x: heard(f) }));
       else if (l.wants.find((w) => w.id === f.id)?.off) { const on = f.pieces.map((p) => say.day(p.start.slice(0, 10) as Day)); line.push(on.length > 1 ? say('offFrom', { a: on[0], b: on.at(-1)! }) : say('offOn', { d: on[0] })); }
       else if (!f.ready) { const p = f.pieces[0], q = f.pieces.at(-1)!; line.push(f.pieces.length > 1 ? say('over', { x, n: say.days(f.pieces.length), a: say.day(p.start.slice(0, 10) as Day), b: say.day(q.start.slice(0, 10) as Day) }) : say('at', { x, d: say.day(p.start.slice(0, 10) as Day), a: clock(p.start), b: clock(endOf(p.start, p.minutes)) })); }
-      else { const r = say.day(readyDay(f)); line.push(f.late ? say('late', { l: say.last(d!), x, d: r, n: say.days(f.late) }) : a.fresh.length === 1 && !a.moved.length && !a.clash.length && !blank && !open.length ? (l.way === 'later' ? say('later', { l: say.last(d!), x, d: r }) : say('fits', { x, d: r })) : say('isReady', { x, d: r })); if (f.onLast && !f.late) line.push(say('lastDay')); }
+      else { const r = say.day(readyDay(f)); line.push(f.late ? say('late', { l: say.last(d!), x, d: r, n: say.days(f.late) }) : a.fresh.length === 1 && !a.moved.length && !a.clash.length && !blank && !open.length && !beyond.length ? (l.way === 'later' ? say('later', { l: say.last(d!), x, d: r }) : say('fits', { x, d: r })) : say('isReady', { x, d: r })); if (f.onLast && !f.late) line.push(say('lastDay')); }
     }
     const other = a.moved.filter((m) => !late.includes(m)), rest = other.filter((m) => m.to), first = rest[0]; if (!bad.length) for (const m of other.filter((x) => !x.to).slice(0, 2)) line.push(say('skips', { x: use(m.id, m.name) })); if (first?.to && !bad.length) { line.push(first.also ? say('halves', { x: use(first.id, first.name), d: say.day(first.to.day), l: say.day(first.also.day) }) : say('moves', { x: use(first.id, first.name), d: first.to.day === first.from.day ? `${say.day(first.to.day)}, ${clock(first.to.start!)}` : say.day(first.to.day) })); if (rest.length > 1) line.push(rest.length === 2 ? say('more1') : say('more', { n: String(rest.length - 1) })); }
   }
@@ -128,7 +130,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     if (timed) { if (w.home || HOME.test(w.name)) chip('home', say('home'), !!w.home); }
   }
   if (a.clash.length && !no) chip('no', say('no'), false);
-  const stop = !no && (unknown || a.clash.length > 0 || a.fresh.some((f) => f.none)), notes = [...(held.length ? [say('held', { x: held.join(', ') })] : []), ...(apart.length ? [say('heldHome', { x: apart.join(', ') })] : []), ...(none.length ? [say('uncounted', { x: none.join(', ') })] : [])];
+  const stop = !no && (unknown || a.clash.length > 0 || a.fresh.some((f) => f.none)), notes = [...(held.length ? [say('held', { x: held.join(', ') })] : []), ...(apart.length ? [say('heldHome', { x: apart.join(', ') })] : []), ...(beyond.length ? [say('beyond', { x: beyond.map((t) => use(t.id, t.name)).join(', ') })] : []), ...(no ? [] : apartOf(c, l, a)).map((x) => say('apartAt', { x })), ...(none.length ? [say('uncounted', { x: none.join(', ') })] : [])];
   const out: AheadOut = {
     turn, lang: say.tongue === 'hi' ? 'hi-Latn' : say.tongue, title: say('title'), status: say(l.task ? 'listed' : 'open'), saved: false, line: line.filter(Boolean).join(' '),
     ways: { name: say('answer'), value: l.way, options: [{ key: 'asked', label: say('asked') }, ...(later ? [{ key: 'later' as const, label: say('by', { d: say.last(later) }) }] : []), { key: 'no', label: say('no') }] },
@@ -243,7 +245,7 @@ const LENGTH = /^(?:takes?|taking|needs?|only|maybe|about|around|roughly|rather|
 const NONE_ELSE = /^(?:no,? )?(?:no(?:,? thank(?:s| you))?|none|nothing(?: else| more)?|that(?: i|['’])s (?:all|it|everything)|kuch (?:aur )?nahi|aur kuch nahi|bas|nada(?: m[aá]s| mais)?|eso es todo|[eé] s[oó] isso|rien(?: d['’]autre)?|c['’]est tout|nichts(?: weiter| anderes| mehr)?|das ist alles|nient['’]altro|niente(?: altro)?|[eè] tutto)$/iu;
 const FREE = any('free', 'empty', 'clear', 'khaali', 'libre', 'livre', 'frei', 'libero', 'libera'), BOUND = any('before', 'after', 'until', 'till', 'by', 'earlier', 'later', 'than', 'pehle', 'baad', 'tak', 'antes', 'despu[eé]s', 'hasta', 'depois', 'at[eé]', 'avant', 'apr[eè]s', "jusqu['’]?\\p{L}*", 'vor', 'nach', 'bis', 'prima', 'dopo', 'entro'), ALL_MOVES = any('moves?', 'mueva', 'bouge', 'sposta');
 const UNDO = /^(?:undo(?: that| it)?|take (?:it|that) back|wapas(?: lo| karo)?|deshaz(?:lo)?|deshacer|desfaz(?:er)?|annuler?|r[uü]ckg[aä]ngig(?: machen)?|annulla)$/iu, CLOCK = /(?<!\p{L})(?:at|baje|um|alle|a las|às|à)\s*\d|\d\s*(?:[ap]\.?m\b|baje|uhr)|\d:\d\d/iu, JOIN = /\s*(?:[,;]|(?<!\p{L})(?:and|but|aur|lekin|und|aber|y|pero|et|mais|mas|ma|e)(?!\p{L}))\s*/iu;
-type Heard = { look: Look; /** The new headline is the answer, and there is no line beside it. */ quiet?: true } | { undo: Stamp } | { key: string } | { line: string } | undefined;
+type Heard = { look: Look; /** The new headline is the answer, and there is no line beside it. */ quiet?: true } | { undo?: Stamp; look: Look; quiet?: true } | { key: string } | { line: string } | undefined;
 /** A no in the seven languages. What was said with one is never taken for its opposite. */
 const NOT = /(?<!\p{L})(?:no|not|never|nothing|none|cannot|(?:can|don|won|doesn|didn|isn|shouldn|couldn|wouldn)['’]?t|without|except|nahi|nahin|mat|na|nada|nunca|sin|n[aã]o|sem|ne|pas|rien|sans|jamais|nicht|nichts|kein\p{L}*|nie|ohne|non|niente|senza|mai)(?!\p{L})/iu, STAY_PUT = any("don['’]?t move", 'do not move', "not (?:be )?moved?", 'mat hatao', 'mat hilao', 'no (?:lo |la )?muevas', 'n[aã]o mova', "ne (?:le |la )?bouge\\p{L}* pas", '(?:nicht|nie) verschieben', 'non spostare');
 const plainly = (x: string): string => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -264,7 +266,7 @@ function hears(c: Ctx, id: Id, text: string): Heard {
   if (NONE_ELSE.test(s) && !x.l.sure && (x.l.told?.length || knowsNothing(c, x.l))) return { look: tapped(x.l, 'sure')!, quiet: true };
   const press = pressed(c, id, x.l, x.say, s) ?? (say.tongue !== x.say.tongue ? pressed(c, id, x.l, say, s) : undefined); if (press) return press;
   // The last thing goes first. What was told here is a change like any other, and "undo" takes that back as it does everywhere.
-  if (UNDO.test(s)) { const told = lastTold(c, x.l), hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : told && (!hours || told > hours) ? { undo: told } : hours ? { key: 'unhours' } : { line: say('open') }; }
+  if (UNDO.test(s)) { const step = lastStep(c, x.l), told = step?.undo, hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : step && (!hours || !told || told > hours) ? step : hours ? { key: 'unhours' } : { line: say('open') }; }
   const parts = s.split(JOIN).filter(Boolean); if (parts.length < 2) return one(c, x.l, s, say);
   // "Ravi's draft, 4 hours, by Thursday" names a thing, how long it takes and its day: it is told, and no change to what was asked for.
   if (!/^(?:it|that|this|make it|yeh|es|das|cela|ça|isso|questo)(?!\p{L})/iu.test(s) && tells(c, x.l, s)) return undefined;
@@ -326,8 +328,8 @@ export async function saidOn(o: { ctx(): Ctx; write: Pen['write']; change: Pen['
     const ch = o.change((y) => y.s.commit(y.w.me, m.recs, { from: own })); o.write(of, { ...x.r, look: withTold(x.l, own) }); const start = m.from?.when.start;
     return { state: 'done', change: ch.at, of: m.recs.map((r) => r.id), line: m.due ? x.say('nowBy', { x: m.name, d: x.say.day(m.due) }) : start ? x.say('nowFromTo', { x: m.name, d: x.say.day(m.from!.when.day), a: c.f.clock(start), b: c.f.clock(endOf(start, m.from!.when.minutes ?? 0)) }) : m.from ? `${m.name}: ${x.say.day(m.from.when.day)}.` : x.say('nowLong', { x: m.name, n: x.say.hours(m.minutes!) }), shows };
   }
-  const got = hears(c, of, text); if (!got) return undefined;
-  if ('undo' in got) { const recs = c.s.history.get(got.undo)?.ops.map((q) => c.s.get(q.id)).filter((r) => !!r) ?? [], named = recs.map((r) => (isThing(r) ? r.role === 'side' ? '' : r.name : r.text ?? c.s.find(r.thing)?.name ?? '')).find(Boolean) ?? ''; o.change((y) => y.s.undo(got.undo, y.w.me)); o.write(of, { ...x.r, look: lessTold(x.l) }); return { state: 'done', line: x.say('backAs', { x: named }), shows }; }
+  const heard = hears(c, of, text), got: Heard = heard && 'look' in heard && !('undo' in heard) && UNDO.test(text.trim().replace(/[.!]+$/, '')) && !x.l.back && heard.look.back ? { look: tapped(heard.look, 'undo')! } : heard; if (!got) return undefined;
+  if ('undo' in got && got.undo) { const at = got.undo; const recs = c.s.history.get(at)?.ops.map((q) => c.s.get(q.id)).filter((r) => !!r) ?? [], named = recs.map((r) => (isThing(r) ? r.role === 'side' ? '' : r.name : r.text ?? c.s.find(r.thing)?.name ?? '')).find(Boolean) ?? ''; o.change((y) => y.s.undo(at, y.w.me)); o.write(of, { ...x.r, look: got.look }); return { state: 'done', line: x.say('backAs', { x: named }), shows }; }
   if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = x.r; o.write(of, { ...rest, look: got.look }); return { state: 'done', ...(got.quiet ? {} : { line: seenLine(c, text) }), shows }; }
   // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
   const done = await o.choose(of, got.key); return { state: 'done', line: done.line ?? seenLine(c, text), shows };

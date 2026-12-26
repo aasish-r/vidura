@@ -21,6 +21,11 @@ function hold(what: 'put' | 'delete', done = false) {
   let go!: () => void, there!: () => void; const gate = new Promise<void>((r) => { go = r; }), arrived = new Promise<void>((r) => { there = r; }), real = B()[what].bind(B()) as (...a: unknown[]) => Promise<unknown>;
   vi.spyOn(B(), what as 'put').mockImplementationOnce((async (...a: unknown[]) => { const r = done ? await real(...a) : undefined; there(); await gate; return done ? r : real(...a); }) as never); return { go, arrived };
 }
+/** Has the next call got as far as the bucket, past the one that is held? It should not, so this mostly waits its time. Thirty milliseconds were too few on 26 December: on a slow machine nothing had come yet, right or wrong, and the test proved nothing. */
+function passed(what: 'put' | 'delete'): () => Promise<unknown> {
+  let there!: () => void; const come = new Promise<void>((r) => { there = r; }), real = B()[what].bind(B()) as (...a: unknown[]) => Promise<unknown>;
+  vi.spyOn(B(), what as 'put').mockImplementationOnce((async (...a: unknown[]) => { there(); return real(...a); }) as never); return () => Promise.race([come, new Promise((r) => { setTimeout(r, 500); })]);
+}
 
 describe('files in a bucket', () => {
   test('lie there locked and nowhere else, under a name that says nothing, and leave it with the file and with the vault', async () => {
@@ -61,16 +66,16 @@ describe('files in a bucket', () => {
   });
   test('a part that is on its way when its file or everything is forgotten does not stay behind', async () => {
     for (const done of [false, true]) for (const all of [false, true]) {
-      const l = await newLife(), file = rand(16), { go, arrived } = hold('put', done), sent = put(l, file, 0, 1); await arrived; const gone = all ? call('erase', { sure: true }, l.phone.token) : drop(l, file); await new Promise((r) => { setTimeout(r, 30); }); go();
+      const l = await newLife(), file = rand(16), { go, arrived } = hold('put', done), sent = put(l, file, 0, 1); await arrived; const past = passed('delete'), gone = all ? call('erase', { sure: true }, l.phone.token) : drop(l, file); await past(); go();
       expect(await gone, `${done} ${all}`).toEqual({}); await sent; expect(await held(), `${done} ${all}`).toEqual([]); if (!all) expect(await get(l, file, 0)).toEqual({ no: 'unknown' });
     }
   });
   test('sent again while the old one is being taken away: what was sent last stands', async () => {
-    const l = await newLife(), file = rand(16), b = part(l); await put(l, file, 0, 1); const { go, arrived } = hold('delete'), gone = drop(l, file); await arrived; const sent = put(l, file, 0, 1, b); await new Promise((r) => { setTimeout(r, 30); }); go(); expect([await gone, await sent]).toEqual([{}, {}]); expect(await get(l, file, 0)).toEqual({ parts: 1, box: b });
+    const l = await newLife(), file = rand(16), b = part(l); await put(l, file, 0, 1); const { go, arrived } = hold('delete'), gone = drop(l, file); await arrived; const past = passed('put'), sent = put(l, file, 0, 1, b); await past(); go(); expect([await gone, await sent]).toEqual([{}, {}]); expect(await get(l, file, 0)).toEqual({ parts: 1, box: b });
   });
   test('many at once do not get past the room there is, nor in under a key that was changed meanwhile', async () => {
     const l = await newLife(); const big = Array.from({ length: 8 }, () => part(l, 1_000_000)), got = await Promise.all(big.map((b) => put(l, rand(16), 0, 1, b))); expect(got.filter((g) => g.no === 'full').length).toBeGreaterThanOrEqual(4); expect((await held()).length * 1_000_000).toBeLessThan(LIMITS.lone);
-    const m = await newLife(), key = await letIn(m, 'passkey'), { go, arrived } = hold('put'), first = put(m, rand(16), 0, 1); await arrived; const second = put(m, rand(16), 0, 1); await new Promise((r) => { setTimeout(r, 30); }); expect(await takeOut(m, [key.me])).toEqual({}); go(); await first; expect((await second).no).toBe('old-key');
+    const m = await newLife(), key = await letIn(m, 'passkey'), { go, arrived } = hold('put'), first = put(m, rand(16), 0, 1); await arrived; const second = put(m, rand(16), 0, 1); await new Promise((r) => { setTimeout(r, 500); }); expect(await takeOut(m, [key.me])).toEqual({}); go(); await first; expect((await second).no).toBe('old-key');
   });
   test('the switch, there and back: every part is found where it was put, counted, and forgotten', async () => {
     const l = await newLife(), [early, across, late] = [rand(16), rand(16), rand(16)], b = Array.from({ length: 4 }, () => part(l)); await files(l, 'object'); await put(l, early, 0, 1, b[0]); await put(l, across, 0, 2, b[1]); expect(await held()).toEqual([]);

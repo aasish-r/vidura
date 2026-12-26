@@ -31,6 +31,7 @@ const FORMS: [string, (g: Record<string, string>) => string][] = [
 ];
 /** "Stop Zorvex": nobody knows the name, so it has to stand where one stands and be written as one. A reader found "without reminder", "without weekends" and "without fever" offered as if they were medicines. */
 const REFUSED = /(?<!\p{L})(?:[Ss]top|[Ss]topped|[Ss]topping|[Qq]uit|[Qq]uitting|[Dd]iscontinue|[Dd]iscontinued|[Dd]iscontinuing|[Nn]o more|without)(?: taking)?(?: my| the)? (\p{Lu}\p{Ll}{3,})/gu, NO_DRUG = /^(?:reminders?|alarms?|alerts?|notifications?|sounds?|bells?|buzzers?|vibrations?|weekends?|fever|pain|need|fail|food|meals?)$/i;
+const NIGHT = /(?<!\p{L})(?:not|skip|leave|don't)(?!\p{L}).* (?:tonight|today|this evening)(?!\p{L})/iu, TWELVE = /(?<!\d)(?:12|0?0:\d\d)(?!\d)/;
 const RULES = FORMS.map(([x, of]) => [new RegExp(`^(?:please |pls )?${x}(?: please)?$`, 'iu'), of] as const), quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The medicine that is wanted, and what was said of it. `heard`: names that only the reader took for a medicine. Nothing where somebody else is named, or where the one that is wanted rings already: the answer says how it rings, and a second one beside it could be a dose too many. */
 export function wantedIn(said: string, me: Me, heard: string[] = []): { name: string; words: string; aside?: string; ends?: true } | undefined {
@@ -43,7 +44,9 @@ export function wantedIn(said: string, me: Me, heard: string[] = []): { name: st
   if (!its.length || its.length > 2 || new Set(its.map((x) => x.toLowerCase())).size !== its.length || (!heard.length && !its.some(drug))) return undefined;
   for (const [i, name] of its.entries()) {
     const as = signs.replace(/⟦(\d)⟧/g, (_, k: string) => (+k === i ? '§' : '¤'));
-    for (const [re, of] of RULES) { const m = re.exec(as); if (m) { const g = m.groups as Record<string, string>; return namedIn(name, meds).some((x) => x.at) ? undefined : { name, words: of(g).replace('§', name), ...(g.aside ? { aside: g.aside } : {}), ...(/then stop/i.test(as) ? { ends: true as const } : {}) }; } }
+    for (const [re, of] of RULES) { const m = re.exec(as); if (m) { const g = m.groups as Record<string, string>, other = its[1 - i];
+      // Twelve is midnight as well, and that is still tonight. And a name that nobody knows behind "without" may be a day or a person, so it is said with the question.
+      if (NIGHT.test(as) && TWELVE.test(as)) return undefined; const aside = g.aside ?? (/ without /i.test(as) && other && !drug(other) ? `without ${other}` : undefined); return namedIn(name, meds).some((x) => x.at) ? undefined : { name, words: of(g).replace('§', name), ...(aside ? { aside } : {}), ...(/then stop/i.test(as) ? { ends: true as const } : {}) }; } }
   }
   return undefined;
 }

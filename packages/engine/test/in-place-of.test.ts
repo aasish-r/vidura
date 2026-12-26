@@ -19,8 +19,9 @@ async function life(said: string, acts?: object[], rings: [string, string][] = [
 }
 const labels = (q?: { options: { label: string }[] }): string[] => q?.options.map((o) => o.label) ?? [];
 const both = [pill('Zorvex'), pill('Xyzol')], CHANGE = [
-  'Switch from Zorvex to Xyzol at 8 am', 'Xyzol instead of Zorvex at 8 am', 'Replace Zorvex with Xyzol at 8 am', 'Not Zorvex but Xyzol at 8 am', 'Zorvex ki jagah Xyzol, 8 am', 'Instead of Zorvex, take Xyzol at 8 am', 'Take Xyzol instead of Zorvex every day at 8 am', 'The doctor has replaced Zorvex by Xyzol, 8 am daily', 'Zorvex was replaced by Xyzol at 8 am', 'Zorvex is stopped, Xyzol at 8 am', 'Stop Zorvex, take Xyzol at 8 am', 'Stop Zorvex, Xyzol at 8 am instead', 'No Zorvex, Xyzol at 8 am', 'I no longer take Zorvex, now Xyzol at 8 am', 'Take Xyzol not Zorvex at 8 am', 'switch from zorvex to xyzol at 8 am',
-  'Zorvex ke badle Xyzol 8 baje', 'Zorvex nahi, Xyzol 8 baje', 'Zorvex band karke Xyzol 8 baje', 'Xyzol lo Zorvex ki jagah, 8 baje', 'Zorvex se Xyzol par switch karo, 8 baje', 'Doctor ne Zorvex ki jagah Xyzol di hai, 8 baje'];
+  'Switch from Zorvex to Xyzol at 8 am', 'Xyzol instead of Zorvex at 8 am', 'Replace Zorvex with Xyzol at 8 am', 'Zorvex ki jagah Xyzol, 8 am', 'Instead of Zorvex, take Xyzol at 8 am', 'Take Xyzol instead of Zorvex every day at 8 am', 'The doctor has replaced Zorvex by Xyzol, 8 am daily', 'Zorvex was replaced by Xyzol at 8 am', 'switch from zorvex to xyzol at 8 am', 'Zorvex ke badle Xyzol 8 baje', 'Xyzol lo Zorvex ki jagah, 8 baje', 'Zorvex se Xyzol par switch karo, 8 baje', 'Doctor ne Zorvex ki jagah Xyzol di hai, 8 baje'],
+  /** Here the old one is refused, and nothing is in doubt about it. */
+  REFUSED = ['Not Zorvex but Xyzol at 8 am', 'Zorvex is stopped, Xyzol at 8 am', 'Stop Zorvex, take Xyzol at 8 am', 'Stop Zorvex, Xyzol at 8 am instead', 'No Zorvex, Xyzol at 8 am', 'I no longer take Zorvex, now Xyzol at 8 am', 'Take Xyzol not Zorvex at 8 am', 'Zorvex nahi, Xyzol 8 baje', 'Zorvex band karke Xyzol 8 baje'];
 
 /** Is it asked here which of two rings, or whether the old one ends? */
 const here = async (said: string, acts?: object[], rings: [string, string][] = []): Promise<boolean> => { const q = await (await life(said, acts, rings)).asks(), l = labels(q); return (/Which one shall I ring for|Kiske liye bajana hai|¿Para cuál|Für welches/.test(q?.text ?? '') && l.length > 2) || /still rings\. Only this once|abhi bhi bajegi\. Sirf|sigue sonando/.test(q?.text ?? ''); };
@@ -32,6 +33,14 @@ test('a tablet that is changed for another is asked about with both names, and n
     // The reader named only the old one, or made one of the two: enough where one of them is known.
     const known = said.replace(/zorvex/i, 'Metformin').replace(/xyzol/i, 'Ecosprin'); for (const what of ['Metformin', 'Metformin Ecosprin']) await asked(known, [pill(what)], ['Metformin', 'Ecosprin']);
   }
+});
+test('one that is refused rings nowhere and stands on no button, and the new one rings at the hour that was said, or is asked about', async () => {
+  for (const said of REFUSED) for (const acts of [both, [pill('Zorvex'), pill('Xyzol', '20:00')]]) {
+    const x = await life(said, acts), l = labels(await x.asks()), clear = / am/.test(said); assert.ok(!l.some((y) => /Zorvex/.test(y)) && !x.on().some((y) => /Zorvex/.test(y)), `${said}: ${l.join(' / ')} ${x.on()}`);
+    if (clear) assert.deepEqual([x.on(), l], [['Xyzol 08:00'], []], said); else assert.ok(l.length > 2 && x.on().length === 0, `${said}: ${l.join(' / ')}`);
+  }
+  // Of one that a list knows it was so before.
+  for (const said of ['not crocin but dolo at 10 pm', 'stop pantop, take razo at 7 am']) { const l = labels(await (await life(said)).asks()); assert.ok(l.length > 1 && !l.some((y) => /crocin|pantop/i.test(y)), `${said}: ${l.join(' / ')}`); }
 });
 test('each button does what it says: one of the two rings, or none', async () => {
   for (const [key, on] of [['w0', ['Xyzol 08:00']], ['w1', ['Zorvex 08:00']], ['none', []]] as const) { const x = await life(CHANGE[0], both); assert.deepEqual(labels(await x.asks()), ['Xyzol, 08:00, every day', 'Zorvex, 08:00, every day', 'No reminder']); await x.tap(key); assert.deepEqual(x.on(), on); assert.equal(await x.asks(), undefined); }
@@ -50,7 +59,7 @@ test('nobody answers: the question itself rings at the hour of the tablet, and a
   assert.deepEqual(await rung('Switch from Zorvex to Xyzol', '10:30', two('')), ['12-17T18:00']);
 });
 test('where the reader named only the new one, it rings as it did', async () => {
-  for (const said of CHANGE.slice(0, 5)) assert.deepEqual((await life(said, [pill('Xyzol')])).on(), ['Xyzol 08:00'], said);
+  for (const said of CHANGE.slice(0, 4)) assert.deepEqual((await life(said, [pill('Xyzol')])).on(), ['Xyzol 08:00'], said);
   assert.equal(await here('Switch from Metformin to Ecosprin at 8 am', [pill('Ecosprin')]), false);
 });
 test('an old one that rings already rings on until somebody says that it ends, and that is asked, while the new one rings', async () => {
@@ -60,19 +69,20 @@ test('an old one that rings already rings on until somebody says that it ends, a
   }
 });
 test('without a model a change between two that the phone knows is asked with both names', async () => {
-  for (const said of ['Switch from Metformin to Ecosprin at 8 am', 'Ecosprin instead of Metformin at 8 am', 'Metformin is stopped, Ecosprin at 8 am', 'Metformin ki jagah Ecosprin 8 baje']) { const x = await life(said), l = labels(await x.asks()); assert.deepEqual(x.on(), [], said); assert.ok(l.some((y) => /^Metformin, 08:00/.test(y)) && l.some((y) => /^Ecosprin, 08:00/.test(y)), `${said}: ${l.join(' / ')}`); }
+  for (const said of ['Switch from Metformin to Ecosprin at 8 am', 'Ecosprin instead of Metformin at 8 am', 'Replace Metformin with Ecosprin at 8 am', 'Metformin ki jagah Ecosprin 8 baje']) { const x = await life(said), l = labels(await x.asks()); assert.deepEqual(x.on(), [], said); assert.ok(l.some((y) => /^Metformin, 08:00/.test(y)) && l.some((y) => /^Ecosprin, 08:00/.test(y)), `${said}: ${l.join(' / ')}`); }
 });
 test('the old one is offered to be stopped only when the new one has its hour, or has been asked about first: one tap never leaves neither', async () => {
   const Z: [string, string] = ['Zorvex', '09:00'], N = (time: string, m: object = {}) => ({ ...pill('Xyzol', time), ...m });
   // No hour was said, or both ring already: as without this rule. An hour is then not lost either.
   for (const [said, acts, on] of [['Replace Zorvex with Xyzol', [N('')], [Z]], ['ab Zorvex nahi Xyzol leni hai 8 baje', undefined, [Z]], ['I take Xyzol now, not Zorvex', [N('')], [Z]], ['Swap Zorvex for Xyzol at 8 pm', [N('20:00')], [Z, ['Xyzol', '21:30']]], ['Zorvex ki jagah Xyzol', [N('08:00')], [Z]], ['Zorvex is stopped, Xyzol at 8 am', both, [['Xyzol', '08:00']]]] as [string, object[] | undefined, [string, string][]][]) assert.equal(await here(said, acts, on), false, said);
-  // An hour that may be two is asked first, and is every day's, also where the reader took it for once.
-  for (const said of ['Replace Zorvex with Xyzol at 9', 'Zorvex ke badle Xyzol 8 baje', 'ab Zorvex nahi Xyzol leni hai 8 baje']) for (const acts of [[N('20:00')], [N('20:00', { repeat: '' })], [pill('Zorvex', '20:00'), N('20:00')]]) {
+  // An hour that may be two is asked first, and is every day's.
+  for (const said of ['Replace Zorvex with Xyzol at 9', 'Zorvex ke badle Xyzol 8 baje', 'ab Zorvex nahi Xyzol leni hai 8 baje']) for (const acts of [[N('20:00')], [pill('Zorvex', '20:00'), N('20:00')]]) {
     const x = await life(said, acts, [Z]), q = await x.asks(); assert.match(labels(q)[0], /\d\d:00, every day|Roz \d\d:00/, said); assert.ok(!/still rings|abhi bhi/.test(q!.text), said); await x.tap(q!.options[0].key);
     const s = await x.asks(); assert.match(s?.text ?? '', /Zorvex (?:still rings|abhi bhi bajegi)/, said); await x.tap(s!.options.find((o) => /for good|Hamesha/.test(o.label))!.key); assert.equal(x.on().filter((y) => /^Xyzol \d/.test(y)).length, 1, `${said}: ${x.on()}`); assert.equal(x.on().length, 1, said);
   }
 });
 test('what is no tablet is not asked about as one', async () => {
+  assert.equal(await here('Zorvex ke badle paise lena 5 baje', [act({ what: 'paise', time: '17:00' as Act['time'] })], [['Zorvex', '09:00']]), false);
   for (const [said, ...names] of [['Replace bulb with LED at 5 pm', 'Bulb'], ['Replace Arjun with Kiran at 5 pm', 'Arjun'], ['From Delhi to Mumbai', 'Delhi'], ['Switch from Jio to Airtel', 'Jio'], ['Zorvex ki jagah kuch nahi', 'Zorvex', 'Kuch nahi'], ['Dr Rao discontinued Metformin', 'Rao', 'Metformin'], ['Exchange Zorvex for refund at 5 pm', 'Zorvex', 'Refund']]) assert.equal(await here(said, names.map((x) => pill(x, '17:00'))), false, said);
 });
 test('it never offers to stop a tablet of another person than the one spoken of, and somebody else in the sentence or on record keeps this away', async () => {

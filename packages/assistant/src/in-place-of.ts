@@ -1,4 +1,4 @@
-// "Switch from Zorvex to Xyzol at 8 pm": one tablet in the place of another (#159). Which of the two rings is asked, with both names on buttons, and neither rings before the answer.
+// "Switch from Zorvex to Xyzol at 8 pm": one tablet in the place of another (#159). Which of the two rings is asked, with both names on buttons, and neither rings before the answer. Where a no parts them ("Not Zorvex but Xyzol") the refused one is silent and on no button.
 // Only the narrow form, by the lead's word: the WHOLE sentence is one change, in English or Hinglish, of one tablet for one other, and nothing else stands in it but who said so, "every day" and one hour.
 // Somebody else, a third tablet, a first or a last day, a part of the day, a not in front, a question: none of it is known here, so all of it ends as if this file were not there.
 // The wide form looked for a change anywhere in a sentence. A reader who knew none of our tests found six ways in which it was worse than nothing, and one of them stopped the wrong person's tablet.
@@ -49,9 +49,11 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
   const plain = (x: string): string => x.replace(/§(\d+)§/g, (_, i: string) => sign[+i]).trim(), about = (a: Act, x: string): boolean => { const w = small(bare(a.what)), y = small(x); return w.length > 0 && (w.every((z) => y.includes(z)) || y.every((z) => w.includes(z))); };
   // A medicine, or a word that looks like a name: a reader took it for a tablet, or it is written as a name inside a sentence that says itself that one is put in the place of the other (`told`). Behind a mere no or "over" any word may stand: "Metformin is over, Pharmacy at 9".
   const fits = (x: string, told: boolean): boolean => { const w = x.replace(/ \d.*$/, ''); return !unnamed(w) && !DOES.test(w) && !small(w).some((y) => WORD.test(y)) && !KINSHIP.test(w) && !people.some((p) => fold(p) === fold(w)) && ownerOf(x) === undefined && (drug(w) || (strange(w.toLowerCase(), people) && (acts.some((a) => about(a, w)) || (told && /^\p{Lu}/u.test(w) && !words.trim().startsWith(w))))); };
-  let old = '', next = ''; for (const [i, re] of FORMS.entries()) { const told = i < TOLD, g = re.exec(said)?.groups; if (!g) continue; const [x, y] = [plain(g.old), plain(g.new)]; if (fits(x, told) && fits(y, told) && fold(x) !== fold(y)) { old = cap(x); next = cap(y); break; } } if (!old) return undefined;
+  let old = '', next = '', sure = false; for (const [i, re] of FORMS.entries()) { const told = i < TOLD, g = re.exec(said)?.groups; if (!g) continue; const [x, y] = [plain(g.old), plain(g.new)]; if (fits(x, told) && fits(y, told) && fold(x) !== fold(y)) { old = cap(x); next = cap(y); sure = !told; break; } } if (!old) return undefined;
   // Where no list knows either of them, the reader took both for tablets of every day: "Replace bulb with LED" is none.
   const its = acts.filter((a) => about(a, old)), hers = acts.filter((a) => about(a, next)); if (acts.length ? acts.some((a) => !its.includes(a) && !hers.includes(a)) || !(drug(old) || drug(next) || (its.length === 1 && hers.length === 1 && its[0] !== hers[0] && acts.every((a) => a.repeat && doseIn({ ...a, what: `Take ${bare(a.what)}` }, meds, people)))) : !drug(old) && !drug(next)) return undefined;
+  // "Zorvex ke badle paise lena 5 baje": something to do once is no tablet, unless a list knows it.
+  if (acts.some((a) => !a.repeat && !drug(bare(a.what)))) return undefined;
   const when = said.match(new RegExp(HOUR, 'giu')) ?? []; if (when.length > 1) return undefined;
   // What is on record under one of these names has to be exactly this one, and one's own. Amma's is never offered here, neither to ring nor to stop.
   const live = meds.filter((m) => m.at), like = (x: string) => live.filter((m) => { const own = small(m.name); return namedIn(x, [m]).length > 0 || small(x).some((w) => /\p{L}{3}/u.test(w) && own.includes(w)); }), same = (x: string) => live.find((m) => fold(m.name) === fold(x)); for (const x of [old, next]) if (like(x).some((m) => fold(m.name) !== fold(x) || ownerOf(m.name) !== undefined)) return undefined;
@@ -66,12 +68,16 @@ export async function changed(words: string, acts: Act[], h: Hands): Promise<Cha
   const mine = [...new Set([...its, ...hers])];
   const other = (x: string, of: Option[]): boolean => of.some((y) => y.deeds!.some((d) => fold(d.dose || d.what) !== fold(x)));   // "Is this your Zorvex, or a new one?" is another question
   // The old one rings already, and rings on until somebody says that it ends. That is asked only when the new one has its hour from this sentence and rings, or has been asked about first: or one tap would leave neither.
+  // A no and no question: of one that a list knows the gate hears it already, and the new one ends as it does without this file.
+  if (sure && !rings && drug(old)) return undefined;
   if (rings) {
     const [a] = hers, x = when[0] ? await alone(next, a) : undefined; if (!x?.sure.length || !x.ask || other(next, x.sure)) return undefined;
-    const g = await stops(), deed: Deed = { do: 'drop', what: rings.name, dose: rings.name, when: {}, id: rings.id }, sure = g.stopSure(g.firstHeard([deed], words, h, v).deeds, words, h, v);
-    const stop: Asks = 'question' in sure ? { text: sure.question.text, options: sure.question.options } : { text: say('endReminder', { thing: rings.name }, quiet), options: [{ key: 'end', label: say('endIt', {}, v), deeds: [deed] }, { key: 'leave', label: say('leaveIt', {}, v) }] };
+    const g = await stops(), deed: Deed = { do: 'drop', what: rings.name, dose: rings.name, when: {}, id: rings.id }, end = g.stopSure(g.firstHeard([deed], words, h, v).deeds, words, h, v);
+    const stop: Asks = 'question' in end ? { text: end.question.text, options: end.question.options } : { text: say('endReminder', { thing: rings.name }, quiet), options: [{ key: 'end', label: say('endIt', {}, v), deeds: [deed] }, { key: 'leave', label: say('leaveIt', {}, v) }] };
     return a?.time && x.sure.length === 1 ? { of: mine, deeds: x.sure[0].deeds!, questions: [stop] } : { of: mine, deeds: [], questions: [x.ask, stop] };
   }
+  // "Not Zorvex but Xyzol": what was refused is certain, so it stands on no button. The new one rings where it was read with the hour of the sentence, and is asked about otherwise.
+  if (sure) { const [a] = hers, x = await alone(next, a); return !x.ask || other(next, x.sure) ? undefined : a?.time && when[0] && x.sure.length === 1 ? { of: mine, deeds: x.sure[0].deeds!, questions: [] } : { of: mine, deeds: [], questions: [x.ask] }; }
   const all: Option[] = []; for (const [x, a] of [[next, hers[0] ?? its[0]], [old, its[0] ?? hers[0]]] as const) {
     const one = await alone(x, a); if (other(x, one.sure)) return undefined; if (one.sure.length) { all.push(...one.sure.map((y) => ({ ...y, label: `${x}, ${y.label}` }))); continue; }
     all.push({ key: '', label: x, pending: { deed: { do: 'task', what: x, dose: x, when: {} }, need: 'time', every: true } });

@@ -197,7 +197,9 @@ export function daysLine(q: DaysAbout, seen: DaysSeen, h: Pick<Hands, 'me' | 'f'
 }
 /** They asked for a thing by its name, and no day stands on record for it. What they said about it themselves is shown as their words, with the day on which they said it. */
 export function notOnRecord(q: DaysAbout, seen: DaysSeen, h: Pick<Hands, 'me'>, voice: Voice): { line: string; show: string[] } | undefined {
-  if (q.ask !== 'when' || q.only) return undefined; const { put, lang } = wordsIn(voice), x = seen.said; return { line: [put('unknown', { x: q.what! }), x ? put('youSaid', { d: moment(x.day, h.me.today, { exact: true, lang: lang as never, country: h.me.country }).text, x: x.text.replace(/\s+/g, ' ').slice(0, 160) }) : '', onlyEnglish(voice)].filter(Boolean).join(' '), show: [] };
+  if (q.ask !== 'when' || q.only) return undefined; const { put, lang, code } = wordsIn(voice), x = seen.said, what = q.what!;
+  // "I know of no Amma's birthday" would be no sentence.
+  return { line: [code === 'en' && !/['’]s /.test(what) && !/^\p{Lu}/u.test(what) ? `I know of no ${what}.` : put('unknown', { x: what }), x ? put('youSaid', { d: moment(x.day, h.me.today, { exact: true, lang: lang as never, country: h.me.country }).text, x: x.text.replace(/\s+/g, ' ').slice(0, 160) }) : '', onlyEnglish(voice)].filter(Boolean).join(' '), show: [] };
 }
 function wordsIn(voice: Voice) {
   const v = plainVoice(voice), code = v.other ?? (v.lang === 'hi' ? 'hi' : 'en'), i = Math.max(0, TONGUES.indexOf(code)), cap = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());

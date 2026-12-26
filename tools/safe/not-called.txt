@@ -5,13 +5,6 @@
 packages/sync/src/sync.ts Sync.sendFile: the app does not send files yet, #127
 packages/sync/src/sync.ts Sync.getFile: the app does not fetch files yet, #127
 packages/sync/src/sync.ts Sync.dropFile: the app does not take files out of the bucket one by one yet, #127
-packages/money/src/mail-file.ts proposeMail: mail is not read yet, #78
-packages/money/src/mail.ts readMail: mail is not read yet, #78
-packages/money/src/mail.ts check: mail is not read yet, #78
-packages/money/src/mail.ts fromGmail: mail is not read yet, #78
-packages/money/src/categories.ts teach: no page lets a person say what an entry was for, #128
-packages/money/src/file.ts explain: a payment that is said is not held against the bank's line for it yet, #128
-packages/money/src/ahead.ts commitTo: a yes to a repeating payment does not come this way, #128
 packages/assistant/src/background.ts fileEntry: no model is asked which kind an entry is, #128
 packages/assistant/src/guess.ts kindOf: the sealed guess has no page yet, #128
 packages/assistant/src/guess.ts intact: the sealed guess has no page yet, #128
@@ -38,7 +31,6 @@ packages/core/src/search.ts SQL: the engine has its own tables for the search
 packages/crypto/src/holders.ts lockSeed: the engine locks a browser's seeds by itself (browser.ts)
 packages/crypto/src/holders.ts openSeed: the engine opens a browser's seeds by itself (browser.ts)
 packages/crypto/src/holders.ts databaseKey: the engine makes the key of the records on a device by itself
-packages/money/src/money.ts convert: no page turns one currency into another, and a sum keeps its own
 packages/assistant/src/jobs.ts LIMITS: the vault counts by its own list
 
 # There for tests and evaluations, and meant so
@@ -59,7 +51,7 @@ packages/sync/src/protocol.ts PER_MINUTE: the tests' server counts by it, and a 
 packages/sync/src/protocol.ts CALLS: a test goes through every call there is
 
 # Called by its name from outside the code
-packages/money/src/packs/de.ts DE: found by going through all packs
+packages/money/src/packs/said.ts DE_SAID: found by going through all packs
 workers/relay/src/tally.ts Tally: Cloudflare starts it, named in wrangler.jsonc
 workers/relay/src/till.ts Till: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
@@ -68,5 +60,4 @@ workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
 
 # Issue 142: what rests is cut in parts. Each of these goes with its cut, and all of them with the file before the issue is closed.
 packages/core/src/resting.ts MAIL_RESTS: its cut comes with the offers and the list of what is read, #142
-packages/core/src/resting.ts PAPERS_REST: its cut comes with files that are only kept, #142
 packages/core/src/screens.ts haveOwe: the tests of papers ask it what a statement left behind; it goes with them, when files are only kept, #142

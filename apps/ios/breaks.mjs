@@ -39,6 +39,7 @@ if (process.argv.includes('--lines')) {
 }
 const phone = process.env.PHONE; if (!phone) throw new Error('PHONE: the id of a simulator that has started');
 const run = () => spawnSync('xcodebuild', ['test', '-project', 'Vidura.xcodeproj', '-scheme', 'Vidura', '-destination', `id=${phone}`, '-derivedDataPath', 'build', '-only-testing:ViduraTests', 'CODE_SIGN_IDENTITY=-', `ARCHS=${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`], { cwd: here, encoding: 'utf8', maxBuffer: 1 << 28 });
+if (!BREAKS.some(([n]) => n.includes(only))) { console.log(`No fault here has "${only}" in its name, so nothing is proven`); process.exit(1); }
 let missed = 0; const first = run(); if (first.status) { console.log(`STALE  with nothing broken the tests fail\n${first.stdout.slice(-3000)}`); process.exit(1); }
 for (const [name, file, from, to] of BREAKS.filter(([n]) => n.includes(only))) {
   const at = join(code, file), whole = readFileSync(at, 'utf8'); writeFileSync(at, whole.replace(from, () => to));

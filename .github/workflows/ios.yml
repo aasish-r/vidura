@@ -5,6 +5,7 @@ on:
     inputs:
       only: { description: 'Only these tests, for example ViduraTests or ViduraUITests/WalkTests', type: string, default: '' }
       breaks: { description: 'Then break one rule at a time, and see the tests notice', type: boolean, default: false }
+      fault: { description: 'With breaks: only those with these words in their name', type: string, default: '' }
       archive: { description: 'Only the app for a real iPhone, unsigned: what would be uploaded', type: boolean, default: false }
       mac: { description: 'Which Mac. The Intel one is slow, and a walk that waits for a ring may fail there for that alone', type: choice, options: [macos-26, macos-26-intel], default: macos-26 }
 permissions: { contents: read }
@@ -13,7 +14,7 @@ jobs:
   simulator:
     if: ${{ !inputs.archive }}
     runs-on: ${{ inputs.mac }}
-    timeout-minutes: 90
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -58,8 +59,9 @@ jobs:
         run: n=$(find ~/Library/Logs/DiagnosticReports -name 'Vidura-*.ips' | wc -l); echo "The app ended by itself $n times"; [ "$n" -eq 0 ]
       - name: Break one rule at a time
         if: inputs.breaks
-        timeout-minutes: 40
-        run: node apps/ios/breaks.mjs
+        timeout-minutes: 60
+        env: { FAULT: '${{ inputs.fault }}' }
+        run: node apps/ios/breaks.mjs "$FAULT"
       - name: What it looked like
         if: ${{ !cancelled() }}
         working-directory: apps/ios

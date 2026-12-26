@@ -2310,6 +2310,7 @@ const BREAKS = [
   ['not to stop giving is a refusal', 'packages/assistant/src/gate.ts', '/giving$/i.test(x) ? \'give\' : \' \'', 'x', 'second-question', 'a no with a condition is asked about'],
   ['two that are not to be stopped become one record', 'packages/assistant/src/gate.ts', 'new RegExp(`[,;]|${AND}`, \'iu\').test(rest) ? x : ', '', 'second-question', 'a no with a condition is asked about'],
   ['with or without food is a condition', 'packages/assistant/src/gate.ts', '(?!\\p{L}| or(?!\\p{L}))(?<tail>', '(?!\\p{L})(?<tail>', 'second-question', 'a no with a condition is asked about'],
+  ['"hai" is two o\'clock in Vietnam and in Hindi', 'packages/assistant/src/which.ts', "if (x === 'hai' && !", "if (x === 'hai' && !x && !", 'open-hour', '"hai" is no hour'],
   // A mistake of ours
   ['a page is not told that its view cannot be drawn', 'packages/engine/src/host.ts', 'mistake(e); w.failed?.(); queueMicrotask', 'mistake(e); queueMicrotask', 'fault', 'a view that fails says so'],
   ['a mistake leaves no trace', 'packages/engine/src/host.ts', "o.sql?.transaction([keep('mistakes', mistakes)]);", '', 'fault', 'a view that fails says so'],

@@ -2,6 +2,7 @@
 // A change is a list of whole-field writes under one stamp, so it lands everywhere or loses field by field, never torn.
 // The merge rules are R1's (docs/research/r1.md): a clock that a wrong wall clock cannot fool, words that are never dropped, a final forget.
 import { isThing, MINE, sound, standsAs, tooNew, isWords, writtenAs, type Day, type Happening, type Id, type Rec, type Role, type Thing, type Wall } from './schema.ts';
+import { crowded } from './shape.ts';
 import { holdsTaken, untaken } from './taken.ts';
 import { addDays, dayNo, days, wall } from './time.ts';
 
@@ -80,9 +81,11 @@ const STAMPS = new Set(['at', 'undoes', 'src', 'wasSrc', 'over', 'under', 'dead'
 /** What one field may hold, so that it always fits into one piece of a snapshot: the text that is shown, and beside it older versions while all of them together have this many bytes, and no more than so
  *  many. No person comes near it. `dead`: stamps that were replaced before they came, the newest of them. A device that makes them up would else fill a record without end. */
 const KEPT = { bytes: 1_000_000, versions: 200, dead: 1000 } as const;
-const inBytes = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v) ?? '').length;
+const inText = new TextEncoder(), sizes = new WeakMap<Version, number>();
+/** Kept with the version, which is never changed: a text with two hundred of them would else be measured whole for each word that is added. */
+const inBytes = (x: Version): number => { let n = sizes.get(x); if (n === undefined) { n = inText.encode(JSON.stringify(x.v) ?? '').length; sizes.set(x, n); } return n; };
 /** The newest first. */
-const within = (all: Version[]): Version[] => { if (all.length < 2) return all; let sum = inBytes(all[0].v), n = 1; for (; n < all.length && n < KEPT.versions; n++) { sum += inBytes(all[n].v); if (sum > KEPT.bytes) break; } return n < all.length ? all.slice(0, n) : all; };
+const within = (all: Version[]): Version[] => { if (all.length < 2) return all; let sum = inBytes(all[0]), n = 1; for (; n < all.length && n < KEPT.versions; n++) { sum += inBytes(all[n]); if (sum > KEPT.bytes) break; } return n < all.length ? all.slice(0, n) : all; };
 const versionOf = (r: Reg, v: unknown): Version => ({ at: r.at, src: r.src, v, ...(r.under ? { under: r.under } : {}) });
 /** Fields the index looks at. */
 const INDEXED = new Set(['did', 'lasts', 'role', 'from', 'when', 'thing', 'effects', 'parent', 'about', 'with', 'holder', 'serves', 'does', 'members']);
@@ -252,6 +255,8 @@ function named(r: Rec, mark: (id: Id | null | undefined) => void): void {
 /** A record can come from elsewhere with anything in it (`odd`). What is no list names nobody. */
 const listed = <T>(x: readonly T[] | undefined): readonly T[] => (Array.isArray(x) ? x : []);
 
+interface Laid { recs: Map<Id, Record<string, unknown>>; indexed: Set<Id>; hide: Set<Id>; forgot: { ids: Id[]; theirs: boolean }[] }
+const laid = (): Laid => ({ recs: new Map(), indexed: new Set(), hide: new Set(), forgot: [] });
 export class Store {
   /** Every record as it stands: see `standsAs`. No way up from one thing to the next ever comes back to where it began (`Ups`). */
   recs = new Map<Id, Rec>();
@@ -450,22 +455,39 @@ export class Store {
   }
 
   /** The same door for my own changes and everyone else's. Any order, any number of times, same result. Returns the records it touched. */
-  receive(c: Change): Set<Id> {
-    if (c.forget) this.log.whole();                            // it walks through every old change. If those cannot be had, nothing has been changed yet
-    const touched = new Set<Id>(), key = keyOf(c);
+  receive(c: Change): Set<Id> { return this.receiveAll([c]); }
+  /** Many at once, as they come in one box: the same as one after the other, and each record is laid down once. */
+  receiveAll(all: readonly Change[]): Set<Id> {
+    if (all.some((c) => c.forget)) this.log.whole();           // it walks through every old change. If those cannot be had, nothing has been changed yet
+    const touched = new Set<Id>(), at = laid(); this.laying = at;
+    try { for (const c of all) this.take(c, touched); } finally { this.laying = undefined; this.lay(at, touched); }
+    return touched;
+  }
+  /** While changes are taken in: the records as they are becoming, those whose place in the index moves, those that may be gone or back, and what was forgotten.
+   *  Each record is laid down once at the end, however many writes it got. Copied for each of them, the fields of one record cost their square, and a few thousand small changes stopped a device for minutes. */
+  private laying: Laid | undefined;
+  private lay(at: Laid, touched: Set<Id>): void {
+    if (at.forgot.length) {
+      this.erase(at.forgot.flatMap((x) => x.ids)); for (const theirs of [true, false]) if (at.forgot.some((x) => x.theirs === theirs)) for (const id of this.untake(theirs)) touched.add(id);
+    }
+    for (const [id, w] of at.recs) if (!this.forgotten.has(id)) this.set(id, w, at.indexed.has(id));
+    for (const id of at.hide) if (!this.forgotten.has(id)) this.hide(id);
+    for (const id of this.lean()) { touched.add(id); this.dirty.recs.add(id); }
+    this.regs.rest();
+  }
+  private take(c: Change, touched: Set<Id>): void {
+    const key = keyOf(c);
     // A change that changes nothing is nobody's: were its stamp remembered here, and not by the device that made it, the next real change
     // under that stamp would be taken for one already here, and its words lost.
-    if (!c.ops.length && !c.forget && !c.undoes) return touched;
+    if (!c.ops.length && !c.forget && !c.undoes) return;
     this.last = Math.max(this.last, this.heard(c.at));
-    if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return touched;
+    if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return;
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { for (const g of this.gaps) if (g.d === deviceOf(c.at) && !g.to) g.to = c.at; this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
-    if (c.forget) { this.erase(c.forget); for (const id of c.forget) { this.blank(id); touched.add(id); if (deviceOf(c.at) !== this.device) this.late.add(id); } for (const id of this.untake(deviceOf(c.at) !== this.device)) touched.add(id); }
+    if (c.forget) { const theirs = deviceOf(c.at) !== this.device; this.laying!.forgot.push({ ids: c.forget, theirs }); for (const id of c.forget) { this.forgotten.add(id); this.blank(id); touched.add(id); if (theirs) this.late.add(id); } }
     let same = true; const ops: Op[] = [];
     for (const o of c.ops) { const x = this.forgotten.has(o.id) ? undefined : this.cleanOp(o, deviceOf(c.at) !== this.device); if (x) ops.push(x); if (x !== o) same = false; }
     this.log.set(key, same ? c : { ...c, ops }); this.dirty.log.add(key); this.note(key, c); this.stale(false);                 // also when every write in it lost: it is in the log all the same
     for (const o of ops) { this.apply(c.at, o); touched.add(o.id); this.dirty.recs.add(o.id); }
-    for (const id of this.lean()) { touched.add(id); this.dirty.recs.add(id); }
-    this.regs.rest(); return touched;
   }
   /** Everything written since the last time, once. Whoever keeps the records on disk asks after each change. */
   /** My own changes since the last `drain` that came after this stamp. Only what the log holds may be sent. */
@@ -489,16 +511,18 @@ export class Store {
   /** My own change, back from the shared log: a piece of something this device already holds whole. */
   private echo(c: Change): boolean {
     const whole = c.part ? this.log.get(c.at) : undefined;
-    return !!whole && !whole.part && c.ops.every((o) => whole.ops.some((x) => x.id === o.id && x.f === o.f));
+    if (!whole || whole.part) return false; const its = new Set(whole.ops.map((x) => `${x.f} ${x.id}`)); return c.ops.every((o) => its.has(`${o.f} ${o.id}`));
   }
   private apply(at: Stamp, o: Op): void {
     const regs = this.regs.get(o.id) ?? {}, cur = regs[o.f], mine: Version = { at, src: o.src ?? at, v: o.v, ...(o.under ? { under: o.under } : {}) };
     this.regs.set(o.id, regs);
     if (o.f === 'gone') { if (!cur || cur.at < at) { regs.gone = { at, src: mine.src, ...(o.v ? { hides: o.over ?? [] } : {}) }; this.hide(o.id); } return; }
+    // Something forgotten in the same box may stand in what is written over here, and was mine.
+    if (this.laying?.forgot.length && cur && holdsTaken(o.f) && deviceOf(cur.at) === this.device) this.clean(o.f, this.becoming(o.id)?.[o.f], this.laying.forgot.some((x) => x.theirs));
     if (!isWords(o.f)) { if (!cur || cur.at < at) { regs[o.f] = { at, src: mine.src }; this.write(o.id, o.f, o.v); if (o.f === 'did') this.hide(o.id); } return; }
     // Words: every version stands until someone who had it in front of them replaces it. The newest one is shown.
     mine.v ??= undefined;
-    const now = (this.recs.get(o.id) as unknown as Record<string, unknown> | undefined)?.[o.f], over = new Set(o.over ?? []), dead = new Set(cur?.dead ?? []);
+    const now = this.becoming(o.id)?.[o.f], over = new Set(o.over ?? []), dead = new Set(cur?.dead ?? []);
     const standing: Version[] = cur?.at ? [versionOf(cur, now), ...(cur.more ?? [])] : [];
     if (this.halfway) for (const s of over) this.halfway.add(wordAt(s, o.id, o.f));
     if (this.gaps.length) this.replaced([...over].map((s) => wordAt(s, o.id, o.f)));
@@ -516,7 +540,7 @@ export class Store {
   isOff(id: Id): boolean { return this.off.has(id); }
   /** `gone` is worked out from the registers and never merged as a value, so it comes out the same in whatever order the changes arrive. */
   private hide(id: Id): void {
-    const gone = this.taken(id);
+    if (this.laying) { this.laying.hide.add(id); return; } const gone = this.taken(id);
     if (gone) this.off.add(id); else this.off.delete(id);
     if (gone !== !!this.recs.get(id)?.gone || !this.recs.has(id)) this.write(id, 'gone', gone || undefined);
   }
@@ -542,10 +566,15 @@ export class Store {
     return changed;
   }
   private write(id: Id, f: string, v: unknown): void {
-    const old = this.recs.get(id), w = { ...(this.asWritten(id) ?? { id }) } as Record<string, unknown>;
-    if (drops(f, v)) delete w[f]; else w[f] = v; const r = this.stand(w as unknown as Rec);
-    if (INDEXED.has(f)) this.put(r, old); else { this.stale(isThing(r)); this.recs.set(id, r); this.judge(r); }
+    const at = this.laying, half = at?.recs.get(id), w = half ?? { ...(this.asWritten(id) ?? { id }) } as Record<string, unknown>;
+    if (drops(f, v)) delete w[f]; else w[f] = v;
+    if (!at) this.set(id, w, INDEXED.has(f)); else { if (!half) at.recs.set(id, w); if (INDEXED.has(f)) at.indexed.add(id); }
   }
+  private set(id: Id, w: Record<string, unknown>, indexed: boolean): void {
+    const old = this.recs.get(id), r = this.stand(w as unknown as Rec); if (indexed) this.put(r, old); else { this.stale(isThing(r)); this.recs.set(id, r); this.judge(r); }
+  }
+  /** A record as it is becoming, or as it stands. */
+  private becoming(id: Id): Record<string, unknown> | undefined { return this.laying?.recs.get(id) ?? this.recs.get(id) as unknown as Record<string, unknown> | undefined; }
 
   /**
    * Undo = a new change that puts back every field this change still owns. A field written since, by anyone, is left
@@ -612,7 +641,7 @@ export class Store {
     // Said once by this device, and nobody has done anything to the sentence or that record since: another version that knows other rules is not corrected in turn, or the two never stop (proposal 050).
     const own = evened.filter((c) => deviceOf(c.at) === this.device), since = (at: Stamp, id: Id) => { for (const [k, c] of this.log) if (k > at && c.say !== EVENED && c.ops.some((o) => o.id === id || o.id === source)) return true; return false; };
     const left = ops.filter((o) => { const had = own.findLast((c) => c.ops.some((x) => x.id === o.id && x.f === o.f && same([x.v, x.src], [o.v, o.src]))); return !had || since(had.at, o.id); });
-    if (!left.length) return undefined; const change: Change = { at: this.stamp(ops), by, from: source, say: EVENED, ops: left }; return this.keep(change);
+    if (!left.length || crowded(left)) return undefined; const change: Change = { at: this.stamp(ops), by, from: source, say: EVENED, ops: left }; return this.keep(change);
   }
 
   /**
@@ -721,7 +750,8 @@ export class Store {
     for (const id of news) { this.blank(id); touched.add(id); this.late.add(id); }
     if (news.length) for (const id of this.untake(true)) touched.add(id);
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
-    for (const [id, regs] of s.regs) {
+    const at = laid(); this.laying = at;                        // each record once, as in `receive`
+    try { for (const [id, regs] of s.regs) {
       if (this.forgotten.has(id)) continue;
       const my = this.regs.get(id) ?? {}; this.regs.set(id, my);
       for (const [f, r] of Object.entries(regs)) {
@@ -735,9 +765,8 @@ export class Store {
         my[f] = { at: top.at, src: top.src, ...(top.under ? { under: top.under } : {}), ...(more.length ? { more } : {}) }; this.write(id, f, top.v); touched.add(id);
       }
       if (my.gone) this.hide(id);
-    }
-    for (const id of this.lean()) touched.add(id);
-    this.regs.rest(); this.dirty.seen = true; if (!before) this.saw(theirs, s.gaps);
+    } } finally { this.laying = undefined; this.lay(at, touched); }
+    this.dirty.seen = true; if (!before) this.saw(theirs, s.gaps);
     for (const id of touched) this.dirty.recs.add(id);
     return touched;
   }

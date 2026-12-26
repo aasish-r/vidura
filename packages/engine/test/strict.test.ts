@@ -8,6 +8,7 @@ import { Account, decode, encode, MemoryStore, tagOf } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Status } from '../src/api.ts';
 import { createEngine, type Host, type Joins } from '../src/host.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
 
 const NOON = Date.UTC(2026, 11, 17, 6, 30), json = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
@@ -49,4 +50,13 @@ test('a task that somebody dated past every time: what cannot be kept is not ans
 test('a newer Vidura is said to be one, and with one tap it goes on without that', async () => {
   const x = await beside(); await x.send(new Uint8Array([2, 1])); await x.send(new Uint8Array([2, 2])); await x.send(x.pack({ changes: [x.change([['theirs', [['role', 'note'], ['name', 'After it'], ['by', 'me'], ['via', 'said']]]])] })); await x.e.wake();
   const s = await status(x.e); assert.deepEqual([s.stopped, s.goOn], ['update', true]); assert.match(s.copy!, /A newer Vidura is needed.*go on without it, if you say so\.$/); const d = await x.e.keys({ step: 'goOn' }); assert.equal(d.ok, true); await x.e.wake(); assert.deepEqual([(await status(x.e)).stopped, (await status(x.e)).goOn], [undefined, undefined]); assert.ok((await pages(x.e)).includes('After it'));
+});
+test('boxes that are small and hold much: the engine takes them in without standing still, every page opens, and a sentence is answered as before', async () => {
+  const x = await beside(), lots = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i)), took = async (what: string, most: number) => { const from = own(); await x.e.wake(); assert.equal((await status(x.e)).stopped, undefined); assert.deepEqual(await pages(x.e), ['A note of mine']); const ms = own() - from; assert.ok(ms < most, `${what}: ${Math.round(ms)} ms of work`); };
+  // Written by hand: a list that says how long it is, and that many empty changes.
+  const empty = Buffer.alloc(1_500_014, 0x40); empty.set([0xa1, 0x67, ...Buffer.from('changes'), 0x9a, 0, 0x16, 0xe3, 0x60]); for (let i = 0; i < 4; i++) await x.send(new Uint8Array([1, ...deflateRawSync(empty)])); await took('empty changes', 3000);
+  for (let i = 0; i < 3; i++) await x.send(x.pack({ changes: lots(5000, (j) => x.change([['odd', [['text', `${j % 9}`]]]])) })); await took('one text', 6000);
+  await x.send(x.pack({ changes: lots(4000, (i) => x.change([['odd', lots(20, (j) => [`f${i}_${j}`, 1])]])) })); await took('one record', 6000);
+  await x.send(x.pack({ changes: lots(5000, (i) => json({ ...JSON.parse(new TextDecoder().decode(x.change([]))), forget: [`gone${i}`] })) })); await took('much that is forgotten', 6000);
+  assert.ok((await x.e.run({ do: 'write', text: 'Another' })).ok); x.e.stop(); assert.ok((await pages(x.open(x.sql))).includes('Another'));
 });

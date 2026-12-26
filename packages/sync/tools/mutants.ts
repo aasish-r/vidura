@@ -1,8 +1,9 @@
 // Every rule that keeps a life safe, and the smallest edit that breaks it. mutate.ts makes each edit in turn and expects a test to fail.
 // `find` must stand exactly once in the file, so a rule that is rewritten has to be looked at again here.
 export interface Mutant { rule: string; file: string; find: string; put: string; tests: Suite }
-export type Suite = 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked' | 'sizes' | 'strict';
+export type Suite = 'merge' | 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked' | 'sizes' | 'strict';
 export const SUITES: Record<Suite, string> = {
+  merge: 'packages/core/test/merge.test.ts',
   story: 'packages/sync/test/sync.test.ts', account: 'packages/sync/test/account.test.ts', edges: 'packages/sync/test/edges.test.ts',
   crypto: 'packages/crypto/test/crypto.test.ts', server: 'packages/crypto/test/server.test.ts',
   going: 'packages/sync/test/going-on.test.ts', stops: 'packages/sync/test/stops.test.ts', asked: 'packages/sync/test/server.test.ts', sizes: 'packages/crypto/test/sizes.test.ts', strict: 'packages/sync/test/strict.test.ts',
@@ -16,7 +17,7 @@ export const MUTANTS: Mutant[] = [
   // ---- the merge, in the core ----
   m('story', CORE, 'the newest write wins, not the last to arrive', "if (!isWords(o.f)) { if (!cur || cur.at < at) {", 'if (!isWords(o.f)) { if (at) {'),
   m('strict', CORE, 'the clock is later than anything seen', 'this.last = Math.max(this.last, this.heard(c.at));\n    if (this.log.has(key)', 'if (this.log.has(key)'),
-  m('story', CORE, 'a change that changes nothing leaves no stamp behind, on any device', 'if (!c.ops.length && !c.forget && !c.undoes) return touched;', ''),
+  m('story', CORE, 'a change that changes nothing leaves no stamp behind, on any device', 'if (!c.ops.length && !c.forget && !c.undoes) return;', ''),
   m('story', CORE, 'nor is it given one', "at: ops.length ? this.stamp(ops) : ''", 'at: this.stamp()'),
   m('story', SYNC, 'no change is sent under an old stamp', "if (at <= newest) throw new NotNewer('a change must be newer than the last');", ''),
   m('story', CORE, 'two versions of words both stand', 'if (!dead.delete(at)) standing.push(mine);', 'if (!dead.delete(at)) { standing.length = 0; standing.push(mine); }'),
@@ -70,12 +71,23 @@ export const MUTANTS: Mutant[] = [
   m('edges', LOOP, 'and really looked at, not only asked for', 'this.#look = null; this.#sync.retry();', 'this.#look = null;'),
   m('edges', LOOP, 'opening the app does not put it off', 'this.#look ??= this.#clock.now()', 'this.#look = this.#clock.now()'),
   m('edges', LOOP, 'nothing flickers while it is looked at', 'if (!STOPPED.has(this.#status.state)) this.#say(', 'this.#say('),
-  m('strict', MERGE, 'a change that is none counts as empty', 'if (c && (!from || deviceOf(c.at) === from[i])) s.receive(c); else odd.push(i);', 's.receive(c ?? openChange(b));'),
+  m('strict', MERGE, 'a change that is none counts as empty', 'if (c && (!from || deviceOf(c.at) === from[i])) all.push(c); else odd.push(i);', 'all.push(c ?? openChange(b));'),
   m('strict', FORM, 'a box that is none counts as empty', "throw e instanceof Unfit ? e : new Unfit('not packed as ours');", 'throw e;'),
   m('strict', FORM, 'what a box says is looked at, too', "if (!like(v, BOX, MORE)) throw new Unfit('no box');", ''),
   m('strict', SYNC, 'and it is known whose it was', 'if (e instanceof Unfit) odd.add(r.dev);', 'if (e instanceof Unfit) void 0;'),
   m('strict', FORM, 'what a box unpacks to has a limit', "if (size > most) { await from.cancel().catch(() => {}); throw new Unfit('too much'); }", ''),
   m('strict', FORM, 'and is counted while it unpacks', "size += value.length; if (size > most) {", 'size += value.length; if (size > most * 60) {'),
+  m('strict', FORM, 'a box has only so many changes', 'some(bytes, CHANGES)', 'some(bytes, Infinity)'),
+  m('strict', FORM, 'and only so many values, whatever their name is', 'return decode(all, VALUES);', 'return decode(all);'),
+  m('strict', SHAPE, 'a change writes only so much of one record', 'if (n > WRITES) return false; ', ''),
+  m('strict', SHAPE, 'counted for the record, however often it is named', '(many.get(o[0]) ?? 0) + o[1].length', 'o[1].length'),
+  m('strict', SHAPE, 'and nobody writes more here', 'if (m > WRITES) return true; ', ''),
+  m('strict', STORE, 'a record is laid down once for all the changes of a lump', 'for (const c of all) this.take(c, touched);', 'for (const c of all) { const one = laid(); this.laying = one; this.take(c, touched); this.laying = undefined; this.lay(one, touched); }'),
+  m('strict', SYNC, 'only so much is held open at a time', '      if (held > TOGETHER) break;\n', ''),
+  m('strict', SYNC, 'and the server is not asked again for the rest', '? rows.slice(opened.length) : [];', '? [] : [];'),
+  m('merge', STORE, 'something of mine that is written over in the lump in which it is forgotten is still mine', 'if (this.laying?.forgot.length && cur &&', 'if (this.laying?.forgot.length === -1 && cur &&'),
+  m('merge', STORE, 'what is forgotten in a lump is forgotten for the changes after it', '{ this.forgotten.add(id); this.blank(id); touched.add(id);', '{ this.blank(id); touched.add(id);'),
+  m('merge', STORE, 'a lump puts a record under its new day', 'if (INDEXED.has(f)) at.indexed.add(id);', ''),
   m('strict', SHAPE, 'no field is called as what a record is found by', "const TAKEN = new Set(['id',", 'const TAKEN = new Set(['),
   m('strict', SHAPE, 'a name has no comma', '{0,63}$/;', '{0,63}(,.*)?$/;'),
   m('strict', SHAPE, 'nor may a write say whose field it is', "&& !Object.hasOwn(w, 'id') ", ''),

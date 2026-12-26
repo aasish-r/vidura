@@ -4,13 +4,14 @@ import { test } from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import * as fc from 'fast-check';
-import { type Change, mergeOf, NotKept, packChange, stampOf, timeOf, Store as Core } from '@vidura/core';
+import { type Change, mergeOf, NotKept, tooLarge, WRITES, packChange, stampOf, timeOf, Store as Core } from '@vidura/core';
 import { TooNew } from '@vidura/crypto';
 import { encode } from '../src/cbor.ts';
-import { boxIn, boxOut, partIn, UNPACKED, Unfit } from '../src/format.ts';
+import { boxIn, boxOut, CHANGES, partIn, UNPACKED, Unfit } from '../src/format.ts';
 import { tagOf } from '../src/merge.ts';
 import { type Call, LIMITS } from '../src/protocol.ts';
-import { FOLD, Fault, HELP } from '../src/sync.ts';
+import { FOLD, Fault, HELP, TOGETHER } from '../src/sync.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 import { type Device, World, all } from './world.ts';
 
 const RUNS = Number(process.env.RUNS ?? 60), text = new TextEncoder(), json = (v: unknown) => text.encode(typeof v === 'string' ? v : JSON.stringify(v));
@@ -28,11 +29,20 @@ class Changed {
 }
 const rounds = async (...ds: Device[]) => { for (let i = 0; i < 3; i++) for (const d of ds) await d.sync.round(); };
 const deep = (n: number): string => `${'['.repeat(n)}1${']'.repeat(n)}`, note = [['role', 'note'], ['name', 'x'], ['by', 'me'], ['via', 'said']];
+/** A box of so many single bytes, without making the values here. `head`: what stands before them. */
+const many = (n: number, one: number, name = 'changes') => { const list = (s: string, k: number) => [0x60 | s.length, ...Buffer.from(s), 0x9a, k >>> 24, (k >> 16) & 255, (k >> 8) & 255, k & 255], head = [...(name === 'changes' ? [0xa1] : [0xa2, ...list('changes', 0)]), ...list(name, n)], b = Buffer.alloc(head.length + n, one); b.set(head); return new Uint8Array([1, ...deflateRawSync(b)]); };
+const lots = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i));
+/** What all of them together may cost the devices here, in seconds of work and in MB. Each takes about a tenth of it. */
+const COST = { seconds: 12, mb: 700 };
 /** Each: what is sent, and whether it counts as nothing. Those that do not are odd values under good names, which every device keeps and no page shows. */
 const BAD: [string, (c: Changed) => Uint8Array | Promise<Uint8Array>, 'nothing' | 'kept'][] = [
   ['a change that is not JSON', (c) => pack({ changes: [json('{"at":'), c.change([['whole', note]])] }), 'nothing'], ['a change that is a number', () => pack({ changes: [json('5')] }), 'nothing'],
   ['no list of changes', () => pack({ forgets: true }), 'nothing'], ['changes that are no bytes', () => pack({ changes: ['x'] }), 'nothing'], ['not a box at all', () => pack(7), 'nothing'],
   ['nothing', () => new Uint8Array(0), 'nothing'], ['a format that never was', () => pack({ changes: [] }, 0), 'nothing'], ['not packed', () => new Uint8Array([1, 9, 9, 9, 9]), 'nothing'], ['half of a box', () => pack({ changes: [new Uint8Array(500)] }).slice(0, 9), 'nothing'],
+  ['a million and a half empty changes', () => many(1_500_000, 0x40), 'nothing'], ['a million and a half values under a name that nobody knows', () => many(1_500_000, 0x80, 'later'), 'nothing'],
+  ['one change more than a box has', (c) => pack({ changes: lots(CHANGES + 1, (i) => c.change([['odd9', [['text', `${i % 7}`]]]])) }), 'nothing'], ['as many small changes to one text as a box has', (c) => pack({ changes: lots(CHANGES, (i) => c.change([['odd9', [['text', `${i % 7}`]]]])) }), 'kept'],
+  ['one write more for a record than a change has', (c) => pack({ changes: [c.change([['odd9', lots(WRITES, (i) => [`f${i}`, 1])], ['odd8', note], ['odd9', [['last', 1]]]])] }), 'nothing'], ['as many writes for each of some records as a change has', (c) => pack({ changes: [c.change(lots(60, (r) => [`odd9${r}`, lots(WRITES, (i) => [`f${i}`, 1])]))] }), 'kept'],
+  ['one record that gets twenty new fields from each of many changes', (c) => pack({ changes: lots(4000, (i) => c.change([['odd9', lots(20, (j) => [`f${i}_${j}`, 1])]])) }), 'kept'],
   ['200 MB of nothing', () => new Uint8Array([1, ...deflateRawSync(new Uint8Array(200_000_000))]), 'nothing'],
   ['`id` as a field', (c) => pack({ changes: [c.change([['one', [['id', 'other']]]])] }), 'nothing'], ['a name with commas', (c) => pack({ changes: [c.change([['one', [['role,name,by,via', 1]]]])] }), 'nothing'], ['a name with a space', (c) => pack({ changes: [c.change([['one', [['role name', 1]]]])] }), 'nothing'],
   ['a name every object has', (c) => pack({ changes: [c.change([['one', [['constructor', 1]]]]), c.change([['one', [{ f: 'toString', v: 1 }]]])] }), 'nothing'], ['the name of what an object is', (c) => pack({ changes: [json(`{"at":"${c.at()}","by":"me","ops":[["one",[["reply",{"__proto__":{"x":1}}]]]]}`)] }), 'nothing'],
@@ -48,7 +58,8 @@ const BAD: [string, (c: Changed) => Uint8Array | Promise<Uint8Array>, 'nothing' 
 ];
 for (const [what, bad, how] of BAD) test(`${what}: nobody stops, and all stay the same`, { timeout: 60_000 }, async () => {
   const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('one', { text: 'one' }); await rounds(a, b); a.forget((a.put('x', { text: 'x' }), 'x')); await rounds(a, b);
-  await c.send(await bad(c)); await c.good('after'); await rounds(a, b);
+  await c.send(await bad(c)); await c.good('after'); const work = own(), room = process.resourceUsage().maxRSS; await rounds(a, b);        // waits: maxRSS is memory and no clock
+  assert.ok(own() - work < COST.seconds * 1000, `${Math.round(own() - work)} ms of work`); assert.ok((process.resourceUsage().maxRSS - room) / 1000 < COST.mb, 'and of memory');      // waits: the same
   for (const d of [a, b]) { assert.deepEqual([d.sync.fault, d.sync.canGoOn, d.sync.differs, d.sync.lacks, !!d.core.find('after')], [null, false, false, false, true]); assert.deepEqual([...d.sync.odd.keys()], how === 'nothing' ? [third.seat.dev] : [], 'and it is known whose it was'); assert.deepEqual(d.texts('one'), ['one']); assert.ok(!d.core.find('whole') === !what.includes('JSON')); }
   // Everybody goes on: they write, somebody new comes in, it is folded, and an app that is opened again has the same.
   const n = w.fresh(); await rounds(n); a.put('two', { text: 'a' }); b.put('one', { text: 'b' }); n.put('three', { text: 'n' }); await rounds(a, b, n); a.forget('three'); w.time += FOLD.mine + 1; await rounds(a, b, n); assert.ok(w.space.live, 'folding goes on'); const late = w.fresh(); await rounds(late, a);
@@ -78,6 +89,15 @@ test('three hundred boxes that speak of a snapshot cost one question to the serv
 test('what a box unpacks to is counted while it unpacks', async () => {
   const big = new Uint8Array([1, ...deflateRawSync(new Uint8Array(400_000_000))]), before = process.memoryUsage().arrayBuffers; await assert.rejects(boxIn(big), Unfit); await assert.rejects(partIn(big), Unfit); assert.ok(process.memoryUsage().arrayBuffers - before < 3 * UNPACKED.part, 'and never held as a whole');
   const most = new Uint8Array(UNPACKED.box - 100), ok = await boxOut({ changes: [most] }); assert.equal((await boxIn(ok)).changes[0].length, most.length); await assert.rejects(boxIn(pack({ changes: [new Uint8Array(UNPACKED.box)] })), Unfit);
+});
+test('many boxes that are small and hold much are opened a few at a time, and what is taken in is written down before the next', async () => {
+  const w = new World(), [a, , third] = w.devices, c = new Changed(third), big = pack({ changes: [new Uint8Array(UNPACKED.box - 100)] }); for (let i = 0; i < 12; i++) await c.send(big); await c.good('after'); w.sent.length = 0;
+  const lumps: number[] = [], real = a.merge.receive.bind(a.merge); a.merge.receive = (cs, from) => { lumps.push(cs.reduce((n, x) => n + x.length, 0)); return real(cs, from); }; let writes = 0; const write = a.disk.write.bind(a.disk); a.disk.write = (x) => { writes++; write(x); };
+  await a.sync.pull(); assert.ok(a.core.find('after')); assert.ok(Math.max(...lumps) <= TOGETHER + UNPACKED.box, `${Math.max(...lumps)} at once`); assert.ok(writes >= 4, `${writes} times`); assert.equal(w.sent.filter((x) => x.call === 'pull').length, 1, 'and the server is asked once');
+});
+test('nobody writes what the others would take for nothing', () => {
+  const op = (id: string, i: number) => ({ id, f: `f${i}`, v: 1 }), of = (ops: object[]) => ({ at: stampOf(1000, 'aaaa'), by: 'me', ops }) as Change;
+  assert.equal(tooLarge(of(lots(WRITES, (i) => op('one', i)))), false); assert.equal(tooLarge(of(lots(WRITES + 1, (i) => op('one', i)))), true); assert.equal(tooLarge(of(lots(WRITES * 3, (i) => op(`r${i % 3}`, i)))), false); assert.equal(tooLarge(of([{ id: 'one', f: 'text', v: 'x'.repeat(1_000_000) }])), true);
 });
 test('a newer Vidura is said to be one, and with one tap the person goes on without all that it has written up to then', async () => {
   const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('one', { text: 'one' }); await rounds(a);

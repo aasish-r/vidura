@@ -10,6 +10,7 @@ import { createEngine, type Host, type Options } from '../src/host.ts';
 import { TooLong } from '../src/papers.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 import { forgetAll } from './twice.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
 const engine = (records: Store = meera(), more: Partial<Options> = {}): Host => createEngine({ records, sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...more });
@@ -148,7 +149,7 @@ test('with any paper waiting, a tick stays under a tenth of a second, whatever t
   const torn = accountPdf(many(2000)); torn[Buffer.from(torn).lastIndexOf('\nendstream') - 1] ^= 1; const nameless = () => { const s = meera(); s.commit('meera', [{ ...(s.thing('account') as Thing), ends: undefined } as Rec, ...Array.from({ length: 8 }, (_, i) => ({ id: `other${i}`, role: 'line' as const, name: `Other ${i}`, by: 'meera', via: 'said' as const, line: { unit: 'INR', shape: 'level' as const, kind: 'account' as const } }))]); return s; };
   for (const [name, papers, records] of [['another balance', [clashing, accountPdf(many(2000))], meera()], ['which account', [accountPdf(many(2000))], nameless()], ['whose', [accountPdf(many(2000, { holder: 'ARJUN SAMPLE', ends: '9999' }))], meera()], ['damaged', [torn], meera()]] as const) {
     let now = NOW; const e = engine(records, { clock: () => now }); for (const [i, b] of papers.entries()) { await give(e, `p${i}`, b); await e.idle(); } assert.equal((await opens(e)).length, 1, name);
-    const drawn: unknown[] = [], stop = e.status((x) => { drawn.push(x); }), took: number[] = []; for (let i = 0; i < 6; i++) { now += 60_000; const t = performance.now(); if (i % 2) await e.run({ do: 'write', text: `Line ${i}` }); await opens(e); await e.once('bell', {}); took.push(performance.now() - t); } stop();
+    const drawn: unknown[] = [], stop = e.status((x) => { drawn.push(x); }), took: number[] = []; for (let i = 0; i < 6; i++) { now += 60_000; const t = own(); if (i % 2) await e.run({ do: 'write', text: `Line ${i}` }); await opens(e); await e.once('bell', {}); took.push(own() - t); } stop();
     assert.ok(Math.min(took[1], took[3], took[5]) < 100 && Math.min(took[0], took[2], took[4]) < 100, `${name}: ${took.map(Math.round).join(', ')} ms`); assert.equal((await opens(e)).length, 1, name);
   }
 });

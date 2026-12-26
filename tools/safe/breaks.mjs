@@ -7,6 +7,10 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['a test goes by the clock on the wall and nobody says so', 'tools/safe/clocks.ts', 'CLOCK.test(text', 'false && CLOCK.test(text', 'tools/safe/test/clocks.test.ts', 'a clock without a reason'],
+  ['a clock with its reason above it is refused all the same', 'tools/safe/clocks.ts', " && !REASON.test(all[i - 1] ?? '')", '', 'tools/safe/test/clocks.test.ts', 'a clock with a reason'],
+  ['a short piece is measured by one step of the clock', 'tools/safe/own-time.ts', 'while (used < long)', 'while (!n)', 'tools/safe/test/clocks.test.ts', 'shorter than a step'],
+  ['the time of the slow first calls is counted in', 'tools/safe/own-time.ts', 'Math.min(best, used / n)', 'used / n + (best === Infinity ? 0 : best)', 'tools/safe/test/clocks.test.ts', 'quickest round'],
   ['somebody pushes while main is held', 'tools/team/push.ts', 'if (hold && !mine(hold, word)) stop(', 'if (!hold && word) stop(', 'tools/team/test/push.test.ts', 'while main is held'],
   ['a stranger holds main for everybody', 'tools/team/push.ts', '.filter((p) => p.user.login === owner)', '.filter(() => true)', 'tools/team/test/push.test.ts', 'a stranger holds nothing'],
   ['a hold never ends', 'tools/team/push.ts', ' || until <= now ?', ' ?', 'tools/team/test/push.test.ts', 'a hold stands until its hour'],

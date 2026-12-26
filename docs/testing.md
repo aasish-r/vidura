@@ -23,8 +23,10 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 ## A limit of time counts the test's own time
 
-- **Work is measured with `process.cpuUsage()` and not with `performance.now()`.** The clock on the wall also counts what the machine does for others. On 25 December the same page took 314 ms on a quiet machine and 1,748 on a busy one, over its limit of 1,500; its own time was 405 and 320. `own` in `packages/assistant/test/long.test.ts` shows how.
-- Where something *waits*, for a phone or a server, the wall is right, and the limit has to be generous.
+- **Work is measured with `own` or `each` from `tools/safe/own-time.ts`, and not with `performance.now()`.** `npm run lines` names a test that reads a clock by itself. The clock on the wall also counts what the machine does for others. On 25 December the same page took 314 ms on a quiet machine and 1,748 on a busy one, over its limit of 1,500; its own time was 405 and 320.
+- **The process's own clock moves in steps, of 4 ms on our machines.** What is shorter is repeated: `each`. On 26 December `leans.test.ts` read 3 and 12 ms for work that takes 4 and 12, and was red in one run of ten on a quiet machine, an hour after it had been moved to that clock.
+- **Two sizes are compared four times apart, and what is over is asked again.** Twice the size takes up to three times as long in honest work and four times in bad work. Four times the size takes 4 to 9 times as long, and 16 or more.
+- Where something *waits*, for a phone or a server, the wall is right, and the limit has to be generous. `// waits:` and for what, on the line or above it, says so.
 
 ## A wait has an end, and says what it saw
 

@@ -162,7 +162,10 @@ test('a record of which only the stamps are left keeps its own name', () => {
   const { store } = load(sql, () => 1, () => 'b'); for (const { id } of [one, two]) { assert.equal(store.recs.has(id), false); assert.ok(store.regs.get(id), id); }
 });
 test('what is only made ready for later waits a second after an answer, and for nothing where nobody spoke', async () => {
+  // waits: a second of quiet after an answer, and none where nobody spoke
   const breath = () => new Promise<void>((r) => { setImmediate(r); }), real = await import('../src/reading.ts'); let practised = 0; const reading = async () => ({ ...real, practise: async (quiet: () => Promise<void>) => { await quiet(); practised = performance.now(); } });
+  // waits: for nothing, half a second at most
   const calm = createEngine({ ...options(NOW, 'me'), sql: kept(longLife(50)), reading }); await calm.idle(); let from = performance.now(); await calm.ready(breath); assert.ok(practised - from < 500, `${practised - from}`); calm.stop();
+  // waits: the second after the last answer
   const e = createEngine({ ...options(NOW, 'me'), sql: kept(longLife(50)), reading }); await e.say('Lunch 400'); from = performance.now(); const ready = e.ready(breath); await new Promise((r) => { setTimeout(r, 400); }); await e.say('Dinner 900'); const second = performance.now(); await ready; assert.ok(practised - second > 900 && practised - from > 1300, `${practised - second}`); e.stop();
 });

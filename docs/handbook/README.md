@@ -29,10 +29,21 @@ How a team works here, on a cloud machine. `AGENTS.md` holds the rules; this pag
 - **Do not end your turn while a run of yours is still going.** When you have answered, nobody is there to read its result. Wait for it in the foreground, in steps of at most nine minutes, and then close.
 - Your last answer may be cut off at about 2,000 characters on its way to the lead. Long results go on a branch or the board.
 
+## Before you call it right
+
+Each of these let a fault through on the night of 26 December, with every test green.
+
+- **Show a new shape to every verb, and ask the same question again on the next three days.** Work in pieces could be ticked, finished and dropped. Moved or counted, it was wrong (082, 083). A table "every verb by every shape" found one more.
+- **What is said of several ends for each as if it were said alone.** Hold the two against each other: that found more than any list of expected answers (#151).
+- **About medicines a certain no is silent, a certain yes rings, and everything between is asked.** Never silent because of a doubt (the LEAD, #152).
+- **Where a wrong yes does harm, say what may pass and not what may not.** A list of exceptions never ends. It let 58 plans to die through at one place and silenced 75 tablets at another. A closed form for the whole sentence mended both.
+- **A search that finds nothing is first given a case that it must find,** and what it leaves out is a guess about where the fault is not (#150).
+- **A planted fault or a random test that notices only sometimes is not mended by a second try.** The smallest case becomes a test of its own, and ten tries of ten notice it.
+
 ## Say what you do
 
 - On your **ticket**, for the owner, in plain words: when you start, when something changed, when you stop.
-- On the **board**, for the other teams: when you start, when you decide something others depend on, when you close. Begin with your team's name. Never write an @name. If this machine cannot post, put the text in your final answer.
+- On the **board**, for the other teams: when you start, when you decide something others depend on, when you close. "It is in `main`" is written after the answer to the push was read, and never in the same step. Begin with your team's name. Never write an @name. If this machine cannot post, put the text in your final answer.
 - Stuck for more than fifteen minutes on something outside your task? A line that begins `Blocked:`, with what you need and from whom, and go on with something else meanwhile. The unblocker comes by every hour. Its posts begin with UNBLOCK and bind you in matters of order, speed and whose file it is; a LEAD post wins.
 - When something surprised you or held you up twice, a line that begins `Learned:`.
 

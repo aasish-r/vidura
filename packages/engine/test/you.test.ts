@@ -162,9 +162,12 @@ test('a file handed over on a note goes with that note and with nothing else; a 
   const n = e.store.recs.size; await e.run({ do: 'undo', change: p.change! }); assert.equal(files(id).filter((f) => !f.gone).length, 0); assert.ok(n);
   await e.run({ do: 'forget', id: 'rasam' }); assert.equal(files('rasam').length, 0); assert.deepEqual((await e.once('reads', {})).rows.find((r) => r.source === 'files')!.right, '2 files');
 });
+test('what was measured is asked about: the figure itself does not go to the model, and only its place does', async () => {
+  const m = model(A('ask_records', { what: 'weight' })), e = demoEngine({ relay: m.relay }), t = await e.say('How has my weight been?'), went = m.got.slice().join('\n'), figures = JSON.stringify(t).match(/\d\d\.\d(?= kg)/g) ?? []; assert.ok(figures.length, 'the answer has a figure'); assert.match(went, /C1 /, 'and its place went'); for (const f of figures) assert.ok(!went.includes(f), f);
+});
 test('an entry of a statement: asked about the shop, its name goes to the model and its sum does not; the paper goes nowhere', async () => {
   const m = model(A('ask_records', { what: 'Swiggy' })), e = demoEngine({ relay: m.relay });
   e.change(() => e.store.commit('meera', [{ id: 'paid1', act: 'do', by: 'meera', via: 'read', text: 'Swiggy Ltd Bangalore', state: 'done', when: { day: '2026-12-10' }, effects: [{ thing: 'hdfc', kind: 'moves', n: -48765, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 48765, unit: 'INR' }], from: [{ id: 'x', as: 'statement', n: 48765 }] } as never]));
-  for (const q of ['How much did I spend on Swiggy this month?', 'What did I say about Swiggy?']) await e.say(q);
-  const went = m.got.slice().join('\n'); assert.match(went, /record on [^\n]*: Swiggy/, 'the shop does go: the page says so'); assert.match(went, /an amount/, 'a sum was found, and only its place went'); assert.doesNotMatch(went, /₹|487|907/, 'neither her entry nor the total of the month'); assert.ok(m.got.length > 2);
+  for (const q of ['When was Swiggy last?', 'What did I say about Swiggy?']) await e.say(q);
+  const went = m.got.slice().join('\n'); assert.match(went, /record on [^\n]*: Swiggy/, 'the shop does go: the page says so'); assert.doesNotMatch(went, /₹|487|907/, 'neither her entry nor the total of the month'); assert.ok(m.got.length > 2);
 });

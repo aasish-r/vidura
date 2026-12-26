@@ -5,7 +5,7 @@
 // no advice on doses or illnesses, and never a word that something is harmless; and the help page for somebody who speaks of ending their life or hurting themselves, which stays as it is until the owner has answered a question about it.
 
 /** Money: the page, Have and owe, every entry, categories, totals, funds, bills with sums, the packs of the banks. A sum that is said is a note, and a promise with a sum is a task with the sum in its words.
- *  Stays connected: a sum that somebody SAYS for something they plan ("spent something on the website for my project"). It is an entry that hangs on that thing, and the page of the thing shows what was told so far. No category, no total of a month, and two currencies are never added up.
+ *  Stays connected: a sum that somebody SAYS for something they plan ("spent 200 on the website for my project"). It is an entry that hangs on that thing, and the page of the thing shows what was told so far. No category, no total of a month, and two currencies are never added up.
  *  To bring it back: this constant; the picture of Money and its sentences in the hello; then the tests in `tools/resting/tests.json` go back to `npm test`. */
 export const MONEY_RESTS = true;
 /** Mail: connecting a mailbox, the mail of the banks, and the way back from Google at `/m`. It was never switched on.
@@ -15,6 +15,7 @@ export const MAIL_RESTS = true;
 /** Health: the page of the body, the health record, reports of labs, the curve of a weight, what Health Connect tells, and "I want to track my health". A number that is said of a body may be a line of one's own, without a page and without a word about it.
  *  To bring it back: this constant, and the six rights to health data in the manifest of `apps/android`. */
 export const HEALTH_RESTS = true;
-/** The reading of papers: figures out of a PDF or a picture. A file is kept and opened, and nobody reads it.
- *  To bring it back: this constant, and money, which it writes to. */
+/** The reading of files, of every kind: a PDF, a statement, a photo of a paper or of a calendar, by the phone or by a model. Vidura keeps files and reads none (the owner, said twice that day).
+ *  A file is kept under the words that were said with it, found by them, opened and downloaded. pdf.js is neither loaded nor delivered. Asked what is in one, Vidura says that it keeps files and does not read them, and opens it.
+ *  To bring it back: this constant, pdf.js in the build of `apps/web`, and money, which statements write to. */
 export const PAPERS_REST = true;

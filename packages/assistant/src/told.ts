@@ -100,7 +100,7 @@ const SHORT: Record<string, RegExp> = { sat: /(?<!\b(?:i|we|he|she|they|just|and
 const named = (s: string): string[] => NAMES.filter(([d, re]) => new RegExp(`\\b(${re})\\b`).test(s) || SHORT[d]?.test(s)).map(([d]) => d);
 /** Words that put a day ahead, or a day further back than the last one of its name. */
 const AHEAD = /\b(next|won'?t|can'?t|cannot|not going|coming|this coming|upcoming|agl[aei]|will|'ll|gonna|going to|have to|has to|need to|must|should|by|due|before|till|until|comes|arrives|from|every|each|har|tomorrow|kal|aayeg\w+|aayenge|mileg\w+|milenge|dung[ai]|deng[ae]|deg[ai]|denge|den[aei] hai|karn[aei] hai|lautan\w+ hai)\b/, BACK = /\b(before last|week before|last week|ago|do hafte|pichhle hafte|\d{1,2}(?:st|nd|rd|th))\b/;
-const PAST = new Set(['spend', 'receive', 'log', 'done', 'lend', 'borrow']), WAS = /\b(was|were|had|happened|tha|thi|the)\b/;
+const MONEY = new Set(['spend', 'receive']), PAST = new Set(['spend', 'receive', 'log', 'done', 'lend', 'borrow']), WAS = /\b(was|were|had|happened|tha|thi|the)\b/;
 /** A debt may be from last Friday or fall due next Friday, so the words beside the day have to say that it is over. */
 const OVER = /\b(forgot|gave|given|lent|borrowed|took|taken|paid|bought|got|came|was|were|had|spent|bhool\w*|di|diya|diye|li|liya|liye|tha|thi)\b/;
 const NOW = /\b(today|tonight|just now|aaj|abhi|hoy|heute)\b/;
@@ -113,7 +113,7 @@ export function lastDay(r: Reading, said: string, today: Day): Reading {
     const mine = ofMine(a), own = named(mine.join(' , ')), days = own.length ? own : r.acts.length === 1 ? all : []; if (days.length !== 1) return a;
     const [d] = days, holds = each.filter((c) => named(c).includes(d)); if (holds.some((c) => AHEAD.test(c)) || (['lend', 'borrow'].includes(a.do) && !holds.some((c) => OVER.test(c))) || resolveDay(a.day, today) === null) return a;
     // Where the model wrote "today" it stays: the name of a day may belong to something else ("concert on Sunday, tickets were 1800"). "No, it was Sunday" is about that day and no other.
-    const last = resolveDay(`last-${d}`, today)?.day, now = resolveDay(a.day, today)?.day; return now === last || (now === today && (a.do !== 'correct' || NOW.test(s) || resolveDay(d, today)?.day === resolveDay('+7d', today)?.day)) ? a : { ...a, day: `last-${d}` };
+    const last = resolveDay(`last-${d}`, today)?.day, now = resolveDay(a.day, today)?.day; return now === last || (MONEY.has(a.do) && now === resolveDay('yesterday', today)?.day && /\byesterday\b/.test(s)) || (now === today && (a.do !== 'correct' || NOW.test(s) || resolveDay(d, today)?.day === resolveDay('+7d', today)?.day)) ? a : { ...a, day: `last-${d}` };
   }); return { ...r, acts };
 }
 

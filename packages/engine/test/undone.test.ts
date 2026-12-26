@@ -31,7 +31,7 @@ async function pair() {
   const a = await make(), b = await make(), all = [a.d, b.d]; await a.v.account.begin(server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown();
   const link = async (to: { d: Dev; v: V }) => { const secret = newLinkSecret(), [old, fresh] = await Promise.all([a.v.account.linkOther(secret), to.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); };
   await link(b); const meet = async () => { for (const x of all) x.cut = false; for (let i = 0; i < 4; i++) for (const x of all) { await x.go(); await new Promise((r) => { setImmediate(r); }); } assert.equal(new Set(all.map((x) => x.e.store.face())).size, 1, 'the same records on all'); };
-  await a.d.e.run({ do: 'connect', source: 'model', on: true }); await meet();
+  await a.d.e.run({ do: 'connect', source: 'model', on: true }); a.d.e.change(() => a.d.e.store.commit(a.d.e.ctx().w.me, [{ id: 'garden', role: 'project', name: 'Garden', by: a.d.e.ctx().w.me, via: 'said' }] as never)); await meet();   // money is counted for a plan alone (#142)
   /** Days go by, and each device is opened on each of them. */
   const days = async (n: number) => { for (let i = 0; i < n; i += 5) { t.time += Math.min(5, n - i) * DAY; for (const x of all) { x.e.tick(); await x.e.idle(); } await meet(); } };
   const late = async () => { const c = await make(); await link(c); all.push(c.d); await meet(); return c.d; };
@@ -46,8 +46,8 @@ const ok = async (p: Promise<{ ok: boolean }>, why = '') => { assert.ok((await p
 const said = async (p: Pair, id: string, text: string, acts: Act[]) => { p.a.acts = acts; await p.a.e.say(text, undefined, undefined, id); await p.a.e.idle(); p.a.acts = undefined; await p.meet(); };
 
 const ROWS: [string, Act[]][] = [
-  ['Paid 400 to the zorblax clinic', [A('spend', { what: 'zorblax clinic', amount: '400' })]], ['Remember that zorblax is in the attic', [A('remember', { what: 'zorblax is in the attic' })]], ['Ask the zorblax clinic about the test', [A('task', { what: 'ask the zorblax clinic about the test' })]],
-  ['Dinner with Zorblax on Saturday at 8', [A('event', { what: 'dinner with Zorblax', who: 'Zorblax', day: 'sat', time: '20:00' })]], ['Save 5,000 a month for zorblax', [A('goal', { what: 'zorblax', amount: '5,000', repeat: 'monthly' })]], ['Lent Zorblax 2,000', [A('lend', { who: 'Zorblax', amount: '2,000' })]], ['zorblax tablet every day at 6 am', [A('task', { what: 'take zorblax tablet', time: '06:00', repeat: 'daily' })]],
+  ['Paid 400 for zorblax seeds for the garden', [A('spend', { what: 'zorblax seeds for the garden', amount: '400' })]], ['Remember that zorblax is in the attic', [A('remember', { what: 'zorblax is in the attic' })]], ['Ask the zorblax clinic about the test', [A('task', { what: 'ask the zorblax clinic about the test' })]],
+  ['Dinner with Zorblax on Saturday at 8', [A('event', { what: 'dinner with Zorblax', who: 'Zorblax', day: 'sat', time: '20:00' })]], ['Save 5,000 every month for zorblax', [A('goal', { what: 'zorblax', amount: '5,000', repeat: 'monthly' })]], ['Lent Zorblax 2,000', [A('lend', { who: 'Zorblax', amount: '2,000' })]], ['zorblax tablet every day at 6 am', [A('task', { what: 'take zorblax tablet', time: '06:00', repeat: 'daily' })]], ['Paid 400 to the zorblax clinic', [A('spend', { what: 'zorblax clinic', amount: '400' })]],
 ];
 test('said, taken back, and the sentence forgotten: nothing of it is left, at once, on both devices, and on one that is linked later', async () => {
   const p = await pair(); let n = 0;
@@ -58,10 +58,10 @@ test('said, taken back, and the sentence forgotten: nothing of it is left, at on
   await p.days(1); clean(await p.late(), 'on a device linked the next day'); for (const d of p.all) clean(d, 'afterwards');
 });
 test('two devices read one sentence differently, and then it and all that can be seen of it is forgotten: what had been taken off goes too', async () => {
-  const pay = A('spend', { what: 'zorblax clinic', amount: '400' }), task = A('task', { what: 'pay the zorblax clinic' }), known = A('remember', { what: 'zorblax is a clinic' }), event = A('event', { what: 'zorblax visit', day: 'sat', time: '10:00' }), pill = A('task', { what: 'take zorblax tablet', time: '06:00', repeat: 'daily' });
+  const pay = A('spend', { what: 'zorblax seeds for the garden', amount: '400' }), task = A('task', { what: 'pay the zorblax clinic' }), known = A('remember', { what: 'zorblax is a clinic' }), event = A('event', { what: 'zorblax visit', day: 'sat', time: '10:00' }), pill = A('task', { what: 'take zorblax tablet', time: '06:00', repeat: 'daily' });
   const p = await pair(); let n = 0;
   for (const [one, two] of [[pay, task], [task, pay], [task, known], [known, task], [event, known], [pay, pay], [pill, pill], [event, event], [known, known]]) for (const who of ['a', 'b'] as const) {
-    const id = `two${n++}`, why = `${one.do} and ${two.do}, forgotten on ${who}`; p.a.acts = p.b.acts = undefined; await p.a.e.say('the zorblax thing, 400 it was, at 6', undefined, undefined, id); await p.meet(); p.a.cut = p.b.cut = true; p.t.time += 90 * 60_000;
+    const id = `two${n++}`, why = `${one.do} and ${two.do}, forgotten on ${who}`; p.a.acts = p.b.acts = undefined; await p.a.e.say('the zorblax thing for the garden, 400 it was, at 6', undefined, undefined, id); await p.meet(); p.a.cut = p.b.cut = true; p.t.time += 90 * 60_000;
     for (const [d, act] of [[p.a, one], [p.b, two]] as const) { d.acts = [act]; d.e.tick(); await d.e.idle(); d.acts = undefined; } await p.meet();
     const d = p[who]; for (const r of [...d.e.store.recs.values()].filter((x) => !x.gone && x.id !== id && HOLDS.test(JSON.stringify(x)))) if (d.e.store.get(r.id)) await ok(d.e.run({ do: 'forget', id: r.id }), why); await ok(d.e.run({ do: 'forget', id }), why); await p.meet();
     for (const x of [p.a, p.b]) clean(x, why);
@@ -80,14 +80,14 @@ test('what is taken back can be brought back for thirty days, whole and on both 
   }
 });
 test('what can still be seen stays when its sentence is forgotten, and so does what something in sight hangs on', async () => {
-  const p = await pair(); await said(p, 'first', 'Paid 400 to the zorblax clinic', ROWS[0][1]); await said(p, 'other', 'Lunch 90', [A('spend', { what: 'lunch', amount: '90' })]);
+  const p = await pair(); await said(p, 'first', 'Paid 400 for zorblax seeds for the garden', ROWS[0][1]); await said(p, 'other', 'Paid 90 for soil for the garden', [A('spend', { what: 'soil for the garden', amount: '90' })]);
   // The first payment had made the account. It is taken back with its account in use by the second.
   await ok(p.a.e.run({ do: 'undo', change: reply(p.a, 'first').change! })); await p.meet(); await ok(p.b.e.run({ do: 'forget', id: 'first' })); await p.meet(); for (const d of p.all) { clean(d, 'the first'); assert.ok(!d.e.store.forgotten.has('account'), 'the account of the other payment'); }
   await ok(p.a.e.run({ do: 'forget', id: 'other' })); await p.meet(); for (const d of p.all) { const left = [...d.e.store.haps()].filter((h) => h.effects.some((e) => e.kind === 'moves')); assert.equal(left.length, 1, 'the money that moved'); assert.equal(left[0].effects[0].thing, 'account'); }
-  await p.days(40); await said(p, 'third', 'Tea 20', [A('spend', { what: 'tea', amount: '20' })]); for (const d of p.all) assert.equal(new Set([...d.e.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! < 0).map((e) => e.thing))).size, 1, 'one account for both');
+  await p.days(40); await said(p, 'third', 'Paid 20 for pots for the garden', [A('spend', { what: 'pots for the garden', amount: '20' })]); for (const d of p.all) assert.equal(new Set([...d.e.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! < 0).map((e) => e.thing))).size, 1, 'one account for both');
 });
 test('one device forgets the sentence before it has heard what the other had made of it and taken back: the other says so', async () => {
-  const p = await pair(), pay = [A('spend', { what: 'zorblax clinic', amount: '400' })], id = 'apart'; await p.a.e.say('the zorblax thing, 400 it was', undefined, undefined, id); await p.meet(); p.a.cut = p.b.cut = true; p.t.time += 90 * 60_000;
+  const p = await pair(), pay = [A('spend', { what: 'zorblax seeds for the garden', amount: '400' })], id = 'apart'; await p.a.e.say('the zorblax thing for the garden, 400 it was', undefined, undefined, id); await p.meet(); p.a.cut = p.b.cut = true; p.t.time += 90 * 60_000;
   p.b.acts = pay; p.b.e.tick(); await p.b.e.idle(); p.b.acts = undefined; await ok(p.b.e.run({ do: 'undo', change: reply(p.b, id).change! })); assert.match(everything(p.b), HOLDS); await ok(p.a.e.run({ do: 'forget', id })); await p.meet(); for (const d of p.all) clean(d, 'after they have met');
 });
 test('the device that took it back is away again: the one that forgot the sentence sees it on hearing of the Undo, and does not wait for the other', async () => {
@@ -110,7 +110,7 @@ test('the ids that are left say nothing: not which kind of record a forgotten se
   const KINDS = ['person', 'do', 'goal', 'line', 'task', 'known', 'note', 'rhythm', 'project', 'more', 'file', 'side', 'card', 'answer', 'reading', 'comment', 'said', 'event', 'habit', 'rule'], p = await pair(); let n = 0, tried = 0;
   for (const [text, acts] of ROWS) for (const undo of [true, false]) {
     const id = `ids${n++}`, before = new Set(p.a.e.store.recs.keys()); await said(p, id, text, acts); const made = [...p.a.e.store.recs.keys()].filter((x) => !before.has(x) && x !== id && /^[0-9a-v]{16}$/.test(x)); assert.ok(made.length, text); if (undo) await ok(p.a.e.run({ do: 'undo', change: reply(p.a, id).change! })); else for (const x of made) if (p.a.e.store.get(x)) await ok(p.a.e.run({ do: 'forget', id: x }));
-    await ok(p.a.e.run({ do: 'forget', id })); await p.meet(); const left = p.b.e.store.forgotten; for (const x of made) assert.ok(left.has(x), text);
+    if (p.a.e.store.get(id)) await ok(p.a.e.run({ do: 'forget', id })); assert.ok(p.a.e.store.forgotten.has(id), 'a note of the same words had taken its sentence along'); await p.meet(); const left = p.b.e.store.forgotten; for (const x of made) assert.ok(left.has(x), text);
     // Everything that lies there, as somebody would try it who has the program. `recs` and `forgotten` are empty, so that no number is left out.
     for (const from of left) for (const kind of KINDS) { const next = idsFrom({ s: { recs: new Map(), forgotten: new Set() } } as never, from); for (let i = 0; i < 12; i++) { tried++; assert.ok(!left.has(next(kind)), `${text}: ${from} made a ${kind}`); } }
   }

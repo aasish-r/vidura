@@ -22,19 +22,12 @@ export const P = {
   stillLeaves: (left: string, next: string, at: string, some: boolean) => `That ${some ? 'still leaves' : 'is'} ${left} clear before ${next} at ${at}.`, unnamed: 'Somebody without a name',
   // track
   onCourse: (n: number, tightest: string | undefined, a: string) => n === 1 ? `On course${a}.` : `${n === 2 ? 'Both' : `All ${inWords(n)}`} on course${a}.${tightest ? ` ${tightest} has the least room.` : ''}`,
-  inMonth: (n: string, month: string) => `${n} in ${month}`, aMonth: (n: string) => `${n} a month`,
   planShort: (name: string, by: string, day: string) => `What is planned for ${name} is ${by} short for ${day}.`,
   behind: (name: string, by: string) => `${name} is ${by} behind its path.`,
-  overUsual: (month: string, by: string, over: boolean, why: string | undefined, a: string) => `${month} is ${by} ${over ? 'over' : 'under'} the usual by this day${a}.${why ? ` ${why} accounts for it.` : ''}`,
-  firstMoney: (what: string) => `${what}. I will say where the month went once there is a month.`,
   /** What changed, and nothing about whether that is good. */
-  bodyMoved: (all: { name: string; by: string; how: 'lower' | 'higher' | 'shorter' | 'longer' }[], month: string) => all.map((x, i) => (i ? `${x.name} is ${x.by} ${x.how}.` : `${x.name} is ${x.by} ${x.how} than in ${month}.`)).join(' '),
-  countThisMonth: (n: number, one: string, many: string) => `${upper(inWords(n))} ${n === 1 ? one : many} this month.`,
-  matched: (a: string, b: string, each: string, address: string) => `${a} matched ${b} last week${address}: ${each} each.`,
-  tookMore: (a: string, x: string, b: string, y: string) => `${a} took ${x} last week, and ${b} ${y}.`,
-  putAway: 'Put away', whereWent: (month: string) => `Where ${month} went`, goalIs: (name: string) => `Goal: ${name}`, workHours: (when: string) => `Work hours, ${when}`, lastWeek: 'last week', soFar: 'this week so far', screenTime: 'Screen time', notSeen: 'Not seen',
-  weekIs: (from: string, state: string) => `Week of ${from}: ${state}`, noted: 'noted', noneThen: 'none noted', notCounting: 'not counted yet', lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
-  noDayFor: 'no day yet', whenNeeded: 'when needed', papersKept: 'Papers', healthRecord: 'Health record', eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
+  whereWent: (month: string) => `Where ${month} went`,
+  lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
+  whenNeeded: 'when needed', usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // What a lab measured, written down by a later version. Only the lab's own range, named as the lab's.
   lab: {
     paper: 'Lab report', of: (who: string) => `${who}: lab report`, call: 'The lab marked this. Please call the lab or your doctor today.', marked: 'marked by the lab',
@@ -48,7 +41,7 @@ export const P = {
   courseFor: (day: string) => `On course for ${day}.`,
   behindBy: (by: string) => `It is ${by} behind its path.`,
   putIn: (n: string) => `put in ${n}`, paidOff: (n: string) => `paid ${n}`, toPay: (n: string) => `${n} to pay`, tookOut: (n: string) => `took out ${n}`, madeSmaller: 'made smaller',
-  yourCall: 'your call', noteKind: 'note', goalKind: 'Goal', projectKind: 'Project', everything: 'Every entry, balances and loans', itsEntries: 'Every entry on it', stepKept: (kept: number, of: number) => `Kept on ${kept} of ${of} days`, byDay: (n: string, day: string) => `${n} by ${day}`, ofAll: (n: string) => `of ${n}`,
+  yourCall: 'your call', noteKind: 'note', goalKind: 'Goal', projectKind: 'Project', stepKept: (kept: number, of: number) => `Kept on ${kept} of ${of} days`, byDay: (n: string, day: string) => `${n} by ${day}`, ofAll: (n: string) => `of ${n}`,
   weekOf: (day: string) => `week of ${day}`, brokeIn: 'What broke into it this week',
   step: {
     keep: (kept: number, of: number, a: string) => `${upper(inWords(kept))} days in ${inWords(of)}${a}. I would change nothing.`,
@@ -63,17 +56,10 @@ export const P = {
   leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', goalEmpty: 'Nothing is on it yet. Say what you want to see move, or what has to be done.',
   moneySpent: 'Money spent', timeGiven: 'Time given',
   // entries, have and owe
-  everyEntry: 'Every entry', payment: 'Payment', saved: 'Saved', owed: 'Owed', lent: 'Lent', borrowed: 'Borrowed', paidBack: 'Paid back', moneyIn: 'Money in', refund: (kind: string) => `${kind}, back`,
-  notSure: 'Vidura is not sure',
-  readHere: 'From your statements and what you said, read on this device. There is no form to fill in.',
-  theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,
-  noEntries: 'Nothing is noted for this month.', whatWasIt: 'What was it for?', nothingServes: 'Nothing is noted for it yet.', otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
-  dueOn: (day: string) => `due ${day}`, clears: (month: string) => `clears ${month}`,
-  figuresFrom: 'From your statements and what you said, so a figure can be a day behind.', noBalances: 'I know no balance yet. A statement, or a figure from you, gives me one.', givesWay: 'Spending outside the plan comes out of the next deposit here.', otherGives: (name: string) => `Spending outside the plan comes out of the next deposit for ${name}.`, noneChosen: 'Not chosen yet: which fund gives way when you spend outside the plan.', noneGives: 'No fund gives way when you spend outside the plan.', letItGive: 'Let this one give way',
-  notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string, since: boolean) => `${since ? 'Counted from the balance' : 'Balance'} of ${day}, before everyday spending.`, freeUnknown: (day: string) => `The last balance I have is of ${day}, so I do not say what is free.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,
+  givesWay: 'Spending outside the plan comes out of the next deposit here.', otherGives: (name: string) => `Spending outside the plan comes out of the next deposit for ${name}.`, noneChosen: 'Not chosen yet: which fund gives way when you spend outside the plan.', noneGives: 'No fund gives way when you spend outside the plan.', letItGive: 'Let this one give way',
   // the health record
   shelfPlaces: 'Places', placesNote: 'Where these are is used on your phone, for reminders when you come or go. No model is told.', forgetPlace: (name: string) => `Forget where ${name} is? Its reminders ring by their hour.`,
-  photo: 'photo', file: 'file', noHealth: 'Nothing is written down here. Tell me what a doctor should know, or hand over a report.', whatIKnow: 'What Vidura knows',
+  medicines: 'Medicines', noMedicine: 'No medicine is written down.', whatIKnow: 'What Vidura knows',
   // what is known, and what leaves
   you: 'You', callsYou: (as: string) => `Vidura calls you ${as}.`,
   thisPhone: 'This phone',
@@ -115,6 +101,5 @@ export const P = {
   keyWarning: (kind: 'phone' | 'web', a: string) => `Lose this ${kind === 'phone' ? 'phone' : 'device'} without one${a}, and I cannot let you back in. Nor can anyone else.`,
   noLines: 'A line is one thing you want to see move. Name one, or only count something.',
   tooFew: (n: number) => `${n} so far. A line needs a few more.`,
-  keptCards: 'Kept by you', noneNoted: (during: string) => `none noted ${during}`,
-  counted: 'Only what you say, or what a statement shows, is counted here.',
+  noneNoted: (during: string) => `none noted ${during}`,
 };

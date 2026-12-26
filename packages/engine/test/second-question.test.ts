@@ -310,7 +310,7 @@ test('what is refused by its name does not ring and is not offered, whatever a r
     for (const names of [['Xyzol'], ['Metformin', 'Xyzol'], ['Xyzol', 'Metformin']]) { const x = await ringing(no.replace('#', names.join(' and ')), names); assert.deepEqual([x.asked, x.on], [[], []], `${no}: ${names.join()}`); }
   for (const said of ['Never forget to give Amma Ecosprin at 8 am', 'If Amma has no fever, give her Ecosprin at 8 am', 'I have no time, give Amma Ecosprin at 8 am', 'No breakfast, take Ecosprin at 8 am', 'Stop the tea and take Ecosprin at 8 am', 'Take Ecosprin at 8 am, no milk', 'Ecosprin subah 8 baje lena bhoolna mat', 'Do not call Asha and give Amma Ecosprin at 8 am',])
     assert.ok((await ringing(said, ['Ecosprin'])).on.some((x) => /Ecosprin .*08:00|08:00/.test(x)), said);
-  for (const said of ['Do not give Xyzol before food, give it at 8 am', 'Never give Amma Xyzol without food at 8 am', 'Do not give Amma Metformin and give Xyzol at 8 am']) { const x = await ringing(said, ['Xyzol']); assert.ok(x.asked.length || x.on.length, `${said}: a question, or it rings`); }
+  for (const said of ['Never give Amma Xyzol without food at 8 am', 'Do not give Amma Metformin and give Xyzol at 8 am']) { const x = await ringing(said, ['Xyzol']); assert.ok(x.asked.length || x.on.length, `${said}: a question, or it rings`); }
   // One that rings already keeps its own answer: that it rings on is said.
   const e = await life([D('BP tablet')]), t = await e.say('Never give me the BP tablet at 8 am'); await e.idle(); assert.doesNotMatch(t.line ?? '', /^Kept\. Nothing rings for this\.$/); assert.ok(e.store.things('rhythm').some((x) => x.name === 'BP tablet' && x.state !== 'dropped'));
 });

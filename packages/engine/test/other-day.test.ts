@@ -47,10 +47,21 @@ test('the day of the scan stays out of it, on whichever day it is', async () => 
     await l.tap(t.id, /29 Dec/); assert.deepEqual(await l.rings(), before.filter((x) => !days.some((d) => x === `${d}T14:00` || x === `${d}T20:00`)), words); l.stop();
   }
 });
+test('one tablet is asked about once, however many acts a reader made of its days, and a day that stands on no button is not lost in silence', async () => {
+  const two = (a: string, b: string) => [A('drop', 'metformin', { day: a }), A('drop', 'metformin', { day: b })];
+  { const l = await life(MINE, '10:00'), t = await l.say('no metformin tomorrow and wednesday, i have a scan', ...two('tomorrow', 'wed')), u = await l.tap(t.id, /for good/); assert.equal(u.question, undefined); assert.ok((await l.rings()).every((x) => x.endsWith('09:00'))); l.stop(); }
+  // This afternoon's was not refused, and Thursday stands in another part than Wednesday: what is asked is what was asked before.
+  { const l = await life(MINE, '10:00'), t = await l.say('no metformin tonight and tomorrow, i have a scan', ...two('today', 'tomorrow')); const v = await l.see(t.id); assert.ok(!labels(v).some((x) => /from Mon 28/.test(x)), String(labels(v))); const w = await l.tap(t.id, /today, 20:00/); assert.ok(!labels(w).some((x) => /from Mon 28/.test(x)), String(labels(w))); assert.ok((await l.rings()).includes('2026-12-28T14:00')); l.stop(); }
+  { const l = await life(MINE, '10:00'), t = await l.say('no metformin wednesday, thursday and friday. scan on thursday', ...two('wed', 'thu')), v = await l.see(t.id); assert.ok(!labels(v).some((x) => /off on Wed 30/.test(x)), String(labels(v))); l.stop(); }
+});
 test('the day of another medicine is never given to this one', async () => {
   for (const words of ['no telma today and no metformin tomorrow, i have a test', 'no metformin tomorrow and no telma today, i have a test', 'no telma today, no metformin tomorrow, i have a test']) {
     const l = await life(MINE, '08:20'), t = await l.say(words, A('drop', 'telma', { day: 'today' }), A('drop', 'metformin', { day: 'tomorrow' })), v = await l.see(t.id); assert.ok(!labels(v).some((x) => /from Mon 28|to Tue 29/.test(x)), `${words}: ${labels(v)}`); l.stop();
   }
+});
+test('two tablets refused for two days to come: the day of the one is on no button of the other', async () => { // the day of another medicine, where today is not among them
+  const l = await life(MINE, '08:20'), t = await l.say('no telma tomorrow and no metformin on thursday, i have a scan', A('drop', 'telma', { day: 'tomorrow' }), A('drop', 'metformin', { day: 'thu' })); let v = await l.see(t.id);
+  for (let i = 0; i < 2 && v.question; i++) { const wrong = v.question.text.startsWith('Telma') ? /Thu 31 Dec\. It rings/ : /off on Tue 29/; assert.ok(!labels(v).some((x) => wrong.test(x)), String(labels(v))); v = await l.tap(t.id, /Leave it/); } l.stop();
 });
 test('what may ring today is asked about first, and the other day after it', async () => {
   const l = await life(MINE, '08:20'), t = await l.say('no telma today, no metformin on wednesday, i have a scan', A('drop', 'telma', { day: 'today' }), A('drop', 'metformin', { day: 'wed' })), v = await l.see(t.id); assert.match(v.question?.text ?? '', /^Telma/);
@@ -70,9 +81,9 @@ test('"only at 8 pm" with three hours on record: each of the others is asked abo
 });
 test('"only" is about the hour where it stands beside it, and else about nothing', () => {
   for (const s of ['metformin only at night', 'metformin at 8 pm only', 'sirf raat ko', 'nur noch abends', 'solo por la noche', 'only every evening']) assert.equal(onlyThen(s), true, s);
-  for (const s of ['metformin at 8 pm only after food', 'only one metformin at night', 'only 2 tablets at night', 'only with dinner', 'metformin every day at 8 pm', 'I only have metformin at home', 'not only at night, metformin in the afternoon too', 'why does metformin ring only at 8 pm', 'nicht nur abends']) assert.equal(onlyThen(s), false, s);
+  for (const s of ['metformin at 8 pm only after food', 'only one metformin at night', 'only 2 tablets at night', 'only with dinner', 'metformin every day at 8 pm', 'I only have metformin at home', 'not only at night, metformin in the afternoon too', 'why does metformin ring only at 8 pm', 'nicht nur abends', 'metformin only at 8 am and 8 pm', 'metformin only morning and night']) assert.equal(onlyThen(s), false, s);
 });
 test('"skip her night tablet": what rings for her is said, and never that nothing rings', async () => {
-  for (const [words, not] of [['amma threw up skip her night tablet', /Thyronorm/], ['skip her tablet tonight', /Thyronorm/]] as const) { const l = await life(HERS, '09:20'), before = await l.rings(), t = await l.say(words); assert.match(t.line ?? '', /Amma's Metformin rings at 20:00/, words); assert.doesNotMatch(t.line ?? '', not); assert.deepEqual(await l.rings(), before); l.stop(); }
+  for (const [words, not] of [['amma threw up skip her night tablet', /Thyronorm/], ['skip her tablet tonight', /Thyronorm/], ['skip her night tablet', /Thyronorm/]] as const) { const l = await life(HERS, '09:20'), before = await l.rings(), t = await l.say(words); assert.match(t.line ?? '', /Amma's Metformin rings at 20:00/, words); assert.doesNotMatch(t.line ?? '', not); assert.deepEqual(await l.rings(), before); l.stop(); }
   const l = await life([...HERS, 'Give Kiran Crocin every day at 6 pm'], '09:20'), t = await l.say('skip kirans tablet tonight'); assert.match(t.line ?? '', /Crocin rings at 18:00/); assert.doesNotMatch(t.line ?? '', /Amma/); l.stop();
 });

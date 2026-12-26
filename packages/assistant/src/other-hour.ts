@@ -26,8 +26,8 @@ const THERE = {
 const ONLY = /^(?:only|just|sirf|bas|keval|solo|s[oó]lo|solamente|somente|s[oó]|apenas|seulement|nur|soltanto|सिर्फ|केवल|बस)$/iu, BETWEEN = /^(?:at|in|the|noch|a|à|la|las|le|de|da|do|por|am|um|alle|di|del|every|each|ab|now)$/iu;
 const NOT_ONLY = /^(?:not|isn|t|no|non|n[aã]o|nicht|pas|nahi+n?|नहीं)$/iu, ASKS = /[?？]|^\s*(?:why|when|does|do|is|are|kyu?n?|warum|wann|por qu[eé]|pourquoi|perch[eé])(?!\p{L})/iu;
 export function onlyThen(said: string): boolean {
-  if (ASKS.test(said)) return false;
-  const t = said.normalize('NFC').match(/[\p{L}\p{M}]+|\d+(?::\d+)?/gu) ?? [], then = (w: string | undefined): boolean => !!w && (/^\d/.test(w) || !!partOf(w));
+  if (ASKS.test(said) || hoursIn(said).length > 1) return false;
+  const t = said.normalize('NFC').match(/[\p{L}\p{M}]+|\d+(?::\d+)?/gu) ?? [], then = (w: string | undefined): boolean => !!w && (/^\d/.test(w) || !!partOf(w)); if (new Set(t.map(partOf).filter((x) => x && x !== 'evening')).size > 1) return false;
   return t.some((w, i) => { if (!ONLY.test(w) || NOT_ONLY.test(t[i - 1] ?? '')) return false; let k = i + 1; while (k < i + 4 && BETWEEN.test(t[k] ?? '')) k++; return (then(t[k]) && !/^(?:tablets?|pills?|goli|mg|ml|days?|din)$/i.test(t[k + 1] ?? '')) || (i === t.length - 1 && (then(t[i - 1]) || (/^(?:am|pm|baje|uhr)$/i.test(t[i - 1] ?? '') && then(t[i - 2])))); });
 }
 /** "Only at night", and it rings at night already: each of its other hours is asked about, one after the other, whoever read the sentence. Else the answer names the night, and the one of the afternoon rings on unsaid (#167, K). */

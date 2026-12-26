@@ -82,7 +82,7 @@ function theirs(said: string, meds: NonNullable<Me['medicines']>): NonNullable<M
 const HERS = /(?<!\p{L})(?:her|his|their|uski|unki|iski|उसकी|उनकी)(?!\p{L}|\p{M})/iu;
 /** After a no that nobody could carry out. Is it about a medicine that rings, then that is said, and never "Nothing rings for this". */
 function asBefore(said: string, h: Hands): string {
-  const v = plainVoice(voiceFor(h.me.address, said)), meds = (h.me.medicines ?? []).filter((m) => m.at), named = namedIn(said, meds), own = meds.filter((m) => ownerOf(m.name) === undefined), of = named.length ? named : nobodyNamed(said) ? (own.length ? own : meds) : theirs(apostrophes(said, firstNames(h.me)), meds), names = [...new Set(of.map((x) => fold(x.name)))];
+  const v = plainVoice(voiceFor(h.me.address, said)), meds = (h.me.medicines ?? []).filter((m) => m.at), named = namedIn(said, meds), own = meds.filter((m) => ownerOf(m.name) === undefined), hers = named.length ? [] : theirs(apostrophes(said, firstNames(h.me)), meds), of = named.length ? named : hers.length ? hers : nobodyNamed(said) ? (own.length ? own : meds) : [], names = [...new Set(of.map((x) => fold(x.name)))];
   if (!names.length || (named.length && names.length > 1)) return say('nothingRings', {}, v);
   // "I changed nothing." stands once, however many ring.
   return names.map((n, i) => { const one = of.filter((x) => fold(x.name) === n), line = say('ringsOn', { thing: one[0].name, times: [...new Set(one.map((x) => h.f.clock(`${h.me.today}T${x.at!}`)))].sort().join(', ') }, v) + ends(one, h, v); return i ? line.replace(/^[^.]+\. (?=.)/u, '') : line; }).join(' ');

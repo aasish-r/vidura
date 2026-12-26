@@ -97,3 +97,5 @@ export function ownDays(c: Ctx, q: DaysAbout, not?: Id): DaysSeen {
   const other = q.half && list.length === 1 && !days[0].rows.some((r) => r.at) ? whole[0].all.filter((r) => r.at && open(r) && within(r, q.half!)) : [];
   return { days, ...(q.now && !days[0].rows.length ? { soon: nextOf(c) } : {}), ...(other.length ? { other } : {}), ...(q.ask === 'free' && whole.some((x) => x.all.some((r) => !open(r))) ? { gone: true as const } : {}) };
 }
+/** Every record that an answer may name, wherever in it that stands. It is written down beside the answer, so that the answer goes when one of them is forgotten. Whatever is added to an answer later is found here by itself. */
+export function idsIn(x: unknown): Id[] { return !x || typeof x !== 'object' ? [] : Array.isArray(x) ? x.flatMap(idsIn) : Object.entries(x).flatMap(([k, v]) => (k === 'id' && typeof v === 'string' ? [v] : idsIn(v))); }

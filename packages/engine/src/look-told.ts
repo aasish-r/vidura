@@ -22,6 +22,8 @@ export function lastStep(c: Ctx, l: Look): { undo?: Stamp; look: Look } | undefi
 }
 /** The last change by a sentence that has nothing to do with the picture, "lunch 400" or "buy milk", made since this one was opened. */
 export const lastBeside = (c: Ctx, l: Look, of: Id): Stamp | undefined => { const from = c.s.wrote(of, 'act') ?? '', told = new Set(l.told ?? []); return [...c.s.history.fresh()].filter((x) => x.at > from && !x.undoes && !x.forget && !!x.from && x.from !== of && !told.has(x.from) && x.by === c.w.me && x.ops.some((o) => o.id !== x.from) && !!replyAt(c, x.from) && !c.s.undone(x.at)).map((x) => x.at).sort().at(-1); };
+/** A change of the picture knows what had been said beside it before: whatever is newer than that is taken back first. */
+export const inOrder = (c: Ctx, of: Id, was: Look, next: Look): Look => { const other = next.back && next.back !== was.back ? lastBeside(c, next, of) : undefined; return other ? { ...next, back: { ...next.back!, other } } : next; };
 /** Said to somebody, and no promise. Everything else that nobody understood is named, however short it is. */
 const CHAT = /^(?:have an? (?:nice|good|great|lovely)|see you|thank (?:god|goodness|heavens))(?!\p{L})|^(?:(?:ok(?:ay)?|thanks?(?: you)?|thank you|thx|great|good|nice|cool|fine|wow|hm+|yes|no|yeah|hello|hi|hey|please|sorry|bye|haha|really|sure|perfect|lovely|shukriya|dhanyavaad|accha|theek hai|gracias|vale|obrigad[oa]|merci|d['’]accord|danke|gut|grazie|bene|so much|very much|a lot|vidura|sir|madam)[\s,.!]*)+$|^(?:i['’]?m|i am|i feel|you are|you['’]re|that is|that['’]s|this is|it is|it['’]s)(?!\p{L})(?!.*(?:\d|away|off|travel|leave|busy|booked|due|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|week))/iu;
 /** The same thing told again, and not another one for the same person: a word that names the thing is in both, and nobody else is named. A cake for Divya is no card for Divya, and no cake for Amma. */
@@ -91,8 +93,8 @@ export function mend(c: Ctx, l: Look, page: Id, of: Id, text: string, dayIn: (x:
   if (!range || isThing(r)) return undefined; const day = when ?? r.when.day, next: Happening = { ...r, when: { ...r.when, day, start: `${day}T${range.at}`, minutes: range.minutes } }; return { recs: [next], name, from: next };
 }
 /** "Forget that", "never mind": what was not understood is put aside, and the page speaks of it no more. The words themselves stay where they are. Of something that was understood it is an "undo", and then no look comes back. */
-export function putAside(c: Ctx, l: Look, text: string): { look?: Look } | undefined {
-  if (!ASIDE.test(text.trim())) return undefined; const last = l.told?.at(-1), x = last ? replyAt(c, last) : undefined; if (l.back) return {}; if (!last || !x) return undefined; if (madeAt(c, last).length || x.r?.change) return lastStep(c, l) ? {} : undefined;
+export function putAside(c: Ctx, l: Look, of: Id, text: string): { look?: Look } | undefined {
+  if (!ASIDE.test(text.trim())) return undefined; const last = l.told?.at(-1), x = last ? replyAt(c, last) : undefined; if (l.back) return {}; if (!last || !x || (lastBeside(c, l, of) ?? '') > (c.s.wrote(last, 'act') ?? '')) return undefined; if (madeAt(c, last).length || x.r?.change) return lastStep(c, l) ? {} : undefined;
   const { older, ...rest } = l, had = older?.at(-1); return { look: { ...rest, told: l.told!.filter((t) => t !== last), ...(older && older.length > 1 ? { older: older.slice(0, -1) } : {}), ...(had?.back ? { back: had.back } : {}) } };
 }
 const ASIDE = /^(?:(?:please )?(?:forget|skip|drop|ignore) (?:it|that|this)|leave (?:it|that|this) (?:out|aside)|never ?mind|no matter|undo(?: that| it)?|take (?:it|that) back|chhod do|jaane do|rehne do|wapas(?: lo| karo)?|olv[ií]dalo|d[eé]jalo|deshaz(?:lo)?|esque[cç]e|deixa|desfaz(?:er)?|oublie(?:z)?(?: [cç]a)?|laisse tomber|annuler?|vergiss es|egal|r[uü]ckg[aä]ngig(?: machen)?|lascia stare|annulla)[.!\s]*$/iu;

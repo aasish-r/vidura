@@ -8,7 +8,7 @@ import { goodWorks, holdsOf, sides, workRecs } from './hours-record.ts';
 import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars } from './views/day.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
-import { apartOf, asked, lastBeside, lastStep, mend, putAside, toldTasks, untaken, withTold } from './look-told.ts';
+import { apartOf, asked, inOrder, lastBeside, lastStep, mend, putAside, toldTasks, untaken, withTold } from './look-told.ts';
 import { madeOf } from './made-of.ts';
 import type { Reply } from './reply.ts';
 import type { Ctx, Impl } from './views/types.ts';
@@ -16,7 +16,7 @@ import type { Views } from './views/index.ts';
 
 /** What stands on the sentence. `later`: the day behind the second answer. `kept`: the picture as it was when it was kept. */
 /** `back`: how it was before the last change, for "undo" said on its page. */
-export interface Look { back?: Pick<Look, 'wants' | 'said' | 'way' | 'later' | 'first' | 'called' | 'back' | 'sure'>; /** What could be taken back before each thing was told. */ older?: { t: Id; back?: NonNullable<Look['back']> }[]; wants: Wanted[]; said: Said; way: 'asked' | 'later' | 'no'; later?: Day; /** Another hour was taken than the one that was asked for, and this one was. */ first?: Wall; /** "The Meridian website": as the person said it. */ called?: Record<Id, string>; /** They were asked what else there is, and said nothing. */ sure?: true; /** The sentences in which something else was told on its page, in their order. */ told?: Id[]; /** A question: it waits in the bell and does not ring. */ ask?: true; /** It stood on the list before it was looked at. */ task?: true; /** The change that kept it, and the one in which the hours of work were told here. */ change?: Stamp; hours?: Stamp; left?: true; kept?: AheadOut }
+export interface Look { back?: Pick<Look, 'wants' | 'said' | 'way' | 'later' | 'first' | 'called' | 'back' | 'sure'> & { /** The last change beside the picture, when this one was made. */ other?: Stamp }; /** What could be taken back before each thing was told. */ older?: { t: Id; back?: NonNullable<Look['back']> }[]; wants: Wanted[]; said: Said; way: 'asked' | 'later' | 'no'; later?: Day; /** Another hour was taken than the one that was asked for, and this one was. */ first?: Wall; /** "The Meridian website": as the person said it. */ called?: Record<Id, string>; /** They were asked what else there is, and said nothing. */ sure?: true; /** The sentences in which something else was told on its page, in their order. */ told?: Id[]; /** A question: it waits in the bell and does not ring. */ ask?: true; /** It stood on the list before it was looked at. */ task?: true; /** The change that kept it, and the one in which the hours of work were told here. */ change?: Stamp; hours?: Stamp; left?: true; kept?: AheadOut }
 export type Asked = NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>;
 
 const tongueIn = (said: string): Tongue => { const f = foreign(said); return TONGUES.find((t) => t === f) ?? (tongueOf(said) === 'hi' ? 'hi' : 'en'); };
@@ -192,7 +192,7 @@ export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
     case 'at': { const { first, ...on } = rest, w = rest.wants[0], put = (start: Wall) => [{ ...w, at: [{ ...w.at![0], start }] }]; if (rest.wants.length !== 1 || w.at?.length !== 1 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(id)) return undefined; return first ? { ...on, way: 'asked', wants: put(first) } : { ...on, way: 'asked', first: w.at[0].start, wants: put(id as Wall) }; }
     case 'home': return { ...rest, wants: rest.wants.map(({ home, ...w }) => (home ? w : { ...w, home: true as const })) };
     case 'sure': return { ...rest, sure: true };
-    case 'undo': return l.back ? { ...(l.ask ? { ask: l.ask } : {}), ...(l.task ? { task: l.task } : {}), ...(l.hours ? { hours: l.hours } : {}), ...(l.told ? { told: l.told } : {}), ...(l.older ? { older: l.older } : {}), ...l.back } : undefined;
+    case 'undo': { if (!l.back) return undefined; const { other: _o, ...was } = l.back; return { ...(l.ask ? { ask: l.ask } : {}), ...(l.task ? { task: l.task } : {}), ...(l.hours ? { hours: l.hours } : {}), ...(l.told ? { told: l.told } : {}), ...(l.older ? { older: l.older } : {}), ...was }; }
     // An earlier last day is another wish. A later one is the second answer.
     case 'due': { const d = id as Day, { later: _l, ...on } = rest; return rest.wants.some((w) => w.due && w.due < d) ? { ...rest, way: 'later', later: d } : { ...on, way: 'asked', wants: rest.wants.map((w) => (w.due ? { ...w, due: d } : w)) }; }
     case 'hours': { const n = Math.round(+id.replace(',', '.') * 60); return n >= 15 && n <= 24_000 && rest.wants.length === 1 && !rest.wants[0].at ? { ...rest, way: rest.way === 'no' ? 'asked' : rest.way, wants: rest.wants.map(({ guessed: _g, ...w }) => ({ ...w, minutes: n })) } : undefined; }
@@ -218,7 +218,7 @@ export function choose(o: Pen, id: Id, key: string): Done {
     o.write(id, { ...r, state: 'done', ...(l.task ? {} : { line: say('kept'), change: ch.at }), of: [...new Set([...r.of ?? [], ...names])], look: { ...l, change: ch.at, kept: (({ asks, works: _w, ...x }) => ({ ...x, line: keptLine(c, l, a, say), ...(asks ? { notes: [asks.text, ...x.notes ?? []] } : {}) }))(out) } }); return { ok: true, change: ch.at, line: say('kept') };
   }
   const next = tapped(l, key); if (!next) return { ok: false, ...(key.startsWith('hours') ? { line: say('hoursBad') } : {}) };
-  const { line: _, ...plain } = r; o.write(id, { ...plain, look: next }); return { ok: true };
+  const { line: _, ...plain } = r; o.write(id, { ...plain, look: inOrder(c, id, l, next) }); return { ok: true };
 }
 
 // ---- What is said on the page. Only what is plainly about the picture is taken for that, and everything else goes the way of any sentence.
@@ -266,7 +266,7 @@ function hears(c: Ctx, id: Id, text: string): Heard {
   if (NONE_ELSE.test(s) && !x.l.sure && (x.l.told?.length || knowsNothing(c, x.l))) return { look: tapped(x.l, 'sure')!, quiet: true };
   const press = pressed(c, id, x.l, x.say, s) ?? (say.tongue !== x.say.tongue ? pressed(c, id, x.l, say, s) : undefined); if (press) return press;
   // The last thing goes first. What was told here is a change like any other, and "undo" takes that back as it does everywhere.
-  if (UNDO.test(s)) { const other = lastBeside(c, x.l, id), page = lastStep(c, x.l)?.undo; if (other && (x.l.back ? other > (c.s.wrote(id, 'reply') ?? '') : (!page || other > page) && (!x.l.hours || c.s.undone(x.l.hours) || other > x.l.hours))) return undefined; const step = lastStep(c, x.l), told = step?.undo, hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : step && (!hours || !told || told > hours) ? step : hours ? { key: 'unhours' } : { line: say('open') }; }
+  if (UNDO.test(s)) { const other = lastBeside(c, x.l, id), page = lastStep(c, x.l)?.undo; if (other && (x.l.back ? other > (x.l.back.other ?? '') : (!page || other > page) && (!x.l.hours || c.s.undone(x.l.hours) || other > x.l.hours))) return undefined; const step = lastStep(c, x.l), told = step?.undo, hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : step && (!hours || !told || told > hours) ? step : hours ? { key: 'unhours' } : { line: say('open') }; }
   const parts = s.split(JOIN).filter(Boolean); if (parts.length < 2) return one(c, x.l, s, say);
   // "Ravi's draft, 4 hours, by Thursday" names a thing, how long it takes and its day: it is told, and no change to what was asked for.
   if (!/^(?:it|that|this|make it|yeh|es|das|cela|ça|isso|questo)(?!\p{L})/iu.test(s) && tells(c, x.l, s)) return undefined;
@@ -322,15 +322,15 @@ const seenLine = (c: Ctx, text: string): string => saysIn(tongueIn(text), c.toda
 /** A sentence on the page of a look: what came of it, with the picture under it. `page`: the answer it was said under, where that is not the look itself. */
 export async function saidOn(o: { ctx(): Ctx; write: Pen['write']; change: Pen['change']; choose(id: Id, key: string): Promise<Done> }, own: Id, page: Id, of: Id, text: string): Promise<Reply | undefined> {
   const c = o.ctx(), x = lookAt(c, of), shows = { view: 'ahead' as const, in: { turn: of } }; if (!x || over(x.l, x.r, c)) return undefined;
-  const aside = x.l.left ? undefined : putAside(c, x.l, text); if (aside) { if (aside.look) { o.write(of, { ...x.r, look: aside.look }); return { state: 'done', shows }; } text = 'undo'; }
-  const m = x.l.left ? undefined : mend(c, x.l, page, of, text, (w) => dayIn(w, c.today)); if (m?.which) return { state: 'done', line: x.say('whichOne', { x: m.which.map((q) => `“${q}”`).join(', ') }), shows }; if (m?.fresh) { const next = tapped(x.l, `hours:${m.fresh / 60}`), { line: _, ...rest } = x.r; if (!next) return { state: 'done', line: x.say('hoursBad'), shows }; o.write(of, { ...rest, look: next }); return { state: 'done', line: seenLine(c, text), shows }; } if (m?.none) return { state: 'done', line: x.say('puzzled').split(/(?<=\.) /)[0], shows };
+  const aside = x.l.left ? undefined : putAside(c, x.l, of, text); if (aside) { if (aside.look) { o.write(of, { ...x.r, look: aside.look }); return { state: 'done', shows }; } text = 'undo'; }
+  const m = x.l.left ? undefined : mend(c, x.l, page, of, text, (w) => dayIn(w, c.today)); if (m?.which) return { state: 'done', line: x.say('whichOne', { x: m.which.map((q) => `“${q}”`).join(', ') }), shows }; if (m?.fresh) { const next = tapped(x.l, `hours:${m.fresh / 60}`), { line: _, ...rest } = x.r; if (!next) return { state: 'done', line: x.say('hoursBad'), shows }; o.write(of, { ...rest, look: inOrder(c, of, x.l, next) }); return { state: 'done', line: seenLine(c, text), shows }; } if (m?.none) return { state: 'done', line: x.say('puzzled').split(/(?<=\.) /)[0], shows };
   if (m) {
     const ch = o.change((y) => y.s.commit(y.w.me, m.recs, { from: own })); o.write(of, { ...x.r, look: withTold(x.l, own) }); const start = m.from?.when.start;
     return { state: 'done', change: ch.at, of: m.recs.map((r) => r.id), line: m.due ? x.say('nowBy', { x: m.name, d: x.say.day(m.due) }) : start ? x.say('nowFromTo', { x: m.name, d: x.say.day(m.from!.when.day), a: c.f.clock(start), b: c.f.clock(endOf(start, m.from!.when.minutes ?? 0)) }) : m.from ? `${m.name}: ${x.say.day(m.from.when.day)}.` : x.say('nowLong', { x: m.name, n: x.say.hours(m.minutes!) }), shows };
   }
   const heard = hears(c, of, text), got: Heard = heard && 'look' in heard && !('undo' in heard) && UNDO.test(text.trim().replace(/[.!]+$/, '')) && !x.l.back && heard.look.back ? { look: tapped(heard.look, 'undo')! } : heard; if (!got) return undefined;
   if ('undo' in got && got.undo) { const at = got.undo; const recs = c.s.history.get(at)?.ops.map((q) => c.s.get(q.id)).filter((r) => !!r) ?? [], named = recs.map((r) => (isThing(r) ? r.role === 'side' ? '' : r.name : r.text ?? c.s.find(r.thing)?.name ?? '')).find(Boolean) ?? ''; o.change((y) => y.s.undo(at, y.w.me)); o.write(of, { ...x.r, look: got.look }); return { state: 'done', line: x.say('backAs', { x: named }), shows }; }
-  if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = x.r; o.write(of, { ...rest, look: got.look }); return { state: 'done', ...(got.quiet ? {} : { line: seenLine(c, text) }), shows }; }
+  if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = x.r; o.write(of, { ...rest, look: UNDO.test(text.trim().replace(/[.!]+$/, '')) ? got.look : inOrder(c, of, x.l, got.look) }); return { state: 'done', ...(got.quiet ? {} : { line: seenLine(c, text) }), shows }; }
   // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
   const done = await o.choose(of, got.key); return { state: 'done', line: done.line ?? seenLine(c, text), shows };
 }

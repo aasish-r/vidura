@@ -4,7 +4,7 @@ import type { Answer, Hands, Me } from './hands.ts';
 import type { Deed } from './acts.ts';
 import type { Own } from './own-words.ts';
 import { hoursSaid, saysNo } from './dose-alone.ts';
-import { ownerOf } from './alike.ts';
+import { KIN, ownerOf } from './alike.ts';
 import { doseIn, saysMedicine, namedIn, namesOne, strange } from './medicine.ts';
 import { namesOf } from './turn.ts';
 
@@ -95,23 +95,33 @@ export async function looks(secondLook: typeof import('./dose-said.ts').secondLo
 }
 /** A date that begins the sentence may be meant for all of it: "On 5 January call Asha at 9 pm and take Methotrexate at 8 pm". One further on is the other thing's. */
 export const DATE_FIRST = /^(?:please |remind me )*(?:on |this |next |coming )*(?:the )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tonight|tomorrow|kal|aaj|\d{1,2}(?:st|nd|rd|th)?(?: of)? \p{L}{3,}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}* \d)(?!\p{L})/iu;
-/** "Never give Xyzol to Amma at 8 am", and the reader left the no out: it would ring every day for what is not to be given (#152). Only where the no is said of this very name: in its own part of the sentence, with no condition and nothing asked for beside it. "Do not give it before food", "don't stop giving", "if she has no fever" say when, and are left to the question. */
-const REFUSE = /(?:(?<!\p{L})(?:(?:never|do not|don['’]?t|(?:must|should) (?:not|never)|mustn['’]?t|shouldn['’]?t|not to|never to)(?: ever)?(?: (?:at|on) [\p{N}:]+ ?(?:[ap]\.?m\.?)?)? (?:give|take|swallow)|(?:never|(?:must|should) (?:not|never)|mustn['’]?t|shouldn['’]?t) (?:get|have|be given)|(?:can['’]?t|cannot|can not) (?:give|take|swallow)|(?:do not|don['’]?t|never) let (?:my )?\p{L}+ (?:take|have|get)|(?:stop(?:ped)?|quit|discontinued|cancelled|avoid)(?: (?:giving|taking))?|skip|no more|(?:no|nunca|jam[aá]s)(?: le)? (?:des|dar|darle|tomes|tomar)|dej[ae] de (?:dar|darle|tomar)|give (?:my )?\p{L}+ no)|^no)(?!\p{L})(?<between>[^,;.]*)$/iu;
-/** The no ends where something else begins: "Stop Metformin and start Xyzol", "the doctor stopped Metformin so I take Xyzol" (#159). */
-const BEGINS = /(?<!\p{L})(?:start|begin|began|begun|resum|continu|switch|chang|replac|prescrib|shuru|empe[zc]|comen[cz]|comien[cz]|so(?!\p{L})|put(?!\p{L})|add|us(?:e|ing)(?!\p{L})|only|just|because|due(?!\p{L})|(?:and|then|aur|y) (?:\p{L}+ )?(?:takes?|gives?|needs?|gets?|has|have|wants?)(?!\p{L}))\p{L}*/iu;
-/** The no behind the name: "Xyzol stop at 8 am", "Xyzol is stopped", "Xyzol: don't give to Amma". Only where nobody takes it before that. */
-const STOPS = /^\s*(?:(?:(?:is|was|has been|should be|must be|to be) )?(?:stop(?:ped)?|discontinued|cancelled)|(?:is )?not (?:to be given|to be taken|allowed)|(?:must|should) (?:not|never) be (?:given|taken)|[:–-]\s*(?:never|do not|don['’]?t) (?:give|take))(?: (?:now|please|today|for good|from now on))?(?:\s+(?:at|to|for|on)\s.*)?$/iu, TAKEN = /(?<!\p{L})(?:take|taking|give|giving|swallow|start\p{L}*)(?!\p{L})/iu;
-const STOPPED = /(?<!\p{L})(?:(?:mat|nah[ií]n?|na)\s+(?:len|den|khan|khilan)[aei](?:\s+h(?:ai|ain))?|band\s+kar(?:o|\s*do|\s+dena|na)?)\s*$/iu;
-const NOT_A_NO = /(?<!\p{L})(?:(?:never|not|cannot|nobody|(?:do|does|did|ca|wo|must|should|would|could|has|have|had|is|was)n['’]?t|no)(?: \p{L}+){0,3} (?:stop|skip|quit|forget|miss|fail|dej)\p{L}*|olvid\p{L}*|bh[ou]+l\p{L}*|if|when|unless|while|until|till|before|after|without|more than|less than|but|instead|only|except|si|cuando|hasta|antes|despu[eé]s|sin|pero|agar|jab|bina|pehle|baad|with|empty stomach|together|late|early|later|earlier|twice|double|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten))(?!\p{L})/iu, ASKED_TOO = /(?<!\p{L})(?:and|then|y|e|aur|phir)\s+(?:(?:please|then|also|just)\s+)*(?:give|take|remind|call|buy|pay|do|dar|dale|tomar|toma)(?!\p{L})/iu;
+/** "Never give Xyzol to Amma at 8 am", and the reader left the no out: it would ring every day for what is not to be given (#152). A refusal is heard only where the WHOLE sentence is one, in a closed form, with each name in its place: § stands for a name, ¶ for a person.
+ *  The first form heard a no anywhere and kept a list of what it is not. An independent reader found 75 sentences in which it silenced a tablet somebody wants: "stop skipping Xyzol", "the doctor stopped Zorvex and gave me Xyzol". What does not fit is read and asked about as if this file were not here. */
+const TIME = String.raw`(?:(?:at|by|a las?|subah|shaam|raat)(?: ko)? )?\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\.?| ?baje)?`, NAMES = String.raw`§(?:(?:, §)*,? (?:and|or|plus|&|aur|y|e|o|as well as|along with|together with) §)?`;
+const LEAD = String.raw`(?:(?:please|pls|kindly|remind ¶|i|we|you|he|she|¶|(?:the|my|her|his) doctor(?: has| says| said)?|doctor(?: has| says| said)?|i want ¶ to|${TIME},?) )*`, MIDST = String.raw`(?:(?:¶|a ¶|both|my|the|any|her|his) )*`, END = String.raw`(?:,? (?:(?:to|for|a|ko) (?:my )?¶|${TIME}|every day|daily|cada día|roz|any ?more|again|now|please|for good))*`;
+const NEVER = String.raw`(?:(?:(?:must|should|may|can) (?:not|never)|cannot|(?:must|should|ca)n't|never|not to|never to)(?: ever)?(?: ${TIME})? (?:give|take|swallow|get|have|be given)|(?:do not|don't|does not|doesn't|never)(?: ever)?(?: ${TIME})? (?:give|take|swallow)|(?:do not|don't|never) let ¶ (?:take|have|get)|(?:no|nunca|jam[aá]s)(?: le)? (?:des|dar|darle|tomes|tomar)|dej[ae] de (?:dar|darle|tomar))`, STOP = String.raw`(?:(?:stop|stopped|quit|discontinued|cancelled|avoid)(?: (?:giving|taking))?)`;
+const KINSHIP = new RegExp(`^(?:me|us|him|her|them|${KIN})$`, 'iu');
+const REFUSALS = [
+  `${LEAD}(?:${NEVER}|${STOP}|skip|no more|no|give ¶ no) ${MIDST}(?<off>${NAMES})${END}`,
+  `${LEAD}(?<off>${NAMES}) (?:(?:(?:is|are|was|were|has been|have been|should be|must be) )?(?:stop|stopped|discontinued|cancelled)|(?:is|are) not allowed)${END}`,
+  `(?<off>${NAMES}) ?[:–-] ?${NEVER}${END}`,
+  `(?:¶ ko )?(?<off>${NAMES})(?: ${TIME})? (?:(?:mat|nah[ií]n?|na) (?:len|den|khan|khilan)[aei](?: h(?:ai|ain))?|band kar(?:o| ?do| dena|na)?)`,
+  // One ends and another begins: only the first is refused.
+  `${LEAD}${STOP} ${MIDST}(?<off>${NAMES}),?(?: and| then| and then)? (?:start|started|begin|began)(?: (?:giving|taking))? ${MIDST}${NAMES}${END}`,
+  `${LEAD}(?:start|started|begin|began)(?: (?:giving|taking))? ${MIDST}${NAMES}(?: ${TIME})?,?(?: and)? ${STOP} ${MIDST}(?<off>${NAMES})${END}`,
+].map((x) => new RegExp(`^${x}$`, 'iud'));
 export function refused(words: string, acts: Act[], me: Me): Act[] {
-  // "Never give M, X and E": a comma between two names parts nothing, and one that is refused takes along those it is named with, also where a reader wrote no rhythm.
-  const any = acts.map((a) => bare(a.what)).filter((x) => x.length > 1).map(quoted).sort((a, b) => b.length - a.length).join('|'), said = any ? words.replace(new RegExp(String.raw`(?<=(?<!\p{L})(?:${any}))\s*,\s*(?:(?:and|aur|y|or)\s+)?(?=(?:${any})(?![\p{L}\p{N}]))`, 'giu'), ' and ') : words;
-  if (hoursSaid(said).length > 1) return [];   // "No thyroid tablet at 6 am and BP tablet at 9 pm": what the no is meant for is asked
-  const sure = acts.filter((a) => refusedOne(said, a, me)); return sure.length ? acts.filter((a) => sure.includes(a) || refusedOne(said, { ...a, repeat: a.repeat || 'daily' }, me)) : sure;
+  const its: Act[] = [], names = acts.map((a) => bare(a.what)), any = [...new Set(names)].filter((x) => x.length > 1).sort((a, b) => b.length - a.length).map(quoted).join('|'); if (!any) return [];
+  const people = namesOf(me), somebody = (w: string, at: number): boolean => KINSHIP.test(w) || people.some((x) => x.toLowerCase() === w.toLowerCase()) || (at > 0 && /^\p{Lu}\p{Ll}/u.test(w) && !drugName(w, me));
+  // Each name becomes one sign, in its order, and each person another.
+  const said = words.normalize('NFC').replace(/’/g, "'").trim().replace(/[.!\s]+$/, '').replace(new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${any})(?![\p{L}\p{N}'])`, 'giu'), (x) => { its.push(acts[names.findIndex((n) => n.toLowerCase() === x.toLowerCase())]); return '§'; }).replace(/(?<![\p{L}'])(?:my )?(\p{L}+)(?![\p{L}'])/gu, (x, w: string, at: number) => (somebody(w, at) && !/^(?:I|Kal|Aaj|No|Never)$/.test(w) ? '¶' : x)).replace(/\s+/g, ' ');
+  if (new Set(its).size !== its.length) return [];
+  for (const re of REFUSALS) {
+    const m = re.exec(said), at = m?.indices?.groups?.off; if (!at) continue;
+    const from = said.slice(0, at[0]).split('§').length - 1, off = its.slice(from, from + said.slice(at[0], at[1]).split('§').length - 1), sure = off.some((a) => unknownDose(a, me)); return sure ? off.filter((a) => unknownDose({ ...a, repeat: a.repeat || 'daily' }, me)) : [];
+  }
+  return [];
 }
-function refusedOne(words: string, a: Act, me: Me): boolean {
-  const name = bare(a.what), said = words.normalize('NFC').trim().replace(/[.!\s]+$/, ''), names = namesOf(me); if ((a.do !== 'task' && a.do !== 'event') || name.length < 2 || NOT_A_NO.test(said) || ASKED_TOO.test(said) || namedIn(name, me.medicines ?? []).length || DOES.test(name)) return false;
-  const all = [...said.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])${quoted(name)}(?![\p{L}\p{N}])`, 'giu'))]; if (all.length !== 1 || !(namesOne(name) || saysMedicine(name) || (!!a.repeat && !/\s/.test(name) && strange(name, names)))) return false;
-  const after = said.slice(all[0].index + all[0][0].length); const ahead = said.slice(0, all[0].index), no = REFUSE.exec(ahead);
-  return !/[,;.]\s*\p{L}/u.test(after) && ((!!no && !BEGINS.test(no.groups!.between)) || STOPPED.test(after) || (STOPS.test(after) && !TAKEN.test(ahead)));
-}
+const drugName = (x: string, me: Me): boolean => namesOne(x) || saysMedicine(x) || namedIn(x, me.medicines ?? []).length > 0;
+/** Is it a medicine that is not on record yet? One that rings already keeps its own answer. */
+function unknownDose(a: Act, me: Me): boolean { const name = bare(a.what); return (a.do === 'task' || a.do === 'event') && !namedIn(name, me.medicines ?? []).length && !DOES.test(name) && (namesOne(name) || saysMedicine(name) || (!!a.repeat && !/\s/.test(name) && strange(name, namesOf(me)))); }

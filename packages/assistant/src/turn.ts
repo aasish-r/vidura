@@ -600,7 +600,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
   // "Take Metformin every day and I paid the plumber": what was paid makes no errand of a tablet whose own words say that it is taken. "Buy milk and Metformin" stays one.
   const drugged = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, h.me.medicines ?? []).length > 0, bought = (x: string) => ERRAND.test(plainWords(x)), about = said.split(JOINED).filter(drugged), own = r.acts.map((_, i) => each?.[i] ?? '').filter(drugged);
   // "Paid 340 for Metformin and take it at 9 pm every day": what was bought is taken every day, and "it" is the medicine.
-  const errand = about.length > 0 && about.every(bought) && !r.acts.some((_, i) => { const x = each?.[i] ?? ''; return TAKES.test(x) && EVERY_DAY.test(x) && !bought(x); }) && !(own.length && own.every((x) => TAKES.test(x) && !bought(x)));
+  const errand = about.length > 0 && about.every(bought) && !(r.acts.some((x) => x.paid || x.do === 'spend') && r.acts.some((_, i) => { const x = each?.[i] ?? ''; return TAKES.test(x) && EVERY_DAY.test(x) && !bought(x); })) && !(own.length && own.every((x) => TAKES.test(x) && !bought(x)));
   const pills = errand || 'tier' in r || kind === 'device' || kind === 'unclear' ? [] : r.acts.filter((x) => (x.do === 'task' || x.do === 'event') && !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me)) && !(h.me.medicines?.some((m) => endsIt(said, m.name)))), look = pills.length ? (await doseSaid()).secondLook : undefined, second = !look ? [] : each?.shared ? await (await import('./one-take.ts')).looks(look, said, r.acts, pills, h, each) : [await look(said, r.acts, pills, h, each)].flatMap((x) => (x ? [{ of: pills, ...x }] : []));
   for (const one of second) { const { deeds, a } = one; p.deeds.push(...deeds); if (a.question && !(deeds.length === 1 && a.question.options.some((o) => o.key === 'once'))) { if (deeds.length && !a.question.rings) p.asksMedicine = true; behind(a.question); } else if (deeds.length === 1 && a.question) p.everyDay = deeds[0]; else if (!deeds.length && a.line) p.line = a.line; }
   const whole = owned(said), doses = 'tier' in r ? (r as Read).doses : undefined, timed = r.acts.filter((x) => ['task', 'event', 'move'].includes(x.do));
@@ -790,8 +790,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
         { const w = bodyWeight({ ...d, what: a.what }, h.me.currency); if (w === 'ask') { wonder(say('kilosOrPounds', { n: d.measure!.text }, plainVoice(v)), ['kg', 'lb'].map((u) => ({ key: u, label: `${d.measure!.text} ${u}`, deeds: [{ ...d, measure: parseMeasure(`${d.measure!.text} ${u}`)! }] }))); continue; } if (w) d.measure = w; } break;   // what was measured is always said back, also when no figure can be made of it. "The trip fund has ₹20,000" is a reading too
       case 'goal': {
         const m = goalIn(a, said); if (m) { d.measure = m; delete d.money; }
-        // "10,000 a month": what goes in each time, from a day that the line says. With none said it is the first of the month that comes.
-        if (d.repeat && d.money && !when.day) d.when = { ...when, day: d.repeat === 'monthly' ? firstAfter(h.me.today) : addDays(h.me.today, 1) }; else if (!d.money) delete d.repeat; break; }
+        delete d.repeat; break; }
       case 'event': if (!d.days && !when.day && !when.week && !when.month && !bad) d.do = 'task'; break;                 // no day to stand in: it waits with the tasks
       case 'move': case 'done': case 'drop': case 'correct': case 'forget': {
         const called: Beside = { as: d.what, all: [...new Set(r.acts.map((x) => x.what))].filter(Boolean) }; if (!called.all.includes(called.as)) called.all = called.all.length > 1 ? [...called.all, called.as] : [called.as];
@@ -961,7 +960,6 @@ export function wasSpent(s: NonNullable<ReturnType<typeof maybeSpent>>, why: Why
 }
 /** "138 bucks", said where no money is called that. Guessed, it would stand in the records as rupees or dollars that nobody spent. */
 const whichMoney = (d: Deed, among: Money[], h: Hands, v: Voice): { text: string; options: Option[] } => ({ text: say('whichMoney', {}, plainVoice(v)), options: [...new Map([...among, { minor: among[0].minor, currency: h.me.currency }].map((m) => [m.currency, m])).values()].slice(0, 5).map((m) => ({ key: m.currency.toLowerCase(), label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })) });
-const firstAfter = (d: string): string => (d.slice(5, 7) === '12' ? `${+d.slice(0, 4) + 1}-01-01` : `${d.slice(0, 5)}${String(+d.slice(5, 7) + 1).padStart(2, '0')}-01`);
 const aboutWhat = (said: string, v: Voice) => [say(askBack(said), {}, plainVoice(v)), onlyEnglish(v)].filter(Boolean).join(' ');
 export function ask(p: Exclude<Pending, Wished>, v: Voice, base: Answer): Answer {
   if (p.need === 'many') return allOfToday(p.said, base, v);

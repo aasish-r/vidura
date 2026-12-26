@@ -416,6 +416,7 @@ const BREAKS = [
   ['whom a tablet is for becomes the name of a task', 'packages/assistant/src/turn.ts', 'if (odd && !near) {', 'if (false) {', 'right-person', 'does not rename the task'],
   ['last Friday is lost beside a Friday dinner', 'packages/assistant/src/rests.ts', '.filter((x) => fold(x) === w).length > 1)', '.filter((x) => fold(x) === w).length > 9)', 'plan-money', 'a day that is said beside a plan'],
   ['yesterday becomes the day in the name of a plan', 'packages/assistant/src/told.ts', "(MONEY.has(a.do) && now === resolveDay('yesterday', today)?.day", "(false && now === resolveDay('yesterday', today)?.day", 'plan-money', 'a day that is said beside a plan'],
+  ['what is put aside every month gets a last day', 'packages/assistant/src/rests.ts', "if (a.do === 'goal' && a.repeat && a.amount && !goalIn", "if (false && a.repeat && a.amount && !goalIn", 'plan-money', 'what is put aside every month'],
   ['a wedding is a Wednesday', 'packages/assistant/src/rests.ts', "(${FULL}|${DAYS7}|tues|thurs|thur)|(${FULL})$|", "(${FULL}|${DAYS7}|tues|thurs|thur)|(${DAYS7})[a-z]*|", 'plan-money', 'a day inside another word is none'],
   ['whatever came in beside it takes the money of a plan away', 'packages/assistant/src/rests.ts', 'came = CAME_IN.test(partOf(said, a.amount))', 'came = CAME_IN.test(said)', 'plan-money', 'whatever else came in'],
   ['a note of three people is three rupees for a plan', 'packages/engine/src/deeds.ts', "r.role === 'note' && paidOut(this.c, r) ?", "r.role === 'note' ?", 'plan-money', 'goes over to the plan'],

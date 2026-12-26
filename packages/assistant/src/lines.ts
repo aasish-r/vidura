@@ -140,7 +140,6 @@ export const LINES = table({
   happened: { en: 'Noted. {thing}, {day}.', hi: 'Likh liya. {thing}, {day}.' },
   counting: { en: 'I will keep count. {thing}, from today.', hi: 'Ginti aaj se. {thing}.' },
   goal: { en: '{thing}, {amount} by {day}.', hi: '{thing}, {amount}, {day} tak.' },
-  goalDeposit: { en: '{thing}, {amount} {often}, from {day}.', hi: '{thing}, {amount} {often}, {day} se.' },
   goalNoDay: { en: '{thing}, {amount}. By when?', hi: '{thing}, {amount}. Kab tak?' },
   goalNoAmount: { en: '{thing}. How much would it take?', hi: '{thing}. Kitna lagega?' },
   remembered: { en: 'I will remember that{, address}.', hi: 'Yaad rahega{, address}.' },

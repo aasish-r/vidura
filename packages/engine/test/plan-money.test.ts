@@ -109,6 +109,9 @@ test('a day inside another word is none, and neither is one in the name of the p
 test('a day that is said beside a plan with a day in its name is the day it was paid', async () => {
   for (const [plan, said, day, on] of [['Friday dinner', 'spent 900 on the Friday dinner last Friday', 'last-fri', '2026-12-18'], ['Sunday school', 'paid 90 for the Sunday school last Sunday', 'last-sun', '2026-12-20'], ['Friday dinner', 'spent 900 on the Friday dinner yesterday', 'yesterday', '2026-12-21'], ['Friday dinner', 'spent 900 on the Friday dinner', 'last-fri', '2026-12-22']]) { const l = await life(plan); await l.say(said, spend(plan, '900', { day })); assert.deepEqual([...l.e.store.haps()].filter((h) => h.act === 'do').map((h) => h.when.day), [on], said); }
 });
+test('what is put aside every month comes every month, and no last day is made up for it', async () => {
+  for (const said of ['Save 5,000 every month for the trip', 'Set aside 5000 every month for the trip']) { const l = await life(), t = await l.say(said, A('goal', { what: 'trip', amount: '5000', repeat: 'monthly' })); assert.equal(l.e.store.things('goal').length, 0, said); assert.deepEqual(l.e.store.things('rhythm').filter((r) => /Trip/.test(r.name)).map((r) => r.rule!.freq), ['month'], said); assert.doesNotMatch(JSON.stringify(t.became), /By /, said); }
+});
 test('money that went out for a plan counts, whatever else came in in the same sentence', async () => {
   for (const said of ['paid 1000 for the website, Kiran paid me back 500', 'the client paid me 500 and I spent 1000 on the website']) { const l = await life('Website'); await l.say(said, spend('website', '1000'), A('receive', { who: 'Kiran', amount: '500' })); assert.deepEqual(await l.page(), ['₹1,000, 1 entry'], said); }
 });

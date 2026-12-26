@@ -70,7 +70,6 @@ export const FIVE: Record<string, Row> = {
   reading: ['{thing} {value}, {day}.', '{thing} {value}, {day}.', '{thing} {value}, {day}.', '{thing} {value}, {day}.', '{thing} {value}, {day}.'],
   counting: ['Llevaré la cuenta. {thing}, desde hoy.', 'Vou contando. {thing}, a partir de hoje.', "Je tiens le compte. {thing}, dès aujourd'hui.", 'Ich zähle mit. {thing}, ab heute.', 'Tengo il conto. {thing}, da oggi.'],
   goal: ['{thing}, {amount} para {day}.', '{thing}, {amount} até {day}.', "{thing}, {amount} d'ici {day}.", '{thing}, {amount} bis {day}.', '{thing}, {amount} entro {day}.'],
-  goalDeposit: ['{thing}, {amount} {often}, desde {day}.', '{thing}, {amount} {often}, a partir de {day}.', '{thing}, {amount} {often}, à partir de {day}.', '{thing}, {amount} {often}, ab {day}.', '{thing}, {amount} {often}, da {day}.'],
   goalNoDay: ['{thing}, {amount}. ¿Para cuándo?', '{thing}, {amount}. Até quando?', '{thing}, {amount}. Pour quand ?', '{thing}, {amount}. Bis wann?', '{thing}, {amount}. Entro quando?'],
   goalNoAmount: ['{thing}. ¿Cuánto haría falta?', '{thing}. Quanto seria preciso?', '{thing}. Combien faudrait-il ?', '{thing}. Wie viel wäre dafür nötig?', '{thing}. Quanto servirebbe?'],
   remembered: ['Lo recordaré{, address}.', 'Vou me lembrar disso{, address}.', "Je m'en souviendrai{, address}.", 'Das merke ich mir{, address}.', 'Me ne ricorderò{, address}.'],

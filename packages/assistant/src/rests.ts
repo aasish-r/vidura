@@ -3,7 +3,7 @@
 // Nothing here looks at a dose: how many tablets were taken is settled before (`noCount` in turn.ts), and an act about a medicine goes on as it is.
 import { fold, MONEY_RESTS, terms } from '@vidura/core';
 import { type Act, act, type Query, type Reading } from './acts.ts';
-import { amountsIn, parseAmount, parseMeasure } from './amounts.ts';
+import { amountsIn, goalIn, parseAmount, parseMeasure } from './amounts.ts';
 import { resolveWhen } from './days.ts';
 import type { Me, Named } from './hands.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
@@ -100,7 +100,8 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
     const it = (a.do === 'task' || a.do === 'event') && /^(?:take|have|give) (?:it|them|this|these|one)$/i.test(a.what.trim()) ? r.acts.filter((x) => x.do === 'spend' && pill(x)) : []; if (it.length === 1) return [{ ...a, what: `take ${it[0].what}` }];
     if (a.do === 'task' || a.do === 'event') return [sum(a) && !a.repeat ? worded(a) : a];
     // "Save 5,000 every month for the trip" is something to do each month, and no fund takes it in.
-    if (a.do === 'goal') return [!sum(a) ? (MONEYED.test(said) && !parseMeasure(a.amount) ? { ...a, paid: true } : a) : a.repeat ? { ...a, do: 'task' } : { ...worded(a), paid: true }];
+    if (a.do === 'goal' && a.repeat && a.amount && !goalIn(a, said) && parseAmount(a.amount, me.currency)) return [{ ...a, do: 'task' }];
+    if (a.do === 'goal') return [!sum(a) ? (MONEYED.test(said) && !parseMeasure(a.amount) ? { ...a, paid: true } : a) : { ...worded(a), paid: true }];
     if (a.do === 'log' && sum(a)) return heardOf(a) ? note(rest ? said.trim() : own1(`${a.what} ${a.amount}`)) : [];
     return [a];
   });

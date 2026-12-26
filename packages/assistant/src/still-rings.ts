@@ -2,7 +2,7 @@
 // The answer says how it rings, or somebody believes that it is settled (proposal 067). Nothing ends without a tap. No list of words decides whether the line is said. No native speaker has read these words.
 import { fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
-import { KIN, ownerOf } from './alike.ts';
+import { ownerOf, strangers, unowned } from './alike.ts';
 import type { Answer, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { emptyBox } from './empty-box.ts';
@@ -45,8 +45,8 @@ export async function stillRings(a: Answer, said: string, h: Hands, v: Voice): P
   // Said to be left as it is, or not Vidura's to arrange: the answer has its line for that.
   if (a.near === true || (['nothingMarked', 'medicine'] as const).some((k) => a.line?.includes(say(k, {}, quiet)))) return a;
   // "My sister thinks Metformin is a bad idea": she stands in it and it is mine all the same, or hers. How mine rings is true either way, and nothing is asked.
-  const sure = namedIn(said, meds), named = sure.length ? sure : namedIn(said.replace(new RegExp(`(?<!\\p{L})(?:${KIN})(?!\\p{L})`, 'giu'), ' '), meds), all = once(named).filter((m) => !touched(a, m)); if (!all.length || all.length > 3) return a;
-  const [m] = all; if (sure.length && all.length === 1 && !a.question && ended(said, m)) { const g = await import('./stops.ts').catch(() => undefined), x = g && !g.hear(said, m.name).not && g.stopSure([{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }], said, h, v); if (x && 'question' in x) return { ...a, state: 'asking', question: x.question }; }
+  const sure = namedIn(said, meds), named = sure.length ? sure : namedIn(unowned(said), meds), all = once(named).filter((m) => !touched(a, m)); if (!all.length || all.length > 3) return a;
+  const [m] = all; if (sure.length && all.length === 1 && !a.question && ended(said, m) && !(ownerOf(said) === undefined && strangers(said.slice(0, Math.max(0, said.toLowerCase().indexOf(short(m).split(' ')[0].toLowerCase())))))) { const g = await import('./stops.ts').catch(() => undefined), x = g && !g.hear(said, m.name).not && g.stopSure([{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }], said, h, v); if (x && 'question' in x) return { ...a, state: 'asking', question: x.question }; }
   // "Bought Metformin for 240" is what it was bought for, and no word against it.
   if (a.deeds.length && a.deeds.every((d) => d.sum)) return a;
   return add(all.map((x) => ringsStill(x, h, quiet)).join(' '));

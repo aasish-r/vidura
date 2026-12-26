@@ -1,6 +1,6 @@
 // Whose medicine it is. "Papa has his BP tablet at 8", "give Papa his BP tablet", "Papa took his BP tablet", "Papa ne BP ki goli kha li": each becomes "Papa's BP tablet ..." before any rule for medicines looks at it.
 // Two people with one medicine have two: two rings, two records, and what one of them took says nothing about the other (024, row 1).
-import { KIN, ownerOf } from './alike.ts';
+import { KIN, marked, ownerOf, strangers } from './alike.ts';
 import { plain } from './meals.ts';
 import { namesOne, saysMedicine } from './medicine.ts';
 
@@ -8,8 +8,13 @@ const WHO = `(?:my )?(${KIN}|\\p{Lu}[\\p{L}\\p{M}]+)`, THEIR = '(?:(?:his|her|th
 const re = (s: string) => new RegExp(s, 'u');
 const TOOK = [re(`${START}(?:i )?gave ${WHO} ${THEIR}(.+)$`), re(`${START}${WHO} (?:has (?:already )?(?:taken|had)|(?:already )?took|(?:just )?had) ${THEIR}(.+)$`), re(`^()${WHO} ne (.+?) (?:kha|le) (?:li|liya)(?: hai)?$`)];
 const HAS = [re(`${START}give ${WHO} ${THEIR}(.+)$`), re(`${START}${WHO} (?:has to take|needs to take|should take|must take|takes|has|needs|gets) ${THEIR}(.+)$`), re(`^()${WHO} ko (.+?) (?:deni|dena|leni|lena|khilani|khilana)(?: hai)?$`)];
+/** "stop kirans metformin", "moved ravis tablet": a name before a medicine, where the sentence begins or right behind what is done with it. */
+const OTHERS = /(?<=^|(?<!\p{L})(?:my|our|the|stop|stopped|end|cancel|skip|pause|move|moved|shift|change|give|gave|took|take|remove|delete|for|of|about) )(\p{L}{3,}?)(s) (?=(?:(?:morning|afternoon|evening|night|\d[\d:]* ?(?:am|pm)?) )*(\p{L}[\p{L}\p{M}-]+))/giu, OF = /(?<![\p{L}\p{M}])(\p{L}[\p{L}\p{M}]{2,}) (k[aei]) (?=(\p{L}[\p{L}\p{M}-]+))/giu;
+/** The sentence with the apostrophe that was left out, also for whoever is on nobody's list. */
+export const apostrophes = (raw: string): string => { const known = marked(raw); return ownerOf(known) !== undefined ? known : known.replace(OTHERS, (all, w: string, _s: string, next: string) => (strangers(`${w}s `) && !namesOne(`${w}s`) && (saysMedicine(next) || namesOne(next)) ? all.replace(`${w}s`, `${w}'s`) : all)).replace(OF, (all, w: string, _k: string, next: string) => (strangers(`${w} ki `) && !namesOne(w) && !saysMedicine(w) && (saysMedicine(next) || namesOne(next)) ? `${w}'s ` : all)); };
 /** The sentence with the owner in front of the medicine, or as it was. */
-export function owned(said: string): string {
+export function owned(raw: string): string {
+  const said = apostrophes(raw);
   const s = said.trim().replace(/[.!]+$/, ''), as = (list: RegExp[], verb: string): string | undefined => { for (const x of list) { const m = x.exec(s.replace(/^(?:Give|Gave|Remind|Please|Yaad|I)(?= )/, (w) => w.toLowerCase())); if (m && !namesOne(m[2]) && !saysMedicine(m[2]) && (saysMedicine(m[3]) || namesOne(m[3])) && ownerOf(m[3]) === undefined && !/^(?:I|You|We|He|She|They|It|Who|Doctor|Every|Each|Nobody|Everybody)$/.test(m[2])) return `${m[1]}${verb}${m[2][0].toUpperCase()}${m[2].slice(1)}'s ${m[3]}`; } return undefined; };
   return as(TOOK, 'took ') ?? as(HAS, '') ?? said;
 }
@@ -18,7 +23,7 @@ export const whoseIs = (name: string): string | undefined => (ownerOf(name) === 
 /** What a reader calls the medicine, with its owner when the sentence has one right before it: a model says "BP tablet" and puts Papa somewhere else. `said`: as `owned` gave it. */
 export function withOwner(what: string, said: string): string {
   const w = owned(what); if (!w || ownerOf(w) !== undefined || !(saysMedicine(w) || namesOne(w))) return w === what ? what : w;
-  const m = new RegExp(`(?<!\\p{L})(\\p{L}[\\p{L}\\p{M}]*)(?:['’]s| k[aie]) ${w.replace(/^(?:the|my|his|her|their) /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').exec(said); return m && ownerOf(`${m[1]}'s tablet`) !== undefined && ownerOf(m[0]) !== undefined ? m[0][0].toUpperCase() + m[0].slice(1) : w;
+  const m = new RegExp(`(?<!\\p{L})(\\p{L}[\\p{L}\\p{M}]*)(?:['’]s| k[aie]| (?:की|का|के|ने|को)) ${w.replace(/^(?:the|my|his|her|their) /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').exec(said); return m && ownerOf(`${m[1]}'s tablet`) !== undefined && ownerOf(m[0]) !== undefined ? m[0][0].toUpperCase() + m[0].slice(1).replace(/ (?:ने|को) /u, ' की ') : w;   // "पापा ने Metformin ले ली"
 }
 /** The same where something stands between the two: "Papa's morning BP tablet". For a sentence with one medicine, and not where it says "my" as well: then nobody can tell. */
 export function ofOwner(name: string, said: string): string {

@@ -86,6 +86,11 @@ final class ShellTests: XCTestCase {
         SecItemDelete(one([:])); try Keychain.save("vault", Data([1])); defer { SecItemDelete(one([:])); UserDefaults.standard.removeObject(forKey: "kept:vault") }; var got: CFTypeRef?
         XCTAssertEqual(SecItemCopyMatching(one([kSecReturnAttributes: true]), &got), errSecSuccess)
         let a = got as! [String: Any]; XCTAssertEqual(a[kSecAttrAccessible as String] as? String, kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String); XCTAssertNotEqual(a[kSecAttrSynchronizable as String] as? Bool, true)
+        // And whatever else the app has stored, also what would go along to the person's other devices.
+        _ = try Keychain.database(); var every: CFTypeRef?
+        XCTAssertEqual(SecItemCopyMatching([kSecClass: kSecClassGenericPassword, kSecAttrService: "day.vidura.app", kSecAttrSynchronizable: kSecAttrSynchronizableAny, kSecMatchLimit: kSecMatchLimitAll, kSecReturnAttributes: true, kSecUseDataProtectionKeychain: true] as [CFString: Any] as CFDictionary, &every), errSecSuccess)
+        let all = every as! [[String: Any]]; XCTAssertTrue(Set(["database", "vault"]).isSubset(of: all.compactMap { k in k[kSecAttrAccount as String] as? String }))
+        for k in all { let lock = k[kSecAttrAccessible as String] as? String; XCTAssertTrue([kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly as String].contains(lock ?? ""), "\(k[kSecAttrAccount as String] ?? ""): \(lock ?? "no lock")"); XCTAssertNotEqual(k[kSecAttrSynchronizable as String] as? Bool, true) }
     }
     func testNothingOfOursGoesIntoABackup() throws {
         for dir in [Files.home, FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appending(path: "WebKit")] { XCTAssertEqual(try dir.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true, dir.lastPathComponent) }

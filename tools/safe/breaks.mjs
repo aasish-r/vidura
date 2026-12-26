@@ -8,6 +8,7 @@ import { pick } from './changed.ts';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['a share of the orders that failed is passed over', 'tools/safe/lives.ts', 'return all.every(Boolean) ? 0 : 1;', 'return all.some(Boolean) ? 0 : 1;', 'tools/safe/test/lives.test.ts', 'each share is played once'],
   ['a life that failed is counted as a good one', 'tools/safe/lives.ts', "return n('fail') || (code && n('tests')) ? 'failed' :", 'return', 'tools/safe/test/lives.test.ts', 'no good lives'],
   ['dice that were never thrown make a green run', 'tools/safe/lives.ts', 'return bad || !n.size ? 1 : 0;', 'return 0;', 'tools/safe/test/lives.test.ts', 'makes the run red'],
   ['a join goes in with planted faults nobody has played', 'tools/team/push.ts', 'if (open.length) stop(4,', 'if (open.length > 99) stop(4,', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],

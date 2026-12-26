@@ -290,10 +290,26 @@ test('two medicines said together in another way take nothing that is not theirs
   for (const [what, tail] of [['Meet Asha', 'meet Asha at 6 pm'], ['Badminton', 'badminton at 6 pm']] as const) assert.ok(!(await all(`Take Metformin and Xyzol at 8 am and ${tail}`, [...T8, { do: 'event', what, time: '18:00' }])).on.some((x) => / day .*18:00/.test(x)), tail);
   assert.deepEqual(await rings('Take both Kiran and Asha to school at 9 am', [{ do: 'task', what: 'Kiran', time: '09:00' }, { do: 'task', what: 'Asha', time: '09:00' }]), []);
   assert.ok(!(await rings('Take both Metformin and Xyzol every day, call the plumber at 5 pm', [...two(), { do: 'task', what: 'Call the plumber', time: '17:00' }])).some((x) => /(?:Metformin|Xyzol) .*17:00/.test(x)));
+  // A no in another part of the sentence is none: these have to ring, and say so or ask.
+  for (const said of ['If I do not eat, give Amma Metformin and Ecosprin at 8 am', 'I have no time, give Metformin and Ecosprin to Amma at 8 am', "Don't be late, give both Metformin and Ecosprin to Amma at 8 am", 'No breakfast, just swallow Metformin and Ecosprin at 8 am', 'No tengo hambre, tomar Metformin y Ecosprin a las 8', 'Metformin aur Ecosprin subah 8 baje lena bhoolna nahi', 'Do not forget to give Metformin and Ecosprin to Amma at 8 am']) { const x = await rings(said, [pill('Metformin', '08:00'), pill('Ecosprin', '08:00')]); for (const n of ['Metformin', 'Ecosprin']) assert.ok(x.some((y) => y.includes(n) && /08:00/.test(y)), `${said}: ${x.join(' / ')}`); }
+  for (const said of ['Remind me to give both Metformin and Xyzol to Amma at 8 am', 'Do not forget to give Amma both Metformin and Xyzol at 8 am']) assert.deepEqual(await rings(said, T8), ["Amma's Metformin day  08:00", "Amma's Xyzol day  08:00"], said);
+  assert.deepEqual(await rings('Amma ko Metformin aur Xyzol subah 8 baje mat dena', two()), []);
+  assert.equal((await rings('Kiran is not well. Give Metformin and Ecosprin to Kiran at 8 am', [pill('Metformin', '08:00'), pill('Ecosprin', '08:00')])).length, 2);
+  assert.equal((await rings("Don't be late, give both Metformin and Xyzol to Kiran at 8 am", T8)).length, 2);
+  assert.equal((await rings('Take Metformin and Xyzol at 8 am, 2 pm and 9 pm', two())).length, 6);
   // "To me" is nobody's name.
   assert.ok((await all('Give Metformin and Xyzol to me every day', two())).on.every((x) => !/Me's/.test(x)));
   // Two hours for two of them, and the reader does not say which is whose: none is filed at one of them unasked.
   assert.deepEqual((await all('Take Metformin and Xyzol at 8 am and 8 pm', two())).asked.filter((x) => /At what time/.test(x)).length, 2);
   // Lunch and the dentist are no tablets, though "take" stands before them.
   for (const [what, tail] of [['Lunch', 'lunch at 1 pm'], ['Dentist', 'dentist at 5 pm']] as const) { const x = await all(`Take Metformin and Xyzol at 8 am and ${tail}`, [...two(), { do: 'event', what, time: what === 'Lunch' ? '13:00' : '17:00' }]); assert.ok(!x.asked.some((q) => q.toLowerCase().includes(what.toLowerCase())), x.asked.join(' / ')); }
+});
+test('what is refused by its name does not ring and is not offered, whatever a reader made of it, and a no about something else silences nothing (#152)', async () => {
+  const D = (n: string) => pill(n, '08:00'), ringing = async (said: string, names: string[]) => { const e = await life(names.map(D)), asked = await answered(e, said); return { asked, on: holds(e).filter((x) => !/^BP|^Dentist/.test(x) && /\d\d:\d\d$/.test(x)) }; };
+  for (const no of ['Never give # to Amma at 8 am', "Don't give Amma # at 8 am", 'At 8 am never give Amma #', 'I should not give # to Amma at 8 am', 'Stop # at 8 am', 'Stop giving Amma # at 8 am', 'No more # for Amma', 'Skip # for Amma at 8 am', 'Remind me never to give # to Amma', 'Give Amma no # at 8 am', 'Amma ko # mat dena', '# band karo', 'No le des a Amma # a las 8', 'Deja de dar # a Amma'])
+    for (const names of [['Xyzol'], ['Metformin', 'Xyzol'], ['Xyzol', 'Metformin']]) { const x = await ringing(no.replace('#', names.join(' and ')), names); assert.deepEqual([x.asked, x.on], [[], []], `${no}: ${names.join()}`); }
+  for (const said of ['Never forget to give Amma Ecosprin at 8 am', 'Do not give Ecosprin before food, give it at 8 am', 'If Amma has no fever, give her Ecosprin at 8 am', 'I have no time, give Amma Ecosprin at 8 am', 'No breakfast, take Ecosprin at 8 am', 'Stop the tea and take Ecosprin at 8 am', 'Take Ecosprin at 8 am, no milk', 'Ecosprin subah 8 baje lena bhoolna mat', 'Do not call Asha and give Amma Ecosprin at 8 am', 'Never give Amma Ecosprin without food at 8 am'])
+    assert.ok((await ringing(said, ['Ecosprin'])).on.some((x) => /Ecosprin .*08:00|08:00/.test(x)), said);
+  // One that rings already keeps its own answer: that it rings on is said.
+  const e = await life([D('BP tablet')]), t = await e.say('Never give me the BP tablet at 8 am'); await e.idle(); assert.doesNotMatch(t.line ?? '', /^Kept\. Nothing rings for this\.$/); assert.ok(e.store.things('rhythm').some((x) => x.name === 'BP tablet' && x.state !== 'dropped'));
 });

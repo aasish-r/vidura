@@ -9,11 +9,11 @@ import { doseIn, saysMedicine, namedIn, namesOne, strange } from './medicine.ts'
 import { namesOf } from './turn.ts';
 
 /** What stands before the first name: "Take", "I have to take my", "Remind Amma to take", "Give Amma", which stands here as "Amma's" (whose.ts). */
-const VERB = /(?<!\p{L})(?:take|taking|swallow|pop|tomar|tomarme|tomo|toma|(?:dar(?:le)?|dale) a (?:mi )?\p{L}+|give (?:(?:my|our) )?\p{L}+(?:['’]s)?|^\p{L}+['’]s)(?:\s+(?:my|the|mi|el|la))?\s*$/iu;
+const VERB = /(?<!\p{L})(?:take|taking|swallow|pop|tomar|tomarme|tomo|toma|(?:dar(?:le)?|dale) a (?:mi )?\p{L}+|give (?:(?:my|our) )?\p{L}+(?:['’]s)?|(?<=^|[,;.]\s*)\p{L}+['’]s)(?:\s+(?:my|the|mi|el|la))?\s*$/iu;
 /** "Metformin aur Xyzol 10 din tak lena": the verb stands behind them. */
 const VERB_LAST = /(?<!\p{L})(?:len[aei]|khan[aei])(?: h(?:ai|ain|oga|ogi))?\s*$/iu;
 /** "Take both ...", and "Give Metformin and Xyzol to Amma ...", which is "Amma's Metformin and Xyzol ..." (whose.ts). */
-const BOTH = /(?<!\p{L})both(?: of)?(?:\s+(?:my|the))?\s*$/iu, GIVE = /(?<!\p{L})give(?:\s+the)?\s*$/iu, TO = /(?<!\p{L})to (?:my )?(?!(?:me|us|him|her|them|it|eat|take)(?!\p{L}))(\p{L}+)(?=\s*$|,?\s+(?:every|each|daily|everyday|at|for|on|until|till|once|twice|thrice|after|before|with|\d))/iu;
+const BOTH = /(?<!\p{L})both(?: of)?(?:\s+(?:my|the))?\s*$/iu, GIVE = /(?<!\p{L})give(?:\s+the)?\s*$/iu, TO = /(?<!\p{L})to (?:my )?(?!(?:me|us|him|her|them|it|eat|take)(?!\p{L}))(\p{L}+)(?=\s*$|,?\s+(?:every|each|daily|everyday|at|for|on|until|till|once|twice|thrice|(?:after|before|with) (?:food|meals?|eating|breakfast|lunch|dinner|bed|water|milk)|\d))/iu;
 /** How much of it, before the name or behind it. An hour has an "at" or an "am", and is none. */
 const N = String.raw`(?:\d+(?:[.,/]\d+)?|half(?: an?)?|one|two|three|four)`, UNIT = String.raw`(?:\s?(?:mg|mcg|µg|g|ml|iu|units?|tablets?|tabs?|pills?|capsules?|drops?|puffs?|spoons?|teaspoons?|tsp))`;
 const BEFORE = String.raw`(?:(?:${N}${UNIT}?|a|an)\s+(?:of\s+)?)?`, BEHIND = String.raw`(?:\s+(?:${N}${UNIT}?|tablets?|pills?|capsules?)(?!\s?(?:[ap]\.?m|o['’]?clock|times|days?|weeks?|hours?|din|hafte|mahine|baar|baje|d[ií]as|semanas|veces)(?!\p{L}))(?![\p{L}\p{N}:]|-\d))?`;
@@ -26,7 +26,8 @@ const PLAIN = /^(?:[\s,.!]|(?<!\p{L})(?:i|we|please|pls|remind me|need|have|want
 const bare = (x: string): string => x.trim().replace(/^(?:take|taking|swallow|have) (?:(?:my|the) )?/iu, '');
 const quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const NO = /(?<!\p{L})(?:never|don['’]?t|do not|not to|(?:must|should|can)(?:n['’]t| ?not)|no|nunca|jam[aá]s)(?!\p{L})/iu, FORGET = /forget|miss|skip|fail|olvid|let me/iu;
+/** "Remind me to give Amma", "Do not forget to give Amma", "No olvides dar a Amma": Amma's. */
+const GIVEN = /^\s*(?:please\s+)?(?:remind me to|(?:do not|don['’]?t|never) (?:forget|miss|fail) to|no (?:te )?olvides(?: de)?|recu[eé]rdame)\s+(?:give\s+(?:my\s+)?|dar(?:le)?\s+a\s+(?:mi\s+)?)(\p{L}+)(?:['’]s)?\s*$/iu, ASKS = /^\s*(?:please\s+)?(?:remind me to|(?:do not|don['’]?t|never) (?:forget|miss|fail) to)?\s*$/iu;
 const BUT_NOT = /^(.+?),?\s+but not (?:the |my )?(.+?) on ((?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekends?|weekdays?|,|and|or|\s)+)$/iu;
 /** The words of each of them, as if they had been said one by one: "Take Metformin every day except Sunday", "Take Xyzol every day except Sunday". What is something else keeps its own words.
  *  `each`: whose words are whose among several other things (own-words.ts); a file that is fetched by itself, so it is handed in.
@@ -58,19 +59,18 @@ export function oneTake(said: string, acts: Act[], me: Me, each?: (said: string,
     const from = Math.min(...others.map((i) => at[i]?.from ?? begins(acts[i], text, at[run.at(-1)!]!.to))) - (text.length - tail.length), end = from > 0 ? [...tail.slice(0, from).matchAll(/(?:\s*(?:[,;.]|(?<!\p{L})(?:and|then|y|e)(?!\p{L})))+/giu)].at(-1)?.index : undefined; if (end === undefined || !PLAIN.test(lead.replace(GIVE, '').replace(VERB, ''))) return undefined;
     rest = tail.slice(end); tail = tail.slice(0, end); if (MAYBE.test(rest)) return undefined;
   }
-  // "Never give both to Amma": a no is each one's, and whose they are does not matter any more. "Do not forget" is a request.
-  if (NO.test(lead) && !FORGET.test(lead) && !/(?<!\p{L})(?:take|taking)(?: (?:my|the))?\s*$/iu.test(lead)) { if (others.length || drug(tail)) return undefined; lead = 'Do not take '; tail = ' every day'; }
   // "Take Kiran and Asha to school": nobody swallows them.
   if (/^\s+to\s/iu.test(tail) && !GIVE.test(lead) && !run.some((i) => drug(bare(acts[i].what)))) return undefined;
-  const to = GIVE.test(lead) ? TO.exec(tail) : null; if (to && (ownerOf(`${to[1]}'s tablet`) !== undefined || /^\p{Lu}/u.test(to[1]))) { lead = lead.replace(GIVE, `${to[1]}'s `); tail = `${tail.slice(0, to.index).trimEnd()}${tail.slice(to.index + to[0].length)}`; }
+  const given = GIVEN.exec(lead); if (given && !/^(?:me|us|him|her|them)$/i.test(given[1])) lead = `${given[1]}'s `;
+  const to = GIVE.test(lead) && (ASKS.test(lead.replace(GIVE, '')) || /[,;.]\s*$/.test(lead.replace(GIVE, ''))) ? TO.exec(tail) : null; if (to && (ownerOf(`${to[1]}'s tablet`) !== undefined || /^\p{Lu}/u.test(to[1]))) { lead = `${/[,;]\s*$/.test(lead.replace(GIVE, '')) ? lead.replace(GIVE, '') : ''}${to[1]}'s `; tail = `${tail.slice(0, to.index).trimEnd()}${tail.slice(to.index + to[0].length)}`; }
   // "To Amma, not to Kiran", "to Amma at 8 and to Kiran at 9": whose is whose is not for us to say. And an owner's name swallows the H of Telma H (whose.ts).
   if ((to && /(?<!\p{L})(?:to|not)(?!\p{L})/iu.test(tail)) || ((to || BOTH.test(head) || /(?<!\p{L})a (?:mi )?\p{L}+\s*$/iu.test(lead)) && (to || ownerOf(lead)) && run.some((i) => run.some((k) => k !== i && bare(acts[k].what).toLowerCase().includes(bare(acts[i].what).toLowerCase()))))) return undefined;
   if (!VERB.test(lead) && !(!lead.trim() && !others.length && VERB_LAST.test(tail))) return undefined;
   // The days may stand before them: "Every Sunday I take Metformin and Xyzol".
   if ((!tail.trim() && (others.length || PLAIN.test(lead.replace(VERB, '')))) || (others.length && /[,;.]\s*\S/.test(tail)) || drug(tail) || drug(lead.replace(VERB, '')) || APART.test(`${lead} ${tail}`) ) return undefined;
   // "At 8 am and 8 pm" may be both hours for each, or one for each: the reader who wrote none leaves it open, and then each is asked for its own.
-  // The same one for all is no "one for each": then both hours are each one's.
-  if (hoursSaid(tail).length > 1 && new Set(run.map((i) => acts[i].time).filter(Boolean)).size !== 1) { tail = tail.replace(HOURS, ' '); if (run.some((i) => acts[i].time) || hoursSaid(tail).length || /(?<!\p{L})(?:on|today|tonight|tomorrow|kal|aaj)(?!\p{L})/iu.test(tail)) return undefined; tail = tail.trimEnd() || ' every day'; }
+  // The same one for all, or three hours for two, is no "one for each": then all hours are each one's.
+  if (hoursSaid(tail).length > 1 && hoursSaid(tail).length === run.length && new Set(run.map((i) => acts[i].time).filter(Boolean)).size !== 1) { tail = tail.replace(HOURS, ' '); if (run.some((i) => acts[i].time) || hoursSaid(tail).length || /(?<!\p{L})(?:on|today|tonight|tomorrow|kal|aaj)(?!\p{L})/iu.test(tail)) return undefined; tail = tail.trimEnd() || ' every day'; }
   tail = tail.replace(ALL, ''); const next = lead.replace(/\s+(?:my|the|mi|el|la)\s*$/iu, ' ');
   const its = others.length > 1 ? (each ?? (() => [] as Own))(rest, others.map((i) => acts[i])) : [rest.replace(/^[\s,;.]*(?:(?:and|then|y|e)\s+)*/iu, '')];
   // "... at 8 am and Zorvex at 9 pm": the verb is said once and meant for this one too, where nothing else stands before a name that is a medicine's or nobody's word.
@@ -95,3 +95,12 @@ export async function looks(secondLook: typeof import('./dose-said.ts').secondLo
 }
 /** A date that begins the sentence may be meant for all of it: "On 5 January call Asha at 9 pm and take Methotrexate at 8 pm". One further on is the other thing's. */
 export const DATE_FIRST = /^(?:please |remind me )*(?:on |this |next |coming )*(?:the )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tonight|tomorrow|kal|aaj|\d{1,2}(?:st|nd|rd|th)?(?: of)? \p{L}{3,}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}* \d)(?!\p{L})/iu;
+/** "Never give Xyzol to Amma at 8 am", and the reader left the no out: it would ring every day for what is not to be given (#152). Only where the no is said of this very name: in its own part of the sentence, with no condition and nothing asked for beside it. "Do not give it before food", "don't stop giving", "if she has no fever" say when, and are left to the question. */
+const REFUSE = /(?:(?<!\p{L})(?:(?:never|do not|don['’]?t|(?:must|should) (?:not|never)|mustn['’]?t|shouldn['’]?t|not to|never to)(?: ever)?(?: (?:at|on) [\p{N}:]+ ?(?:[ap]\.?m\.?)?)? (?:give|take|swallow)|(?:stop|quit)(?: (?:giving|taking))?|skip|no more|(?:no|nunca|jam[aá]s)(?: le)? (?:des|dar|darle|tomes|tomar)|dej[ae] de (?:dar|darle|tomar)|give (?:my )?\p{L}+ no)|^no)(?!\p{L})(?<between>[^,;.]*)$/iu;
+const STOPPED = /(?<!\p{L})(?:(?:mat|nah[ií]n?|na)\s+(?:len|den|khan|khilan)[aei](?:\s+h(?:ai|ain))?|band\s+kar(?:o|\s*do|\s+dena|na)?)\s*$/iu;
+const NOT_A_NO = /(?<!\p{L})(?:(?:never|not|don['’]?t|no) (?:ever )?(?:to )?(?:stop|skip|quit|forget|miss|fail|dej)\p{L}*|olvid\p{L}*|bh[ou]+l\p{L}*|if|when|unless|while|until|till|before|after|without|more than|less than|but|instead|only|except|si|cuando|hasta|antes|despu[eé]s|sin|pero|agar|jab|bina|pehle|baad)(?!\p{L})/iu, ASKED_TOO = /(?<!\p{L})(?:and|then|y|e|aur|phir)\s+(?:(?:please|then|also|just)\s+)*(?:give|take|remind|call|buy|pay|do|dar|dale|tomar|toma)(?!\p{L})/iu;
+export function refused(words: string, a: Act, me: Me): boolean {
+  const name = bare(a.what), said = words.normalize('NFC').trim().replace(/[.!\s]+$/, ''), names = namesOf(me); if ((a.do !== 'task' && a.do !== 'event') || name.length < 2 || NOT_A_NO.test(said) || ASKED_TOO.test(said) || namedIn(name, me.medicines ?? []).length || DOES.test(name)) return false;
+  const all = [...said.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])${quoted(name)}(?![\p{L}\p{N}])`, 'giu'))]; if (all.length !== 1 || !(namesOne(name) || saysMedicine(name) || (!!a.repeat && !/\s/.test(name) && strange(name, names)))) return false;
+  const after = said.slice(all[0].index + all[0][0].length); return !/[,;.]\s*\p{L}/u.test(after.replace(/^(?:\s*,\s*\p{L}+)+(?=\s+(?:and|aur|y)(?!\p{L}))/iu, '')) && (REFUSE.test(said.slice(0, all[0].index)) || STOPPED.test(after));
+}

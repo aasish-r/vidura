@@ -88,6 +88,11 @@ test('words a person wrote vanish only if someone who had them in front of them 
     for (const id of NOTES) { const standing = [(s.get(id) as Thing | undefined)?.text, ...s.versions(id, 'text').map((v) => v.v)].filter(Boolean).sort(), due = w.forgotten.has(id) ? [] : w.written.filter((x) => x.id === id && !replaced.has(x.at)).map((x) => x.text).sort(); assert.deepEqual(standing, due); }
   }), { numRuns: 600 });
 });
+test('a note that was taken back and made once more keeps the words that were written in it since, also when that second making is taken back (a throw of 27 December)', () => {
+  const w = world(); for (const x of [{ t: 'set', d: 1, id: 'n1', v: 0 }, { t: 'undo', d: 1, n: 0 }, { t: 'set', d: 1, id: 'n1', v: 0 }, { t: 'words', d: 1, id: 'n1' }, { t: 'undo', d: 1, n: 8 }] as Step[]) w.go(x); w.settle(); for (const d of w.D) assert.equal((d.s.get('n1') as Thing | undefined)?.text, 'w1');
+  // With nothing written since it goes, as anybody would expect.
+  const v = world(); for (const x of [{ t: 'words', d: 1, id: 'n1' }, { t: 'set', d: 1, id: 'n2', v: 0 }, { t: 'undo', d: 1, n: 0 }, { t: 'set', d: 1, id: 'n2', v: 0 }, { t: 'undo', d: 1, n: 2 }] as Step[]) v.go(x); v.settle(); assert.equal(v.D[1].s.get('n2'), undefined);
+});
 test('a clock that is a year out cannot win over an edit made after seeing its own', () => {
   const t = { a: 1_797_000_000_000 + 3.15e10, b: 1_797_000_000_000 }, a = new Store('aaaa', () => t.a), b = new Store('bbbb', () => t.b);
   const c = a.commit('me', [T('n', 'note', 'n', { minutes: 1 })]); b.receive(c); const later = b.commit('me', [{ ...b.thing('n'), minutes: 2 }]); a.receive(later);
@@ -155,4 +160,10 @@ test('two answers to one sentence, and only the later stands: a device that know
   const one = a.commit('me', [T('paid', 'task', 'Pay the clinic')], { from: 'said' }); c.join(a.snapshot()); const two = b.commit('me', [T('known', 'note', 'About the clinic')], { from: 'said' }); b.receive(one);
   const later = (x: Change) => x.at === two.at, evened = b.agree('said', later, 'vidura')!; c.receive(two); c.receive(evened);
   assert.ok(!c.log.has(one.at), 'it never saw who had made it'); for (const s of [b, c]) { assert.equal(s.agree('said', later, 'vidura'), undefined); assert.equal(s.get('paid'), undefined); assert.equal((s.get('known') as Thing).name, 'About the clinic'); } assert.equal(b.face(), c.face());
+});
+test('two devices answered one question alike, one of them takes its answer back while they are apart, and the other answer stands: the day that both had moved is there', () => {
+  let now = 1_797_000_000_000; const [a, b] = ['aaaa', 'bbbb'].map((tag) => new Store(tag, () => (now += 1000))), gym = T('gym', 'rhythm', 'Gym'), told = a.commit('me', [gym]), made = () => [H(at('2026-12-17', '21:00'), { id: 'gym@2026-12-17', state: 'planned', thing: 'gym', slot: '2026-12-17' })]; b.receive(told);
+  const mine = a.commit('me', made(), { from: 'said' }), theirs = b.commit('me', made(), { from: 'said' }), back = a.undo(mine.at, 'me').change; a.receive(theirs); b.receive(mine); b.receive(back); assert.equal(b.get('gym@2026-12-17'), undefined, 'taken off for a moment');
+  for (const s of [a, b]) s.agree('said', (x) => x.at === theirs.at, 'vidura'); for (const [s, o] of [[a, b], [b, a]]) for (const c of [...o.log.values()]) if (c.say === 'evened') s.receive(c);
+  for (const s of [a, b]) assert.equal((s.get('gym@2026-12-17') as Happening | undefined)?.when.start, '2026-12-17T21:00'); assert.equal(a.face(), b.face());
 });

@@ -29,10 +29,13 @@ jobs:
       - name: What the engine weighs, and what it costs before the first record
         run: npm run opening -w @vidura/web
       - name: What the very first sentence costs, beside a fixed work (no limit yet)
+        if: ${{ !cancelled() }}   # a red above, over a size for instance, hides nothing here
         run: node packages/engine/tools/first-say.ts
       - name: Take one protection away at a time, and expect its test to fail
+        if: ${{ !cancelled() }}   # a red above, over a size for instance, hides nothing here
         run: node tools/safe/breaks.mjs
       - name: The help page for ending one's own life stays, and each fault in it is noticed
+        if: ${{ !cancelled() }}   # a red above, over a size for instance, hides nothing here
         run: node packages/engine/tools/breaks.mjs "the page that stays"
   # Every file of `npm test`, dealt out to four machines. Together they run what one ran before, as often as before.
   tests:

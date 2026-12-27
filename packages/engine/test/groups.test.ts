@@ -86,3 +86,7 @@ test('somebody who was taken out is told on the page that stands open, also when
   const stop = arjun.e.watch('group', { id: sid }, (g) => { seen.push((g as Partial<On<'group'>>).face?.over); }); await hers.takeOut(sid, who); await t.round(arjun); for (let i = 0; i < 100 && !seen.at(-1); i++) await new Promise((r) => { setTimeout(r, 20); }); stop();
   assert.equal(seen[0], undefined); assert.match(seen.at(-1) ?? '', /^Nothing new comes here any more/);
 });
+test('somebody who is taken out while their page stands open is told there, though nobody touches the phone', async () => {
+  const { t, arjun, sid, hers } = await family(), who = hers.all()[0].people.find((p) => p.name === 'Arjun')!.id; let over: string | undefined; const stop = arjun.e.watch('group', { id: sid }, (g) => { over = (g as Partial<On<'group'>>).face?.over; });
+  await t.round(arjun); assert.equal(over, undefined); await hers.takeOut(sid, who); for (let i = 0; i < 200 && !over; i++) await new Promise((r) => { setTimeout(r, 20); }); stop(); assert.match(over ?? '', /^Nothing new comes here any more/);
+});

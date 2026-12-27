@@ -15,7 +15,7 @@ export function teach(k: Known, id: Id, line: Id | LineId, from: { id: Id; at?: 
   const effects = h.effects.map((e): Effect => (e.kind === 'moves' && d.isSpend(e.thing) ? { ...e, thing: to } : e));
   d.set({ ...h, effects: merged(effects), from: [...(h.from ?? []).filter((s) => s.id !== from.id), { ...from, as: 'said' }] });
   if (h.text && to !== d.find('gift', unit) && telling(h.text, noise(d)).length) {
-    const old = [...d.things('service')].find((t) => alike(t.name, h.text!, noise(d)));
+    const old = [...d.things('service')].find((t) => !t.id.startsWith('app:') && alike(t.name, h.text!, noise(d)));
     d.set({ ...(old ?? { id: `shop:${tag(shopKey(d, h.text))}`, role: 'service', name: h.text, by: k.me }), via: 'said', serves: to } as Thing);
   }
   return d.records();

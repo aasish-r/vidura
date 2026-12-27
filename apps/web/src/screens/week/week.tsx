@@ -1,24 +1,38 @@
 import { useSignal } from '@preact/signals';
 import type { Out } from '@vidura/engine';
+import { useEffect, useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
-import { run, status, useStill } from '../../engine.ts';
+import { run, status, useStill, useView } from '../../engine.ts';
+import { announce } from '../../parts/announce.tsx';
+import { CalendarOffer, CalendarRead } from '../../parts/calendar-line.tsx';
+import { DifferentCard } from '../../parts/different.tsx';
 import { BackBar, Page, wide } from '../../parts/frame.tsx';
+import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Timetable } from '../../parts/timetable.tsx';
 import { Undo, useRefused, Voice } from '../../parts/words.tsx';
-import { mondayOf } from './days.ts';
+import { go } from '../../router.ts';
+import { choose } from './choose.ts';
+import { mondayOf, plus } from './days.ts';
 
 /** The timetable. `beside`: on a laptop it stands beside a day, which is then the chosen one. */
 export function WeekScreen({ day = status.value?.dayAt, beside }: { day?: string; beside?: boolean }) {
   return day ? <OneWeek day={day} beside={beside} /> : <Page ready={false}>{null}</Page>;
 }
 function OneWeek({ day, beside }: { day: string; beside?: boolean }) {
-  const still = useStill('week', { day: mondayOf(day) }), v = still?.out;
+  const still = useStill('week', { day: mondayOf(day) }), v = still?.out, mon = v?.days[0].day, d = useView('different', { day: mon ?? mondayOf(day) }), turned = useRef(false);
+  // Another week is no other page: the arrow that was pressed stays under the finger, and whoever listens hears which week it is. Beside a day, that day is said already.
+  const turn = (n: number) => { const to = plus(day, 7 * n); if (beside) choose(to); else { turned.current = true; go({ to: 'week', day: to }, { still: true, replace: true }); } };
+  useEffect(() => { if (turned.current && v && !still?.old) { turned.current = false; announce(v.title); } }, [v?.title, still?.old]);
   return (
     <Page ready={!!v && !still?.old} date={v?.title}>
       {!wide.value && <BackBar right={COPY.timetable} />}
-      {v && <header class="week-head"><h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>{v.line && <Voice>{v.line}</Voice>}</header>}
+      {v && <header class="week-head"><h1 class="date" tabIndex={-1} data-lead>{v.title}</h1><CalendarRead v={v.calendar} />
+        <div class="other-weeks"><button type="button" aria-label={COPY.weekBefore} onClick={() => { turn(-1); }}><Chevron to="left" /></button><button type="button" aria-label={COPY.weekAfter} onClick={() => { turn(1); }}><Chevron /></button></div>
+        {(d?.line ?? v.line) && <Voice>{d?.line ?? v.line}</Voice>}</header>}
+      {v && <CalendarOffer v={v.calendar} />}
       {v && <Movable key={v.days[0].day} v={v} chosen={beside ? day : undefined} />}
+      {v && <DifferentCard v={d} heading />}
     </Page>
   );
 }

@@ -1,5 +1,6 @@
 // What a phone hands in and takes out. The same shapes as in packages/phone, which imports nothing and which this package does not need:
 // a browser has no inbox. If the two ever differ, the line that joins them in the app does not compile.
+import type { Watched } from './news.ts';
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 export interface Stretch { from: number; to: number }
@@ -15,7 +16,7 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
-  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };
+  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } };
 /** `at`: when it happened, which may be long before it is filed. */
 export type Fact = { id: string; at: number } & What;
 
@@ -40,4 +41,6 @@ export interface Desk {
   take(facts: Fact[], bytes: (id: string) => Promise<Bytes | null>): Promise<string[]>;
   /** Drawn soon, and again whenever what is to ring has changed. */
   agenda(draw: (a: Agenda) => void): () => void;
+  /** What a phone looks for while the app is closed: the groups this person is in (docs/decisions/218). Drawn as soon as that is known, and again when it changes. */
+  news?(draw: (all: Watched[]) => void): () => void;
 }

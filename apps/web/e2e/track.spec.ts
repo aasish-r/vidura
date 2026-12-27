@@ -197,17 +197,30 @@ test('the answer to a step stands where the question was, and can be undone', as
 
 test('where there is nothing yet, no figure is shown, and an example only fills the say bar', async ({ page, look }) => {
   small(look);
-  await page.goto('/#/track');
-  const examples = page.locator('.examples button');
-  await expect(examples).toHaveCount(3);
-  // Two of six people took them for records about themselves (#182): they stand under words that say what they are, in quotation marks, and are no row.
-  await expect(page.getByRole('list', { name: 'You could say' }).getByRole('button')).toHaveCount(3); await expect(page.getByRole('heading', { name: 'You could say' })).toBeVisible();
-  await expect(page.locator('.examples q')).toHaveCount(3); await expect(page.locator('.examples :is(.row, .rows)')).toHaveCount(0); expect(await examples.allInnerTexts()).not.toContainEqual(expect.stringMatching(/\d/));
-  expect(await page.getByRole('main').innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/);
-  const words = await examples.first().innerText();
-  await examples.first().click();
-  await expect(bar(page)).toHaveValue(words);
-  await expect(page).toHaveURL(/#\/track$/);
+  for (const to of ['entries', 'health']) {
+    await page.goto(`/?${to}#/${to}`); const examples = page.getByRole('list', { name: 'You could say' }).getByRole('button'); await expect(examples.first()).toBeVisible(); await expect(page.locator('.examples :is(.row, .rows)')).toHaveCount(0); expect(await page.getByRole('main').innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/);
+    const words = await examples.first().innerText(); await examples.first().click(); await expect(bar(page)).toHaveValue(words); await expect(page).toHaveURL(new RegExp(`#/${to}$`)); await bar(page).fill('');
+  }
+});
+test('from the first day every page of Track has its frame, and nothing in it can be taken for a record (#184, #182)', async ({ page, look }) => {
+  small(look); await page.goto('/#/track'); const main = page.getByRole('main'), words = page.locator('.sub-words').getByRole('link');
+  await expect(words).toHaveText(['Goals', 'Money', 'Body', 'Time']); await expect(page.getByRole('heading', { name: /^No goal yet\./ })).toBeVisible(); await expect(page.locator('.lane.blank')).toHaveCount(2); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
+  await expect(main).not.toContainText(/weight|sleep|spending/i);          // Goals holds goals, and nothing that is only watched (the owner, 27 December)
+  for (const [name, lanes] of [['Money', ['Spending', 'Put away']], ['Body', ['Weight', 'Sleep', 'Steps']]] as const) { await words.filter({ hasText: name }).click(); await expect(page.locator('.lane figcaption strong')).toHaveText([...lanes]); await expect(page.locator('.lane figcaption a > span:not(.hidden)')).toHaveText(lanes.map(() => 'nothing yet')); await expect(page.locator('.lane .dot')).toHaveCount(0); await expect(page.locator('.lane-scale')).toContainText('Now'); expect(await main.innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/); }
+  await words.filter({ hasText: 'Time' }).click(); await expect(main).toContainText('Not known'); await expect(page.locator('.seven-strip b')).toHaveCount(0); expect(await main.innerText()).not.toMatch(/Deep work|Screen time/);
+});
+test('"Add yours" asks for a goal, with its sum and its day, and then its lane has a way to go', async ({ page, look }) => {
+  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track'); await page.getByRole('link', { name: 'Add yours' }).click(); await expect(page.getByRole('heading', { name: 'What do you want to reach?' })).toBeVisible(); await expect(page.locator('.begin-one')).toHaveText(['Savings', 'Something else']);
+  await page.getByRole('button', { name: 'Savings' }).click(); const what = page.getByRole('textbox', { name: 'For what' }); await expect(what).toBeFocused(); await what.fill('a trip'); await page.getByRole('textbox', { name: 'How much you need' }).fill('60,000'); await page.getByRole('combobox', { name: 'By when' }).selectOption({ index: 3 }); await page.getByRole('button', { name: 'Keep' }).click();
+  // A goal and its only line have one name between them.
+  await expect(page.getByText(/I will keep a line for Trip on Track/).first()).toBeVisible(); await page.goto('/#/track'); const lane = page.locator('.lane', { hasText: 'Trip' }); await expect(lane).toHaveCount(1); await expect(page.getByRole('main').locator(':is(h2, strong):not(.hidden)').getByText('Trip', { exact: true })).toHaveCount(1); await expect(lane.locator('.dot.goal')).toHaveCount(1); await expect(page.locator('.lane.blank')).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
+});
+test('one tap, one question, and the answer is a dot on Now: nothing is kept before it', async ({ page, look }) => {
+  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track/body'); await page.getByRole('link', { name: 'Track something' }).click(); await expect(page.locator('.begin-one')).toHaveCount(7); await page.getByRole('button', { name: 'Weight' }).click(); await expect(page.getByRole('heading', { name: 'What do you weigh today?' })).toBeVisible();
+  const field = page.getByRole('textbox', { name: /^Weight, (?:kg|lb)$/ }); await expect(field).toBeFocused(); await page.getByRole('button', { name: 'I do not know it now' }).click(); await expect(page).toHaveURL(/#\/track\/body$/); await expect(page.locator('.lane .dot')).toHaveCount(0);
+  await page.locator('.lane', { hasText: 'Weight' }).getByRole('link').click(); await page.getByRole('button', { name: 'Keep' }).click(); await expect(page.getByText(/^I need a figure here/)).toBeVisible(); await expect(field).toBeFocused(); await field.fill('72,5'); await page.keyboard.press('Enter');
+  await expect(page.getByText(/I will draw your weight from today on/).first()).toBeVisible(); await page.goto('/#/track/body'); const lane = page.locator('.lane', { hasText: 'Weight' }); await expect(lane).toContainText('72.5'); await expect(lane.locator('.dot')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Track something' }).click(); await page.getByRole('button', { name: 'Headaches' }).click(); await page.getByRole('button', { name: 'Yesterday' }).click(); await page.goto('/#/track/body'); await expect(page.getByRole('main')).toContainText('Headaches');
 });
 
 test('a statement that is chosen is read here, said, and undone', async ({ page, look }, info) => {

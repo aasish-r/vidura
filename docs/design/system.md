@@ -183,11 +183,11 @@ Every component has the states below unless its row says otherwise. *Loading* al
 
 | Component | Parts and sizes | States |
 | --- | --- | --- |
-| **Lanes** | Up to four lanes, `surface` on the page or `canvas` inside a card, radius 8, 4 apart. Time runs down, months at the left. Lived line 2 px `ink`, path 2 px dashed 4 4 in `plan`, target 4.5 px point | No target: stops at now. Gap: the line breaks, "no data" in the gap. Fewer than three readings: a ListRow and no lane. More than four: scroll sideways, months stay |
+| **Lanes** | Up to four lanes, `surface` on the page or `canvas` inside a card, radius 8, 4 apart. Time runs down, months at the left. Lived line 2 px `ink`, path 2 px dashed 4 4 in `plan`, target 4.5 px point | No target: stops at now. Gap: the line breaks, "no data" in the gap. One reading: a dot. None: the lane stands with "nothing yet" and no point. More than four: scroll sideways, months stay |
 | **MarkedLine** | One line with its marks named at the right | Marks closer than 14 px: joined as "3 entries" |
 | **Bars** | Name, a 6 px bar, a figure | Zero and unknown differ: "0" has an empty track, unknown has no track and the words "not known" |
 | **ShareBar** | 14 high, five shares and a dashed part for "not seen" | A share under 2% is left out of the bar and kept in the list |
-| **Spark** | About 104 by 40, the same line rules | Fewer than three readings: absent |
+| **Spark** | About 104 by 40, the same line rules | One reading: a dot. None: now, and the target if there is one |
 
 ### Choices
 

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canon } from '@vidura/core';
-import { everyView } from '../src/answers/index.ts';
+import { comes, everyView } from '../src/answers/index.ts';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import { ALL } from './every-view.ts';
 
+await comes('time');   // a file of its own, like the look ahead
 const answers = everyView();
 
 const TODAY = '2026-12-17';
@@ -53,7 +54,7 @@ test('Friday morning after a recorded waking on Thursday only: it is Friday', as
 test('counted things: a month with nothing noted says so, and minutes too few for an hour are minutes', async () => {
   const e = demoEngine(); e.change(() => e.store.commit('meera', [{ id: 'migraine', role: 'line', name: 'Migraine', by: 'meera', via: 'said', page: 'body', line: { unit: 'count', shape: 'sum', kind: 'body' } }, ...['2026-10-20', '2026-12-05'].map((day, i) => ({ id: `mi${i}`, act: 'do' as const, by: 'meera', via: 'said' as const, state: 'done' as const, when: { day }, effects: [{ thing: 'migraine', kind: 'reads' as const, n: 1, unit: 'count' }] })), { id: 'short', act: 'do', by: 'meera', via: 'said', state: 'done', when: { day: '2026-12-11', start: '2026-12-11T20:00', minutes: 5 }, effects: [{ thing: 'reading', kind: 'reads', n: 5, unit: 'min' }] }, { id: 'reading', role: 'line', name: 'Reading', by: 'meera', via: 'said', page: 'time', line: { unit: 'min', shape: 'mean', kind: 'time' } }]));
   const card = (await e.once('track', { page: 'body' })).groups[0].cards.find((x) => x.id === 'migraine')!; assert.deepEqual(card.bars!.map((b) => [b.label, b.text]), [['October', '1'], ['November', 'none noted'], ['December', '1']]);
-  assert.equal((await e.once('track', { page: 'time' })).groups[0].cards[0].bars!.find((b) => b.label === 'Reading')!.text, '5m');
+  const parts = async (x: ReturnType<typeof demoEngine>) => (await x.once('time', {})).week.days.find((d) => d.day === '2026-12-11')!.parts; assert.ok(!(await parts(demoEngine())).some((p) => p.is === 'told' && Math.round(p.from * 1440) === 1200)); assert.ok((await parts(e)).some((p) => p.is === 'told' && Math.round(p.from * 1440) === 1200 && Math.round(p.to * 1440) === 1205), 'five minutes are five minutes');
 });
 test('a payment cannot be moved to a day that has not come', async () => { const e = demoEngine(), was = e.store.face(); assert.equal((await e.run({ do: 'move', id: 'h24', day: '2026-12-20' })).ok, false); assert.equal((await e.run({ do: 'edit', id: 'h24', set: { day: '2026-12-20' } })).ok, false); assert.equal(e.store.face(), was); assert.ok((await e.run({ do: 'move', id: 'h24', day: '2026-12-12' })).ok); });
 test('an opened task reads like a note: what is due, what it costs, and no guess shown as a fact', async () => {
@@ -93,7 +94,9 @@ test('the button of a choice says what else it does: one thing by its name, more
 });
 test('what the phone reads, seen on another device: who reads it and when something new came, and "On" only where it can be read', async () => {
   const seen = (await demoEngine().once('reads', {})).rows; assert.match(seen.find((x) => x.source === 'health')!.note, /^Read by your phone\. The newest came /); for (const x of seen.filter((y) => !y.can)) assert.notEqual(x.right, 'On', x.source);
-  const none = await createEngine({ clock: () => Date.UTC(2026, 11, 17, 11), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }).once('reads', {}); assert.ok(none.rows.filter((x) => x.source !== 'files').every((x) => x.note === 'Only the phone app can read this' && !x.right));
+  const none = await createEngine({ clock: () => Date.UTC(2026, 11, 17, 11), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }).once('reads', {}); assert.deepEqual(none.rows.filter((x) => x.source !== 'files').map((x) => [x.source, x.note, x.right]), [['calendar', 'Not at this address. The phone app can read it', undefined], ['health', 'Only the phone app can read this', undefined], ['screen', 'Only the phone app can read this', undefined]]);
+  // The owner read here that only the phone can read a calendar, when the browser had long been able to (27 December 2026).
+  assert.equal(none.line, 'Here, your calendar at Google, and what you hand over. Only the phone app can read sleep, steps and screen time. None of it is required.');
 });
 test('another day says how far away it is, one ahead claims no night and says what could be said for it, and what is said that way is filed on that day (#80)', async () => {
   const now = Date.UTC(2026, 11, 17, 11, 12), e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), day = (n: number) => new Date(now + n * 86_400_000).toISOString().slice(0, 10), of = (n: number) => e.once('day', { day: day(n) });

@@ -11,6 +11,9 @@ for (const [locale, zone, dinner, day, weight] of [['en-US', 'America/New_York',
   const all = await everything(e); assert.ok(all.includes('Track my weight')); assert.ok(!all.some((x) => /64|141/.test(x)), 'no weight that could be somebody’s own'); const w = await at(locale, zone).say(weight); assert.equal(w.state, 'done');
   if (locale !== 'en-IN') { for (const x of all) assert.doesNotMatch(x, /₹|\b[46]00\b|22,000|lakh|crore|PAN|Aadhaar|UPI|tablet/i, x); assert.equal((await e.once('hello', {})).ways[0].label, 'By my name'); } e.stop();
 });
+test('no example on a page of Track carries a weight that could be somebody’s own, with a yes to a model or without one', async () => {
+  for (const on of [false, true]) { const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 15, 30), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: false, why: 'late' }) }); await e.run({ do: 'connect', source: 'model', on }); for (const page of ['goals', 'money', 'body', 'time'] as const) { const { could: examples } = await e.once('couldSay', { here: { to: 'track', page } }); assert.ok(examples.length, page); for (const x of examples) assert.doesNotMatch(x, /weight.*\d/i, `${page}, ${on}`); } e.stop(); }
+});
 test('the clock says where they are, and not the language of the phone; the day is theirs', async () => {
   const e = at('en-US', 'Asia/Kolkata'); assert.ok((await e.once('begin', {})).could.includes('Paid 600 for dinner')); e.stop();
   const late = at('en-US', 'America/New_York', Date.UTC(2026, 11, 18, 2, 0)); const t = await late.say('Paid 60 for dinner'); assert.equal((late.store.get(t.id) as { when: { day: string } }).when.day, '2026-12-17', 'nine in the evening in New York is still Thursday'); late.stop();

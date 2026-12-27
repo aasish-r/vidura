@@ -69,6 +69,12 @@ export interface How {
   ends?: string[];
   band?: { lo?: number; hi?: number; text: string };                                    // a lab's own range, behind the line
 }
+/** The frame of a line that has nothing on it yet: the months, now, where it is going if that is known, and what already has a day. No point is made up. */
+export function frame(c: Ctx, t?: Thing, over: Stretch = sixMonths(c.today), due: Dated[] = []): Drawing {
+  const x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), months: Drawing['months'] = []; for (let m = monthOf(over.from, 0); m < over.to; m = nextBucket(m, 'month')) months.push({ x: x(m), text: over.to.slice(0, 4) > String(+over.from.slice(0, 4) + 1) ? m.slice(0, 4) : c.f.month(m) });
+  const goal = t?.target && t.target.by <= over.to ? { x: x(t.target.by), y: 0.8, text: targetText(c, t), ...targetParts(c, t) } : undefined;
+  return { lived: [], now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), marks: placed(c, due.filter((m) => m.day >= over.from && m.day < over.to), x, [], undefined, NEAR), ...(goal ? { target: goal } : {}), said: [L.laneEmpty, t?.target ? L.aiming(c.f.amount(t.target.value, t.line!.unit, { decimals: t.decimals }), long(c, t.target.by)) : ''].filter(Boolean).join(' ') };
+}
 export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | undefined {
   const unit = o.unit ?? t.line!.unit, x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), loan = t.line!.kind === 'loan', up = (v: number) => (loan ? -v : v);
   const was = o.points ? { strokes: strokes(o.points), gaps: [] as Lived['gaps'] } : lived(c, t, over, o.per ?? 'week', !!o.steps), ps = was.strokes.flat(); if (!ps.length) return undefined;

@@ -20,7 +20,7 @@ export const LISTS: List[] = [
   { name: 'gates', script: 'tools/safe/breaks.mjs', run: 'check.yml', here: true },
   { name: 'pages', script: 'apps/web/e2e/breaks.mjs', run: 'web.yml', here: true },
   { name: 'world', script: 'apps/web/e2e/breaks.mjs', place: 'world', run: 'web.yml', here: true },
-  { name: 'Android app', script: 'apps/android/breaks.mjs', run: 'android.yml', here: false },       // needs Gradle and the Android tools: only GitHub has them
+  { name: 'Android app', script: 'apps/android/breaks.mjs', run: 'android.yml', here: !!process.env.ANDROID_HOME },       // needs Gradle and the Android tools. Where a machine has them they are played there, and otherwise only at GitHub
 ];
 export interface Line { commit: string; base: string; list: string; green: boolean; careful?: boolean }
 

@@ -58,7 +58,7 @@ test('everything Vidura suggests is read by the device itself, on every page and
   const places: (Go | undefined)[] = [undefined, ...(['notes', 'tasks', 'week', 'you', 'known', 'card', 'health', 'entries', 'haveOwe', 'bell', 'track'] as const).map((to) => ({ to }) as Go), ...(['goals', 'money', 'body', 'time'] as const).map((page) => ({ to: 'track', page }) as Go)], tried = new Set<string>();
   for (const [at, first] of [['2026-12-16T08:30', 'What can you do?'], ['2026-12-22T21:00', 'Paid 600 for dinner']] as const) for (const here of places) {
     const { e } = person(at); await e.say(first); const { hint, could: bar } = await e.once('couldSay', { here }); assert.ok(bar.length > 0, JSON.stringify(here));
-    const shown = here?.to === 'track' ? (await e.once('track', here.page ? { page: here.page } : {})).examples : here?.to === 'entries' || here?.to === 'haveOwe' || here?.to === 'health' ? (await e.once(here.to, {})).examples : [], could = [...bar, ...shown ?? []];
+    const shown = here?.to === 'entries' || here?.to === 'haveOwe' || here?.to === 'health' ? (await e.once(here.to, {})).examples : [], could = [...bar, ...shown ?? []];
     for (const words of [...could, ...(/\d|^Dentist|^Move/.test(hint) ? [hint] : [])]) { const key = `${at} ${words}`; if (tried.has(key)) continue; tried.add(key); const p = person(at); await p.e.say(first); const t = await p.e.say(words); assert.ok(t.state === 'done' || (t.state === 'asking' && t.question), `${words}: ${t.state}, ${t.line}`); assert.equal(t.unread, undefined, words); }
   }
   assert.ok(tried.size > 12);

@@ -24,6 +24,8 @@ export interface Phone {
   readonly passkeys: Passkeys;
   /** Left out in a browser: there the whole page goes to Google and comes back. */
   readonly google?: Drawer;
+  /** Left out in a browser: its page looks only while it is open. */
+  readonly news?: News;
   readonly inbox: Inbox;
   readonly reminders: Reminders;
   /** Being told of a place while the app is closed. Left out where that cannot be: then the hour of a reminder counts. */
@@ -91,6 +93,11 @@ export interface Drawer {
   remove(id: string): Promise<void>;
 }
 
+/** Looks at the person's groups now and then while the app is closed, and says so when they were asked by name (docs/decisions/218). */
+export interface News { /** The whole list. An empty one ends it, and everything of it is gone from the phone. */ set(all: Watched[]): Promise<void> }
+/** One group, as @vidura/engine makes it (news.ts there). `token` only reads, `key` opens what is locked with today's key. `title` and `text` are ready words that say neither who nor what. */
+export interface Watched { id: string; title: string; text: string; go: string; space: string; token: string; after: number; epoch: number; key: string; who: string; asked: string[] }
+
 // ---- facts in ----
 
 /** Something that happened outside the app. It stays in the inbox until the core says it is on disk.
@@ -110,7 +117,7 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
-  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };   // whole: the phone still knew the full day
+  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } };   // whole: the phone still knew the full day
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });

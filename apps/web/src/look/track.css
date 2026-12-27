@@ -84,16 +84,6 @@
 .bars .right { text-align: right; font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 40px; }
 .bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .bar b { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
-.share-bar { display: flex; height: 14px; gap: 2px; margin: 12px 0; }
-.share-bar i { flex: 0 1 0px; }
-.share-bar i:first-child { border-radius: 7px 0 0 7px; }
-.share-bar i:last-child { border-radius: 0 7px 7px 0; }
-.share-1 { background: var(--share-1); } .share-2 { background: var(--share-2); } .share-3 { background: var(--share-3); } .share-4 { background: var(--share-4); } .share-5 { background: var(--share-5); }
-.unseen { border: 1px dashed var(--field); }
-.shares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font: var(--type-meta); }
-.shares li { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.shares i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
-.shares .right { margin-left: auto; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .weeks { margin: 10px 0 8px; }
 .weeks div { display: flex; gap: 4px; }
 .weeks i { flex: 1; height: 22px; border-radius: 5px; background: var(--canvas); }
@@ -112,6 +102,7 @@
 .cards:empty { display: none; }
 .line.under-title { padding-top: 2px; }
 .row-card { padding: 4px 16px; }
+.row-card > .label + .second { padding-block: 6px 12px; }
 .row-card > .label { padding-top: 10px; }
 .row-card .list-row { min-height: 48px; }
 .row-card > .label + .rows > li:first-child { margin-top: -6px; }
@@ -208,7 +199,6 @@
   .bars { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px; }
   .bars .bar, .bars .no-bar { grid-row: 2; grid-column: 1 / -1; }
   .bars li { row-gap: 4px; }
-  .shares { grid-template-columns: minmax(0, 1fr); }
   .lane-row, .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84%, 1fr); }     /* named twice: the rule for five lanes and more is the stronger one (#133) */
   .lane-scale { width: 60px; }
   /* Three names do not fit under the weeks, and one on a second row would stand under the wrong week. */
@@ -223,3 +213,65 @@
   .entry .name { flex-basis: 100%; }
   .entry .kind { max-width: 100%; flex: 1; }
 }
+
+/* ---- Time ---- */
+.app-pick { padding: 12px 16px 4px; }
+.app-pick li { padding-block: 12px; border-top: 1px solid var(--rule); margin-top: 10px; }
+.app-pick li + li { margin-top: 0; }
+.app-pick h2, .seven-card h2 { font: var(--type-card); }
+.app-words .button { min-height: 44px; padding-inline: 13px; font: var(--type-meta-strong); }
+.time-wide { display: flex; margin-inline: 16px; min-height: 48px; justify-content: center; }
+.app-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; border: 0; padding: 0; }
+.seven-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 8px; margin-top: 12px; }
+.seven-bars li { display: grid; grid-template-rows: 60px auto; justify-items: center; align-items: end; gap: 6px; font: var(--type-meta); color: var(--ink-2); }
+.seven-bars i { width: 26px; border-radius: 3px; background: var(--ink); }
+.seven-bars i.missing { background: none; border: 1px dashed var(--field); }
+.card-way { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin: 8px 0 -10px; font: var(--type-second); }
+.seven-card > .second { margin-top: 4px; }
+.seven-days { display: grid; gap: 8px; margin-top: 12px; }
+.seven-days li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; font: var(--type-meta); color: var(--ink-2); }
+.seven-strip { position: relative; height: 16px; border-radius: 3px; outline: 1px dashed var(--field); outline-offset: -1px; overflow: hidden; }
+.seven-strip b { position: absolute; inset-block: 0; border-radius: 2px; }
+.seven-hours { display: flex; justify-content: space-between; margin: 6px 0 0 34px; font: var(--type-meta); color: var(--ink-2); }
+.seven-kinds { display: grid; gap: 6px; margin-top: 12px; }
+.seven-kinds li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; font: var(--type-second); }
+.seven-kinds i { height: 12px; border-radius: 3px; }
+.seven-kinds .right { font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.is-sleep { background: var(--ink); } .is-exercise { background: var(--share-2); } .is-takes { background: var(--attention-fill); } .is-useful { background: var(--plan); } .is-told { background: var(--share-3); }
+.is-usual { background: repeating-linear-gradient(135deg, var(--field) 0 1px, transparent 1px 5px), var(--track); }
+.is-unknown { border: 1px dashed var(--field); }
+.gap-card { padding: 14px 16px; }
+.gap-card h2 { font: var(--type-card); margin-top: 2px; }
+.gap-card .pair { display: flex; flex-wrap: wrap; margin-top: 12px; }
+.gap-card .pair .button { flex: 0 1 auto; padding-inline: 20px; }
+.when-card li:not(.when-free) .bar b { background: var(--attention-fill); }
+.when-card .when-free .bar b { background: var(--share-3); }
+
+/* ---- "What would you like to keep an eye on?" ---- */
+.begin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: clamp(24px, 8dvh, 72px) 20px 0; }
+.begin > .voice { font: var(--type-voice-first); }
+.begin-with { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.begin-one { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 6px 18px; border: 1px solid var(--plan); border-radius: 24px; background: var(--surface); font: var(--type-body); font-weight: 500; }
+.begin-one svg, .track-more svg { flex: none; width: 16px; height: 16px; color: var(--plan); }
+.begin-form { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 10px; margin-top: 14px; }
+.begin-form > .field { flex: 1 1 100%; }
+.begin-form > .button { margin-left: auto; min-height: 56px; padding-inline: 26px; border-radius: 28px; }
+.begin-form > p { flex: 1 1 100%; margin-top: -8px; }
+.begin-form select { min-height: 48px; width: 100%; border: 1px solid var(--field); border-radius: var(--radius-band); background: var(--surface); color: inherit; padding: 0 14px; font: var(--type-body); }
+.begin-sum { display: grid; grid-template-columns: 150px auto; align-items: end; gap: 6px 10px; }
+.begin-sum .field input { min-height: 56px; font-size: 1.375rem; }
+.begin-sum > p { grid-column: 1 / -1; grid-row: 2; }
+.begin-sum .unit { min-height: 56px; display: flex; align-items: center; }
+/* Its question is the heading right above, so the label is for those who hear the page. */
+.begin-sum:not(.before) .field span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.track .track-more { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 48px; margin-inline: 20px; font: var(--type-second); color: var(--ink-2); }
+.laptop .track .track-more { margin-inline: 4px; }
+
+/* ---- lanes that wait ---- */
+.lane.empty figcaption span { color: var(--ink-2); }
+.lane.blank .lane-head { min-height: 34px; }
+.lane-yours { grid-row: 1 / -1; display: grid; }
+.lane-add { grid-row: 1 / -1; position: relative; display: grid; align-content: start; justify-items: center; gap: 8px; padding-top: calc(var(--lane-tall) * 0.2); border: 1px dashed var(--field); border-radius: var(--radius-lane); font: var(--type-body); font-weight: 600; text-align: center; }
+.lane-plus { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--plan); border-radius: 50%; background: var(--surface); color: var(--plan); }
+.goal-card.empty { min-height: 72px; align-content: center; }
+.lane:has(+ .lane-yours) .lane-now { right: calc(-100% - 8px); }

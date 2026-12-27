@@ -4,6 +4,7 @@ import { knowsNothing, lookGone } from '../look-open.ts';
 import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing } from '@vidura/core';
 import { listed } from '../called.ts';
+import { dressed } from '@vidura/assistant/abroad';
 import { say, tongue, type Voice, voiceFor } from '@vidura/assistant/lines';
 import { reminds, saysLength } from '@vidura/assistant/remind';
 import type { Go, Row, Turn } from '../api.ts';
@@ -86,14 +87,15 @@ export function pickIn(c: Ctx, r: Reply): { pick?: { key: string; day?: Day } } 
   const o = r.question?.options.find((x) => x.key === 'other' && x.pending?.need === 'time'), p = o?.pending; if (p?.need !== 'time' || p.deed.dose || p.times || p.step || (p.deed.do !== 'task' && p.deed.do !== 'event')) return {};
   return { pick: { key: 'other', ...(p.deed.repeat ? {} : { day: p.deed.when.day && p.deed.when.day >= c.now.slice(0, 10) ? p.deed.when.day : c.now.slice(0, 10) as Day }) } };
 }
-export function turnOf(c: Ctx, h: Happening): Turn {
+export const turnOf = (c: Ctx, h: Happening): Turn => dressed(drawn(c, h), voiceFor('', h.text ?? '').other);
+function drawn(c: Ctx, h: Happening): Turn {
   const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = r.state !== 'care' && isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   // "No, 5 minutes": it rings at another time now, and the answer says so as it did the first time, in the language of the first sentence.
   const said = h.text ?? '', to = r.deeds?.length === 1 && r.deeds[0].do === 'move' && r.deeds[0].sure && r.deeds[0].id ? c.s.get(r.deeds[0].id) : undefined, moved = to && isThing(to) && to.role === 'task' ? [to] : undefined, source = moved && c.s.get(moved[0].from?.[0]?.id ?? ''), earlier = source && !isThing(source) ? source.text ?? '' : '', mine = voiceFor('', said), own = moved && mine.lang !== 'hi' ? voiceFor('', earlier) : mine;
   const ringing = !back && r.state === 'done' && !r.shows && (moved || reminds(said) || saysLength(said)) ? moved ?? madeBy(c, h.id) : undefined, one = ringing?.filter((x) => isThing(x) && x.role === 'task' && !isDose(c.s, x)).length === 1 && ringing.some((x) => toRing(c, x)) && promises(c), sure = !!r.deeds?.some((d) => d.sure);
-  const told0 = (first || one) && r.state === 'done' && !r.beside && !madeBy(c, h.id).some((x) => isThing(x) ? x.decimals !== undefined : x.lab) && !r.deeds?.some((d) => !!d.dose && d.do !== 'task' && d.do !== 'event') && !made(c, h.id).some((x) => !isThing(x) && x.byPlace) && !/(?:^| )(?:I did not understand “|I could not check whether|I changed nothing\.|Your words are kept\. I could not|\S+ is off now\.|You told me: “)/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, moved ?? madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(said), moved ? earlier : said, sure) : undefined, will = first || /^\S+ I will remind you /.test(told0 ?? '') ? told0 : undefined, abroad = one && sure && !r.beside && r.line && !/samajh nahi|“|«|„/.test(r.line) ? remindsLine(c, ringing!, own) : undefined;
+  const told0 = (first || one) && r.state === 'done' && !r.beside && !madeBy(c, h.id).some((x) => isThing(x) ? x.decimals !== undefined : x.lab) && !r.deeds?.some((d) => !!d.dose && d.do !== 'task' && d.do !== 'event') && !made(c, h.id).some((x) => !isThing(x) && x.byPlace) && !/(?:^| )(?:I did not understand “|I left out “|I could not check whether|I changed nothing\.|Your words are kept\. I could not|\S+ is off now\.|You told me: “)/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, moved ?? madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(said), moved ? earlier : said, sure) : undefined, will = first || /^\S+ I will remind you /.test(told0 ?? '') ? told0 : undefined, abroad = one && sure && !r.beside && r.line && !/samajh nahi|“|«|„/.test(r.line) ? remindsLine(c, ringing!, own) : undefined;
   // Something here has an hour that a phone would ring at, and nothing can: the answer says so itself, in the language it was given in.
   const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], mute = live.map((x) => muted(c, x)).find(Boolean), after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : reminderLine(c, live, own);
   const file = aboutFile(c, h.id, h.text ?? '', r), beside = <T extends { line?: string }>(t: T): T => (file && !r.leaving ? { ...t, line: joined(t.line, file) } : t);
@@ -156,7 +158,7 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
         case 'note': return { hint: L.hint.addNote, could: notes };
         case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: notes };
         case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks, EXAMPLES.alone.tasks) };
-        case 'track': return { hint: L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals'], EXAMPLES.alone[go.page ?? 'goals']) };
+        case 'track': return { hint: go.add === 'new' || go.add === 'goal' || (!go.add && !(['line', 'goal'] as const).some((r) => c.s.things(r).some((t) => t.state !== 'dropped'))) ? L.hint.track : L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals'], EXAMPLES.alone[go.page ?? 'goals']) };
         case 'entries': case 'haveOwe': return { hint: asHere(c, EXAMPLES.money[0]), could: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) };
         case 'health': return { hint: L.hint.any, could: suggest(c, EXAMPLES.body, EXAMPLES.alone.body) };
         case 'week': return { hint: c.model === 'yes' ? L.hint.week : EXAMPLES.alone.week[0], could: suggest(c, EXAMPLES.week, EXAMPLES.alone.week) };

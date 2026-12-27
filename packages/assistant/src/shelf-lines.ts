@@ -6,6 +6,9 @@ export const SHELF_LINES = {
   put: { en: '{things}: with {shelf} now.', hi: '{things}: ab {shelf} ke saath.' },
   told: { en: 'Written down for {shelf}. They see it when they next open Vidura.', hi: '{shelf} ke liye likh liya. Agli baar Vidura kholne par unhe dikhega.' },
   yours: { en: 'You have {thing}. {shelf} can see that.', hi: '{thing} aapke paas. {shelf} ko dikhega.' },
+  /** It is in the group for all to see, and one of them is meant. When their phone says so nobody here knows, so no hour is promised. */
+  asked: { en: '{who} is asked: {thing}. {shelf} can see that.', hi: '{who} se poocha hai: {thing}. {shelf} ko dikhega.' },
+  waits: { en: '{who} was asked, and has not answered yet.', hi: '{who} se poocha hai, jawab abhi nahi aaya.' },
   free: { en: 'Nobody has {thing} now.', hi: '{thing} ab kisi ke paas nahi.' },
   done: { en: '{thing} is done, for {shelf} too.', hi: '{thing} ho gaya, {shelf} ke liye bhi.' },
   /** The group first: whoever asks has to see at once where it is from. The words stand below it, with who wrote them (`from` in the turn), and are not kept among one's own. */

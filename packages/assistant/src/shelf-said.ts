@@ -12,6 +12,7 @@ export type ShelfDeed =
   | { do: 'share'; on: Meant; what: string }
   | { do: 'list'; on: SharedWith[] }
   | { do: 'mark'; how: 'done' | 'take' | 'give'; what: string; of: Found[] }
+  | { do: 'askone'; ways: { on: SharedWith; who: string; name: string; thing?: SharedThing }[]; sure: boolean; what: string }
   | { do: 'call'; on: SharedWith; as: string }
   | { do: 'ask'; words: string; of: Found[] };
 export interface Found { on: SharedWith; thing: SharedThing }
@@ -53,12 +54,21 @@ const MARK: [RegExp, 'done' | 'take' | 'give'][] = [
   [/^(?:i (?:can't|cannot|can not|won't) (?:take|get|do|bring|buy|pick up|fetch|handle)|give back|somebody else (?:can |should )?(?:take|get|do)) (.+?)(?: any ?more)?$/i, 'give'],
   [/^(?:i(?:'ve| have)? )?(?:got|bought|did|done|finished|picked up|brought) (.+)$/i, 'done'], [/^(.+?) (?:is|are) (?:done|bought|finished|here|taken care of)$/i, 'done'], [/^(.+?) (?:ho gaya|ho gayi|le aaya|le aayi|aa gaya|aa gayi)$/i, 'done'],
 ];
+/** "Ask Neha to take the gas bill": one person is meant by name, and their phone may say so. Only where that person is in a group. */
+const ASKONE = [/^(?:please |can you )?(?:ask|request) ([\p{L}\p{M}'. ]{1,40}?)(?: if (?:he|she|they) (?:can|could)| to) (.+)$/iu, /^([\p{L}\p{M}'.]+(?: [\p{L}\p{M}'.]+)?) (?:se|ko) (?:kaho|bolo|poocho|kehna|bolna|puchho)(?: ki)?,? (.+)$/iu];
+const HANDS = /^(?:please )?(?:take(?: over)?|get|do|bring|buy|pick up|fetch|handle|see to) /i, HANDS_HI = / (?:le le|le lo|le aaye|le aao|kar de|kar do|kar le|la de|la do)$/i;
 const ASK = /^(?:who|who's|whom|where|where's|what|what's|when|when's|kaun|kiske|kahan|kab|kya)(?: |$)/i, HINDI_ASK = / (?:kiske paas|kahan|kab|kaun) /i;
 
 export function shelfSaid(text: string, shelves: SharedWith[]): ShelfDeed | undefined {
   const all = shelves.filter((s) => !s.over), s = text.normalize('NFC').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim(), asks = /[?？]\s*$/.test(s), t = s.replace(/[.!?？\s]+$/, ''); if (!all.length || t.length > 1200) return undefined;
   if (!asks) {
     for (const [i, re] of ADD.entries()) { const m = re.exec(t); if (!m) continue; const [what, who] = i ? [m[2], m[1]] : [m[1], m[2]], on = meant(who, all); if (!on) continue; const parts = what.includes(',') ? what.split(/\s*,\s*(?:and |aur )?|\s+(?:and|aur)\s+/i) : [what]; return { do: 'add', on, role: 'task', things: parts.map((x) => cap(x.replace(/^(?:some|the|a|an) /i, '').trim())).filter(Boolean) }; }
+    for (const re of ASKONE) {
+      const m = re.exec(t); if (!m) continue; const w = flat(m[1]), what = m[2].trim(), at = all.flatMap((on) => on.people.filter((p) => !p.me && p.name && flat(p.name) === w).map((p) => ({ on, who: p.id, name: p.name }))); if (!at.length || !what) continue;
+      // Of what stands there already: in the group where it stands. Two of that name in one group are two people, and then it is asked which group and never guessed who.
+      const bare = what.replace(HANDS, '').replace(HANDS_HI, ''), there = called(bare, at.map((x) => x.on)), ways = there.length ? there.flatMap((f) => at.filter((x) => x.on === f.on).map((x) => ({ ...x, thing: f.thing }))) : at; if (new Set(ways.map((x) => x.on)).size !== ways.length) return undefined;
+      return { do: 'askone', ways, sure: ways.length === 1 && (!!there.length || ways[0].on.people.length === 2), what: cap(what) };
+    }
     for (const re of TELL) {
       // The shortest beginning that names somebody: "tell the family the school is shut".
       const m = re.exec(t); if (!m) continue; const start = t.indexOf(m[1]), rest = t.slice(start), names = [...new Set([...all.flatMap((x) => [x.name, bareName(x.name), ...(x.called ? [x.called, bareName(x.called)] : []), ...bones(x.name), ...x.people.filter((p) => !p.me).map((p) => p.name)]), 'everybody', 'everyone', 'us all', 'sab'])].filter(Boolean).sort((a, b) => b.length - a.length);
@@ -97,12 +107,14 @@ const nameOf = (p: { name: string; me?: boolean } | null | undefined, v: Voice):
 export async function shared(x: Shares, h: Hands, v: Voice, base: Answer): Promise<Answer> {
   const on = h.shelves?.all.find((s) => s.id === x.on && !s.over), done = (line: string, change?: string): Answer => ({ ...base, state: 'done', line, ...(change ? { change, on: x.on } : {}) }); if (!on) return done(sayShelf('wentAway', {}, v));
   if (x.do === 'mark') { const thing = on.items.find((t) => t.id === x.id); return thing ? done(sayShelf(x.how === 'done' ? 'done' : x.how === 'take' ? 'yours' : 'free', { thing: thing.name, shelf: on.name }, v), await h.shelves!.mark(on.id, x.id, x.how)) : done(sayShelf('notFound', {}, v)); }
+  if (x.do === 'ask') { const thing = on.items.find((t) => t.id === x.id), who = on.people.find((p) => p.id === x.ask); return thing && who ? done(sayShelf('asked', { who: who.name, thing: thing.name, shelf: on.name }, v), await h.shelves!.ask(on.id, x.id, x.ask)) : done(sayShelf('notFound', {}, v)); }
   if (x.do === 'copy') {
     const line = sayShelf('copied', { things: x.name, shelf: on.name }, v); if (x.own) { const change = await h.shelves!.copy(on.id, x.own); return change ? done(line, change) : done(sayShelf('notThere', {}, v)); }
     return done(line, await h.shelves!.add(on.id, [{ role: x.role ?? 'known', name: x.name, ...(x.text ? { text: x.text } : {}) }]));
   }
   // A name ends at two hundred letters, and what is longer stands whole below it.
-  const things = x.things.map((t) => (t.length > 200 ? { role: x.role, name: `${t.slice(0, 80).replace(/\s+\S*$/, '')}…`, text: t } : { role: x.role, name: t }));
+  const things = x.things.map((t) => (t.length > 200 ? { role: x.role, name: `${t.slice(0, 80).replace(/\s+\S*$/, '')}…`, text: t } : { role: x.role, name: t })).map((t) => (x.ask ? { ...t, meant: x.ask } : t)), who = on.people.find((p) => p.id === x.ask);
+  if (who) return done(sayShelf('asked', { who: who.name, thing: short(x.things[0]), shelf: on.name }, v), await h.shelves!.add(on.id, things));
   return done(sayShelf(x.role === 'known' ? 'told' : 'put', { things: list(x.things.map(short), all_(v)), shelf: on.name }, v), await h.shelves!.add(on.id, things));
 }
 type Way = { on: SharedWith; shares: Shares };
@@ -113,6 +125,10 @@ export async function shelfTurn(text: string, h: Hands, v: Voice, base: Answer):
   const shelves = h.shelves!, d = shelfSaid(text, shelves.all); if (!d) return undefined;
   const done = (line: string): Answer => ({ ...base, state: 'done', line }), or = v.lang === 'hi' ? 'ya' : 'or', which = (ways: Way[], sure: boolean, mine: Deed[]) => (sure ? shared(ways[0].shares, h, v, base) : asked(ways, mine, v, base));
   if (d.do === 'call') { shelves.call(d.on.id, d.as); return done(sayShelf('called', { shelf: d.on.name, name: d.as }, v)); }
+  if (d.do === 'askone') {
+    if (!mayGo(text, h.me.medicines)) return done(sayShelf('notThere', {}, v));
+    return which(d.ways.map(({ on, who, thing }) => ({ on, shares: thing ? { on: on.id, do: 'ask', id: thing.id, ask: who } : { on: on.id, do: 'add', role: 'task', things: [d.what], ask: who } })), d.sure, [{ do: 'task', what: text.trim().replace(/[.!]+$/, ''), when: {} }]);
+  }
   if (d.do === 'list') return done(d.on.map((on) => { const open = on.items.filter((t) => t.role === 'task' && !t.done).map((t) => t.name); return open.length ? sayShelf('open', { shelf: on.name, things: list(open.slice(0, 12), all_(v)) }, v) : sayShelf('empty', { shelf: on.name }, v); }).join('\n'));
   if (d.do === 'add') {
     if (!mayGo(text, h.me.medicines)) return done(sayShelf('notThere', {}, v));
@@ -131,7 +147,7 @@ export async function shelfTurn(text: string, h: Hands, v: Voice, base: Answer):
     // It stands in exactly one group, and nowhere among their own things: there it is. "I'll take it" can only be about something shared.
     return which(d.of.map(({ on, thing }) => ({ on, shares: { on: on.id, do: 'mark', how: d.how, id: thing.id } })), d.of.length === 1 && (!mine.length || d.how !== 'done'), d.how === 'done' ? mine.slice(0, 1).map((o) => ({ do: 'done', id: o.id, what: o.name, when: {} })) : []);
   }
-  const mine = await own(d.words, h), found = d.of.slice(0, 4), t = found.length === 1 ? found[0].thing : undefined, whose = t?.role === 'task' && !t.done ? ` ${t.holder ? sayShelf('has', { who: nameOf(t.holder, v) }, v) : sayShelf('nobody', {}, v)}` : '';
+  const mine = await own(d.words, h), found = d.of.slice(0, 4), t = found.length === 1 ? found[0].thing : undefined, whose = t?.role === 'task' && !t.done ? ` ${t.holder ? sayShelf('has', { who: nameOf(t.holder, v) }, v) : t.asked ? sayShelf('waits', { who: nameOf(t.asked, v) }, v) : sayShelf('nobody', {}, v)}` : '';
   const line = `${sayShelf('heard', { shelf: list([...new Set(shelves.all.filter((g) => found.some((x) => x.on === g)).map((g) => g.name))], all_(v)) }, v)}${whose}`;
   return { ...done([...(mine.length ? [sayShelf('yoursToo', { things: list(mine.slice(0, 3).map((f) => f.name), all_(v)) }, v)] : []), line].join('\n')), from: found.map(({ on, thing }) => ({ on: on.id, id: thing.id })) };
 }

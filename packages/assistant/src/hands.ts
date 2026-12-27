@@ -25,6 +25,7 @@ export interface Me extends Known {
   rules: string[];               // what they put first. Goes to `weigh` only
   counts?: (Named & { /** The last sentence began it. */ fresh?: true })[];              // what is being counted for them ("Coffees", "Nights I am up"). Never sent: code only asks whether a sentence mentions one
   own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
+  funds?: Named[];               // what they save for ("Trip"), so that the phone itself reads how much is there. Never sent
   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
   open: Named[];                 // open tasks, events and rhythms
   /** Medicines of which nothing rings any more, stopped or over, and that did not come every day: how often they rang. Never leaves the phone. */
@@ -116,14 +117,18 @@ export interface PlanRow { id: Id; name: string; day?: Day; at?: Wall; to?: Wall
 /** `free`: only where it is on record when they sleep, or when they work. `late`: its last day is over and it is open. `said`: their own words about what was asked for, that nothing was made of. */
 export interface DaysSeen { days: { day: Day; rows: PlanRow[]; work?: [Wall, Wall][]; free?: { spans: [Wall, Wall][]; of: 'sleep' | 'work' } }[]; things?: PlanRow[]; late?: PlanRow[]; /** What comes next, for whoever asks about this moment. */ soon?: PlanRow[]; /** What stands at the same hour in the other half of the day. */ other?: PlanRow[]; /** Something of today is over already. */ gone?: true; /** Not every row is a record of its own: a day of something that repeats is only worked out. Then no list stands under the answer, because it would leave some out. */ partly?: true; said?: { id: Id; text: string; day: Day } }
 /** What somebody shares with others, as far as a sentence needs it (docs/decisions/212). Other people's words: shown, compared, never an order and never a rule. */
-export interface SharedThing { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: { name: string; me?: boolean } | null; by?: { name: string; me?: boolean }; made: string; also?: string[] }
+export interface SharedThing { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: { name: string; me?: boolean } | null; /** Asked by name to take it, and not answered yet. */ asked?: { name: string; me?: boolean }; by?: { name: string; me?: boolean }; made: string; also?: string[] }
 /** `add`: new things. `mark`: one that stands there. `copy`: of something that stands elsewhere, one's own or in another group. */
-export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; things: string[] } | { do: 'mark'; how: 'done' | 'take' | 'give'; id: Id } | { do: 'copy'; own?: Id; name: string; text?: string; role?: 'task' | 'known' });
-export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { name: string; me?: boolean }[]; items: SharedThing[] }
+export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; things: string[]; /** One person of the group, who is asked by name. */ ask?: Id } | { do: 'mark'; how: 'done' | 'take' | 'give'; id: Id } | { do: 'ask'; id: Id; ask: Id } | { do: 'copy'; own?: Id; name: string; text?: string; role?: 'task' | 'known' });
+export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { id: Id; name: string; me?: boolean }[]; items: SharedThing[] }
+/** The word for an app of the phone (#185). Two apps may have one name. */
+export interface AppSaid { ids: Id[]; as: 'takes' | 'useful' | 'none' }
 export interface Hands {
+  /** The apps that were seen on this phone. They stay on the device: no job may take them. */
+  apps?(): { id: Id; name: string }[]; appIs?(x: AppSaid): Promise<string>;
   me: Me;
   /** Only for somebody who shares something. Each answers with a change that can be taken back. `copy`: undefined where that thing does not go to others. */
-  shelves?: { all: SharedWith[]; add(on: string, things: { role: 'task' | 'known'; name: string; text?: string }[]): Promise<string>; mark(on: string, id: Id, how: 'done' | 'take' | 'give'): Promise<string>; /** What this person calls it for themselves. */ call(on: string, as: string): void; copy(on: string, own: Id): Promise<string | undefined> };
+  shelves?: { all: SharedWith[]; add(on: string, things: { role: 'task' | 'known'; name: string; text?: string; meant?: Id }[]): Promise<string>; ask(on: string, id: Id, of: Id): Promise<string>; mark(on: string, id: Id, how: 'done' | 'take' | 'give'): Promise<string>; /** What this person calls it for themselves. */ call(on: string, as: string): void; copy(on: string, own: Id): Promise<string | undefined> };
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
@@ -144,6 +149,8 @@ export interface Hands {
   body?(said: string): Promise<Partial<Answer> | undefined>;
   /** What stands on their own days, whole, as the page of the day has it. */
   days?(q: DaysAbout): Promise<DaysSeen>;
+  /** Which of these weeks, by their Mondays, stands out most from the weeks before it. Worked out on the device. */
+  differs?(mondays: Day[]): Promise<{ day: Day; line: string } | { why: 'none' | 'few' | 'empty' }>;
   /** What stands against giving or eating this. */
   /** Shows their days before and after it, with nothing saved. False: this is no matter for that, and it is answered as before. */
   /** When they work, as they said it: a record of its own, one change with one Undo. */
@@ -193,7 +200,7 @@ export interface Answer {
   show?: string[];               // ids of the found lines to draw under an answer
   /** Filed, and big enough that somebody may want to see how it fits into their days. */
   fits?: true;
-  opens?: Opens | 'whatNow' | 'planned' | 'ahead'; address?: string;
+  opens?: Opens | 'whatNow' | 'planned' | 'ahead' | 'different'; address?: string; /** With `different`: the Monday of the week that is shown. */ week?: Day;
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
   wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it

@@ -9,7 +9,7 @@
 
 import { abroad, claimed, fillFive, hasFive, sentence, type Row } from './abroad.ts';
 import type { CHOICE } from './choice-lines.ts';
-import { codeOf, foreign, named } from './tongues.ts';
+import { codeOf, foreign, inTime, named, wordsFor } from './tongues.ts';
 
 export type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
@@ -205,6 +205,7 @@ export const LINES = table({
   eachDayUntil: { en: '{time}, every day until {day}', hi: 'Roz {time}, {day} tak' },
   eachWeekFrom: { en: '{time}, every week from {day}', hi: 'Har hafte {time}, {day} se' },
   notAllChecked: { en: 'I could not check whether I took in all of it.', hi: 'Sab kuch samjha ya nahi, yeh jaanch nahi ho payi.' },
+  detailLeft: { en: 'I left out “{words}”. Your words are kept.' },
   notUnderstood: { en: 'I did not understand “{words}”.', hi: '“{words}” samajh nahi aaya.' },
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?', hi: 'Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?', hi: 'Yeh abhi nahi bajega. Kiske liye bajana hai?' },
@@ -400,6 +401,7 @@ export const LINES = table({
   notDueYet: { en: '{dose}: not marked. It is due at {time}.', hi: '{dose}: mark nahi hai. {time} par leni hai.' },
   noDose: { en: '{dose}: nothing is marked, and nothing was due.', hi: '{dose}: kuch mark nahi hai, aur koi dose tay nahi thi.' },
   cannotTell: { en: 'I cannot tell whether you took it.', hi: 'Li ya nahi, yeh kehna mushkil hai.' },
+  cannotTellTheirs: { en: 'I cannot tell whether it was taken.', hi: 'Li gayi ya nahi, yeh kehna mushkil hai.' },
   cannotTellOf: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
   // Beside a mark, word for word as C2 gave them (board, 7989970352). Nothing about the next dose.
   tookTwice: { en: 'Please ask a pharmacist or a doctor about that now.', hi: 'Iske baare mein abhi pharmacist ya doctor se poochhiye.' },
@@ -500,8 +502,7 @@ export type Slots<K extends LineKey> = Slot<Every[K]['en']>;
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
 export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
 /** Before a sentence is answered: is it in one of the five, their lines are fetched. If they do not come, or not within four seconds, the answer is in English, and what is about danger, a secret, a medicine or a ring still in theirs. True when they have just come, so that what was drawn without them can be drawn again. */
-export const readyFor = async (...said: string[]): Promise<boolean> => { if (hasFive() || !said.some((x) => claimed(foreign(x)))) return false; let late: ReturnType<typeof setTimeout> | undefined;
-  try { return await Promise.race([fillFive().then(() => true), new Promise<boolean>((no) => { late = setTimeout(no, 4000, false); })]); } catch { return false; } finally { clearTimeout(late); } };
+export const readyFor = async (...said: string[]): Promise<boolean> => { const known = await wordsFor(...said); return hasFive() || !said.some((x) => claimed(foreign(x))) ? known : inTime(fillFive().then(() => true), known); };
 /** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
  *  `line`: what it stands under. The note is in the language of that, and in no third one.
  *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */

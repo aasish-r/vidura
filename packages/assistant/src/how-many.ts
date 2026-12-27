@@ -48,9 +48,9 @@ const HARMLESS = new RegExp(`(?<!\\p{L})(?:(?:${TABLETS}|remedios?|medicamentos?
 export const harmless = (text: string): boolean => HARMLESS.test(plain(text));
 
 /** `medicines`: what is on record, so that a name counts as much as the word tablet. */
-export function howMany(text: string, medicines: Medicine[] = []): 'page' | 'ask' | undefined {
+export function howMany(text: string, medicines: Medicine[] = []): 'page' | 'ask' | 'pack' | undefined {
   const first = plainly(text, medicines); if (first === 'page' || text.length > 300) return first;
-  return tooMuch(plain(text), (x) => saysMedicine(x) || namesOne(x) || namedIn(x, medicines).length > 0, medicines.map((m) => m.name)) ?? first;
+  const more = tooMuch(plain(text), (x) => saysMedicine(x) || namesOne(x) || namedIn(x, medicines).length > 0, medicines.map((m) => m.name)); return more === 'pack' ? first ?? more : more ?? first;
 }
 function plainly(text: string, medicines: Medicine[]): 'page' | 'ask' | undefined {
   if (text.length > 300 || /[?？]/.test(text)) return undefined; const all = plain(text.replace(/બધ[ાીુ]ં?/gu, 'badhi'));

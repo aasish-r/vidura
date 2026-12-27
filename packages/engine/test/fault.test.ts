@@ -26,21 +26,21 @@ test('ten at most, each once, the newest last', () => {
   const again = withMistake(all, { at: '2026-12-17T11', made: 'a', what: 'Error a.js:6:1' }); assert.equal(again.length, 10); assert.equal(again.at(-1)!.at, '2026-12-17T11'); assert.equal(withMistake(again, again.at(-1)!), again, 'nothing new, nothing to write');
 });
 test('a view that fails says so to the page that watches it, and to no other, and is noted on this device', async () => {
-  const sql = nodeSql(), e = createEngine({ ...base, records: meera(), sql }), said: string[] = [];
+  const sql = nodeSql(), e = createEngine({ rules: true, ...base, records: meera(), sql }), said: string[] = [];
   let leave = () => {}; const loud = await thrown(async () => { leave = e.watch('nothing' as 'day', { day: '2026-12-17' }, () => said.push('drawn'), () => said.push('failed')); e.watch('tasks', { side: 'work' }, () => said.push('tasks'), () => said.push('tasks failed')); await rest(); });
   assert.deepEqual(loud, ['no such view: nothing'], 'and it is still thrown where it is seen'); assert.deepEqual(said.sort(), ['failed', 'tasks']);
   leave(); leave(); const all = noted(sql); assert.equal(all.length, 1); assert.match(all[0].what, /^Error host\.ts:\d+:\d+$/); assert.equal(all[0].made, 'abc1234'); assert.match(all[0].at, /^2026-12-17T\d\d$/);
-  assert.ok(!JSON.stringify([...e.store.recs.values()]).includes('abc1234'), 'it is no record, so nothing copies it'); assert.equal(e.store.log.size, createEngine({ ...base, sql }).store.log.size);
-  await createEngine({ ...base, sql }).run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Error a.js:1:2' }); assert.equal(noted(sql).length, 2, 'and a new start adds to it');
+  assert.ok(!JSON.stringify([...e.store.recs.values()]).includes('abc1234'), 'it is no record, so nothing copies it'); assert.equal(e.store.log.size, createEngine({ rules: true, ...base, sql }).store.log.size);
+  await createEngine({ rules: true, ...base, sql }).run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Error a.js:1:2' }); assert.equal(noted(sql).length, 2, 'and a new start adds to it');
 });
 test('what could not be written down leaves a trace, and one that the page hands over is looked at first', async () => {
-  const sql = nodeSql(), e = createEngine({ ...base, records: meera(), sql }), real = sql.transaction.bind(sql); let full = true; sql.transaction = (s) => { if (full) throw new RangeError('disk of Meera'); real(s); };
+  const sql = nodeSql(), e = createEngine({ rules: true, ...base, records: meera(), sql }), real = sql.transaction.bind(sql); let full = true; sql.transaction = (s) => { if (full) throw new RangeError('disk of Meera'); real(s); };
   assert.equal((await e.run({ do: 'write', text: 'Rain at six' })).ok, false); full = false;
   assert.equal((await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'TypeError index-a.js:1:2' })).ok, true); assert.equal((await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Meera owes 4,000' })).ok, false);
   const mistakes = noted(sql); assert.deepEqual(mistakes.map((m) => m.what.split(' ')[0]), ['RangeError', 'TypeError']); assert.ok(!JSON.stringify(mistakes).includes('Meera'));
 });
 test('"Forget everything" takes the mistakes along', async () => {
-  const sql = nodeSql(), wipe = async () => { for (const t of ['kept', 'rec', 'log', 'words']) sql.db.exec(`DELETE FROM ${t}`); return true; }, e = createEngine({ ...base, records: meera(), sql, wipe }); await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Error a.js:1:1' }); assert.equal(noted(sql).length, 1);
+  const sql = nodeSql(), wipe = async () => { for (const t of ['kept', 'rec', 'log', 'words']) sql.db.exec(`DELETE FROM ${t}`); return true; }, e = createEngine({ rules: true, ...base, records: meera(), sql, wipe }); await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Error a.js:1:1' }); assert.equal(noted(sql).length, 1);
   await forgetAll(e); assert.deepEqual(noted(sql), []);
   // Nor does this window write the old ones down again with the next.
   await e.run({ do: 'mistake', at: '2026-12-17T10', made: 'fff0000', what: 'Error b.js:1:1' }); assert.ok(noted(sql).every((m) => !m.what.includes('a.js')));

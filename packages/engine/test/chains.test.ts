@@ -11,7 +11,7 @@ import { nodeSql } from './node-sql.ts';
 import { own } from '../../../tools/safe/own-time.ts';
 
 const START = Date.parse('2026-12-23T14:00:00+05:30');
-async function life() { let now = START; const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.say('Remind me to take Metformin every day at 9 am'); await e.idle(); return e; }
+async function life() { let now = START; const e = createEngine({ rules: true, clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.say('Remind me to take Metformin every day at 9 am'); await e.idle(); return e; }
 test('a thing that would stand under itself stands on its own, and every page opens', { timeout: 20_000 }, async () => {
   for (const two of [false, true]) {
     const e = await life(), [t] = e.store.things('rhythm'), { rule } = e.store; e.store.rule = undefined; e.store.commit('me', [{ ...t, parent: two ? 'p2' : t.id }, { id: 'p2', role: 'task', name: 'Tiles', by: 'me', via: 'said', state: 'open', parent: t.id }]); e.store.rule = rule;
@@ -31,7 +31,7 @@ for (const order of ['from the front', 'from the back']) for (const round of [fa
 });
 
 // Every page there is, from the engine's own list, with a whole life in which every single thing is damaged. It comes as bytes from another device, and is there again when the app is opened anew.
-const at = () => NOW * 60_000, engine = (o: object) => createEngine({ clock: at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', ...o });
+const at = () => NOW * 60_000, engine = (o: object) => createEngine({ rules: true, clock: at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', ...o });
 const things = (s: Store) => [...s.recs.values()].filter((r): r is Thing => 'role' in r);
 /** One of each kind stands with the next `n - 1` of its kind in a circle, and what is left over under the first of them. */
 const circles = (s: Store, n: number): Rec[] => Object.values(Object.groupBy(things(s), (t) => t.role)).flatMap((all) => all!.map((t, i) => { const from = i - (i % n), whole = from + n <= all!.length; return { ...t, parent: whole ? all![from + ((i - from + 1) % n)].id : all![0].id }; }));

@@ -46,7 +46,7 @@ test('everything said today, and what each became', async () => {
   const w = await demoEngine().once('words', { day: TODAY }); assert.deepEqual(w.rows.map((r) => [r.time!.from, r.note]), [['08:05', 'Became a task'], ['13:10', 'Became an entry: ₹400, food']]);
 });
 test('someone who never records sleep: for a week, each day turns at 04:00 and last night is unknown, not zero', async () => {
-  let at = Date.UTC(2026, 11, 21, 6); const e = createEngine({ clock: () => at, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), days: string[] = []; e.status((s) => { days.push(s.dayAt); }); await new Promise((r) => setTimeout(r)); await e.run({ do: 'write', text: 'Here' });
+  let at = Date.UTC(2026, 11, 21, 6); const e = createEngine({ rules: true, clock: () => at, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), days: string[] = []; e.status((s) => { days.push(s.dayAt); }); await new Promise((r) => setTimeout(r)); await e.run({ do: 'write', text: 'Here' });
   for (let h = 0; h < 7 * 24; h++) { at += 3_600_000; e.tick(); } assert.deepEqual(days.filter((d, i) => d !== days[i - 1]), ['21', '22', '23', '24', '25', '26', '27', '28'].map((d) => `2026-12-${d}`));
   const d = await e.once('day', { day: '2026-12-28' }); assert.deepEqual([d.isToday, d.sleptBefore!.known, d.sleptBefore!.text, !!d.now], [true, false, 'Last night · not seen', true]);
 });
@@ -62,7 +62,7 @@ test('an opened task reads like a note: what is due, what it costs, and no guess
   await e.run({ do: 'edit', id: 'electricity', set: { minutes: 15 } }); assert.ok((await e.once('task', { id: 'electricity' })).facts.some((f) => f.label === 'Takes' && f.value === '15 min'));
 });
 test('the first day of a life claims no missed night and shows no empty week; both come when there is something to say', async () => {
-  let now = Date.UTC(2026, 11, 17, 11, 12); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), day = (d: string) => e.once('day', { day: d });
+  let now = Date.UTC(2026, 11, 17, 11, 12); const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), day = (d: string) => e.once('day', { day: d });
   const first = await day('2026-12-17'); assert.deepEqual([first.sleptBefore, first.rest], [undefined, undefined]); assert.match(first.empty!, /^Nothing yet/);
   await e.run({ do: 'write', text: 'Rain on the roof' }); assert.equal((await day('2026-12-17')).sleptBefore, undefined); e.store.commit('me', [{ id: 'x', act: 'do', by: 'me', via: 'said', state: 'planned', text: 'Dentist', when: { day: '2026-12-22', start: '2026-12-22T16:00' }, effects: [] }]); assert.ok((await day('2026-12-17')).rest);
   now += 86_400_000; assert.equal((await day('2026-12-18')).sleptBefore?.text, 'Last night · not seen'); assert.equal((await day('2026-12-17')).sleptBefore, undefined, 'and the first day still claims nothing');
@@ -94,12 +94,12 @@ test('the button of a choice says what else it does: one thing by its name, more
 });
 test('what the phone reads, seen on another device: who reads it and when something new came, and "On" only where it can be read', async () => {
   const seen = (await demoEngine().once('reads', {})).rows; assert.match(seen.find((x) => x.source === 'health')!.note, /^Read by your phone\. The newest came /); for (const x of seen.filter((y) => !y.can)) assert.notEqual(x.right, 'On', x.source);
-  const none = await createEngine({ clock: () => Date.UTC(2026, 11, 17, 11), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }).once('reads', {}); assert.deepEqual(none.rows.filter((x) => x.source !== 'files').map((x) => [x.source, x.note, x.right]), [['calendar', 'Not at this address. The phone app can read it', undefined], ['health', 'Only the phone app can read this', undefined], ['screen', 'Only the phone app can read this', undefined]]);
+  const none = await createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 11), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }).once('reads', {}); assert.deepEqual(none.rows.filter((x) => x.source !== 'files').map((x) => [x.source, x.note, x.right]), [['calendar', 'Not at this address. The phone app can read it', undefined], ['health', 'Only the phone app can read this', undefined], ['screen', 'Only the phone app can read this', undefined]]);
   // The owner read here that only the phone can read a calendar, when the browser had long been able to (27 December 2026).
   assert.equal(none.line, 'Here, your calendar at Google, and what you hand over. Only the phone app can read sleep, steps and screen time. None of it is required.');
 });
 test('another day says how far away it is, one ahead claims no night and says what could be said for it, and what is said that way is filed on that day (#80)', async () => {
-  const now = Date.UTC(2026, 11, 17, 11, 12), e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), day = (n: number) => new Date(now + n * 86_400_000).toISOString().slice(0, 10), of = (n: number) => e.once('day', { day: day(n) });
+  const now = Date.UTC(2026, 11, 17, 11, 12), e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), day = (n: number) => new Date(now + n * 86_400_000).toISOString().slice(0, 10), of = (n: number) => e.once('day', { day: day(n) });
   e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'old', act: 'said', by: 'me', via: 'said', state: 'done', text: 'Rain on the roof', when: { day: day(-3), start: `${day(-3)}T10:00` }, effects: [] }]));
   assert.deepEqual(await Promise.all([-2, -1, 0, 1, 2, 23].map(async (n) => (await of(n)).away)), ['2 days ago', 'yesterday', undefined, 'tomorrow', 'in 2 days', 'in 23 days']);
   for (let n = -5; n <= 30; n++) { const d = await of(n); assert.equal(/last night/i.test(JSON.stringify(d)), n === 0, `${n}`); assert.equal(!!d.sleptBefore, n > -3 && n <= 0, `${n}: a night that has not been was not missed`); assert.equal(!!d.could, n > 0, `${n}`); assert.equal(!!d.words, n === -3, `${n}`); if (n) assert.equal(d.empty, n < 0 ? 'Nothing was written down on this day.' : 'Nothing is fixed yet.', `${n}`); }

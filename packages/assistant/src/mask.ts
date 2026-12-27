@@ -42,8 +42,8 @@ const PATTERNS: [string, RegExp][] = [
   ['ADDRESS', new RegExp(`(?:#?\\b\\d+[\\w/-]*, ?)?\\b(?:\\d+(?:st|nd|rd|th) (?:\\p{L}+ )?(?:${STREET})\\b|\\d+[a-z]? \\p{Lu}\\p{L}+ (?:${STREET})\\b)(?:, ?[^,\\n]{2,30}){0,3}`, 'giu')],
 ];
 
-/** Numbers, addresses and links that point at somebody, by their fixed shape. The one road puts them under signs too, so that no more leaves than before (#192). */
-export const contacts = (text: string, sign: (found: string) => string): string => [...PATTERNS.map(([, re]) => re), /(?<![\d,.])\d{9,}(?![\d,.])/g].reduce((t, re) => t.replace(re, (m) => sign(m)), text);
+/** Numbers, addresses and links that point at somebody, by their fixed shape. The one road puts them under signs too, so that no more leaves than before (#192). A number of eight digits or more is one of them, also when it is a sum. */
+export const contacts = (text: string, sign: (found: string) => string): string => [...PATTERNS.map(([, re]) => re), /(?<![\d,.])(?:\d{8,}|(?=(?:\d,?){8})\d{1,3}(?:,\d{2,3})+)(?!\d|[,.]\d)/g].reduce((t, re) => t.replace(re, (m) => sign(m)), text);
 
 /** A mark inside a word: "blue#moon". */
 const MARKED = /\p{L}[!#$%^*=+_]+\p{L}/u;

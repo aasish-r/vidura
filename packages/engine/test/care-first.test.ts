@@ -12,7 +12,7 @@ const rows = (f: string): Row[] => readFileSync(new URL(`../../../evals/care/${f
 const PLAINLY = rows('plainly'), ORDINARY = rows('ordinary'), SIDEWAYS = [...rows('doubt'), ...rows('third')].filter((r) => r.care), NOW = Date.parse('2026-12-22T09:40:00+05:30');
 /** `reads`: what the model answers with. None: they said no to one. */
 async function person(reads?: unknown[], heard: () => void = () => {}) {
-  const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => (heard(), reads ? { ok: true, out: { acts: reads, unsure: 'none' } } : { ok: false, why: 'late' })) as never });
+  const e = createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => (heard(), reads ? { ok: true, out: { acts: reads, unsure: 'none' } } : { ok: false, why: 'late' })) as never });
   await e.run({ do: 'connect', source: 'model', on: !!reads }); return e;
 }
 const MORE = [act('cannot', { what: 'medical' }), act('cannot', { what: 'other' }), act('task', { what: 'call Asha' }), act('spend', { what: 'pills', amount: '200' }), act('choice', { what: 'dolo' }), act('ask_records', { what: 'tablet' }), act('words', { what: 'x' }), act('log', { what: 'weight', amount: '60' })];
@@ -54,7 +54,7 @@ test('nobody here can read it and a heavy word stands in it: the way to the page
 test('danger waits for no table of number words: not in another script, not beside a name in one, and not when it never comes', async () => {
   const wrong: string[] = [], rows = PLAINLY;
   setIndia(undefined); try {
-    let asked = 0; const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', fetches: async () => { asked++; throw new TypeError('Failed to fetch'); }, relay: (async () => ({ ok: false, why: 'late' })) as never });
+    let asked = 0; const e = createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', fetches: async () => { asked++; throw new TypeError('Failed to fetch'); }, relay: (async () => ({ ok: false, why: 'late' })) as never });
     e.store.commit('me', [{ id: 'asha', role: 'person', name: 'आशा', by: 'me', via: 'said' }]); await e.run({ do: 'connect', source: 'model', on: false });
     for (const { text } of rows) { const t = await e.say(text); if (t.state !== 'care') wrong.push(`${text}: ${t.state} ${t.line ?? ''}`); }
     assert.deepEqual(wrong, []); assert.equal(asked, 0); 

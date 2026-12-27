@@ -28,7 +28,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [ ] A9. The small ones of C4's table. (C4, 6)
 
 **B. Focus (#191)**
-- [ ] B1. Join `build/focus-care`. (V3, 1)
+- [x] B1. Join `build/focus-care`. (V3, 1)
 - [ ] B2. "What pulled you here?" in Chrome. (V4)
 - [ ] B3. Focus said in words. After A1. (PL1, 1)
 

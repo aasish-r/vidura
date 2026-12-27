@@ -10,7 +10,7 @@ import { nodeSql } from './node-sql.ts';
 /** A new person. `at` moves their clock. */
 function person(at: string, o: Partial<Options> = {}) {
   let now = 0; const to = (t: string) => { now = Date.parse(`${t}:00+05:30`); }; to(at);
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...o }); return { e, to: (t: string) => { to(t); e.tick(); } };
+  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...o }); return { e, to: (t: string) => { to(t); e.tick(); } };
 }
 const WED = '2026-12-16T18:42', web = {}, iphone = { home: true as const }, phone: Partial<Options> = { place: () => ({ kind: 'phone' }) };
 
@@ -64,7 +64,7 @@ test('everything Vidura suggests is read by the device itself, on every page and
   assert.ok(tried.size > 12);
 });
 test('empty, with no way to a model: the first two sentences, and a restart', async () => {
-  const sql = nodeSql(), clock = () => Date.parse('2026-12-22T08:43:00+05:30'), made = () => createEngine({ sql, clock, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+  const sql = nodeSql(), clock = () => Date.parse('2026-12-22T08:43:00+05:30'), made = () => createEngine({ rules: true, sql, clock, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
   const a = made(); await a.say('Dentist on Friday at four'); const lunch = await a.say('Lunch 400'); assert.deepEqual([lunch.line, lunch.unread, lunch.provisional], ['₹400, lunch, today.', undefined, undefined]);
   for (const e of [a, made()]) { const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.waiting, undefined); assert.equal(d.empty, undefined); assert.equal(d.line, 'The dentist is on Friday. Nothing is fixed today.'); assert.ok(![...d.above, ...d.below].some((r) => /waiting/.test(r.right ?? '')) ); }
 });
@@ -143,7 +143,7 @@ test('on Sunday evening "Plan my week" plans the week that comes', async () => {
 });
 
 test('the very first sentence is taken back: what was said after it stays in the list and rings on, because the two places are nobody\'s sentence', async () => {
-  const life = () => createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => /plants/i.test(JSON.stringify(x))).length); }); });
+  const life = () => createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => /plants/i.test(JSON.stringify(x))).length); }); });
   const plain = life(); await plain.say('Remind me to water the plants every day at 7 pm'); const as = await rings(plain); assert.ok(as > 0, 'it rings at all');
   const e = life(), f = await e.say('Remind me to call the bank'); await e.say('Remind me to oil the door'); await e.say('Remind me to water the plants every day at 7 pm'); await e.run({ do: 'undo', change: f.change! });
   assert.equal(await rings(e), as); const list = JSON.stringify(await e.once('tasks', { side: 'personal' })); assert.match(list, /Oil the door/); assert.doesNotMatch(list, /Call the bank/);
@@ -156,7 +156,7 @@ test('the first minute, with a tablet and no hour: one light question, one tap, 
 test('the hour is tapped under the very first sentence: its task stands in the list, once, and so does all that is said later', async () => {
   // The first answer makes the place "Personal", and the tap puts another answer in its stead. The place belongs to what stands now, and to every sentence after it.
   for (const tap of ['the first hour', 'No reminder']) for (const [said, name] of [['Remind me to water the plants on Friday', 'Water the plants'], ['Remind me to call the landlord', 'Call the landlord']]) {
-    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), t = await e.say(said), key = (t.question!.options.find((o) => o.label === tap) ?? t.question!.options[0]).key;
+    const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), t = await e.say(said), key = (t.question!.options.find((o) => o.label === tap) ?? t.question!.options[0]).key;
     const list = async () => [...JSON.stringify(await e.once('tasks', { side: 'personal' })).matchAll(/"name":"([^"]*)"/g)].map((m) => m[1]).filter((n) => n !== 'On their own' && n !== 'Personal' && n !== 'Work');
     assert.ok((await e.run({ do: 'choose', turn: t.id, key })).ok); assert.deepEqual(await list(), [name], `${said}, ${tap}`);
     await e.say('Remind me to call the bank'); assert.deepEqual((await list()).sort(), ['Call the bank', name].sort(), `${said}, ${tap}, and one more`);
@@ -164,13 +164,13 @@ test('the hour is tapped under the very first sentence: its task stands in the l
   }
 });
 test('what repeats rings on, also after the very first sentence was answered with a tap or taken back: the two places are nobody\'s sentence', async () => {
-  const life = () => createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => /plants/i.test(JSON.stringify(x))).length); }); });
+  const life = () => createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => /plants/i.test(JSON.stringify(x))).length); }); });
   const plain = life(); await plain.say('Remind me to water the plants every day at 7 pm'); const as = await rings(plain); assert.ok(as > 0, 'it rings at all');
   const tapped = life(), t = await tapped.say('Remind me to call the bank'); await tapped.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); await tapped.say('Remind me to water the plants every day at 7 pm'); assert.equal(await rings(tapped), as, 'after a tap');
   const back = life(), f = await back.say('Remind me to call the bank'); await back.say('Remind me to water the plants every day at 7 pm'); await back.run({ do: 'undo', change: f.change! }); assert.equal(await rings(back), as, 'after an Undo of the first');
 });
 test('"Done" on the page of something that repeats, where its ring leads to, is today\'s turn and not the end of it', async () => {
-  let now = Date.UTC(2026, 11, 17, 13, 31); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), told = () => new Promise<{ day: string; go: string }[]>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => x.title === 'Water the plants').map((x) => ({ day: new Date(x.at + 19_800_000).toISOString().slice(0, 10), go: x.go! }))); }); });
+  let now = Date.UTC(2026, 11, 17, 13, 31); const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), told = () => new Promise<{ day: string; go: string }[]>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => x.title === 'Water the plants').map((x) => ({ day: new Date(x.at + 19_800_000).toISOString().slice(0, 10), go: x.go! }))); }); });
   now -= 3_600_000; await e.say('Water the plants every day at 7 pm'); now += 3_600_000; const [ring, ...later] = await told(), { id } = JSON.parse(ring.go) as { id: string }, page = () => e.once('task', { id }), row = async (day: string) => { const v = await e.once('day', { day }); return [...v.above, ...v.today, ...v.below].find((x) => x.name === 'Water the plants'); };
   assert.equal(ring.day, '2026-12-17'); assert.ok(later.length > 15); assert.deepEqual((await page()).buttons.map((b) => b.key), ['done']); const d = await e.run({ do: 'tick', id, done: true }); assert.ok(d.ok);
   assert.deepEqual((await told()).map((x) => x.day), later.map((x) => x.day), 'today is over, and every other day rings as before'); assert.equal((await row('2026-12-17'))!.tone, 'done'); assert.notEqual((await row('2026-12-18'))!.tone, 'done');
@@ -179,7 +179,7 @@ test('"Done" on the page of something that repeats, where its ring leads to, is 
   now += 86_400_000; assert.equal((await page()).done, false, 'tomorrow it is open again');
 });
 test('a sentence is taken back after what came of it was moved, or ticked and opened again: nothing of it stands in the day, nothing rings, and the line says no half sentence', async () => {
-  const life = () => createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.length); }); });
+  const life = () => createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.length); }); });
   const rows = async (e: ReturnType<typeof life>) => { const out: string[] = []; for (const day of ['2026-12-17', '2026-12-18', '2026-12-19']) { const v = await e.once('day', { day }); out.push(...[...v.above, ...v.today, ...v.below].map((x) => `${day} ${x.name}`)); } return out; };
   const bank = life(), t = await bank.say('Remind me to call the bank tomorrow at 5 pm'), [task] = bank.store.things('task'); await bank.run({ do: 'move', id: task.id, day: '2026-12-19' }); assert.deepEqual(await rows(bank), ['2026-12-19 Call the bank']); assert.ok(await rings(bank));
   const u = await bank.run({ do: 'undo', change: t.change! }); assert.deepEqual([await rows(bank), await rings(bank), u.line, u.what], [[], 0, undefined, 'Call the bank']); await bank.run({ do: 'undo', change: u.change! }); assert.deepEqual(await rows(bank), ['2026-12-19 Call the bank'], 'and all of it is back, where it had been moved to');
@@ -188,10 +188,10 @@ test('a sentence is taken back after what came of it was moved, or ticked and op
 });
 test('a device that has lost the place to an earlier version rings again as soon as it is opened, and not only when a sentence asks for the place', async () => {
   const o = { clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }, rings = (x: ReturnType<typeof createEngine>) => new Promise<number>((yes) => { x.agenda((a) => { yes(a.entries.filter((y) => /plants/i.test(JSON.stringify(y))).length); }); });
-  const e = createEngine(o); await e.say('Remind me to water the plants every day at 7 pm'); const as = await rings(e), was = structuredClone(e.store.snapshot()), [, made] = was.regs.find(([id]) => id === 'personal')! as [string, Record<string, { at: string; src: string }>]; assert.ok(as > 0);
+  const e = createEngine({ rules: true, ...o }); await e.say('Remind me to water the plants every day at 7 pm'); const as = await rings(e), was = structuredClone(e.store.snapshot()), [, made] = was.regs.find(([id]) => id === 'personal')! as [string, Record<string, { at: string; src: string }>]; assert.ok(as > 0);
   // As that version left it: the place is there, and marked as gone.
   const gone = { ...was, recs: was.recs.map((x) => x.id === 'personal' ? { ...x, gone: true as const } : x), regs: was.regs.map(([id, x]) => id === 'personal' ? [id, { ...x, gone: { at: made.role.at, src: made.role.src, hides: [made.role.at] } }] : [id, x]) } as typeof was;
-  const records = new Store('phone1', o.clock); records.restore(gone, structuredClone([...e.store.log.values()])); assert.equal(await rings(createEngine({ ...o, records })), as);
+  const records = new Store('phone1', o.clock); records.restore(gone, structuredClone([...e.store.log.values()])); assert.equal(await rings(createEngine({ rules: true, ...o, records })), as);
 });
 test('a last day in the very first sentence is said back, and is no "every Tuesday" for ever', async () => {
   const relay: Options['relay'] = async (job) => job === 'understand' ? { ok: true, out: { acts: [{ do: 'event', what: 'tuition', gloss: '', who: '', amount: '', day: 'tue', time: '17:00', until: '2027-03-31', repeat: 'weekly' }], unsure: 'none' } } : { ok: false, why: 'late' };

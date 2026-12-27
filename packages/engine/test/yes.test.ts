@@ -12,7 +12,7 @@ const HARD = 'The plumber wants to be called back sometime', task = A('task', { 
 /** An engine with a model that writes down everything it is shown. */
 function made(o: Partial<Options> = {}) {
   const sent: string[] = [], relay: Relay = async (job, input) => { sent.push(JSON.stringify(input)); return job === 'understand' ? { ok: true, out: { acts: [task], unsure: 'none' } } : { ok: false, why: 'late' }; };
-  const e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay, ...o });
+  const e = createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay, ...o });
   return { e, sent };
 }
 const status = (e: Host) => new Promise<Status>((yes) => { const stop = e.status((s) => { stop(); yes(s); }); });
@@ -38,7 +38,7 @@ test('a sentence nobody will read can be made a task with one tap: their own wor
 });
 test('a kept sentence says why it waits now, and after thirty days it promises nothing', async () => {
   let now = NOW * 60_000, why: 'offline' | 'limit' = 'offline'; const e = made({ clock: () => now, relay: async () => ({ ok: false, why }) }).e, t = await e.say(HARD), line = async () => (await turn(e, t.id)).line!;
-  assert.equal(await line(), 'I wrote that down under Notes. I do not understand it without help.'); await model(e, true); await e.idle(); assert.equal(await line(), 'Kept on this device. I will read it when there is a connection.');
+  assert.equal(await line(), 'I wrote that down under Notes. I do not understand it without help.'); await model(e, true); await e.idle(); assert.equal(await line(), 'I keep your words and read them when I can ask the AI.');
   why = 'limit'; now += 2 * 3_600_000; e.tick(); await e.idle(); assert.match(await line(), /^Kept\. I will read it after \d/); const day = (await e.once('day', { day: '2026-12-17' })).waiting?.map((w) => w.note); assert.deepEqual(day, ['Kept. I will read it later.']);
   now += 31 * 864e5; e.tick(); await e.idle(); assert.equal(await line(), 'Kept as you said it, and not read.'); assert.deepEqual((await e.once('day', { day: '2026-12-17' })).waiting?.map((w) => w.note), ['kept, and not read']);
 });

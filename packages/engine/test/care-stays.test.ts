@@ -11,7 +11,7 @@ const act = (what: string) => ({ do: what, what: 'x', gloss: '', who: '', amount
 /** `reads`: what a reader makes of every sentence. Without it there is no connection. */
 async function life(reads?: string, locale = 'en-IN', zone = 'Asia/Kolkata', zoneNow?: () => string) {
   let now = Date.parse('2026-12-23T10:00:00+05:30'), asked = 0;
-  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, ...(zoneNow ? { zoneNow } : {}), locale, place: () => ({ kind: 'phone' }), relay: (async () => (asked++, { ok: true, out: { acts: [act(reads!)], unsure: 'none' } })) as never });
+  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, ...(zoneNow ? { zoneNow } : {}), locale, place: () => ({ kind: 'phone' }), relay: (async () => (asked++, { ok: true, out: { acts: [act(reads!)], unsure: 'none' } })) as never });
   await e.run({ do: 'connect', source: 'model', on: !!reads }); return { e, asked: () => asked };
 }
 test('whoever speaks of ending their life or hurting themselves gets the page with somebody to talk to, without a connection', async () => {

@@ -7,7 +7,7 @@ import { missing } from '../src/answers/drawing.ts';
 import { createEngine, type Host } from '../src/host.ts';
 
 const put = (e: Host, ...r: Rec[]) => { e.change(() => e.store.commit(e.ctx().w.me, r)); };
-const empty = () => createEngine({ clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(Math.random() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+const empty = () => createEngine({ rules: true, clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(Math.random() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN' });
 const page = async (e: Host, p: 'goals' | 'money' | 'body' | 'time') => e.once('track', { page: p }), card = async (e: Host, p: 'goals' | 'money' | 'body' | 'time', id: string) => (await page(e, p)).groups.flatMap((g) => g.cards).find((k) => k.id === id)!;
 const line = (id: string, name: string, unit: string, shape: 'level' | 'sum' | 'mean', more: object = {}): Rec => ({ id, role: 'line', name, by: 'me', via: 'said', page: 'body', line: { unit, shape, kind: 'body' }, ...more }) as Rec;
 const read = (thing: string, day: string, n: number, unit: string, more: object = {}): Rec => ({ id: `${thing}@${day}`, act: 'do', by: 'me', via: 'said', state: 'done', when: { day }, effects: [{ thing, kind: 'reads', n, unit }], ...more }) as Rec;

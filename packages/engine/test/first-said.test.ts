@@ -8,7 +8,7 @@ import { createEngine } from '../src/host.ts';
 const at = (w: string) => Date.parse(`${w}:00+05:30`);
 /** Wednesday 6 January, so that yesterday belongs to the same week. */
 async function life(told: string[] = [], o: { model?: true } = {}) {
-  let now = at('2027-01-06T10:15'); const sent: unknown[] = [], e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (job: string, input: unknown) => { sent.push([job, input]); return { ok: false, why: 'late' }; }) as never });
+  let now = at('2027-01-06T10:15'); const sent: unknown[] = [], e = createEngine({ rules: true, clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (job: string, input: unknown) => { sent.push([job, input]); return { ok: false, why: 'late' }; }) as never });
   await e.run({ do: 'connect', source: 'model', on: false }); const say = async (s: string) => { now += 60_000; const t = await e.say(s); await e.idle(); return t; }; for (const s of told) await say(s); if (o.model) await e.run({ do: 'connect', source: 'model', on: true });
   return { e, say, sent, notes: () => [...e.ctx().s.things()].filter((t) => isThing(t) && t.role === 'note' && t.state !== 'dropped').map((t) => t.text), counts: () => [...e.ctx().s.things()].filter((t) => t.line?.unit === 'count' && t.state !== 'dropped').map((t) => t.name), [Symbol.dispose]: () => e.stop() };
 }

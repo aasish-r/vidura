@@ -14,7 +14,7 @@ const mine = (list) => list.filter((_, i) => i % of === nth - 1), wrong = [], co
 const NOW = '2026-12-22T09:40', ZONE = '+05:30', A = (a) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a }), mirror = (at) => `${String((+at.slice(0, 2) + 12) % 24).padStart(2, '0')}${at.slice(2)}`;
 /** What stands in the records after one sentence: each day and hour it gives in the six weeks that follow. */
 export async function records(text, acts, now = NOW) {
-  const e = createEngine({ clock: () => Date.parse(`${now}:00${ZONE}`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts: acts.map(A), unsure: 'none' } } : { ok: false, why: 'late' }) });
+  const e = createEngine({ rules: true, clock: () => Date.parse(`${now}:00${ZONE}`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts: acts.map(A), unsure: 'none' } } : { ok: false, why: 'late' }) });
   await e.run({ do: 'connect', source: 'model', on: !!acts }); const first = await e.say(text), t = acts ? await e.once('turn', { id: first.id }) : first;
   const days = e.store.between('2026-12-22', '2027-01-31').filter((h) => h.when.start?.length > 10).map((h) => h.when.start), tasks = e.store.things('task').filter((x) => x.due?.at || x.at || x.when?.at), rules = e.store.things('rhythm').map((r) => r.rule); e.stop?.(); return { t, days, tasks, rules, all: [...e.store.things('task'), ...e.store.things('rhythm')] };
 }

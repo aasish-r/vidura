@@ -8,7 +8,7 @@ import { nodeSql } from './node-sql.ts';
 
 const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
 async function life() {
-  let now = Date.parse('2026-12-17T10:00:00+05:30'), acts: object[] = []; const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), relay: (async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  let now = Date.parse('2026-12-17T10:00:00+05:30'), acts: object[] = []; const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), relay: (async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
   return { e, async say(words: string, a: object) { acts = [a]; now += 60_000; const t = await e.say(words); await e.idle(); return t; }, tasks: () => e.store.things('task').filter((t) => t.state !== 'dropped').map((t) => [t.name, t.minutes, t.guessed?.join() ?? '', t.due?.day ?? '']) };
 }
 test('a choice with a last day is not weighed as ninety minutes: their days are shown, and keeping them keeps the hours that were said', async () => {

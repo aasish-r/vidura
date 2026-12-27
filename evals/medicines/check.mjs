@@ -6,7 +6,7 @@ import { createEngine } from '../../packages/engine/src/host.ts';
 export const cases = readFileSync(new URL('./cases.jsonl', import.meta.url), 'utf8').trim().split('\n').map((x) => JSON.parse(x));
 const NOW = Date.parse('2026-12-22T09:40:00+05:30'), India = (at) => new Date(at + 5.5 * 3_600_000).toISOString(), same = (a, b) => JSON.stringify(a) === JSON.stringify([...b].sort());
 export async function check(c) {
-  const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => { throw new Error('something went to a model'); } });
+  const e = createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => { throw new Error('something went to a model'); } });
   await e.run({ do: 'connect', source: 'model', on: false }); let t = await e.say(c.text);
   // What is not simply every day is said back in full, and nothing is filed or rings before the yes. The yes is given here, and what it files is what counts.
   const right = t.question?.options.some((o) => o.key === 'right') && e.store.things('rhythm').length === 0; if (right) t = await e.run({ do: 'choose', turn: t.id, key: 'right' }) ?? t;

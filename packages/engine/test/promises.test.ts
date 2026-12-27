@@ -14,7 +14,7 @@ const WED = '2026-12-16T18:42', PHONE: Partial<Options> = { place: () => ({ kind
 function person(at = WED, o: Partial<Options> = {}, never = '\n') {
   const sent: string[] = []; let now = 0, acts: Act[] | undefined; const to = (t: string) => { now = Date.parse(`${t}:00+05:30`); }; to(at);
   const relay: Relay = async (job, i) => { sent.push(`${job} ${JSON.stringify(i)}`); return job === 'sort' ? { ok: true, out: { kind: 'everyday' } } : job === 'weigh' ? { ok: true, out: { quote: 'S1', line: '' } } : job === 'understand' && acts && !JSON.stringify(i).includes(never) ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: acts ? 'late' : 'offline' }; };
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...o });
+  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...o });
   return {
     e, sent, to: (t: string) => { to(t); e.tick(); }, yes: () => e.run({ do: 'connect', source: 'model', on: true }),
     /** Says it, as a model would read it. */
@@ -54,7 +54,7 @@ test('a day that was cleared is a bad day, and on a bad Sunday nothing is offere
 
 test('what is offered on the day comes by itself when the rules are there, although nothing was said since the page was opened', { timeout: 10_000 }, async (t) => {
   const p = person(); await p.says('Call the landlord'); const records = p.e.store; let let_in = () => {}; const door = new Promise<void>((y) => { let_in = y; });
-  const e = createEngine({ records, clock: () => Date.parse('2026-12-20T17:30:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', reading: async () => { await door; return import('../src/reading.ts'); } }), seen: (string | undefined)[] = []; t.after(() => e.stop());
+  const e = createEngine({ rules: true, records, clock: () => Date.parse('2026-12-20T17:30:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', reading: async () => { await door; return import('../src/reading.ts'); } }), seen: (string | undefined)[] = []; t.after(() => e.stop());
   await new Promise<void>((y) => { e.watch('offer', { device: {} }, (o) => { seen.push(o.offer?.key); if (seen.length === 1) let_in(); if (o.offer) y(); }); }); assert.deepEqual([seen[0], seen.at(-1)], [undefined, 'place']);
 });
 

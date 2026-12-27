@@ -228,7 +228,7 @@ class Filing {
   private limits(w: When): Partial<Thing> {
     const first = w.week ?? (w.month ? `${w.month}-01` : undefined), last = w.untilDay ?? (w.week ? addDays(w.week, 6) : w.month ? addDays(`${addDays(`${w.month}-28`, 4).slice(0, 8)}01`, -1) : undefined);
     const needs = { ...(first && first > this.c.today ? { notBefore: wall(first, '00:00') } : {}), ...(w.part ? { windows: [PARTS[w.part]] } : {}) };
-    return { ...(last && !w.day ? { due: { day: last } } : {}), ...(Object.keys(needs).length ? { needs } : {}) };
+    return { ...(last && (!w.day || (w.untilDay && w.untilDay > w.day)) ? { due: { day: last } } : {}), ...(Object.keys(needs).length ? { needs } : {}) };
   }
 
   // ---- things to do

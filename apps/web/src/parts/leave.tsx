@@ -9,14 +9,14 @@ import { To } from './link.tsx';
 import { Button, Card, FootNote, Pair, useRefused } from './words.tsx';
 
 /** First what it is good for, then what leaves, then that a no is fine, and then who it is. The question stands with its two answers at the lower edge, while what explains it scrolls above. So neither answer is ever out of sight, however large the text is, and nobody says yes to a question they cannot see. */
-export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; onYes: () => void }) {
+export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; onYes?: () => void }) {
   const busy = useSignal(false), refused = useRefused();
   const answer = async (on: boolean) => {
     if (busy.value) return;
     busy.value = true;
     const d = refused.told(await run({ do: 'connect', source: 'model', on }));
     busy.value = false;
-    if (d.ok && on) onYes();
+    if (d.ok && on) onYes?.();
   };
   return (
     <>

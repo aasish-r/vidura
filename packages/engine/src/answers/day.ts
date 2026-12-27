@@ -3,7 +3,7 @@ import { addDays, unanswered, type Day, day as dayOf, dayNo, doseName, dow, give
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { canBeTask, replyOf, waitedOut, waits } from '../reply.ts';
+import { CONSENT, canBeTask, replyOf, waitedOut, waits } from '../reply.ts';
 import { say } from '@vidura/assistant/lines';
 import { openHours, rings } from '../open-hour.ts';
 import { askedHere, silence } from '../ringing.ts';
@@ -15,6 +15,7 @@ import { READ } from '../opens.ts';
 import { calendarLine } from './reads.ts';
 import { dayRow, ends, goTo, inCalendar, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
+const EN = { address: '', lang: 'en' as const };
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
 export const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
 export const isSleep = (h: Happening) => h.effects.some((e) => goesBy(e.thing, 'sleep'));
@@ -113,6 +114,8 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(on ? { focus: on.card } : {}), ...((o) => (o ? { begin: { id: o.id, text: o.text, yes: o.yes, no: o.no } } : {}))(isToday && !on ? focusOffer(c) : undefined), ...(said && (!bare || first || on) ? { line: said } : {}), ...(hit && begins && !first && !on ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now', ...calendarLine(c) } : {}),
       ...(asks.length ? { asks } : {}),
+      // They said yes when less went to the AI. It is asked once more, here at the next opening, and until then nothing goes (#192).
+      ...(isToday && c.model === 'ask' && c.s.find(CONSENT)?.state === 'open' ? { agree: { ask: say('mayGo', {}, EN), what: say('mayGoAgain', {}, EN), gets: say('mayGoGets', {}, EN), who: say('mayGoWho', {}, EN), more: say('mayGoMore', {}, EN), without: say('mayGoWithout', {}, EN), yes: say('mayGoYes', {}, EN), no: say('mayGoNo', {}, EN) } } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
       ...(isToday && c.doubts?.().length ? { doubts: c.doubts().map((x) => ({ id: x.id, line: say('isSecret', {}, x.voice), note: say('doubtWaits', {}, x.voice), at: atText(c, { when: { day: x.day, start: x.now } }), show: say('showIt', {}, x.voice), go: { to: 'turn' as const, id: x.id } })) } : {}),

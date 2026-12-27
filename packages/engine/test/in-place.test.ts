@@ -5,7 +5,7 @@ type A = Record<string, string>; const BLANK = { do: '', what: '', gloss: '', wh
 /** `acts`: what a model reads. None: the phone is alone. */
 async function life(said: string, acts: A[] | undefined, before: string[] = []) {
   let now = Date.parse('2026-12-28T10:00:00+05:30');
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => (job === 'understand' && acts ? { ok: true as const, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false as const, why: 'late' as const }) });
+  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => (job === 'understand' && acts ? { ok: true as const, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false as const, why: 'late' as const }) });
   await e.run({ do: 'connect', source: 'model', on: false }); for (const s of before) { assert.equal((await e.say(s)).state, 'done', s); now += 60_000; }
   await e.run({ do: 'connect', source: 'model', on: !!acts }); const t = await e.say(said); await e.idle(); return { e, t, rings: e.store.things('rhythm').map((r) => `${r.name} ${r.rule!.at}`).sort() };
 }
@@ -35,7 +35,7 @@ test('"Pause Telma until 5 January" is a pause, however it is read, and never a 
 });
 const ONE = { do: 'task', what: 'Switch from Zorvex to Xyzol', time: '08:00' }, had = async (first: string, said: string, acts: A[] | undefined) => {
   let now = Date.parse('2026-12-28T10:00:00+05:30');
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => (job === 'understand' && acts ? { ok: true as const, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false as const, why: 'late' as const }) });
+  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => (job === 'understand' && acts ? { ok: true as const, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false as const, why: 'late' as const }) });
   await e.run({ do: 'connect', source: 'model', on: false }); const b = await e.say(first); if (b.question) await e.run({ do: 'choose', turn: b.id, key: b.question.options[0].key }); await e.idle(); now += 60_000;
   await e.run({ do: 'connect', source: 'model', on: !!acts }); const t = await e.say(said); await e.idle(); return { t, rings: e.store.things('rhythm').map((r) => `${r.name} ${r.rule!.at}`).sort() };
 };

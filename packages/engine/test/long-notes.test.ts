@@ -12,7 +12,7 @@ const LIMIT = 2000;
 test('a long note of any words is looked through at once, and the first sentence after it is answered', async () => {
   for (const words of ['no o ', 'nahi kha ', 'give ', 'react ', 'no A for ', 'allergy ', 'he can ']) {
     const text = words.repeat(Math.floor(100_000 / words.length)), from = own(), now = Date.parse('2026-12-28T09:00:00+05:30');
-    const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+    const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
     await e.take([{ id: 'share:1@1', at: now, source: 'share', kind: 'text', body: { text } } as Fact], async () => null); assert.ok([...e.store.things('note')].some((t) => t.text?.length === text.trim().length));
     await e.say('Buy milk'); assert.ok(own() - from < LIMIT, `${Math.round(own() - from)} ms for ${words}`);
   }
@@ -26,7 +26,7 @@ test('what must not be eaten is heard in one line, in its order, however many wo
 test('a shared text that is longer than a note can be is kept from its beginning, and the note says so first; one that fits is whole', async () => {
   const now = Date.parse('2026-12-28T09:00:00+05:30'), whole = `Minutes of the meeting\n${'ఇల్లు '.repeat(16_000)}`.trim(), long = `Minutes of the meeting\n${'ఇల్లు '.repeat(400_000)}`;
   for (const [text, says] of [[whole, false], [long, true]] as const) {
-    const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql() }); assert.deepEqual(await e.take([{ id: 'share:1@1', at: now, source: 'share', kind: 'text', body: { text } } as Fact], async () => null), ['share:1@1'], 'it leaves the inbox of the phone');
+    const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql() }); assert.deepEqual(await e.take([{ id: 'share:1@1', at: now, source: 'share', kind: 'text', body: { text } } as Fact], async () => null), ['share:1@1'], 'it leaves the inbox of the phone');
     const [n] = [...e.store.things('note')]; assert.equal(n.name, 'Minutes of the meeting'); if (says) { assert.match(n.text!, /^This was longer than I can keep\. Here is its beginning/); assert.ok(n.text!.includes(long.slice(0, 90_000))); } else assert.equal(n.text, whole); e.stop();
   }
 });

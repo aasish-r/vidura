@@ -6,7 +6,7 @@ import { nodeSql } from './node-sql.ts';
 
 const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, at = (d: string, h: string) => Date.parse(`${d}T${h}:00+05:30`);
 async function empty(from: string) {
-  let now = at(from, '10:00'), acts: object[] = []; const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), relay: (async (job: string) => (job === 'understand' && acts.length ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  let now = at(from, '10:00'), acts: object[] = []; const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), relay: (async (job: string) => (job === 'understand' && acts.length ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
   return { e, go: async (d: string, h = '10:00') => { now = at(d, h); e.tick(); await e.idle(); }, async say(words: string, a: object) { acts = [a]; now += 60_000; const t = await e.say(words); await e.idle(); return t; }, bell: () => e.once('bell', {}) };
 }
 test('from an empty app: an aim is said, days are said, a step is offered, taken on, and asked about in the evening', async () => {

@@ -1,6 +1,6 @@
 # 218: A closed phone looks at its groups, and rings for whoever is asked by name
 
-**V4, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** It goes on from [212](212-sharing-between-people.md). Built and switched off with the rest of it (`packages/engine/src/shelves-on.ts`): while that says no, the list that the phone gets is empty and nothing looks.
+**V4, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** It goes on from [212](212-sharing-between-people.md). It goes with the switch of groups (`packages/engine/src/shelves-on.ts`), on since 27 December 2026. While that says no, the list that the phone gets is empty and nothing looks.
 
 Held by: `packages/engine/test/news.test.ts` "hears that it was asked by name", "nothing older and nothing newer", "writes nothing, names nobody", "say nothing and stop nothing", "ends the looking"; `packages/engine/test/shelf-say.test.ts` "one person is asked by name"
 

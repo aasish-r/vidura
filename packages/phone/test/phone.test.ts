@@ -97,11 +97,12 @@ test('a browser says cannot, and never yes', async () => {
   assert.equal('keys' in p, false, 'no keys that it could not use anyway: it has no lock that waits for a finger');
 });
 
-test('ringing in a browser is switched off: nothing is asked, also where the browser could, until somebody tries it there', async (t) => {
-  let asked = 0; const kept = new Map<string, string>(), Notification = Object.assign(class {}, { permission: 'default', requestPermission: async () => { asked++; Notification.permission = 'granted'; return 'granted'; } });
-  for (const [name, value] of Object.entries({ Notification, PushManager: class {}, localStorage: { getItem: (k: string) => kept.get(k) ?? null }, navigator: { userAgent: 'Chrome', platform: 'Linux', maxTouchPoints: 0, language: 'en-IN', serviceWorker: { getRegistration: async () => undefined } } })) { const was = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }); t.after(() => { if (was) Object.defineProperty(globalThis, name, was); else Reflect.deleteProperty(globalThis, name); }); }
-  const { reminders } = webPhone('h.test'); assert.equal((await reminders.leave()).ring, 'cannot'); assert.equal((await reminders.ask()).ring, 'cannot'); assert.equal(asked, 0); Notification.permission = 'granted'; assert.equal((await reminders.leave()).ring, 'cannot', 'a leave from a trial that is over'); assert.equal(await reminders.reached!(), null);
-  Notification.permission = 'default'; kept.set('rings', 'try'); assert.equal((await reminders.leave()).ring, 'ask'); assert.equal((await reminders.ask()).ring, 'yes'); assert.equal(asked, 1);
+test('a browser may ring where it can and only after a yes that is asked for by a tap; on an iPhone nothing is asked', async (t) => {
+  let asked = 0; const Notification = Object.assign(class {}, { permission: 'default', requestPermission: async () => { asked++; Notification.permission = 'granted'; return 'granted'; } });
+  for (const [name, value] of Object.entries({ Notification, PushManager: class {}, localStorage: { getItem: () => null }, navigator: { userAgent: 'Chrome', platform: 'Linux', maxTouchPoints: 0, language: 'en-IN', serviceWorker: { getRegistration: async () => undefined } } })) { const was = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }); t.after(() => { if (was) Object.defineProperty(globalThis, name, was); else Reflect.deleteProperty(globalThis, name); }); }
+  const { reminders } = webPhone('h.test'); assert.equal((await reminders.leave()).ring, 'ask'); assert.equal(asked, 0, 'looking asks nothing'); assert.equal(await reminders.reached!(), null);
+  assert.equal((await reminders.ask()).ring, 'yes'); assert.equal(asked, 1); Notification.permission = 'denied'; assert.equal((await reminders.leave()).ring, 'no');
+  Notification.permission = 'default'; (navigator as { userAgent: string }).userAgent = 'iPhone'; assert.equal((await reminders.leave()).ring, 'cannot'); assert.equal((await reminders.ask()).ring, 'cannot'); assert.equal(asked, 1);
 });
 
 /** A stand-in for Capacitor's bridge, answering as the Kotlin side does. */

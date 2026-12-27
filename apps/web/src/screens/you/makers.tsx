@@ -67,5 +67,5 @@ export function WentWrong() {
 export function ForAdults({ turn }: { turn: string }) {
   const at = useSignal<string | undefined>(undefined), mine = firstPage() && (status.value?.sync ?? 'none') === 'none' && !invited.value;
   useEffect(() => { if (mine) void read<string>('for-adults').then((was) => { at.value = was ?? turn; if (!was) void keep('for-adults', turn); }); }, [turn, mine]);
-  return mine && at.value === turn ? <FootNote>{COPY.story.adults} <a class="in-line" href={EARLY}>{COPY.story.terms}</a></FootNote> : null;
+  return mine && at.value === turn ? <FootNote>{COPY.story.adults} <a class="in-line whole" href={EARLY}>{COPY.story.terms}</a></FootNote> : null;
 }

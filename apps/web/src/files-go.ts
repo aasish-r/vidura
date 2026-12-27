@@ -1,5 +1,5 @@
-// THE SWITCH for files in the cloud (decision 191), off: a file stays on the device where it was handed over, until the owner has seen it work and the page about privacy says so.
-// Whoever turns it on writes the two sentences of decision 191 into privacy.html with it: privacy.test.ts is red until both are done. What lies at the server already opens on every device either way.
-// `localStorage.files = 'try'` turns it on in one browser, for the tests and for whoever wants to see it.
-export const FILES_GO: boolean = false;
+// THE SWITCH for files in the cloud (decision 191), on since 27 December 2026 by the owner's word: a file goes out locked, and opens on every device of the person. Off, it stays on the device where it was handed over.
+// The page about privacy says the one or the other: privacy.test.ts is red until both agree. What lies at the server already opens on every device either way.
+// While it is off, `localStorage.files = 'try'` turns it on in one browser.
+export const FILES_GO: boolean = true;
 export const filesGo = (): boolean => { try { return FILES_GO || localStorage.getItem('files') === 'try'; } catch { return FILES_GO; } };

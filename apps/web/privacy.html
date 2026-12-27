@@ -21,7 +21,7 @@
       <p>What you tell Vidura is kept on your device: tasks, notes, money, health, people and your own words.</p>
       <p>In a browser it is locked, but the key is in the same browser. So whoever can use your browser can open it. The browser may also clear it. In the phone app it is locked too, and the phone holds the key.</p>
       <p data-unless="google-way">What you put under Sealed has a second lock. A browser never keeps the key to it: each time, your passkey or your key on paper opens it.</p>
-      <p>A file you hand over, such as a bank statement, stays on the device you gave it to. It is read there.</p>
+      <p>A file you hand over, such as a bank statement, is read on the device you gave it to. If you have joined with an invite, it is then locked there and kept on our server, so that all your devices can open it. Without an invite it stays on that one device.</p>
       <p>Vidura has an extension for Chrome that counts time on websites. It counts only after you tap Connect in Vidura: which site is in front, such as youtube.com, and from when to when. Not the page, not its title, not what you type, and nothing in a private window. Chrome calls this “Read your browsing history”.</p>
       <p>The extension sends nothing over the network. What it counted lies on that computer, and it is not locked there: whoever can use your browser can read it. So can they read which of these sites you said take your time, and your hours of work of the day you last opened Vidura there. Each day is taken into your locked records when you open Vidura in that browser, and then it is gone from the list. After 14 days it is gone in any case.</p>
       <p>During a focus that you started, the extension also asks what pulled you to a site that takes your time. For that it is told the name of what you focus on and until when. Which site it was and what you answered, your own words too, lie there with the rest until you open Vidura.</p>
@@ -35,11 +35,18 @@
         <li>which devices, passkeys and paper keys may open the copy, which of them let in which, whether a paper key has been written down, which of the devices are browsers, and when each device last signed in</li>
         <li>for a day, which invite you used</li>
         <li>which parts of an early version are open for you, such as medicines, and whether anybody has decided that</li>
+        <li>how many files you keep there, how large they are, roughly, and when they came. It cannot see their names or what is in them</li>
         <li>if you let a browser ring: the hours that are waiting, to five minutes, and that browser’s address at its maker</li>
         <li>how many questions of each kind you could ask a model today, and one number for how much you used it this month, which is written over when the next month begins</li>
       </ul>
 
       <p>The words of such a ring are locked, and only that browser opens them. Its maker, such as Google, Mozilla or Microsoft, passes it on. It sees when something rings, and not what. Hours that come every day can hint at a habit. What has rung is deleted at once.</p>
+
+      <h2>Groups</h2>
+      <p>Nothing is shared by itself. What you put in a group lies in a locked copy of its own, beside yours. Everybody in the group can read all that stands there, also what was written before they came. What somebody has read, or has on their device, stays with them when you take it back, leave or take them out. Nothing in a group opens your own records.</p>
+      <p>Our server cannot read a group, its name or who is in it. It can see how many devices are in it, when each came and went, how many locked boxes each sent and how large they are, and how many groups you made lately. Your phone asks for all your groups at the same moment. So whoever runs the server could work out who shares with whom, and that somebody is in two groups. We do not write that down.</p>
+      <p>The Android app looks whether somebody in a group asks you by name, also while it is closed. For that your phone asks our server every half hour or so, also at night. For that too, the key of today for each group lies on the phone so that it also opens on a locked phone. The key to your own records does not. The notice says “Something new in” and the name of the group, and not what.</p>
+      <p>A sentence you say about a group goes to the model like any other, if you have said yes to that. The name of the group, who is in it and what stands there are not sent along with it.</p>
       <!-- Only in what is deployed with the switch of apps/front/google.json on: build.ts opens this part, or takes it out. -->
       <section data-when="google-way" hidden>
       <h2>Your Google account</h2>
@@ -92,7 +99,7 @@
       <h2>Taking it away, and ending it</h2>
       <p>Vidura cannot give you all your records as a file yet. You can read them in the app, and end everything at any time.</p>
       <p>When something you say brings up the page with the numbers to call, that sentence stands in no list, no search and no reminder afterwards. The same holds for a sentence with the way to that page under it. The app’s list of what went to a model leaves it out too. It is kept all the same, and “Forget everything” takes it away.</p>
-      <p>Say “Forget everything”. Vidura first says what goes and what stays, and asks once. Then the records on this device are gone at once, and so is the locked copy, if you have one. Cloudflare keeps a recovery copy of the locked copy for 30 days, and we cannot switch that off. What Anthropic holds goes as said above.</p>
+      <p>Say “Forget everything”. Vidura first says what goes and what stays, and asks once. Then the records on this device are gone at once, and so is the locked copy with its files, if you have one. You also leave every group, and what stands there stays with the others. Cloudflare keeps a recovery copy of the locked copy for 30 days, and we cannot switch that off. What Anthropic holds goes as said above.</p>
 
       <h2>What we cannot promise</h2>
       <ul>

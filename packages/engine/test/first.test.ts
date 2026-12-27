@@ -81,7 +81,7 @@ test('after two things said the day is not "nothing yet"', async () => {
 });
 test('the first sentence says where each thing went; the next one is an answer like any other', async () => {
   const { e } = person(WED), t = await e.say('Dentist on Tuesday at four, and call the landlord'); assert.equal(t.line, 'Noted. I will keep Tuesday at 16:00 for the dentist, and keep “Call the landlord” on your list.');
-  assert.deepEqual(t.first, { title: 'Now in your Vidura', foot: 'A page in a browser cannot ring. What has an hour waits in your day. That is all the setup there is.' });
+  assert.deepEqual(t.first, { title: 'Now in your Vidura', foot: 'This page cannot ring. What has an hour waits in your day. That is all the setup there is.' });
   const next = await e.say('Buy milk'); assert.equal(next.first, undefined); assert.ok((await e.once('turn', { id: t.id })).first, 'opened again it is still the first'); await e.run({ do: 'undo', change: t.change! }); assert.deepEqual((await e.once('turn', { id: t.id })).became, []);
   const p = person(WED, phone), s = await p.e.say('Call the landlord'); assert.equal(s.first!.foot, 'That is all the setup there is.');
 });

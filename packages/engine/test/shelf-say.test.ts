@@ -67,8 +67,8 @@ test('who may open a shelf is changed only behind the lock, and what was shared 
 test('"Forget everything" goes from every shelf, and the others keep what was there', async () => {
   const { t, meera, arjun, kiran, all } = await family(); await t.say(kiran, 'Add milk to our list'); await t.round(...all); await kiran.e.run({ do: 'forgetEverything', sure: true }); assert.equal((await kiran.e.run({ do: 'forgetEverything', sure: true, again: true })).ok, true); await t.round(meera, arjun); assert.deepEqual((await meera.e.shelves())!.all()[0].people.map((p) => p.name).sort(), ['Arjun', 'Meera']); assert.deepEqual(await items(arjun), ['Milk']);
 });
-test('switched off, as it is now, there is no shelf, and a sentence is read as before', async () => {
-  assert.equal(ON, false); const t = new Town(), d = t.open(undefined, undefined, 'as it is'); await d.e.keys({ step: 'invite', code: t.server.invite() }); await d.e.wake(); assert.equal(await d.e.shelves(), undefined); await t.say(d, 'Add milk to our list'); assert.deepEqual(d.sql.all("SELECT name FROM sqlite_master WHERE name LIKE 'shelf%'"), []);
+test('groups are on; and switched off there is no shelf, and a sentence is read as before', async () => {
+  assert.equal(ON, true); const t = new Town(), on = t.open(undefined, undefined, 'as it is'); await on.e.keys({ step: 'invite', code: t.server.invite() }); await on.e.wake(); assert.ok(await on.e.shelves()); const d = t.open(undefined, undefined, false); await d.e.keys({ step: 'invite', code: t.server.invite() }); await d.e.wake(); assert.equal(await d.e.shelves(), undefined); await t.say(d, 'Add milk to our list'); assert.deepEqual(d.sql.all("SELECT name FROM sqlite_master WHERE name LIKE 'shelf%'"), []);
 });
 
 test('one person is asked by name: all see it, it is nobody\'s until they take it, and the answer ends the asking', async () => {

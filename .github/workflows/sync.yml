@@ -1,8 +1,7 @@
 name: Sync, the long way
 # Random histories by the thousand, thousands of lives with a medicine on two devices, every rule broken on purpose, and a new device with 50,000 records. Too slow for every push elsewhere.
 on:
-  # Only where syncing itself is worked on, and where everything comes together. Elsewhere: gh workflow run sync.yml --ref <branch>
-  push: { branches: [main], paths: ['packages/core/src/store.ts', 'packages/core/src/merge.ts', 'packages/sync/**', 'packages/crypto/**', 'workers/vault/**', 'workers/breaks.mjs', '.github/workflows/sync.yml'] }
+  # Not at a push to main (the owner and the lead, 27 December): `tools/team/six <commit>` starts all six kinds for a commit that the lead names.
   schedule: [{ cron: '40 4 * * *' }]                                    # once a day on main, for the many lives below
   workflow_dispatch:
 permissions: { contents: read }

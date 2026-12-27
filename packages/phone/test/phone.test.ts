@@ -214,3 +214,15 @@ test('only what was read counts as had: a leave that the phone does not keep, an
   broken = true; await r.again(); assert.deepEqual([...new Set(Object.values(told.at(-1) as object))], ['failed']);
   await r.list([]); assert.deepEqual(told.at(-1), {});
 });
+
+test("Google's hidden folder: four calls cross, a fault keeps its word, and a browser has none", async () => {
+  const kept = new Map<string, string>(), b = bridge({
+    'Google.ask': () => ({ is: 'yes' }), 'Google.list': () => ({ ids: [...kept.keys()] }), 'Google.read': (o) => { if (!kept.has(o.id as string)) throw Object.assign(new Error('gone'), { code: 'gone' }); return { text: kept.get(o.id as string) }; },
+    'Google.write': (o) => { const id = `f${kept.size}`; kept.set(id, o.text as string); return { id }; }, 'Google.remove': (o) => { kept.delete(o.id as string); return {}; },
+  }), g = androidPhone('h', b).google!;
+  assert.deepEqual(await g.ask(), { is: 'yes' }); assert.deepEqual(await g.list(), []);
+  const id = await g.write('{"a":1}'); assert.deepEqual(await g.list(), [id]); assert.equal(await g.read(id), '{"a":1}');
+  assert.equal(await g.remove(id), undefined); await assert.rejects(g.read(id), { code: 'gone' });
+  const off = androidPhone('h', bridge({ 'Google.list': () => { throw Object.assign(new Error('offline'), { code: 'offline' }); } })).google!; await assert.rejects(off.list(), { code: 'offline' }, 'and never an empty folder');
+  assert.equal(webPhone('h').google, undefined);
+});

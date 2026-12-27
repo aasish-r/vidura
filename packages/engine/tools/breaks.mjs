@@ -1062,6 +1062,7 @@ const BREAKS = [
   ['it is said twice, in the sentence and in grey', 'packages/engine/src/answers/said.ts', '!mute && madeBy', 'madeBy', 'ringing', 'grey line'],
   ['the offer to ring looks at the hour alone', 'packages/engine/src/answers/first.ts', "const hours = made.map((r) => nextRing(c, r)?.slice(11))", "const hours = made.map((r) => (isThing(r) ? r.rule?.at : r.when.start?.slice(11)))", 'ringing', 'on the agenda, at that very hour'],
   ['a last day is no more than a note', 'packages/assistant/src/shapes.ts', 'byDay(raw, today) ?? plainly', 'plainly', 'by-day', 'is one task'],
+  ['the rules for a last day are not fetched for a day of the week', 'packages/assistant/src/reader.ts', ' || text.split(/\\s+/).some((w) => dayOf(w) || monthOf(w))', '', '../assistant/reading', 'has them fetched'],
   ['before Friday is Friday', 'packages/assistant/src/last-day.ts', 'addDays(d.day, -1)', 'd.day', 'by-day', 'is one task'],
   ['a book club is something to book', 'packages/assistant/src/last-day.ts', ' || THING.test(e.what) ||', ' ||', 'by-day', 'makes nothing to be done'],
   ['the last day of the tablets is a task', 'packages/assistant/src/last-day.ts', '&& !HEALS.test(what) && !remedyIn(what) && !unnamed(what)', '', 'by-day', 'makes nothing to be done'],

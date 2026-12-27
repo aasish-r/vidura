@@ -46,7 +46,7 @@ import { usual } from './said-open.ts';
 import type * as Asked from './dose-asked.ts';
 import { hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Own } from './own-words.ts';
-import { type Read, read as readHere, } from './reader.ts';
+import { lastDayFor, type Read, read as readHere } from './reader.ts';
 import { FRAMED, saysWhen, whenLeft } from './says-when.ts';
 import { firstNames, oneself, owned, titled, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
@@ -166,7 +166,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     const again = await (await stops().catch(() => undefined))?.startAgain(text, h, v); if (again) return { ...nothing(keep), ...again };
   }
   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
-  const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
+  const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me), ...await lastDayFor(text) });
   // "What do I have today?" The device knows, and nobody else is asked (#153). A name that is not on record goes its usual way.
   let missed: Pick<Answer, 'line' | 'show'> | undefined;
   if (!weighs && h.days && !(here?.tier === 'command' && (here.opens || here.acts.length)) && !(h.me.noting && !asks(text)) && OWN_DAYS.test(text)) {
@@ -395,8 +395,8 @@ export async function withWhen(here: Read | null, text: string, h: Hands, loosel
   const one = here?.acts[0], loose = !!one?.time && (one.do === 'task' || one.do === 'event') && (!!whenLeft(one) || FRAMED.test(text));
   // "Asha 10 minute mein aa rahi hai" tells something, and "yaad mat dilana" refuses. Neither is a day or an hour for anything. And a length that was heard but not for certain is offered: none of its figures is an hour of the day.
   if (!here && ((h.me.near && !h.me.near.now) || (saysLength(text) && LATER_HINDI.test(text) && !(h.me.near?.now && h.me.near.asked)))) return here;
-  if ((!saysWhen(text) && !loose && !loosely && !DAYS_TWICE.test(text)) || here?.tier === 'command' || here?.doses || (here && here.acts.length > 1) || /[?？"“”]/.test(text)) return here; const { timed } = await import('./when-timed.ts'), me = h.me;
-  const g = timed(text, { today: me.today, now: me.now, country: me.country, ...(DAYS_TWICE.test(text) ? { each: (await eachDays().catch(() => undefined))?.eachDay } : {}) }, (s) => { const r = readHere(s, { today: me.today, open: [], medicines: me.medicines, names: namesOf(me) }); return r?.tier === 'pattern' && r.acts.length === 1 ? r.acts[0] : loosely?.(s) ?? null; }); if (!g) return here;
+  if ((!saysWhen(text) && !loose && !loosely && !DAYS_TWICE.test(text)) || here?.tier === 'command' || here?.doses || (here && here.acts.length > 1) || /[?？"“”]/.test(text)) return here; const { timed } = await import('./when-timed.ts'), me = h.me, last = await lastDayFor(text);
+  const g = timed(text, { today: me.today, now: me.now, country: me.country, ...(DAYS_TWICE.test(text) ? { each: (await eachDays().catch(() => undefined))?.eachDay } : {}) }, (s) => { const r = readHere(s, { today: me.today, open: [], medicines: me.medicines, names: namesOf(me), ...last }); return r?.tier === 'pattern' && r.acts.length === 1 ? r.acts[0] : loosely?.(s) ?? null; }); if (!g) return here;
   const plain = reminds(text) ? act('task', { what: cap(text.replace(/[.!]+$/, '').replace(/^(?:please )?remind me (?:to |about |of |that )?/i, '')) }) : undefined, a = g.act ?? plain; if (!a) return here; const { act: _, more: again = [], ...more } = g; return { acts: [a, ...again], unsure: 'none', tier: 'pattern', ...more };
 }
 /** Is it the hour of one of these? */
@@ -412,7 +412,7 @@ async function daySaidOf(x: Act, said: string, h: Hands): Promise<{ x: Act; othe
 /** The day of what a model gave an hour and no day: read by the phone, or asked. Nothing where the sentence says no day at all, or says today. */
 async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'lost' | 'could' | 'both'> & { day?: string } | undefined> {
   const rules = await daysSaid(); if (saysNo(said) || rules.TOO.test(said) || /aujourd['’]hui|(?<!\p{L})(?:(?<!from )now|tonight|this (?:morning|afternoon|evening))(?!\p{L})/iu.test(said) || !['task', 'event'].includes(x.do) || rules.placesIn(said, h.me.today).places.some((p) => p.from === h.me.today && p.to === p.from)) return undefined;
-  const here = readHere(said, { today: h.me.today, open: [], medicines: h.me.medicines, names: namesOf(h.me) }), g = await withWhen(here?.tier === 'pattern' && here.acts.length === 1 && here.acts[0].time ? here : null, said, h, (s) => { const e = ending(clocked(s), h.me.today); return e?.what ? act('task', { ...e }) : null; }); if (g?.lost) return { lost: true, ...(g.could ? { could: g.could } : {}), ...(g.both ? { both: true } : {}) };
+  const here = readHere(said, { today: h.me.today, open: [], medicines: h.me.medicines, names: namesOf(h.me), ...await lastDayFor(said) }), g = await withWhen(here?.tier === 'pattern' && here.acts.length === 1 && here.acts[0].time ? here : null, said, h, (s) => { const e = ending(clocked(s), h.me.today); return e?.what ? act('task', { ...e }) : null; }); if (g?.lost) return { lost: true, ...(g.could ? { could: g.could } : {}), ...(g.both ? { both: true } : {}) };
   if (g?.acts[0]?.day) return { day: g.acts[0].day };
   return (await import('./left-behind.ts')).whenUnread(said, x.what, whenLeft) ? { lost: true } : undefined;
 }
@@ -420,7 +420,7 @@ async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'l
 async function dayTyped(text: string, d: Deed, h: Hands): Promise<Deed['when'] | 'over' | undefined> {
   const t = text.replace(/[.!]+$/, '').replace(/,? (?:please|thanks)$/i, '').replace(/^on (?=\S)/i, ''), iso = resolveDay(t, h.me.today)?.day === t, hour = !iso && !/^\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?$/.test(t) && hoursIn(t).length > 0, of = 'Zed'; if (saysNo(t)) return undefined;
   let a: Act | undefined;
-  for (const on of iso ? [] : ['', 'on ']) { const s = `Remind me to call ${of} ${on}${t}${hour ? '' : ' at 5 pm'}`, r = await withWhen(readHere(s, { today: h.me.today, open: [], medicines: [], names: [of] }), s, h), x = r?.acts[0]; if (r && !r.lost && !r.dates && !r.over && r.acts.length === 1 && x?.day && !x.repeat && !x.until && x.what.toLowerCase() === `call ${of}`.toLowerCase()) { a = x; break; } }
+  for (const on of iso ? [] : ['', 'on ']) { const s = `Remind me to call ${of} ${on}${t}${hour ? '' : ' at 5 pm'}`, r = await withWhen(readHere(s, { today: h.me.today, open: [], medicines: [], names: [of], ...await lastDayFor(s) }), s, h), x = r?.acts[0]; if (r && !r.lost && !r.dates && !r.over && r.acts.length === 1 && x?.day && !x.repeat && !x.until && x.what.toLowerCase() === `call ${of}`.toLowerCase()) { a = x; break; } }
   if (!iso && !a) return undefined; const got = resolveWhen({ ...act('task', { ...a, ...(iso ? { day: t } : {}) }), ...(hour ? {} : { time: '' }) } as Act, { today: h.me.today, now: h.me.now, said: t }).when; if (!got.day || got.day < h.me.today || (hour && d.dose)) return undefined;
   const { week, month: _, ...rest } = d.when, day = week && got.day < week && resolveDay(t.toLowerCase().split(' ')[0], h.me.today) ? addDays(week, (dow(got.day) + 6) % 7) : got.day, at = got.at ?? (got.part ? undefined : rest.at); if (at && `${day}T${at}` <= h.me.now) return 'over';
   return got.at || got.part ? { ...rest, at: undefined, part: undefined, ...got, day } : { ...rest, day };

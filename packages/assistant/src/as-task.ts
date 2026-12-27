@@ -7,7 +7,7 @@ import { Mask } from './mask.ts';
 import { clocked } from './clock.ts';
 import { doseIn, saysMedicine } from './medicine.ts';
 import { saysNo } from './dose-alone.ts';
-import { type Read, read as readHere, hangs } from './reader.ts';
+import { lastDayFor, type Read, read as readHere, hangs } from './reader.ts';
 import { saysLength } from './remind.ts';
 import { FRAMED, whenLeft } from './says-when.ts';
 import { ending } from './shapes.ts';
@@ -19,7 +19,7 @@ const SOME_DAY = /\b(?:today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day
 export async function made(text: string, h: Hands, v: Voice, keep: string): Promise<Answer> {
   if (saysLength(text) && !h.me.near) { const a = await (await nearRules())?.fromNowOn(text, undefined, h, v, keep); if (a && 'state' in a) return a; if (a) h = a; }   // "in 10 minutes", counted from now
   const words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me);
-  const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
+  const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me), ...await lastDayFor(text) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(words) || words, refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e0 = refused ? null : ending(clocked(bare), h.me.today), e = e0 && e0.time && hangs(e0.what) ? null : e0;
   // A medicine with no hour and no part of the day: only when.
   const drug = refused || NOT_TAKEN.test(words) || SOME_DAY.test(words) ? undefined : doseIn(act('task', { what: bare, repeat: 'daily' }), h.me.medicines, namesOf(h.me)); if (drug?.sure) return (await doseSaid()).aboutDose(text, h, takenApart(text, h.me.today, h.me.medicines, namesOf(h.me)), drug.name);

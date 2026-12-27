@@ -7,16 +7,15 @@ import { filesIn, pages } from './pages.ts';
 import { AT_CALENDAR, AT_MAIL, AT_WAY, HEADERS } from './policy.ts';
 
 /** `calendar`: the client id from Google's console for reading a calendar in a browser. It is public. Empty is the switch, off: nothing offers it, and /calendar is no address of ours. `calendarFor`: `try` offers it only in a browser that was once opened at /calendar#try, `all` offers it to everybody. */
-/** `way`: the same for the way in with a Google account (issue 171), which comes back to /g. `mail`: for reading the mail of banks, which comes back to /m (docs/decisions/170). `mailFor`: as `calendarFor`, at /m#try. */
-export interface Site { hosts: string[]; calendar: string; calendarFor: 'try' | 'all'; way: string; mail: string; mailFor: 'try' | 'all'; android: { package: string; certs: string[] } }
+/** `way`: the same for the way in with a Google account (issue 171), which comes back to /g. `mail`: for reading the mail of banks, which comes back to /m (docs/decisions/170). */
+export interface Site { hosts: string[]; calendar: string; calendarFor: 'try' | 'all'; way: string; mail: string; android: { package: string; certs: string[] } }
 
 /** The address is set in one place, workers/vault/wrangler.jsonc, because the vault must agree with the page about it. */
 export function site(vaultSettings: string, android: string, google = '{ "calendar": "", "for": "try", "way": "" }'): Site {
-  const vars = (JSON.parse(vaultSettings.replace(/^\s*\/\/.*$/gm, '')) as { vars: { APP_HOST: string; ALSO_HOSTS: string } }).vars, { calendar = '', way = '', mail = '', for: calendarFor, mailFor = 'try' } = JSON.parse(google) as { calendar?: string; way?: string; mail?: string; for: Site['calendarFor']; mailFor?: Site['mailFor'] };
-  const s: Site = { hosts: [vars.APP_HOST, ...vars.ALSO_HOSTS.split(' ').filter(Boolean)], calendar, calendarFor, way, mail, mailFor, android: JSON.parse(android) };
+  const vars = (JSON.parse(vaultSettings.replace(/^\s*\/\/.*$/gm, '')) as { vars: { APP_HOST: string; ALSO_HOSTS: string } }).vars, { calendar = '', way = '', mail = '', for: calendarFor } = JSON.parse(google) as { calendar?: string; way?: string; mail?: string; for: Site['calendarFor'] };
+  const s: Site = { hosts: [vars.APP_HOST, ...vars.ALSO_HOSTS.split(' ').filter(Boolean)], calendar, calendarFor, way, mail, android: JSON.parse(android) };
   for (const c of [s.calendar, s.way, s.mail]) if (c && !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c)) throw new Error('not a client id of Google’s');
   if (s.calendarFor !== 'try' && s.calendarFor !== 'all') throw new Error('for whom is the calendar? "try" or "all"');
-  if (s.mailFor !== 'try' && s.mailFor !== 'all') throw new Error('for whom is the mail of banks? "try" or "all"');
   for (const h of s.hosts) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)) throw new Error(`not a host name: "${h}"`);
   for (const c of s.android.certs) if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(c)) throw new Error('a certificate is 32 pairs like AB:CD, in capitals');
   return s;
@@ -26,8 +25,8 @@ export function site(vaultSettings: string, android: string, google = '{ "calend
 export const PLACES = ['/i', '/link', '/with'];
 
 /** The page learns the client ids from its own head, so that one setting switches a button and its address on together. `host`: the one address Google comes back to. The same page is served at the old address too, and there it only leads here. */
-export function page(html: string, on: Partial<Pick<Site, 'calendar' | 'calendarFor' | 'way' | 'mail' | 'mailFor'>>, host: string): string {
-  for (const [name, id, more] of [['google-calendar', on.calendar, ` data-for="${on.calendarFor ?? 'try'}"`], ['google-way', on.way, ''], ['google-mail', on.mail, ` data-for="${on.mailFor ?? 'try'}"`]] as const) {
+export function page(html: string, on: Partial<Pick<Site, 'calendar' | 'calendarFor' | 'way' | 'mail'>>, host: string): string {
+  for (const [name, id, more] of [['google-calendar', on.calendar, ` data-for="${on.calendarFor ?? 'try'}"`], ['google-way', on.way, ''], ['google-mail', on.mail, '']] as const) {
     const empty = `<meta name="${name}" content="" />`; if (html.split(empty).length !== 2) throw new Error('the page has no place for the client id');
     if (id) html = html.replace(empty, () => `<meta name="${name}" content="${id}" data-at="https://${host}"${more} />`);
   } return html;

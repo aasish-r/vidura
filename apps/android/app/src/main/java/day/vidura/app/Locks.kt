@@ -26,14 +26,15 @@ import javax.crypto.spec.PSource
  * | agenda | always, also before the first unlock         | the words of the reminders, nothing else   |
  * | news   | after the first unlock                       | what is needed to look at one's groups (218) |
  * | near   | after the first unlock, because of where its file lies | the circles of reminders that a place may bring forward |
+ * | focus  | after the first unlock                       | the focus that runs, and what was answered in it (issue 191) |
  *
  * On Android 12 to 14 a key that asks for an unlocked phone is deleted when the person removes the screen lock (Google's page for
  * `setUnlockedDeviceRequired` says so). Someone without a passkey would lose everything, so there the rule is left out.
  */
 object Locks {
-    enum class Name { OPEN, SEAL, INBOX, AGENDA, NEAR, NEWS; val alias get() = name.lowercase() }
-    /** These have to open while the phone is locked: what rings, what a place brings forward, and a group's question. */
-    private val whileLocked = setOf(Name.AGENDA, Name.NEAR, Name.NEWS)
+    enum class Name { OPEN, SEAL, INBOX, AGENDA, NEAR, NEWS, FOCUS; val alias get() = name.lowercase() }
+    /** These have to open while the phone is locked: what rings, what a place brings forward, a group's question, and a focus that goes on after a restart. */
+    private val whileLocked = setOf(Name.AGENDA, Name.NEAR, Name.NEWS, Name.FOCUS)
 
     private const val PROVIDER = "AndroidKeyStore"
     private val store: KeyStore get() = KeyStore.getInstance(PROVIDER).apply { load(null) }

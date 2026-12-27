@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type MedicineAct, medicineAct } from '@vidura/assistant';
 import { addDays, type Day, dow } from '@vidura/core';
+import { moved } from '../src/commands.ts';
 import { createEngine } from '../src/host.ts';
 import { calledOf, fileCard, forNow, onRecord, rowsFor } from '../src/medicine-card.ts';
 
@@ -38,4 +39,25 @@ test('after any changes in any order each day rings as the card said, no dose tw
     e.stop();
   }
   assert.ok(written > LIVES * 3, `only ${written} were written`); assert.ok(refused < written / 20, `${refused} of ${written + refused} were refused`);
+});
+
+/** One medicine on an empty app, and what rings of it. */
+function telma(times: string[]) {
+  const e = createEngine({ clock: () => Date.parse(`${D}T12:00:00+05:30`), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }), c = () => e.ctx(); let n = 0;
+  const card = (a: Partial<MedicineAct>) => { const recs = fileCard(c(), rowsFor(c(), [medicineAct({ do: 'medicine', how: 'set', ...a })!]), `said${++n}`, 'INR'); assert.ok(recs?.length, `not filed: ${JSON.stringify(a)}`); e.change(() => e.store.commit(c().w.me, recs, { from: `said${n}` })); };
+  const doses = (d: number) => c().s.between(addDays(D, d), addDays(D, d)).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot), rings = (d: number) => doses(d).map((h) => h.when.start!.slice(11, 16)).sort();
+  card({ name: 'Telma', times: times as never }); return { e, c, card, doses, rings, ref: () => onRecord(c())[0].sign };
+}
+
+test('a single day that was put to another hour follows a new word about it', () => {
+  const t = telma(['08:00']), [h] = t.doses(5); t.e.change(() => t.e.store.commit(t.c().w.me, moved(t.c(), h.id, addDays(D, 5), '11:00'), { from: 'moved' })); assert.deepEqual(t.rings(5), ['11:00']);
+  t.card({ how: 'change', ref: t.ref(), times: ['09:00'] as never, from: addDays(D, 3) }); assert.deepEqual([2, 4, 5, 6].map(t.rings), [['08:00'], ['09:00'], ['09:00'], ['09:00']]); t.e.stop();
+});
+test('the hour of today, said again for good, takes the place of what was set from a later day on', () => {
+  const t = telma(['08:00']); t.card({ how: 'change', ref: t.ref(), times: ['20:00'] as never, from: addDays(D, 6) }); assert.deepEqual([5, 6].map(t.rings), [['08:00'], ['20:00']]);
+  t.card({ how: 'change', ref: t.ref(), times: ['08:00'] as never }); assert.deepEqual([5, 6, 7].map(t.rings), [['08:00'], ['08:00'], ['08:00']]); t.e.stop();
+});
+test('a dose that was left out stays left out behind a change for some days', () => {
+  const t = telma(['08:00']); t.card({ how: 'pause', ref: t.ref(), from: addDays(D, 12), until: addDays(D, 13) }); assert.deepEqual([11, 12, 13, 14].map(t.rings), [['08:00'], [], [], ['08:00']]);
+  t.card({ how: 'change', ref: t.ref(), times: ['10:00'] as never, from: addDays(D, 3), until: addDays(D, 5) }); assert.deepEqual([2, 3, 5, 6, 12, 13, 14].map(t.rings), [['08:00'], ['10:00'], ['10:00'], ['08:00'], [], [], ['08:00']]); t.e.stop();
 });

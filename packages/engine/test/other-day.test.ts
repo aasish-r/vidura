@@ -29,6 +29,15 @@ const OTHER_DAY: [string, string, Partial<Act>, Act[], RegExp, string[]][] = [
   ['morgen kein telma, muss nüchtern zur blutabnahme', 'telma', {}, [A('event', 'blutabnahme', { day: 'tomorrow' })], /29\. Dez/, ['2026-12-29']],
   ['morgen kein telma', 'telma', {}, [], /^(?:Ja|Yes)$/, ['2026-12-29']],
   ['mañana sin telma', 'telma', {}, [], /^Sí$/, ['2026-12-29']],
+  // What the 06:05 round left open (#167): no comma, two days in other languages, and "kal aur parson".
+  ['no metformin tomorrow and wednesday i have a scan', 'metformin', {}, [], /Tue 29 Dec to Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
+  ['no metformin tomorrow i have a scan on friday', 'metformin', {}, [], /Tue 29/, ['2026-12-29']],
+  ['niente metformin domani e mercoledì, ho un esame', 'metformin', {}, [], /mar 29 dic al mer 30 dic/, ['2026-12-29', '2026-12-30']],
+  ['sem metformin amanhã e quarta, tenho um exame', 'metformin', {}, [], /29 de dez\. a qua\., 30/, ['2026-12-29', '2026-12-30']],
+  ['kal aur parson metformin nahi leni, test hai', 'metformin', {}, [], /Tue 29 Dec se Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
+  ['कल और परसों मेटफॉर्मिन नहीं लेनी', 'metformin', {}, [], /^(?:Haan|Yes)$/, ['2026-12-29', '2026-12-30']],
+  ['morgen und mittwoch kein metformin', 'metformin', {}, [], /^(?:Ja|Yes)$/, ['2026-12-29', '2026-12-30']],
+  ['mañana y el miércoles sin metformin', 'metformin', {}, [], /^(?:Sí|Yes)$/, ['2026-12-29', '2026-12-30']],
 ];
 test('a tablet that is refused for tomorrow is never offered for today, and one tap makes tomorrow quiet and no other day', async () => {
   for (const [words, what, m, more, button, quiet] of OTHER_DAY) {
@@ -86,4 +95,18 @@ test('"only" is about the hour where it stands beside it, and else about nothing
 test('"skip her night tablet": what rings for her is said, and never that nothing rings', async () => {
   for (const [words, not] of [['amma threw up skip her night tablet', /Thyronorm/], ['skip her tablet tonight', /Thyronorm/], ['skip her night tablet', /Thyronorm/]] as const) { const l = await life(HERS, '09:20'), before = await l.rings(), t = await l.say(words); assert.match(t.line ?? '', /Amma's Metformin rings at 20:00/, words); assert.doesNotMatch(t.line ?? '', not); assert.deepEqual(await l.rings(), before); l.stop(); }
   const l = await life([...HERS, 'Give Kiran Crocin every day at 6 pm'], '09:20'), t = await l.say('skip kirans tablet tonight'); assert.match(t.line ?? '', /Crocin rings at 18:00/); assert.doesNotMatch(t.line ?? '', /Amma/); l.stop();
+});
+
+test('two days that nothing joins stay apart, and a morning is no tomorrow', async () => {
+  // One of them may be the day of the scan, so both are never offered as one span.
+  const l = await life(MINE, '18:00'), t = await l.say('no metformin tomorrow wednesday i have a scan', A('drop', 'metformin', { day: 'tomorrow' })); assert.ok(!labels(t).some((x) => /Tue 29 Dec to Wed 30/.test(x)), `${labels(t)}`); l.stop();
+  const g = await life(MINE, '18:00'), q = await g.say('mittwoch morgen und donnerstag kein metformin', A('drop', 'metformin', { day: 'wed' })); assert.ok(!labels(q).concat(q.question?.text ?? '').some((x) => /29/.test(x)), `${labels(q)}`); g.stop();
+});
+test('a tablet that begins and has its last day is asked with that day, and "stop" takes nothing away', async () => {
+  for (const [words, day] of [['start prednisolone 8 am, stop on saturday', 'Sat 2 Jan'], ['take prednisolone at 8 am, stop on 5 january', 'Tue 5 Jan'], ['start prednisolone at 8 am and stop on saturday', 'Sat 2 Jan']] as const) {
+    const l = await life(MINE, '18:00'), before = await l.rings(), t = await l.say(words); assert.match(t.question?.text ?? '', new RegExp(`Prednisolone, every day, until ${day}, at 08:00`), words); const open = await l.rings(); assert.deepEqual(before.filter((x) => !open.includes(x)), [], `${words}: nothing that rang goes`);
+    await l.tap(t.id, /^Yes$/); assert.deepEqual((await l.rings()).filter((x) => x.endsWith('08:00')), ['2026-12-29T08:00', '2026-12-30T08:00', '2026-12-31T08:00'], words); l.stop();
+  }
+  // Of another one, or not a stop at all: it is no last day.
+  for (const words of ['start prednisolone at 8 am, stop metformin on saturday', 'start prednisolone at 8 am, dont stop on saturday']) { const l = await life(MINE, '18:00'), t = await l.say(words); assert.ok(!/until/.test(t.question?.text ?? ''), `${words}: ${t.question?.text}`); l.stop(); }
 });

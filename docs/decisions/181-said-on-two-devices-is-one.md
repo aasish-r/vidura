@@ -20,7 +20,7 @@
 - *Ask first.* Until somebody answers, the tablet rings twice, and that is the harm.
 - *End the second one, as if it had been stopped.* "Stopped" is something the person says, and a stopped medicine can be begun again.
 
-**Not covered.** What is only nearly the same, another hour or another sum. People who are on both devices. Something else that repeats, such as a guitar lesson.
+**Not covered.** What is only nearly the same, another hour or another sum. The same dose told twice on one device: it stands there twice. A medicine that was itself told on both while apart, on one before its hour and on the other after it, and only the second was told that it was taken: the mark is there once, and today's turn of the first stays open and can still ring, because in doubt it rings. People who are on both devices. Something else that repeats, such as a guitar lesson.
 
 **What would change our mind.** Somebody who truly takes the same medicine twice at one minute and tells one device each.
 

@@ -13,7 +13,7 @@ import { Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
-import { askPhone, lookAgain, rowState } from '../../phone.ts';
+import { askPhone, counts, lookAgain, rowState } from '../../phone.ts';
 import { firstPage } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
@@ -108,7 +108,7 @@ function Reading({ r }: { r: Source }) {
 }
 
 export function ReadsScreen() {
-  const v = useView('reads', {});
+  const v = useView('reads', counts.value ? { sites: true } : {});
   // The phone's settings are another app. Whoever comes back from there finds what is true now.
   useEffect(() => { const seen = () => { if (document.visibilityState === 'visible') lookAgain(); }; seen(); document.addEventListener('visibilitychange', seen); return () => document.removeEventListener('visibilitychange', seen); }, []);
   return (

@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
+test.beforeEach(({ browserName: _ }, info) => { test.skip(!info.project.name.endsWith('light'), 'behaviour does not change with the look'); });
 for (const [said, line] of [['Call Amma at six', /^Call Amma, .* at/], ['Buy milk', /^Buy milk/], ['Remind me to mend the fence', /When is it for\?/], ['zephyr quilt marmalade ponder', /^I wrote that down under Notes/]] as const)
   test(`after a question that is still open, and with no file to be had: "${said}" is understood as ever`, async ({ page, context }) => {
     const bar = page.getByRole('textbox', { name: 'Tell Vidura, or ask' }), answer = page.locator('.turn .voice, .gutter-card .voice').first(); await page.goto('/');

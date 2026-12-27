@@ -2,7 +2,7 @@
 import { addDays, type Day, goesBy, giveOf, type Happening, instant, isNight, sideOf, span, wall } from '@vidura/core';
 import type { Gap, WeekDays, WeekKind } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
-import { isApp, READING, wordOf } from '../apps.ts';
+import { isApp, READING, SITES_READ, wordOf } from '../apps.ts';
 import { T } from '../time-lines.ts';
 import { weekday } from '../format.ts';
 import { asleepFor } from './day.ts';
@@ -23,7 +23,7 @@ function strips(c: Ctx, from: Day, until: Day): Strip[] {
   for (let d = from; d <= until; d = addDays(d, 1)) {
     const a = instant(wall(d, '00:00'), c.w.zone), b = instant(wall(addDays(d, 1), '00:00'), c.w.zone), is = new Uint8Array(b - a), paint = (k: WeekKind, x: [number, number] | undefined) => { const n = ORDER.indexOf(k) + 1; if (x) for (let t = Math.max(x[0], a); t < Math.min(x[1], b); t++) if (!is[t - a] || is[t - a] > n) is[t - a] = n; };
     for (const { h, kind: k } of near) if (k && h.when.start) paint(k, span(h.when, c.w.zone) as [number, number] | undefined); for (const { h } of usual) if (h.when.start) paint('usual', span(h.when, c.w.zone) as [number, number] | undefined);
-    for (const h of c.s.between(d, d)) if (h.act === 'reading' && h.id.startsWith(READING)) for (const s of h.spells ?? []) { const t = c.s.find(s.thing), w = isApp(t) ? wordOf(t) : 'none'; if (w === 'none') continue; const x = instant(wall(d, s.at), c.w.zone); paint(w, [x, x + s.minutes]); }
+    for (const h of c.s.between(d, d)) if (h.act === 'reading' && (h.id.startsWith(READING) || h.id.startsWith(SITES_READ))) for (const s of h.spells ?? []) { const t = c.s.find(s.thing), w = isApp(t) ? wordOf(t) : 'none'; if (w === 'none') continue; const x = instant(wall(d, s.at), c.w.zone); paint(w, [x, x + s.minutes]); }
     const ends = Math.max(0, Math.min(b, now) - a); is.fill(0, ends);   // what is still to come has not been, also where it is usual
     // "Worked 6 hours": it stands in no hour. It takes the place of the usual ones, and is never more than the day has left.
     const TOLD = ORDER.indexOf('told') + 1, USUAL = ORDER.indexOf('usual') + 1, SLEEP = ORDER.indexOf('sleep') + 1; let loose = 0;

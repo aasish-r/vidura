@@ -67,6 +67,16 @@ class NearTest {
         val p = home(); p.sign(true, START); p.sign(false, START + 10 * min); p.look(START + 15 * min); p.near = Near.of(p.near.restarted().refused().json()); assertTrue(p.near.handles.isEmpty())
         p.look(START + 20 * min); p.sign(true, START + 30 * min); p.look(START + 32 * min); assertEquals(listOf("place"), p.rang.map { it[2] })
     }
+    @Test fun `said while out, coming home rings although the first that Google's service says is that they are there`() {
+        val c = home().near.circles.single(); assertTrue(Near.isOut(400f, c, 30f)); assertFalse("at the edge nobody can tell", Near.isOut(c.metres + 20f, c, 30f)); assertFalse(Near.isOut(0f, c, 30f))
+        // Google's service may say "inside" for a new circle from a position minutes old, before the phone has looked or never.
+        for (old in listOf(true, false)) for (looked in listOf(true, false)) {
+            val p = home(); assertEquals(listOf(c), p.near.unknown(p.rings, START)); if (old) p.sign(true, START)
+            if (looked) { p.near = p.near.isOut(listOf(c)).refused(); assertEquals(emptyList<Circle>(), p.near.unknown(p.rings, START)) }
+            p.near = p.near.restarted(); val at = START + 61 * min; p.sign(true, at); p.look(at + 2 * min); assertEquals("an old word $old, looked $looked", if (looked) 1 else 0, p.rang.size)
+        }
+    }
+
     @Test fun `without its places an agenda leaves nothing behind`() {
         val p = home(); p.sign(true, START); val near = p.near.copy(handles = mapOf("x" to "y")).replaced(emptyList(), emptyList(), p.rings, START + min)
         assertEquals(Near(), near); assertNull(near.next(p.rings, START + min))

@@ -96,7 +96,7 @@ export type What =
   | { source: 'mail'; kind: 'read'; body: MailBody }
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };   // whole: the phone still knew the full day
 /** One reading of a mailbox. `from`: when it began. What stands in `facts` is the reader's own (packages/money), and nobody here looks into it. */
-export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; end: 'all' | 'later' | 'ended' }
+export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; /** Which banks have written at all, by their id on our list. */ wrote?: Record<string, { name: string; n: number }>; end: 'all' | 'later' | 'ended' }
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });

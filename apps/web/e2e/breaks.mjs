@@ -25,6 +25,7 @@ const BREAKS = [
   ['whoever goes back while the next one comes gets the old page', 'src/app.tsx', 'n: opened.current.n + 1 };', 'n: keyOf(stands.current.at) === key ? stands.current.n : opened.current.n + 1 };', 'opened anew'],
   ['the old page stands for ever', 'src/app.tsx', 'const LONGEST = 1000;', 'const LONGEST = 60_000;', 'no reason to show the old one'],
   ['mail is offered at an address that Google does not come back to', 'src/mail-on.ts', '!shell && at && at === location.origin ? given', '!shell && at ? given', 'at another address of ours'],
+  ['a mailbox without a word from a bank is shown without help', 'src/screens/you/mail-row.tsx', '{r.missing && ', '{false && ', 'without a word from a bank'],
   ['the old address does not say where mail can be read', 'src/screens/you/you.tsx', '{v && elsewhere && ', '{v && false && ', 'at another address of ours'],
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],

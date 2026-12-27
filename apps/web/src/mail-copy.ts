@@ -4,7 +4,7 @@ export const M = {
   warns: 'It will say that it has not checked this app. That is true: it is allowed for fewer than a hundred people, and you are one of them.',
   wide: 'It will also say that I may see all your mail. Google has no smaller leave. I look for mails from banks, cards and payment apps only, first those of the last 90 days. Of these I see who sent them and the subject, and I open the ones that the bank itself has signed.',
   keeps: 'I read them on this device. I keep the payment, the mail’s number at Google and the one sentence it stands in, locked, and not the mail. Mails that are codes or about a password are left closed. No mail goes to our server or to a model.',
-  without: 'Statements work without this, and so does everything you tell me.',
+  without: 'Only Gmail can be read. If your bank writes to another address, or not at all, hand over a statement or tell me: both work without this.', more: 'What else helps',
   on: 'Go on to Google', no: 'Not now', again: 'Read new mail', stop: 'Stop reading mail', busy: 'Reading. Keep this page open.', why: 'Why do you think this?',
   notAsked: 'Google sent an answer that this window did not ask for, so I have done nothing with it.', refused: 'Then I read no mail. Statements go on working.', failed: 'Google did not let me in just now. Nothing was changed.', notGiven: 'The box for reading mail was not ticked at Google, so I have read nothing.',
   late: 'That took too long, so I have stopped.', gaveBack: 'Google has taken the leave back. I can no longer read your mail.', notBack: 'I no longer read your mail here. Google did not confirm that the leave is gone, so please take it back there yourself.', atGoogle: 'Your connections at Google',

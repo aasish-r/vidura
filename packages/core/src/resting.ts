@@ -8,10 +8,6 @@
  *  Stays connected: a sum that somebody SAYS for something they plan ("spent 200 on the website for my project"). It is an entry that hangs on that thing, and the page of the thing shows what was told so far. No category, no total of a month, and two currencies are never added up.
  *  To bring it back: this constant; the picture of Money and its sentences in the hello; then the tests in `tools/resting/tests.json` go back to `npm test`. */
 export const MONEY_RESTS = true;
-/** Mail: connecting a mailbox, the mail of the banks, and the way back from Google at `/m`. It was never switched on.
- *  The work stands on the branch `build/mail`, last whole state a03a0ed8, and not in `main`; #142 says how to join it.
- *  To bring it back: this constant, and money, which it writes to. */
-export const MAIL_RESTS = true;
 /** Health: the page of the body, the health record, reports of labs, the curve of a weight, what Health Connect tells, and "I want to track my health". A number that is said of a body may be a line of one's own, without a page and without a word about it.
  *  To bring it back: this constant, and the six rights to health data in the manifest of `apps/android`. */
 export const HEALTH_RESTS = true;

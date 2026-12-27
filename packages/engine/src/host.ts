@@ -264,7 +264,7 @@ export function createEngine(given: Options): Host {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
       return { where: where ?? L.keys.aDevice, when: `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}` };
     };
-    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) c.mail = (on) => mail?.note(c, on) ?? L.mailNote; return c;
+    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) c.mail = (on) => mail?.row(c, on) ?? { note: L.mailNote }; return c;
   };
   const doubts: Doubts = doubtsOf({ read: (k) => o.sql && kept(o.sql, k), keep(k, v) { o.sql?.transaction([keep(k, v)]); }, clock: o.clock, unlock: (open) => unlock(open), changed: () => refresh() });
   // ---- the vault: opened when there is one, or when the page first asks for something about keys

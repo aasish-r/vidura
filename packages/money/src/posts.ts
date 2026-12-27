@@ -35,3 +35,10 @@ export const POSTS: Post[] = [
 ];
 /** Every domain there is, for the search. */
 export const DOMAINS = [...new Set(POSTS.flatMap((p) => p.senders.flatMap((x) => x.signers)))];
+
+/** Banks and cards that are named in these words, by the names they have on our list: "SBI" in "SBI account". `loose`: in any case, for the name of an account. */
+export function banksIn(words: string, loose = false): { id: string; name: string }[] {
+  const all = POSTS.flatMap((p) => p.senders.filter((x) => !x.app && new RegExp(`(?<![\\p{L}\\d])${x.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, loose ? 'iu' : 'u').test(words)));
+  // "SBI Card" is no word about SBI.
+  return [...new Map(all.filter((x) => !all.some((y) => y.name !== x.name && y.name.includes(x.name))).map((x) => [x.id, { id: x.id, name: x.name }])).values()];
+}

@@ -99,4 +99,7 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
 .mail-asks { display: grid; gap: 10px; padding-bottom: 14px; }
 .mail-asks h2 { font: var(--type-body); font-weight: 600; }
 .mail-asks p { font: var(--type-meta); color: var(--ink-2); }
+/* A bank that does not write: what helps, the first way first. */
+.mail-missing { display: grid; gap: 6px; padding-bottom: 12px; }
+.mail-missing p { font: var(--type-meta); color: var(--ink-2); }
 .mail-said { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; }

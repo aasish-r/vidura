@@ -1,7 +1,7 @@
 // Bank mail in the engine: what a reading writes, what it asks, how it is taken back, and how it ends. The mails are invented and read by @vidura/money's own reader.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { spending, type Store, type Thing } from '@vidura/core';
+import { spending, Store, type Thing } from '@vidura/core';
 import { meera } from '@vidura/core/demo';
 import { gmailReader, readBox } from '@vidura/money';
 import { accountPdf, mail, ME, playGmail } from '@vidura/money/fixtures';
@@ -25,7 +25,7 @@ test('where mail cannot be read nobody is offered it, and nothing of it is taken
 });
 test('before a yes nothing is written, and after it one reading is one change that one undo takes back', async () => {
   const e = engine(), before = whole(e.store), two = [card('612.40', 'SAMPLE BISTRO'), card('90.00', 'TEA SAMPLE')], early = await box(e, two); assert.equal((await e.run({ do: 'mail', read: early })).ok, false); assert.equal(whole(e.store), before);
-  await on(e); const was = spent(e), d = await reads(e, two); assert.ok(d.ok && d.change); assert.equal(d.line, '2 entries from your mail.'); assert.equal(spent(e) - was, 70_240); assert.equal(onDisk(e.ctx().sql!), whole(e.store)); assert.equal((await row(e))!.note, '2 entries, last read today');
+  await on(e); const was = spent(e), d = await reads(e, two); assert.ok(d.ok && d.change); assert.equal(d.line, 'HDFC wrote to you. 2 entries from your mail.'); assert.equal(spent(e) - was, 70_240); assert.equal(onDisk(e.ctx().sql!), whole(e.store)); assert.equal((await row(e))!.note, '2 entries, last read today');
   const why = mailWords(e.ctx(), [...e.store.haps()].find((h) => h.from?.some((s) => s.words?.includes('TEA SAMPLE')))!)!; assert.match(why, /^Read on your device in a mail of .*: “Rs\.90\.00 is debited from your HDFC Bank Credit Card ending 4321 towards TEA SAMPLE/);
   assert.equal((await reads(e, two)).line, 'Nothing new from your bank.'); assert.equal(spent(e) - was, 70_240, 'read twice, counted once');
   await e.run({ do: 'undo', change: d.change! }); assert.equal(spent(e), was); assert.equal((await reads(e, two)).change, undefined, 'and it does not come back by itself');
@@ -88,4 +88,28 @@ test('the sentence of a mail never goes to a model, whatever is asked', async ()
 test('a payment that was undone does not come back, also when another device reads the same mail', async () => {
   const e = engine(), mails = [card('90.00', 'TEA SAMPLE')]; await on(e); const was = spent(e), d = await reads(e, mails), read = await (async () => { const g = playGmail({ me: ME, mails }); return { ...(await readBox(gmailReader(), (p) => g.ask(p), async () => {}))!, from: NOW }; })(); assert.equal(spent(e) - was, 9_000);
   await e.run({ do: 'undo', change: d.change! }); assert.equal(spent(e), was); const again = await e.run({ do: 'mail', read }); assert.equal(spent(e), was); assert.equal(again.change, undefined);
+});
+
+// ---- a bank that sends no mail (#129)
+const account = (name: string, more: Partial<Thing> = {}): Thing => ({ id: `acc:${name}`, role: 'line', name, by: 'meera', via: 'said', made: '2026-12-01T10:00', line: { kind: 'account', unit: 'INR', shape: 'level' }, ...more } as Thing);
+const with1 = (...ts: Thing[]) => { const s = meera(); s.commit('meera', ts); return s; };
+test('after the first whole reading it says which banks wrote, and names one of hers that did not, with what helps, one way after the other', async () => {
+  const e = engine(with1(account('SBI savings'))); await on(e); assert.equal((await row(e))!.missing, undefined, 'before a reading nothing is said');
+  await reads(e, [card('50.00', 'A SAMPLE')], { end: 'later' }); assert.equal((await row(e))!.missing, undefined, 'nor after half a one');
+  const d = await reads(e, [card('70.00', 'B SAMPLE')]); assert.match(d.line!, /^HDFC wrote to you\. .*I found no mail from SBI\./); assert.doesNotMatch(d.line!, /spent|nothing/i);
+  const { line, ways } = (await row(e))!.missing!; assert.equal(line, 'I found no mail from SBI.'); assert.deepEqual(ways.map((w) => w.key), ['address', 'paper', 'say']); assert.match(ways[0].text, /Give SBI your Gmail address/); assert.doesNotMatch(ways[0].text, /menu|Settings|netbanking/i, 'no menu that nobody has seen');
+  assert.doesNotMatch((await reads(e, [])).line!, /wrote to you|no mail from/, 'said once, and then it stands on the row');
+  await reads(e, [mail('sbi.co.in', 'Dear customer, a word from your bank.')]); assert.equal((await row(e))!.missing, undefined, 'SBI writes now');
+});
+test('no bank writes at all: that is said, never that nothing was spent; and mail to another address of hers is named as that', async () => {
+  const e = engine(new Store('me00', () => NOW)); await on(e); const d = await reads(e, []); assert.match(d.line!, /I found no mail from a bank, a card or a payment app in the last 90 days/); assert.match((await row(e))!.missing!.ways[0].text, /Give your bank your Gmail address/); assert.match((await row(e))!.note, /^Last read today/);
+  const f = engine(new Store('me00', () => NOW)); await on(f); await reads(f, [], { others: 2 }); assert.match((await row(f))!.missing!.line, /written to another address, so I left it closed/);
+});
+test('mails that no rule reads are counted by the bank that sent them, and not dropped', async () => {
+  const e = engine(); await on(e); const odd = (n: number) => mail('hdfc', `Your account was looked at by the moon ${n} times for Rs.${n}.00 and debited credited reversed.`), d = await reads(e, [odd(3), odd(4)]); assert.equal(d.change, undefined); assert.match(d.line!, /Two mails from HDFC I could not read for certain, so I left them out\./);
+});
+test('a bank is hers only by her own account or a fact that speaks of a bank: somebody else\'s, a sealed one and a word that only looks like one are not named', async () => {
+  const silent = async (...ts: Thing[]) => { const e = engine(with1(...ts)); await on(e); await reads(e, [card('50.00', 'A SAMPLE')]); return (await row(e))!.missing?.line; }, fact = (text: string, more: Partial<Thing> = {}) => ({ id: 'fact', role: 'known', name: 'A fact', text, about: 'meera', by: 'meera', via: 'said', made: '2026-12-01T10:00', ...more } as Thing);
+  assert.equal(await silent(fact('My salary comes to my Axis account')), 'I found no mail from Axis.'); assert.equal(await silent(account('SBI Card')), 'I found no mail from SBI Card.', 'the card, and not the bank');
+  assert.equal(await silent(fact('Arjun has an account at Axis', { about: 'arjun' })), undefined); assert.equal(await silent(fact('the axis of the wheel is bent')), undefined); assert.equal(await silent(account('SBI old', { state: 'dropped' })), undefined);
 });

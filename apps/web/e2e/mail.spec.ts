@@ -59,6 +59,12 @@ test('a no at Google, a box that was not ticked, and an answer nobody asked for:
   for (const [says, line] of [['no', 'Then I read no mail.'], ['unticked', 'was not ticked'], ['forged', 'did not ask for']] as const) { went.says = says; await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect(row(page)).toContainText(line, { timeout: 20_000 }); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible(); }
   await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(row(page)).toContainText('did not ask for', { timeout: 20_000 }); expect(g.asked).toEqual([]);
 });
+test('a mailbox without a word from a bank: that is said, with what helps, and never as if nothing was spent', async ({ page, context }, info) => {
+  await google(context, []); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await expect(page.locator('.mail-asks')).toContainText('Only Gmail can be read.'); await page.getByRole('button', { name: 'Go on to Google' }).click();
+  const help = page.locator('.mail-missing'); await expect(help).toContainText('I found no mail from a bank, a card or a payment app in the last 90 days.', { timeout: 20_000 }); await expect(help).toContainText('Give your bank your Gmail address'); await expect(help.getByText('hand over a statement')).toBeHidden();
+  await help.getByText('What else helps').click(); await expect(help.getByText('hand over a statement')).toBeVisible(); await expect(help.getByText('Paid 600 for dinner')).toBeVisible(); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-missing.png`, fullPage: true });
+  await page.setViewportSize({ width: 320, height: 640 }); await fits(page);
+});
 test('in the phone\'s app the same is said first; then the phone asks Google and reads, and gives the leave back at the end', async ({ page, context }) => {
   await context.route((u) => u.origin === SITE && u.pathname === '/', async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: (await got.text()).replace('name="google-mail" content=""', 'name="google-mail" content="app"') }); }); await playShell(page);
   const fact = await (async () => { const g = playGmail({ me: ME, mails: [spent('75.00', 'PHONE SAMPLE')] }); return { ...(await readBox(gmailReader(), (p) => g.ask(p), async () => {}))!, from: Date.now() }; })();

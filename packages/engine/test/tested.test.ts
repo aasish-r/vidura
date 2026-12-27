@@ -1,4 +1,5 @@
 // Medicines are still being tested, and that is said wherever Vidura speaks of one (issue 84, e). Nowhere else, and one switch takes it away.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

@@ -49,16 +49,19 @@ function greenRuns(repo: string, file: string, ask: string): string[] {
 }
 /** Did GitHub play the whole list on this commit, and was it green? */
 export const onGitHub = (repo: string, file: string, commit: string): boolean => greenRuns(repo, file, `head_sha=${commit}&per_page=30`).includes(commit);
-export interface Missing { list: List; n: number; red: boolean }
+/** `since`: the commit of this branch on which the list was green last. Only what has come near a planted fault after it is still to be played. */
+export interface Missing { list: List; n: number; red: boolean; since?: string }
 /** What has still to be shown for this commit before it may go into `main`. */
 export function missing(root: string, repo: string, commit: string, main: string, all = false): Missing[] {
   const c = changed(root, main); if (!c) throw new Error('It is not known what this branch has changed'); if (!touchesApp(c.files)) return [];
   const lines = read(root), older = (a: string, b: string) => spawnSync('git', ['merge-base', '--is-ancestor', a, b], { cwd: root }).status === 0;
   // Green a few commits ago is green still when nothing has come near a planted fault of that list since (PL1, 27 December: `main` moved every few minutes, and the same 308 were played again and again).
-  const still = (list: List): boolean => lines.some((l) => l.green && l.list === list.name && !(all && l.careful) && l.commit !== commit && older(l.commit, commit) && older(l.base, main) && count(root, list, l.commit, all) === 0)
+  // And each planted fault by itself, not only all of them together: what `main` brought touched 6 of 723, and all 723 began again while `main` moved on (W1, 27 December). What differs from `main` here came before that commit, and was played there, or after it, and is played now.
+  const before = (list: List): { from: string; n: number } | undefined => lines.filter((l) => l.green && l.list === list.name && !(all && l.careful) && l.commit !== commit && older(l.commit, commit) && older(l.base, main)).map((l) => ({ from: l.commit, n: count(root, list, l.commit, all) })).sort((a, b) => a.n - b.n)[0];
+  const still = (list: List): boolean => before(list)?.n === 0
     // The list of the Android app is played at GitHub only, and takes half an hour: `main` has moved on by then (PL1). GitHub plays all of a list, so it does not matter which `main` that was.
     || [...new Set(greenRuns(repo, list.run, 'status=success&per_page=60'))].filter((c) => c !== commit && older(c, commit)).slice(0, 5).some((c) => count(root, list, c, all) === 0);
-  return near(root, main, all).filter(({ list }) => !green(lines, list.name, commit, main, older, all) && !still(list) && !onGitHub(repo, list.run, commit)).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
+  return near(root, main, all).filter(({ list }) => !green(lines, list.name, commit, main, older, all) && !still(list) && !onGitHub(repo, list.run, commit)).map((x) => { const b = before(x.list); return b && b.n < x.n ? { ...x, n: b.n, since: b.from } : x; }).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
 }
 export const repoOf = (root: string): string | undefined => process.env.BOARD ?? /[:/]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(out(root, 'git', 'remote', 'get-url', 'origin') ?? '')?.[1];
 
@@ -68,18 +71,18 @@ async function main(root: string, all: boolean): Promise<number> {
   if (out(root, 'git', 'fetch', '--quiet', 'origin', 'main') === undefined) { say('main could not be fetched, so it is not known what has changed.'); return 2; }
   const commit = out(root, 'git', 'rev-parse', 'HEAD')!, base = out(root, 'git', 'rev-parse', 'origin/main')!, todo = missing(root, repoOf(root) ?? '', commit, base, all);
   if (!todo.length) { say(`Nothing to play for ${commit.slice(0, 9)}: no ${all ? '' : 'careful '}planted fault stands on what has changed, or all are green.`); return 0; }
-  say(`For ${commit.slice(0, 9)}: ${todo.map((t) => `${t.list.name} ${t.n}`).join(', ')}`);
+  say(`For ${commit.slice(0, 9)}: ${todo.map((t) => `${t.list.name} ${t.n}${t.since ? ` since ${t.since.slice(0, 9)}, where it was green` : ''}`).join(', ')}`);
   const home = mkdtempSync(path.join(tmpdir(), 'faults-')), at = path.join(home, 'tree'), browsers = path.join(homedir(), '.cache/vidura-browsers'), env = { ...process.env, ...(!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(browsers) ? { PLAYWRIGHT_BROWSERS_PATH: browsers } : {}) };
   const children = new Set<ReturnType<typeof spawn>>(), tidy = () => { for (const c of children) if (c.pid) try { process.kill(-c.pid, 'SIGTERM'); } catch { /* it has ended */ } out(root, 'git', 'worktree', 'remove', '--force', at); rmSync(home, { recursive: true, force: true }); };
   process.on('exit', tidy); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(s, () => process.exit(1));
   if (out(root, 'git', 'worktree', 'add', '--detach', '--quiet', at, commit) === undefined || (existsSync(path.join(at, 'package-lock.json')) && out(at, 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent') === undefined)) { say('A copy of the commit could not be made ready. Nothing was played.'); return 2; }
   const logs = path.join(tmpdir(), `faults-${commit.slice(0, 9)}`); mkdirSync(logs, { recursive: true }); let bad = 0;
-  for (const { list, n } of todo) {
+  for (const { list, n, since } of todo) {
     if (!list.here) { say(`${list.name}: ${n}, only on GitHub: gh workflow run ${list.run} --ref <your branch>, and push when that run is green`); bad++; continue; }
     const began = Date.now(), log = path.join(logs, `${list.name.replaceAll(' ', '-')}.txt`); let text = '';
     // Never more parts than faults: a part with nothing in it says that nothing is proven.
     const of = Math.min(list.parts ?? 1, availableParallelism(), n), codes = await Promise.all(Array.from({ length: of }, (_, i) => new Promise<number | null>((done) => {
-      const p = spawn('node', [list.script, ...(list.place ? [list.place] : []), '--since', base, ...(all ? [] : ['--careful'])], { cwd: at, env: of > 1 ? { ...env, SHARE: `${i}/${of}` } : env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); children.add(p); let mine = '';
+      const p = spawn('node', [list.script, ...(list.place ? [list.place] : []), '--since', since ?? base, ...(all ? [] : ['--careful'])], { cwd: at, env: of > 1 ? { ...env, SHARE: `${i}/${of}` } : env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); children.add(p); let mine = '';
       for (const s of [p.stdout, p.stderr]) s?.on('data', (x) => { mine += x; }); p.on('error', () => { children.delete(p); done(1); }); p.on('close', (c) => { children.delete(p); text += mine; done(c); });
     }))), code = codes.every((c) => c === 0) ? 0 : 1;
     writeFileSync(log, text); const played = [...text.matchAll(/^\s*(caught|noticed)\b/gm)].length;

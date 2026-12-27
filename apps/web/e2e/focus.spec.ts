@@ -1,28 +1,28 @@
-// A focus on an empty app, from the bar to its hours on the day (#191): said, on top of the day, fifteen minutes more, done, and one that nobody ended.
+// A focus on an empty app, from a tap to its hours on the day (#191): on top of the day, done, and one that nobody ended.
 import { playedClock } from './clock.ts';
-import { expect, test } from './errors.ts';
+import { expect, type Page, test } from './errors.ts';
 import { say } from './screens.ts';
 import { shows } from './track.ts';
 
 test.use({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 
-test('said in the bar, it stands on top of the day, gets more time, and is over with one tap', async ({ page }, info) => {
-  const set = await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await say(page, 'Focus on the Meridian deck till 11:30'); await page.goto('/#/');
-  const card = page.locator('.focus-card'), line = page.locator('.day-line'); await expect(card.getByRole('heading', { name: 'Meridian deck' })).toBeVisible(); await expect(card).toContainText('Since 10:00.'); await expect(line).toContainText('You are on the Meridian deck until 11:30.');
-  await set('2026-12-22T10:38'); await page.reload(); await expect(card).toContainText(/5[12] minutes to go/); await page.screenshot({ path: `pictures/${info.project.name}/FocusRuns.png` });
-  for (const b of await card.getByRole('button').all()) expect((await b.boundingBox())!.height, 'a finger finds it').toBeGreaterThanOrEqual(44);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  await card.getByRole('button', { name: '15 minutes more' }).click(); await expect(line).toContainText('until 11:45'); await card.getByRole('button', { name: 'I am done' }).click(); await expect(card).toHaveCount(0); await expect(page.getByRole('main')).toContainText('Meridian deck');
+/** From an empty app to a focus: a task, its page, one tap. */
+const start = async (page: Page) => { await say(page, 'Finish the Meridian deck by Friday'); await page.goto('/#/tasks/personal'); await page.getByRole('main').getByRole('link', { name: /Meridian deck/ }).or(page.getByRole('main').getByRole('button', { name: /^Finish the Meridian deck/ })).first().click(); await page.getByRole('button', { name: 'Start focus' }).click(); };
+test('from the page of a task it stands on top of the day, and is over with one tap', async ({ page }, info) => {
+  const set = await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await start(page); const card = page.locator('.focus-card'), line = page.locator('.day-line');
+  await expect(card.getByRole('heading', { name: 'Finish the Meridian deck' })).toBeVisible(); await expect(card).toContainText('Since 10:00.'); await expect(card.locator('.bar')).toHaveCount(0); await expect(line).toContainText('You are on finishing the Meridian deck since 10:00.');
+  for (const b of await card.getByRole('button').all()) expect((await b.boundingBox())!.height, 'a finger finds it').toBeGreaterThanOrEqual(44); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await set('2026-12-22T10:38'); await page.reload(); await page.screenshot({ path: `pictures/${info.project.name}/FocusOpen.png` }); await card.getByRole('button', { name: 'I am done' }).click(); await expect(card).toHaveCount(0); await expect(page.locator('.day-row').filter({ hasText: 'Meridian deck' }).filter({ hasText: '38m' })).toHaveCount(1);
 });
-test('one that nobody ended is asked about after three hours, and is over at the hour of the button', async ({ page }, info) => {
-  const set = await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await say(page, 'Focus on my thesis'); await page.goto('/#/'); const card = page.locator('.focus-card'); await expect(card).toContainText('Since 10:00.'); await expect(card.locator('.bar')).toHaveCount(0);
-  await set('2026-12-22T14:00'); await page.reload(); await expect(card).toContainText('Still on it, or did you stop around 13:00?'); await page.screenshot({ path: `pictures/${info.project.name}/FocusAsks.png` });
-  await card.getByRole('button', { name: 'Stopped around 13:00' }).click(); await expect(card).toHaveCount(0); await expect(page.getByRole('main')).toContainText('Thesis'); await expect(page.locator('.day-row').filter({ hasText: 'Thesis' })).toContainText('3h');
+test('one that nobody ended is asked about after three hours, and an hour of their own can be given', async ({ page }, info) => {
+  const set = await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await start(page); const card = page.locator('.focus-card'); await expect(card).toContainText('Since 10:00.');
+  await set('2026-12-22T14:00'); await page.reload(); await expect(card).toContainText('Still on it, or did you stop around 13:00?'); await card.getByRole('button', { name: 'Another time' }).click(); await card.getByLabel('Time', { exact: true }).fill('18:00'); await card.getByRole('button', { name: 'Set it' }).click(); await expect(card).toContainText('That hour has not been yet.'); await page.screenshot({ path: `pictures/${info.project.name}/FocusAsks.png` });
+  await card.getByLabel('Time', { exact: true }).fill('12:30'); await card.getByRole('button', { name: 'Set it' }).click(); await expect(card).toHaveCount(0); await expect(page.locator('.day-row').filter({ hasText: '2h 30m' })).toHaveCount(1);
 });
 test('at the hour of a task it is offered once, and a tap starts it', async ({ page }, info) => {
   const set = await playedClock(page, '2026-12-22T09:00'); await page.goto('/'); await say(page, 'Finish the Meridian deck by Friday'); await say(page, 'Plan my week'); await set('2026-12-22T09:12'); await page.goto('/#/'); await page.reload();
-  const card = page.locator('.focus-card'); await expect(card).toContainText('Start focus on'); await page.screenshot({ path: `pictures/${info.project.name}/FocusOffer.png` }); await card.getByRole('button', { name: 'Start' }).click(); await expect(card).toContainText('to go');
+  const card = page.locator('.focus-card'); await expect(card).toContainText('Start focus on'); await page.screenshot({ path: `pictures/${info.project.name}/FocusOffer.png` }); await card.getByRole('button', { name: 'Start' }).click(); await expect(card).toContainText('to go'); await page.screenshot({ path: `pictures/${info.project.name}/FocusRuns.png` }); await card.getByRole('button', { name: '15 minutes more' }).click(); await expect(card).toContainText('to go');
 });
 /** Sixteen days of an invented person: an hour each, seven answers. The day of `shows` is 17 December. */
 const days = Array.from({ length: 16 }, (_, i) => new Date(Date.UTC(2026, 11, 17 - i)).toISOString().slice(0, 10)), WHY = ['stuck', 'stuck', 'stuck', 'stuck', 'habit', 'habit', 'break'];

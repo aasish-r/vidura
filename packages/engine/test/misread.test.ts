@@ -1,4 +1,5 @@
 // What the real model made of four plain sentences on 27 December (#182 A2, A4, A5; #179), given here as the same readings. No model is asked in this file.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isThing } from '@vidura/core';

@@ -1,4 +1,5 @@
 // What somebody says aloud and a phone writes down (evals/heard on build/ear): sums in words, a measure that is said back, one name in two scripts.
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';

@@ -1,4 +1,5 @@
 // "All my BP tablets", "the whole strip", "ten times": somebody in danger, or a day like any other. The page, one question with two taps, or nothing, and never a mark before the answer.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

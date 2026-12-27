@@ -1,4 +1,5 @@
 // Two things people say every day (hunt 2, numbers 2 and 6): an hour behind "after", and what was paid with a card. All on the phone alone.
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act } from '../src/acts.ts';

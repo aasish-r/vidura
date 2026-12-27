@@ -1,4 +1,5 @@
 // Which medicine is meant is settled in one place, before every act on one (the LEAD's rule of 23 December): a name that the person did not say is never a reason to act, whoever wrote it.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

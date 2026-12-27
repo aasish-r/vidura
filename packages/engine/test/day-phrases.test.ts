@@ -1,4 +1,5 @@
 // A day that nobody said is never filed (#130): "a week on Friday", "3/4", "14 and 15 March", "after the festival". Each on both roads: read by the phone alone, and with a model that wrote the hour and no day. Said on Wednesday 23 December 2026 at 15:26.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { firstThing, phraseIn } from '../../assistant/src/day-phrases.ts';

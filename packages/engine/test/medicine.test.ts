@@ -1,5 +1,6 @@
 // Medicines. Somebody's health hangs on these: a dose never moves, drops or clashes because of something else, the record says what is a medicine,
 // and nothing about one is ever weighed. Every test here looks at what would ring, because that is what a person relies on.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ABROAD as HERE } from '../../assistant/src/abroad.ts';

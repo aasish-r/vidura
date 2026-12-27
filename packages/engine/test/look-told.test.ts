@@ -1,4 +1,5 @@
 // What is told on the page of a look (#148): the sentences of the second reader, 25 December, who played twenty people from an empty app. Word for word where something went wrong.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Out } from '../src/api.ts';

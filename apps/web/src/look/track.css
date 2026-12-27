@@ -235,6 +235,14 @@
 .seven-days li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; font: var(--type-meta); color: var(--ink-2); }
 .seven-strip { position: relative; height: 16px; border-radius: 3px; outline: 1px dashed var(--field); outline-offset: -1px; overflow: hidden; }
 .seven-strip b { position: absolute; inset-block: 0; border-radius: 2px; }
+.past-days .seven-days { gap: 0; margin: -10px 0 0; }
+.past-days .seven-days li { position: relative; grid-template-columns: 52px minmax(0, 1fr); min-height: 44px; }
+.past-days .seven-days a { display: grid; align-items: center; min-height: 44px; }
+.past-days .seven-strip { height: 22px; }
+.past-days .seven-days a::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.past-days .seven-hours { margin-inline-start: 52px; }
+[data-text='large'] .past-days .seven-days li { grid-template-columns: 5em minmax(0, 1fr); }
+[data-text='large'] .past-days .seven-hours { margin-inline-start: 5em; }
 .seven-hours { display: flex; justify-content: space-between; margin: 6px 0 0 34px; font: var(--type-meta); color: var(--ink-2); }
 .seven-kinds { display: grid; gap: 6px; margin-top: 12px; }
 .seven-kinds li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; font: var(--type-second); }

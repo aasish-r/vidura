@@ -1,5 +1,6 @@
 // A question about a dose never becomes a ring, in any language we read, whatever a reader made of it. And no hour is ever added to a medicine by the phone.
 // Issue 44, proposed by the architect. No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, LINES } from '@vidura/assistant';

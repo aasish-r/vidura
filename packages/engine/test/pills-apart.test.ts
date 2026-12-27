@@ -1,4 +1,5 @@
 // What the real reader made of sentences with tablets on 26 December (evals/round), and what has to come of it (#164): every tablet that somebody wants rings, or it is asked about.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

@@ -13,7 +13,7 @@ async function life(acts: { do: string; what?: string }[] = []) {
 const row = (id: string, name: string) => [{ id, name, right: 'in Notes', go: { to: 'said', id } }];
 
 test('the reader finds nothing to file: the answer shows what was kept and where, and it stands there', async () => {
-  for (const [said, line] of [['The baby slept well and I feel human again', 'Kept.'], ['El bebé durmió bien y me siento persona otra vez', 'Guardado.'], ['O jogo de ontem foi bonito demais', 'Guardado.']] as const) {
+  for (const [said, line] of [['The baby slept well and I feel human again', 'Kept.'], ['The game last night was far too beautiful', 'Kept.']] as const) {
     const l = await life(), t = await l.say(said); assert.equal(t.line, line, said); assert.deepEqual(t.became, row(t.id, said), said);
     const at = await l.e.once('said', { id: t.id }); assert.equal(at.said, said, 'the row leads to the words'); assert.ok((await l.e.once('notes', {})).items.some((x) => x.id === t.id && x.title === said), `${said}: it stands on Notes, as the row says`);
   }

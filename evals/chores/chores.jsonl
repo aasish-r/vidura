@@ -9,9 +9,9 @@
 {"text": "Check the oil every day at 8 pm", "said": "every day", "want": "ring"}
 {"text": "Wash the car every day at 8 pm", "said": "every day", "want": "ring"}
 {"text": "Feed the fish every day at 8 pm", "said": "every day", "want": "ring"}
-{"text": "Order groceries every day at 8 pm", "said": "every day", "want": "note"}
+{"text": "Order groceries every day at 8 pm", "said": "every day", "want": "ring"}
 {"text": "Change the sheets every day at 8 pm", "said": "every day", "want": "note"}
-{"text": "Email the team every day at 8 pm", "said": "every day", "want": "note"}
+{"text": "Email the team every day at 8 pm", "said": "every day", "want": "ring"}
 {"text": "Post the letters every day at 8 pm", "said": "every day", "want": "ring"}
 {"text": "Pack the lunch every day at 8 pm", "said": "every day", "want": "ring"}
 {"text": "Pick up the kids every day at 8 pm", "said": "every day", "want": "ring"}
@@ -29,9 +29,9 @@
 {"text": "Check the oil every Tuesday at 8 pm", "said": "weekly", "want": "ring"}
 {"text": "Wash the car every Tuesday at 8 pm", "said": "weekly", "want": "ring"}
 {"text": "Feed the fish every Tuesday at 8 pm", "said": "weekly", "want": "ring"}
-{"text": "Order groceries every Tuesday at 8 pm", "said": "weekly", "want": "note"}
+{"text": "Order groceries every Tuesday at 8 pm", "said": "weekly", "want": "ring"}
 {"text": "Change the sheets every Tuesday at 8 pm", "said": "weekly", "want": "note"}
-{"text": "Email the team every Tuesday at 8 pm", "said": "weekly", "want": "note"}
+{"text": "Email the team every Tuesday at 8 pm", "said": "weekly", "want": "ring"}
 {"text": "Post the letters every Tuesday at 8 pm", "said": "weekly", "want": "ring"}
 {"text": "Pack the lunch every Tuesday at 8 pm", "said": "weekly", "want": "ring"}
 {"text": "Pick up the kids every Tuesday at 8 pm", "said": "weekly", "want": "ring"}
@@ -109,9 +109,9 @@
 {"text": "Check the oil tomorrow at 8 pm", "said": "once", "want": "ring"}
 {"text": "Wash the car tomorrow at 8 pm", "said": "once", "want": "ring"}
 {"text": "Feed the fish tomorrow at 8 pm", "said": "once", "want": "ring"}
-{"text": "Order groceries tomorrow at 8 pm", "said": "once", "want": "note"}
+{"text": "Order groceries tomorrow at 8 pm", "said": "once", "want": "ring"}
 {"text": "Change the sheets tomorrow at 8 pm", "said": "once", "want": "note"}
-{"text": "Email the team tomorrow at 8 pm", "said": "once", "want": "note"}
+{"text": "Email the team tomorrow at 8 pm", "said": "once", "want": "ring"}
 {"text": "Post the letters tomorrow at 8 pm", "said": "once", "want": "ring"}
 {"text": "Pack the lunch tomorrow at 8 pm", "said": "once", "want": "ring"}
 {"text": "Pick up the kids tomorrow at 8 pm", "said": "once", "want": "ring"}

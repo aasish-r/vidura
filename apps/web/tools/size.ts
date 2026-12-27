@@ -114,6 +114,8 @@ const PARTS: Part[] = [
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE, LAST] },
   { what: 'whether somebody is to be in the app too', when: 'when a sentence may ask for that', is: /^together-/, most: 7_000, without: [GATE] },
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 6_000, without: [GATE] },
+  { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },
+  { what: 'several things in one breath, and an errand', when: 'when a sentence nobody read sounds like one', is: /^first-said-/, most: 11_000, without: [PAPER, GATE] },
   { what: 'something moved, called off or put on the list, and what was spent', when: 'when a sentence sounds like one', is: /^plain-asks-/, most: 15_000, without: [PAPER, GATE] },
   // Until 27 December these three had no row, and counted as if every opening needed them. No opening fetches them, and no plain sentence: looked at in the app, with "Lunch 400", "Dentist tomorrow at 4 pm", a reminder, a payment, a first tablet and "Good morning". Where a model reads, the second comes with what is done with its reading, and is counted there.
   { what: 'what stands on a day of theirs', when: 'when somebody asks for it', is: /^asked-days-/, most: 45_000, without: [GATE] },

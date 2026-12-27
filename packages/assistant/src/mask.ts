@@ -8,7 +8,7 @@ import { DIGITS } from './digits.ts';
 import { elsewhere, odd, SCALE, secretWords, strictly, TIMES, typed as looksTyped } from './numbers.ts';
 import { type Row, pieces as spelledRows } from './pieces.ts';
 import { plainForm } from './plain.ts';
-import { endingsOf, foreign, looksEnglish } from './tongues.ts';
+import { endingsOf, foreign } from './tongues.ts';
 import { ascii, own as ours, secret, spelled, STAND_INS, strange, withoutRows } from './sealed.ts';
 
 export { blank, inDoubt, keptNone, type Mark, saidAgain, sealed, secret, type SealedKind } from './sealed.ts';

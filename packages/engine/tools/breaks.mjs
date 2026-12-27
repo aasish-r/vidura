@@ -828,6 +828,7 @@ const BREAKS = [
   ['an hour of today that is over is offered beside tomorrow', 'packages/assistant/src/each-day.ts', 'x.day === tz ? x.hours.filter((at) => at > clock) : x.hours', 'x.hours', 'month-days', 'is said to be over and is not offered'],
   ['an hour is offered for a day that may not be its own', 'packages/assistant/src/dose-said.ts', 'if ((apart || dayless) && hours.length)', 'if (dayless && hours.length)', 'month-days', 'something nobody understood beside two days'],
   ['today and every day in one breath is only today', 'packages/assistant/src/dose-said.ts', 'DAILY.test(mealed(plainWords(rest))) || ', '', 'month-days', 'today at one hour and every day at another'],
+  ["an example on Track carries a weight that could be somebody's own", "packages/engine/src/lines.ts", "'Count my headaches', 'Track my weight'], money", "'Count my headaches', 'Weight 64.1'], money", "abroad-first", "the first minute in"],
   ["a wish: what a model finds is a list of examples", "packages/assistant/src/wish-turn.ts", "const heard = loose && all.length === 1", "const heard = false && all.length === 1", "wish", "a model finds a wish"],
   ["a wish: somebody who does not know how to begin is left with \"kept\"", "packages/assistant/src/wish-turn.ts", "?? (loose && !r && rules.toBegin(text) ?", "?? (false ?", "wish", "left with"],
   ["\"Help me\" opens the examples", "packages/assistant/src/turn.ts", "if (HELP_ME.test(text) && !h.me.noting)", "if (false)", "wish", "stays with the page"],

@@ -1,6 +1,6 @@
 // The one road (#192): the model understands the sentence, and this file turns its acts into deeds. Code checks the form, does the sums and says what was done. Nothing here looks at the words of the sentence,
 // but for the two things that stay: what is under the lock is blanked before anything leaves, and where no model can be reached the help page still opens.
-import { addDays, type Day, wall } from '@vidura/core';
+import { addDays, type Day, dow, fold, wall } from '@vidura/core';
 import { cardRow, type Done, type Heard, heard, worked } from './acting.ts';
 import type { Deed, Query, When, Who } from './acts.ts';
 import { decimals, parseMeasure } from './amounts.ts';
@@ -14,7 +14,7 @@ import { medicineAct, type MedicineAct } from './medicine-act.ts';
 import { given } from './road.ts';
 import { care, nothing, secretStop, without } from './turn.ts';
 
-const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine' } as const;
+const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', takes: 'notMine', useful: 'notMine', none: 'notMine', cycle: 'notMine' } as const;
 const MONEY = new Set<Done['do']>(['spend', 'receive', 'lend', 'borrow']), ASKS = new Set<Done['do']>(['choice', 'ask_records', 'ask_words', 'ask_known']);
 /** What stands in the acts beside the deeds. `lost`: nothing on record is meant for sure, so nothing was changed. */
 interface Made { deeds: Deed[]; cards: MedicineAct[]; queries: Query[]; lines: string[]; lost: boolean; doubt: boolean }
@@ -44,8 +44,8 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
     switch (a.do) {
       case 'task': case 'event': out.deeds.push({ do: a.do, what: what || said, ...whose, ...money, when, ...rhythm(a), ...ahead }); break;
       case 'move': case 'done': case 'drop': { const d: Deed = { do: a.do, what: of?.name ?? what, ...(of ? { id: of.ids[0] } : {}), ...money, when: a.do === 'move' ? when : past(a), ...ahead }; if (of || a.do === 'done') out.deeds.push(d); else lose(); break; }
-      case 'log': out.deeds.push({ do: 'log', what: what || said, ...whose, ...money, ...measure, when: past(a) }); break;
-      case 'track': out.deeds.push({ do: 'track', what: what || said, ...measure, when: {} }); break;
+      case 'log': out.deeds.push({ do: 'log', what: what || said, ...(a.kind === 'cycle' ? { gloss: 'Period started' } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
+      case 'track': out.deeds.push({ do: 'track', what: a.kind === 'cycle' ? 'Cycle' : what || said, ...measure, when: {} }); break;
       case 'goal': out.deeds.push({ do: 'goal', what: what || said, ...money, ...measure, when: { ...(a.until ?? a.day ? { untilDay: a.until ?? a.day } : {}) }, ...rhythm(a) }); break;
       case 'put_in': case 'take_out': if (of?.goal) out.deeds.push({ do: 'log', what: of.name, id: of.ids[0], ...money, flow: a.do === 'put_in' ? 'in' : 'out', when: past(a) }); else lose(); break;
       case 'remember': out.deeds.push({ do: 'remember', what: what || said, ...whose, when: {} }); break;
@@ -101,6 +101,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
     // What is forgotten does not come back, so it is asked, whoever understood it.
     return { ...a, state: 'asking', question: { text: one.length === 1 ? say('forgetThis', { thing: one[0].name }, quiet) : say('whichMeant', {}, quiet), options: [...one.slice(0, 4).map((o, i): Option => ({ key: `f${i + 1}`, label: one.length === 1 ? 'Forget it' : o.name, deeds: [{ do: 'forget', id: o.id, what: '', when: {} }] })), { key: 'leave', label: 'Leave it', stands: true }] } };
   }
+  const own = await settings(got.acts, h, v); if (own) return { ...a, ...own, state: 'done', line: [a.line, own.line].filter(Boolean).join(' '), ...(a.change ?? own.change ? { change: a.change ?? own.change } : {}) };
   if (m.queries.length) return answerIt(m.queries, keep, h, new Mask(h.me), v, a, false);
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };
   if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
@@ -113,4 +114,18 @@ async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer): Promise
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];
   return { ...a, line: [confirm(deeds, h, v, done.untold), ringsSay(done.rings, h, v), warn.length ? say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, quiet) : ''].filter(Boolean).join(' ') };
+}
+/** What is no record of a day: their hours of work, what an app is to them, and which week stood out. The names of apps stay here: the word comes back from the model and is found on the device. */
+async function settings(acts: Done[], h: Hands, v: Voice): Promise<Pick<Answer, 'line' | 'change' | 'opens' | 'week'> | undefined> {
+  const quiet = plainVoice(v), a = acts.find((x) => x.do === 'work_hours' || x.do === 'app' || x.do === 'week_was'); if (!a) return undefined;
+  if (a.do === 'work_hours' && h.worksAt) {
+    const m = await import('./work-hours.ts'), of = (x: Done) => ({ at: x.time!, minutes: (Date.parse(`2026-01-01T${x.end}:00Z`) - Date.parse(`2026-01-01T${x.time}:00Z`) + 864e5) % 864e5 / 6e4 }), all = acts.filter((x) => x.do === 'work_hours'), on = (a.on ?? []).filter((d) => d < 7), w = { on: on.length ? on : [1, 2, 3, 4, 5], ...of(a), ...(all[1] ? { more: of(all[1]) } : {}) }, change = await h.worksAt(w);
+    return change ? { change, line: m.hoursLine(w, h.f.clock, v) } : { line: say('notChanged', {}, quiet) };
+  }
+  if (a.do === 'app' && h.appIs && h.apps) { const is = h.apps().filter((x) => fold(x.name) === fold(a.what!)), as = a.kind as 'takes' | 'useful' | 'none'; if (!is.length) return { line: say('noSuch', { thing: a.what! }, quiet) }; return { change: await h.appIs({ ids: is.map((x) => x.id), as }), line: (await import('./app-said.ts')).appLine({ name: is[0].name, as }) }; }
+  if (a.do === 'week_was' && h.differs) {
+    const mondays: Day[] = [], first = addDays(a.day!, -((dow(a.day!) + 6) % 7)); for (let d = first; d <= a.until! && mondays.length < 60; d = addDays(d, 7)) if (addDays(d, 6) < h.me.today) mondays.push(d);
+    const x = mondays.length ? await h.differs(mondays) : { why: 'empty' as const }; return 'day' in x ? { line: x.line, opens: 'different', week: x.day } : { line: x.why === 'none' ? 'Nothing stood out then.' : x.why === 'few' ? 'There is too little on record from before that to say what is usual.' : 'Nothing is on record of that time.' };
+  }
+  return { line: say('notMine', {}, quiet) };
 }

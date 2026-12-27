@@ -1,2 +1,3 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
+# The learning half, with the instructions of 15:00
 ../road/unseen.mjs --set mend --times 1 --max-dollars 1.5

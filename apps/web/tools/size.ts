@@ -20,11 +20,11 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
 const BEFORE = 700_000;
 /** What the first day and a sentence need. */
-const EVERY = 1_591_000;      // 2 more for the switch to the one road, until the old road is out (#192). 4 more, 1 of it for the card of a medicine, until the medicine files are out (#192). 5 more on 27 December, by the lead's word, until the other languages have left `main` (#183): then it goes back to 1,580 or lower. Before that 71 less on 27 December: three files had no row below and counted for everybody, though no opening fetches them. With them went what only they brought along, so some rows below are a little larger. It had been raised eight times in two days, a few KB for each join. What needs more room now finds it, and says so here.
+const EVERY = 1_600_000;      // 9 more for the card of a focus and its offer (#191), until the other languages have left (#183). 2 more for the switch to the one road, until the old road is out (#192). 4 more, 1 of it for the card of a medicine, until the medicine files are out (#192). 5 more on 27 December, by the lead's word, until the other languages have left `main` (#183): then it goes back to 1,580 or lower. Before that 71 less on 27 December: three files had no row below and counted for everybody, though no opening fetches them. With them went what only they brought along, so some rows below are a little larger. It had been raised eight times in two days, a few KB for each join. What needs more room now finds it, and says so here.
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
-const ALL = 1_687_000;      // 2 more for the switch to the one road, until the old road is out (#192). 6 more, 1 of it for the card of a medicine; the rest came with main (#192). 3 more on 27 December for the question about the past on three pages of Track (#186), until the other languages have left (#183). 6 more on 27 December for the frames of Track (#184), until the other languages have left (#183). The same 5 more, with the first day that is counted in it, for the same time and reason: then back to 1,665 or lower. Before that 75 less on 27 December, for the same reason as above. The pages about money and the body are in it.
+const ALL = 1_696_000;      // 9 more for the card of a focus and its offer (#191), for as long. 2 more for the switch to the one road, until the old road is out (#192). 6 more, 1 of it for the card of a medicine; the rest came with main (#192). 3 more on 27 December for the question about the past on three pages of Track (#186), until the other languages have left (#183). 6 more on 27 December for the frames of Track (#184), until the other languages have left (#183). The same 5 more, with the first day that is counted in it, for the same time and reason: then back to 1,665 or lower. Before that 75 less on 27 December, for the same reason as above. The pages about money and the body are in it.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -46,6 +46,9 @@ const PARTS: Part[] = [
   { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
   { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 5_000, without: [PAPER] },
   { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
+  // 33 KB of the rules are the files that a statement needs too. The size counts them for whoever has read no statement yet.
+  { what: 'what is done with a mailbox', when: 'where mail is offered and was read, or is stopped', is: /^bank-mail-/, most: 12_000 },
+  { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 42_000 },
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
   { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 40_000, bare: true },
   { what: 'what cannot be read beside a secret', when: 'with the row above', is: /^unread-/, most: 6_000, bare: true },
@@ -62,7 +65,7 @@ const PARTS: Part[] = [
   { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It goes back to 68 or lower with the ledger and the body out of Track (issue 142).
   // 74 and not 73 since 27 December 2026: a file is opened, seen and saved on a line's own page too (#127).
-  { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 74_000, quiet: true },
+  { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 76_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_300, quiet: true, without: ["what stands on one's own days"] },
   // Half a KB more, and as much for a tablet among several things: the whole pack at once, and one of two hours that ends (#167). Neither is in the first download.
@@ -72,7 +75,7 @@ const PARTS: Part[] = [
   { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 10_000, without: [GATE] },
   { what: 'two tablets in one breath', when: 'when a model has read a sentence with a tablet in it', is: /^pills-apart-/, most: 5_000, bare: true },
   { what: 'what a reader left out of a sentence with a figure', when: 'when a model has read one', is: /^left-out-/, most: 7_000, without: [GATE] },
-  { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 12_000, without: [PAPER, GATE] },
+  { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 13_000, without: [PAPER, GATE] },
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'two days in one sentence, and the day of the month', when: 'when a sentence names two days or two hours, or a day of the month is asked for', is: /^each-day-/, most: 12_000, without: [PAPER, GATE] },
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 24_000, without: [PAPER, GATE] },
@@ -120,9 +123,10 @@ const PARTS: Part[] = [
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },
   { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 8_000, without: [PAPER, GATE, DOSE, NAMELESS, CHOICE, PLANS] },
   { what: 'the way of a file to the server and back', when: 'when there is a file at all', is: /^files-far-/, most: 6_000 },
-  { what: 'the page of Time', when: 'when somebody opens it (#185)', is: /^time-page-/, most: 14_000 },
+  { what: 'the page of Time', when: 'when somebody opens it (#185)', is: /^time-page-/, most: 16_000 },
   { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 8_000 },
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 10_000 },
+  { what: 'what rings in a browser that is closed', when: 'once one of somebody’s browsers may ring', is: /^browser-rings-/, most: 5_000 },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 5_000, without: [PAPER, GATE] },
   { what: LAST, when: 'when a sentence says a day', is: /^last-day-/, most: 13_000 },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE, LAST] },
@@ -134,6 +138,9 @@ const PARTS: Part[] = [
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 6_000, without: [GATE] },
   { what: 'a bill among many, something half paid, and the rest', when: 'when a sentence has such words', is: /^misread-/, most: 8_000, without: [PAPER, GATE] },
   { what: 'how much is in a fund', when: 'when somebody has one and says a figure', is: /^fund-said-/, most: 4_000, bare: true },
+  { what: 'how long a task took, and what has gone into a project', when: 'when the page of a goal or project is opened, or the question is answered', is: /^took(?:-told)?-/, most: 9_000 },
+  { what: 'the records of a focus', when: 'when one is begun or ended', is: /^focus-record-/, most: 6_500 },
+  { what: 'what the phone gets of a focus, and what it says back', when: 'when one runs', is: /^focus-handed-/, most: 9_500 },
   { what: 'nights that somebody counts', when: 'when somebody counts the nights they are up', is: /^nights-told-/, most: 12_000, bare: true },
   { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },
   { what: 'several things in one breath, and an errand', when: 'when a sentence nobody read sounds like one', is: /^first-said-/, most: 11_000, without: [PAPER, GATE] },

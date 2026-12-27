@@ -743,6 +743,8 @@ const BREAKS = [
   ['a row of words in an old note goes out', 'packages/assistant/src/mask.ts', 'guess ? withoutRows(words, this.known.cleared) : words', 'words', 'doubt', 'an old note with such a row'],
   ['a list of ours in a request is stopped', 'packages/assistant/src/mask.ts', 'secret(line, known.cleared, true)', 'secret(line, known.cleared)', '../assistant/by-another-name', 'a day like any other'],
   ['a list of their things fetches the words beside a secret at every sentence', 'packages/engine/src/turns.ts', 'meOf(o, id, undefined, at)), true)', 'meOf(o, id, undefined, at)))', 'halves', 'other sentences fetch nothing'],
+  ['a long shared text never gets in, and nobody hears of it', 'packages/engine/src/inbox.ts', 'text.length > LONGEST_SHARED', 'false', 'long-notes', 'says so first'],
+  ['many spaces are looked at again from each of them', 'packages/assistant/src/own-words.ts', ".replace(/(\\s)\\s+/gu, '$1')", '', 'long-notes', 'told apart at once'],
   ['words of a warning count in any order', 'packages/engine/src/warning.ts', 'r.lastIndex = at;', 'r.lastIndex = 0;', 'long-notes', 'in one line, in its order'],
   ['a warning is put together over the end of a line', 'packages/engine/src/warning.ts', 'text.split(/[\\n\\r\\u2028\\u2029]/)', '[text]', 'long-notes', 'in one line, in its order'],
   ['the hours of work are looked for again from every letter', 'packages/assistant/src/turn.ts', 'const SAYS_WORK = /^(?=', 'const SAYS_WORK = /(?=', 'long-page', 'a page of signs is answered at once'],

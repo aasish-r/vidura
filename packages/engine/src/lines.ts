@@ -57,7 +57,7 @@ export const L = {
   nothingWritten: 'Nothing was written down on this day.',
   sleepNotSeen: 'Last night · not seen', nightNotSeen: 'The night before · not seen',
   noLock: 'There is no lock on this device yet, so I did not keep that number.',
-  fileSize: 'A file can be 25 MB at most, and not empty.',
+  sharedSize: 'This was longer than I can keep. Here is its beginning. All of it is still where you shared it from.', fileSize: 'A file can be 25 MB at most, and not empty.',
   // a paper that was handed over
   paper: {
     to: 'to', and: 'and',

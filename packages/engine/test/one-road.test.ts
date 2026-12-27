@@ -43,6 +43,12 @@ test('people on record go under signs, and their names stand in what comes back'
 test('a place on record goes under a sign too, and comes back as itself', async () => {
   const l = await life(); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [{ id: 'k', role: 'place', name: 'Kothrud', by: 'vidura', via: 'said', made: '2026-12-20T09:00' }])); await l.say('meet at Kothrud', [{ do: 'task', what: 'Meet at L1' }]); assert.equal(l.asked[0].input.said, 'meet at L1'); assert.ok(l.things().includes('Meet at Kothrud'), l.things().join());
 });
+test('numbers, addresses and links go under signs, their own name too, and nothing of a calendar goes with the next sentence', async () => {
+  const l = await life(); l.e.change(() => { const c = l.e.ctx(); l.e.store.commit(c.w.me, [{ id: c.w.me, role: 'person', name: 'Meera', by: 'me', via: 'said', made: '2026-12-20T09:00' }]); });
+  await l.say('call Divya on 98450 12345, mail kiran@example.org, I am Meera', [{ do: 'task', what: 'Call Divya on X2' }]); assert.doesNotMatch(JSON.stringify(l.asked), /98450|example\.org|Meera/); assert.ok(l.things().some((n) => /98450 12345|kiran@example\.org/.test(n)), l.things().join());
+  l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [{ id: 'cal1', act: 'do', by: 'vidura', via: 'read', text: 'Steering committee Q9', state: 'planned', effects: [], when: { day: '2026-12-29', start: '2026-12-29T11:00' } } as never]));
+  const a = await l.say('what is on Tuesday', [{ do: 'ask_records', kind: 'day', day: '2026-12-29' }]); assert.match(a.line ?? '', /Steering/); const b = await l.say('ok, buy milk', [{ do: 'task', what: 'Buy milk' }]); assert.equal(b.state, 'done', b.line); assert.doesNotMatch(JSON.stringify(l.asked), /Steering/);
+});
 test('care opens the page and nothing else is done', async () => {
   const l = await life(), t = await l.say('everything is fine', [{ do: 'task', what: 'Something' }, { do: 'care' }]); assert.equal(t.state, 'care'); assert.ok(!l.things().includes('Something'));
 });

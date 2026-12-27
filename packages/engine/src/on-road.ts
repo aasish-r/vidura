@@ -28,5 +28,8 @@ export function onRoad(c: Ctx, home: { currency: string; hours?: string }, last:
 /** One turn of the last half hour in a line. What came of a bad day, or was a note, says only that there was one. */
 function told(c: Ctx, h: Happening): string[] {
   const r = replyOf(h); if (!h.text || !h.when.start || !r || r.state === 'care' || r.state === 'reading' || instant(c.now, c.w.zone) - instant(h.when.start, c.w.zone) > FRESH) return []; if (r.deeds?.some((d) => d.do === 'note' || d.do === 'words')) return ['They wrote a note.'];
+  // What came from a calendar, a mail or a statement is not told on, also not as the answer to a question about it.
+  const read = (r.show ?? []).some((x) => c.s.get(x)?.via === 'read') || c.s.between(addDays(c.today, -7), addDays(c.today, 60)).some((x) => x.via === 'read' && (x.text?.length ?? 0) > 3 && (r.line ?? '').includes(x.text!));
+  if (read) return [`They said: ${h.text}. Vidura answered from their calendar or papers`];
   return [`They said: ${h.text}${r.change && !c.s.undone(r.change as never) ? '' : r.state === 'asking' ? '. Nothing of it is written down yet' : ''}. Vidura ${r.question ? `asked: ${r.question.text}` : `answered: ${r.line ?? 'done'}`}`];
 }

@@ -62,7 +62,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
   };
 
   const google: Drawer = {
-    ask: () => call('Google', 'ask'),
+    ask: (quiet) => call('Google', 'ask', quiet ? { quiet } : {}),
     list: async () => (await call<{ ids: string[] }>('Google', 'list')).ids,
     read: async (id) => (await call<{ text: string }>('Google', 'read', { id })).text,
     write: async (text) => (await call<{ id: string }>('Google', 'write', { text })).id,

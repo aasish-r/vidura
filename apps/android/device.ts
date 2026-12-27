@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { accountPdf, month } from '@vidura/money/fixtures';
+import { accountPdf, BIG, month } from '@vidura/money/fixtures';
 import { NO_SERVER } from '../web/e2e/opens.ts';
 import { inFront, toRing } from './in-front.ts';
 
@@ -157,7 +157,7 @@ else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_anim
 trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
-await check('The app starts, for the first time, with one button: Continue with Google', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google', said); return `${ms} ms to the first picture`; });
+await check('The app starts, for the first time, with Continue with Google and a place for an invite', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google,I have an invite', said); return `${ms} ms to the first picture`; });
 await check('Where there is no Google account it says so, and nothing is changed', async () => {
   if (byHand) return 'left out: this phone has an account, and its folder is somebody’s own';
   await page("(() => { globalThis.google = 'waits'; Capacitor.nativePromise('Google', 'ask', {}).then((x) => { globalThis.google = x.is + (x.code === undefined ? '' : `, ${x.code}`); }, (e) => { globalThis.google = `thrown: ${e.code || e.message}`; }); })()"); await wait(6000); await picture('01-google');
@@ -367,6 +367,19 @@ await check('A damaged statement waits in the bell with its question, also after
   // One question at a time, and the first answer to each: file it, and then whichever it still asks.
   await until('the paper to be filed', 30, async () => { await page("document.querySelector('.question .stack button')?.click()"); await wait(1000); return page<boolean>("document.querySelector('.question .with-undo') !== null && !document.querySelector('.question .stack')"); });
   must((await records('haveOwe')).includes('Bank account 2'), 'the account is not in the records'); await picture('08-paper-filed'); return undefined;
+});
+
+// An invented report. The LEAD's condition for switching this on (27 December): the whole way, from another app to an answer, and back out again.
+await check('A lab report shared from another app is read, asked about in the bell, kept after a yes, shown under Body, told when asked, and gone when it is forgotten', async () => {
+  await start(); await example(); share('vidura-try-lab.pdf', BIG.pdf); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-lab.pdf');
+  const text = (of: string) => page<string>(`[...document.querySelectorAll('${of}')].map((x) => x.innerText).join(' | ')`), press = (name: string) => page(`[...document.querySelectorAll('.question button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(name)}))?.click()`), labs = async () => (await told<{ labs?: { cards: { name: string; value: string }[]; row?: { id: string; right: string } } }>({ k: 'once', view: 'track', input: { page: 'body' } })).labs;
+  await page("location.hash = '#/bell'"); await until('the question in the bell', 30, async () => /This report is made out to Meera Sample|I have read 24 results/.test(await text('.question'))); must(!await labs(), 'values count before anybody said so');
+  stop(); await start(); await page("location.hash = '#/bell'"); await until('the question, after the app was stopped', 30, async () => /Meera Sample|24 results/.test(await text('.question')));
+  if ((await text('.question')).includes('Whose is it?')) await press('Mine'); await until('the 24 rows', 30, async () => (await text('.question')).includes('I have read 24 results')); const asked = await text('.question'); must(/haemoglobin 11\.2 g\/dL/i.test(asked) && asked.includes('What they mean is for your doctor.'), asked.slice(0, 400)); await picture('09-lab-rows');
+  await press('Keep these 24'); const kept = await until('the values under Body', 30, labs); must(kept.row?.right === '24 values' && kept.cards.some((x) => x.name === 'Haemoglobin' && x.value === '11.2 g/dL'), JSON.stringify(kept).slice(0, 400));
+  await page("location.hash = '#/track/body'"); await until('the card on the page', 20, async () => /Lab report, (?:19 December|December 19)/.test(await text('.labs-card'))); await wait(500); await picture('10-lab-body');
+  const t = await told<Turn & { line?: string }>({ k: 'say', text: 'What was my haemoglobin?' }); must(/11\.2 g\/dL/.test(t.line ?? '') && !/\b(?:low|high|normal|anaemi)/i.test(t.line ?? ''), `asked for the value it says: ${t.line}`);
+  await told({ k: 'run', c: { do: 'forget', id: kept.row!.id } }); await until('all of it gone with the paper', 15, async () => !await labs()); return undefined;
 });
 
 // ---- hearing: what the phone says of itself ----

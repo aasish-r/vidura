@@ -1,6 +1,9 @@
 package day.vidura.app
 
+import android.accounts.Account
+import android.accounts.AccountManager
 import android.app.Activity
+import android.content.Intent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,6 +14,8 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.auth.GoogleAuthUtil
+import com.google.android.gms.common.AccountPicker
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.api.ApiException
@@ -26,6 +31,7 @@ import java.util.concurrent.Executors
 @CapacitorPlugin(name = "Google")
 class GooglePlugin : Plugin() {
     private lateinit var sheet: ActivityResultLauncher<IntentSenderRequest>
+    private lateinit var accounts: ActivityResultLauncher<Intent>
     private val apart = Executors.newSingleThreadExecutor()
     private val drawer = Drawer()
     /** The question on the screen. There is one at a time. */
@@ -33,6 +39,10 @@ class GooglePlugin : Plugin() {
     @Volatile private var leave: String? = null
 
     override fun load() {
+        accounts = bridge.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val name = r.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME); val type = r.data?.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE)
+            if (r.resultCode != Activity.RESULT_OK || name == null || type != GOOGLE) { val call = asked; asked = null; call?.say("no") } else leaveOf(Account(name, type))
+        }
         sheet = bridge.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
             val call = asked; asked = null
             if (call != null) {
@@ -43,23 +53,34 @@ class GooglePlugin : Plugin() {
     }
     override fun handleOnDestroy() { leave = null; apart.shutdownNow() }
 
-    /** yes, no (closed or refused), offline, or cannot (no Google on this phone, or Google does not know this app: `code` says which). */
+    /**
+     * Which account, and then its leave. The list of accounts is shown every time: Google itself would take the one of the first time without a word, and whoever chose
+     * the wrong one would stand before an empty folder for ever (the owner, 27 December 2026). The name of the account goes back to Google and nowhere else, and is not kept.
+     * `quiet`: right after something was cleared away, in the same tap. The leave from a moment ago still counts then, and nobody is asked twice.
+     * yes, no (closed or refused), offline, or cannot (no Google on this phone, or Google does not know this app: `code` says which).
+     */
     @PluginMethod
     fun ask(call: PluginCall) = activity.runOnUiThread {
         val here = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
         if (here != ConnectionResult.SUCCESS) call.say("cannot", here)
         else if (asked != null) call.say("no")
+        else if (call.getBoolean("quiet") == true && leave != null) call.say("yes")
         else {
             asked = call; leave = null
-            val what = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(Drawer.LEAVE))).build()
-            Identity.getAuthorizationClient(activity).authorize(what)
-                .addOnSuccessListener { r ->
-                    val page = r.pendingIntent
-                    if (r.hasResolution() && page != null) try { sheet.launch(IntentSenderRequest.Builder(page.intentSender).build()) } catch (e: Exception) { asked = null; call.fault(e) }
-                    else { asked = null; call.took(r) }
-                }
-                .addOnFailureListener { asked = null; call.fault(it) }
+            val list = AccountPicker.AccountChooserOptions.Builder().setAllowableAccountsTypes(listOf(GOOGLE)).setAlwaysShowAccountPicker(true).build()
+            try { accounts.launch(AccountPicker.newChooseAccountIntent(list)) } catch (e: Exception) { asked = null; call.fault(e) }
         }
+    }
+
+    private fun leaveOf(account: Account) {
+        val what = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(Drawer.LEAVE))).setAccount(account).build()
+        Identity.getAuthorizationClient(activity).authorize(what)
+            .addOnSuccessListener { r ->
+                val page = r.pendingIntent
+                if (r.hasResolution() && page != null) try { sheet.launch(IntentSenderRequest.Builder(page.intentSender).build()) } catch (e: Exception) { val call = asked; asked = null; call?.fault(e) }
+                else { val call = asked; asked = null; call?.took(r) }
+            }
+            .addOnFailureListener { val call = asked; asked = null; call?.fault(it) }
     }
 
     @PluginMethod
@@ -79,8 +100,12 @@ class GooglePlugin : Plugin() {
         CommonStatusCodes.NETWORK_ERROR, CommonStatusCodes.TIMEOUT -> say("offline")
         else -> say("cannot", code)
     }
+    /** Google's library keeps a leave for its hour and would hand out the same one again, also when Google no longer takes it. Then nobody would ever get in. */
+    private fun forget(t: String) { leave = null; try { GoogleAuthUtil.clearToken(context, t) } catch (_: Exception) { /* no connection, for one: the next try says so */ } }
     private fun PluginCall.within(work: (String) -> com.getcapacitor.JSObject) {
         val t = leave ?: return reject("leave", "leave")
-        apart.execute { try { resolve(work(t)) } catch (e: Exception) { val why = Drawer.why(e); if (why == "leave") leave = null; reject(why, why) } }
+        apart.execute { try { resolve(work(t)) } catch (e: Exception) { val why = Drawer.why(e); if (why == "leave") forget(t); reject(why, why) } }
     }
+
+    private companion object { const val GOOGLE = "com.google" }
 }

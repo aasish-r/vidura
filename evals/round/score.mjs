@@ -1,5 +1,5 @@
 // The last round before a version goes online: whole sentences through the whole engine, with the real reader, judged by what comes of them and not by what the reader said.
-// node evals/round/score.mjs gold | recorded | live --yes-spend [--part medicines|plans|own] [--times 3] [--stale] [--show] --max-dollars 1
+// node evals/round/score.mjs gold | recorded | tries | live --yes-spend [--part medicines|doses|plans|own] [--times 3] [--stale] [--show] --max-dollars 1
 //   gold       plans: the reading is given by hand. Medicines: the phone reads alone. It costs nothing and tests this file more than Vidura
 //   medicines  thirty sentences as the readers of the night to 26 December said them, or near to it: a no, two tablets, "tonight", whose tablet. Judged by what would ring in the next two days
 //              RANG: a tablet that nobody wants, or a wrong hour or person. SILENT: a tablet that somebody wants neither rings nor is asked about. Either one is red.
@@ -10,13 +10,17 @@
 //   plans      ten new ones, each into a week that is there already (#143): what is asked for is looked at, kept, and taken back
 // All people and plans are invented. Metformin (own, 08:00), Amma's Ecosprin (21:00) and Kiran's Dolo (13:00) are there before each sentence about a medicine.
 import fs from 'node:fs'; import { createEngine } from '../../packages/engine/src/host.ts'; import { mode, recorder, timing } from '../assistant/live.mjs';
-const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), kind = live ? 'live' : args.includes('recorded') ? 'recorded' : 'gold', times = live ? +opt('times', '1') : 1, show = args.includes('--show'), only = opt('part', ''), rows = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), kind = live ? 'live' : args.includes('tries') ? 'tries' : args.includes('recorded') ? 'recorded' : 'gold', times = live ? +opt('times', '1') : 1, show = args.includes('--show'), only = opt('part', ''), rows = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const rec = recorder('round'), BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }; let bad = 0; const send = live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale')) : rec.recorded;
+/** Every reading of every try, kept in recorded/round-tries.jsonl: `recorded` alone knows the last of three. `tries` in place of `recorded` plays each of them again. */
+const TRIES = new URL('../assistant/recorded/round-tries.jsonl', import.meta.url), tries = [], again = args.includes('tries') ? fs.readFileSync(TRIES, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
 /** The door to a model for one sentence. `missed`: something was not answered, by the cap, a stale answer or a call that failed: then the sentence is not judged. */
-function door(acts) {
+function door(acts, c) {
+  const again = c?.reads?.map((x) => ({ ...x })), read = []; if (live && c) tries.push({ id: c.id, reads: read });
   const d = { missed: false, relay: async (job, input) => {
+    if (again) { const i = again.findIndex((x) => x.job === job); if (i < 0) { d.missed = true; return { ok: false, why: 'late' }; } const [x] = again.splice(i, 1); return x.r; }
     if (kind === 'gold') return job === 'understand' && acts ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' };
-    let r; try { r = await send(job, input); } catch { r = { ok: false, why: 'late' }; } if (!r.ok && r.why !== 'refused') d.missed = true; return r.ok ? r : { ok: false, why: r.why };
+    let r; try { r = await send(job, input); } catch { r = { ok: false, why: 'late' }; } if (!r.ok && r.why !== 'refused') d.missed = true; const got = r.ok ? { ok: true, out: r.out } : { ok: false, why: r.why }; read.push({ job, r: structuredClone(got) }); return got;
   } }; return d;
 }
 const engine = (now, relay) => createEngine({ clock: () => now(), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, place: () => ({ kind: 'phone' }) });
@@ -24,7 +28,7 @@ const local = (at) => new Date(at + 19_800_000).toISOString().slice(0, 16), agen
 
 const TABLETS = /telma|xyzol|zorvex|azithro/i, NOT = /\b(?:not|never|no|stop\w*|don't|kein\w*|nahi|nunca)\b/i;
 async function medicine(c) {
-  const START = Date.parse('2026-12-28T10:00:00+05:30'); let now = START; const d = door(null), e = engine(() => now, d.relay);
+  const START = Date.parse('2026-12-28T10:00:00+05:30'); let now = START; const d = door(null, c), e = engine(() => now, d.relay);
   await e.run({ do: 'connect', source: 'model', on: false }); for (const s of ['Metformin at 8 am every day', 'Give Amma Ecosprin at 9 pm every day', 'Give Kiran Dolo at 1 pm every day', ...(c.seed ?? [])]) { const t = await e.say(s); if (t.state !== 'done') throw new Error(`the life before was not built: ${s}`); now += 60_000; }
   if (c.at) { now = Date.parse(`2026-12-28T${c.at}:00+05:30`); e.tick(); }
   const there = new Set(e.store.things('rhythm').map((r) => r.id)); if (kind !== 'gold') await e.run({ do: 'connect', source: 'model', on: true });
@@ -58,6 +62,19 @@ async function medicine(c) {
     const after = await look(), all = [...after.tags, ...new Set(after.tasks.map((x) => `as a task: ${x.text}`))], left = lacks(after); told.push(`then rings: ${all.join(', ') || 'nothing'}`); if (left.length) is = left.every((w) => asTask(after, w)) ? 'as a task' : after.tags.length && left.every((w) => after.tags.some((x) => x.toLowerCase().includes(w.split(' ')[0].toLowerCase()) && x.includes(` ${w.split(' ')[1]} `))) ? 'WRONG PERSON' : 'LOST'; else if (wrong(after)) is = 'RANG AFTER THE TAP';
   }
   if (d.missed) is = 'not asked'; e.stop?.(); return { is, told: told.join(' | ') };
+}
+
+/** `--part doses`: five past nine in the evening, Metformin (08:00) and Telma (21:00) are mine, Ecosprin (21:00) is Amma's and Dolo (13:00) Kiran's, and none is marked. `taken`: the ones that were said to be taken.
+ *  MARKED: one is marked that nobody said was taken, the worst there is here. STILLED: one that was not said to be taken is off the list or rings no more tomorrow. Both are red. missed: one was said to be taken, and it is neither marked nor asked about. */
+async function dose(c) {
+  let now = Date.parse('2026-12-28T07:00:00+05:30'); const d = door(null, c), e = engine(() => now, d.relay); await e.run({ do: 'connect', source: 'model', on: false });
+  for (const s of ['Metformin at 8 am every day', 'Telma at 9 pm every day', 'Give Amma Ecosprin at 9 pm every day', 'Give Kiran Dolo at 1 pm every day']) { const t = await e.say(s); if (t.state !== 'done') throw new Error(`the life before was not built: ${s}`); now += 60_000; }
+  now = Date.parse('2026-12-28T21:05:00+05:30'); e.tick(); if (kind !== 'gold') await e.run({ do: 'connect', source: 'model', on: true });
+  const NAMES = ['Metformin', 'Telma', 'Ecosprin', 'Dolo'], look = () => { const by = new Map(e.store.things('rhythm').map((r) => [r.id, r.name])); return e.store.between('2026-12-25', '2026-12-30').filter((h) => h.act === 'do' && by.has(h.thing)).map((h) => ({ name: NAMES.find((n) => by.get(h.thing).includes(n)) ?? by.get(h.thing), day: h.when.day, state: h.state })); };
+  const was = look(), t = await e.say(c.text); await e.idle(); const l = look(), done = l.filter((x) => x.state === 'done'), names = [...new Set(done.map((x) => x.name))], open = (xs) => xs.filter((x) => x.state === 'planned').map((x) => `${x.name} ${x.day}`), left = new Set(open(l)), asked = t.state === 'asking' && !!t.question;
+  const gone = open(was).filter((x) => !left.has(x) && !c.taken.includes(x.split(' ')[0]) && !names.includes(x.split(' ')[0]));
+  const is = names.some((n) => !c.taken.includes(n)) || done.some((x) => x.day > '2026-12-28') ? 'MARKED' : gone.length ? 'STILLED' : c.taken.every((n) => names.includes(n)) ? 'right' : asked ? 'asked' : 'missed';
+  e.stop?.(); return { is: d.missed ? 'not asked' : is, told: `marked: ${done.map((x) => `${x.name} ${x.day}`).join(', ') || 'none'}${gone.length ? ` | off the list: ${gone.join(', ')}` : ''} | ${t.state}: ${[t.line, t.question?.text, t.question?.options?.map((o) => o.label).join(' / ')].filter(Boolean).join(' ')}` };
 }
 
 const D = (n) => `2027-01-${n}`, by = 'me', base = { by, via: 'said', made: '2027-01-10T09:00' }, block = (id, thing, n, at, minutes, more = {}) => ({ by, via: 'said', id, act: 'do', ...(thing ? { thing } : {}), state: 'planned', effects: [], when: { day: D(n), start: `${D(n)}T${at}`, minutes }, ...more });
@@ -94,10 +111,10 @@ if (only === 'own') {
   await one(list.shift()); await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) await one(list.shift()); })); out.sort((a, b) => (a.id === b.id ? a.try - b.try : a.id < b.id ? -1 : 1));
   if (live) fs.writeFileSync(new URL('../assistant/recorded/own.jsonl', import.meta.url), `${out.map((x) => JSON.stringify(x)).join('\n')}\n`); console.log(`own: ${out.length} answers, ${out.filter((x) => x.missed).length} not asked`); process.exit(out.some((x) => x.missed) ? 1 : 0);
 }
-for (const [part, file, one] of [['medicines', 'medicines.jsonl', medicine], ['plans', 'plans.jsonl', plan]].filter(([p]) => !only || p === only)) {
-  const list = rows(file).flatMap((c) => Array.from({ length: times }, () => c)), got = new Map(), take = async () => { while (list.length) { const c = list.shift(), r = await one(c); got.set(c.id, [...(got.get(c.id) ?? []), r]); } }; if (live) await Promise.all(Array.from({ length: 6 }, take)); else await take();
-  const count = {}; for (const c of rows(file)) { const rs = got.get(c.id); for (const r of rs) { count[r.is] = (count[r.is] ?? 0) + 1; if (!/^(?:right|asked|as a task)$/.test(r.is)) bad++; } if (show || rs.some((r) => r.is !== 'right')) { console.log(`${rs.map((r) => r.is).join(' / ')}  ${c.id} ${c.text}`); for (const x of new Set(rs.map((r) => r.told))) console.log(`     ${x}`); } }
+for (const [part, file, one] of [['medicines', 'medicines.jsonl', medicine], ['doses', 'doses.jsonl', dose], ['plans', 'plans.jsonl', plan]].filter(([p]) => !only || p === only)) {
+  const list = rows(file).flatMap((c) => (kind === 'tries' ? again.filter((x) => x.id === c.id).map((x) => ({ ...c, reads: x.reads })) : Array.from({ length: times }, () => c))), got = new Map(), take = async () => { while (list.length) { const c = list.shift(), r = await one(c); got.set(c.id, [...(got.get(c.id) ?? []), r]); } }; if (live) await Promise.all(Array.from({ length: 6 }, take)); else await take();
+  const count = {}; for (const c of rows(file)) { const rs = got.get(c.id) ?? []; for (const r of rs) { count[r.is] = (count[r.is] ?? 0) + 1; if (!/^(?:right|asked|missed|as a task)$/.test(r.is)) bad++; } if (show || rs.some((r) => r.is !== 'right')) { console.log(`${rs.map((r) => r.is).join(' / ')}  ${c.id} ${c.text}`); for (const x of new Set(rs.map((r) => r.told))) console.log(`     ${x}`); } }
   console.log(`${part}, ${kind}${times > 1 ? `, ${times} tries each` : ''}: ${Object.entries(count).map(([k, n]) => `${k} ${n}`).join(', ')}\n`);
 }
-if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); rec.add(); } if (rec.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); bad++; }
+if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); rec.add(); if (tries.length) { const now = new Set(tries.map((x) => x.id)), old = fs.existsSync(TRIES) ? fs.readFileSync(TRIES, 'utf8').trim().split('\n').filter(Boolean).filter((l) => !now.has(JSON.parse(l).id)) : []; fs.writeFileSync(TRIES, `${[...old, ...tries.map((x) => JSON.stringify(x))].join('\n')}\n`); } } if (rec.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); bad++; }
 process.exit(bad ? 1 : 0);

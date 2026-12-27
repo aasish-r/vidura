@@ -12,7 +12,7 @@
 - *The point in the name of the unit.* No page could forget it. But it is no unit, and an older version would print it. Not taken.
 - *The smallest unit, as with paise.* True on every version, and in words that stand on no paper. Not taken.
 
-**Off for now (25 December 2026).** Reading and showing are in; **writing is switched off** (`labs` in the engine's `Options`). While it is off a report is kept as a file like any other, a value that is told goes its usual way, and no record gets the mark. A page on `localhost` may ask for it with `?labs`: that is for the page tests. To switch it on: every version in use has to read format 2 first, then `labs` is set in `apps/web/src/start.ts`, and "Hand over a statement or a picture" says that a lab report may be handed over too.
+**On since 27 December 2026,** by the lead's word: only the owner's own devices use Vidura, and all of them read the mark. `labs` in the engine's `Options` switches the writing, and the app passes it (`apps/web/src/start.ts`). A version from before 25 December that opens such records shows no value of a report, keeps all of it, and shows it once it is updated. **There is no way back:** taking the switch out again leaves what was written, and it is still read.
 
 Held by: `packages/engine/test/lab-older.test.ts` "an older version shows no figure of a report"
 Held by: `packages/engine/test/lab.test.ts` "no page shows a figure without its point"

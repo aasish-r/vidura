@@ -31,6 +31,8 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **All of them run, also after a red one, and every red one is named at the end** (`tools/safe/quick.ts`), so nobody mends one rule and then waits to hear of the next.
 
+**`tools/team/join`** is the way into `main` once your own tests are green: it takes `main` in, looks at types and lists, plays the careful planted faults that are still open, and pushes. When somebody was quicker it begins again, five times at most. A merge that clashes changes nothing, and you settle it by hand.
+
 **`npm run lines`** says in some seconds whether every planted fault still finds its line and its test, whether every test that a decision names is there, whether two decisions have one number, and whether something is built that no part of the app calls (`tools/safe/called.ts`), whether code stands behind `//` where it never runs (`tools/safe/slashes.ts`), and whether a branch carries unfinished work that the owner took out (`tools/safe/kept.ts`). It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
 
 ## A limit of time counts the test's own time

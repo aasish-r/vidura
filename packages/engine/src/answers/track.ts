@@ -1,4 +1,4 @@
-import { addDays, bucketOf, committed, type Day, dayNo, type Happening, haveOwe, history, isDose, isMoney, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy, upwards } from '@vidura/core';
+import { addDays, bucketOf, committed, type Day, dayNo, type Happening, history, isDose, isMoney, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy, upwards } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import type { Card, Page, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -177,7 +177,7 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
   track(c, { page }) {
     const all = new Map(PAGES.map((p) => { const t = trackPage(c, p), mine = pinned(c, p); return [p, mine.length ? { ...t, groups: [...t.groups, { name: M.keptCards, cards: mine }] } : t]; }));
     // The four words always stand there. It opens where today's medicines are, or on the first page with something on it.
-    const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || t.rows.some((r) => !(r.id === 'entries' || r.id === 'have' || r.note === P.yet)) || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
+    const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || t.rows.some((r) => !(r.id === 'entries' || r.id === 'have' || r.note === P.yetThere)) || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
     return { ...all.get(at)!, page: at, pages: PAGES, frame: frame(c), asks: { weight: c.country === 'US' ? 'lb' : 'kg', money: signOf(c) } };
   },
 };
@@ -209,14 +209,14 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
   if (page === 'body') {
     const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), usual = USUAL.map((u) => ({ u, t: lines.find(u.is) })), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');
     const known = kept.filter((t) => t.role === 'known'), papers = kept.filter((t) => t.role === 'file').length, doses = kept.filter((t) => t.line), note = upper([...known.map((t) => t.name.split(',')[0]), ...(doses.length ? ['medicines'] : []), ...(papers ? ['papers'] : [])].join(', '));
-    const record: Row[] = !kept.length ? [{ id: 'health', name: P.healthRecord, note: P.yet, go: { to: 'health' } }] : papers === kept.length ? [{ id: 'health', name: P.papersKept, right: String(papers), go: { to: 'health' } }] : [{ id: 'health', name: P.healthRecord, note, go: { to: 'health' } }];
+    const record: Row[] = !kept.length ? [{ id: 'health', name: P.healthRecord, note: P.yetThere, go: { to: 'health' } }] : papers === kept.length ? [{ id: 'health', name: P.papersKept, right: String(papers), go: { to: 'health' } }] : [{ id: 'health', name: P.healthRecord, note, go: { to: 'health' } }];
     // Weight, sleep and steps have their lanes from the first day, also where one of them serves a goal. A cycle comes only with the person's own word.
     const rest = lines.filter((t) => !aimed.has(t) && !usual.some((x) => x.t === t)), all = [...cards(rest.filter((t) => t.line!.shape === 'sum')), ...usual.flatMap(({ u, t }) => (t && cards([t])[0]) ?? none(c, u.id, u.name, 'body')), ...cards(rest.filter((t) => t.line!.shape !== 'sum'))];
     const labs = labPages(c)?.labCards(c, c.s.things('line').filter((t) => t.page === 'body' && mineAlone(t) && t.state !== 'dropped'));
     const coming = comingBody(c, 90), first = line ?? (all.every((k) => k.empty) && !kept.length && !labs && !coming.length ? P.bodyFirst : undefined);
     return { ...empty, ...(first ? { line: first } : {}), ...(labs ? { labs } : {}), groups: [{ cards: all }], medicines: medicineCard(c), rows: record, coming };
   }
-  const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), now = last.seen ? undefined : weekTime(c, mon, c.today), week = now?.seen ? now : last, name = week === last ? 'Last week' : 'This week so far', span = week === last ? P.lastWeek : P.soFar;   // where nothing is known of either, it is the whole of last week that nobody saw
+  const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), week = last.seen ? last : weekTime(c, mon, c.today), name = last.seen ? 'Last week' : 'This week so far', span = last.seen ? P.lastWeek : P.soFar;
   const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || goesBy(t.id, 'screen')))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });
   const [a, b] = week.work, pair = a && b ? (a.share - b.share < 0.05 * a.share && a.text === b.text ? P.matched(...pairOf('Deep work', a, b), a.text, to(c.address)) : P.tookMore(a.label, a.text, b.label.toLowerCase(), b.text)) : undefined;
   const worked = week.bars.find((x) => x.label === (c.s.find('worktime')?.name ?? P.parts.work))?.text, own = { to: 'track' as const, page: 'time' as const }, empty0 = week.seen ? {} : { empty: true as const };

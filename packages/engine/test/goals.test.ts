@@ -14,8 +14,8 @@ const pages = async (e: Host) => { const id = e.store.things('goal')[0].id, line
 
 test('a new saving goal says what it aims for, and that nobody has said how much is there', async () => {
   const { e, say } = start(); await say('Save 60,000 for a trip by March', trip); const p = await pages(e);
-  assert.deepEqual([p.card.value, p.card.aim, p.card.note, p.card.drawing], ['Not said yet', '₹60,000 by 31 March', 'How much is there now?', undefined]); assert.equal(p.goal.cards[0].value, 'Not said yet');
-  assert.equal(p.line.text, 'Aiming for ₹60,000 by 31 March. How much is there now?'); assert.equal(p.line.drawing, undefined); assert.deepEqual(p.line.list, []); assert.deepEqual(p.have.have, []);
+  assert.deepEqual([p.card.value, p.card.aim, p.card.note, p.card.drawing!.lived, p.card.drawing!.path, p.card.drawing!.target!.full], ['Not said yet', '₹60,000 by 31 March', 'How much is there now?', [], undefined, '₹60,000 · 31 Mar'], 'where it goes is known, and where it stands is not'); assert.equal(p.goal.cards[0].value, 'Not said yet');
+  assert.equal(p.line.text, 'Aiming for ₹60,000 by 31 March. How much is there now?'); assert.deepEqual(p.line.drawing!.lived, []); assert.deepEqual(p.line.list, []); assert.deepEqual(p.have.have, []);
   for (const x of [p.track, p.goal, p.line, p.have]) assert.ok(!/₹0|short|behind|on course/i.test(JSON.stringify(x)), JSON.stringify(x));
   const target = e.store.things('line').find((t) => t.target)!; assert.equal(target.line!.start, undefined); assert.equal(target.target!.start, undefined);
 });
@@ -27,7 +27,7 @@ test('how much is there is a reading of that day, and everything follows from it
   }
 });
 test('a goal that is no money starts from its first reading, and is neither reached nor behind before it', async () => {
-  const { e, say } = start(); await say('Get to 60 kg by March', A('goal', { what: 'weight', amount: '60 kg', day: '2027-03' })); let p = await e.once('line', { id: e.store.things('line').find((t) => t.target)!.id }); assert.equal(p.text, 'Aiming for 60 kg by 31 March. Nothing here yet.');
+  const { e, say } = start(); await say('Get to 60 kg by March', A('goal', { what: 'weight', amount: '60 kg', day: '2027-03' })); let p = await e.once('line', { id: e.store.things('line').find((t) => t.target)!.id }); assert.equal(p.text, 'Aiming for 60 kg by 31 March. Nothing on it yet. The first figure you tell me is its first point.');
   await say('64 kg this morning', A('log', { what: 'weight', amount: '64 kg', day: 'today' })); const id = e.store.things('line').find((t) => t.target)!.id;
   for (const [day, v] of [['2026-12-15', '65 kg'], ['2026-12-16', '64.5 kg']]) await say(`Weight ${v}`, A('log', { what: 'weight', amount: v, day })); p = await e.once('line', { id });
   assert.ok(!/reached/.test(p.text), p.text); assert.match(p.text, /^64 kg now\. Aiming for 60 kg by 31 March\./);

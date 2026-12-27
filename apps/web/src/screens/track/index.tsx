@@ -12,7 +12,7 @@ import { To } from '../../parts/link.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { FileChip } from '../../parts/file.tsx';
-import { BeginScreen, BeginWith } from './begin.tsx';
+import { AskLater, BeginWith } from './begin.tsx';
 import { send } from '../../say/say.ts';
 import { offer } from '../../say/say-bar.tsx';
 
@@ -32,7 +32,7 @@ function AllLanes({ groups, frame, add }: { groups: Track['groups']; frame?: Dra
   const drawn = groups.map((g) => ({ ...g, cards: g.cards.filter(isLane) })).filter((g) => g.cards.length), all = drawn.flatMap((g) => g.cards), rows = groups.flatMap((g) => g.cards).filter((k) => !isLane(k) && !k.weeks);
   return (
     <>
-      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{all.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} />)}{add && frame && all.length < 3 && <>{Array.from({ length: Math.max(0, 2 - all.length) }, (_, i) => <EmptyLane key={i} now={frame.now} />)}<AddLane go={add} /></>}</Lanes>}
+      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{all.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} />)}{add && frame && all.length < 3 && <>{!all.length && <><EmptyLane now={frame.now} /><EmptyLane now={frame.now} /></>}<AddLane go={add} /></>}</Lanes>}
       {rows.length > 0 && <Rows>{rows.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows>}
     </>
   );
@@ -78,7 +78,7 @@ function Time({ v }: { v: Track }) {
   const all = v.groups.filter((g) => !g.name).flatMap((g) => g.cards), week = all.filter((k) => k.bars), lines = all.filter((k) => !k.bars);
   return (
     <div class="cards">
-      {week.map((k, i) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{i === 0 && <span class="second">{k.value}</span>}</div>{i === 0 ? <ShareBar shares={k.bars!} /> : <Bars bars={k.bars!} />}</section>)}
+      {week.map((k, i) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{(i === 0 || k.empty) && <span class="second">{k.value}</span>}</div>{i === 0 ? <ShareBar shares={k.bars!} /> : <Bars bars={k.bars!} />}</section>)}
       {lines.map((k) => (
         <To key={k.id} place={k.go} class="card spark-card">
           <span><strong>{k.name}</strong><span class="second">{[k.value, k.note].filter(Boolean).join('. ')}</span></span>
@@ -92,7 +92,7 @@ function Time({ v }: { v: Track }) {
 const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
 export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
   const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
-  if (at.add) return <BeginScreen at={at} asks={v?.asks} />;
+  if (at.add) return <AskLater at={at} asks={v?.asks} />;
   const none = page === 'goals' && !!v && !v.groups.length && !v.rows.length;
   return (
     <Page ready={!!v}>
@@ -100,7 +100,7 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
       {v && <SubWords now={page} to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />}
       {none ? <div class="line"><Voice heading>{COPY.begin.title}</Voice></div> : v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{PAGES[page]}</h1>}
       {v && (
-        <div class={`track track-${page}`}>
+        <div class={none ? 'track track-goals track-none' : `track track-${page}`}>
           <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
           {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}
           {none ? <BeginWith at={{ to: 'track', page }} /> : <To place={{ to: 'track', page, add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To>}

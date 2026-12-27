@@ -17,7 +17,10 @@ import { care, nothing, secretStop, without } from './shared.ts';
 const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', } as const;
 const MONEY = new Set<Done['do']>(['spend', 'receive', 'lend', 'borrow']), ASKS = new Set<Done['do']>(['choice', 'ask_records', 'ask_words', 'ask_known']);
 /** What stands in the acts beside the deeds. `lost`: nothing on record is meant for sure, so nothing was changed. */
-interface Made { deeds: Deed[]; cards: MedicineAct[]; queries: Query[]; medicine: string[]; /** It is weighed whether to take, stop or change a medicine. */ pill?: true; lines: string[]; lost: boolean; doubt: boolean; /** What came or is owed beside a payment, and the model did not say whether it is a part of it. It is asked, and the rest is filed meanwhile. */ open: { part: Deed; own: Deed; bill: Deed }[] }
+const mustNot = (warn: string[], v: Voice): string => say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, v);
+/** What the model may write in `who` or `whose` for the person who speaks. */
+const SELF = new Set(['me', 'i', 'my', 'mine', 'myself', 'self']);
+interface Made { deeds: Deed[]; cards: MedicineAct[]; queries: Query[]; medicine: string[]; /** The medicines on the card, by name, and for whom each is. */ pills: { name: string; who: string; /** They are on record. Of somebody who is not, nothing was told, and what one must not have oneself is not said of them. */ known: boolean }[]; /** It is weighed whether to take, stop or change a medicine. */ pill?: true; lines: string[]; lost: boolean; doubt: boolean; /** What came or is owed beside a payment, and the model did not say whether it is a part of it. It is asked, and the rest is filed meanwhile. */ open: { part: Deed; own: Deed; bill: Deed }[] }
 
 const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days'> => {
   const n = a.each ?? 1; if (!a.every && !a.on?.length && n === 1) return {};
@@ -33,8 +36,8 @@ const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time 
 
 /** The deeds of one answer. `on`: what each sign stands for. */
 function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
-  const out: Made = { deeds: [], cards: [], queries: [], medicine: [], lines: [], lost: false, doubt: false, open: [] }, quiet = plainVoice(v), lose = () => { out.lost = true; }, shares: { d: Deed; at: number; said: boolean }[] = [];
-  const who = (x: string | undefined): Who | undefined => { if (!x) return undefined; const p = on.is.get(x); return p ? { name: p.name, id: p.ids[0] } : { name: x }; };
+  const out: Made = { deeds: [], cards: [], queries: [], medicine: [], pills: [], lines: [], lost: false, doubt: false, open: [] }, quiet = plainVoice(v), lose = () => { out.lost = true; }, shares: { d: Deed; at: number; said: boolean }[] = [];
+  const who = (x: string | undefined): Who | undefined => { if (!x) return undefined; const p = on.is.get(x); return p ? { name: p.name, id: p.ids[0] } : SELF.has(x.trim().toLowerCase()) ? { name: x, self: true } : { name: x }; };   // "No, that is me": nobody new is called "Me"
   // "No, ten", with no sign, about a medicine that was said last: it goes onto its card, as with the sign.
   const last = h.me.last, pill = last?.medicine ? [...on.is].find(([k, x]) => k[0] === 'M' && (x.ids.includes(last.id) || x.name === last.name))?.[0] : undefined;
   for (const raw of got.acts) {
@@ -65,7 +68,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       case 'note': case 'words': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, when: {} }); break;
       case 'correct': { const id = of?.ids[0] ?? h.me.last?.id; if (id) out.deeds.push({ do: 'correct', what, id, ...whose, ...money, ...measure, when }); else lose(); break; }
       case 'plan_day': case 'plan_week': out.deeds.push({ do: a.do, what, when: { day: a.day ?? h.me.today } }); break;
-      case 'cannot': out.lines.push(say(LINE[a.kind as keyof typeof LINE] ?? 'notMine', {}, quiet)); break;
+      case 'cannot': { const n = a.kind === 'medical' && what ? h.never?.({ do: 'choice', what, ...whose, when: {}, said }) : undefined; if (n?.warn.length) out.lines.push(mustNot(n.warn, quiet)); } out.lines.push(say(LINE[a.kind as keyof typeof LINE] ?? 'notMine', {}, quiet)); break;
       default: break;                                                          // undo, forget, plan_now, help, foreign and care are no deeds: see `oneRoad`
     }
   }
@@ -83,12 +86,12 @@ const EARLY = 240;
 function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | undefined, on: OnRoad, h: Hands, out: Made): void {
   if (a.do === 'med_doubt') { out.doubt = true; return; }
   if (a.do !== 'med_taken' && a.do !== 'med_missed') {
-    const row = cardRow(a, got, h.me.today), who = row?.who as string | undefined, card = row && medicineAct({ ...row, ...(who ? { who: on.is.get(who)?.ids[0] ?? who } : {}) }); if (!card) return;
+    const row = cardRow(a, got, h.me.today), who = row?.who as string | undefined, card = row && medicineAct({ ...row, ...(who ? { who: on.is.get(who)?.ids[0] ?? (SELF.has(who.toLowerCase()) ? 'me' : who) } : {}) }); if (!card) return;
     // Left out or stopped, and no medicine of that name is on record or in this sentence: there is nothing to end, and a card for a new one would ring for what they do not take.
-    const name = (x: string) => x.trim().toLowerCase(), is = card.ref || card.how === 'set' || card.how === 'change' || (!!card.name && ((h.me.medicines ?? []).some((m) => name(m.name) === name(card.name!) || name(m.name).endsWith(`s ${name(card.name!)}`)) || got.acts.some((x) => x.do === 'med_set' && !x.id && name(x.name ?? '') === name(card.name!)))); if (is) out.cards.push(card); else out.lost = true; return;
+    const name = (x: string) => x.trim().toLowerCase(), is = card.ref || card.how === 'set' || card.how === 'change' || (!!card.name && ((h.me.medicines ?? []).some((m) => name(m.name) === name(card.name!) || name(m.name).endsWith(`s ${name(card.name!)}`)) || got.acts.some((x) => x.do === 'med_set' && !x.id && name(x.name ?? '') === name(card.name!)))); if (is) { out.cards.push(card); if (card.how === 'set' || (card.how === 'change' && (card.name || who))) out.pills.push({ name: card.name ?? of?.name ?? '', who: who && !SELF.has(who.toLowerCase()) ? on.is.get(who)?.name ?? who : '', known: !who || on.is.has(who) || [...on.is].some(([k, x]) => k[0] === 'P' && x.name.toLowerCase() === who.toLowerCase()) }); } else out.lost = true; return;
   }
   if ((a.times?.length ?? 0) > 1) { for (const t of a.times!) medicine({ ...a, times: [t] }, got, of, on, h, out); return; }   // both of its hours were said, and one alone would leave the other open
-  const whose = a.whose ?? a.who, theirs = !of && whose && whose !== 'me' ? on.is.get(whose)?.name ?? whose : '', bare = a.name?.trim() ?? '', name = of?.name ?? (bare && theirs ? `${theirs}'s ${bare}` : bare), left = a.do === 'med_missed' ? { left: true as const } : {}, many = a.n !== undefined && a.n > 1 ? { many: a.n } : {}, day = a.day ?? h.me.today, at = a.times?.[0] ?? a.time; if (!name) { out.lost = true; return; }
+  const whose = a.whose ?? a.who, theirs = !of && whose && !SELF.has(whose.toLowerCase()) ? on.is.get(whose)?.name ?? whose : '', bare = a.name?.trim() ?? '', name = of?.name ?? (bare && theirs ? `${theirs}'s ${bare}` : bare), left = a.do === 'med_missed' ? { left: true as const } : {}, many = a.n !== undefined && a.n > 1 ? { many: a.n } : {}, day = a.day ?? h.me.today, at = a.times?.[0] ?? a.time; if (!name) { out.lost = true; return; }
   const mine = of && day === h.me.today ? (h.me.medicines ?? []).filter((m) => of.ids.includes(m.id) || m.name.toLowerCase() === of.name.toLowerCase()).flatMap((m) => m.doses ?? []).sort((x, y) => (x.at < y.at ? -1 : 1)) : [], min = (x: string) => Date.parse(`${x.slice(0, 16)}:00Z`) / 6e4, said = min(at ? wall(day, at) : h.me.now), now = min(a.time ? wall(day, a.time) : h.me.now);
   // Somebody else's that is on no list bears their name, or it would mark one's own of the same name.
   // The hour they said, or else the one that is nearest to now. Which it was stands in the line, with Undo. One that is far ahead is not marked by a word about now: the tablet of the evening would fall silent.
@@ -134,7 +137,11 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   const aside = [...m.lines, m.doubt ? say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet))].filter(Boolean);
   let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
   if (m.doubt) a = { ...a, state: 'done', beside: true };
-  if (m.cards.length) return { ...a, state: 'asking', medicines: m.cards };
+  if (m.cards.length) {
+    // One that somebody must not have is told on its card, before anybody taps "Right".
+    const warn = [...new Set(m.pills.filter((p) => p.known).flatMap((p) => h.never?.(p.who ? { do: 'choice', what: p.name, who: { name: p.who }, when: {}, said: `Give ${p.who} ${p.name}` } : { do: 'choice', what: p.name, when: {}, said: p.name }, p.who ? 'task' : 'own')?.warn ?? []))], line = [a.line, warn.length ? mustNot(warn, quiet) : ''].filter(Boolean).join(' ');
+    return { ...a, state: 'asking', medicines: m.cards, ...(line ? { line } : {}) };
+  }
   // Is it a part of the bill or money of its own? Both are ready behind a tap.
   asks.push(...m.open.map(({ part, own, bill }): Asks => ({ text: say(part.who ? 'partOf' : 'partOfBare', { who: part.who?.name ?? '', amount: h.f.money(part.money!.minor, part.money!.currency), all: h.f.money(bill.money!.minor, bill.money!.currency), what: bill.what }, quiet).replace(/ for (?=\?)/, ''), options: [{ key: 'part', label: 'A part of it', deeds: [part] }, { key: 'apart', label: 'On its own', deeds: [own] }] })));
   if (asks.length) { const [{ ...first }, ...next] = asks; return { ...a, state: 'asking', question: { ...first, ...(next.length ? { next } : {}) } }; }
@@ -180,7 +187,7 @@ async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?
   const a: Answer = { ...base, state: 'done', deeds, change: done.change }; if (deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week')) return { ...a, opens: 'planned', line: done.placed ? say('placed', { n: `${done.placed}` }, v) : say('nothingToPlace', {}, v) };
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];
-  const said = done.days ? deeds.map((d, i) => (done.days![i] ? { ...d, when: { ...d.when, day: done.days![i] } } : d)) : deeds; return { ...a, line: [confirm(said, h, v, done.untold), done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, quiet) : ''].filter(Boolean).join(' ') };
+  const said = done.days ? deeds.map((d, i) => (done.days![i] ? { ...d, when: { ...d.when, day: done.days![i] } } : d)) : deeds; return { ...a, line: [confirm(said, h, v, done.untold), done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? mustNot(warn, quiet) : ''].filter(Boolean).join(' ') };
 }
 /** What is still open between them, once somebody has paid back. */
 function open(x: { who: string; left: number; unit: string; mine?: true }, h: Hands, v: Voice): string { const amount = h.f.money(Math.abs(x.left), x.unit), theirs = x.left > 0 !== !!x.mine; return x.left === 0 ? say('nothingOpen', { who: x.who }, v) : say(x.left < 0 ? (theirs ? 'owedToYou' : 'youOwe') : theirs ? 'stillOwes' : 'youStillOwe', { who: x.who, amount }, v); }

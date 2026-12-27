@@ -21,7 +21,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const choose = async (page: Page, ...files: { name: string; mimeType: string; buffer: Buffer }[]) => {
   await bar(page).click();
   const window = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Hand over a statement or a picture' }).click();
+  await page.getByRole('button', { name: 'Hand over a statement, a lab report or a picture' }).click();
   await (await window).setFiles(files);
 };
 const drop = (page: Page, name: string, type: string) => page.evaluate(({ name, type }) => {

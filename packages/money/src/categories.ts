@@ -45,11 +45,21 @@ export function share(k: Known, id: Id, owes: { who: Id; n: number }[]): Rec[] {
 }
 /** The same payment with the shares of others in it, or nothing when they do not fit into it. */
 export function sharedOut(d: Draft, h: Happening, owes: { who: Id; n: number }[]): Happening | undefined {
-  const unit = h.effects.find((e) => e.kind === 'moves')?.unit, sum = owes.reduce((n, o) => n + o.n, 0); if (!unit || !owes.length || owes.some((o) => !Number.isSafeInteger(o.n) || o.n <= 0)) return undefined;
+  if (!owes.length || owes.some((o) => !Number.isSafeInteger(o.n) || o.n <= 0)) return undefined; const x = less(d, h, owes.reduce((n, o) => n + o.n, 0));
+  return x && { ...h, effects: [...x.rest, ...x.left, ...owes.map((o): Effect => ({ thing: owedBy(d, o.who, x.unit), kind: 'moves', n: o.n, unit: x.unit }))].filter((e) => e.n !== 0) };
+}
+/** Somebody gave their share of it back at once: it left the account and was spent only as far as it was hers. */
+export function gaveBack(d: Draft, h: Happening, n: number): Happening | undefined {
+  const x = Number.isSafeInteger(n) && n > 0 ? less(d, h, n) : undefined, out = x?.rest.filter((e) => e.kind === 'moves' && e.unit === x.unit && e.n! <= -n) ?? []; if (!x || out.length !== 1) return undefined;
+  return { ...h, effects: [...x.rest.map((e) => (e === out[0] ? { ...e, n: e.n! + n } : e)), ...x.left].filter((e) => e.n !== 0) };
+}
+/** What stands of a payment when so much of it was not spent on her: the kinds it was of, made smaller, and all the rest. */
+function less(d: Draft, h: Happening, sum: number): { unit: string; rest: Effect[]; left: Effect[] } | undefined {
+  const unit = h.effects.find((e) => e.kind === 'moves')?.unit; if (!unit) return undefined;
   const spent = h.effects.filter((e) => e.kind === 'moves' && d.isSpend(e.thing)).reduce((n, e) => n + e.n!, 0); if (sum > spent) return undefined;
   const rest = h.effects.filter((e) => !(e.kind === 'moves' && d.isSpend(e.thing))), hers = h.effects.filter((e) => e.kind === 'moves' && d.isSpend(e.thing));
   const left = spent === sum ? [] : rescale([{ thing: '', kind: 'moves', n: -spent, unit }, ...hers], spent - sum, unit).slice(1);
-  return { ...h, effects: [...rest.map((e) => (e.kind === 'serves' && e.unit === unit ? { ...e, n: Math.min(e.n!, spent - sum) } : e)).filter((e) => e.n !== 0), ...left, ...owes.map((o): Effect => ({ thing: owedBy(d, o.who, unit), kind: 'moves', n: o.n, unit }))] };
+  return { unit, rest: rest.map((e) => (e.kind === 'serves' && e.unit === unit ? { ...e, n: Math.min(e.n!, spent - sum) } : e)).filter((e) => e.n !== 0), left };
 }
 /** What someone owes her: a line like any other, above zero while it is open. */
 export function owedBy(d: Draft, who: Id, unit: string): Id {

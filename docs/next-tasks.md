@@ -17,11 +17,11 @@ For whoever goes on building without having been there. Every task is small enou
 ## The tasks
 
 **A. Only the AI reads (#192)**
-- [ ] A1. The switch: join `build/voice-one-road`, if `oneRoad` still stands in `packages/engine/src/host.ts` on `main`. The page tests that say "Buy milk" without a yes to the AI may be red, and are brought over afterwards. (M1)
-- [ ] A2. `build/road-mends`: names stay in titles, money that has not left the account stays in it. (M1, C4)
-- [ ] A3. `build/card-dice`: four mistakes of the medicine card. **Before anything of A goes online.** (H1, 1 and 2)
-- [ ] A4. A debt that is paid back is settled; a shared bill is one payment, also without the mark; a question about one part does not hold up the rest. (C4, 1 to 3)
-- [ ] A5. "Stop from the 4th" does not ring on the 4th. (H1, 3)
+- [x] A1. The switch: join `build/voice-one-road`, if `oneRoad` still stands in `packages/engine/src/host.ts` on `main`. The page tests that say "Buy milk" without a yes to the AI may be red, and are brought over afterwards. (M1)
+- [x] A2. `build/road-mends`: names stay in titles, money that has not left the account stays in it. (M1, C4)
+- [x] A3. `build/card-dice`: four mistakes of the medicine card. **Before anything of A goes online.** (H1, 1 and 2)
+- [x] A4. A debt that is paid back is settled; a shared bill is one payment, also without the mark; a question about one part does not hold up the rest. (C4, 1 to 3)
+- [x] A5. "Stop from the 4th" does not ring on the 4th. (H1, 3)
 - [ ] A6. Tests that only begin with a sentence come over to the new road. (Keeper, 1 and 2; H1, 5)
 - [ ] A7. The old reading leaves the engine, then all that nothing reaches is deleted in one commit. (W1, 1 to 5; H1, 4; V1, 3)
 - [ ] A8. One small file for secrets. (W1, 6)
@@ -47,6 +47,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [ ] E4. The limits of size go back down after A7. (PL1, 4)
 - [x] E5. Old branches are packed into `kept/for-later`, with an index in its README, and the owner deletes them. A branch that is left over and not wholly in `main` is packed there too.
 - [ ] E6. Five payments of one sum, one of them said by hand, a statement on one device and their mails on both, all while apart: after they meet, one of the five is missing. Found by dice in `packages/money/test/equal-payments.test.ts` (seed 1792819549), so that test is red now and then. The payment that was said keeps only one device's papers when both had added some.
+- [ ] E7. A dose told without its hour, then the devices meet, then both tell the same one of 08:40 apart: only one of the two doses is left. Found by dice in `packages/engine/test/one-dose.test.ts` (steps: 0 `took it`, meet, 1 tells 08:40, 0 tells 08:40), so that test is red now and then. (#190)
 
 **Waits for the owner:** everything on a real phone, going online, files in the cloud, places.
 

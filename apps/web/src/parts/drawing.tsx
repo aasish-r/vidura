@@ -99,7 +99,7 @@ export function Lane({ name, value, drawing: d, said = d.said, go, empty }: { na
 /** A lane that belongs to nobody yet. It only keeps the frame, and nothing is read out for it. */
 export const EmptyLane = ({ now }: { now: number }) => <div class="lane blank" aria-hidden="true"><span class="lane-head" /><div class="lane-box"><i class="lane-now" style={{ top: `${pin(now)}%` }} /></div></div>;
 /** The lane where the person's own line will stand. */
-export const AddLane = ({ go }: { go: Place }) => <div class="lane add"><To place={go} class="lane-add"><span class="lane-plus"><PlusIcon /></span><span>{COPY.begin.yours}</span></To></div>;
+export const AddLane = ({ go }: { go: Place }) => <div class="lane-yours"><To place={go} class="lane-add"><span class="lane-plus"><PlusIcon /></span><span>{COPY.begin.yours}</span></To></div>;
 
 /** The months beside a drawing. One that would lie on "Now", on its line or on the month after it steps aside; "Now" never does. */
 function Months({ d, name, now }: { d: Drawing; name?: string; now?: ComponentChildren }) {

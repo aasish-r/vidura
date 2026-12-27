@@ -2,53 +2,52 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Happening } from '@vidura/core';
-import type { Act } from '@vidura/assistant';
 import { type Account, accountPdf, type Tx } from '@vidura/money/fixtures';
-import { createEngine } from './ai.ts';
+import { createOwn as createEngine, type Told } from './ai.ts';
+import { hands } from './hands.ts';
 import type { Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
-const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
-async function empty(model = false) {
-  let now = Date.UTC(2026, 11, 17, 11, 12), acts: Act[] = []; const sent: string[] = [];
-  const e = createEngine({ clock: () => (now += 5), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...(model ? { relay: async (job, input) => { sent.push(JSON.stringify(input)); return job === 'understand' && acts.length ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }; } } : {}) });
-  if (model) await e.run({ do: 'connect', source: 'model', on: true });
+const A = (d: Told['do'], m: Partial<Told> = {}): Told => ({ do: d, ...m }), paid = (sum: string, what: string, more: Partial<Told> = {}) => A('spend', { what, sum, ...more });
+async function empty() {
+  let now = Date.UTC(2026, 11, 17, 11, 12); const h = hands();
+  const e = createEngine({ clock: () => (now += 5), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, relay: h.relay });
   const paper = (txs: Tx[], more: Partial<Account> = {}) => e.run({ do: 'file', name: 'statement.pdf', type: 'application/pdf', bytes: accountPdf({ opening: 90_000_000, ends: '1234', from: '2026-12-01', to: '2026-12-17', txs, ...more }) }).then(async (d) => { let x = d; for (let i = 0; i < 4 && x.asks; i++) x = await e.run({ do: 'paper', paper: x.asks.paper, key: x.asks.key, option: x.asks.options[0].key }); assert.ok(x.change, x.line); return x; });
-  const say = async (text: string, ...a: Act[]) => { acts = a; const t = await e.say(text); await e.idle(); return e.once('turn', { id: t.id }); };
-  return { e, paper, say, sent, later: (days: number) => { now += days * 864e5; e.tick(); } };
+  const say = async (text: string, ...a: Told[]) => { h.hear(...a); const t = await e.say(text); await e.idle(); return e.once('turn', { id: t.id }); };
+  return { e, paper, say, later: (days: number) => { now += days * 864e5; e.tick(); } };
 }
 const spent = (e: Host): Happening[] => [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'done' && h.effects.some((x) => x.kind === 'moves' && e.store.find(x.thing)?.line?.kind === 'spend'));
 const kind = (e: Host, text: RegExp) => spent(e).filter((h) => text.test(h.text ?? '')).map((h) => h.effects.filter((x) => x.kind === 'moves' && x.n! > 0).map((x) => e.store.find(x.thing)!.name).join());
 const rows = async (e: Host) => (await e.once('entries', {})).groups.flatMap((g) => g.rows);
 
 test('a payment that is said, and that the bank has told already, stands once: the bank says how much, the person what for', async () => {
-  for (const model of [false, true]) {
-    const l = await empty(model); await l.paper([{ day: '2026-12-17', n: -61_240, words: 'POS SAMPLE BISTRO' }, { day: '2026-12-15', n: -90_000, words: 'POS HARDWARE HOUSE' }]); assert.equal(spent(l.e).length, 2);
-    const t = await l.say('Paid 600 for dinner', ...(model ? [A('spend', { what: 'dinner', amount: '600' })] : []));
+  {
+    const l = await empty(); await l.paper([{ day: '2026-12-17', n: -61_240, words: 'POS SAMPLE BISTRO' }, { day: '2026-12-15', n: -90_000, words: 'POS HARDWARE HOUSE' }]); assert.equal(spent(l.e).length, 2);
+    const t = await l.say('Paid 600 for dinner', paid('600', 'dinner'));
     assert.equal(spent(l.e).length, 2, 'no second entry'); assert.equal(t.line, '₹600, dinner, today. The bank has it already, with ₹612.40. It stands once.'); assert.deepEqual(kind(l.e, /bistro/i), ['Food']); assert.equal(spent(l.e).find((h) => /bistro/i.test(h.text!))!.effects[0].n, -61_240);
     assert.doesNotMatch(t.line!, /bistro/i, 'the words of a paper go to no model with the next sentence');
     await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual([spent(l.e).length, kind(l.e, /bistro/i)], [2, ['Not sorted yet']]);
     // Another sum, another day, and cash are payments of their own.
-    for (const [said, a] of [['Paid 900 for dinner', A('spend', { what: 'dinner', amount: '900' })], ['Paid 150 for a cab', A('spend', { what: 'cab', amount: '150' })]] as const) { const was = spent(l.e).length, x = await l.say(said, ...(model ? [a] : [])); assert.equal(spent(l.e).length, was + 1, said); assert.doesNotMatch(x.line!, /stands once/, said); }
+    for (const [said, a] of [['Paid 900 for dinner', A('spend', { what: 'dinner', sum: '900' })], ['Paid 150 for a cab', A('spend', { what: 'cab', sum: '150' })]] as const) { const was = spent(l.e).length, x = await l.say(said, a); assert.equal(spent(l.e).length, was + 1, said); assert.doesNotMatch(x.line!, /stands once/, said); }
   }
 });
 test('two of one sum on one day: the one of that kind is meant, and nothing is counted a third time; two of other sums that only come near are left alone', async () => {
-  const l = await empty(); await l.paper([{ day: '2026-12-17', n: -50_000, words: 'POS HARDWARE HOUSE' }, { day: '2026-12-17', n: -50_000, words: 'UPI-SWIGGY-swiggy@okbank' }]); await l.say('Paid 500 for lunch'); assert.equal(spent(l.e).length, 2); assert.deepEqual([kind(l.e, /swiggy/i), kind(l.e, /hardware/i)], [['Food'], ['Not sorted yet']]);
-  await l.say('Paid 500 for the lamp'); assert.equal(spent(l.e).length, 2, 'the next one is the other'); await l.say('Paid 500 for the taxi'); assert.equal(spent(l.e).length, 3, 'and a third is a third');
-  const m = await empty(); await m.paper([{ day: '2026-12-17', n: -49_000, words: 'POS SAMPLE BISTRO' }, { day: '2026-12-17', n: -51_000, words: 'POS HARDWARE HOUSE' }]); await m.say('Paid 500 for lunch'); assert.equal(spent(m.e).length, 3);
+  const l = await empty(); await l.paper([{ day: '2026-12-17', n: -50_000, words: 'POS HARDWARE HOUSE' }, { day: '2026-12-17', n: -50_000, words: 'UPI-SWIGGY-swiggy@okbank' }]); await l.say('Paid 500 for lunch', paid('500', 'Lunch')); assert.equal(spent(l.e).length, 2); assert.deepEqual([kind(l.e, /swiggy/i), kind(l.e, /hardware/i)], [['Food'], ['Not sorted yet']]);
+  await l.say('Paid 500 for the lamp', paid('500', 'The lamp')); assert.equal(spent(l.e).length, 2, 'the next one is the other'); await l.say('Paid 500 for the taxi', paid('500', 'The taxi')); assert.equal(spent(l.e).length, 3, 'and a third is a third');
+  const m = await empty(); await m.paper([{ day: '2026-12-17', n: -49_000, words: 'POS SAMPLE BISTRO' }, { day: '2026-12-17', n: -51_000, words: 'POS HARDWARE HOUSE' }]); await m.say('Paid 500 for lunch', paid('500', 'Lunch')); assert.equal(spent(m.e).length, 3);
 });
 test('money for a plan that the bank has told already hangs on the plan, and is one entry', async () => {
   const l = await empty(); await l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [{ id: 'site', role: 'project', name: 'Website', by: l.e.ctx().w.me, via: 'said' }])); await l.paper([{ day: '2026-12-16', n: -61_240, words: 'POS PIXEL HOUSE' }]);
-  await l.say('Spent 612.40 on the website yesterday'); assert.equal(spent(l.e).length, 1); assert.deepEqual((await l.e.once('goal', { id: 'site' })).given.map((r) => r.right), ['₹612.40, 1 entry']);
+  await l.say('Spent 612.40 on the website yesterday', paid('612.40', 'Website', { of: 'Website', in: -1 })); assert.equal(spent(l.e).length, 1); assert.deepEqual((await l.e.once('goal', { id: 'site' })).given.map((r) => r.right), ['₹612.40, 1 entry']);
 });
 test('what an entry was for is said or tapped, the shop keeps its name, and the next one lands there too', async () => {
-  const l = await empty(true); await l.say('Paid 40 for the bus', A('spend', { what: 'bus', amount: '40' })); await l.paper([{ day: '2026-12-15', n: -90_000, words: 'POS ZORBLAX CORNER' }]); assert.deepEqual(kind(l.e, /zorblax/i), ['Not sorted yet']);
+  const l = await empty(); await l.say('Paid 40 for the bus', A('spend', { what: 'bus', sum: '40' })); await l.paper([{ day: '2026-12-15', n: -90_000, words: 'POS ZORBLAX CORNER' }]); assert.deepEqual(kind(l.e, /zorblax/i), ['Not sorted yet']);
   // Tapped, where the entry asks.
   const r = (await rows(l.e)).find((x) => /zorblax/i.test(x.name))!; assert.equal(r.asks!.text, 'What was it for?'); const d = await l.e.run({ do: 'edit', id: r.id, set: { into: r.asks!.options.find((o) => o.label === 'Travel')!.key } }); assert.ok(d.ok); assert.deepEqual(kind(l.e, /zorblax/i), ['Travel']); assert.equal((await rows(l.e)).find((x) => x.id === r.id)!.name, r.name);
   l.later(9); await l.paper([{ day: '2026-12-22', n: -70_000, words: 'POS ZORBLAX CORNER' }], { from: '2026-12-18', to: '2026-12-24', opening: 80_000_000 }); assert.deepEqual(kind(l.e, /zorblax/i), ['Travel', 'Travel'], 'on paper');
   // Said: the name of a kind moves the entry, any other word is its new name.
-  const m = await empty(true); await m.say('Paid 900 at Zorblax', A('spend', { what: 'Zorblax', amount: '900' })); await m.say('Paid 40 for the bus', A('spend', { what: 'bus', amount: '40' })); await m.say('Paid 300 at Zorblax', A('spend', { what: 'Zorblax', amount: '300' })); const t = await m.say('that was travel', A('correct', { what: 'travel' })); assert.match(t.line!, /I have changed it/); assert.deepEqual(kind(m.e, /zorblax/i).sort(), ['Not sorted yet', 'Travel']);
-  await m.say('Paid 200 at Zorblax', A('spend', { what: 'Zorblax', amount: '200' })); assert.deepEqual(kind(m.e, /zorblax/i).sort(), ['Not sorted yet', 'Travel', 'Travel']); await m.say('no, it was dinner', A('correct', { what: 'dinner' })); assert.deepEqual(kind(m.e, /dinner/i), ['Food']);
+  const m = await empty(); await m.say('Paid 900 at Zorblax', A('spend', { what: 'Zorblax', sum: '900' })); await m.say('Paid 40 for the bus', A('spend', { what: 'bus', sum: '40' })); await m.say('Paid 300 at Zorblax', A('spend', { what: 'Zorblax', sum: '300' })); const t = await m.say('that was travel', A('correct', { what: 'travel' })); assert.match(t.line!, /I have changed it/); assert.deepEqual(kind(m.e, /zorblax/i).sort(), ['Not sorted yet', 'Travel']);
+  await m.say('Paid 200 at Zorblax', A('spend', { what: 'Zorblax', sum: '200' })); assert.deepEqual(kind(m.e, /zorblax/i).sort(), ['Not sorted yet', 'Travel', 'Travel']); await m.say('no, it was dinner', A('correct', { what: 'dinner' })); assert.deepEqual(kind(m.e, /dinner/i), ['Food']);
 });
 test('"For you, or a gift?" is asked of one large entry at a clothes shop, once a day at the most, and a gift teaches nothing', async () => {
   const l = await empty(); await l.paper([{ day: '2026-12-14', n: -349_900, words: 'POS ZARA BENGALURU' }, { day: '2026-12-15', n: -420_000, words: 'POS MYNTRA' }, { day: '2026-12-16', n: -9_900, words: 'UPI-SWIGGY-swiggy@okbank' }]);

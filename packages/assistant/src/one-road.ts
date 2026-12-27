@@ -4,6 +4,7 @@ import { addDays, counted, type Day, dow, fold, wall } from '@vidura/core';
 import { cardRow, type Done, type Heard, heard, worked } from './acting.ts';
 import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.ts';
 import { decimals, parseMeasure } from './amounts.ts';
+import { listHere } from './beside.ts';
 import { keepable, secrets } from './care.ts';
 import { confirm, plainVoice, ringsSay } from './confirm.ts';
 import type { Answer, Asks, FocusSaid, Hands, OnRoad, Option, Took, Why } from './hands.ts';
@@ -11,6 +12,7 @@ import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { medicineAct, type MedicineAct } from './medicine-act.ts';
 import { dangerAlone } from './no-connection.ts';
+import { lacksIndia } from './numbers.ts';
 import { given } from './road.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
 
@@ -37,7 +39,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
   const who = (x: string | undefined): Who | undefined => { if (!x) return undefined; const p = on.is.get(x); return p ? { name: p.name, id: p.ids[0] } : { name: x }; };
   for (const a of got.acts) {
     const what = (a.what ?? '').trim(), of = a.id ? on.is.get(a.id) : undefined, w = who(a.who ?? a.whose), whose = w ? { who: w } : {}, ahead = a.remind === undefined ? {} : { ahead: a.remind };
-    const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {};
+    const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? /* a payment that is put right stays in its own money */ (a.do === 'correct' && !a.id ? h.me.last?.in : undefined) ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {};
     if (a.id && !of) { lose(); continue; }
     if (MONEY.has(a.do)) {
       // Their own share of what somebody else paid was never handed to them, and somebody else's share of what came in is not theirs to keep: both are owed, and no account gets that sum.
@@ -62,7 +64,10 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       case 'remember': out.deeds.push({ do: 'remember', what: what || said, ...whose, when: {} }); break;
       case 'avoid': out.deeds.push({ do: 'remember', what: `Must not have ${what}`, ...whose, when: {} }); break;
       case 'note': case 'words': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, when: {} }); break;
-      case 'correct': { const id = of?.ids[0] ?? h.me.last?.id; if (id) out.deeds.push({ do: 'correct', what, id, ...whose, ...money, ...measure, when }); else lose(); break; }
+      case 'correct': {
+        // The thing it is about is named and nothing of it changes: the money that was told just now is for that one.
+        if (of && a.id![0] !== 'M' && h.me.last?.in && !of.ids.includes(h.me.last.id) && !w && sum === undefined && a.n === undefined && !a.day && !a.time && (!what || fold(what) === fold(of.name))) { out.deeds.push({ do: 'correct', what: '', id: h.me.last.id, on: { id: of.ids[0], name: of.name }, when: {} }); break; }
+        const id = of?.ids[0] ?? h.me.last?.id; if (id) out.deeds.push({ do: 'correct', what, id, ...whose, ...money, ...measure, when }); else lose(); break; }
       case 'plan_day': case 'plan_week': out.deeds.push({ do: a.do, what, when: { day: a.day ?? h.me.today } }); break;
       case 'cannot': out.lines.push(say(LINE[a.kind as keyof typeof LINE] ?? 'notMine', {}, quiet)); break;
       default: break;                                                          // undo, forget, plan_now, help, foreign and care are no deeds: see `oneRoad`
@@ -92,6 +97,8 @@ function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | und
 /** `answers`: what they tapped or said in reply to a question of ours, about `said`. */
 export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] }): Promise<Answer> {
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = keepable(said, h.me.cleared), base = nothing(keep); if (!said) return base;
+  // A sentence that stays here, because of what stands in it or because the words that find such things have not come, is heard by no AI. Danger in it opens the page all the same, and nothing is sent.
+  if (dangerAlone(said) && (!listHere() || lacksIndia(said) || (said !== h.me.cleared && secrets(said).length))) return care(keep, h, v);
   // What is under the lock never leaves, and it is said so.
   if (secrets(said).length && said !== h.me.cleared) return secretStop(said, h, v, keep);
   // A note is a note as it stands, and no model reads it.
@@ -162,7 +169,7 @@ async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?
   const a: Answer = { ...base, state: 'done', deeds, change: done.change }; if (deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week')) return { ...a, opens: 'planned', line: done.placed ? say('placed', { n: `${done.placed}` }, v) : say('nothingToPlace', {}, v) };
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];
-  return { ...a, line: [confirm(deeds, h, v, done.untold), done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, quiet) : ''].filter(Boolean).join(' ') };
+  return { ...a, line: [confirm(deeds, h, v, done.untold), done.told ? say('bankHasIt', { amount: h.f.money(done.told.n, done.told.unit) }, quiet) : '', done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, quiet) : ''].filter(Boolean).join(' ') };
 }
 /** What is still open between them, once somebody has paid back. */
 function open(x: { who: string; left: number; unit: string; mine?: true }, h: Hands, v: Voice): string { const amount = h.f.money(Math.abs(x.left), x.unit), theirs = x.left > 0 !== !!x.mine; return x.left === 0 ? say('nothingOpen', { who: x.who }, v) : say(x.left < 0 ? (theirs ? 'owedToYou' : 'youOwe') : theirs ? 'stillOwes' : 'youStillOwe', { who: x.who, amount }, v); }

@@ -1,0 +1,23 @@
+# Was exactly this commit tested whole and green already, on its team's branch? Then main does not test it a second time (the lead, 27 December).
+# Only a push asks. Whoever starts a run by hand gets one: then this job says nothing and is still green, because GitHub passes over everything behind a job that was passed over. No answer means that it is tested.
+name: Seen
+on:
+  workflow_call:
+    inputs: { file: { type: string, required: true } }
+    outputs: { green: { value: '${{ jobs.look.outputs.green }}' } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: { actions: read }
+    outputs: { green: '${{ steps.look.outputs.green }}' }
+    steps:
+      - id: look
+        env: { GH_TOKEN: '${{ github.token }}', AT: '${{ github.repository }}', SHA: '${{ github.sha }}', FILE: '${{ inputs.file }}', EVENT: '${{ github.event_name }}' }
+        # A run whose name says "only" was a part of it.
+        run: |
+          [ "$EVENT" = push ] || exit 0
+          n=$(gh api "repos/$AT/actions/workflows/$FILE/runs?head_sha=$SHA&status=success&per_page=50" --jq '[.workflow_runs[] | select(.display_title | contains(", only ") | not)] | length' || echo 0)
+          echo "whole green runs of $FILE on $SHA: $n"
+          if [ "$n" -gt 0 ]; then echo green=yes >> "$GITHUB_OUTPUT"; fi

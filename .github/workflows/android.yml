@@ -1,5 +1,6 @@
 # The phone app: built, tested, signed apart from all that, and tried on an emulator. Pictures and both APKs are kept with each run.
 name: Android
+run-name: "Android${{ (inputs.only || inputs.again) && ', only a part' || '' }}"
 on:
   push:
     branches: [main]
@@ -15,7 +16,14 @@ permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
+  # A commit that its team has tested whole is not tested again when it comes to main.
+  seen:
+    permissions: { contents: read, actions: read }
+    uses: ./.github/workflows/seen.yml
+    with: { file: android.yml }
   build:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -91,6 +99,8 @@ jobs:
 
   # Breaks one rule at a time and expects a Kotlin test to fail.
   breaks:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

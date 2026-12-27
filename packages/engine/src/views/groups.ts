@@ -1,0 +1,54 @@
+// What a page gets about groups (docs/decisions/208). All words are ready to draw. Whatever another person wrote is drawn as text, never as a link, and never read as an order.
+// Fetched when it is first asked for. While the switch in shelves-on.ts is off, every view here says `off` and nothing leads to a page.
+import type { Line, Text } from '../api.ts';
+
+/** Somebody in a group. `name` is what they call themselves. `letter`: for the round sign. */
+export interface GroupPerson { id: string; name: Text; letter: Text; me?: true }
+/** One thing in one group. `id` is only good together with `group`. */
+export interface GroupRow {
+  id: string; group: string; name: Text; text?: Text;
+  note: Text;                                  // who wrote it and when: "you, just now". "Kiran, Friday"
+  right?: Text;                                // who has it and its day: "you · Fri". "no one yet"
+  tick?: 'open' | 'done';                      // something to do. Absent: something to know
+  take?: { how: 'take' | 'give'; label: Text };  // the button: "I'll take it", or "Give it back"
+  also?: Text[];                               // the same thing, written differently by two people while they were apart. Both stand, and `edit` settles it
+}
+export interface GroupFace { id: string; name: Text; called?: Text; people: GroupPerson[]; who: Text; over?: Line }   // called: this person's own name for it, which nobody else hears. who: "Neha, Sam, Vikram". over: nothing new comes here any more, and why
+/** A sign, a line and what stands small below it. */
+export interface GroupPoint { yes: boolean; text: Text; note: Text }
+
+type Off = { off: true };
+export interface GroupViews {
+  /** You, Your groups. `make`: there is room for one more. */
+  groups: { in: Record<string, never>; out: Off | { off?: undefined; line: Text; rows: GroupFace[]; make?: Text; foot: Text } };
+  /** One group. `mark`: the change that was just made, so that its row can stand out. `gone`: there is no such group here. */
+  group: { in: { id: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; face: GroupFace; rows: GroupRow[]; done: GroupRow[]; foot: Text; waits?: Text; invite?: Text; leave?: Text; letGo?: Text } };   // waits: "2 things go out when there is a connection". invite, leave, letGo: the label of a button that may stand there
+  /** Before somebody is invited: what they will see. */
+  groupInvite: { in: { id: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; send: Text; foot: Text; points: { title: Text; rows: GroupPoint[] } } };
+  /** Before somebody is taken out, or before one leaves (`who` is oneself). */
+  groupOut: { in: { id: string; who: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; points: { title: Text; rows: GroupPoint[] }; foot: Text; yes: Text; no: Text; me?: true } };
+  /** Tasks, Shared: what is still open, group by group, in the order of the list of groups. */
+  shared: { in: Record<string, never>; out: Off | { off?: undefined; line?: Line; groups: { face: GroupFace; rows: GroupRow[] }[]; foot: Text } };
+}
+
+/** Under an answer that comes from a group: whose words they are. Looked up each time it is drawn, so what was forgotten in the group stands here no more. */
+export interface GroupFrom { group: string; title: Text; letter: Text; words: Text; note: Text; foot: Text }   // "From Parents". P. The words. "Papa wrote this on Saturday 5 December". "Only Parents see this."
+
+/** Everything that changes who is in. Like `keys`: never a view and never a command, because a link and six digits are for the eyes once. */
+export type GroupStep =
+  | { step: 'make'; name: string; from: string }                  // from: what the others will call this person. Answers with `id`
+  | { step: 'invite'; id: string; base: string }                  // base: the address of the app. Answers with `link`, good for ten minutes and for one person
+  | { step: 'came' }                                              // after `invite`: waits until somebody has opened the link. Answers with `digits`
+  | { step: 'read'; link: string }                                // on the other phone: what the link says, before anything happens. Answers with `offer`
+  | { step: 'join'; link: string; from: string }                  // "Join". Answers with `digits`
+  | { step: 'same' }                                              // the digits are the same. Whoever invited: they are in. Whoever joins: waits for the other one's yes, and answers with `id`
+  | { step: 'stop' }                                              // "No, stop", "Not now", and whenever such a page is left
+  | { step: 'takeOut'; id: string; who: string }
+  | { step: 'leave'; id: string };
+export interface GroupBack {
+  ok: boolean; line?: Line;                                       // not ok: what to say. Nothing was changed then
+  need?: 'finger';                                                // open the lock with `keys` (step `finger`), and send the same step again
+  id?: string; link?: string;
+  digits?: { digits: string; title: Text; lead: Text; yes: Text; no: Text; foot: Text };
+  offer?: { title: Text; lead: Text; points: { title: Text; rows: GroupPoint[] }; model: Text; yes: Text; no: Text; foot: Text; name: Text };   // name: over the field for what the others will call them
+}

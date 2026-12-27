@@ -807,11 +807,12 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     if (d.repeat && d.money && !d.dose) await sinceWhen(d, said, r.acts.filter((x) => x.repeat && x.amount).length === 1, h);
     if ((d.do === 'log' || d.do === 'track') && d.who) { if (oneself(d.who.name, h.me.name)) delete d.who; else if (!d.dose && !saysMedicine(d.what)) d.what = titled(d.what, person?.name ?? d.who.name); }
     if (d.do === 'correct' && a.on) d.on = a.on;   // it was money
+    // "Paid 500 on 3 April", and the day was left out or put into the future: it was paid on the day that was said. "On 3/4" is of March or of April, and a guess would put it into the wrong month's sum (#170).
+    const own = ownWords ?? (r.acts.length === 1 ? whole : ''), on = ofMoney(a) && !d.repeat && own && saysPaidDay(own) ? await import('./paid-day.ts').then((g) => { if (g.onlyDay(d.what, h.me.today)) d.what = ''; return g.paidDay(own, h.me); }) : undefined, paidOn = on && 'could' in on ? on.could : [];
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
         d.when = when.day || bad ? when : { ...when, day: h.me.today };
-        // "Paid 500 on 3 April", and the day was left out or put into the future: it was paid on the day that was said. "On 3/4" is of March or of April, and a guess would put it into the wrong month's sum (#170).
-        const own = ownWords ?? (r.acts.length === 1 ? whole : ''), on = !d.repeat && own && saysPaidDay(own) ? await import('./paid-day.ts').then((g) => { if (g.onlyDay(d.what, h.me.today)) d.what = ''; return g.paidDay(own, h.me); }) : undefined, paidOn = on && 'could' in on ? on.could : []; if (on && 'day' in on) d.when = { day: on.day };
+        if (on && 'day' in on) d.when = { day: on.day };
         if (a.on) d.on = a.on;   // the plan it was for, also while its sum is asked (for-plan.ts)
         if (!money) { wonder(say('howMuch', {}, v), (a.offers ?? thousandth(a.amount, h.me.currency) ?? []).map((m, i) => ({ key: `sum${i + 1}`, label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })), { deed: d, need: 'amount' }); continue; }
         // "Kiran Rao paid me back 500", and there is a Kiran without a second name: the same one, or somebody else? A debt on the wrong name is two wrong debts.

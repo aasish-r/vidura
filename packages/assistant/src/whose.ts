@@ -17,6 +17,9 @@ export const apostrophes = (raw: string, names: string[] = []): string => names.
 export function owned(raw: string, names: string[] = []): string {
   const said = apostrophes(raw, names);
   const s = said.trim().replace(/[.!]+$/, ''), as = (list: RegExp[], verb: string): string | undefined => { for (const x of list) { const m = x.exec(s.replace(/^(?:Give|Gave|Remind|Please|Yaad|I)(?= )/, (w) => w.toLowerCase())); if (m && !namesOne(m[2]) && !saysMedicine(m[2]) && (saysMedicine(m[3]) || namesOne(m[3])) && ownerOf(m[3]) === undefined && !/^(?:I|You|We|He|She|They|It|Who|Doctor|Every|Each|Nobody|Everybody)$/.test(m[2])) return `${m[1]}${verb}${m[2][0].toUpperCase()}${m[2].slice(1)}'s ${m[3]}`; } return undefined; };
+  // "Zorvex at 9 pm every day, the tablet is for Amma": whose it is comes last, and stands in front from here on (#164).
+  const last = /^(.+?)[,;.]?\s+(?:and |aur )?(?:(?:the|this|that) (?:tablet|pill|capsule|medicine|syrup)|it|this one)(?: is|['’]s) for (?:my |our )?(\p{L}[\p{L}\p{M}]*)$/iu.exec(s), of = last && (names.some((n) => fold(n) === fold(last[2])) || ownerOf(`${last[2]}'s tablet`) !== undefined) ? last[2] : undefined;
+  if (last && of && !/^(?:me|myself)$/i.test(of) && ownerOf(last[1]) === undefined && (saysMedicine(s) || namesOne(last[1]))) return `${of[0].toUpperCase()}${of.slice(1)}'s ${last[1].replace(/^(?:please |remind me to |to )*(?:take |give )?/i, '')}`;
   return as(TOOK, 'took ') ?? as(HAS, '') ?? said;
 }
 /** Who stands in the name of a medicine: "Papa" for "Papa's BP tablet". As it was written, to be found among the people. */

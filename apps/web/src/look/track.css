@@ -156,7 +156,7 @@
 .entry .amount { flex: none; min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
 .entry.tone-plan .kind { color: var(--plan); font-weight: 600; }
 .entry.tone-attention .kind { color: var(--attention); font-weight: 600; }
-.entry.asks { background: var(--surface); border-radius: var(--radius-card); margin: 0 -4px; padding: 2px 10px 10px 14px; }
+.entry.unsure { background: var(--surface); border-radius: var(--radius-card); margin: 0 -4px; padding: 2px 10px 10px 14px; }
 .entry-asks { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .entry-asks > .second { flex: 1; min-width: 130px; }
 .entry-asks:has(.button:nth-of-type(3)) > .second { flex-basis: 100%; }

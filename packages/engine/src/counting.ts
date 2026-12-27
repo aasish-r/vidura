@@ -48,7 +48,7 @@ export function truths(c: Ctx, on: Used): Partial<Record<Question, boolean>> {
     ...(said.length >= 20 ? { undone: back.size * 10 > said.length } : {}),
     choices: said.some(chosen),
     money: new Set(done.filter((h) => h.effects.some((e) => e.kind === 'moves' && isMoney(e.unit))).map((h) => h.when.day)).size >= 2,
-    statement: made.some((t) => t.role === 'file' && t.file?.type === 'application/pdf'),
+    statement: made.some((t) => t.role === 'file' && t.file?.type === 'application/pdf' && t.page !== 'body'),    // a lab's report is no statement, and that there is one is told to nobody
     goals: done.some((h) => h.effects.some((e) => e.kind === 'serves' && c.s.find(e.thing)?.role === 'goal') || touches(h).some((t) => c.s.find(t.parent)?.role === 'goal' || c.s.find(t.serves)?.role === 'goal')),
     // A tablet is not counted, and neither is a task that looks like one.
     body: done.some((h) => h.effects.some((e) => { const t = c.s.find(e.thing); return !!t && (t.page === 'body' || t.line?.kind === 'body') && t.line?.unit !== 'dose'; })),

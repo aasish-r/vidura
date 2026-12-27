@@ -115,7 +115,13 @@ export const knows = (r: Ring, id: string): string | undefined => { const key = 
 export const cameWith = (r: Ring, keys: string[]): string[] => [...r.guests].filter(([, key]) => keys.includes(key)).map(([device]) => device)
 /** Six digits for a device, from its own keys and not from a name that somebody wrote. Both screens show them where a person has to say which device they mean.
  *  Somebody can try keys until theirs has the number of another, so two that are alike in one ring are both refused. */
-export const numberOf = (r: Ring, m: Member): string => { const h = hash(lp('vidura/1/number', unb64(r.ring), utf8(m.id), unb64(m.sign), unb64(m.kem))); return String(((h[0] * 0x1000000) + (h[1] << 16) + (h[2] << 8) + h[3]) % 1_000_000).padStart(6, '0') }
+export const numberOf = (r: Ring, m: Member): string => {
+  const had = numbers.get(m); if (had && had.ring === r.ring && had.id === m.id && had.sign === m.sign && had.kem === m.kem) return had.is
+  const h = hash(lp('vidura/1/number', unb64(r.ring), utf8(m.id), unb64(m.sign), unb64(m.kem))), is = String(((h[0] * 0x1000000) + (h[1] << 16) + (h[2] << 8) + h[3]) % 1_000_000).padStart(6, '0')
+  numbers.set(m, { ring: r.ring, id: m.id, sign: m.sign, kem: m.kem, is }); return is
+}
+/** Every page and every sentence asks who may open the records, and each time every number was made anew: a fifth of all that a test about keys did. What a number was made from is kept beside it and compared, so a changed key never shows an old one. All of it is public. */
+const numbers = new WeakMap<Member, { ring: string; id: string; sign: string; kem: string; is: string }>()
 /** Do these rules bind this holder, unless a lock stands behind what it does? */
 export const isBound = (r: Ring, id: string): boolean => (isBare(id) || r.guests.has(id)) && !isFirst(r, id)
 /** The sealed ring knows no guests, so the vault's says who they are. A guest, or a key that nobody has confirmed, may let a holder in there and nothing else: anything more would bring a new key. */

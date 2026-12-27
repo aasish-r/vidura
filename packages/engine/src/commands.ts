@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -7,7 +7,7 @@ import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
 import { spoken, weekday } from './format.ts';
-import { goesWithPaper } from './answers/lab-records.ts';
+import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
@@ -108,7 +108,7 @@ export function withAmount(es: Effect[], n: number): Effect[] | undefined {
 const FIELDS: Record<string, (v: unknown, c: Ctx) => boolean> = {
   name: (v) => typeof v === 'string' && !!v.trim(), text: (v) => typeof v === 'string', minutes: (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 1440,
   due: (v) => v === null || (!!v && typeof v === 'object' && isDay((v as { day?: unknown }).day)), day: isDay, amount: (v) => Number.isInteger(v) && (v as number) > 0,
-  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && c.s.find(v)?.line?.kind === 'spend', givesWay: (v) => v === true,
+  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && (c.s.find(v)?.line?.kind === 'spend' || v === 'gift' || v === 'shopping'), givesWay: (v) => v === true,
 };
 /** This fund gives way from now on, and no other one in its currency. Empty: it is no fund that could, or it does already. */
 export function marked(c: Ctx, id: Id): Thing[] {
@@ -124,7 +124,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
     if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
     // What is known is not written over. The old line stays as history and is never used again.
     if (t.role === 'known' && ('text' in plain || 'name' in plain)) {
-      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
+      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (t.id === LIMIT_IDS.day || t.id === LIMIT_IDS.extra) return undefined; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
@@ -133,6 +133,9 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
   const { minutes, ...words } = plain as { minutes?: number; text?: string }; let effects = amount === undefined ? h.effects : withAmount(h.effects, amount); if (!effects) return undefined;
+  // What an entry was for, tapped. One of the bank's teaches the shop as well (#128). Any other is found again by its name, the next time (lastTime in packages/money).
+  if (into && c.bank && h.via === 'read' && Object.keys(set).length === 1) { const unit = spent(h)?.unit, next = unit ? c.bank.taught(c, h, unit, into) : []; return next.length ? next : undefined; }
+  if (into && !c.s.find(into)) return undefined;
   if (into) { const from = spent(h)?.into; if (!from) return undefined; effects = effects.map((e) => e.thing === from ? { ...e, thing: into } : e); }
   const at = h.when.start?.slice(11); return [{ ...h, ...words, effects, when: { ...h.when, ...(day ? { day, ...(at ? { start: wall(day, at) } : {}) } : {}), ...(minutes ? { minutes } : {}) } }];
 }
@@ -184,7 +187,7 @@ export const goesWith = (c: Ctx, id: Id): Id[] => {
   const t = c.s.find(id), funds = t?.line?.kind === 'fund' ? [id] : t?.role === 'goal' || t?.role === 'project' ? c.s.things('line').filter((l) => l.parent === id && l.line!.kind === 'fund').map((l) => l.id) : [];
   // A deposit for a goal that is forgotten would leave the account every month, for nothing. What was put in has moved and stays, and so does the line that it lies on.
   const deposits = deposited(c, id).map((r) => r.id), ahead = deposits.flatMap((x) => c.s.touching(x).filter((h) => h.thing === x && h.state === 'planned').map((h) => h.id)), empty = funds.filter((x) => x !== id && !c.s.touching(x).some((h) => h.state === 'done'));
-  const report = t?.role === 'file' ? goesWithPaper(c, id) : [];
+  const report = t?.role === 'file' ? goesWithPaper(c, id) : t?.role === 'person' ? goesWithPerson(c, id) : [];
   const hours = [...report, ...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
   const all = [id, ...hours, ...[id, ...hours].flatMap((x) => around(c, x))]; return t ? [...new Set([...all, ...forgottenWith(c, all)])].filter((x) => x !== id) : [];
 };
@@ -197,7 +200,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'clearOld' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {

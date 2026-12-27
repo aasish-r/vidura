@@ -20,16 +20,20 @@ export function besideOf(o: Beside) {
     const { s } = o.ctx(), words = s.get(said), all = ids.map((id) => s.find(id)).filter((t): t is Thing => !!t && !t.from?.some((x) => x.id === said)); if (!words || isThing(words) || !all.length) return false;
     o.change(() => s.commit(o.ctx().w.me, all.map((t) => ({ ...t, from: [...t.from ?? [], { id: said, as: 'said' as const }] })))); return true;
   };
+  const read = async () => { if (coming.size) { let stop: ReturnType<typeof setTimeout> | undefined; await Promise.race([Promise.allSettled(coming), new Promise((yes) => { stop = setTimeout(yes, READ); })]); clearTimeout(stop); } };
   return {
     /** A file is being taken in. What was kept of it goes to the sentence just before it, or waits for the next one. */
     async file(work: Promise<Done>): Promise<Done> {
       coming.add(work); try { const d = await work; if (d.kept && !(last && near(last) && tie(last.id, [d.kept]))) files.push({ id: d.kept, at: o.clock() }); return d; } finally { coming.delete(work); }
     },
+    /** The files of this breath, once they are read. */
+    async near(): Promise<Id[]> { await read(); return files.filter(near).map((x) => x.id); },
     /** A sentence has its answer. True: a file belongs to it, and the answer is to be drawn again. */
     async said(t: Turn): Promise<boolean> {
       last = undefined; if (t.state === 'care' || t.state === 'stopped') { files = []; return false; }
-      const said = o.clock(), about = NAMES.test(t.said); if (!about) return false;
-      if (coming.size) { let stop: ReturnType<typeof setTimeout> | undefined; await Promise.race([Promise.allSettled(coming), new Promise((yes) => { stop = setTimeout(yes, READ); })]); clearTimeout(stop); }
+      // An answer that names the report speaks of it already: "I was tired", beside a report that was just read.
+      const said = o.clock(), names = (id: Id) => { const t0 = o.ctx().s.find(id)?.name; return !!t0 && !!t.line?.includes(t0); }, about = NAMES.test(t.said) || files.some((x) => names(x.id)); if (!about) return false;
+      await read();
       const mine = files.filter(near).map((x) => x.id); files = []; last = { id: t.id, at: said }; return tie(t.id, mine);
     },
     clear() { files = []; last = undefined; },
@@ -38,7 +42,7 @@ export function besideOf(o: Beside) {
 
 /** What an answer adds about a file that was handed over with the sentence. Drawn from the records each time, so that a sentence that is read again later still speaks of both. */
 export function aboutFile(c: Ctx, said: Id, words: string, r: Reply): string {
-  if (!['done', 'kept', 'asking'].includes(r.state)) return ''; const files = c.s.witnessedBy(said).filter((x): x is Thing => isThing(x) && x.role === 'file'); if (!files.length) return '';
+  if (!['done', 'kept', 'asking'].includes(r.state)) return ''; const files = c.s.witnessedBy(said).filter((x): x is Thing => isThing(x) && x.role === 'file' && x.page !== 'body'); if (!files.length) return '';
   return say('fileBeside', { thing: files.map((x) => x.name).join(', ') }, voiceFor('', words));
 }
 /** "Kept." says nothing more once the other sentence is there. */

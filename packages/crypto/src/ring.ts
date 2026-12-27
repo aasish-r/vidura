@@ -17,6 +17,10 @@ export const signed = (op: Op, h: Holder, lock?: With['lock']): Signed => {
 }
 const wrapInfo = (ring: string, epoch: number, member: string) => lp('vidura/1/wrap', unb64(ring), u32(epoch), utf8(member))
 export const newMemberId = (): string => b64(rand(16))
+/** The key that Google keeps for somebody (docs/decisions/210) says so in its id, which every device signs for and no id is ever used twice. So whoever holds the ring knows for certain whether there ever was one. The sixteen letters behind it are by chance. */
+const GOOGLES = 'google'
+export const googlesId = (): string => GOOGLES + newMemberId().slice(GOOGLES.length)
+export const isGoogles = (id: string): boolean => id.startsWith(GOOGLES)
 
 /** The entry a holder makes for itself. Making it is its consent to be in this ring. */
 export function memberEntry(ring: string, h: Holder, kind: Kind, id = newMemberId(), role: Role = 'owner', invite?: true): Member {

@@ -1,5 +1,5 @@
 // What a focus writes (#191, #144, docs/decisions/222): begun, ended, moved to another end, or told afterwards. Fetched when there is one.
-import { deepOf, type Effect, endFocus, FOCUS_MOST, type Happening, type Id, instant, livedOn, openFocus, type Rec, type Running, span, type Thing, type Wall, wallAt } from '@vidura/core';
+import { deepOf, type Effect, endFocus, FOCUS_MOST, type Happening, type Id, instant, isThing, livedOn, openFocus, type Rec, type Running, span, type Thing, type Wall, wallAt } from '@vidura/core';
 import type { FocusAct } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { upper } from './format.ts';
@@ -33,6 +33,10 @@ export function focusRecs(c: Ctx, x: FocusAct, id: () => Id): Did | undefined {
     return { recs: [...(before ? [before] : []), h], ...(before?.when.minutes && before.state === 'done' ? { before: { name: focusName(runs!), ...(runs!.h.focus?.art ? { art: runs!.h.focus.art } : {}), minutes: before.when.minutes } } : {}) };
   }
   if (x.do === 'spent') { const h: Happening = { ...base(upper(x.name), x.thing), state: 'done', when: { day: x.from ? dayOf(c, x.from) : x.day, ...(x.from ? { start: x.from } : {}), minutes: x.minutes }, effects: [] }; return { recs: [{ ...h, effects: effectsOf(c, h, x.minutes) }] }; }
+  if (x.do === 'rather') {
+    const h = c.s.get(x.id); if (!h || isThing(h) || h.state !== 'done' || !h.when.minutes) return undefined; const name = h.text && h.text !== NO_NAME ? h.text : '';
+    return { recs: [{ ...h, when: { ...h.when, minutes: x.minutes }, effects: effectsOf(c, h, x.minutes) }], before: { name, ...(h.focus?.art ? { art: h.focus.art } : {}), minutes: h.when.minutes } };
+  }
   const r = openNow(c).find((q) => q.h.id === x.id); if (!r) return undefined;
   if (x.do === 'end') { const h = ended(c, r, Math.min(at(c, x.at), c.w.now)); return { recs: [h], minutes: h.state === 'done' ? h.when.minutes! : 0 }; }
   const n = at(c, x.until) - r.from; return n > 0 && n <= FOCUS_MOST ? { recs: [{ ...r.h, when: { ...r.h.when, minutes: n } }] } : undefined;

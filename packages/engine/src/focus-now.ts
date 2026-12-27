@@ -44,3 +44,7 @@ export const TRIES: Record<Why, Text> = { stuck: 'Before you start, write the fi
 export const TRY = 'focus-try', TRY_DAYS = 7;
 export const tried = (c: Ctx): { of?: string; day?: string; yes: boolean } => { const [of, day, yes] = (c.s.find(TRY)?.text ?? '').split(' '); return { ...(of ? { of } : {}), ...(day ? { day } : {}), yes: yes === 'yes' }; };
 const triesNow = (c: Ctx): Text | undefined => { const t = tried(c); return t.yes && t.day && addDays(t.day, TRY_DAYS) > c.today ? TRIES[t.of as Why] : undefined; };
+/** All that went into it, as far as it was told: what serves it, and what was done for a task that has no project. */
+export function spentOn(c: Ctx, id: Id): { minutes: number; times: number } {
+  let minutes = 0, times = 0; for (const h of c.s.touching(id)) { if (h.act !== 'do' || h.state !== 'done') continue; const n = h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min').reduce((a, e) => a + (e.n ?? 0), 0) || (h.thing === id && (h.focus || h.via === 'said') ? h.when.minutes ?? 0 : 0); if (n) { minutes += n; times++; } } return { minutes, times };
+}

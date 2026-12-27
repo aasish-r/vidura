@@ -26,6 +26,7 @@ export interface Me extends Known {
   counts?: (Named & { /** The last sentence began it. */ fresh?: true })[];              // what is being counted for them ("Coffees", "Nights I am up"). Never sent: code only asks whether a sentence mentions one
   own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
   funds?: Named[];               // what they save for ("Trip"), so that the phone itself reads how much is there. Never sent
+  /** Hours that the last sentence told, or the clock that it ended: "No, 2 hours" is about them. */ told?: { id: Id };
   focus?: OnNow;               // what they are on now, if they said so. Never sent
   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
   open: Named[];                 // open tasks, events and rhythms
@@ -125,10 +126,12 @@ export interface SharedWith { id: string; name: string; called?: string; over?: 
 /** The word for an app of the phone (#185). Two apps may have one name. */
 export interface AppSaid { ids: Id[]; as: 'takes' | 'useful' | 'none' }
 /** What is done with a focus, or a clock that runs (focus-said.ts, decision 222). The hours are walls: which moments they are, the engine knows. */
-export type FocusAct = { do: 'begin'; name: string; art?: 'the' | 'your'; thing?: Id; from: Wall; until?: Wall } | { do: 'end'; id: Id; at: Wall } | { do: 'until'; id: Id; until: Wall } | { do: 'spent'; name: string; art?: 'the' | 'your'; thing?: Id; day: Day; from?: Wall; minutes: number };
+export type FocusAct = { do: 'begin'; name: string; art?: 'the' | 'your'; thing?: Id; from: Wall; until?: Wall } | { do: 'end'; id: Id; at: Wall } | { do: 'until'; id: Id; until: Wall } | { do: 'spent'; name: string; art?: 'the' | 'your'; thing?: Id; day: Day; from?: Wall; minutes: number } | { do: 'rather'; id: Id; minutes: number };
 /** The one that nobody has ended. `asks`: it ran for so long without a word that Vidura asks about it. */
 export interface OnNow { id: Id; name: string; /** What stands before the name in a sentence. */ art?: 'the' | 'your'; from: Wall; until?: Wall; asks?: true }
 export interface Hands {
+  /** All that went into this task or project, or into the tasks under it, as far as it was told. */
+  spentOn?(id: Id): { minutes: number; times: number };
   /** Undefined: it was over already, on another device or by a tap. `minutes`: how long it was. `before`: the one that this ended. */
   focus?(x: FocusAct): Promise<{ change: string; minutes?: number; before?: { name: string; art?: 'the' | 'your'; minutes: number } } | undefined>;
   /** The apps that were seen on this phone. They stay on the device: no job may take them. */

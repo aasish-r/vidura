@@ -17,7 +17,7 @@ import { toldByBank } from './bank.ts';
 import { file, legsFor } from './deeds.ts';
 import { isWork } from './work.ts';
 import { idsFrom } from './made-of.ts';
-import { focusHere, focusName } from './focus-now.ts';
+import { focusHere, focusName, spentOn } from './focus-now.ts';
 import { lookOn } from './look-open.ts';
 import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
@@ -198,6 +198,7 @@ export function turnsOf(o: Told): Turns {
       askedEnd: (ids) => saidBefore(o.ctx(at), id).some((x) => ((replyOf(x)?.question?.options ?? []) as Option[]).some((y) => y.key === 'over' && y.deeds?.some((d) => !!d.id && ids.includes(d.id)))),
       async limitsAt(most) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }), now = o.ctx(at), wrong = m.limitWrong(now, most); if (wrong === 'no') return { no: true }; if (wrong) { const works = m.shorter(now, most.day!); return { usual: m.usualDay(now), ...(works ? { works } : {}) }; } const recs = m.limitRecs(now, most); return { change: recs.length ? o.change((c) => c.s.commit(c.w.me, recs, { from: id }).at) : '' }; },
       apps: () => appsNow(o.ctx(at)), async appIs(x) { return o.change((c) => c.s.commit(c.w.me, x.ids.flatMap((i) => wordFor(c, i, x.as)), { from: id }).at); },
+      spentOn: (of) => spentOn(o.ctx(at), of),
       async focus(x) { const m = await import('./focus-record.ts').catch(() => { throw new NotRead('the focus did not come'); }); return o.change((c) => { const did = m.focusRecs(c, x, () => idsFrom(c, id)('do')); if (!did) return undefined; const { recs, ...of } = did; return { change: c.s.commit(c.w.me, recs, { from: id }).at, ...of }; }); },
       async worksAt(w, most) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }); return m.goodWorks(w) ? o.change((c) => (m.sides(c), c).s.commit(c.w.me, [...m.workRecs(c, w), ...(most ? m.limitRecs(c, { day: most }) : [])], { from: id }).at) : ''; },
       async ahead(asks, question) { const m = await aheadOf(), l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', here?.to === 'turn' ? here.id : undefined, question); if (l) kept.look = l; return !!l; },
@@ -478,6 +479,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c), before: formerOf(c), ...((counts) => (counts.length ? { counts } : {}))(things.filter((t) => t.line?.unit === 'count' && t.line.shape === 'sum' && !t.with && (!t.about || t.about === c.w.me) && !t.sealed && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name, ...(changed?.made.some((x) => x.id === t.id) ? { fresh: true as const } : {}) }))), ...(c.medicines ? { noMedicines: true as const } : {}),
     funds: things.filter((t) => t.line?.kind === 'fund' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
+    ...((h) => (h ? { told: { id: h.id } } : {}))((touched ?? []).filter((x): x is Happening => !isThing(x) && x.act === 'do' && x.state === 'done' && !!x.when.minutes && (!!x.focus || x.effects.some((e) => e.kind === 'serves' && e.unit === 'min') || (r?.line ?? '').startsWith(`${c.f.minutes(x.when.minutes)} on `))).at(-1)),
     ...((r) => (r ? { focus: { id: r.h.id, name: focusName(r), ...(r.h.focus?.art ? { art: r.h.focus.art } : {}), from: wallAt(r.from, o.zone), ...(r.until ? { until: wallAt(r.until, o.zone) } : {}), ...(r.is === 'asks' ? { asks: true as const } : {}) } } : {}))(focusHere(c)),
     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
     plans: things.filter((t) => (t.role === 'goal' || t.role === 'project' || isWork(t)) && t.state !== 'done' && t.state !== 'dropped' && !t.sealed).map((t) => ({ id: t.id, name: t.name, ...(things.some((l) => l.parent === t.id && l.line?.kind === 'fund' && l.state !== 'dropped') ? { fund: true as const } : {}) })),

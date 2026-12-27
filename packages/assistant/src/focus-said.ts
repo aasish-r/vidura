@@ -45,15 +45,21 @@ const OVER = re(`(?:i )?(?:have |['’]ve |['’]?m |am )?(?:just )?(?:stopped|s
 const MORE = re(`(?:(?<n>${LONG}) more|(?<u>${N}) more (?<w>minutes?|mins?|hours?)|(?:another|give me) (?<m>${LONG})(?: more)?)`), WHEN = '(?: (?<day>today|yesterday|(?:on |last )?(?:mon|tues|wednes|thurs|fri|satur|sun)day))?';
 const SPENT = [re(`(?:i )?(?:have |['’]ve )?(?:worked|focus(?:s)?ed)(?: for)? (?<n>${LONG}) on ${X}${WHEN}`), re(`(?:i )?(?:have |['’]ve )?(?:worked|focus(?:s)?ed) on ${X} for (?<n>${LONG})${WHEN}`), re(`(?:i )?(?:have |['’]ve )?spent (?<n>${LONG}) (?:working )?on ${X}${WHEN}`), re(`(?:i )?(?:have |['’]ve )?(?:worked|focus(?:s)?ed) on ${X} from (?<a>${AT}) (?:to|till|until) (?<b>${AT})${WHEN}`)];
 const RUNS = /^(?:is (?:a|the|my|any) (?:clock|focus|timer) (?:still )?(?:running|on)|am i (?:still )?focus(?:ing|ed|sed)|what am i (?:working on|focus(?:s)?ing on|on)(?: right)?(?: now)?|how long have i been (?:on (?:this|it)|focus(?:s)?ing|working on (?:this|it)))[? .]*$/i;
+/** How long it has been so far, of all that is on record. A stretch of days is another question, and goes its usual way. */
+const ASKED = new RegExp(`^how (?:long|much time|many hours) (?:have i|did i|i have|i['’]ve) (?:spen[dt]|work(?:ed)?|focus(?:s?ed)?|put in)(?: (?:working )?(?:on|into)) ${X}(?: so far| in all| altogether| in total)?[? .]*$`, 'iu');
+/** "No, 2 hours", right after hours were told or a clock was ended. */
+const RATHER = re(`(?:no|nope|sorry|actually)[,. ]+(?:it was |that was |i mean(?:t)? |make (?:it|that) )?(?:only |just )?(?<n>${LONG})(?: not .+)?`);
 /** What begins later, or is a way of life, is no clock that starts now. */
 const LATER = /(?<!\p{L})(?:today|tomorrow|tonight|yesterday|later|next|this|every|each|daily|weekly|always|more|less|week|month|year|morning|afternoon|evening|night|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|when|if|after|before|because|instead|not|at|from|till|until|for|and then)(?!\p{L})/iu;
 const LIFE = /^(?:my |the )?(?:health|life|self|myself|family|sleep|breath(?:ing)?|positives?|good(?: things)?|future|present|me|you|what matters|it|this|that|them|things?|something|stuff)$/i;
 const DAYS = ['sun', 'mon', 'tues', 'wednes', 'thurs', 'fri', 'satur'];
 
 /** The first look, cheap enough for every sentence. */
-export type Heard = { act: FocusAct } | { which: Named[]; acts: FocusAct[] } | { runs: true };
+export type Heard = { asked: Named[] } | { act: FocusAct } | { which: Named[]; acts: FocusAct[] } | { runs: true };
 export function focusSaid(text: string, me: Me): Heard | undefined {
-  const s = text.trim().replace(/\s+/g, ' '), run = me.focus; if (s.length > 120) return undefined; if (RUNS.test(s)) return { runs: true }; if (/[?？\n]/.test(s) || saysMedicine(s) || namesOne(s)) return undefined;
+  const s = text.trim().replace(/\s+/g, ' '), run = me.focus; if (s.length > 120) return undefined; if (RUNS.test(s)) return { runs: true }; const how = ASKED.exec(s)?.groups; if (how) { const hits = LATER.test(how.what) ? [] : named(how.what, ofWork(me)); return hits.length && hits.length <= 4 ? { asked: hits } : undefined; }
+  const no = me.told && RATHER.exec(s)?.groups, right = no && minutesIn(no.n); if (right) return { act: { do: 'rather', id: me.told!.id, minutes: right } };
+  if (/[?？\n]/.test(s) || saysMedicine(s) || namesOne(s)) return undefined;
   const all = ofWork(me), one = (what: string, make: (n: { name: string; art?: 'the' | 'your'; thing?: string }) => FocusAct, any: boolean): Heard | undefined => {
     const w = what.trim(), hits = named(w, all); if (me.medicines?.some((m) => bare(m.name) === bare(w))) return undefined;
     if (hits.length === 1) return { act: make({ name: clean(w), ...artOf(w), thing: hits[0].id }) }; if (hits.length > 1) return hits.length <= 4 ? { which: hits, acts: hits.map((h) => make({ name: h.name, thing: h.id })) } : undefined;
@@ -88,6 +94,7 @@ export function focusLine(x: FocusAct, was: OnNow | undefined, f: Hands['f'], of
   const on = (y: { name: string; art?: 'the' | 'your' } | undefined) => (y?.name ? `You are on ${inside(y)}` : 'You are in focus');
   if (x.do === 'begin') return `${on(x)} ${x.until ? `until ${f.clock(x.until)}` : `since ${f.clock(x.from)}`}.${of?.before ? ` ${of.before.name ? cap(inside(of.before)) : 'The focus before'} ended there, after ${f.minutes(of.before.minutes)}.` : ''}`;
   if (x.do === 'until') return `${on(was)} until ${f.clock(x.until)}.`;
+  if (x.do === 'rather') return of?.before ? `${f.minutes(x.minutes)}${of.before.name ? ` on ${inside(of.before)}` : ''}, instead of ${f.minutes(of.before.minutes)}.` : `${f.minutes(x.minutes)}.`;
   if (x.do === 'spent') return `${f.minutes(x.minutes)} on ${inside(x)}, ${x.from ? `from ${f.clock(x.from)}` : f.day(x.day)}.`;
   return `${f.minutes(of?.minutes ?? 0)}${was?.name ? ` on ${inside(was)}` : ' of focus'}, ${f.clock(was!.from)} to ${f.clock(x.at)}.`;
 }
@@ -95,6 +102,10 @@ export function focusLine(x: FocusAct, was: OnNow | undefined, f: Hands['f'], of
 export async function focusTurn(text: string, h: Hands, nothing: Omit<Answer, 'line'>): Promise<Answer | undefined> {
   const x = focusSaid(text, h.me), run = h.me.focus; if (!x || !h.focus) return undefined;
   if ('runs' in x) return { ...nothing, state: 'done', line: run ? focusLine({ do: 'begin', name: run.name, ...(run.art ? { art: run.art } : {}), from: run.from, ...(run.until ? { until: run.until } : {}) }, undefined, h.f) : 'No focus is running.' };
+  if ('asked' in x) {
+    const all = x.asked.map((t) => ({ t, n: h.spentOn?.(t.id) ?? { minutes: 0, times: 0 } })), some = all.filter((y) => y.n.minutes > 0);
+    const line = some.length ? `${some.map(({ t, n }) => `${cap(inside({ name: t.name }))}: ${h.f.minutes(n.minutes)}${n.times > 1 ? `, in ${n.times} stretches` : ''}.`).join(' ')} I count only what you told me.` : `Nothing yet for ${x.asked.map((t) => inside({ name: t.name })).join(' or ')}. I count only what you tell me.`; return { ...nothing, state: 'done', line, show: x.asked.map((t) => t.id) };
+  }
   if ('which' in x) return { ...nothing, state: 'asking', question: { text: 'Which one do you mean?', options: x.which.map((t, i) => ({ key: `f${i + 1}`, label: t.name, focus: x.acts[i] })) } };
   return done(x.act, h, nothing);
 }

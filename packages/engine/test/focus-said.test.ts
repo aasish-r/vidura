@@ -65,3 +65,12 @@ test('it stands in the place of its block in the day, and two of one name are as
   const rows = async () => { const v = await l.day(); return [...v.above, ...v.today, ...v.below].filter((r) => /pitch/i.test(r.name)).length; }; assert.equal(await rows(), 1); await l.e.say('Focus on the pitch till 11'); assert.equal(await rows(), 0); await l.later(90); assert.equal(await rows(), 1, 'and once afterwards');
   const q = await l.e.say('Started on the Meridian'); assert.equal(q.state, 'asking'); assert.deepEqual(q.question!.options.map((o) => o.label), ['Meridian website', 'Meridian brochure']); await l.e.run({ do: 'choose', turn: q.id, key: 'f2' }); assert.equal(l.all().find((h) => h.state === 'planned')!.thing, 'w2');
 });
+test('how long it has been so far, of what was told and nothing else, and "No, 2 hours" puts the last one right', async () => {
+  using l = await life(); const c = l.e.ctx(), base = { by: c.w.me, via: 'said' as const, made: c.now }; c.s.commit(c.w.me, [{ ...base, id: 'w1', role: 'project', name: 'Meridian website' }, { ...base, id: 'k', role: 'task', name: 'Write the pitch' }]);
+  assert.match((await l.e.say('How long have I spent on the Meridian website?')).line!, /^Nothing yet for .*Meridian website/); await l.e.say('Worked 3 hours on the Meridian website yesterday');
+  const a = await l.e.say('No, 2 hours'); assert.match(a.line!, /^2h on .*Meridian website, instead of 3h\.$/); assert.match((await l.e.say('How much time have I spent on the Meridian website?')).line!, /: 2h\. I count only what you told me\.$/);
+  await l.e.run({ do: 'undo', change: a.change! }); assert.match((await l.e.say('How long have I worked on the Meridian website so far?')).line!, /: 3h\./);
+  await l.e.say('Worked 40 minutes on the pitch'); await l.e.say('Worked 50 minutes on the pitch'); assert.match((await l.e.say('How long have I spent on the pitch?')).line!, /90m|1h 30m/);
+  // Said of anything else, a "No" with a length is nothing of the kind.
+  using m = await life(); await m.e.say('Rent is 22000 on the 1st'); const n = [...m.e.ctx().s.haps()].filter((h) => h.state === 'done' && h.act === 'do').length; await m.e.say('No, 2 hours'); assert.equal([...m.e.ctx().s.haps()].filter((h) => h.state === 'done' && h.act === 'do').length, n);
+});

@@ -110,4 +110,7 @@ test('the page about privacy names Google where a calendar can be read, and only
   const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, ''), on = privacy(html, 'x'); assert.doesNotMatch(off, /Your calendar at Google|data-when/); assert.match(on, /<h2>Your calendar at Google<\/h2>/); assert.doesNotMatch(on, /data-when|hidden>/);
   for (const x of [off, on]) assert.match(x, /What goes to a model/); assert.throws(() => privacy('<p>', '')); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to an AI model', 'kept nowhere']) assert.ok(on.includes(x), x);
 });
-test('the switch is off in what is deployed today', () => { assert.deepEqual(JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')), { calendar: '', for: 'try' }); });
+test('what is deployed today holds the owner’s client id for the calendar, and offers it to nobody who did not open the address for a try', () => {
+  const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { calendar, for: whom } = JSON.parse(now) as { calendar: string; for: string }; assert.match(calendar, /^457833672633-/); assert.equal(whom, 'try', 'for everybody only after the owner has tried it, and by a change of this line');
+  assert.match(page('<meta name="google-calendar" content="" />', calendar, site(settings, android, now).hosts[0], site(settings, android, now).calendarFor), /data-at="https:\/\/vidura\.day" data-for="try"/);
+});

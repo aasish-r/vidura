@@ -143,6 +143,7 @@ export type Command =
   | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'leaveHere'; without?: true; still?: string }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
+  | { do: 'clearOld' }                                           // records that never had a key at Google go, from here and from the server. Any others stay, and `ok` is false
   | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
@@ -172,6 +173,7 @@ export interface Status {
   model?: 'ask' | 'yes' | 'no';                                  // may words go to a model? ask: nobody has been asked. Absent while there is no way to one, because then there is nothing to ask
   tells?: true;                   // there is a way to the people who make Vidura: the answer to "Tell us what went wrong"
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`
+  old?: true;                                                    // records from before Google was the way in: no key at Google was ever made for them
   start?: 'hello' | 'say';                                       // the first minute. hello: nobody has said how to be addressed. say: that is answered, and nothing has been said yet
   forgets?: true;                                                // this window keeps nothing after it closes
   trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere' | 'forgetting' | 'held' | 'silent';   // silent: the browser does not answer about its own store, and is asked again.  broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it. forgetting: everything is being forgotten, here or in another window. held: a window has not let go yet, and the wiping waits for it

@@ -26,13 +26,6 @@ export const COPY = {
   nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.',
   wordForWord: 'Word for word, with what each became.', quoted: 'Only your words are quoted back to you. What you write in Notes, Vidura reads only when you ask about it.',
   allYouSaid: 'All you said', toToday: 'Back to today', say: 'Say:', yourWords: 'Your words',
-  medicine: {
-    stops: 'stops', pauses: 'is left out', facts: { name: 'Medicine', who: 'Whose', times: 'Rings at', days: 'Days', ends: 'How long' }, mine: 'Mine', noName: 'No name yet', noHour: 'no hour yet', needed: 'only when needed, never rings', everyDay: 'Every day', noEnd: 'No last day',
-    each: (n: number, unit: 'day' | 'week' | 'month') => (n > 1 ? `Every ${n} ${unit}s` : `Every ${unit}`), fromDay: (d: string) => `from ${d}`, untilDay: (d: string) => `until ${d}`, onlyOn: (d: string) => `only on ${d}`, onlyAt: (x: string) => `Only the one at ${x}.`, untilNow: (x: string) => `Until now ${x}.`, again: (x: string, d: string) => `Until now ${x}, and again after ${d}.`, look: 'Please look: I am not sure', unplaced: (x: string) => `I could not place “${x}”.`,
-    lastOn: (d: string) => `The last one is on ${d}.`, quiet: (a: string, b?: string) => (b && b !== a ? `It does not ring from ${a} to ${b}.` : b ? `It does not ring on ${a}.` : `It does not ring from ${a} on.`),
-    name: 'Name', dose: 'How much each time', whose: 'Whose is it?', hour: 'Hour', hourOf: (n: number) => `Hour ${n}`, addHour: 'Add an hour', takeOut: (x: string) => `Take out ${x}`, days: 'On which days', first: 'First day', last: 'Last day', notThis: 'Not this one', keepIt: 'Leave it as it is', leftOut: (x: string) => `${x} stays as it is.`, back: 'Put it back',
-    needs: 'A name and an hour are needed before it can ring.', lower: (x: string) => (x === 'Every day' ? 'every day' : x === 'No last day' ? 'no last day' : x), right: 'Right', notNow: 'Not now',
-  },
   drag: 'Drag a block to move it, or say it.', move: 'Move', moveIt: 'Move it', anotherTime: 'Another time', setTime: 'Set it', day: 'Day', time: 'Time',
   onThisTask: 'On this task', keepSealed: 'Keep it sealed?', guessWas: 'Vidura’s sealed guess was', decided: 'Decided',
   caught: 'Numbers shaped like a PAN, a card or an Aadhaar are caught on this device before anything leaves it.',

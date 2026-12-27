@@ -2,18 +2,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import type { Act } from '@vidura/assistant';
 import { jobs } from '@vidura/assistant';
 import type { Happening } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
-import { createEngine } from './ai.ts';
-import type { Host } from '../src/host.ts';
+import { createEngine, type Host } from '../src/host.ts';
 import * as relays from '../src/relay.ts';
 import { replyOf } from '../src/reply.ts';
 import { sentOf as allSent } from '../src/went.ts';
 import { meeting } from './meeting.ts';
+import type { Said } from './read-as.ts';
 import { type NodeSql, nodeSql, onDisk, whole } from './node-sql.ts';
 import { stands } from './stands.ts';
 
@@ -21,8 +20,8 @@ const { relayOver } = relays;
 /** Nothing left. On code that does not know the difference it is an error like any other. */
 const notSent = () => new ((relays as { NotSent?: new (m: string) => Error }).NotSent ?? Error)('no way out');
 const BY = 'some-model low 1a2b3c4d', HARD = 'The thing with the landlord, you know', NOON = Date.UTC(2026, 11, 17, 6, 30);
-const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
-const reading = (...acts: Act[]) => ({ out: { acts, unsure: 'none' }, by: BY }), task = reading(A('task', { what: 'talk to the landlord' }));
+const A = (d: Said['do'], m: Partial<Said> = {}): Said => ({ do: d, ...m });
+const reading = (...acts: Said[]) => ({ out: { acts, sure: true }, by: BY }), task = reading(A('task', { what: 'Talk to the landlord' }));
 type Body = { job: string; input: Record<string, string> };
 /** A device with our own way to the relay, and a relay that answers as it is told. `went` is what truly left. */
 function made(answer: (b: Body, n: number) => unknown, o: { sql?: NodeSql; tickets?: () => string[] | 'full'; reaches?: () => boolean; clock?: () => number } = {}) {
@@ -37,7 +36,7 @@ const listed = async (e: Host, id: string) => { const used = await e.once('used'
 const shows = async (e: Host, id: string, words: string, why: string) => { const l = await listed(e, id); assert.ok(l.request?.includes(words), `${why}: "What I used"`); assert.ok(l.log, `${why}: the list of what left`); assert.ok(l.forget, `${why}: "Forget everything"`); };
 const hides = async (e: Host, id: string, why: string) => assert.deepEqual(await listed(e, id), { request: undefined, log: false, forget: false }, why);
 
-const broken = { out: { get acts(): never { throw new TypeError('the landlord, in a message of ours'); }, unsure: 'none' } };
+const broken = { out: { get acts(): never { throw new TypeError('the landlord, in a message of ours'); }, sure: true } };
 const ENDS: [string, (b: Body, n: number) => unknown][] = [
   ['answered', () => task], ['late', () => ({ no: 'late' })], ['the connection broke on the way back', () => new Error('cut')], ['nonsense', () => ({ out: 42 })], ['nonsense for the relay', () => ({ no: 'garbled' })],
   ['nothing but words', () => reading(A('words', { what: HARD }))], ['refused', () => ({ no: 'refused' })], ['our relay rests', () => ({ no: 'resting' })], ['the app is too old', () => ({ no: 'version' })], ['no answer that anybody can read', () => null], ['our own code fails', () => broken],
@@ -46,8 +45,8 @@ for (const [name, end] of ENDS) test(`what went out is in all three places: ${na
   const { e, went } = made(end); await yes(e); const t = await e.say(HARD); assert.ok(went.length); await shows(e, t.id, went[0].input.said, name);
 });
 for (const [name, end] of ENDS) test(`the same for what is read later, after it was said offline: ${name}`, async () => {
-  let at = NOON; const { e, went, way } = made(() => notSent(), { clock: () => at }); await yes(e); const t = await e.say('Lunch 400'); assert.equal(went.length, 0); await hides(e, t.id, 'not yet');
-  way.on = end === ENDS[0][1] ? () => reading(A('spend', { what: 'Lunch', amount: '400' })) : end; at += 3_600_000; e.tick(); await e.idle(); assert.ok(went.length); await shows(e, t.id, went[0].input.said, name); assert.equal(went[0].input.said, 'Lunch NUMBER1', 'word for word is what went, and not what was said');
+  let at = NOON; const { e, went, way } = made(() => notSent(), { clock: () => at }); await yes(e); const t = await e.say('Call 98480 22338 for lunch'); assert.equal(went.length, 0); await hides(e, t.id, 'not yet');
+  way.on = end === ENDS[0][1] ? () => reading(A('task', { what: 'Call X1 for lunch' })) : end; at += 3_600_000; e.tick(); await e.idle(); assert.ok(went.length); await shows(e, t.id, went[0].input.said, name); assert.equal(went[0].input.said, 'Call X1 for lunch', 'word for word is what went, and not what was said');
 });
 test('the connection broke on the way back: the words had left', async () => { const { e, went } = made(() => new Error('cut')); await yes(e); const t = await e.say(HARD); assert.equal(went.length, 1); assert.equal(sentOf(e, t.id)!.length, 1); });
 test('our relay rests, and no model was asked: the words had left this device', async () => { const { e, went } = made(() => ({ no: 'resting' })); await yes(e); const t = await e.say(HARD); assert.equal(went.length, 1); assert.equal(sentOf(e, t.id)!.length, 1); });
@@ -62,11 +61,21 @@ test('a ticket was stale and there is no other: the words had left with the firs
 test('while there is no connection, trying again writes nothing', async () => {
   let at = NOON; const { e } = made(() => notSent(), { reaches: () => false, clock: () => at }); await yes(e); await e.say(HARD); const n = e.store.log.size; for (let i = 0; i < 90; i++) { at += 60_000; e.tick(); await e.idle(); } assert.equal(e.store.log.size, n);
 });
+test('offline, not reached, too busy and turned away are four answers, and each is true', async () => {
+  const lines: string[] = [], real = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), no = () => new TypeError('no');
+  const said = async (onLine: boolean, answer: () => unknown) => { Object.defineProperty(globalThis, 'navigator', { value: { onLine }, configurable: true }); const { e } = made(answer); await yes(e); const t = await e.say(HARD), kept = e.store.get(t.id); assert.ok(kept && 'text' in kept && kept.text === HARD, 'the words are kept'); return t.line!; };
+  try { lines.push(await said(false, no), await said(true, no), await said(true, () => ({ no: 'busy' })), await said(true, () => new Error('status 403'))); } finally { if (real) Object.defineProperty(globalThis, 'navigator', real); }
+  assert.match(lines[0], /when I can ask the AI/); assert.match(lines[1], /could not reach the server/); assert.doesNotMatch(lines[1], /when I can ask the AI/); assert.match(lines[2], /The reader is busy/); assert.match(lines[3], /Our server turned me away/);
+});
+test('two sentences of one minute that waited: what goes with the first holds nothing of the second, and the second knows of the first', async () => {
+  let at = NOON; const { e, went, way } = made(() => notSent(), { clock: () => (at += 1) }); await yes(e); await e.say('The first thing'); await e.say('The second thing'); assert.equal(went.length, 0); way.on = (b) => reading(A('task', { what: b.input.said })); at += 3_600_000; for (let i = 0; i < 4; i++) { e.tick(); await e.idle(); at += 60_000; }
+  const of = (said: string) => went.find((b) => b.input.said === said)!; assert.doesNotMatch(JSON.stringify(of('The first thing')), /second/); assert.match(of('The second thing').input.before ?? '', /The first thing/); assert.equal([...e.store.things('task')].length, 2);
+});
 
 // ---- before it goes
 test('it is on the disk before the first letter goes: an app that is killed while it waits knows it afterwards, and so does the tab that takes over', async () => {
-  const sql = nodeSql(); let onIt = ''; const { e } = made(() => { onIt = onDisk(sql); return new Promise(() => {}); }, { sql }); await yes(e); void e.say(HARD, undefined, undefined, 'one'); while (!onIt) await new Promise((r) => setTimeout(r, 1)); assert.match(onIt, /"job":"understand"/); e.stop();
-  const next = made(() => task, { sql, reaches: () => false }); next.e.tick(); await next.e.idle(); await shows(next.e, 'one', HARD, 'killed'); const third = made(() => task, { sql }); third.e.tick(); await third.e.idle(); assert.equal((await third.e.once('turn', { id: 'one' })).state, 'done'); assert.deepEqual(sentOf(third.e, 'one')!.map((x) => [x.job, !!x.got]), [['understand', true]], 'the same words twice are one entry'); assert.equal(onDisk(sql), whole(third.e.store));
+  const sql = nodeSql(); let onIt = ''; const { e } = made(() => { onIt = onDisk(sql); return new Promise(() => {}); }, { sql }); await yes(e); void e.say(HARD, undefined, undefined, 'one'); while (!onIt) await new Promise((r) => setTimeout(r, 1)); assert.match(onIt, /"job":"act"/); e.stop();
+  const next = made(() => task, { sql, reaches: () => false }); next.e.tick(); await next.e.idle(); await shows(next.e, 'one', HARD, 'killed'); const third = made(() => task, { sql }); third.e.tick(); await third.e.idle(); assert.equal((await third.e.once('turn', { id: 'one' })).state, 'done'); assert.deepEqual(sentOf(third.e, 'one')!.map((x) => [x.job, !!x.got]), [['act', true]], 'the same words twice are one entry'); assert.equal(onDisk(sql), whole(third.e.store));
 });
 test('if it cannot be written down, it does not go', async () => {
   const sql = nodeSql(), { e, went } = made(() => task, { sql }); await yes(e); let kept = false; sql.step = (s) => { if (s === 'after' && e.store.get('one')) kept = true; else if (kept) throw new Error('full'); }; await e.say(HARD, undefined, undefined, 'one').catch(() => undefined); delete sql.step; assert.ok(kept, 'the words are there'); assert.equal(went.length, 0); assert.match(onDisk(sql), /landlord/);
@@ -84,9 +93,9 @@ test('forgotten while the answer is on its way: nothing is made of it, no word s
 
 // ---- what came back
 test('what came back stands beside it, with the mark of what wrote it; nothing of it is shown', async () => {
-  const { e } = made(() => task); await yes(e); const t = await e.say(HARD), [s] = sentOf(e, t.id)!; assert.deepEqual([s.job, JSON.parse(s.got!), s.by, s.fault], ['understand', task.out, BY, undefined]);
+  const { e } = made(() => task); await yes(e); const t = await e.say(HARD), [s] = sentOf(e, t.id)!; assert.deepEqual([s.job, JSON.parse(s.got!), s.by, s.fault], ['act', task.out, BY, undefined]);
   const kept = JSON.parse(stands(e)) as ({ id: string } & Record<string, unknown>)[]; assert.deepEqual(kept.find((r) => r.id === t.id)![`sent_${e.store.device}`], [s]);
-  for (const page of [await e.once('turn', { id: t.id }), await e.once('used', { answer: t.id }), await e.once('leaves', {})]) assert.doesNotMatch(JSON.stringify(page), /some-model|unsure/);
+  for (const page of [await e.once('turn', { id: t.id }), await e.once('used', { answer: t.id }), await e.once('leaves', {})]) assert.doesNotMatch(JSON.stringify(page), /some-model|"sure"/);
 });
 test('nonsense is kept as it came, and after a mistake of ours its kind and its place, never its message', async () => {
   const a = made(() => ({ out: { hello: 'world' }, by: BY })); await yes(a.e); assert.deepEqual(sentOf(a.e, (await a.e.say(HARD)).id)!.map((x) => [x.got, x.by]), [['{"hello":"world"}', BY]]);
@@ -98,14 +107,14 @@ test('a mistake of ours in a sentence that is read later is tried again after a 
 test('a mark that is no mark is not believed', async () => { for (const by of [42, 'x'.repeat(81), 'a\nb', '<b>', { a: 1 }]) { const { e } = made(() => ({ ...task, by })); await yes(e); assert.equal(sentOf(e, (await e.say(HARD)).id)![0].by, undefined); } });
 test('no PIN, password, code or sealed number is kept, also when it was the answer that held it, in one piece, in two, or as a name', async () => {
   const secrets = [['card pin 4471', '4471'], ['the PAN is ABCPE1234F', 'ABCPE1234F'], ['card 4111 1111 1111 1111', '1111 1111'], ['password is Mangotr33!x', 'Mangotr33'], ['my aadhaar is 2345 6789 0124', '6789'], ['OTP 883921', '883921']];
-  for (const [what, secret] of secrets) for (const out of [{ acts: [A('remember', { what })], unsure: 'none' }, { what }, [what], what, { [what]: 'x' }]) {
+  for (const [what, secret] of secrets) for (const out of [{ acts: [A('remember', { what })], sure: true }, { what }, [what], what, { [what]: 'x' }]) {
     const sql = nodeSql(), { e } = made(() => ({ out }), { sql }); await yes(e); const t = await e.say(HARD), s = sentOf(e, t.id)!; assert.ok(s[0].got, what); assert.ok(!JSON.stringify(s).includes(secret), `${what}: ${s[0].got}`);
   }
-  for (const out of [{ acts: [A('remember', { what: 'card pin', amount: '4471' })], unsure: 'none' }, { a: 'atm pin', b: 4471 }]) { const { e } = made(() => ({ out })); await yes(e); assert.doesNotMatch(sentOf(e, (await e.say(HARD)).id)![0].got!, /4471/); }
+  for (const out of [{ acts: [A('remember', { what: 'card pin', sum: '4471' })], sure: true }, { a: 'atm pin', b: 4471 }]) { const { e } = made(() => ({ out })); await yes(e); assert.doesNotMatch(sentOf(e, (await e.say(HARD)).id)![0].got!, /4471/); }
   const kept = async (out: unknown) => { const { e } = made(() => ({ out })); await yes(e); return sentOf(e, (await e.say(HARD)).id)![0].got!; };
-  const split = await kept({ acts: [A('remember', { what: 'my password is', gloss: 'grumblefish' })], unsure: 'none' }); assert.doesNotMatch(split, /grumblefish/); assert.match(split, /"acts":\[\{"do":"•••"/, 'its shape stays');
-  const beside = await kept({ acts: [A('task', { what: 'oil the gate' }), A('remember', { what: 'card pin 4471' })], unsure: 'none' }); assert.doesNotMatch(beside, /4471/); assert.match(beside, /oil the gate/, 'what is no secret stays');
-  const { e } = made(() => reading(A('spend', { what: 'lunch', amount: 'NUMBER1', day: '2026-12-16', time: '13:30' }))); await yes(e); assert.deepEqual(JSON.parse(sentOf(e, (await e.say('Lunch was 400 or so, yesterday at half past one')).id)![0].got!).acts[0], A('spend', { what: 'lunch', amount: 'NUMBER1', day: '2026-12-16', time: '13:30' }), 'an ordinary answer is kept as it is');
+  const split = await kept({ acts: [A('remember', { what: 'my password is', name: 'grumblefish' })], sure: true }); assert.doesNotMatch(split, /grumblefish/); assert.match(split, /"acts":\[\{"do":"•••"/, 'its shape stays');
+  const beside = await kept({ acts: [A('task', { what: 'oil the gate' }), A('remember', { what: 'card pin 4471' })], sure: true }); assert.doesNotMatch(beside, /4471/); assert.match(beside, /oil the gate/, 'what is no secret stays');
+  const { e } = made(() => reading(A('spend', { what: 'Lunch', sum: '400', day: '2026-12-16', time: '13:30' }))); await yes(e); assert.deepEqual(JSON.parse(sentOf(e, (await e.say('Lunch was 400 or so, yesterday at half past one')).id)![0].got!).acts[0], A('spend', { what: 'Lunch', sum: '400', day: '2026-12-16', time: '13:30' }), 'an ordinary answer is kept as it is');
 });
 test('an answer without end is not kept, and holds nothing up', async () => { const { e } = made(() => ({ out: { x: 'y'.repeat(400_000) } })); await yes(e); const t = await e.say(HARD); assert.ok(sentOf(e, t.id)![0].got!.length < 20); await shows(e, t.id, HARD, 'long'); });
 test('whatever the answers are, and however often it is tried: what went is listed, what did not is not', async () => {

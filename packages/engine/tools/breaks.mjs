@@ -822,6 +822,8 @@ const BREAKS = [
   ['the one road: doubt about a dose marks it', 'packages/assistant/src/one-road.ts', "if (a.do === 'med_doubt') { out.doubt = true; return; }", "if (a.do === 'med_doubt') a.do = 'med_taken';", 'one-road', 'a dose is marked only'],
   ['the one road: what is under the lock leaves', 'packages/assistant/src/one-road.ts', "if (secrets(said).length && said !== h.me.cleared)", "if (secrets(said).length > 9)", 'one-road', 'under the lock never leaves'],
   ['the one road: names of people go to the model', 'packages/assistant/src/one-road.ts', "answers?.with ?? keep, true)", "answers?.with ?? keep, false)", 'one-road', 'people on record go under signs'],
+  ['the one road: a doubt about a dose is not said when it is asked about', 'packages/assistant/src/road-answers.ts', "return [...open, ...lines,", "return [...lines,", 'one-road', 'is answered from the marks alone'],
+  ['the one road: a dose with no mark is called taken', 'packages/assistant/src/road-answers.ts', "if (d.state === 'done') return", "if (d.state !== 'skipped') return", 'one-road', 'is answered from the marks alone'],
   ['the one road: danger waits for a connection', 'packages/assistant/src/one-road.ts', "(danger(said) ? { ...care(keep, h, v), again: true } : ", "(false ? { ...care(keep, h, v), again: true } : ", 'one-road', 'danger still opens the page'],
   ['"Right" writes over what has changed since the card was drawn', 'packages/engine/src/turns.ts', 'if (stale(o.ctx(), r.medicines)) {', 'if (false) {', 'medicine-card', 'the card stands with its sentence'],
   ['a medicine without an hour is filed', 'packages/engine/src/medicine-card.ts', "if (!now.times.length) out.push('times');", '', 'medicine-card', 'without an hour, a name'],

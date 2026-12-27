@@ -45,6 +45,9 @@ test('one in twenty is asked all the same, and says why; two misses end it, and 
   const m = life({ past: `${'L'.repeat(20)}LL`, stop: '2026-12-10' }); for (const id of ['q020', 'q021']) { const q = m.e.store.find(id)!; m.e.store.commit('me', [{ ...q, question: { ...q.question!, checked: true, answer: 'Renew', right: false } }]); }
   await m.tick(); assert.equal(m.e.store.find(`ask:${KIND}`)!.state, 'dropped'); assert.equal(m.q()!.state, 'open'); assert.match((await m.bell()).questions[0].note!, /wrong twice/);
 });
+test('a decision that was taken back is a miss too: after two of them it asks again', async () => {
+  const l = life({ past: `${'L'.repeat(20)}LL`, stop: '2026-12-10' }); for (const id of ['q020', 'q021']) { const q = l.e.store.find(id)!; l.e.store.commit('me', [{ ...q, question: { ...q.question!, auto: true, right: true } }]); } await l.tick(); assert.equal(l.e.store.find(`ask:${KIND}`)!.state, 'dropped'); assert.equal(l.q()!.state, 'open');
+});
 test('two devices that ask apart have one question afterwards', async () => {
   const a = life({ past: 'LLL' }), b = life({ past: 'LLL' }); await a.tick(); await b.tick(); assert.equal(a.q()!.id, b.q()!.id); assert.deepEqual(a.q()!.question, b.q()!.question);
 });

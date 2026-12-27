@@ -254,10 +254,10 @@ export function createEngine(given: Options): Host {
    */
   let coach: Ctx['coach'], coached = ''; const alive = (): boolean => !over && !adrift, mayCoach = (): boolean => o.weighs?.() ?? (!o.joins || opensChoices(vault?.account));
   const pace = async (): Promise<void> => {
-    if (!alive()) return; if (!mayCoach()) { coached = ''; if (coach) { coach = undefined; refresh(); } return; } const at = `${dayToday(ctx().w)} ${life.store.log.size}`; if (at === coached) return;
+    if (!alive() || life.store.log.waits) return; if (!mayCoach()) { coached = ''; if (coach) { coach = undefined; refresh(); } return; } const at = `${dayToday(ctx().w)} ${life.store.log.size}`; if (at === coached) return;
     const m = await import('./coaching.ts').catch(() => undefined); if (!m || !alive()) return; coached = at;
-    if (m.renewing(ctx())) try { change(() => { m.askRenewals(ctx()); }); } catch (e) { mistake(e); }
-    const line = m.offered(ctx()), next = line ? { line } : {}; if (canon(next) !== canon(coach ?? null)) { coach = next; refresh(); }
+    // A disk that refuses costs nobody anything here: it is looked at again with the next change.
+    try { if (m.renewing(ctx())) change(() => { m.askRenewals(ctx()); }); const line = m.offered(ctx()), next = line ? { line } : {}; if (canon(next) !== canon(coach ?? null)) { coach = next; refresh(); } } catch (e) { mistake(e); }
   };
   const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
@@ -569,9 +569,9 @@ export function createEngine(given: Options): Host {
       // A sentence that is being read needs the thread more than this does.
       const quiet = async () => { await breath(); await calmed(); };
       if (over) return;                                                                  // a window that is closing fetches nothing, and nobody would hear that it did not come
-      const rules = read(); rules.catch(() => { /* said below, once there is quiet */ }); await quiet(); void ahead(); busy(pace()); if (!over) await (await rules).practise(quiet);
+      const rules = read(); rules.catch(() => { /* said below, once there is quiet */ }); await quiet(); void ahead(); if (!over) await (await rules).practise(quiet);
       // Three times, with a pause for a disk that is only busy. After that no undo and no forgetting would work here, and nobody would know why.
-      for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
+      for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); busy(pace()); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
     },
     async wake() { void ahead(); await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {

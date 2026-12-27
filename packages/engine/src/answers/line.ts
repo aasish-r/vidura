@@ -9,6 +9,7 @@ import type { Card, Drawing, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { stepDayId, waiting } from './bell.ts';
 import { halfOf, named, offered } from '../step-offer.ts';
+import { S } from '../step-lines.ts';
 import { weekOf } from './day.ts';
 import { type Dated, daysRead, draw, held, long, ofDay, type Stretch, shortDate, sixMonths } from './drawing.ts';
 import { labLine, reportPage } from './lab.ts';
@@ -54,13 +55,13 @@ function stepOf(c: Ctx, t: Thing): TrackViews['line']['out']['step'] {
   const before = values(addDays(from, -28), addDays(from, -1)), since = values(from, c.today), v = judge(days, before, since, sizeOf(c.s, s), !t.target || t.target.value >= (startOf(c.s, t, c.today)?.v ?? -Infinity)), last = days.filter((d) => d.kept !== null).slice(-10), kept = last.filter((d) => d.kept).length;
   const line = v.is === 'keep' ? P.step.keep(kept, last.length, t.page === 'body' ? '' : to(c.address)) : v.is === 'watch' ? P.step.watch : P.step[v.is];
   const half = v.is === 'smaller' && c.coach ? halfOf(s) : undefined, day = c.s.get(stepDayId(s, c.today)), open = !!c.coach && from <= c.today && !(day && !isThing(day) && day.state !== 'planned');
-  return { ...(open ? { today: { text: P.idea.today, options: [{ key: 'kept', label: P.idea.kept }, { key: 'missed', label: P.idea.missed }] } } : {}), id: s.id, text: `${s.name}.`, before: median(before), since: median(since), line, buttons: v.is === 'keep' || v.is === 'watch' ? [{ key: 'keep', label: 'Keep it' }, { key: 'stop', label: P.stopStep }] : [...(half ? [{ key: 'smaller', label: P.idea.half(c.f.minutes(half)) }] : []), { key: 'stop', label: P.stopStep }, { key: 'keep', label: 'Keep it' }] };
+  return { ...(open ? { today: { text: S.today, options: [{ key: 'kept', label: S.kept }, { key: 'missed', label: S.missed }] } } : {}), id: s.id, text: `${s.name}.`, before: median(before), since: median(since), line, buttons: v.is === 'keep' || v.is === 'watch' ? [{ key: 'keep', label: 'Keep it' }, { key: 'stop', label: P.stopStep }] : [...(half ? [{ key: 'smaller', label: S.half(c.f.minutes(half)) }] : []), { key: 'stop', label: P.stopStep }, { key: 'keep', label: 'Keep it' }] };
 }
 /** A step to try. For the one line that is chosen, or on a line whose step did not do it: there another one may take its place. */
 function offerOf(c: Ctx, t: Thing): TrackViews['line']['out']['offer'] {
   if (!c.coach || !t.target) return undefined; const now = steps(c, t).find((x) => x.state === 'open'), is = now && verdictOf(c, t, now); if (now ? is !== 'smaller' && is !== 'other' : offered(c)?.id !== t.id) return undefined;
   const p = path(c.s, t, c.today), by = c.f.day(t.target.by), all = ideas(c.s, t, c.today).map((x) => named(c, t, x)).filter((x) => x.name !== now?.name);
-  return { id: `step:${t.id}`, line: now ? P.idea.another : p && p.short > 0 ? P.idea.ask(t.name, c.f.amount(p.short, t.line!.unit, { decimals: t.decimals }), by) : P.idea.askOnly(t.name, by), ideas: all.map((x) => ({ key: `take:${x.name}`, name: x.name, why: x.why })), take: P.idea.take, own: { label: P.idea.own, button: P.idea.ownButton }, ...(now ? {} : { rest: P.idea.notNow }) };
+  return { id: `step:${t.id}`, line: now ? S.another : p && p.short > 0 ? S.ask(t.name, c.f.amount(p.short, t.line!.unit, { decimals: t.decimals }), by) : S.askOnly(t.name, by), ideas: all.map((x) => ({ key: `take:${x.name}`, name: x.name, why: x.why })), take: S.take, own: { label: S.own, button: S.ownButton }, ...(now ? {} : { rest: S.notNow }) };
 }
 /** What broke into it this week, by name, longest first. */
 function brokeOf(c: Ctx, t: Thing): TrackViews['line']['out']['broke'] {

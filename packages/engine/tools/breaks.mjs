@@ -1918,6 +1918,10 @@ const BREAKS = [
   ["the name of an app stands in a reading", "packages/engine/src/inbox.ts", "({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects })", "({ id, act: 'do', text: f.body.apps[0]?.name, by: c.w.me, via: 'measured', state: 'done', when, effects })", "apps", "no request to a model"],
   ["any name can be an app", "packages/assistant/src/app-said.ts", "fold(a.name) === fold(m[1])", "fold(m[1]).includes(fold(a.name).slice(0, 4))", "apps", "names no app of this phone"],
   ["the total of the screen is made again for everybody", "packages/engine/src/inbox.ts", "(line.via === 'said' || line.target)", "true", "apps", "one total for the screen"],
+  ["a day has more than its hours", "packages/engine/src/answers/week-time.ts", "Math.min(day.unseen, Math.max(0, said - placed[k]))", "Math.max(0, said - placed[k])", "week-time", "no minute is counted twice"],
+  ["what is still to come today was missed", "packages/engine/src/answers/week-time.ts", "cut = Math.min(day.unseen, ahead)", "cut = 0", "week-time", "ends now"],
+  ["an app at work is counted beside the work", "packages/engine/src/answers/week-time.ts", "(day[there('work')] ? 0 : phone.work)", "phone.work", "week-time", "in the week once"],
+  ["an invitation nobody answered was lived", "packages/engine/src/answers/week-time.ts", "&& !unanswered(h) &&", "&&", "week-time", "one that nobody has answered"],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   // The voice: what may leave, and what may be said
   ['a PIN is offered a place under Sealed', 'packages/engine/src/turns.ts', "['pan', 'card', 'lock'].includes(hit.kind)", "['pan', 'card', 'lock', 'code'].includes(hit.kind === 'code' ? 'code' : hit.kind)", 'turns', 'the code of a locker is locked'],

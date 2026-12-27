@@ -60,6 +60,10 @@ export function appTime(c: Ctx, from: Day, until: Day): AppTime {
   const missing: Day[] = []; for (let d = from; d <= until && d < c.today; d = addDays(d, 1)) if (!read.has(d)) missing.push(d);
   return { takes: { ...sum('takes'), parts }, useful: sum('useful'), read: [...read].sort(), missing };
 }
+/** All apps of one day by its parts, whatever their word: for the hours of a week, where nothing is judged. */
+export function minutesIn(c: Ctx, day: Day): Record<AppPart, number> {
+  const out = { late: 0, work: 0, free: 0 }; for (const p of ['late', 'work', 'free'] as const) { const h = c.s.get(`${READING}${day}:${p}`) as Happening | undefined; if (h && !h.gone) out[p] = h.effects.reduce((n, e) => n + (e.n ?? 0), 0); } return out;
+}
 /** The person's own word for an app. From then on it is no guess any more. */
 export const wordFor = (c: Ctx, id: Id, as: AppWord): Thing[] => { const t = c.s.find(id); return isApp(t) ? [{ ...t, parent: under(as), guessed: (t.guessed ?? []).filter((g) => g !== 'parent') }] : []; };
 export const appsNow = (c: Ctx): { id: Id; name: string }[] => c.s.things('service').filter(isApp).map((t) => ({ id: t.id, name: t.name }));

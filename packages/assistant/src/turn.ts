@@ -568,7 +568,7 @@ async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent'
   if (Array.isArray(acts) && acts.some(cares)) { if (!notOneself(text)) return { reading: { acts: [act('care')], unsure: 'none' } }; const others = acts.filter((a: { do?: unknown } | null) => !cares(a)); out = { ...(r.out as object), acts: others.length ? others : [act('words', { what: said })], unsure: 'none' } as typeof r.out; }
   const rules = await (after ?? rulesOf()); if (!rules) return { why: 'offline' }; const got = rules.understood(out, text, h.me, mask), meds = h.me.medicines ?? [];
   // Two tablets in one act, and one with an hour that was only to be counted (#164). When its file does not come the words wait and are read again, for a tablet would be lost.
-  if (!('reading' in got) || !got.reading.acts.some((a) => a.do === 'task' || a.do === 'track') || !(saysMedicine(text) || namesOne(text) || namedIn(text, meds).length || got.reading.acts.some((a) => a.do === 'drop' && a.day === 'today'))) return got; const m = await import('./pills-apart.ts').catch(() => undefined);
+  if (!('reading' in got) || !got.reading.acts.some((a) => a.do === 'task' || a.do === 'track') || !(saysMedicine(text) || namesOne(text) || namedIn(text, meds).length || /(?<!\p{L})doc(?:tor)?(?!\p{L})/iu.test(text) || got.reading.acts.some((a) => a.do === 'drop' && a.day === 'today'))) return got; const m = await import('./pills-apart.ts').catch(() => undefined);
   return m ? { reading: { ...got.reading, acts: m.pillsApart(got.reading.acts, text, meds, namesOf(h.me)) } } : { why: 'offline' };
 }
 /** Did the reader hear danger? Then that wins over every table of the phone's own. */

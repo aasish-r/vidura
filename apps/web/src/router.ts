@@ -20,7 +20,8 @@ const links = new Map<string, string>();
 interface Arrival { moved: boolean; y?: number; link?: string }
 let arrival: Arrival | undefined;
 const returning = (key: string) => ({ y: scrolls.get(key), link: links.get(key) });
-let onReturn: (() => void) | undefined;
+/** The page has changed and the history is still on its way back to the step under it. What it writes once it is there, in order: whoever goes on in that moment, or opens and closes the bar, waits here as well. */
+let follows: { how: 'replaceState' | 'pushState'; next: Step; at: string }[] = [];
 
 const newKey = () => crypto.randomUUID();
 const isStep = (x: unknown): x is Step => typeof x === 'object' && x !== null && 'key' in x && 'depth' in x;
@@ -41,11 +42,15 @@ export function go(where: Place, how: { replace?: boolean; stay?: boolean; still
   arrival = how.still ? undefined : { moved: true };
   if (!how.replace) links.set(step.key, address(to));
   const stay = how.stay && over.value;
+  if (follows.length) {
+    const next: Step = how.replace ? { key: newKey(), depth: step.depth, from: step.from } : { key: newKey(), depth: step.depth + 1, from: place.value };
+    follows.push({ how: how.replace ? 'replaceState' : 'pushState', next, at: address(to) }); arrive(stay ? { ...next, over: true } : next, to); return;
+  }
   const depth = step.depth - (over.value ? 1 : 0);                 // what lies over the page is not a step of its own
   const next: Step = how.replace ? { key: newKey(), depth, from: step.from } : { key: newKey(), depth: depth + 1, from: place.value };
   if (how.replace && over.value) {
     // Two steps become one: leave the upper one, then write over the lower. The page changes now; the history follows.
-    onReturn = () => { history.replaceState(next, '', address(to)); if (stay) { step = next; lay(); } };
+    follows = [{ how: 'replaceState', next, at: address(to) }];
     arrive(stay ? { ...next, over: true } : next, to);
     history.back();
     return;
@@ -63,7 +68,7 @@ export function back() {
 let closing: 'closing' | 'again' | undefined;
 export function cover() {
   if (closing) closing = 'again';
-  if (!over.value) lay();
+  if (follows.length) over.value = true; else if (!over.value) lay();
 }
 function lay() {
   scrolls.set(step.key, window.scrollY);
@@ -73,7 +78,7 @@ function lay() {
   over.value = true;
 }
 /** Twice in a row is once: the second would leave the page itself. */
-export function uncover() { if (over.value && !closing) { closing = 'closing'; history.back(); } }
+export function uncover() { if (follows.length) over.value = false; else if (over.value && !closing) { closing = 'closing'; history.back(); } }
 
 /** Called when a page has its records on screen: puts it back where it was left, also if that was its top. `opening` is where a page never seen starts. */
 export function settle(opening = 0): Arrival | undefined {
@@ -97,7 +102,10 @@ export function startRouter() {
 
   window.addEventListener('popstate', (e) => {
     const again = closing === 'again'; closing = undefined;
-    if (onReturn) { onReturn(); onReturn = undefined; return; }
+    if (follows.length) {
+      const all = follows; follows = []; for (const f of all) history[f.how](f.next, '', f.at);
+      step = all[all.length - 1].next; if (over.value) lay(); return;
+    }
     const next: Step = isStep(e.state) ? e.state : { key: newKey(), depth: step.depth + 1, from: place.value };   // no state: an address typed by hand
     if (!isStep(e.state)) history.replaceState(next, '');
     const samePage = next.key === step.key;                        // only the thing over the page went away

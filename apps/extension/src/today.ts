@@ -1,5 +1,5 @@
 // What the small window says of today. No browser and no clock in here.
-import { appOfSite } from '../../../packages/engine/src/site-apps.ts';
+import { appOfSite } from '@vidura/phone/site-apps';
 import { guessOf } from '../../../packages/engine/src/app-words.ts';
 import type { Seen, Word } from './keep.ts';
 

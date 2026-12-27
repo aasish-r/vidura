@@ -1,7 +1,7 @@
 // Time on websites, handed over by the extension of a browser (issue 189): beside the phone's, by the same words, once, and only what the extension may forget afterwards.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daysOf } from '@vidura/phone/computer';
+import { appsOf, daysOf } from '@vidura/phone/computer';
 import { appTime } from '../src/apps.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Fact } from '../src/phone.ts';
@@ -9,17 +9,17 @@ import type { Fact } from '../src/phone.ts';
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), NOW = ist('2026-12-17', '16:42'), D = '2026-12-16', none = async () => null;
 const life = (relay?: (job: string, body: unknown) => Promise<unknown>): Host => createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'web' }), ...(relay ? { relay: relay as never } : {}) });
 const at = (a: string, b: string): [number, number] => [ist(D, a), ist(D, b)];
-const sites = (computer: string, ...of: [string, ...[number, number][]][]): Fact => ({ id: `sites:${computer}:${D}@1`, at: NOW, source: 'screen', kind: 'sites', body: { computer, day: D, sites: of.map(([site, ...at]) => ({ site, at })) } });
+const sites = (computer: string, ...of: [string, ...[number, number][]][]): Fact => ({ id: `sites:${computer}:${D}@1`, at: NOW, source: 'screen', kind: 'sites', body: { computer, day: D, apps: appsOf(of.map(([site, ...at]) => ({ site, at }))) } });
 const phone: Fact = { id: 'p1', at: NOW, source: 'screen', kind: 'day', body: { day: D, minutes: 20, whole: true, apps: [{ id: 'com.google.android.youtube', name: 'YouTube', kind: 'video', minutes: 20, at: [at('21:00', '21:20')] }] } };
-const time = (e: Host) => appTime(e.ctx(), D, D), PC = sites('pc1', ['youtube.com', at('10:00', '10:48')], ['docs.google.com', at('11:00', '13:30')], ['bank.example', at('14:00', '14:10')]);
+const YT = 'com.google.android.youtube', time = (e: Host) => appTime(e.ctx(), D, D), PC = sites('pc1', ['youtube.com', at('10:00', '10:48')], ['docs.google.com', at('11:00', '13:30')], ['bank.example', at('14:00', '14:10')]);
 
 test('YouTube on the phone and youtube.com are one line, whichever comes first (#189)', async () => {
   for (const order of [[phone, PC], [PC, phone], [PC, phone, PC, phone]]) { const e = life(); for (const f of order) assert.deepEqual(await e.take([f], none), [f.id]); assert.deepEqual(time(e).takes.apps.map((a) => [a.name, a.minutes]), [['YouTube', 68]]); assert.deepEqual(time(e).useful.apps.map((a) => [a.name, a.minutes]), [['docs.google.com', 150]]); }
 });
 test('a day that is handed over twice stands once, and two computers stand beside each other (#189)', async () => { const e = life(); await e.take([PC], none); await e.take([PC, sites('pc2', ['x.com', at('15:00', '15:05')], ['twitter.com', at('15:05', '15:10')])], none); assert.deepEqual(time(e).takes.apps.map((a) => [a.name, a.minutes]), [['YouTube', 48], ['X', 10]]); });
 test('"youtube.com" gets its word from the person, for both, and the small window hears it (#189)', async () => {
-  const e = life(); await e.take([phone, PC], none); assert.equal((await e.once('sites', { sites: ['youtube.com', 'bank.example', 'new.example'] })).words['youtube.com'], 'takes'); assert.ok((await e.run({ do: 'appWord', id: 'app:com.google.android.youtube', as: 'useful' })).ok);
-  assert.deepEqual((await e.once('sites', { sites: ['youtube.com', 'bank.example', 'new.example'] })), { words: { 'youtube.com': 'useful', 'bank.example': 'none', 'new.example': 'none' }, work: [] }); assert.equal(time(e).takes.minutes, 0);
+  const e = life(); await e.take([phone, PC], none); assert.equal((await e.once('sites', { ids: [YT, 'web:bank.example', 'web:new.example'] })).words[YT], 'takes'); assert.ok((await e.run({ do: 'appWord', id: 'app:com.google.android.youtube', as: 'useful' })).ok);
+  assert.deepEqual(await e.once('sites', { ids: [YT, 'web:bank.example', 'web:new.example'] }), { words: { [YT]: 'useful', 'web:bank.example': 'none' }, work: [] }); assert.equal(time(e).takes.minutes, 0);
 });
 test('screen time that is off takes in no site, and one of a strange shape neither (#189)', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'screen', on: false }); await e.take([PC], none); assert.deepEqual(time(e).read, []);

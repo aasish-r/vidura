@@ -118,8 +118,8 @@ export type What =
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } }   // whole: the phone still knew the full day
-  /** One whole day of one computer, as the extension of the browser counted it (issue 189). Names of sites and hours, never an address. A day with none of them is not handed over. */
-  | { source: 'screen'; kind: 'sites'; body: { computer: string; day: string; sites: { site: string; at: [from: number, to: number][] }[] } };
+  /** One whole day of one computer, as the extension of the browser counted it (issue 189). A site that has an app is that app (site-apps.ts). Names of sites and hours, never an address. A day with none of them is not handed over. */
+  | { source: 'screen'; kind: 'sites'; body: { computer: string; day: string; apps: { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }[] } };
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });

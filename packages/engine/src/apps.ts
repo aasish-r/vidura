@@ -3,7 +3,6 @@
 // so a word that is changed holds for the days before too. A reading has no words, so no list, search or answer comes upon it, and no request to a model ever holds the name of an app from here.
 import { addDays, type Day, giveOf, goesBy, type Happening, isNight, type Id, sideOf, span, type Thing } from '@vidura/core';
 import { type AppWord, guessOf } from './app-words.ts';
-import { appOfSite } from './site-apps.ts';
 import type { Ctx } from './views/types.ts';
 
 export type { AppWord };
@@ -38,16 +37,8 @@ export function dayOfApps(c: Ctx, day: Day, apps: AppDay[], reading: (id: Id, wh
   return { things, readings: parts.map((p) => reading(`${mark}${p}`, { day }, sums[p].map((x) => ({ thing: x.thing, kind: 'reads' as const, n: Math.round(x.ms / 60_000), unit: 'min' })).filter((e) => e.n > 0))) };
 }
 
-/** What one whole day at a computer writes (#189). A site that has an app is that app. Beside the phone's own readings, because the phone writes all of its day anew each time. A part without a minute is not written: that somebody did not sit there says nothing about their day. */
-export function dayOfSites(c: Ctx, { computer, day, sites }: { computer: string; day: Day; sites: { site: string; at: Span[] }[] }, reading: Parameters<typeof dayOfApps>[3]): { mark: string; things: Thing[]; readings: Happening[] } {
-  const by = new Map<string, AppDay>(), mark = `${SITES_READ}${computer}:${day}:`;
-  for (const { site, at } of sites) { const a = appOfSite(site), was = by.get(a.id), all = [...was?.at ?? [], ...at.filter(([x, y]) => y > x)]; by.set(a.id, { ...a, at: all, minutes: all.reduce((n, [x, y]) => n + y - x, 0) / 60_000 }); }
-  const { things, readings } = dayOfApps(c, day, [...by.values()], reading, mark); return { mark, things, readings: readings.filter((r) => r.effects.length) };
-}
-/** What the small window of the extension needs: the word of each site that was counted there, and today's hours of work. Nothing else of the records leaves for the unlocked list of the extension. */
-export function toldOfSites(c: Ctx, sites: string[]): { words: Record<string, AppWord>; work: [from: number, to: number][] } {
-  return { words: Object.fromEntries(sites.map((site) => { const a = appOfSite(site), t = c.s.find(`${APP}${a.id}`); return [site, isApp(t) ? wordOf(t) : guessOf(a.id, a.kind)]; })), work: hoursOf(c, c.today).work ?? [] };
-}
+/** What the small window of the extension needs (#189): the word of each site that was counted there and stands on record, and today's hours of work. Nothing else of the records leaves for the unlocked list of the extension. */
+export const toldOfSites = (c: Ctx, ids: string[]): { words: Record<string, AppWord>; work: [from: number, to: number][] } => ({ words: Object.fromEntries(ids.flatMap((id) => { const t = c.s.find(`${APP}${id}`); return isApp(t) ? [[id, wordOf(t)]] : []; })), work: hoursOf(c, c.today).work ?? [] });
 
 export interface AppSum { minutes: number; apps: { id: Id; name: string; minutes: number; guessed?: true }[] }
 export interface AppTime {

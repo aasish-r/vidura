@@ -1,4 +1,5 @@
 // The time that the extension of the browser counted (issue 189), as one more thing that this device can read. Fetched only where the browser has such an extension.
+import { appOfSite } from './site-apps.ts';
 import type { Fact, Leave, Nudge, Phone, SourceName } from './index.ts';
 
 /** Chrome makes it from the public half of a key in the extension's manifest, so it is the same everywhere (apps/extension/id.ts). */
@@ -25,7 +26,14 @@ export function daysOf(all: [string, number, number][], since: number, now: numb
 }
 
 /** `there`: this browser has the extension. */
-export interface Computer { phone: Phone; there(): Promise<boolean>; /** The words for its small window, asked of the engine. */ tell(words: (sites: string[]) => Promise<Told>): Promise<void> }
+/** The sites of a day as the records know them. x.com and twitter.com are one app. */
+export function appsOf(sites: { site: string; at: [number, number][] }[]) {
+  const by = new Map<string, { id: string; name: string; kind?: string; minutes: number; at: [number, number][] }>();
+  for (const { site, at } of sites) { const a = appOfSite(site), all = [...by.get(a.id)?.at ?? [], ...at]; by.set(a.id, { ...a, minutes: all.reduce((n, [x, y]) => n + y - x, 0) / 60_000, at: all }); }
+  return [...by.values()];
+}
+
+export interface Computer { phone: Phone; there(): Promise<boolean>; /** The words for its small window, asked of the engine. */ tell(words: (ids: string[]) => Promise<Told>): Promise<void> }
 /** `whose`: a name for the records that are open here, made by chance and kept in this browser. Undefined where nothing can be kept, and then nothing is connected. */
 export function withComputer(phone: Phone, whose: () => Promise<string | undefined>, clock: () => number = Date.now): Computer {
   let name: ReturnType<typeof whose> | undefined;
@@ -45,7 +53,7 @@ export function withComputer(phone: Phone, whose: () => Promise<string | undefin
         async take(): Promise<Fact[]> {
           const now = clock(), s = await ask({ ask: 'days', until: midnight(now) }); if (s?.is !== 'on' || !s.computer || !Array.isArray(s.all)) return phone.inbox.take();
           const got = daysOf(s.all, s.since ?? now, midnight(now)); days = got.map((d) => ({ id: `sites:${s.computer}:${d.day}@${d.end}`, end: d.end }));
-          return [...await phone.inbox.take(), ...got.map(({ day, sites }, i): Fact => ({ id: days[i].id, at: now, source: 'screen', kind: 'sites', body: { computer: s.computer!, day, sites } }))];
+          return [...await phone.inbox.take(), ...got.map(({ day, sites }, i): Fact => ({ id: days[i].id, at: now, source: 'screen', kind: 'sites', body: { computer: s.computer!, day, apps: appsOf(sites) } }))];
         },
         // Only now may the extension forget: the days are in the records. One that could not be filed holds back itself and those after it.
         async done(ids) { let until = 0; for (const d of days) { if (!ids.includes(d.id)) break; until = d.end; } if (until) await ask({ ask: 'forget', until }); const mine = new Set(days.map((d) => d.id)), rest = ids.filter((i) => !mine.has(i)); if (rest.length) await phone.inbox.done(rest); },
@@ -59,6 +67,6 @@ export function withComputer(phone: Phone, whose: () => Promise<string | undefin
       },
       async forget() { await ask({ ask: 'stop' }); await phone.forget(); },
     },
-    async tell(words) { const s = await ask({ ask: 'days', until: 0 }); if (s?.is === 'on') await ask({ ask: 'tell', ...await words(s.sites ?? []) }); },
+    async tell(words) { const s = await ask({ ask: 'days', until: 0 }); if (s?.is !== 'on') return; const ids = new Map((s.sites ?? []).map((x) => [x, appOfSite(x).id])), { words: w, work } = await words([...new Set(ids.values())]); await ask({ ask: 'tell', words: Object.fromEntries([...ids].filter(([, id]) => w[id]).map(([x, id]) => [x, w[id]])), work }); },
   };
 }

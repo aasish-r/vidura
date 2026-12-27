@@ -117,6 +117,7 @@ class Filing {
   private keepsSum(x: Deed): boolean {
     const { minor, currency } = x.money!, was = this.c.s.get(x.id!), is = this.d.get(x.id!), of = (r: Rec | undefined): Effect[] => (!r ? [] : isThing(r) ? r.does ?? [] : r.effects.length ? r.effects : this.c.s.find(r.thing)?.does ?? []), legs = of(is).filter((e) => e.kind === 'moves');
     if (is && isThing(is) && is.target?.value === minor && is.line?.unit === currency) return true;
+    if (was && isThing(was) && was.role === 'goal' && this.d.records().some((r) => isThing(r) && r.role === 'line' && r.parent === was.id && r.line?.unit === currency && r.target?.value === minor)) return true;   // its figure, which stands on the line under it
     // Words that hold a number, "the rent is 9500": the words were put right, and no sum stands on them.
     if (is && isThing(is) && ['known', 'note', 'task'].includes(is.role) && !is.does?.length && x.what && this.d.records().some((r) => isThing(r) && r.role === is.role && r.state !== 'dropped' && (r.name === upper(x.what) || r.text === x.what))) return true;
     if (is && isThing(is) && ['note', 'task', 'goal'].includes(is.role) && !is.does?.length && this.d.records().includes(is) && (is.text ?? is.name).includes(figure(x.money!)) && (!x.what || (!!was && isThing(was) && wordsOf(was) === wordsOf(is)))) return true;   // the sum stands in its words
@@ -551,7 +552,7 @@ class Filing {
     const bare = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name && !things.some((l) => l.role === 'line' && l.parent === t.id)), g = bare ?? this.thing('goal', name, { parent: this.side('personal'), ...(by ? { due: { day: by } } : {}) }); if (!bare) this.put(g);
     const value = x.money?.minor ?? x.measure?.n; if (value === undefined) return;
     const m = x.money ? { line: { unit: x.money.currency, shape: 'level' as const, kind: 'fund' as const }, page: 'money' as const } : { line: this.measure(x).line, page: this.measure(x).page };
-    this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(by ? { target: { value, by, since: this.c.today } } : {}) }));
+    const till = by ?? g.due?.day; this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(till ? { target: { value, by: till, since: this.c.today } } : {}) }));
   }
 
   /** Their own fund of that name, under a goal of that name or by itself: "Goa" and "the Goa fund" are one. */
@@ -624,6 +625,9 @@ class Filing {
       if (next.length) this.change(next); if (x.what) this.change((edited(c, id, { name: upper(x.what) }) ?? []).map((n) => 'role' in n && next.some((t) => t.id === n.id) ? { ...n, rule: next[0].rule } : n)); return;
     }
     if (isThing(r)) {
+      // A goal that was named without a figure, and here it is: how much it is to hold, by the day it has.
+      if (x.money && r.role === 'line' && r.target && r.line?.unit === x.money.currency) { this.change([{ ...r, target: { ...r.target, value: x.money.minor, ...((d) => (d ? { by: d } : {}))(w.untilDay ?? w.day) } }]); return; }
+      if (x.money && r.role === 'goal' && ![...this.d.things()].some((l) => l.role === 'line' && l.parent === r.id && l.state !== 'dropped')) { this.goal({ do: 'goal', what: r.name, money: x.money, when: { ...((d) => (d ? { untilDay: d } : {}))(w.untilDay ?? w.day ?? r.due?.day) } }); return; }
       // "It was 450, not 400", of a sum that stands in the words: the one figure there is changed, and nothing else.
       if (x.money && !r.does && ['note', 'task', 'goal'].includes(r.role) && (!x.what || inPart(r.text ?? r.name, x.what))) {
         const had = (r.text ?? r.name).match(FIGURE) ?? [], n = figure(x.money), put = (t: string) => t.replace(FIGURE, n);

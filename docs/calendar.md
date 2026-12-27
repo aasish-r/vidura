@@ -55,7 +55,7 @@ What is read may only serve what the person sees in the app; no advertising, no 
 
 ## A project of its own at Google
 
-There is one project for signing in, *Vidura sign-in*. The one for bank mail rests with [#142](https://github.com/aasish-r/vidura/issues/142).
+There is one project for signing in, *Vidura sign-in*. The one for bank mail has its own check to pass and its own hundred people. The list of what to tap is in [calendar-try.md](calendar-try.md).
 
 | Where | What happens |
 | --- | --- |

@@ -45,7 +45,7 @@ function One({ row, x, off, today, people, set, drop }: { row: Row; x: Stands; o
   const facts = sets ? FACTS.filter((f) => (!x.needed || f === 'name' || f === 'who' || f === 'times') && (all.value || unsure(f) || lost(f) || (f === 'times' && !row.now.needed && !row.now.times.length)) || (f === 'name' && !row.now.name)) : [];
   if (off) return <li class="medicine-one is-off"><p>{M.leftOut(title)}</p><Button small look="text" onClick={() => { drop(false); }}>{M.back}</Button></li>;
   // Another hour, amount or day, and a last day for it: afterwards it is as before. The engine files it so (`forNow`).
-  const back = row.how === 'change' && !!before && !!x.until && (before.until ?? '9') > x.until && (['name', 'who', 'times', 'days'] as const).some((f) => says[f](before, today) !== says[f](x, today));
+  const back = row.how === 'change' && !!before && !!x.until && (before.until ?? '9') > x.until && (!!before.next || (['name', 'who', 'times', 'days'] as const).some((f) => says[f](before, today) !== says[f](x, today)));
   const stop = row.how === 'end' ? (x.until && x.until >= today && x.until !== before?.until ? M.lastOn(day(x.until)) : '') : row.pause && [M.quiet(day(row.pause.first), row.pause.last && day(row.pause.last)), row.pause.at?.length ? M.onlyAt(row.pause.at.join(', ')) : ''].filter(Boolean).join(' '), now = inShort(x, today);
   // Of what stands today only what becomes different: its name, whose, its hours, its days, its end.
   const was = before && (sets ? FACTS.filter((f) => says[f](before, today) !== says[f](x, today) && !(back && f === 'ends')).map((f) => (f === 'days' || f === 'ends' ? M.lower(says[f](before, today)) : says[f](before, today))).join(', ') : inShort(before, today));

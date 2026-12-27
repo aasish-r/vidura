@@ -1,6 +1,6 @@
 // The card that stands between a sentence about a medicine and the first ring (#192). A model has understood the sentence and filled in the fields; the person sees them, puts right what is wrong, and taps "Right".
 // Nothing of it is on record before that, and what rings today goes on until then. This file reads no sentence: it takes fields, says which are missing, and hands finished deeds to deeds.ts, which knows what becomes of today's dose.
-import { addDays, canon, type Clock, type Day, days, doseName, dow, type Id, isDose, isThing, type Rec, type Rule, sameDose, type Thing, wall } from '@vidura/core';
+import { addDays, canon, type Clock, type Day, days, doseName, dow, type Id, isDose, isThing, occ, type Rec, type Rule, sameDose, type Thing, wall } from '@vidura/core';
 import type { Asks, CardRow, Deed, MedicineAct, MedicineField, Stands } from '@vidura/assistant';
 import { isClock, isDay } from '@vidura/assistant';
 import { moved } from './commands.ts';
@@ -21,18 +21,18 @@ export const calledOf = (x: Pick<Stands, 'name' | 'dose' | 'whoName'>): string =
 
 /** Every medicine that rings or will ring, one entry for all hours of it. The signs follow the order in which they were made, so that they are the same while an answer is on its way. */
 export function onRecord(c: Ctx): OnRecord[] {
-  const by = new Map<string, Thing[]>(); for (const t of c.s.things('rhythm')) if (t.rule?.at && t.state !== 'dropped' && isDose(c.s, t) && (t.rule.until ?? '9') >= c.today) { const k = t.serves ?? t.id, had = by.get(k); if (had) had.push(t); else by.set(k, [t]); }
+  const by = new Map<string, Thing[]>(); for (const t of c.s.things('rhythm')) if (t.rule?.at && t.state !== 'dropped' && isDose(c.s, t) && (t.rule.until ?? '9') >= (t.rule.from > c.today ? t.rule.from : c.today)) { const k = t.serves ?? t.id, had = by.get(k); if (had) had.push(t); else by.set(k, [t]); }
   // One for when it is needed has no hour. Its line is open, and that of one that has ended is not.
   for (const t of c.s.things('line')) if (t.line?.unit === 'dose' && t.state === 'open' && !by.has(t.id)) by.set(t.id, []);
   const first = (all: Thing[], line: Id): string => (all.length ? all : [c.s.find(line)!]).map((t) => `${t.made ?? ''} ${t.id}`).sort()[0];
   return [...by].sort(([x, a], [y, b]) => (first(a, x) < first(b, y) ? -1 : 1)).map(([line, all], i) => {
     const of = [...all].sort((a, b) => (a.rule!.at! < b.rule!.at! ? -1 : 1)), l = c.s.find(line), called = of.length ? doseName(c.s, of[0]) : l!.name, about = l?.about ?? of[0]?.about, who = about && about !== c.w.me ? about : '', whoName = who ? c.s.find(who)?.name ?? '' : '', dose = l?.text ?? '', own = { name: apart(called, whoName, dose), dose, who, whoName } as const;
     if (!of.length) return { sign: `M${i + 1}`, line, called, of, is: { ...own, needed: true, times: [], on: [], from: c.today } };
-    // An hour that takes over on the day after another one has ended is what follows, and not a second hour beside it.
-    const after = (t: Thing) => t.rule!.from > c.today && of.some((u) => u.rule!.until === addDays(t.rule!.from, -1)), next = of.filter(after), now = next.length < of.length ? of.filter((t) => !after(t)) : of;
-    // The one that goes on longest says whether there is an end.
-    const r = [...now].sort((a, b) => ((a.rule!.until ?? '9') > (b.rule!.until ?? '9') ? -1 : 1))[0].rule!, every = everyOf(r), first = next.map((t) => t.rule!.from).sort()[0];
-    return { sign: `M${i + 1}`, line, called, of, is: { ...own, times: now.map((t) => t.rule!.at!), on: onOf(r), ...(every ? { every } : {}), from: now.map((t) => t.rule!.from).sort()[0], ...(first ? { next: { from: first, times: [...new Set([...now.filter((t) => (t.rule!.until ?? '9') >= first), ...next.filter((t) => t.rule!.from === first)].map((t) => t.rule!.at!))].sort() } } : r.until ? { until: r.until } : {}) } };
+    // What holds now is what rings tomorrow, or today where something ends today. What differs from a later day on is told as that: an hour for some days only is none of its usual ones.
+    const next = addDays(c.today, 1), starts = of.map((t) => t.rule!.from).sort(), base = of.some((t) => t.rule!.until === c.today) ? c.today : next, holds = (d: Day) => of.filter((t) => t.rule!.from <= d && (t.rule!.until ?? '9') >= d), first = holds(base).length ? base : starts.find((d) => d > base) ?? starts[0], now = holds(first), plan = (all: Thing[]) => canon(all.map((t) => `${t.rule!.at} ${onOf(t.rule!)} ${canon(everyOf(t.rule!) ?? null)}`).sort()), hours = (all: Thing[]) => sorted([...new Set(all.map((t) => t.rule!.at!))]);
+    const then = [...new Set(of.flatMap((t) => [t.rule!.from, ...(t.rule!.until ? [addDays(t.rule!.until, 1)] : [])]))].sort().find((d) => d > first && holds(d).length > 0 && plan(holds(d)) !== plan(now));
+    const r = [...now].sort((a, b) => ((a.rule!.until ?? '9') > (b.rule!.until ?? '9') ? -1 : 1))[0].rule!, every = everyOf(r);
+    return { sign: `M${i + 1}`, line, called, of, is: { ...own, times: hours(now), on: onOf(r), ...(every ? { every } : {}), from: now.map((t) => t.rule!.from).sort()[0], ...(then ? { next: { from: then, times: hours(holds(then)) } } : r.until ? { until: r.until } : {}) } };
   });
 }
 
@@ -57,18 +57,18 @@ export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
     const who = a.who ? { who: person?.id ?? '' as const, whoName: person?.name ?? a.who } : { who: was?.who ?? '' as const, whoName: was?.whoName ?? '' }, days = a.on || a.every ? { on: a.on ?? [], every: a.every } : { on: was?.on ?? [], every: was?.every }, from = a.from ?? (was && was.from > c.today ? was.from : c.today), until = a.until ?? (how === 'change' ? was?.until : undefined);
     const now: Stands = { name: a.name ?? was?.name ?? '', dose: a.dose ?? was?.dose ?? '', ...who, ...(a.needed || (was?.needed && !a.times) ? { needed: true as const } : {}), times: a.needed ? [] : known && a.times ? [...new Set([...was!.times, ...a.times])].sort() : a.times ?? was?.times ?? [], on: days.on, ...(days.every ? { every: days.every } : {}), from, ...(until ? { until } : {}) };
     // An end says its last day. Without one it ends now.
-    const row = { key: `m${i + 1}`, how, now: how === 'end' || how === 'pause' ? { ...was!, ...(how === 'end' && a.until ? { until: a.until } : {}) } : now, ...(rec ? { of: rec.line, before: was } : {}), ...(how === 'pause' ? { pause: { first: a.from ?? c.today, ...(a.until ? { last: a.until } : {}), ...(a.times && was && was.times.some((t) => !a.times!.includes(t)) ? { at: was.times.filter((t) => a.times!.includes(t)) } : {}) } } : {}) };
+    const row = { key: `m${i + 1}`, how, now: how === 'end' || how === 'pause' ? { ...was!, ...(how === 'end' && a.until ? { until: a.until } : {}) } : now, ...(rec ? { of: rec.line, before: was } : {}), ...(how === 'pause' ? { pause: { first: a.from ?? c.today, ...(a.until ? { last: a.until } : {}), ...(a.times && was && was.times.some((t) => !a.times!.includes(t)) ? { at: sorted([...new Set([...was.times, ...was.next?.times ?? []])]).filter((t) => a.times!.includes(t)) } : {}) } } : {}) };
     return { ...row, unsure: [...unsure], ...(a.unplaced ? { unplaced: a.unplaced } : {}), ...(a.ask ? { ask: a.ask } : {}), lacks: lacks(c, row) };
   });
 }
-/** "The evening one stops": the others ring on, so it is a change of its hours. One that names an hour which it does not have changes nothing by itself, and the hours are asked for. */
+/** "The evening one stops": that hour is left out from then on, and the others ring as they do. One that names an hour which it does not have is asked about. */
 function partly(a: MedicineAct, all: OnRecord[]): MedicineAct {
   // One hour of several becomes another one, or fewer hours than it has are named for some days: only the nearest ones move, and the others ring on. Leaving one out is said as such.
   const old = a.how === 'change' && a.times && a.ref ? all.find((x) => x.sign === a.ref)?.is : undefined; if (old && a.times!.length < old.times.length && (a.one || (a.until && (old.until ?? '9') > a.until))) {
     const left = old.times.filter((t) => !a.times!.includes(t)); for (const at of a.times!.filter((t) => !old.times.includes(t))) left.splice(left.reduce((k, t, i) => (far(t, at) < far(left[k], at) ? i : k), 0), 1); return { ...a, times: [...new Set([...left, ...a.times!])].sort() };
   }
   const was = a.how === 'end' && a.times ? all.find((x) => x.sign === a.ref)?.is : undefined; if (!was || was.times.every((t) => a.times!.includes(t))) return a;
-  const { until, times, ...rest } = a, goes = was.times.some((t) => times!.includes(t)); return { ...rest, how: 'change', times: was.times.filter((t) => !times!.includes(t)), ...(until ? { from: addDays(until, 1) } : {}), ...(goes ? {} : { unsure: [...rest.unsure ?? [], 'times' as const] }) };
+  const { until, from: _, ...rest } = a; return { ...rest, how: 'pause', ...(until ? { from: addDays(until, 1) } : {}) };
 }
 
 /** Does something else stand on record now than what the card shows as "today"? */
@@ -114,11 +114,14 @@ function stood(c: Ctx, r: CardRow, at: (id: Id) => Rec | undefined, all: Iterabl
   return r.now.times.every((x) => { const there = new Set(of.filter((t) => t.rule!.at === x).flatMap((t) => days(t.rule!, a, b))); return days(ruleOf(r.now, x), a, b).every((d) => there.has(d)); });
 }
 const oftenIs = (x: Stands): string => canon([[...x.on].sort(), x.every ?? null]), sorted = (x: Clock[]): Clock[] => [...x].sort();
-/** Does the row change what rings, or how it is called? */
-const differs = (r: CardRow): boolean => !r.before || calledOf(r.now) !== calledOf(r.before) || oftenIs(r.now) !== oftenIs(r.before) || !r.now.needed !== !r.before.needed || canon(sorted(r.now.times)) !== canon(sorted(r.before.times));
+/** Does the row change what rings, or how it is called? Where something else is set from a later day on already, a new word about it does. */
+const differs = (r: CardRow): boolean => !r.before || !!r.before.next || calledOf(r.now) !== calledOf(r.before) || oftenIs(r.now) !== oftenIs(r.before) || !r.now.needed !== !r.before.needed || canon(sorted(r.now.times)) !== canon(sorted(r.before.times));
 /** Another hour, and a last day for it: it is only for these days, and what rang before rings again afterwards. A last day and nothing else is the end of the medicine. */
 export const forNow = (r: CardRow): boolean => r.how === 'change' && !!r.now.until && !!r.before && (r.before.until ?? '9') > r.now.until && differs(r);
-const same = (c: Ctx, r: CardRow): boolean => r.how === 'change' && !differs(r) && !r.before!.next && (r.now.until ?? '') === (r.before!.until ?? '') && r.now.from <= (r.before!.from > c.today ? r.before!.from : c.today);
+const same = (c: Ctx, r: CardRow): boolean => r.how === 'change' && !differs(r) && (r.now.until ?? '') === (r.before!.until ?? '') && r.now.from <= (r.before!.from > c.today ? r.before!.from : c.today);
+
+/** Single days that were put to another hour before. A new word about these days holds for them too, so they follow the rule again. Today's stays as it is. */
+const single = (c: Ctx, of: Thing[], a: Day, b?: Day): Next[] => of.flatMap((t) => c.s.touching(t.id).filter((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && !!h.slot && h.when.day > c.today && h.when.day >= a && (!b || h.when.day <= b)).map((h) => ({ id: h.id, gone: true as const })));
 
 /**
  * A change that does not simply hold from now on: from a later day, for some days only, or with different amounts on different days. What rang before rings until the day before, and
@@ -126,33 +129,40 @@ const same = (c: Ctx, r: CardRow): boolean => r.how === 'change' && !differs(r) 
  */
 function spans(c: Ctx, rows: CardRow[], id: (kind: string) => Id, from: Id): Next[] | null | undefined {
   const rec = onRecord(c).find((x) => x.line === rows[0].of), [one] = rows; if (!rec?.of.length || rows.some((r) => r.how !== 'change' || r.now.needed)) return undefined;
-  const back = rows.every(forNow), later = rows.some((r) => r.now.from > c.today && r.now.from > rec.is.from && differs(r)); if (!back && !later && rows.length < 2) return undefined;
-  const until = back ? rows.map((r) => r.now.until!).sort().at(-1)! : undefined, said = rows.map((r) => r.now.from).sort()[0], begin = said > c.today ? said : c.today, alike = rows.length === 1 && calledOf(one.now) === calledOf(rec.is) && oftenIs(one.now) === oftenIs(rec.is);
-  const live = (t: Thing) => t.rule!.from <= (until ?? '9') && (t.rule!.until ?? '9') >= begin, mine = c.s.between(begin, until ?? begin).filter((h) => h.act === 'do' && !!h.slot && rec.of.some((t) => t.id === h.thing));
-  const hour = (r: CardRow, at: Clock, a: Day, line: Id): Thing => {
-    const { closed: _, state: __, about: ___, text: ____, ...t } = rec.of[0]; return { ...t, id: id('span'), made: c.now, name: calledOf(r.now), serves: line, rule: ruleOf({ ...r.now, from: r.now.from > a ? r.now.from : a }, at), does: (t.does ?? []).map((e) => ({ ...e, thing: line })), from: [{ id: from, as: 'said' }], ...(r.now.who && r.now.who !== c.w.me ? { about: r.now.who } : {}) } as Thing;
+  // Another amount of it may stand on record under the very name that this one gets. What rings of that in these days gives way as well, or one medicine would ring twice.
+  const named = new Map([...c.s.things('line')].filter((t) => t.line?.unit === 'dose' && t.state !== 'dropped').map((t) => [t.name, t.id])), lines = new Map<string, Id>([...named, [rec.called, rec.line]]), others = rows.flatMap((r) => { const x = lines.get(calledOf(r.now)); return x && x !== rec.line ? [x] : []; });
+  const all = [...rec.of, ...[...c.s.things('rhythm')].filter((t) => others.includes(t.serves!) && t.state !== 'dropped' && !!t.rule?.at && (t.rule.until ?? '9') >= c.today)];
+  const back = rows.every(forNow), later = rows.some((r) => r.now.from > c.today && r.now.from > rec.is.from); if (!back && !later && rows.length < 2 && all.length === rec.of.length) return undefined;
+  const until = back ? rows.map((r) => r.now.until!).sort().at(-1)! : undefined, said = rows.map((r) => r.now.from).sort()[0], begin = said > c.today ? said : c.today, alike = rows.length === 1 && calledOf(one.now) === calledOf(rec.is) && oftenIs(one.now) === oftenIs(rec.is), recs: Next[] = [];
+  const today = begin > c.today ? [] : c.s.between(c.today, c.today).filter((h) => h.act === 'do' && !!h.slot && all.some((t) => t.id === h.thing));
+  const hour = (r: CardRow, at: Clock, a: Day, line: Id, last = r.now.until): Thing => {
+    const { closed: _, state: __, about: ___, text: ____, ...t } = rec.of[0], { until: _____, ...now } = r.now; return { ...t, id: id('span'), made: c.now, name: calledOf(r.now), serves: line, rule: ruleOf({ ...now, ...(last ? { until: last } : {}), from: now.from > a ? now.from : a }, at), does: (t.does ?? []).map((e) => ({ ...e, thing: line })), from: [{ id: from, as: 'said' }], ...(now.who && now.who !== c.w.me ? { about: now.who } : {}) } as Thing;
   };
-  // For some days, and only the hours are others: those doses are put there, and the medicine itself is not touched.
-  if (back && alike && until! <= addDays(begin, 31)) {
-    const { put, gone } = pairs(rec.of.filter(live), one.now.times), open = (t: Thing) => mine.filter((h) => h.thing === t.id && h.state === 'planned');
-    return [...put.flatMap(([t, at]): Next[] => (!t ? [hour(one, at, begin, rec.line)] : t.rule!.at === at ? [] : open(t).flatMap((h) => (wall(h.when.day, at) <= c.now ? [] : moved(c, h.id, h.when.day, at))))), ...gone.flatMap((t) => open(t).map((h) => ({ ...h, state: 'skipped' as const })))];
+  // The doses of today are put to their hours one by one, for one of them may have rung or be marked already. From tomorrow on the rules say it.
+  const singly = back && alike && begin === c.today; if (singly) {
+    const { put, gone } = pairs(rec.of.filter((t) => today.some((h) => h.thing === t.id)), one.now.times), open = (t: Thing) => today.filter((h) => h.thing === t.id && h.state === 'planned');
+    for (const [t, at] of put) if (!t) { if (wall(c.today, at) > c.now) recs.push(hour(one, at, c.today, rec.line, c.today)); } else for (const h of open(t)) if (h.when.start !== wall(h.when.day, at) && wall(h.when.day, at) > c.now) recs.push(...moved(c, h.id, h.when.day, at));
+    for (const t of gone) for (const h of open(t)) if (h.when.start! > c.now) recs.push({ ...h, state: 'skipped' }); if (until === c.today) return recs;
   }
   // One of today that has rung or is marked stays what it was: the change begins tomorrow.
-  const a = begin === c.today && mine.some((h) => h.when.day === c.today && (h.state !== 'planned' || (h.when.start ?? '') <= c.now)) ? addDays(c.today, 1) : begin; if (until && until < a) return null;
-  const stays = (t: Thing) => alike && live(t) && one.now.times.includes(t.rule!.at!), recs: Next[] = [], lines = new Map<string, Id>([[rec.called, rec.line]]);
-  for (const t of rec.of.filter(live)) {
-    const r = t.rule!; if (stays(t)) { if (!back && r.until !== one.now.until) { const { until: _, ...on } = r; recs.push({ ...t, rule: { ...on, ...(one.now.until ? { until: one.now.until } : {}) } }); } continue; }
+  const a = singly || today.some((h) => h.state !== 'planned' || (h.when.start ?? '') <= c.now) ? addDays(begin, 1) : begin; if (until && until < a) return null;
+  const live = (t: Thing) => t.rule!.from <= (until ?? '9') && (t.rule!.until ?? '9') >= a, stays = (t: Thing) => alike && t.serves === rec.line && live(t) && t.rule!.from <= a && one.now.times.includes(t.rule!.at!) && (!back || (t.rule!.until ?? '9') >= until!) && oftenIs(one.now) === oftenIs({ ...one.now, on: onOf(t.rule!), every: everyOf(t.rule!) });
+  for (const t of all.filter(live)) {
+    const r = t.rule!; recs.push(...single(c, [t], a, until)); if (stays(t)) { if (!back && r.until !== one.now.until) { const { until: _, ...on } = r; recs.push({ ...t, rule: { ...on, ...(one.now.until ? { until: one.now.until } : {}) } }); } continue; }
     recs.push(r.from < a ? { ...t, rule: { ...r, until: addDays(a, -1) } } : { ...t, state: 'dropped', closed: c.now });
-    for (const h of c.s.touching(t.id)) if (h.thing === t.id && h.act === 'do' && h.state === 'planned' && h.when.day >= a) recs.push({ ...h, state: 'skipped' });
-    const next = until && (r.until ?? '9') > until ? days(r, addDays(until, 1), addDays(until, 800))[0] : undefined; if (next) recs.push({ ...t, id: id('span'), rule: { ...r, from: next } });
+    const next = until && (r.until ?? '9') > until ? days(r, addDays(until, 1), addDays(until, 800))[0] : undefined; if (next && (!r.until || next <= r.until)) {
+      const on = id('span'); recs.push({ ...t, id: on, rule: { ...r, from: next } });
+      // What was put elsewhere or left out on a single day after that stays so, on the record that goes on.
+      for (const h of c.s.touching(t.id)) if (h.thing === t.id && h.act === 'do' && h.slot && h.state !== 'done' && h.slot > until!) recs.push({ id: h.id, gone: true }, { ...h, id: occ(on, h.slot), thing: on });
+    }
   }
   for (const r of rows) {
     const called = calledOf(r.now); let line = lines.get(called); if (!line) { const had = c.s.find(rec.line)!, { closed: _, state: __, about: ___, text: ____, ...bare } = had; line = id('span'); lines.set(called, line); recs.push({ ...bare, id: line, made: c.now, name: called, from: [{ id: from, as: 'said' }], ...(r.now.dose ? { text: r.now.dose } : {}), ...(r.now.who && r.now.who !== c.w.me ? { about: r.now.who } : {}) } as Thing); }
-    for (const at of r.now.times) if (!rec.of.some((t) => stays(t) && t.rule!.at === at)) recs.push(hour(r, at, a, line));
+    for (const at of r.now.times) if (!all.some((t) => stays(t) && t.rule!.at === at)) recs.push(hour(r, at, a, line));
   }
   // Read back, day by day: what stands on the card, each hour once, and before and after it what stood there until now.
-  const [x, y] = [addDays(c.today, 1), addDays(c.today, 120)], off = new Set(recs.map((r) => r.id)), rings = (t: Thing): string[] => (t.state === 'dropped' || !t.rule?.at ? [] : days(t.rule, x, y).map((d) => `${d} ${t.rule!.at} ${t.name}`)), old = rec.of.flatMap(rings);
-  const is = [...recs.filter((r): r is Thing => 'role' in r && r.role === 'rhythm'), ...rec.of.filter((t) => !off.has(t.id))].flatMap(rings), want = [...old.filter((s) => s.slice(0, 10) < a || (!!until && s.slice(0, 10) > until)), ...rows.flatMap((r) => r.now.times.flatMap((at) => days(ruleOf({ ...r.now, from: r.now.from > a ? r.now.from : a }, at), x, y).map((d) => `${d} ${at} ${calledOf(r.now)}`)))];
+  const [x, y] = [addDays(c.today, 1), addDays(c.today, 120)], off = new Set(recs.map((r) => r.id)), rings = (t: Thing): string[] => (t.state === 'dropped' || !t.rule?.at ? [] : days(t.rule, x, y).map((d) => `${d} ${t.rule!.at} ${t.name}`)), old = all.flatMap(rings);
+  const is = [...recs.filter((r): r is Thing => 'role' in r && r.role === 'rhythm'), ...all.filter((t) => !off.has(t.id))].flatMap(rings), want = [...old.filter((s) => s.slice(0, 10) < a || (!!until && s.slice(0, 10) > until)), ...rows.flatMap((r) => r.now.times.flatMap((at) => days(ruleOf({ ...r.now, from: r.now.from > a ? r.now.from : a }, at), x, y).map((d) => `${d} ${at} ${calledOf(r.now)}`)))];
   return canon(is.sort()) === canon([...new Set(want)].sort()) ? recs : null;
 }
 /** The records of all rows, as one change with one Undo. Undefined: something is missing, or two hours of one medicine would fall on one minute, and nothing is written. Empty: all of it stands so already. */
@@ -160,7 +170,8 @@ export function fileCard(c: Ctx, rows: CardRow[], from: Id, home: string): Next[
   if (!rows.length || rows.some((r) => lacks(c, r).length || (r.how !== 'set' && !r.of))) return undefined;
   const id = idsFrom(c, from), out: Next[] = [], more = rows.filter((r) => !same(c, r)); if (!more.length) return [];
   for (const of of new Set(more.flatMap((r) => (r.how === 'change' ? r.of! : [])))) { const all = more.filter((r) => r.of === of), recs = spans(c, all, id, from); if (recs === null) return undefined; if (recs) { out.push(...recs); more.splice(0, more.length, ...more.filter((r) => !all.includes(r))); } }
-  if (!more.length) return out.length ? out : undefined; const rest = simply(c, more, from, home); return rest && [...out, ...rest];
+  if (!more.length) return out.length ? out : undefined; const rest = simply(c, more, from, home), all = onRecord(c);
+  return rest && [...out, ...rest, ...more.flatMap((r) => (r.how === 'change' || r.how === 'end' ? single(c, all.find((x) => x.line === r.of)?.of ?? [], r.how === 'end' && r.now.until && r.now.until !== r.before?.until ? addDays(r.now.until, 1) : c.today) : []))];
 }
 /** The rows that hold from now on. */
 function simply(c: Ctx, rows: CardRow[], from: Id, home: string): Next[] | undefined {

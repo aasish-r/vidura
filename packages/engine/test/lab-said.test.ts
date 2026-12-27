@@ -35,8 +35,8 @@ test('"Let\'s track my health" without a paper asks one good question, and what 
   }
 });
 test('a line that was asked for is on Track before anything stands on it, and one that nobody asked for is not', async () => {
-  const { e } = await ready(), by = e.ctx().w.me, line = (id: string, name: string, via: 'said' | 'guessed') => ({ id, role: 'line' as const, name, by, via, page: 'body', line: { unit: 'kg', shape: 'level' } }); e.change(() => e.store.commit(by, [line('w1', 'Weight', 'said'), line('w2', 'Lifted', 'guessed')] as never));
-  const cards = (await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).map((c) => c.name); assert.deepEqual(cards, ['Weight', 'Sleep', 'Steps'], 'the last two are the frame of every Body page');
+  const { e } = await ready(), by = e.ctx().w.me, line = (id: string, name: string, via: 'said' | 'guessed') => ({ id, role: 'line' as const, name, by, via, page: 'body', line: { unit: 'kg', shape: 'level' } }); e.change(() => e.store.commit(by, [line('w1', 'Suitcase', 'said'), line('w2', 'Lifted', 'guessed')] as never));
+  const cards = (await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).map((c) => c.name); assert.ok(cards.includes('Suitcase'), cards.join()); assert.ok(!cards.includes('Lifted'), cards.join());   // weight, sleep and steps are the frame of every Body page, so none of them shows it
 });
 test('when a model reads a longer sentence, its odd things are not filed, and the rest is', async () => {
   const A = (d: string, m: object) => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), { e } = await ready([A('event', { what: 'Feeling tired', day: 'today' }), A('event', { what: 'Medical tests', day: 'today' }), A('track', { what: 'Health' }), A('task', { what: 'call the plumber', day: 'tomorrow' })]);

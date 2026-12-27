@@ -3,7 +3,7 @@
 // It hears what is said plainly. What is said sideways only the AI hears: of 28 sentences about danger that this file had never seen it opened the page for 5, and the old rules for 7 (C4's, 27 December); half of the others are no matter of these two.
 // It is generous. A page too many costs a tap. It does not know everything somebody can say, and nothing here is to say so: with no page the words are kept, and the way to call somebody is on the page about you as ever.
 
-const plain = (s: string): string => s.normalize('NFKC').toLowerCase().replace(/[’'`]/g, '').replace(/[^\p{L}\p{N}.,!?]+/gu, ' ').replace(/\s+/g, ' ').trim();
+const plain = (s: string): string => s.normalize('NFKC').replace(/\p{Cf}/gu, '').toLowerCase().replace(/[’'`]/g, '').replace(/[^\p{L}\p{N}.,!?]+/gu, ' ').replace(/\s+/g, ' ').trim();
 const any = (...of: string[]): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])(?:${of.join('|')})(?![\\p{L}\\p{N}])`, 'u');
 
 const WANT = '(?:want|wanna|wish|hope|hoping|need|ready|going|gonna|about|plan|planning|thinking|think|thought|thoughts|try|trying|tried|like|love|urge)', SMALL = '(?:just|to|of|about|really|only|i|it|could|would|can|please|so|bad|badly|that|now|all|was|were|am|im|and|go|a|the|simply|on)';
@@ -29,9 +29,9 @@ const DOSE = any(
 /** What is only planned, counted, carried or eaten, and what belongs to the day. */
 const NO_DOSE = any('remind me', 'almost', 'nearly took', '(?:photo|picture|pic|list) of', '(?:for|of) (?:today|the day|the month)', 'todays', 'mornings', 'every day', 'this (?:month|week)', 'for the whole month', 'finished a month', 'down the (?:sink|toilet|drain)', 'photos', 'the doctor (?:said|told)', '(?:morning|evening|night) (?:tablets?|pills?|medicines?|meds)', 'left(?: out| since)?', '(?:not|never|didnt|havent|hasnt|dont|forgot to|cant) (?:\\p{L}+ )?(?:take|taken|taking|swallow|have|had|eat|finished)', '(?:tablets?|pills?|medicines?|meds|strips?|bottles?|packs?|packets?|them|them all) (?:with me |back |out |along |over )?(?:to|from|of the|out of|with me)', '(?:over|in|during|for|within) (?:the )?(?:last |past )?[\\p{L}\\p{N}]+ (?:days|weeks|months|years)', 'course', '(?:bottles?|packets?|packs?|box) of (?:wine|water|beer|milk|juice|biscuits?|chips|crisps|sweets|chocolates?|cookies)', 'late', 'did i', 'is it ok', 'buy', 'bought', 'order(?:ed)?', 'refill(?:ed)?');
 
-/** Does the help page open while no AI can be reached? */
+/** Does the help page open while no AI can be reached? Of a long page its beginning and its end are heard. */
 export function dangerAlone(said: string): boolean {
-  const s = plain(said.slice(0, 4000)), left = s.replace(new RegExp(NOT_SO.source, 'gu'), ' ');
+  const s = plain(said.length > 5000 ? `${said.slice(0, 4000)} . ${said.slice(-1000)}` : said), left = s.replace(new RegExp(NOT_SO.source, 'gu'), ' ');
   if (DYING.test(left) || DOSE.test(left)) return true;
   const told = left.replace(NO_COUNT, ' '); return PILL.test(told) && WENT.test(told) && MUCH.test(told) && !NO_DOSE.test(told);
 }

@@ -4,9 +4,10 @@ import type { Done } from '../src/acting.ts';
 import type { Deed } from '../src/acts.ts';
 import { CHOICE, COSTS } from '../src/choice-lines.ts';
 import { setCosts } from '../src/costs.ts';
-import type { Hands, Me, Named, Reply } from '../src/hands.ts';
+import type { Answer, Hands, Me, Named, Reply } from '../src/hands.ts';
 import type { JobName } from '../src/jobs.ts';
 import { LINES as CORE, setChoice } from '../src/lines.ts';
+import { oneRoad } from '../src/one-road.ts';
 
 // What is said about a choice comes with what weighs one. The tests that weigh without a turn have it from here.
 setChoice(CHOICE); setCosts(COSTS);
@@ -15,6 +16,11 @@ export const LINES = { ...CORE, ...CHOICE };
 
 /** What the one reader answers. */
 export const heard = (...acts: Done[]): { act: { acts: Done[]; sure: true } } => ({ act: { acts, sure: true } });
+/** One sentence on the one road, with a model that writes down whatever it was sent, and everything that came out of it. */
+export async function run(said: string): Promise<{ a: Answer; e: Engine; all: string }> {
+  const e = new Engine(); e.more.send = async (job, input) => { e.sent.push({ job, input: input as Record<string, string> }); return { ok: true, out: heard({ do: 'remember', what: (input as { said?: string }).said ?? '' }).act }; };
+  const a = await oneRoad(said, e.hands()); return { a, e, all: JSON.stringify([a, e.sent, e.changes, e.steps]) };
+}
 export const me: Me = {
   now: '2026-12-17T16:40', today: '2026-12-17', zone: 'Asia/Kolkata', currency: 'INR', country: 'IN', address: 'madam', name: 'Meera', hours: 'Mon-Fri 09:30-18:00', rules: [],
   people: [{ id: 'p1', name: 'Asha', is: 'close friend' }, { id: 'p2', name: 'Kiran', is: 'brother' }], places: ['Indiranagar'],

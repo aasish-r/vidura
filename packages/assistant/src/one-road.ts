@@ -9,6 +9,7 @@ import { keepable, secrets } from './before.ts';
 import { confirm, notTold, partLine, plainVoice, ringsSay } from './confirm.ts';
 import { WISHES } from './hands.ts';
 import type { Answer, Asks, FocusSaid, Hands, Named, OnRoad, Option, Took, Why } from './hands.ts';
+import { jobs } from './jobs.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { medicineAct, type MedicineAct } from './medicine-act.ts';
@@ -131,8 +132,9 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = keepable(said, h.me.cleared), base = nothing(keep); if (!said) return base;
   // The one button that ends everything sends its own name, letter for letter. It opens that page also where no AI can be reached, and nothing goes by being said.
   if (said === ALL_GONE) return { ...base, state: 'done', opens: 'forgetEverything' };
+  // Of a long page the AI hears only the beginning, so danger is looked for here.
   // A sentence that stays here, because of what stands in it or because the words that find such things have not come, is heard by no AI. Danger in it opens the page all the same, and nothing is sent.
-  if (dangerAlone(said) && (!listHere() || lacksIndia(said) || (said !== h.me.cleared && secrets(said).length))) return care(keep, h, v);
+  if (dangerAlone(said) && (said.length > jobs.act.fields.said.max || !listHere() || lacksIndia(said) || (said !== h.me.cleared && secrets(said).length))) return care(keep, h, v);
   // What is under the lock never leaves, and it is said so.
   // Nothing of it goes to the AI, so here too the short list hears danger, and the page comes before the lock.
   if (secrets(said).length && said !== h.me.cleared) return dangerAlone(said) ? care(keep, h, v) : secretStop(said, h, v, keep);

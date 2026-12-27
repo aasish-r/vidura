@@ -36,14 +36,17 @@ const PATTERNS: [string, RegExp][] = [
   ['BIRTH', /(?<=\b(?:born|dob|birthday is|date of birth)\b\D{0,6})\d{1,2}(?:st|nd|rd|th)?[ /-](?:\p{L}+|\d{1,2})[ /-]\d{2,4}(?!\d)/giu],
   ['PHONE', /(?<![\d,.])(?:\+\d{1,3}[ -]?\d(?:[ -]?\d){7,11}|0?[6-9]\d{4}[ -]?\d{5}|0\d{2,4}[ -]\d{6,8}|\(?\d{3}\)?[ -]\d{3}[ -]\d{4})(?!\d)/g],
   ['REF', /(?<![\p{L}\d])[x*•#]{2,}[ -]?\d{2,6}\b/giu],                                                    // "XX8765", "**1234": what a bank prints of a card
-  ['REF', /(?<=\b(?:pnr|customer id|account|acct|a\/c|card (?:no\.?|number)|ending(?: in| with)?|ref(?:erence)?|policy|folio|order|ticket|booking|roll|licen[cs]e|passport)\.?(?: (?:no\.?|number|ending|id))?[ :#-]*)(?:\d{4,18}|[A-Z]\d{7})\b/gi],
+  ['REF', /(?<=\b(?:pnr|customer id|account|acct|a\/c|card (?:no\.?|number)|ending(?: in| with)?|ref(?:erence)?|policy|folio|order|ticket|booking|roll|licen[cs]e|passport)\.?(?: (?:no\.?|number|ending|id))?[ :#-]{0,8})(?:\d{4,18}|[A-Z]\d{7})\b/gi],
   // "Flat 402, Lakeview Residency, 12th Main", then "14/2, 3rd Cross, Malleshwaram, 560003": the numbered part and what follows it.
   ['ADDRESS', /\b(?:flat|house|door|plot|apt|apartment)\b\.?(?: no\.?)? ?#?\d+\w*(?:,[^,\n]{2,40}){0,5}/gi],
   ['ADDRESS', new RegExp(`(?:#?\\b\\d+[\\w/-]*, ?)?\\b(?:\\d+(?:st|nd|rd|th) (?:\\p{L}+ )?(?:${STREET})\\b|\\d+[a-z]? \\p{Lu}\\p{L}+ (?:${STREET})\\b)(?:, ?[^,\\n]{2,30}){0,3}`, 'giu')],
 ];
 
 /** Numbers, addresses and links that point at somebody, by their fixed shape. The one road puts them under signs too, so that no more leaves than before (#192). A number of eight digits or more is one of them, also when it is a sum. */
-export const contacts = (text: string, sign: (found: string) => string): string => [...PATTERNS.map(([, re]) => re), /(?<![\d,.])(?:\d{8,}|(?=(?:\d,?){8})\d{1,3}(?:,\d{2,3})+)(?!\d|[,.]\d)/g].reduce((t, re) => t.replace(re, (m) => sign(m)), text);
+export const contacts = (text: string, sign: (found: string) => string): string => SHAPES().reduce((t, re) => t.replace(re, (m) => sign(m)), text);
+/** An account as a bank prints it, in groups: "5010 0234 5678 90", "50100-2345-6789". It is looked for before what stands behind a word such as "acct", which would take its first group alone. */
+const GROUPED = /(?<![\p{Nd},.])\p{Nd}{3,}(?:(?:[ \u00a0.-]\p{Nd}{3,}){2,}(?:[ \u00a0.-]\p{Nd}{1,2})?|(?:-\p{Nd}{4,})+)(?!\p{Nd}|[,.]\p{Nd})/gu;
+const SHAPES = (): RegExp[] => { const all = PATTERNS.map(([, re]) => re), at = PATTERNS.findIndex(([kind]) => kind === 'REF'); return [...all.slice(0, at), GROUPED, ...all.slice(at), /(?<![\p{Nd},.])(?:\p{Nd}{8,}|(?=(?:\p{Nd},?){8})\p{Nd}{1,3}(?:,\p{Nd}{2,3})+)(?!\p{Nd}|[,.]\p{Nd})/gu]; };
 
 /** A mark inside a word: "blue#moon". */
 const MARKED = /\p{L}[!#$%^*=+_]+\p{L}/u;

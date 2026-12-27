@@ -29,6 +29,7 @@ const BREAKS = [
   ['green a few commits ago counts, whatever has come since', 'tools/team/faults.ts', '&& count(root, list, l.commit, all) === 0', '', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
   ['every planted fault holds a push again', 'tools/team/faults.ts', "...(all ? [] : ['--careful']), '--count')", "'--count')", 'tools/team/test/faults.test.ts', 'about something else holds no push'],
   ['main stays untested without a word where the last commit skips the runs', 'tools/team/push.ts', ".test(said)) for (const w of", ".test('')) for (const w of", 'tools/team/test/faults.test.ts', 'what GitHub passes over'],
+  ['a branch that is never to be deleted is tidied away', '.github/workflows/tidy.yml', 'in kept/*|main|', 'in main|', 'tools/safe/test/workflows.test.ts'],
   ['the whole of Android runs at every join again', '.github/workflows/android.yml', '\non:\n', '\non:\n  push: { branches: [main] }\n', 'tools/safe/test/workflows.test.ts'],
   ['a commit that was green on its branch is played again on main', '.github/workflows/web.yml', "!cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'speed')", "!inputs.only || inputs.only == 'all' || inputs.only == 'speed'", 'tools/safe/test/workflows.test.ts', 'first looks whether'],
   ["Safari's engine runs though nobody asked", '.github/workflows/engine.yml', String.raw`|| '[\"chromium\"]')`, String.raw`|| '[\"chromium\",\"webkit\"]')`, 'tools/safe/test/workflows.test.ts', 'only when somebody asks'],

@@ -85,10 +85,17 @@ function partly(a: MedicineAct, all: OnRecord[], c: Ctx): MedicineAct {
   const { until, from: _, ...rest } = a; return { ...rest, how: 'pause', ...(until ? { from: addDays(until, 1) } : {}) };
 }
 
+/** A new one that has come onto the record since its card was drawn, by another sentence or on another device: it would ring beside that one, and nobody would see it. */
+const known = (all: OnRecord[], r: CardRow): OnRecord | undefined => (r.of || r.how !== 'set' ? undefined : all.find((x) => sameDose(x.is.name, r.now.name) && sameDose(x.is.dose, r.now.dose) && sameDose(x.is.whoName, r.now.whoName)));
 /** Does something else stand on record now than what the card shows as "today"? */
-export const stale = (c: Ctx, rows: CardRow[]): boolean => { const all = onRecord(c); return rows.some((r) => !!r.of && canon(all.find((x) => x.line === r.of)?.is) !== canon(r.before)); };
+export const stale = (c: Ctx, rows: CardRow[]): boolean => { const all = onRecord(c); return rows.some((r) => (r.of ? canon(all.find((x) => x.line === r.of)?.is) !== canon(r.before) : !!known(all, r))); };
 /** The same rows against what stands there now. One whose medicine is gone is gone from the card as well. */
-export const redrawn = (c: Ctx, rows: CardRow[]): CardRow[] => { const all = onRecord(c); return rows.flatMap((r) => { if (!r.of) return [r]; const rec = all.find((x) => x.line === r.of); return rec ? [{ ...r, before: rec.is, lacks: lacks(c, r) }] : []; }); };
+export const redrawn = (c: Ctx, rows: CardRow[]): CardRow[] => {
+  const all = onRecord(c); return rows.flatMap((r): CardRow[] => {
+    const own = known(all, r); if (own) { const now = { ...r.now, times: r.now.needed ? [] : sorted([...new Set([...own.is.times, ...r.now.times])]) }, row = { ...r, how: 'change' as const, of: own.line, before: own.is, now }; return [{ ...row, unsure: [...new Set([...r.unsure, 'times' as const])], lacks: lacks(c, row) }]; }
+    if (!r.of) return [r]; const rec = all.find((x) => x.line === r.of); return rec ? [{ ...r, before: rec.is, lacks: lacks(c, r) }] : [];
+  });
+};
 
 /** What the person set on the card, from the page: fields, and nothing about which record they belong to. That is on the card that was shown. `off`: this row is not wanted. */
 export interface Put { key: string; off?: true; name?: string; dose?: string; who?: string; times?: string[]; on?: number[]; every?: Stands['every'] | null; from?: string; until?: string | null }

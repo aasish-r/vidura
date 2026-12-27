@@ -499,7 +499,7 @@ const newerNeed = (p: Pending | undefined): boolean => !!p && (!Object.hasOwn(NE
 const beyond = (o: Option): boolean => newerNeed(o.pending) || !!o.deeds?.some(newerDeed) || (!DOES.some((f) => (f === 'deeds' ? o.deeds?.length : o[f] !== undefined)) && Object.keys(o).some((f) => !known.has(f)));
 /** The question that stands open and that a sentence may answer: the one that was put last, a moment ago, or else the one hour of something that rings. What a newer Vidura asked is no question that could be answered here. */
 function askedBy(c: Ctx, id: Id): Id | undefined {
-  const put = (x: Happening): string => c.s.wrote(x.id, 'reply') ?? '', fresh = (x: Happening): boolean => instant(c.now, c.w.zone) - Math.floor(timeOf(put(x)) / 60_000_000) <= FRESH, last = saidBefore(c, id).filter((x) => { const r = replyOf(x); return r?.state === 'asking' && !newerNeed(r.pending) && fresh(x); }).sort((a, b) => (put(a) < put(b) ? -1 : 1)).at(-1);
+  const put = (x: Happening): string => c.s.wrote(x.id, 'reply') ?? '', fresh = (x: Happening): boolean => instant(c.now, c.w.zone) - Math.floor(timeOf(put(x)) / 60_000_000) <= FRESH, last = saidBefore(c, id).filter((x) => { const r = replyOf(x); return r?.state === 'asking' && !newerNeed(r.pending) && !r.question?.options.some((o) => beyond(o as Option)) && fresh(x); }).sort((a, b) => (put(a) < put(b) ? -1 : 1)).at(-1);
   const open = last ? [] : openHours(c).open.filter((x) => x.h.id !== id && x.r.pending && !newerNeed(x.r.pending)); return last?.id ?? (open.length === 1 ? open[0].h.id : undefined);
 }
 /** What was said before this, the newest last. An hour is kept to the minute, and in the first minute of all several things are said: those stand in the order they were written. */

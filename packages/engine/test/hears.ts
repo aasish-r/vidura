@@ -6,7 +6,7 @@ import type { Relay } from '../src/relay.ts';
 
 /** An act, with the name of what it is about, `of`, where the model would give its sign. More of the line that went out tells two of one name apart: "BP tablet, for P1". */
 export type Says = Partial<Done> & { of?: string };
-export interface Reads { sure?: boolean; hard?: boolean; ask?: string; options?: string[] }
+export interface Reads { sure?: boolean; hard?: boolean; /** The sentence is the answer to what Vidura asked last. */ answers?: boolean; ask?: string; options?: string[] }
 /** The engine catches what a relay throws, so it is said here as well. */
 const noted = (x: string): Error => { console.error(x); return new Error(x); };
 /** The acts as they come back: each name stands under the sign that went out with the sentence. A name that did not go out stays without one, as the model would not know it either. */

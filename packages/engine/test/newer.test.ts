@@ -6,6 +6,7 @@ import { IST, meera, NOW } from '@vidura/core/demo';
 import { createEngine } from './ai.ts';
 import { load, save } from '../src/saved.ts';
 import { ALL } from './every-view.ts';
+import { mind } from './hears.ts';
 import { nodeSql } from './node-sql.ts';
 
 /** One more than this version understands. */
@@ -64,8 +65,8 @@ test('the mark holds after a restart, and is gone when the newer Vidura takes it
 });
 /** A question that stands open, and a newer Vidura hangs its own buttons under it. */
 async function asked(...options: object[]) {
-  const phone = meera(), e = createEngine({ ...base, records: phone }); phone.commit('meera', [{ id: 'q', act: 'said', text: 'The bank on Friday', by: 'meera', via: 'said', state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T16:00' }, reply: { state: 'asking', question: { text: 'Which one do you mean?', options } } } as unknown as Rec]);
-  const now = () => JSON.stringify([...phone.recs]); return { e, phone, now, state: () => ((phone.get('q') as Happening).reply as { state: string }).state };
+  const phone = meera(), ai = mind(), e = createEngine({ ...base, records: phone, relay: ai.relay }), laptop = new Store('zzzz', at); laptop.join(phone.snapshot()); phone.receive(laptop.commit('meera', [{ id: 'q', act: 'said', text: 'The bank on Friday', by: 'meera', via: 'said', state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T16:00' }, reply: { state: 'asking', question: { text: 'Which one do you mean?', options } } } as unknown as Rec]));
+  const now = () => JSON.stringify([...phone.recs]); return { e, ai, phone, now, state: () => ((phone.get('q') as Happening).reply as { state: string }).state };
 }
 test('a button that only a newer Vidura knows writes nothing, says so, and leaves the question open', async () => {
   for (const later of [{ opens: 'people' }, { opens: 'people', sure: true }, { pending: { need: 'wish', kind: 'garden' } }, { opens: 'people', deeds: [] }, { opens: 'people', stands: true }, { deeds: [{ do: 'invite', what: 'Kiran', when: {} }] }]) {
@@ -87,11 +88,12 @@ test('a deed with a field that only a newer Vidura knows is not done without it,
   const { e, state } = await asked({ key: 'yes', label: 'Yes', deeds: [deed] }); assert.equal((await e.run({ do: 'choose', turn: 'q', key: 'yes' })).ok, true, 'without it the same button is followed'); assert.equal(state(), 'done'); e.stop();
 });
 test('a yes in words does not close a question whose yes only a newer Vidura knows', async () => {
-  const { e, state } = await asked({ key: 'yes', label: 'Yes', opens: 'people' }, { key: 'no', label: 'No' }); await e.say('Yes'); await e.idle(); assert.equal(state(), 'asking'); e.stop();
+  const { e, ai, state } = await asked({ key: 'yes', label: 'Yes', opens: 'people' }, { key: 'no', label: 'No' }); await ai.say(e, 'Yes, that one', [], { answers: true }); assert.equal(state(), 'asking'); e.stop();
+  const known = await asked({ key: 'yes', label: 'Yes', says: 'yes' }, { key: 'no', label: 'No' }); await known.ai.say(known.e, 'Yes, that one', [], { answers: true }); assert.equal(known.state(), 'done', 'one that is known here is over'); known.e.stop();
 });
 test('a question that waits for something only a newer Vidura knows spoils none of the sentences after it', async () => {
   for (const pending of [{ need: 'wish', kind: 'garden' }, { need: 'wish', deed: { do: 'task', what: 'x', when: {} } }, { need: 'time', deed: { do: 'invite', what: 'x', when: {} } }]) {
-    const { e, phone, state } = await asked({ key: 'no', label: 'Not now' }), h = phone.get('q') as Happening; phone.commit('meera', [{ ...h, reply: { ...(h.reply as object), pending } } as unknown as Rec]);
-    for (const words of ['Milk 40', 'Remind me to call Asha tomorrow at 5 pm']) { const t = await e.say(words); assert.equal(t.state, 'done', `${words}: ${t.line}`); } assert.equal(state(), 'asking'); e.stop();
+    const { e, ai, phone, state } = await asked({ key: 'no', label: 'Not now' }), h = phone.get('q') as Happening; phone.commit('meera', [{ ...h, reply: { ...(h.reply as object), pending } } as unknown as Rec]);
+    for (const words of ['Milk 40', 'Remind me to call Asha tomorrow at 5 pm']) { const t = await e.say(words); assert.equal(t.state, 'done', `${words}: ${t.line}`); } await ai.say(e, 'Not now, please', [], { answers: true }); assert.equal(state(), 'asking'); e.stop();
   }
 });

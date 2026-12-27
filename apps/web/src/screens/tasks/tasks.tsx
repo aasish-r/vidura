@@ -5,7 +5,7 @@ import { COPY, SIDES } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
-import { aboutDose, Facts, GroupHead, TaskRow } from '../../parts/rows.tsx';
+import { aboutDose, Facts, GroupHead, ListRow, Rows, TaskRow } from '../../parts/rows.tsx';
 import { Button, Field, Pair, StillTested, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { focusSay } from '../../say/say-bar.tsx';
@@ -94,6 +94,7 @@ export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
           <Title note={v.notes.map((n) => <span key={n.text} class={n.tone === 'attention' ? 'cost' : ''}>{n.text} </span>)}>{v.title}</Title>
           {v.line && <div class="line"><Voice>{v.line}</Voice></div>}
           {v.facts.length > 0 && <Facts facts={v.facts} source={v.source && (v.source.go ? <To place={v.source.go}>{v.source.text}</To> : v.source.text)} />}
+          {v.given && <section class="gutter listed spent"><h2 class="label">{COPY.given}</h2><Rows>{v.given.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
           {v.thread.length > 0 && (
             <section class="gutter thread">
               <h2 class="label">{COPY.onThisTask}</h2>

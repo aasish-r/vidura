@@ -36,6 +36,8 @@ export const RULES = 1;
 const NOW_BY = `${RULES}.${FORMAT}`;
 
 /** A later Vidura wrote these records. This one must not touch them. */
+/** More than one change can hold. */
+export class TooLong extends Error {}
 export class Newer extends Error { override name = 'Newer'; }
 
 export function prepare(sql: Sql): void {
@@ -75,7 +77,8 @@ export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg> | Written][]
 /** The reading takes seconds after some years, so it is done in pieces, and between two of them the worker can answer. Nothing may be written meanwhile. */
 export function* reading(sql: Sql, upto?: number): Generator<void, Rows> {
   prepare(sql); const out: Rows = { recs: [], regs: [], log: [] }, known = new Map<string, string[]>();
-  for (const rows of all<[Id, Rec | null, Record<string, Reg> | Written]>(sql, 'rec', 'n', "'[' || json_quote(id) || ',' || coalesce(body, 'null') || ',' || stamps || ']'", 0)) { for (const [id, r, stamps] of rows) { if (r) out.recs.push(r); out.regs.push([id, stamps]); } yield; }
+  // A record names itself, so its id is read beside it only where nothing of it is left.
+  for (const rows of all<[Rec | Id, Record<string, Reg> | Written]>(sql, 'rec', 'n', "'[' || coalesce(body, json_quote(id)) || ',' || stamps || ']'", 0)) { for (const [r, stamps] of rows) { const is = typeof r !== 'string'; if (is) out.recs.push(r); out.regs.push([is ? r.id : r, stamps]); } yield; }
   // A change written short is old and stays so. `upto` only says where to stop looking for one that is not, and how far back somebody has to ask before the rest is read.
   const at = upto === undefined ? '' : stampOf(upto * 1000, ''), old = `key <= '${at}' AND instr(body, '"wrote":[')`;
   for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '', at ? `NOT (${old})` : 'true')) { for (const x of rows) out.log.push(readChange(x, known)); yield; }
@@ -99,7 +102,7 @@ export function glimpse(sql: Sql, today: Day, clock: () => number): Store {
   // One text for all rows, as in `all` above.
   const take = (where: string, args: unknown[] = []) => {
     const { rows } = sql.all<{ rows: string | null }>(`SELECT '[' || group_concat('[' || json_quote(id) || ',' || body || ']', ',') || ']' AS rows FROM rec WHERE ${where} AND body IS NOT NULL`, args)[0];
-    for (const [id, r] of JSON.parse(rows ?? '[]') as [Id, Rec][]) if (!had.has(id)) { had.add(id); recs.push(r); for (const x of isThing(r) ? [r.parent, r.serves] : [r.thing, ...r.effects.map((e) => e.thing)]) if (x) missing.add(x); }
+    for (const [id, r] of JSON.parse(rows ?? '[]') as [Id, Rec][]) if (!had.has(id)) { had.add(id); recs.push(r); for (const x of !sound(r) ? [] : isThing(r) ? [r.parent, r.serves] : [r.thing, ...r.effects.map((e) => e.thing)]) if (x) missing.add(x); }
   };
   take("day = ''"); take('day BETWEEN ? AND ?', [addDays(today, -31), addDays(today, 15)]);
   for (let i = 0; i < 3; i++) { const ids = [...missing].filter((x) => !had.has(x)); missing.clear(); if (ids.length) take('id IN (SELECT value FROM json_each(?))', [JSON.stringify(ids)]); }
@@ -158,6 +161,14 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
   if (!out.length && !more.length && !seen) return;
   if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), keep('gaps', store.gaps), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
   sql.transaction([...out, ...more]);
+}
+/**
+ * The file is written anew, without what lies between the rows. The index for searching goes first: it keeps three letters of a word as a signpost on a page that is in use, also when the word
+ * is gone (measured), and a new file would have them too. To let it tidy itself is not enough, because it leaves an index alone that is in one piece.
+ * Each of the two is whole or did not happen.
+ */
+export function renewed(sql: Sql, forgotten: number): void {
+  sql.run("INSERT INTO words(words) VALUES ('rebuild')"); sql.run('VACUUM'); sql.transaction([keep('renewed', forgotten)]);
 }
 /** One small thing to remember beside the records. */
 export const keep = (k: string, v: unknown): Statement => ({ sql: 'INSERT INTO kept VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', args: [k, JSON.stringify(v)] });

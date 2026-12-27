@@ -23,7 +23,7 @@ export function wordsEach(said: string, acts: Act[]): Own {
   return Object.assign(own.map((x) => (x.length ? x.join(' ').replace(OPENS, '').replace(/[,;.\s]+$/, '') : undefined)), { last, tail: tail.join(' ') });
 }
 /** The words of each act of a reader, in their order. */
-export type Own = (string | undefined)[] & { last?: number; tail?: string };
+export type Own = (string | undefined)[] & { last?: number; tail?: string; /** Which of them stood behind one "take" and share what is said behind them (one-take.ts). */ shared?: number[]; /** Those of them that share it word for word: what a reader wrote with one of them is said of each. */ run?: number[] };
 /** Every day, said in so many words. */
 export const DAILY = /(?<!\p{L})(?:daily|(?:every|each) ?(?:single )?(?:day|morning|evening|night|afternoon)|everyday|(?:once|twice|thrice|(?:\d+|two|three|four) times) (?:a|per|each|every) day|roz|rozana|rozaana|har (?:din|roz|subah|shaam|raat))(?!\p{L})(?! (?:but|except))/iu;
 const SURELY = /(?<!\p{L})(?:daily|(?:every|each) ?(?:single )?day|everyday|a day|per day|roz|rozana|rozaana|har (?:din|roz))(?!\p{L})/iu, AROUND = new RegExp(String.raw`^(?:please |remind me )*(?:(?:on|every|each|har|alternate)\s+(?!(?:day|morning|evening|night|afternoon|din|roz)(?!\p{L}))|weekly|monthly|${WD}(?!\p{L}))|(?<!\p{L})(?:${WD}|weekly|monthly|weekends?|weekdays?|(?:a|per|every|each|other|alternate) (?:week|month|day))(?:,? (?:please|thanks|thank you))?[\s.!,]*$`, 'iu');
@@ -39,7 +39,7 @@ export function dayWords(x: Act, whole: string, each: Own | undefined, i: number
   const own = each?.[i]; if (!own) return whole; const said = daysOf(own, today), some = !!said && !!(said.on || said.every || said.weeks || said.months || said.odd);
   if (!some && !DAILY.test(own) && !(x.repeat === 'daily' && SPAN.test(own))) return whole;
   // "Every evening" beside a Sunday that begins or ends the sentence may be the evening of each Sunday.
-  const rest = whole.replace(own, '').replace(/[\s,;.]+(?:and|aur|then)?\s*$/iu, '');
+  const rest = whole.replace(own, '').replace(/(?<![\s,;.])[\s,;.]+(?:and|aur|then)?\s*$/iu, '');
   if (!some && !SURELY.test(own) && AROUND.test(rest) && daysOf(rest, today)) return whole;
   if ((!some && (/^(?:weekly|monthly)$/.test(x.repeat) || (!!x.day && x.day !== 'today' && !said?.from))) || (x.until && !said?.until && !SPAN.test(own))) return whole;
   // "Methotrexate every Sunday, and Folic acid every day except Sunday": the exception is said of every day, so it is none of what has days of its own (#110).
@@ -49,9 +49,9 @@ export function dayWords(x: Act, whole: string, each: Own | undefined, i: number
 }
 
 /** Several medicines in one breath, each with an hour and its own days, on the phone alone: "Metformin every day at 8 pm and Methotrexate every Sunday at 8 pm". Every part has to be a medicine with an hour, and one of them says days of its own, or there is no reading here.
- *  `part` takes one of them apart. What it gives goes the way of any reading, and is looked at again there. */
-export function dosesEach(said: string, part: (x: string) => { what: string; time: string; days?: Rhythm } | undefined): Act[] | undefined {
+ *  `own`: it says an end, several hours or "three times a day", which is its own days as well (#114). `part` takes one of them apart. What it gives goes the way of any reading, and is looked at again there. */
+export function dosesEach(said: string, part: (x: string) => { what: string; time: string; days?: Rhythm; own?: true } | undefined): Act[] | undefined {
   const parts = said.normalize('NFC').replace(/[.!\s]+$/, '').split(TOGETHER).map((x) => x.replace(OPENS, '').replace(/[,;\s]+$/, '')).filter(Boolean); if (parts.length < 2 || parts.length > 4) return undefined;
-  const all = parts.map((x) => ({ d: part(x), daily: DAILY.test(x) })).map((x) => x.d && { ...x.d, daily: x.daily }); if (!all.every((d) => !!d) || !all.some((d) => d!.days) || new Set(all.map((d) => d!.what.toLowerCase())).size < all.length) return undefined;
-  return all.map((d) => ({ do: 'task', what: d!.what, gloss: '', who: '', amount: '', day: '', time: d!.time, until: '', repeat: d!.days?.months ? 'monthly' : d!.days?.on || d!.days?.weeks ? 'weekly' : d!.daily || d!.days ? 'daily' : '' }) as Act);
+  const all = parts.map((x) => ({ d: part(x), daily: DAILY.test(x) })).map((x) => x.d && { ...x.d, daily: x.daily }); if (!all.every((d) => !!d) || !all.some((d) => d!.days || d!.own) || new Set(all.map((d) => d!.what.toLowerCase())).size < all.length) return undefined;
+  return all.map((d) => ({ do: 'task', what: d!.what, gloss: '', who: '', amount: '', day: '', time: d!.time, until: '', repeat: d!.days?.months ? 'monthly' : d!.days?.on || d!.days?.weeks ? 'weekly' : d!.daily || d!.days || d!.own ? 'daily' : '' }) as Act);
 }

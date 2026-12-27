@@ -26,14 +26,16 @@ export const LIMITS = {
   rings: 8_000_000,               // all changes to both rings: some 2,000 newcomers. Each device fetches them in one answer
   vault: 100_000_000,             // bytes in one vault, the changes to its rings among them
   lone: 5_000_000,                // the same, while a single device is the only holder: nobody could open it without that device
-  boxesADay: 2_000, newHoldersADay: 5, linksADay: 20,
+  boxesADay: 2_000, newHoldersADay: 7, /** of those, kept for whoever is in properly: a key that nobody has confirmed cannot use up the day */ keptForHer: 2, linksADay: 20,
   writesADay: 3_000,              // everything else that writes a row: parts of a file or a snapshot, reminders, changes to a ring
   reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
 } as const;
 /** Requests in a minute. `address`: before signing in, from one address (on IPv6, one network). `link`: the same, for looking into a mailbox, which two devices
  *  in one home do every other second. `session`: for one signed-in session, so that nobody else's requests use up its minute. */
 export const PER_MINUTE = { address: 60, link: 120, session: 600 } as const;
-export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
+/** `near`: so long after another device was in use nobody who came in as a guest gets a key by waiting. `again`: a device signs in anew after this, so the server knows by what it keeps
+ *  anyway who has come by, give or take these days. */
+export const TIMES = { near: 30 * 86_400_000, again: 5 * 86_400_000, challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
   /** A file whose parts stopped coming goes away after this long, counted in whole days. */
   halfFile: 2 * 86_400_000,
   /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
@@ -41,6 +43,7 @@ export const TIMES = { challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox:
 
 /** Why the server said no. Each is something the client knows how to deal with. */
 export type Why =
+  | 'near'        // ringAdd: a guest waits for a key on paper, and another device has been in use lately. It is vouched for there, and not by waiting
   | 'code'        // begin: the invite code is unknown or already used by someone else
   | 'unknown'     // there is no such vault, note or mailbox. session: this holder is not in the ring
   | 'proof'       // session: the signature or the challenge is not good. Any call that is not in READS: it is not signed by this session's holder
@@ -115,6 +118,9 @@ export interface Calls {
   /** Drop every reminder waiting for another device. A phone that joins says this for each browser, so that a tablet never rings twice.
    *  A browser puts back what is still its to ring when it is next opened and has caught up. `dev` as in Ring.joined. */
   silence: { in: { dev: number }; out: Ok };
+  /** What the owner of the service has opened for this vault, such as medicines in an early version. `decided`: false for a vault that is older than this call and has had no code since. That is no "no". `code`: one that was given for it, used up here by a vault that exists already; empty: only asked.
+   *  'code': it opens nothing, or somebody else has used it. An invite that opens nothing is not used up by this. */
+  opens: { in: { code: string }; out: { opens: string[]; decided: boolean } };
   /** Forget everything. The vault, its files and its notes are deleted at once, and its invite cannot be used again. */
   erase: { in: { sure: true }; out: Ok };
 }
@@ -127,7 +133,9 @@ export type Out<K extends Call> = Calls[K]['out'];
 
 /** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
  *  changes the ring and erases. */
-export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence']);
+export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'opens']);
+/** Every word there is for `opens`. The app knows no other, and the server makes none. */
+export const OPENS = ['medicines', 'choices'] as const;
 /** What a token alone may do: read what is locked. */
 export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet']);
 /** Calls that work without a session. Everything else needs one. */
@@ -166,7 +174,7 @@ const SHAPES: Record<Call, Check> = {
   ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ vault: changes, sealed: changes }),
   linkOpen: obj({ name: id16 }), paperPut: obj({ id: str(40), name: id16, note }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
-  erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
+  opens: obj({ code: (v) => typeof v === 'string' && v.length <= 40 }), erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
   endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
   remind: ((what) => { const own = obj(what), other = obj({ ...what, dev: num }); return (v) => own(v) || other(v); })({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };
@@ -178,7 +186,7 @@ export const fits = <K extends Call>(call: K, body: unknown): body is In<K> => S
 // ---- the way there ----
 
 /** The network is not there, or the request did not come back. */
-export class Offline extends Error {}
+export { Offline } from '@vidura/crypto/server';
 /** The server asked for a rest: a daily limit, or too many at once. */
 export class Resting extends Error { readonly after?: number; constructor(afterMs?: number) { super('resting'); this.after = afterMs; } }
 /** The session has ended. Sign in again. */

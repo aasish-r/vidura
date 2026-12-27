@@ -27,6 +27,13 @@ test('a word that is left over beside the stop and the name asks, whatever a mod
   // Alone, the phone asks or leaves it unread.
   for (const words of ODD) { const l = life('10:00', ...ONE()); assert.equal((await l.say(words)).gone, 0, words); }
 });
+test('a number is a word that is left over, whatever it is written with: it asks, and it rings on', async () => {
+  const signs = ['½', '८', '²', '①', 'Ⅱ', '⅓', '８', '٨', '㊿', '൰', '5', '五']; for (const at of ['10:00', '20:05']) for (const x of signs) for (const s of [`Stop ${x} Metformin`, `Stop Metformin ${x}`, `Stop ${x}Metformin`]) for (const m of [{}, { day: 'today' }]) { const l = life(at, ...ONE()), t = await l.say(s, A('drop', m)); assert.equal(t.gone, 0, `${s} at ${at}: ${t.line}`); }
+  { const l = life('10:00', ...ONE()); assert.equal((await l.say('Skip ½ Metformin tonight', A('drop', { day: 'today' }))).gone, 0); }
+  // By dice: any sign for a number, anywhere in the sentence.
+  const all: string[] = []; for (let c = 0x80; c < 0x1ffff; c++) if (!(c >= 0xd800 && c < 0xe000)) { const x = String.fromCodePoint(c); if (/\p{N}/u.test(x)) all.push(x); }
+  for (let i = 0; i < 120; i++) { const x = all[(i * 7919) % all.length], s = [`Stop ${x} Metformin`, `${x} stop Metformin`, `Stop Metformin ${x}`][i % 3], l = life('10:00', ...ONE()), t = await l.say(s, A('drop')); assert.equal(t.gone, 0, `${s} (${x.codePointAt(0)!.toString(16)}): ${t.line}`); }
+});
 test('nothing but the stop and its name stops it at once, in every language that is answered', async () => {
   for (const words of ['Stop Metformin', 'Please stop Metformin', 'Stop Metformin now', 'Stop taking my Metformin', 'Stop the reminder for Metformin', 'I stopped Metformin', 'No more Metformin', 'Metformin band karo', 'Metformin band kar do', 'मेटफॉर्मिन बंद करो', 'Stoppe Metformin bitte']) {
     const l = life('10:00', ...ONE()), t = await l.say(words, A('drop')); assert.deepEqual([t.gone > 0, t.question?.text], [true, undefined], words);

@@ -58,13 +58,20 @@ const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> })
   );
 };
 
+/** One line about this device. One that has to be read has its button here too, because on a wide screen the day is not where they look. */
+function Told({ notice: { text, go, tap } }: { notice: NonNullable<Out<'bell'>['notice']> }) {
+  const refused = useRefused(); return (
+    <div class="gutter"><p class="second notice">{go ? <To place={go}>{text}</To> : text}</p>
+      {tap && <Pair><Button small onClick={() => void run({ do: 'choose', turn: tap.turn, key: tap.key }).then((d) => { refused.told(d); })}>{tap.label}</Button></Pair>}{refused.line}</div>
+  );
+}
 export function BellScreen() {
   const v = useView('bell', {});
   return (
     <Page ready={!!v}>
       <BackBar right={status.value?.moment} />
       {v && <Title note={v.line}>Waiting on you</Title>}
-      {v?.notice && <p class="gutter second notice"><To place={v.notice.go}>{v.notice.text}</To></p>}
+      {v?.notice && <Told notice={v.notice} />}
       {v?.told && <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{v.told.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows><p class="second">{v.told.foot}</p></section>}
       <div class="bell-list">
         {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} onAnswer={(option) => settle(q.title, q.asks!, option)} /> : <Asked key={q.id} q={q} />))}

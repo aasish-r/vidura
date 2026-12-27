@@ -11,11 +11,14 @@ import { type Read, read as readHere, hangs } from './reader.ts';
 import { saysLength } from './remind.ts';
 import { FRAMED, whenLeft } from './says-when.ts';
 import { ending } from './shapes.ts';
-import { CLOCK, NOT_TAKEN, SOME_DAY, carryOut, commit, doseSaid, gate, heardTaken, medicineAlone, namesOf, nearRules, several, silent, withWhen } from './turn.ts';
+import { CLOCK, carryOut, commit, doseSaid, gate, heardTaken, medicineAlone, namesOf, nearRules, several, silent, withWhen } from './turn.ts';
 
 /** "On March 14" as "on 14 March", which is what reads the end of a sentence. */
 const dayFirst = (s: string): string => s.replace(/\bon (jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?) (\d{1,2})(?=$|,? at \d)/i, 'on $2 $1');
 
+/** Words about a medicine that is not to be taken, or was: no dose is made of those. */
+const NOT_TAKEN = /\b(?:not|no|never|don'?t|stop\w*|skip\w*|took|taken|missed|forgot|had|doctor|ask\w*|side effects?|nahi+n?|mat|band|sin|sem|sans|ohne|senza|kein\w*|nicht|pas)\b/i;
+const SOME_DAY = /\b(?:today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|kal|parso)\b/i;
 export async function made(text: string, h: Hands, v: Voice, keep: string): Promise<Answer> {
   if (saysLength(text) && !h.me.near) { const a = await (await nearRules())?.fromNowOn(text, undefined, h, v, keep); if (a && 'state' in a) return a; if (a) h = a; }   // "in 10 minutes", counted from now
   const words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me);

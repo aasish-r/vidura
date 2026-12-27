@@ -11,6 +11,7 @@ import { NotSent, relayOver } from '../src/relay.ts';
 import { sentOf } from '../src/went.ts';
 import { meeting } from './meeting.ts';
 import { type NodeSql, nodeSql, onDisk, whole } from './node-sql.ts';
+import { stands } from './stands.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 /** The word that has to go. No question here says it itself. */
@@ -33,8 +34,8 @@ const KINDS: [string, Rec[], string, Act, string][] = [
   ['something said', [H('x', { act: 'said', text: `The boat smelled of ${WORD}.` })], 'What did I say about the boat?', A('ask_words', { what: 'boat' }), 'recall'],
   ['something known', [T('x', 'known', `The boat is painted ${WORD}`, { about: 'me' })], 'What do you know about the boat?', A('ask_known', { what: 'boat' }), 'recall'],
   ['an entry', [H('x', { text: `Boat ${WORD}` })], 'What did I say about the boat?', A('ask_words', { what: 'boat' }), 'recall'],
-  ['the thing an entry belongs to', [T('x', 'task', `Boat ${WORD}`, { state: 'open' }), H('day', { thing: 'x', when: { day: '2026-12-17', start: '2026-12-17T18:00', minutes: 60 }, state: 'planned' })], 'What is on today?', A('ask_records', { day: 'today' }), 'recall'],
-  ['the thing a payment stays for, which is still money that moved', [account, T('food', 'line', 'Food', { line: { kind: 'spend', unit: 'INR', shape: 'sum' } }), T('x', 'task', `Boat ${WORD}`, { state: 'open' }), H('paid', { thing: 'x', when: { day: '2026-12-17', start: '2026-12-17T10:00' }, effects: [{ thing: 'acct', kind: 'moves', n: -500, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 500, unit: 'INR' }] })], 'What is on today?', A('ask_records', { day: 'today' }), 'recall'],
+  ['the thing an entry belongs to', [T('x', 'task', `Boat ${WORD}`, { state: 'open' }), H('day', { thing: 'x', when: { day: '2026-12-12', start: '2026-12-12T18:00', minutes: 60 } })], 'How did 12 December go?', A('ask_records', { day: '2026-12-12' }), 'recall'],
+  ['the thing a payment stays for, which is still money that moved', [account, T('food', 'line', 'Food', { line: { kind: 'spend', unit: 'INR', shape: 'sum' } }), T('x', 'task', `Boat ${WORD}`, { state: 'open' }), H('paid', { thing: 'x', when: { day: '2026-12-12', start: '2026-12-12T10:00' }, effects: [{ thing: 'acct', kind: 'moves', n: -500, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 500, unit: 'INR' }] })], 'How did 12 December go?', A('ask_records', { day: '2026-12-12' }), 'recall'],
   ['a line that is counted', [T('x', 'line', `${WORD} steps`, { line: { kind: 'body', unit: 'count', shape: 'sum' } }), H('one', { effects: [{ thing: 'x', kind: 'reads', n: 1, unit: 'count' }] })], 'How often steps this month?', A('ask_records', { what: 'steps', day: '2026-12' }), 'recall'],
   ['a rule put first', [account, T('x', 'known', `Evenings are for ${WORD}`, { about: 'me', always: true }), T('job', 'task', 'Dentist', { state: 'open' }), H('d', { thing: 'job', state: 'planned', when: { day: '2026-12-17', start: '2026-12-17T20:00', minutes: 60 } })], FILM, film, 'weigh'],
   ['something said about such an evening', [H('x', { act: 'said', text: `The film was ${WORD} and joy.` })], FILM, film, 'weigh'],
@@ -50,9 +51,16 @@ for (const [kind, recs, said, act, job] of KINDS) test(`forgetting ${kind} takes
   assert.ok((await e.run({ do: 'forget', id: 'x' })).ok); assert.doesNotMatch(all(e, sql), HOLDS); const after = await request(e, t.id); assert.doesNotMatch(after, HOLDS); assert.match(after, /\((?:a|an|some|who)[a-zI ]*that has since been forgotten\)/); assert.match(after, /lang: English|said: /, 'the rest stays');
   assert.equal((e.store.get(t.id) as { text?: string }).text, said, 'the question itself is theirs and stays'); assert.ok((await e.once('leaves', {})).log.some((r) => r.id === t.id)); assert.equal(onDisk(sql), whole(e.store)); await e.once('turn', { id: t.id });
 });
+test('what was told of their days by the device leaves its answer as well, a thing with its hour, one with a last day, and their own words', async () => {
+  for (const [rec, said] of [[H('x', { text: `Dinner with ${WORD}`, state: 'planned', when: { day: '2026-12-17', start: '2026-12-17T21:00', minutes: 60 } }), 'What do I have today?'], [T('x', 'task', `${WORD} jars`, { state: 'open', due: { day: '2026-12-17' } }), 'What is due today?'], [T('x', 'task', `${WORD} jars`, { state: 'open' }), 'What are my tasks?'], [H('x', { act: 'said', text: `The boat is out at ${WORD} on 3 May`, reply: { state: 'kept', line: 'Kept.' } }), 'When is the boat?'],
+    // An entry that is called after its thing; what comes next, for whoever asks about now; and what stands at the same hour in the other half of the day.
+    [[T('x', 'task', `${WORD} jars`, { state: 'open' }), H('d', { thing: 'x', state: 'planned', when: { day: '2026-12-17', start: '2026-12-17T21:00', minutes: 60 } })], 'What do I have today?'], [H('x', { text: `Dinner with ${WORD}`, state: 'planned', when: { day: '2026-12-17', start: '2026-12-17T21:00', minutes: 60 } }), 'Am I free now?'], [H('x', { text: `Dinner with ${WORD}`, state: 'planned', when: { day: '2026-12-18', start: '2026-12-18T21:00', minutes: 60 } }), 'What do I have tomorrow at 9?']] as [Rec | Rec[], string][]) {
+    const sql = nodeSql(), { e, went } = made(parrot(A('words', { what: 'x' })), { sql }); e.change(() => e.store.commit('me', [rec].flat())); const t = await e.say(said); assert.match(t.line!, HOLDS, said); assert.equal(went.length, 0, said); assert.ok((await e.run({ do: 'forget', id: 'x' })).ok); assert.doesNotMatch(all(e, sql), HOLDS, said); e.stop();
+  }
+});
 test('an answer that was worded from it is taken out, and says why', async () => {
   const [, recs, said, act] = KINDS[0], { e } = made(parrot(act)); await yes(e); e.change(() => e.store.commit('me', recs)); const t = await e.say(said); assert.match(t.line!, HOLDS); await e.run({ do: 'forget', id: 'x' });
-  const after = await e.once('turn', { id: t.id }); assert.equal(after.line, 'This answer used something you have since forgotten.'); assert.doesNotMatch(JSON.stringify(after), HOLDS); assert.doesNotMatch((await e.run({ do: 'export', as: 'page' } as never)).file ? new TextDecoder().decode((await e.run({ do: 'export', as: 'data' })).file!.bytes) : '', HOLDS);
+  const after = await e.once('turn', { id: t.id }); assert.equal(after.line, 'This answer used something you have since forgotten.'); assert.doesNotMatch(JSON.stringify(after), HOLDS); assert.doesNotMatch(stands(e), HOLDS);
 });
 test('the hours of work go along by the name of what they are from', async () => {
   const { e, went } = made(parrot(A('words', { what: 'x' }))); await yes(e); e.change(() => e.store.commit('me', [T('x', 'rhythm', 'Work', { give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], at: '09:15', minutes: 500, from: '2026-01-01' } })])); const t = await e.say('Not the small ones, the other kind'); assert.match(went[0].input.hours, /09:15/); await e.run({ do: 'forget', id: 'x' }); assert.doesNotMatch(JSON.stringify(e.store.get(t.id)), /09:15/); assert.match(await request(e, t.id), /a repeating plan that has since been forgotten/);
@@ -63,7 +71,7 @@ test('forgetting takes its words out of a line that was looked at once more, and
   assert.ok((await e.run({ do: 'forget', id: 'x' })).ok); assert.doesNotMatch(all(e, sql), HOLDS); assert.doesNotMatch(await request(e, t.id), HOLDS);
 });
 test('every field of every job is known: whoever adds one says here whose words it holds', () => {
-  const theirs = ['now', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing', 'kind', 'ours'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums', 'line'], background = ['read_paper', 'file_entry', 'guess'];      // those hang on no sentence, and no engine asks them yet
+  const theirs = ['now', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing', 'kind', 'ours'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums', 'line'], background = ['file_entry', 'guess'];      // those hang on no sentence, and no engine asks them yet
   for (const [job, { fields }] of Object.entries(jobs)) if (!background.includes(job)) for (const f of Object.keys(fields)) assert.ok(theirs.includes(f) || taken.includes(f), `${job}.${f}`);
 });
 test('a fund that was offered to give way leaves the question with its name', async () => {

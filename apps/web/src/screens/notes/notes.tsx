@@ -1,6 +1,6 @@
 // Notes, and one note. Whatever is written here is a note as it stands; it is read only when the person asks about it.
 import { useSignal } from '@preact/signals';
-import type { Go, Out } from '@vidura/engine';
+import type { Done, Go, Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
@@ -8,7 +8,7 @@ import { Chevron, FileIcon, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Rewrite, useRewrite } from '../../parts/rewrite.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, Forget, Pair, useRefused } from '../../parts/words.tsx';
+import { Button, Forget, Pair, StillSaid, useRefused } from '../../parts/words.tsx';
 import { leave } from '../../rewrites.ts';
 import { back } from '../../router.ts';
 
@@ -69,7 +69,8 @@ const Written = ({ v, changed }: { v: Note; changed?: true }) => (
 
 export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
   const v = useView('note', { id: at.id }), of = `note:${at.id}` as const, change = useRewrite(of);
-  const forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.ok) { leave(of); back(); } return d; };
+  const still = useSignal<{ id: string; d: Done } | undefined>(undefined), forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.ok) { leave(of); if (d.too) still.value = { id: at.id, d }; else back(); } return d; };
+  if (still.value?.id === at.id) return <Page ready><BackBar /><StillSaid d={still.value.d} onForgotten={back} /></Page>;
   return (
     <Page ready={!!v}>
       <BackBar right={v?.when} />

@@ -45,6 +45,6 @@ One page, replaced each round: the measures beside those of the last round, the 
 - **Branches:** what is wholly in `main` goes by itself (`tidy.yml`). One older than two days is joined, or named to the lead as overtaken. For several at once: skill `joining-branches`.
 - **Issues:** close what is on `main` and tested, with one line on how it was tested.
 - `python3 tools/team/jobs-at-once.py` says how many GitHub jobs ran at once and how long they waited. Count jobs and not runs.
-- You may: cancel a run when a newer commit of the same branch has its own; start one again that failed for a reason outside the code, and say so; change how things are tested and built (how actions are pinned stays as it is); settle whose file it is, change the order of tasks, make an idea `ready`, split a task.
+- You may: cancel a run when a newer commit of the same branch has its own, but **on `main` only while none of its jobs has begun** (on 25 December runs were cut minutes before their end, and `main` had no whole answer about the web pages for three hours); start one again that failed for a reason outside the code, and say so; change how things are tested and built (how actions are pinned stays as it is); settle whose file it is, change the order of tasks, make an idea `ready`, split a task.
 - Your posts begin with **UNBLOCK** and bind the teams in such matters. A LEAD post wins. Correct the lead: if the lead is the choke, say it first.
 - Never change `paid.yml` or its cap, and deploy nothing.

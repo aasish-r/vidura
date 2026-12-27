@@ -24,7 +24,7 @@ const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
     push: { items: [{ n: 1, box: b }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: b }, foldEnd: { snap: 1 },
     ring: { which: 'vault', after: -1 }, ringAdd: { vault: [change], sealed: [] }, linkOpen: { name }, paperPut: { id: 'x', name, note: rand(72) },
     filePut: { file: name, i: 0, parts: 1, box: b }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
-    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, erase: { sure: true },
+    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, opens: { code: '' }, erase: { sure: true },
   };
 };
 const all = (l: Life) => Object.entries(bodies(l)) as [Call, Record<string, unknown>][];

@@ -91,7 +91,8 @@ object Sources {
             while (c.moveToNext()) rows.put(JSONObject()
                 .put("id", "${c.getLong(0)}:${c.getLong(1)}").put("from", c.getLong(1)).put("to", c.getLong(2)).put("allDay", c.getInt(3) == 1)
                 .put("title", c.getString(4).orEmpty()).put("place", c.getString(5).orEmpty()).put("calendar", c.getString(6).orEmpty())
-                .put("gone", c.getInt(7) == Instances.STATUS_CANCELED || c.getInt(8) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED))
+                .put("gone", c.getInt(7) == Instances.STATUS_CANCELED || c.getInt(8) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED)
+                .put("open", c.getInt(8) == CalendarContract.Attendees.ATTENDEE_STATUS_INVITED))
         }
         return JSONObject().put("from", from).put("to", to).put("rows", rows)
     }

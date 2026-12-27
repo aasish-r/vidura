@@ -1,9 +1,9 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
 import { orWhen } from '../near.ts';
-import { addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
+import { MONEY_RESTS, addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { say, type Voice } from '@vidura/assistant/lines';
-import { UNSORTED } from '@vidura/money';
+import { UNSORTED } from '@vidura/money/unsorted';
 import { WORDS_MAX } from '@vidura/assistant/counting';
 import { openHours } from '../open-hour.ts';
 import { nextRing, promised, promises } from '../ringing.ts';
@@ -51,18 +51,20 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
   const clause = (r: Rec): string | undefined => {
-    if (!isThing(r)) { const paid = spent(r); if (paid && c.s.find(paid.into)?.line?.kind === 'spend') return paid.into === UNSORTED && r.when.day.slice(0, 7) !== c.today.slice(0, 7) ? undefined /* of another month: the usual answer names its day */ : W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
+    if (!isThing(r)) { if (MONEY_RESTS && r.effects.some((e) => isMoney(e.unit))) return undefined;   // the usual answer names the plan it was for (packages/core/src/resting.ts)
+      const paid = spent(r); if (paid && c.s.find(paid.into)?.line?.kind === 'spend') return paid.into === UNSORTED && r.when.day.slice(0, 7) !== c.today.slice(0, 7) ? undefined /* of another month: the usual answer names its day */ : W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
     if (r.rule) {
       if (c.s.find(r.serves)?.line?.kind === 'fund') return undefined;   // what goes into a fund has no place in the day. The usual answer says how much, how often and from when
       if (!isDose(c.s, r) && r.rule.until) return undefined;             // the usual answer says the last day
       if (r.does?.some((e) => e.kind === 'moves' && isMoney(e.unit))) return undefined;   // the rent: the usual answer says the sum
       if (isDose(c.s, r) && r.rule.until !== r.rule.from && (r.rule.until || r.rule.from > addDays(c.today, 1) || (r.rule.on?.length ?? 1) > 1)) return undefined;   // on some days, from a day or until one: the usual answer says the whole rule
-      const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) === 1 && freq === 'month' ? `every month on day ${r.rule.monthDay ?? +from.slice(8)}` : (every ?? 1) > 1 ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
+      const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) === 1 && freq === 'month' ? `every month on ${r.rule.monthDay === 31 ? 'the last day' : `day ${r.rule.monthDay ?? +from.slice(8)}`}` : (every ?? 1) > 1 ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
       // With a day left out, not every one of them rings, and the usual line names it.
       const but = except(c, r), ring = but ? undefined : reminds(r);
       const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${dose(small(r.name), `${when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) })}, ${L.first.thisOnce}`)}${unless}`; return isDose(c.s, r) ? `${dose(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${ring ? W.remind(ring, [time, part].filter(Boolean).join(' ')) : W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${but}${unless}`;
     }
-    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
+    const long = (t: Thing) => `${asTask(t.name)}${t.minutes && !t.guessed?.includes('minutes') ? `, ${c.f.minutes(t.minutes)}` : ''}`;                      // the hours that were said, and never a guess
+    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(long(r), near(r.due.day)) : W.noDay(long(r)); }
     if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
     if (r.role === 'line') return r.line?.unit === 'count' && r.line.shape === 'sum' ? W.tally(small(r.name)) : r.page === 'body' || r.page === 'time' ? W.line(small(r.name)) : undefined;
     return r.role === 'note' ? W.note : undefined;
@@ -78,7 +80,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
 /** An offer is remembered as the days it was seen. Two are enough, and one for the tile: it does not come back. */
 const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
-export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
+export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 /** The days that the same sentence left out: "every Monday, except Mon 28 Dec". They are read from what stands on record. */
 function except(c: Ctx, r: Thing): string {
@@ -102,7 +104,7 @@ function open(c: Ctx, key: Offer['key']): boolean {
 /** Has anything been said here for so many days? */
 const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
 /** Would the records outlive this device? A passkey that stays on it goes with it. */
-export const copied = (c: Ctx): boolean => !!c.place.ways?.some((w) => !w.unsure && !w.stays) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+export const copied = (c: Ctx): boolean => !!c.place.ways?.some((w) => !w.unsure && !w.stays) || !!c.place.paper || (c.place.devices ?? []).filter((d) => !d.closed).length > 1;
 /** Have more than so many things been said here? */
 const over = (c: Ctx, most: number): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > most) return true; return false; };
 /** More has been said here than anyone wants to say again. An empty icon would then be a loss. */
@@ -121,16 +123,11 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
     if (device.finger && !c.place.ways?.some((w) => w.stays)) { if (open(c, 'lock')) return { key: 'lock', line: say('askLock', lockWords(c.place.own), plain), button: L.offer.lock }; }
     else if (open(c, 'keep')) return { key: 'keep', line: say(device.home ? 'askKeep' : 'askPaper', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   } else if (device.home && !copied(c) && open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
-  if (!phone) return typed(c, made);
+  if (!phone) return undefined;
   if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
   if (made.some((r) => !isThing(r) && r.effects.some((e) => goesBy(e.thing, 'sleep') || goesBy(e.thing, 'steps'))) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
   if (device.tile && open(c, 'tile')) return { key: 'tile', line: say('askTile', {}, plain), button: L.offer.add };
-  return typed(c, made);
-}
-/** Three payments typed by hand, from the fifth day on. */
-function typed(c: Ctx, made: Rec[]): Offer | undefined {
-  if (!made.some((r) => !isThing(r) && spent(r)) || !since(c, 4) || c.s.things('file').length || !open(c, 'statement')) return undefined;
-  const n = c.s.between(addDays(c.today, -14), c.today).filter((h) => h.act === 'do' && h.via === 'said' && spent(h)).length; return n >= 3 ? { key: 'statement', line: say('askStatement', { n: inWords(n) }, plain), button: L.offer.giveOne, go: { to: 'reads' } } : undefined;
+  return undefined;
 }
 /** Sunday evening: what has no day may be placed. */
 function onDay(c: Ctx): Offer | undefined {
@@ -167,7 +164,7 @@ export const firstViews: Impl<FirstViews> = {
     const h = c.now.slice(11), key = h >= '23:00' || h < '05:00' ? 'hello' : h < '12:00' ? 'helloMorning' : h < '17:00' ? 'helloAfternoon' : 'helloEvening', name = { label: L.first.byName }, titles = [{ label: L.first.madam, as: 'madam' }, { label: L.first.sir, as: 'sir' }];
     return { line: say(key, {}, plain), about: L.first.about, leaves: L.whatLeaves(c.place.kind), ask: say('helloAddress', {}, plain), ways: SOUTH_ASIA.has(c.country) ? [...titles, name] : [name, ...titles] };
   },
-  begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first, foot: L.first.foot }),
+  begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first.filter((x) => !c.medicines || x !== EXAMPLES.dose), foot: L.first.foot }),
   offer(c, { turn, device }) {
     if (asking(c, turn)) return {};
     const bad = !c.telling || c.telling.bad(c);

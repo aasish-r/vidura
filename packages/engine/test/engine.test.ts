@@ -24,24 +24,21 @@ test('the day, as drawn, with the lead\'s corrections', async () => {
   assert.deepEqual(d.sleepAfter, { text: 'Lights out 23:15', note: '7h 30m to 06:45' }); assert.equal(d.rest!.next!.text, '2 placed, 7 without a day');
   for (const r of d.rest!.rows) assert.ok(Math.abs(r.strip.parts.reduce((n, p) => n + p.share, 0) - 1) < 1e-9);
 });
-test('tasks, a task, and the four pages of Track', async () => {
+test('tasks, a task, and Track', async () => {
   const e = demoEngine(), p = await e.once('tasks', { side: 'personal' }); assert.deepEqual(p.counts, { work: 4, personal: 10 }); assert.equal(p.line, 'Ten of your own, madam. Three more than a month ago.'); assert.deepEqual(p.groups.map((g) => g.name), ['Goa trip', 'Home together', "Amma's birthday dinner", 'On their own']);
   assert.equal((await e.once('tasks', { side: 'work' })).line, 'Four at work, madam. Only the review is for today.');
   assert.deepEqual((await e.once('task', { id: 'electricity' })).facts.slice(0, 2).map((f) => f.value), ['₹1,840', 'Today, 17 December']);
-  const page = async (x: 'goals' | 'money' | 'body' | 'time') => e.once('track', { page: x }), cards = (t: Out<'track'>) => Object.fromEntries(t.groups.flatMap((g) => g.cards.map((c) => [c.name, c.value])));
-  assert.equal((await page('goals')).line, 'All three on course, madam. 10K has the least room.'); assert.equal((await page('body')).line, 'Weight is 1.7 kg lower than in October. Sleep is 25 minutes longer.');
-  const money = await page('money'); assert.equal(cards(money).Spending, '₹31,600 in Dec'); assert.equal(money.line, 'December is ₹4,000 over the usual by this day, madam. Shopping accounts for it.');
-  const time = await page('time'), bars = time.groups[0].cards[0].bars!; assert.deepEqual(bars.map((b) => `${b.label} ${b.text}`), ['Sleep 51h', 'Work 44h', 'People 9h', 'Screens 9h', 'Exercise 4h', 'Not seen 51h']); assert.equal(bars.reduce((n, b) => n + parseInt(b.text), 0), 168);
+  const track = await e.once('track', {}); assert.equal(track.line, 'All three on course, madam. 10K has the least room.'); assert.doesNotMatch(JSON.stringify(track), /Spending|Have and owe|Not seen/, 'neither money nor the hours of a week (#142)');
 });
 test('watch draws again only when the answer changed, and undo brings the first answer back', async () => {
   const e = demoEngine(), days: Out<'day'>[] = [], pages: Out<'track'>[] = [];
-  e.watch('day', { day: TODAY }, (d) => days.push(d)); const stop = e.watch('track', { page: 'body' }, (t) => pages.push(t)); await settled();
+  e.watch('day', { day: TODAY }, (d) => days.push(d)); const stop = e.watch('track', {}, (t) => pages.push(t)); await settled();
   const done = await e.run({ do: 'tick', id: 'review1', done: true }); assert.ok(done.ok);
-  assert.equal(days.length, 2); assert.equal(pages.length, 1, 'a finished review changes nothing about the body'); assert.ok(days[1].above.some((r) => r.name === 'Review: Q4 plan'));
+  assert.equal(days.length, 2); assert.equal(pages.length, 1, 'a finished review changes nothing on Track'); assert.ok(days[1].above.some((r) => r.name === 'Review: Q4 plan'));
   await e.run({ do: 'undo', change: done.change! }); assert.deepEqual(days[2], days[0]); stop(); e.tick(); assert.equal(days.length, 3);
 });
 test('a line that keeps the best is never drawn falling, and ends at the figure on its card', async () => {
-  const goals = await demoEngine().once('track', { page: 'goals' }), run = goals.groups.flatMap((g) => g.cards).find((c) => c.id === '10k')!, ps = run.drawing!.lived.flat();
+  const goals = await demoEngine().once('track', {}), run = goals.groups.flatMap((g) => g.cards).find((c) => c.id === '10k')!, ps = run.drawing!.lived.flat();
   assert.ok(ps.every((p, i) => !i || p.y >= ps[i - 1].y)); assert.equal(`${ps.at(-1)!.value} so far`, run.value); assert.equal(run.drawing!.path![0].y, ps.at(-1)!.y);
 });
 test('money is written as the country they are in writes it, though the phone was sold with another English', async () => {

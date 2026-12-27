@@ -5,6 +5,9 @@ export const POLICY = [
   "worker-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "require-trusted-types-for 'script'", 'trusted-types vidura',
 ].join('; ');
 
+/** At /g alone, where the page comes back from Google with the leave to see the calendar: it may also ask for the events, at that one address, and give the leave back (docs/decisions/200). */
+export const AT_GOOGLE = POLICY.replace("connect-src 'self'", "connect-src 'self' https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke");
+
 /** On every file. */
 export const HEADERS: Record<string, string> = {
   'Content-Security-Policy': POLICY,

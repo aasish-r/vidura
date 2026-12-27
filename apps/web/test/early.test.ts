@@ -1,0 +1,24 @@
+// The page "This is an early version" says what the app can do today. When that changes, this is red until the page says so too (#138).
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { WHERE_IT_RINGS } from '../../../packages/phone/src/web.ts';
+
+const page = readFileSync(`${import.meta.dirname}/../early.html`, 'utf8'), words = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+test('where it rings: the page says of each place what is so', () => {
+  const { android, iphone, browser } = WHERE_IT_RINGS;
+  assert.equal(/It cannot ring on an iPhone\./.test(words), !iphone, 'the iPhone'); assert.equal(/It cannot ring in a browser/.test(words), !browser, 'a browser'); assert.equal(/Only the Android app rings\./.test(words), android && !iphone && !browser, 'Android');
+});
+/** The owner said yes to these eleven on 25 December 2026, letter by letter. Whoever changes one needs a new yes, and then changes it here as well. */
+const TERMS = [
+  'Vidura is made by one person, and there is no company behind it.', 'It is for adults, 18 and over.', 'Vidura is not for emergencies. Call your local emergency number.', 'Your invite is for you. Please do not pass it on.',
+  'What you put in is yours. We cannot read the locked copy, and we ask for no rights in it.',
+  'It comes as it is. It can stop for a while, change, or make mistakes. We cannot promise that nothing is ever lost, so say “Give me everything” now and then and keep the files.',
+  'It gives no advice on health, law or money. For that, ask somebody whose work it is.', 'Do not use it to harm or to watch somebody, to break the law, or to get at the records of others.',
+  'You can stop at any time. Say “Forget everything”, and your records go, as the page about privacy says.', 'This early version can end. We will say so in the app first, so that you can take your records with you.',
+  'The law where you live may give you rights that no terms can take away. These do not try to.',
+];
+test('the terms are the eleven that the owner said yes to, and no draft any more', () => {
+  const list = page.split('<ol>')[1].split('</ol>')[0]; assert.deepEqual([...list.matchAll(/<li>(.*?)<\/li>/gs)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()), TERMS);
+  assert.doesNotMatch(words, /draft|not approved/i); assert.match(words, /Do not rely on it alone\./); assert.match(words, /not ready for medicines/); assert.doesNotMatch(words, /[$€£₹]|price|free of charge|subscription|anonymous|never leaves/i); assert.doesNotMatch(page, /<script|style=/i);
+});

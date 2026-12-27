@@ -15,9 +15,9 @@ function theirs(bundle: Bundle): Set<string> {
 /** The page itself is not in `names`: the worker asks for it under the site's own address. */
 export function kept(bundle: Bundle): { names: string[]; version: string } {
   const away = theirs(bundle), files = Object.keys(bundle).filter((f) => !away.has(f) && f !== 'sw.js' && !f.endsWith('.html') && !OURS.test(f));
-  const names = [...files, 'privacy'].sort().map((f) => `./${f}`);   // by the name a site answers to: under its file's name it would be sent on, and a page that was sent on cannot be opened from here
+  const names = [...files, 'privacy', 'early'].sort().map((f) => `./${f}`);   // by the name a site answers to: under its file's name it would be sent on, and a page that was sent on cannot be opened from here
   // A name in assets/ says what is in the file. The others keep their names when they change, so what is in them counts too.
   const hash = createHash('sha256').update(names.join());
-  for (const f of ['index.html', 'privacy.html', ...files.filter((x) => !x.startsWith('assets/')).sort()]) hash.update(`\n${f}\n`).update(bundle[f]?.source ?? '');
+  for (const f of ['index.html', 'privacy.html', 'early.html', ...files.filter((x) => !x.startsWith('assets/')).sort()]) hash.update(`\n${f}\n`).update(bundle[f]?.source ?? '');
   return { names, version: hash.digest('hex').slice(0, 12) };
 }

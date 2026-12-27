@@ -22,6 +22,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough. Of a file that is not whole yet, the date it goes if no more of it comes. With `FILES = "r2"` the bucket also notes when each part came, which the vault itself does not.
 - For a browser that may ring: the address of its push service, and for each hour that waits a number that says nothing, the time to five minutes, and a locked text, equally long for all. Any device of the person leaves them and takes them away. One that was sent is deleted.
+- Which parts of an early version are open for it, today medicines and help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
 **Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
@@ -33,9 +34,9 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - In the relay: for each hour, kind of call, version, model and end: how many calls, tokens, dollars, and how long they took. After eight days the hours of a day become one sum, by the first call or look after that. Days go after 400 days.
 - At the door: for each month, how many people stand on which step of use, how many invites were given out and used, by the owner's word for the batch, and how many vaults were forgotten. For a day after an invite is used, its word can still be read beside it. Then that goes.
 - What devices say **after a yes**: for each quarter and question, how many yes and how many no, by Android app, iPhone or other browser; and for each month, how many are still here after so many days and how many of them rely on it, by the month they began. Of the questions about a life, one yes or no in four is turned round on the device. The questions about the product go as they are. The whole list of questions is [`counting.ts`](../packages/assistant/src/counting.ts). The relay adds the answer to a number and keeps nothing else of it.
-- What somebody **chose to tell us**: the words, the month, whether it is a wish, whether it is the first line from its device that month, and where it is used. They go with the third month after they came.
+- What somebody **chose to tell us**: the words, the month, whether it is a wish, and where it is used. They go with the third month after they came.
 
-An answer and a wish leave no line in the log. Months go after three years. Nothing is given out before a month is over, no split of people below twenty, no question below a hundred answers.
+An answer and a wish leave no line in the log. Months go after three years. Nothing is given out before a month is over, no split of people below twenty, no question about Vidura below fifty answers and none about a life below a hundred, and nothing of a quarter in which a question had more answers than there were people. For that the relay asks the vault's Worker for two totals of each month, how many people there were and how many came. It has a way in of its own for this (`People`), with nothing else behind it.
 
 **Cloudflare itself** sees each request's internet address, as any host does. We keep none. The vault uses the address for one minute, to slow down strangers.
 
@@ -148,6 +149,14 @@ To make invites:
 OWNER_KEY=... node workers/invite.ts https://vidura.day 5 14     # five codes, good for 14 days
 OWNER_KEY=... node workers/invite.ts https://vidura.day 50 14 forum     # the same with a word for the batch, to see later how many of them came
 ```
+
+In an early version medicines and help with choices are open only for whom the owner opens them ([190](decisions/190-one-switch-in-the-vault.md)):
+
+```sh
+OWNER_KEY=... node workers/invite.ts https://vidura.day 1 14 "" medicines,choices     # for the owner alone
+```
+
+Open that link once on a device that is in the vault already, or make a new vault with it. Until then nothing new is taken in there; a medicine that is on record goes on ringing.
 
 Do not give a batch of one a word: it would name somebody. The word `check` is for our own checks, which are counted nowhere.
 

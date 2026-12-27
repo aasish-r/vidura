@@ -64,6 +64,13 @@ No question, no bell and no "conflict". If the money differs, the bell asks: "�
 
 Each is said once, on the turn where it matters. The limit is never shown as a meter. Undo, sealed numbers and the care screen never depend on it.
 
+## It may be a secret, and nobody else can know
+
+| State | Vidura says | What the person can do |
+| --- | --- | --- |
+| **Something stands beside the word PIN or password, and it is not clear what** | *Is there a secret in this?* Under it: "It is still on this device only. Nothing is done with it until you answer." The words in question are bold and underlined | "No, go on", or "Yes, seal it" for the code of a door, "Yes, leave it out" for what is never kept. Two buttons of one weight |
+| **Not answered yet** | The same question on top of today, never with the words | "Show it", with the finger where there is a lock |
+
 ## Vidura was wrong
 
 | What was wrong | What happens |
@@ -133,6 +140,25 @@ Said slowly, on its own page, with one button: "Begin again". No illustration, n
 
 **A link for someone else** (after the first release): "Whoever opens this first is in. Send it to Kiran and nobody else."
 
+## A look ahead
+
+Drawn in [BeforeYes](screens/BeforeYes.dc.html). What the drawing leaves open:
+
+| State | What shows | Vidura says | To do |
+| --- | --- | --- | --- |
+| Nobody said how long it takes | The days as they are, and the field for the hours, open | "About how long will it take? Until Wednesday 20 you have 37 hours free." | The hours. Nothing can be kept before |
+| Something fixed stands at the same hour | The new thing in the picture, no "Keep this plan" | "Review with Arjun is fixed at the same hour. Which of the two gives way is yours to say." | "Give a talk at 14:00", the nearest free hour; "Leave out Review with Arjun"; "Not now" |
+| A promise goes in two parts | Both in the picture | "For that, Brochure goes in two parts, on Monday 18 and Tuesday 19." | Keep it, or not |
+| Kept | The same days | "Kept. The website is ready on Thursday 21, Pricing page on Friday 22." | Undo |
+| It fits, and nothing moves | No second day to choose | "It fits, and nothing you have planned has to move." | Keep it |
+| No room in two months | The days as they are | "I looked two months ahead and found no room for the website." | "Not now", or fewer hours |
+| The plan changed meanwhile | The new picture | That something has changed since | Keep it, or not |
+| Nobody has said when they work | A line under the headline, with the days and hours behind "Change it" | "I do not know when you work, so I counted Monday to Friday, 09:00 to 17:00." | "That is right", or "Change it". Asked once |
+| Left open | A row in the bell that leads back | "Meridian website, not in your plan yet, by Fri 8 Jan" | Open it. On its last day it rings once, a question does not |
+| A plain task | It is on the list, with "See how it fits" under the answer | "On your list, not in your days yet" | Keep it, or leave it on the list |
+| Said in the bar, and not understood | The same picture | "I did not understand that, so the picture stays as it is." | Say it another way |
+| Undone after it was kept | The picture as before, open again | "Nothing is saved yet" | Whatever they like |
+
 ## Papers and mail
 
 | State | Words |
@@ -161,7 +187,7 @@ The commonest reminder has the most dangerous copy.
 | Said | Answer |
 | --- | --- |
 | "Add my wife" | *I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this phone.* |
-| "Give me everything" | One file they can open anywhere, made on the phone: *Everything I keep, in one file. It is readable by anyone who has it.* |
+| "Give me everything" | Not possible for now (the owner, 25 December 2026): *I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.* |
 | "Forget everything" | What goes, from where, and the one thing that cannot be called back: *This phone and the locked copy will both be empty. The server's locked backups go within about a month. The model's provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.* Then a fingerprint |
 | "Forget that" (one thing) | *Forgotten, on all your devices. The server's locked backups lose it within about a month.* No Undo, so it asks first: "Forget this for good?" This is the one place where a question comes before the act |
 | Anything else | *I cannot do that yet. I have written down that you asked.* |
@@ -198,6 +224,7 @@ Then, in Inter at 17/24:
 
 Then one plain text button: "Stay here a while". It leads to the empty say bar. Whatever is typed next is kept as their words and answered with "Kept." and the numbers still showing.
 
+- **The last line, and only where the sentence names an appointment** ("Session about my suicidal thoughts with the therapist on Friday at 5 pm"): "Add the appointment: Fri 18, 17:00", a quiet button at the very end. Nothing above it moves. A tap files it, the numbers stay, and Undo stands beside it. The entry leaves the thoughts out: "Session with the therapist". It is offered for one closed form, a visit or a call to a clinician and one time, in English, and never for anything else that has an hour.
 - The buttons open the phone's dialler with the number filled in. **Vidura places no call and tells nobody.** If they ask: "Nobody has been told."
 - No address, no question back, no advice, no "are you sure". No sound and no animation.
 - The words that brought it up are never quoted back, never used in a later answer, and never named in a notification.

@@ -102,7 +102,7 @@ export function countsFrom(o: CountsFrom) {
   };
 }
 
-/** The next line of this month, and whether it is the first. Undefined: five have gone. */
-export function nextWords(k: Counting, month: string): { first: boolean; after: Counting } | undefined {
-  const n = k.words?.month === month ? k.words.n : 0; return n >= WORDS_A_MONTH ? undefined : { first: n === 0, after: { ...k, words: { month, n: n + 1 } } };
+/** One more line of this month, counted here and told to nobody. Undefined: five have gone. */
+export function nextWords(k: Counting, month: string): Counting | undefined {
+  const n = k.words?.month === month ? k.words.n : 0; return n >= WORDS_A_MONTH ? undefined : { ...k, words: { month, n: n + 1 } };
 }

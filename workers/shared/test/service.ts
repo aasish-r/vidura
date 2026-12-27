@@ -10,7 +10,7 @@ import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 
 export const HERE = path.resolve(import.meta.dirname, '../../..');
 export const KEYS = {
-  ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use',
+  ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use', COUNT_KEY: 'a counting key that only the tests use',
   VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}',
 };
 const made: string[] = [];
@@ -72,7 +72,9 @@ export async function service(root: string, o: Wish): Promise<Service> {
       script: await bundle(at.front, "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { return new URL(request.url).pathname.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };") },
     { name: 'vault', modules: true, script: await first(at.vault, 'vault', vault.main), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), r2Buckets: Object.fromEntries((vault.r2_buckets ?? []).map((b) => [b.binding, b.bucket_name])), bindings: { ...vault.vars, ...KEYS, ...named, ...o.vars },
       ratelimits: Object.fromEntries((vault.ratelimits ?? []).map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },     // every device here comes from one address
-    { name: 'relay', modules: true, script: await first(at.relay, 'relay', relay.main), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: KEYS.TICKET_KEY, ...named, ...(o.relayVersion === undefined ? {} : { VERSION: o.relayVersion }), ...(o.model ? { MODEL_KEY: 'a model key that only the tests use' } : {}) },
+    { name: 'relay', modules: true, script: await first(at.relay, 'relay', relay.main), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay),
+      // An older vault has no such way in, and an older relay does not ask.
+      ...(existsSync(path.join(at.vault, 'workers/vault/src/people.ts')) ? { serviceBindings: { PEOPLE: { name: 'vault', entrypoint: 'People' } } } : {}), bindings: { ...relay.vars, TICKET_KEY: KEYS.TICKET_KEY, COUNT_KEY: KEYS.COUNT_KEY, ...named, ...(o.relayVersion === undefined ? {} : { VERSION: o.relayVersion }), ...(o.model ? { MODEL_KEY: 'a model key that only the tests use' } : {}) },
       outboundService: async (r: { json(): Promise<unknown> }) => (o.model ? Response.json(o.model(await r.json() as { model: string })) : new Response(null, { status: 599 })) },
   ];
   const mf = new Miniflare({ ...convertV4MiniflareOptions({ port: 0, host: '127.0.0.1', workers } as unknown as Parameters<typeof convertV4MiniflareOptions>[0]), resourcePersistencePath: o.disk });
@@ -102,7 +104,8 @@ export async function app(root: string): Promise<App> {
       const disk = new Shelf(), seeds = { ...kept?.seeds };
       if (kept) { disk.write({ slots: kept.slots, pend: kept.pending, boxes: kept.boxes }); disk.recs = new Map(kept.recs); disk.log = new Map(kept.log); disk.rest = kept.rest; }
       const account = await Account.open({ store: disk, seeds: { load: async (w) => seeds[w] ?? null, save: async (w, s) => { seeds[w] = s; } }, transport: httpTransport(url), host: 'vidura-app.pages.dev', wait: () => new Promise((d) => { setTimeout(d, 5); }) });
-      const { core, merge } = disk.open(tagOf(account.dev), () => sync.now(), 2000), sync = new Sync({ store: disk, merge, account, now: Date.now });
+      let clock = Date.now;      // what is on the disk is read before there is a Sync to ask
+      const { core, merge } = disk.open(tagOf(account.dev), () => clock(), 2000), sync = new Sync({ store: disk, merge, account, now: Date.now }); clock = () => sync.now();
       const sent = (c) => sync.add([{ at: c.at, change: packChange(c) }], !!c.forget);
       return { account, sync, hide: (record, text) => account.conceal(record, 'number', new Sealed(text)), show: async (record, box) => (await account.reveal(record, 'number', box)).use((x) => x), note: (id, text) => sent(core.commit('me', [{ id, role: 'note', name: '', by: 'me', via: 'said', ...core.find(id), text }])), forget: (id) => sent(core.forget(id, 'me')),
         notes: () => Object.fromEntries([...core.recs.values()].filter((r) => r.role === 'note' && !r.gone).map((r) => [r.id, r.text]).sort()),

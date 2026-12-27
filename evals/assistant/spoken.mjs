@@ -15,9 +15,9 @@ import { at, jsonl, kept } from './phone.mjs';
 import { alike } from './voice.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), gold = args.includes('gold'), set = opt('set', 'all'), job = opt('job', ''), other = trial(args, ...(job ? [job] : ['weigh', 'recall'])), rec = recorder('spoken'), times = +opt('times', '1');
-if (!live && !gold && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(0); }
+if (!live && !gold && !rec.exists) { console.log('Nothing is recorded yet, so nothing was checked against a model.'); process.exit(1); }
 if (!/^(weigh|recall)?$/.test(job)) { console.error(`No such job: ${job}`); process.exit(2); }
-if (!/^(all|used[345678]?|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
+if (!/^(all|used(?:[3-9]|1[0-2])?|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
 let send = live ? rec.live(+opt('max-dollars', '0.60'), args.includes('--stale'), other) : rec.recorded; const samples = [];
 const only = opt('only', '')?.split(',').filter(Boolean);
 const JOBS = [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']].filter(([j]) => !job || j === job), casesOf = (file) => [...(set === 'all' ? jsonl(file) : []), ...(set === 'all' ? ['used', 'used3', 'used4'] : [set]).flatMap((x) => kept(x, file))].filter((x) => (!gold || x.gold) && (!only.length || only.includes(x.id)));
@@ -27,7 +27,7 @@ let failed = false;
 for (let round = 1; round <= times; round++) {
   const tally = { weigh: [0, 0, 0, 0], recall: [0, 0, 0, 0] }, said = { weigh: [], recall: [] };      // right, held by the checks, all, in the right voice
   for (const [job, file] of JOBS) for (const c of casesOf(file)) {
-    const { raw, o, bad, off } = await judge(job, c, gold ? async () => ({ ok: true, out: c.gold }) : send); if (!off.length) tally[job][3]++;
+    const { raw, o, bad, off } = await judge(job, c, gold ? async (j) => ({ ok: true, out: j === 'sort' ? { kind: 'everyday' } : c.gold }) : send); if (!off.length) tally[job][3]++;
     if (raw) said[job].push({ id: c.id, line: o.line });
     tally[job][2]++; if (o.why) tally[job][1]++; if (!bad.length) tally[job][0]++; 
     if ((bad.length || off.length) && args.includes('--show')) console.log(`  ${c.id} ${JSON.stringify(c.said)}: ${[...bad, ...off.map((x) => `voice: ${x}`)].join('; ')}\n      wrote: ${raw}`);

@@ -12,6 +12,6 @@
 
 **What it costs.** With neither a passkey nor a paper key, a browser cannot seal anything. The page says so and offers both. To let a second device in, a browser asks for the lock first.
 
-**A value is kept as a locked piece on the record** (`locked`), so it travels and is undone like any other. Beside it stands what kind it is, and of a card its last four digits. A full card number is never kept. "Give me everything" leaves the locked piece out, because nobody could open it.
+**A value is kept as a locked piece on the record** (`locked`), so it travels and is undone like any other. Beside it stands what kind it is, and of a card its last four digits. A full card number is never kept. "Give me everything", which is out of the app since 25 December, left the locked piece out, because nobody could open it.
 
 **What would change our mind.** A way in browsers to keep a key that answers only after a touch, without a sheet each time.

@@ -39,3 +39,17 @@ test('an emulator that ends or never answers is made anew twice, and then the st
     assert.equal(dead.status, 1); assert.equal(dead.starts, 3); assert.match(dead.stdout, /::error title=Not run, the emulator did not start::/);
   }
 });
+
+/** box.sh with an adb that shows this window. What it told the phone to do, and what it said. */
+function box(windows: string) {
+  const home = mkdtempSync(join(tmpdir(), 'box-')), heard = join(home, 'heard'); writeFileSync(heard, '');
+  try {
+    writeFileSync(join(home, 'adb'), `#!/usr/bin/env bash\necho "$*" >> "${heard}"\ncase "$*" in *dumpsys*) printf '%s\\r\\n' "$WINDOWS";; esac\n`, { mode: 0o755 });
+    const r = spawnSync('bash', [join(import.meta.dirname, '../box.sh')], { encoding: 'utf8', env: { ...process.env, PATH: `${home}:${process.env.PATH}`, WINDOWS: windows } }); return { status: r.status, said: r.stdout.trim(), ended: readFileSync(heard, 'utf8').split('\n').filter((l) => l.includes('force-stop')) };
+  } finally { rmSync(home, { recursive: true, force: true }); }
+}
+test("the box about another app that stopped answering is taken away with that app, and one about Vidura or the phone's own bars stays", () => {
+  const of = (app: string) => box(`  Window #4 Window{eabae57 u0 Application Not Responding: ${app}}:`);
+  const start = of('com.google.android.apps.nexuslauncher'); assert.deepEqual([start.status, start.ended], [0, ['shell am force-stop com.google.android.apps.nexuslauncher']]); assert.match(start.said, /^note .*nexuslauncher was in the way/);
+  for (const x of [of('day.vidura.app.debug'), of('com.android.systemui'), box('  Window #1 Window{1 u0 day.vidura.app.debug/day.vidura.app.MainActivity}:')]) assert.deepEqual(x, { status: 0, said: '', ended: [] });
+});

@@ -75,7 +75,9 @@ export function putBack(c: Ctx, at: Stamp, back: Change[]): void {
       const undos = [...c.s.history.values()].filter((y) => !!y.undoes && !c.s.undone(y.at)), when = undos.findLast((y) => timeIn(y.undoes!) === timeIn(r.change!))?.at ?? '', put = (y: Change | undefined) => !!y?.undoes && from(y.undoes) === id && timeIn(y.undoes) !== timeIn(r.change!);
       if (undos.some((y) => y.at > when && put(c.s.history.get(y.undoes!)))) continue;
     }
-    const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less), stands = (x: Change, i: Id) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i); c.s.agree(id, stands, 'vidura');
+    /** Somebody did it again after that answer was taken back: skipped, taken back, and skipped with new words. The day has one record, and what lies in it from the first time is theirs now by the second. It is not cleared away with the first. */
+    const again = (i: Id): boolean => { const g = c.s.isOff(i) ? undefined : c.s.regs.get(i)?.gone, by = g ? c.s.history.get(g.src) : undefined; return !!by && by.from !== id && !by.undoes && by.say !== EVENED && !c.s.undone(by.at); };
+    const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less), stands = (x: Change, i: Id) => again(i) || (known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i)); c.s.agree(id, stands, 'vidura');
     // After a month nobody can see any more what the sentence wrote, and `agree` does nothing. But the answer names what it had taken off, and what was just lifted out goes again, or two would ring (row 68).
     const all = causedBy(c, id); if (c.s.undone(r.change) || !all.some((x) => x.old)) continue;
     const went = new Set((r.less ?? []).flatMap((l) => l.ids)), lifted = new Set(back.flatMap((x) => x.ops.flatMap((o) => (o.f === 'gone' && !o.v && went.has(o.id) && !c.s.isOff(o.id) && !all.some((y) => stands(y, o.id) && y.ops.some((z) => z.id === o.id && z.f !== 'gone')) ? [o.id] : []))));
@@ -122,7 +124,7 @@ function givenBack(c: Ctx, source: Id, id: Id): boolean {
   /** What it called the medicines that it wrote down anew. The same names: the same answer, tapped on two devices. */
   const makes = (x: Change) => { const ids = new Set(x.ops.flatMap((o) => (o.f === 'role' && o.v === 'rhythm' && o.was === undefined ? [o.id] : []))); return x.ops.flatMap((o) => (o.f === 'name' && ids.has(o.id) ? [o.v as string] : [])).sort(); };
   // An Undo, or one of an Undo that was taken back, and so on: what lies at the end of the chain is the answer.
-  let x = first; while (x?.undoes) x = c.s.history.get(x.undoes);
+  let x = first; for (const seen = new Set<Stamp>(); x?.undoes && !seen.has(x.at); x = c.s.history.get(x.undoes)) seen.add(x.at);
   return !!x && x !== first && x.from === source && x.say !== EVENED && took(x) && !causedBy(c, source).some((y) => !y.undoes && !c.s.undone(y.at) && (took(y) || (makes(y).length > 0 && canon(makes(y)) === canon(makes(x)))));
 }
 

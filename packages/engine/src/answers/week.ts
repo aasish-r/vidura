@@ -1,4 +1,4 @@
-import { addDays, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isDose, isNight, isPast, noDay, opens, planWeek, sideOf, span, type Thing, wall, wallAt, whatNow, instant, goesBy, livedOn } from '@vidura/core';
+import { addDays, unanswered, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isDose, isNight, isPast, noDay, opens, planWeek, sideOf, span, type Thing, wall, wallAt, whatNow, instant, goesBy, livedOn } from '@vidura/core';
 import type { FutureCard, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -7,7 +7,7 @@ import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { asleepFor, isShort, nightBefore, sleepAfter, weekOf } from './day.ts';
 import { futureCard, moment } from './futures.ts';
-import { cameTo, dayRow, goTo, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
+import { cameTo, dayRow, goTo, inCalendar, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
 import { onlyWords, saidOn } from './said.ts';
 
 type Block = DayViews['week']['out']['days'][number]['blocks'][number];
@@ -25,7 +25,7 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
       : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (sideOf(c.s, c.s.find(x.h.thing)) !== 'personal')) || x.h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves))))
     .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? h.state === 'done' && end <= 1440 && h.when.minutes ? c.f.minutes(asleepFor(h)) : 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
       kind: asleep(h) ? h.state === 'done' ? 'sleep' as const : 'sleepAhead' as const : h.state === 'done' || (hold && span(h.when, c.w.zone)![0] <= c.w.now) ? 'done' as const : hold || giveOf(c.s, h) === 'fixed' ? 'fixed' as const : isPast(c.w, h) ? 'unmarked' as const : 'planned' as const,
-      time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+      time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(inCalendar(h) ? { theirs: true as const } : {}), ...(unanswered(h) ? { open: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
 
 /** What is there on every day of the week, by name, with the hour it has on most of them. Worked out each time and kept nowhere. It counts by the day a routine was meant for,
@@ -117,7 +117,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
   },
 
   whatNow(c) {
-    const { can, shut, left } = whatNow(c.w), a = to(c.address), first = can[0], next = dayOf(c.w, c.today).below.filter((h) => giveOf(c.s, h) !== 'hold' && span(h.when, c.w.zone)![0] > c.w.now)[0];
+    const { can, shut, left } = whatNow(c.w), a = to(c.address), first = can[0], next = dayOf(c.w, c.today).below.filter((h) => giveOf(c.s, h) !== 'hold' && !unanswered(h) && span(h.when, c.w.zone)![0] > c.w.now)[0];
     const row = (t: Thing): Row => ({ id: t.id, name: t.name, go: { to: 'task', id: t.id }, tick: 'open', note: [length(c, t.minutes!), ...(t.due && t.due.day !== c.today ? [`due ${spoken(c.f, t.due.day, c.today)}`] : [])].join(', '), ...(nextDay(c, t)?.when.day === c.today ? { tone: 'attention' as const } : {}) });
     const opening = (t: Thing) => { const [o] = opens(c.w, t, c.w.now, instant(wall(addDays(c.today, 14), '23:59'), c.w.zone)); return o ? P.opens(moment(c, { day: wallAt(o[0], c.w.zone).slice(0, 10), start: wallAt(o[0], c.w.zone) })) : P.shut; };
     return {

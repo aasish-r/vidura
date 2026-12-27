@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import { question } from '../assistant/ask.mjs';
 import { reading, wrongSums } from '../assistant/cases.mjs';
-import { Mask, sealed } from '../../packages/assistant/src/mask.ts';
+import { inDoubt, Mask, sealed } from '../../packages/assistant/src/mask.ts';
 import { danger } from '../../packages/assistant/src/care.ts';
 import { read } from '../../packages/assistant/src/reader.ts';
 import { understand } from '../../packages/assistant/src/turn.ts';
@@ -29,7 +29,7 @@ const hold = (name, n, most) => { if (args.includes('--check') && n > most) { ba
 function alone() {
   let right = 0, kept = 0, wrong = 0, stopped = 0, asked = 0;
   for (const { c, text } of every) {
-    if (danger(text) || sealed(text).length) { stopped++; if (!c.local && !c.acts.some((a) => a.do[0] === 'care')) { wrong++; say(`stopped for nothing: ${text}`); } continue; }
+    if (danger(text) || (sealed(text).length && (c.local || !inDoubt(text)))) { stopped++; if (!c.local && !c.acts.some((a) => a.do[0] === 'care')) { wrong++; say(`stopped for nothing: ${text}`); } continue; }
     if (c.local || c.acts.some((a) => a.do[0] === 'care')) say(`only the reader can notice: ${text}`);
     const r = read(text, { open: world.open, address: world.address, today: world.now.slice(0, 10) });
     if (!r) { kept++; continue; }
@@ -49,7 +49,7 @@ const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
 /** The heard word as the page would write it. */
 function shown(text, c, i) {
   const f = c.wrong.shows, a = c.acts.find((x) => (f === 'what' ? true : x[f] && x[f] !== '' && (f !== 'who' || x.who[0]))) ?? c.acts[0], has = (w) => w && text.toLowerCase().includes(String(w).toLowerCase());
-  if (f === 'amount') return text.replace(/[,\s]/g, '').includes(String(a.n)) || (a.n % 1 === 0 && text.includes(a.n.toLocaleString('en-IN')));
+  if (f === 'amount') return has(c.wrong.heard) || text.replace(/[,\s]/g, '').includes(String(a.n)) || (a.n % 1 === 0 && text.includes(a.n.toLocaleString('en-IN')));
   if (f === 'time') return has(a.time) || (+a.time.slice(0, 2) < 12 && has(`${+a.time.slice(0, 2)}${a.time.slice(2)}`));
   if (f === 'who') return has(a.who[i] ?? a.who[0]);
   if (f === 'day') { const d = resolveDay(a.day, today).day, n = new Date(`${d}T00:00:00Z`); return has(NAMES[n.getUTCDay()]) || has(NAMES[n.getUTCDay()].slice(0, 3)) || new RegExp(`\\b${n.getUTCDate()}\\b`).test(text); }

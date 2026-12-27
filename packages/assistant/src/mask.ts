@@ -4,16 +4,21 @@
 import { fold, type Id } from '@vidura/core';
 import { later, setLater } from './later.ts';
 import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
-import { odd, strictly, typed as looksTyped } from './numbers.ts';
+import { DIGITS } from './digits.ts';
+import { elsewhere, odd, SCALE, secretWords, strictly, TIMES, typed as looksTyped } from './numbers.ts';
 import { type Row, pieces as spelledRows } from './pieces.ts';
 import { plainForm } from './plain.ts';
 import { endingsOf, foreign, looksEnglish } from './tongues.ts';
-import { ascii, own as ours, sealed, spelled, STAND_INS, strange } from './sealed.ts';
+import { ascii, own as ours, secret, spelled, STAND_INS, strange, withoutRows } from './sealed.ts';
 
-export { blank, sealed, type SealedKind } from './sealed.ts';
+export { blank, inDoubt, keptNone, type Mark, saidAgain, sealed, secret, type SealedKind } from './sealed.ts';
+/** Does it name a PIN, a password or a code at all? */
+export const names = (text: string): boolean => secretWords(text).length > 0;
 
-export interface Person { id: Id; name: string; also?: string[]; is?: string }   // is: "husband". It travels with the stand-in, the name does not
-export interface Known { people: Person[]; places: string[]; name?: string }   // name: their own
+/** `left`: Vidura asked who that is, and they did not want to say. It is not asked again. */
+export interface Person { id: Id; name: string; also?: string[]; is?: string; left?: true }   // is: "husband". It travels with the stand-in, the name does not
+/** `name`: their own. `cleared`: this one sentence, which the person has just looked at and said to hold no secret. */
+export interface Known { people: Person[]; places: string[]; name?: string; cleared?: string }
 
 // ---- Patterns
 
@@ -48,6 +53,8 @@ const RUN = /\d(?:[^\p{L}\p{M}\p{N}\uE000\uE001]{0,4}\d){7,}/gu;
 /** `PIECE`: what such a run may be made of without being an account: dates, hours, and sums of money in a list. */
 const callable = (run: string, before = '') => before === '+' || /^(?:0?[6-9]\d{4}[ -]?\d{5}|0\d{2,4}[ -]\d{6,8}|\d{3}\)?[ -]\d{3}[ -]\d{4})$/.test(run);
 const PIECE = /(?<iso>20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(?!\d|[./-]\d)|(?<date>(?:0?[1-9]|[12]\d|3[01])([/.-])(?:0?[1-9]|[12]\d|3[01])\3(?:20\d\d|[2-4]\d))(?!\d|[./-]\d)|(?<time>(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)(?![\d:])|(?<sum>\d{1,3}(?:,\d{2,3})*,\d{3}(?:\.\d{1,2})?|[1-9]\d{0,6}(?:\.\d{1,2})?)(?!\d|[.,:/-]\d)/y;
+/** "My account number is 1.1.2050, 100": it was just said whose number this is, so it is one number and neither a date nor a sum. */
+const NUMBER_OF = /(?<![\p{L}\p{M}\p{N}])(?:(?:account|acct|a\/c|ac|card|customer|policy|folio|member(?:ship)?|loan|iban|khata|खाता|खाते|cuenta|conta|compte|conto|konto\p{L}*|rekening\p{L}*)[ .]{1,2}(?:ka |का |की )?(?:numbers?|no|nr|num|id|nambar|नंबर|नम्बर)|(?:account|konto|rekening|kunden|kontakt)(?:number|nummer)|(?:n[uú]mero|num[eé]ro) (?:de |da |del |di )?(?:la )?(?:cuenta|conta|compte|conto))(?![\p{L}\p{M}])[ .:#=-]*(?:(?:is|hai|है|es|é|est|ist|è|to)(?![\p{L}\p{M}])[ :]*)?$/iu;
 /** Reads a run as such a list, or gives up. */
 function pieces(run: string): { kind: 'when' | 'sum' | 'gap'; at: number; to: number; plain: string }[] | null {
   const s = ascii(run), out: ReturnType<typeof pieces> & object = []; let at = 0, last = '';
@@ -145,6 +152,8 @@ const INDIA = /^(?:hi|mr|gu|pa|bn|ur|xx)$/;
 const TO_TAKE = (word: string, prev: string, next: string, code: string | undefined) => /^(?:lena|lene|leni)$/.test(word) && (/^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad|sahi|theek|zaroori)$/iu.test(next) || ((code === undefined || INDIA.test(code)) && /^(?:kar|karwa|karva|bana|banwa|rakh|khareed|kharid|bhej|poo?ch|puch|dekh|sun|likh)$/i.test(prev)));
 
 /** Something unseen, or a ring or a stroke, right behind a digit. */
+/** A sign that nobody sees, in or behind a word or a number: "Ki|ran". Half a name is no name, so such a sentence is never read as it was typed. */
+const PARTED_UNSEEN = /[\p{L}\p{M}\p{N}][\p{Cf}\p{Cc}\p{Default_Ignorable_Code_Point}\uE000\uE001]/u;
 const DISGUISED = /\p{N}[\p{Cf}\p{Cc}\p{M}\p{Default_Ignorable_Code_Point}]/u;
 
 export class Mask {
@@ -170,16 +179,19 @@ export class Mask {
   }
 
   /** `guess`: also hide capitals that look like a name. Right for a sentence, wrong for a receipt, where every shop has one. */
-  hide(text: string, guess = true): string {
+  hide(words: string, guess = true): string {
+    // Each text of theirs comes here by itself, so a long row in it is no list of ours. A paper is one: its lines are headings and rows.
+    const text = guess ? withoutRows(words, this.known.cleared) : words;
     const plain = plainForm(text); if (plain.text === text) return this.hidden(text, guess);
     const before = new Set(this.made.keys());
     // Signs that hide no number, such as a heart or "25 m²": the sentence is read as it was typed, and once more in its plain form to see that nothing is left.
-    if (plain.text.replace(/\D/g, '') === text.replace(/\D/g, '') && !DISGUISED.test(text)) { const out = this.hidden(text, guess), seen = plainForm(out).text, had = this.made.size; this.hidden(seen, guess); if (this.made.size === had) return out; }
+    if (plain.text.replace(/\D/g, '') === text.replace(/\D/g, '') && !DISGUISED.test(text) && !PARTED_UNSEEN.test(text.replace(/[\n\t\r]/g, ' '))) { const out = this.hidden(text, guess), seen = plainForm(out).text, had = this.made.size; this.hidden(seen, guess); if (this.made.size === had) return out; }
     // It goes in its plain form. Each thing that is hidden comes back as it was typed, and so does the whole of it.
     this.own(text); const out = this.hidden(plain.text, guess), alone = new Mask(this.known);
     for (const [t, m] of this.made) if (!before.has(t) && m.text !== t) {          // "N2" that they typed themselves stands for itself: with the unseen sign behind it, it would come back twice
       const i = plain.text.indexOf(m.text); if (i >= 0) m.text = plain.typed(i, i + m.text.length); }
-    this.worded.set(out, alone.show(alone.hidden(text, guess)).text); return out;
+    // As typed, with a name in the spelling of the record. Where that leaves out nothing but a sign that nobody sees, it is as typed to the last sign.
+    const again = alone.show(alone.hidden(text, guess)).text; this.worded.set(out, tight(plainForm(again).text) === tight(plain.text) ? text : again); return out;
   }
   /** "P1" typed by the person stands for itself, and our own numbers start after it. */
   private own(text: string): void {
@@ -196,7 +208,7 @@ export class Mask {
       if (kind === 'PHONE') out = this.long(out, hold);                                                    // whole runs first: a rule that took half of one would let the other half go
       out = swap(out, ascii(out), re, (m) => hold(this.token(kind, m)));
     }
-    for (const p of this.known.places) out = out.replace(whole(p), (m) => hold(this.token('PLACE', m, p)));
+    for (const p of this.known.places) out = out.replace(place(p), (m) => hold(this.token('PLACE', m, p)));
     // Names of more than one word go first, whole, and with an s that lost its apostrophe: "kiran shahs house".
     for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p))).replace(whole(`${n}s`), (m) => `${hold(this.token('P', m.slice(0, -1), p))}'s`);
     // "pay Kiran5000": a name we are sure of, with a number straight after it.
@@ -228,7 +240,7 @@ export class Mask {
   /** Dates and hours are put into words ("17/12 of 2026"), long amounts keep their place as AMOUNT1, and any other long run is an account of some kind. */
   private long(text: string, hold: (t: string) => string): string {
     return swap(text, ascii(text), RUN, (run, at) => {
-      const money = /^\d+(?:\.\d{1,2})?$/.test(ascii(run)) && (/(?:₹|\brs\.?|\binr|€|£|\$)\s*$/i.test(text.slice(0, at)) || /^\s*(?:rupees|rs|inr|euros?|pounds|dollars)\b/i.test(text.slice(at + run.length))), read = pieces(run), parts = text[at - 1] === '#' && read?.[0].kind === 'when' ? null : read;   // "folio #1/1/20" is a number and no date: as a date it was let through to the last gate, which held the whole request back (#91). "Table #4, 25/12/2026" keeps its day
+      const money = /^\d+(?:\.\d{1,2})?$/.test(ascii(run)) && (/(?:₹|\brs\.?|\binr|€|£|\$)\s*$/i.test(text.slice(0, at)) || /^\s*(?:rupees|rs|inr|euros?|pounds|dollars)\b/i.test(text.slice(at + run.length))), read = pieces(run), parts = NUMBER_OF.test(text.slice(Math.max(0, at - 60), at)) || (text[at - 1] === '#' && read?.[0].kind === 'when') ? null : read;   // "folio #1/1/20" is a number and no date: as a date it was let through to the last gate, which held the whole request back (#91). "Table #4, 25/12/2026" keeps its day
       if (money) return hold(this.token('AMOUNT', run)); if (!parts) return hold(this.token(callable(ascii(run), text[at - 1]) ? 'PHONE' : 'ACCOUNT', run));
       // What we write in the place of a date is held, so that no later rule takes a piece out of our own words.
       let out = '', said = '', worded = ''; const close = () => { if (worded) { this.worded.set(worded, said); out += hold(worded); said = worded = ''; } };
@@ -307,7 +319,7 @@ export class Mask {
   whose(): Id[] { return [...this.made.values()].flatMap((m) => (m.is && m.id ? [m.id] : [])); }
   /** Put the words back. `bad` names stand-ins this phone never made: an answer that holds one is thrown away. */
   show(text: string): { text: string; bad: string[] } {
-    const bad: string[] = []; for (const [w, typed] of [...this.worded].sort(([a], [b]) => b.length - a.length)) text = text.replaceAll(w, () => typed);   // the longest first: one may begin with another. A function, because `$&` and `$$` in somebody's words are words and no order to replace()
+    const bad: string[] = []; for (const [w, typed] of [...this.worded].sort(([a], [b]) => b.length - a.length)) text = text.replaceAll(w, () => typed);   // the longest first: one may begin with another. Their words are no pattern: "$$" stays two
     const out = text.replace(TOKEN, (t, _k, _n, at: number) => { const before = text[at - 1] ?? ''; if (/[A-Za-z_]/.test(before) && !this.joined.has(before + t)) return t; const m = this.made.get(t); if (!m) bad.push(t); return m?.text ?? t; }); return { text: out, bad };
   }
   who(token: string): { name: string; id?: Id } | undefined { const m = this.made.get(token.match(TOKEN)?.[0] ?? ''); return m && { name: m.text, ...(m.id ? { id: m.id } : {}) }; }
@@ -353,20 +365,44 @@ function swap(text: string, seen: string, re: RegExp, put: (m: string, at: numbe
   let out = '', at = 0; for (const m of seen.matchAll(re)) { if (!m[0]) continue; out += text.slice(at, m.index) + put(text.slice(m.index, m.index + m[0].length), m.index); at = m.index + m[0].length; } return out + text.slice(at);
 }
 const whole = (s: string) => new RegExp(`(?<![\\p{L}\\p{M}])${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{M}])`, 'giu');
+/** A place in one word too: "LakeviewResidency", typed so, or with a sign that nobody sees where the space was. */
+const tight = (s: string) => s.replace(/ +/g, '');
+const place = (s: string) => new RegExp(whole(s).source.replace(/ +/g, ' *'), 'giu');
 
 /** The last gate, run on the finished request. A fault in a rule above, or a field somebody forgot to mask, must not be able to send. */
 const VEHICLES = /^[a-z]{2}\d{1,2}[a-z]{1,3}\d{4}$/;
 /** Rows with letters and figures in them that were said one by one, the longest at each place. "KA 01 AB 1234" was written, and has a pattern of its own. */
 function mixed(text: string): Row[] {
   const all = spelledRows(ours(text)).filter((r) => r.spelt > 2 && r.single > 1 && !r.block && r.as.some((s) => s.length > 5 && (s.match(/\d/g) ?? []).length > 2 && /[a-z]/.test(s))), out: Row[] = [];
-  const known = (r: Row) => +r.as.some((s) => VEHICLES.test(s) || /^[a-z]{4}0[a-z\d]{6}$/.test(s)); all.sort((a, b) => known(b) - known(a));                       // "car k a zero one ...": in Kurdish a car is a four
+  // A part of a longer row that can be read as nothing but figures is no number plate: "tujuh lima lima kosong ..." is eight figures, though the last seven could be LL 0 L 0708.
+  const known = (r: Row) => +(r.as.some((s) => VEHICLES.test(s) || /^[a-z]{4}0[a-z\d]{6}$/.test(s)) && !all.some((o) => o !== r && o.from <= r.from && o.to >= r.to && o.as.some((s) => /^\d+$/.test(s)))), rank = new Map(all.map((r) => [r, known(r)])); all.sort((a, b) => rank.get(b)! - rank.get(a)!);                       // "car k a zero one ...": in Kurdish a car is a four
   for (const r of all) if (!out.some((o) => o.from < r.to && o.to > r.from)) out.push(r); return out.sort((a, b) => a.from - b.from);
 }
+/** The gate's own question about figures in words. It asks for itself and knows nothing of the rules above but the lists: four figures or more in a row, said in one language, or in one with English or Hindi
+ *  among it, with written ones between them and with "double". "3 to 5 to 7" and "at nine thirty" are no such row. */
+const FIGURE = later(() => { const m = new Map<string, Set<string>>(); for (const [lang, row] of Object.entries(DIGITS)) for (const w of row.split('|').slice(0, 10).join(' ').split(' ')) if (w) m.set(bare(w), (m.get(bare(w)) ?? new Set()).add(lang)); for (const [lang, all] of [['en', 'oh nil nought'], ['hi', 'shunya sunya jero ek do teen tin char chaar paanch panch chhe che chhah chay saat sat aath ath nau no']]) for (const w of all.split(' ')) m.set(w, (m.get(w) ?? new Set()).add(lang)); return m; }), DOUBLE = later(() => new Map([...TIMES].map(([w, n]) => [bare(w), n])));
+export function figured(line: string): boolean {
+  type Part = { w: string; n: number; times?: number; langs?: Set<string> }; const all = [...line.matchAll(/(?:[\p{L}\p{M}〇'’ʼ]|(?<=\p{L})[2-9](?=\p{L}))+(?:-[\p{L}\p{M}]+)*|\p{Nd}+(?:[.,:/]\p{Nd}+)*/gu)].flatMap((m) => (!m[0].includes('-') || FIGURE().has(bare(m[0])) ? [m] : [...m[0].matchAll(/[^-]+/g)].map((x) => Object.assign(x, { index: m.index + x.index })))), main = (p: Part) => Boolean(p.langs?.has('en') || p.langs?.has('hi'));
+  const part = (m: RegExpMatchArray): Part | undefined => { const w = bare(m[0]), times = DOUBLE().get(w), langs = FIGURE().get(w); return times ? { w, n: 0, times } : langs ? { w, n: 1, langs } : /^\p{Nd}{1,2}$/u.test(w) ? { w, n: [...w].length } : undefined; };
+  const number = (row: Part[]): boolean => {
+    let count = 0, times = 1; for (const p of row) { if (p.times) { times = p.times; continue; } count += p.n * times; times = 1; }
+    const words = row.filter((p) => p.langs); if (count < 4 || row.filter((p) => p.langs ?? p.times).length < 2) return false;
+    return [...new Set(words.flatMap((p) => [...p.langs!]))].some((l) => words.every((p) => p.langs!.has(l)) || (words.every((p) => p.langs!.has(l) || (main(p) && !SCALE.has(p.w))) && !words.some((p) => !main(p) && elsewhere(p.w))));
+  };
+  const range = (row: Part[]) => row.length % 2 === 1 && row.every((p, i) => Boolean(p.langs) === (i % 2 === 1));      // "3 to 5 to 7"
+  // Any stretch of the row may be the number: "at nine eight seven six". No number is longer than what is looked at.
+  const holds = (row: Part[]) => row.length > 1 && !range(row) && row.some((_, i) => { const part = row.slice(Math.max(0, i - 9), i + 1); return part.some((_p, k) => number(part.slice(k))); });
+  let row: Part[] = []; for (const [i, m] of all.entries()) {
+    const p = part(m), last = all[i - 1]; if (!p || (last && /[^\s,.\-–—/·_、・،]/u.test(line.slice(last.index + last[0].length, m.index)))) { if (holds(row)) return true; row = []; } if (p) row.push(p);
+  }
+  return holds(row);
+}
 export function leaks(sent: string, known: Known): string[] {
-  const request = plainForm(sent).text;
-  const found: string[] = sealed(request).map((h) => h.kind); known = hideable(known);
+  const request = plainForm(sent, true).text;
+  const found: string[] = request.split('\n').flatMap((line) => secret(line, known.cleared, true).map((h) => h.kind));      // a line of ours may hold a list of twelve things; what the person says was asked about before
+  known = hideable(known);
   for (const line of request.split('\n')) if (odd(ascii(ours(line))).length) found.push('number');                                                              // whatever field it stands in
-  if (request.split('\n').some((l) => mixed(l).length)) found.push('number');
+  if (request.split('\n').some((l) => mixed(l).length || figured(ours(l)))) found.push('number');
   if (ascii(request.replace(TOKEN, 'x')).search(RUN) >= 0 || spelled(request).some(long)) found.push('number');                                                // asks nothing of the patterns above, so their holes are not its holes
   for (const [kind, re] of PATTERNS) if (!['REF', 'BIRTH', 'ADDRESS'].includes(kind) && ascii(request).search(re) >= 0) found.push(kind.toLowerCase());
   for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (whole(n).test(request)) found.push('person');
@@ -375,6 +411,6 @@ export function leaks(sent: string, known: Known): string[] {
   for (const m of request.matchAll(/(?<![\p{L}\p{M}\p{N}'’])(\p{L}[\p{L}\p{M}]*s)(?![\p{L}\p{M}'’])(?= (\p{L}+)|)/giu)) if (lostApostrophe(known, m[1], m[2]).length) found.push('person');      // "ashas place"
   for (const p of known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n) && whole(`${n}s`).test(request)) found.push('person');
   for (const m of request.matchAll(/(?<![\p{L}\p{M}])\p{L}{4,}(?![\p{L}\p{M}])/gu)) { const stem = m[0].replace(HINDI_TAIL, ''); if (stem !== m[0] && stem.length > 3 && !GIVEN.has(bare(m[0])) && known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => bare(n) === bare(stem)))) found.push('person'); }      // "kiranko"
-  for (const p of known.places) if (whole(p).test(request)) found.push('place');
+  for (const p of known.places) if (place(p).test(request)) found.push('place');
   return [...new Set(found)];
 }

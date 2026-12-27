@@ -59,10 +59,6 @@ test('what is offered on the day comes by itself when the rules are there, altho
 
 // ---- the offers that no test asked for
 
-test('three payments typed by hand in the first days: a statement could do that, said as one sentence', async () => {
-  const p = person(); for (const w of ['Lunch 400', 'Paid 600 for dinner', 'Milk 60']) await p.says(w); p.to('2026-12-20T13:00'); const t = await p.says('Paid 250 for a cab');
-  assert.equal((await p.e.once('offer', { turn: t.id, device: {} })).offer?.line, 'You have typed four payments. A statement from your bank could do that.');
-});
 test('from the third day on, sleep that was said brings the offer of the health hub, and before it does not', async () => {
   const night = A('log', { what: 'slept', day: 'today', time: '23:00', until: '06:00' }), p = person(WED, PHONE); await p.yes();
   assert.equal(await p.offer((await p.says('Slept 11 to 6', night)).id), undefined); p.to('2026-12-18T09:00'); assert.equal(await p.offer((await p.says('Slept 11 to 6', night)).id), 'health');

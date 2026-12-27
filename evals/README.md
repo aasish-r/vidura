@@ -57,7 +57,7 @@ node evals/masking/score.mjs --show
 node evals/masking/caught.mjs --show                       # secrets that got through, and ordinary sentences stopped for nothing
 ```
 
-These spend money and need a key in `ANTHROPIC_API_KEY`. The runner sets aside the worst case of each call before it makes it, keeps a running total, and stops by itself at 3 dollars whatever it is told:
+These spend money and need a key in `ANTHROPIC_API_KEY`. The runner sets aside the worst case of each call before it makes it, keeps a running total, and stops by itself at 12 dollars whatever it is told:
 
 ```
 node evals/assistant/run.mjs live --yes-spend --set fresh --times 3 --max-dollars 0.10

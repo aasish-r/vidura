@@ -1,23 +1,25 @@
 // What Track promises, and handing over a file, in a real browser.
 import { Buffer } from 'node:buffer';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { demoEngine } from '@vidura/engine/demo';
 import { test as base, expect, leaveApp, type Locator, type Page } from './errors.ts';
-import { accountPdf, month } from '@vidura/money/fixtures';
+import { medicinesOpen } from './opens.ts';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
 import { site } from './site.ts';
-import { ISSUES, shows, stands } from './track.ts';
+import { ISSUES, stands } from './track.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 const small = (look: Look) => test.skip(look !== 'light' && look !== 'laptop', 'behaviour does not change with the look');
-const pdf = (more: Partial<ReturnType<typeof month>['account']> = {}) => Buffer.from(accountPdf({ ...month().account, ...more }));
+/** A PDF with the figures of a bank in it as plain text: whoever read it would find them. */
+const pdf = Buffer.from('%PDF-1.4\n4 0 obj<</Length 60>>stream\nBT (05/12/2026 QUIKMART 1,250.00 Dr 48,750.00) Tj ET\nendstream endobj\n%%EOF');
 /** The files a person would pick in the window that the button opens. */
 const choose = async (page: Page, ...files: { name: string; mimeType: string; buffer: Buffer }[]) => {
   await bar(page).click();
   const window = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Hand over a statement or a picture' }).click();
+  await page.getByRole('button', { name: 'Keep a PDF or a picture' }).click();
   await (await window).setFiles(files);
 };
 const drop = (page: Page, name: string, type: string) => page.evaluate(({ name, type }) => {
@@ -29,43 +31,38 @@ const drop = (page: Page, name: string, type: string) => page.evaluate(({ name, 
   return [over.defaultPrevented, let_go.defaultPrevented];                   // not prevented: a browser would leave the page and open the file
 }, { name, type });
 
-test('Track’s words lead from page to page, and a figure is the same where it is opened', async ({ page, look }) => {
+test('Track is one page: an old address of Money, Body, Time or the entries opens it, and a figure is the same where it is opened (#142)', async ({ page, look }) => {
   small(look);
-  await page.goto('/?demo#/track');
-  const words = page.locator('.sub-words');
-  await words.getByRole('link', { name: 'Body' }).click();
-  await expect(page).toHaveURL(/#\/track\/body$/);
-  const steps = page.locator('.lane', { hasText: 'Steps' }), shown = await steps.locator('figcaption span').first().innerText();
-  await steps.getByRole('link').click();
-  await expect(page.getByRole('heading', { name: 'Steps' })).toBeVisible();
-  await expect(page.locator('.title')).toContainText(shown);
+  for (const old of ['#/track/money', '#/track/body', '#/track/time', '#/entries', '#/haveOwe']) {
+    await leaveApp(page); await page.goto(`/?demo${old}`); await expect(page.locator('.lane').first(), old).toBeVisible(); await expect(page.locator('.sub-words')).toHaveCount(0);
+    await expect(page.getByRole('main'), old).not.toContainText(/Spending|Have and owe|Every entry|Not seen/);
+  }
+  const steps = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Weight' }), shown = (await steps.locator('.right').innerText()).trim();
+  await steps.getByRole('link').click(); await expect(page.getByRole('heading', { name: 'Weight' })).toBeVisible(); await expect(page.locator('.title')).toContainText(shown);
 });
 
-test('the arrow names the page of Track it leads to', async ({ page, look }) => {
+test('a payment from before is found, opens with its sum and its day, and is forgotten there (#142)', async ({ page, look }) => {
   small(look);
-  await page.goto('/?demo#/track/money');
-  await page.getByRole('main').getByRole('link', { name: 'Have and owe' }).click();
-  await expect(page.locator('.back-bar button')).toHaveText('Money');
-  await page.locator('.back-bar button').click();
-  await expect(page).toHaveURL(/#\/track\/money$/);
-  await page.goto('/?demo&again#/health');                                  // opened from nowhere
-  await expect(page.locator('.back-bar button')).toHaveText('Body');
+  await page.goto('/?demo'); await say(page, 'What did I say about Zara?'); await page.getByRole('main').getByRole('link').filter({ hasText: 'Zara' }).filter({ hasText: 'Wed 16' }).first().click();
+  await expect(page.locator('.title')).toContainText('Zara'); await expect(page.locator('.title')).toContainText(/₹[\d,]+, /);
+  await page.getByRole('button', { name: 'Forget it' }).click(); await expect(page.getByText('Nothing brings it back', { exact: false })).toBeVisible(); await page.getByRole('button', { name: 'Forget it' }).last().click();
+  await expect(page).not.toHaveURL(/#\/line\//); await expect(page.locator('.turn')).toBeVisible(); await expect(page.getByRole('main').getByRole('link').filter({ hasText: 'Zara' }).filter({ hasText: 'Wed 16' }), 'and the answer does not show it any more').toHaveCount(0);
 });
 
 test('days that were not measured are named, seen and heard', async ({ page, look }) => {
   small(look);
-  await page.goto('/?demo#/track/body');
-  const steps = page.locator('.lane', { hasText: 'Steps' });
+  await page.goto('/?demo#/line/steps');
+  const steps = page.locator('.chart').first();
   await expect(steps.locator('.no-data')).toHaveText('no data');
   await expect(steps.locator('.lived')).toHaveCount(2);
-  await expect(steps.locator('figcaption')).toContainText('No data from Mon 9 Nov to Fri 13 Nov.');
+  await expect(page.getByRole('main')).toContainText('No data from Mon 9 Nov to Fri 13 Nov.');
 });
 
 /** How many lanes each goal has. Four fit beside each other on a phone; with more the row scrolls and the page does not. */
 for (const goals of [[1], [2, 1], [1, 1, 1], [2, 2], [3, 2, 1]]) {
   test(`every lane stands under its own goal, inside the page: ${goals.join(' and ')}`, async ({ page, look }, info) => {
     test.skip(look !== 'light' && look !== 'laptop');
-    const v = await demoEngine().once('track', { page: 'goals' }), one = v.groups[0].cards[0];
+    const v = await demoEngine().once('track', {}), one = v.groups[0].cards[0];
     const groups = goals.map((n, g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: Array.from({ length: n }, (_, i) => ({ ...one, id: `${g}-${i}`, name: `Line ${g}-${i}` })) }));
     await stands(page, 'track', { ...v, groups });
     await page.goto('/?demo#/track');
@@ -91,10 +88,12 @@ for (const goals of [[1], [2, 1], [1, 1, 1], [2, 2], [3, 2, 1]]) {
 /** Six lines with names of several words, on the narrowest phone there is: with large text they lay 88 px apart, and a longer word ran into the next lane (#133). */
 test('six lines with long names, 320 wide: every name is whole, in its own lane, and touches no other', async ({ page, look }, info) => {
   test.skip(look === 'dark' || look === 'laptop', 'the same width of a lane'); await page.setViewportSize({ width: 320, height: 844 }); if (isBig(look)) await grow(page, look);
-  const v = await demoEngine().once('track', { page: 'goals' }), one = v.groups[0].cards[0], names = ['Trip to Coorg in January', 'New laptop fund', 'Physiotherapy exercises', 'Sleep before eleven', 'Read twelve books', 'Emergency money'];
+  const v = await demoEngine().once('track', {}), one = v.groups[0].cards[0], names = ['Trip to Coorg in January', 'New laptop fund', 'Physiotherapy exercises', 'Sleep before eleven', 'Read twelve books', 'Emergency money'];
   await stands(page, 'track', { ...v, groups: [0, 1, 2].map((g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: names.slice([0, 3, 5][g], [3, 5, 6][g]).map((name, i) => ({ ...one, id: `${g}-${i}`, name })) })) });
   await page.goto('/?demo#/track'); await expect(page.locator('.lane')).toHaveCount(6); await expect(page.locator('.lane strong')).toHaveText(names);
   await expect.poll(() => page.locator('.lane').evaluateAll((all) => all.flatMap((l) => { const lane = l.getBoundingClientRect(); return [...l.querySelectorAll('figcaption strong, figcaption strong + span')].flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left < lane.left - 1 || b.right > lane.right + 1 ? [`${e.textContent}: ${Math.round(b.left)} to ${Math.round(b.right)} in ${Math.round(lane.left)} to ${Math.round(lane.right)}`] : []; }); }))).toEqual([]);
+  // With large text a lane is wide, so that no word of a name is broken in the middle to fit.
+  if (isBig(look)) expect(await page.locator('.lane figcaption strong').evaluateAll((all) => all.flatMap((e) => { const n = e.firstChild!; return [...e.textContent!.matchAll(/\S+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size > 1; }).map((m) => m[0]); }))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
   await page.screenshot({ path: `pictures/${info.project.name}/LongNames.png` });
 });
@@ -108,23 +107,11 @@ const touching = (words: Locator) => words.evaluateAll((all) => {
 /** The names as they are read, down the side or along the row, and where the same place in the year comes again it is a later one. */
 const inOrder = (names: string[]) => names.slice(1).every((n, i) => (/^\d+$/.test(n) ? +n > +names[i] : later(names[i], n) > 0 && later(names[i], n) < 6)) && new Set(names).size === names.length;
 const MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec', later = (a: string, b: string) => (MONTHS.indexOf(b.slice(0, 3)) - MONTHS.indexOf(a.slice(0, 3)) + 36) / 3 % 12;
-test('the months of a drawing are read in the order of the year, each once, none on another and none on Now', async ({ page, look }) => {
-  test.setTimeout(90_000);
-  if (isBig(look)) await grow(page, look);
-  await shows('track', { page: 'body' }, ISSUES, '2027-01-14T11:12:00Z')(page);
-  await page.goto('/?demo=2027-01-14T16:42#/track/body');
-  const under = page.locator('.weeks p span:visible');
-  await expect(under.last()).toHaveText('January');
-  expect(inOrder(await under.allTextContents())).toBe(true);
-  const lefts = await under.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().left));
-  expect(lefts, 'from left to right').toEqual([...lefts].sort((a, b) => a - b));
-  expect(await touching(under)).toEqual([]);
-});
 for (const day of ['2026-12-17', '2027-01-14']) {
   test(`the months beside a line are read in the order of the year, each once, none on another and none on Now: ${day}`, async ({ page, look }) => {
     test.setTimeout(90_000);
     if (isBig(look)) await grow(page, look);
-    for (const at of ['#/track', '#/track/money', '#/track/body', '#/line/cycle', '#/line/steps', '#/goal/home']) {
+    for (const at of ['#/track', '#/line/cycle', '#/line/steps', '#/goal/home']) {
       await leaveApp(page);
       await page.goto(`/?demo=${day}T16:42${at}`);
       await expect(page.locator('.lane-scale .is-now, .chart .now-text').first()).toBeVisible();
@@ -166,17 +153,13 @@ for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/l
   });
 }
 
-test('a payment nobody sorted asks once, and the answer sorts it', async ({ page, look }, info) => {
+
+test('a gap in a lane and a payment of today: the gap is named, and no name lies on the line of now', async ({ page, look }) => {
   small(look);
-  await page.goto('/?demo');
-  await say(page, 'Paid 480 at Corner House');
-  await page.evaluate(() => { location.hash = '#/entries'; });
-  const row = page.locator('.entry', { hasText: 'Corner house' });
-  await expect(row).toContainText('Vidura is not sure');
-  await page.screenshot({ path: `pictures/${info.project.name}/EntriesAsk.png` });
-  await row.getByRole('button', { name: 'Corner house: Travel' }).click();
-  await expect(row.locator('.kind')).toHaveText('Travel');
-  await expect(row.getByRole('button')).toHaveCount(0);
+  const v = await demoEngine().once('track', {}), one = v.groups[0].cards[0], { path: _, target: __, ...d } = one.drawing!, due = (x: number, name: string) => ({ x, ahead: true as const, when: '17 Dec', name, text: `17 Dec · ${name}` });
+  const [a, b] = [d.lived.flat().slice(0, 2), d.lived.flat().slice(2)], drawing = { ...d, lived: [a, b], gaps: [{ from: a.at(-1)!.x, to: b[0].x, text: 'no data', said: 'No data for a week.' }], marks: [due(d.now + 0.005, 'Rent'), due(d.now + 0.2, 'Fees')] };
+  await stands(page, 'track', { ...v, groups: [{ ...v.groups[0], cards: [{ ...one, drawing }] }] }); await page.goto('/?demo#/track'); const lane = page.locator('.lane');
+  await expect(lane).toHaveCount(1); await expect(lane.locator('.no-data')).toHaveText('no data'); await expect(lane.locator('.due > span')).toHaveText(['Fees']);
 });
 
 test('the answer to a step stands where the question was, and can be undone', async ({ page, look }) => {
@@ -201,40 +184,31 @@ test('where there is nothing yet, no figure is shown, and an example only fills 
   await expect(page).toHaveURL(/#\/track$/);
 });
 
-test('a statement that is chosen is read here, said, and undone', async ({ page, look }, info) => {
+test('a statement that is chosen is kept and not read: no question, no entry; it is found, opened as it came, and forgotten (#142)', async ({ page, look }, info) => {
   small(look);
-  await page.goto('/#/track');
-  await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() });
-  const one = page.locator('.handed-one');
-  await expect(one).toContainText('All are new.', { timeout: 20_000 });
-  await expect(one).toContainText(`${month().account.txs.length} entries.`);
-  await page.screenshot({ path: `pictures/${info.project.name}/Handed.png` });
-  await one.getByRole('button', { name: 'Undo' }).click();
-  await expect(one.getByRole('button', { name: 'Undo' })).toHaveCount(0);
-  await one.getByRole('button', { name: 'Close' }).click();
-  await expect(one).toHaveCount(0);
-});
-
-test('the reader of PDFs is fetched when a PDF is handed over, and not before', async ({ page, look }) => {
-  small(look);
-  // Counted by a site of its own: what a thread fetches is not reported by every browser. The guard on the engine's size (tools/size.ts) leaves the reader out of what every opening pays, and this is why it may.
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), reader = () => s.asked.filter((f) => /assets\/(?:pdf|paper-rules)-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')).sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
+  // Counted by a site of its own: what a thread fetches is not reported by every browser.
+  const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
-    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
-    await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toContainText('₹240'); await expect.poll(rules, 'an opening has fetched what it fetches after the first day').toBeGreaterThan(0); await page.waitForTimeout(3000);
-    expect(reader(), 'nobody has handed over a PDF').toEqual([]);
-    await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() }); await expect(page.getByRole('list', { name: 'Handed over' }), 'it has been read').toContainText('Which account is this, ending 1234?', { timeout: 20_000 });
-    expect(reader()).toEqual(['paper-rules', 'pdf', 'pdf-thread']);
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.locator('.turn, main').first()).toBeVisible(); await page.goto(`${s.at}/#/track`);
+    await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf }); const one = page.locator('.handed-one');
+    await expect(one).toContainText('I have kept december.pdf. I keep files and do not read them.'); await expect(one.getByRole('button', { name: 'Undo' })).toBeVisible(); await expect(page.locator('.handed .question')).toHaveCount(0);
+    await page.screenshot({ path: `pictures/${info.project.name}/Handed.png` });
+    await one.getByRole('button', { name: 'Close' }).click(); await expect(one).toHaveCount(0);
+    await say(page, 'What did I say about december?'); await page.getByRole('main').getByRole('link').filter({ hasText: 'december.pdf' }).first().click();
+    await expect(page.locator('.title')).toContainText('december.pdf'); await expect(page.getByRole('main')).toContainText('Vidura keeps files and does not read them.'); await expect(page.getByRole('main')).not.toContainText(/QUIKMART|48,750/);
+    await page.screenshot({ path: `pictures/${info.project.name}/KeptFile.png` });
+    const [came] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Open the file' }).click()]); expect(came.suggestedFilename()).toBe('december.pdf'); expect(readFileSync(await came.path()).equals(pdf)).toBe(true);
+    await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click(); await expect(page).not.toHaveURL(/#\/line\//);
+    expect(s.asked.filter((f) => /pdf|paper-rules/i.test(f)), 'nothing that could read it was fetched').toEqual([]);
   } finally { await s.close(); }
 });
 
 test('the gate for medicines is fetched when a medicine is spoken of, and not before', async ({ page, look }) => {
   small(look);
-  // As for the reader above: tools/size.ts leaves it out of what every opening pays, and this is why it may.
+  // Counted by a site of its own: what a thread fetches is not reported by every browser. tools/size.ts leaves it out of what every opening pays, and this is why it may.
   const s = await site(path.resolve(import.meta.dirname, '../dist')), gate = () => [...new Set(s.asked.filter((f) => /assets\/(?:gate|days-said|dose-said)-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')))].sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
   try {
-    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    await medicinesOpen(page); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
     await expect.poll(rules).toBeGreaterThan(0); await page.waitForTimeout(3000); expect(gate(), 'nobody has spoken of a medicine').toEqual([]);
     await page.goto(`${s.at}/#/`); await bar(page).fill('thyroid tablet at 6 am, not on Sunday'); await page.keyboard.press('Enter'); await expect(page.getByText('every day but Sunday').first()).toBeVisible(); expect(gate()).toEqual(['days-said', 'dose-said', 'gate']);
   } finally { await s.close(); }
@@ -245,7 +219,7 @@ const DOSE = 'Methotrexate tablet every 2 weeks at 9 am', ASHA = 'Remind me to c
 for (const [file, sentences] of [['gate', [DOSE]], ['dose-said', [DOSE]], ['right-one', [ASHA]], ['days-said', [DOSE, ASHA]], ['when-timed', [ASHA]], ['when-said', [DOSE, ASHA]]] as const) test(`when the rules for a medicine or a day cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
-    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    await medicinesOpen(page); await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
     for (const said of sentences) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
     await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Methotrexate'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
   } finally { await s.close(); }
@@ -294,7 +268,7 @@ test('what looks after the keys is not fetched at an opening, nor on any page of
   const s = await site(path.resolve(import.meta.dirname, '../dist')), asked = (name: string) => s.asked.filter((f) => f.includes(`assets/${name}-`)).length;
   try {
     await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    await expect.poll(() => asked('reading')).toBeGreaterThan(0); await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toContainText('₹240'); await page.goto(`${s.at}/#/you`); await page.waitForTimeout(3000); expect(asked('keys'), 'nobody has opened a page for keys').toBe(0);
+    await expect.poll(() => asked('reading')).toBeGreaterThan(0); await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toBeVisible(); await page.goto(`${s.at}/#/notes`); await expect(page.getByRole('main')).toContainText('Paid 240 for lunch'); await page.goto(`${s.at}/#/you`); await page.waitForTimeout(3000); expect(asked('keys'), 'nobody has opened a page for keys').toBe(0);
   } finally { await s.close(); }
 });
 
@@ -334,19 +308,26 @@ test('when what is said about medicines and rings in five languages cannot be fe
   } finally { await s.close(); }
 });
 
-test('a paper that leaves a question open asks, and nothing is kept from "Leave it"', async ({ page, look }, info) => {
+test('from an empty app: work is taken on and kept, money is said for it twice, its page shows both, and one is forgotten there (#142)', async ({ page, look }, info) => {
   small(look);
-  await page.goto('/#/track');
-  // One byte is wrong, so its own checksum does not hold.
-  await choose(page, { name: 'damaged.pdf', mimeType: 'application/pdf', buffer: ((b) => { b[b.lastIndexOf('\nendstream') - 1] ^= 1; return b; })(pdf()) });
-  const card = page.locator('.handed .question');
-  await expect(card).toContainText('This file is damaged', { timeout: 20_000 });
-  await page.screenshot({ path: `pictures/${info.project.name}/HandedAsk.png` });
-  await page.evaluate(() => { location.hash = '#/tasks'; });               // a question stays while the person looks elsewhere
-  await expect(card).toBeVisible();
-  await card.getByRole('button', { name: 'Leave it' }).click();
-  await expect(page.locator('.handed-one')).toContainText('Then I have kept nothing from it.');
-  await expect(page.locator('.handed-one').getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  const n = new Date(Date.now() + 20 * 86_400_000).getUTCDate(), day = `${n}${['st', 'nd', 'rd'][[1, 21, 31].includes(n) ? 0 : [2, 22].includes(n) ? 1 : [3, 23].includes(n) ? 2 : 3] ?? 'th'}`;
+  await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill(`Take on the Meridian website, 14 hours, due the ${day}`); await page.keyboard.press('Enter'); await page.getByRole('button', { name: 'Keep this plan' }).click(); await expect(page.getByRole('main')).toContainText('Kept.');
+  await say(page, 'Spent 200 euros on the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('€200 for Meridian website'); await say(page, 'Spent 40 euros on fonts for the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('€40 for Meridian website');
+  await page.goto('/#/tasks/work'); await page.getByRole('main').getByRole('link', { name: /Meridian website/ }).first().click(); const paid = page.locator('.listed').getByRole('listitem'); await expect(paid).toHaveCount(2); await expect(page.getByRole('main')).toContainText('€240');
+  await page.screenshot({ path: `pictures/${info.project.name}/WorkMoney.png` });
+  await paid.filter({ hasText: 'Fonts' }).getByRole('link').click(); await expect(page.locator('.title')).toContainText('€40'); await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click();
+  await expect(paid).toHaveCount(1); await expect(page.getByRole('main')).toContainText('€200'); await expect(page.getByRole('main')).not.toContainText('€240');
+});
+
+test('a file is kept in a moment, and the line about it stays when the sheet has closed over the page, and goes on another page', async ({ page, look }) => {
+  small(look);
+  // The step back with which the sheet closes comes after the file is kept, as it often does in Safari. Here it always does.
+  await page.addInitScript(() => { const back = history.back.bind(history); history.back = () => { setTimeout(back, 500); }; });
+  for (let i = 0; i < 3; i++) {
+    await page.goto('/#/track'); await expect(page.getByRole('main')).toBeVisible(); await choose(page, { name: `paper ${i}.pdf`, mimeType: 'application/pdf', buffer: pdf }); const one = page.locator('.handed-one').filter({ hasText: `paper ${i}.pdf` });
+    await expect(one).toContainText('I have kept'); await expect(page.locator('.say.open')).toHaveCount(0); await page.waitForTimeout(300); await expect(one, 'nobody has gone anywhere').toContainText('I have kept');
+    await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(one).toHaveCount(0);
+  }
 });
 
 test('a picture that is dropped is kept, and another kind of file is refused, and the page stays', async ({ page, look }) => {

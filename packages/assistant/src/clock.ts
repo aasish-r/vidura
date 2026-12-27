@@ -100,7 +100,9 @@ export function unsure(w: string[], i: number): boolean {
   if (/^\d+:\d\d$/.test(w[i])) return false; if (w[i] === 'ett' && w.some((x) => SWEDISH.test(x) || x === 'pa')) return true; const odd = (x: string | undefined) => !!x && (PARTLY.has(small(x)) || (!/^\d/.test(x) && TENS().has(small(x)))), next = UNIT.test(w[i + 1] ?? '') ? i + 2 : i + 1;
   // "Alle otto e dieci", "a las ocho y diez": ten past eight, or eight and ten. Nobody can tell, so neither is an hour.
   const few = (x: string | undefined) => FEW.has(small(x ?? '')), and = (x: string | undefined) => x === 'y' || x === 'e'; if ((and(w[next]) && few(w[next + 1])) || (few(w[i]) && and(w[i - 1]))) return true;
-  return odd(w[i - 1]) || odd(w[next]) || (/^(?:y|e|et|und|and|na|και|och|og|ja|и|і|i|a|ve|aur)$/.test(w[next] ?? '') && odd(w[next + 1])) || (/^(?:do|vor|nach|over|voor|i|o|para)$/.test(w[i - 1] ?? '') && odd(w[i - 2])) || MINUTE.test(w[next + 1] ?? '');
+  // "Kal 6 baje" is tomorrow at six. A quarter it is in Tamil, and nobody says "baje" there (#158).
+  const tomorrow = w[i - 1] === 'kal' && /^b(?:a?je|aj)/.test(w[i + 1] ?? '');
+  return (!tomorrow && odd(w[i - 1])) || odd(w[next]) || (/^(?:y|e|et|und|and|na|και|och|og|ja|и|і|i|a|ve|aur)$/.test(w[next] ?? '') && odd(w[next + 1])) || (/^(?:do|vor|nach|over|voor|i|o|para)$/.test(w[i - 1] ?? '') && odd(w[i - 2])) || MINUTE.test(w[next + 1] ?? '');
 }
 /** The figure of a digit in any script: they stand ten in a row. */
 export const digit = (d: string): number => { let c = d.codePointAt(0)!, n = 0; while (n < 9 && /\p{Nd}/u.test(String.fromCodePoint(c - 1)) && (c > 57 || c > 48)) { c--; n++; } return d.codePointAt(0)! < 58 ? +d : n; };

@@ -60,7 +60,7 @@ Look out for: does the sheet for your face come **by itself** after “I have us
 
 *Why here: the two share no keeper, so this is the only way between them without paper. It has the most steps.*
 
-First empty the iPhone: your initial, “Your devices”, the row with “This one”, “Close Vidura here”. You must see “Closed here. Your records are on your other devices and in the locked copy.”
+First empty the iPhone: your initial, “Your devices”, the row with “This one”, “Close Vidura here”. Where nothing but another device opens the records, it names that one first and asks whether you still have it: “Yes, close this one”. You must see “Closed here. Your records are on your other devices and in the locked copy.”
 
 | Do | You must see |
 | --- | --- |

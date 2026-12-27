@@ -1,7 +1,8 @@
 // Tests of the Kotlin tests: breaks one rule at a time and expects them to fail. In CI. `node apps/android/breaks.mjs`
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pick } from '../../tools/safe/changed.ts';
 
 const here = import.meta.dirname, code = join(here, 'app/src/main/java/day/vidura/app');
 const BREAKS = [
@@ -13,12 +14,22 @@ const BREAKS = [
   ['"Later" settles the tablet', 'Rings.kt', 'if (closes) this else answered(fact, key, button, now)', 'answered(fact, key, button, now)'],
   ['the rings of an answer that nobody gave come', 'Rings.kt', ' && awake(it) }', ' }'],
   ['an answer on a locked phone wakes no ring', 'Rings.kt', 'r.after == "${it.key}/${it.button}"', 'r.after == ""'],
+  ['a locked phone is told the title', 'Rings.kt', 'if (toLocked) Words(locked)', 'if (toLocked) Words(title, locked)'],
+  ['a locked phone is told the rest of it', 'Rings.kt', 'if (toLocked) Words(locked)', 'if (toLocked) Words(locked, body)'],
   ['a plain reminder is as loud as a tablet', 'Rings.kt', 'exact && !soft', 'exact'],
   ['what was undone stays on the screen', 'Rings.kt', 's.at >= since && stands.none', 'false && stands.none'],
   ['a tablet that is still to be taken leaves the screen', 'Rings.kt', '.map { rings -> rings.maxBy { it.value.at } }', '.map { rings -> rings.minBy { it.value.at } }'],
   ['the notice of an answered hour goes when the answer is filed', 'Rings.kt', 'id == it || id.startsWith("$it/")', 'id == it'],
   ['a locked phone shows whose tablet it is, on the button', 'Rings.kt', '.map { it to it.label }', '.map { it to (it.open ?: it.label) }'],
   ['an open phone does not say whose tablet it marks', 'Rings.kt', 'it to (it.open ?: it.label)', 'it to it.label'],
+  ['two tablets have one place in the inbox', 'Inbox.kt', "id.substringBeforeLast('@')", "id.substringBefore('@')"],
+  ['a newer answer lies beside the older one', 'Inbox.kt', "id.substringBeforeLast('@')", 'id'],
+  ['a long key is longer than the name of a file', 'Inbox.kt', `MessageDigest.getInstance("SHA-256").digest(id.substringBeforeLast('@').toByteArray()).hex()`, "id.substringBeforeLast('@').toByteArray().hex()"],
+  ['an answer waits for the file of another app', 'Inbox.kt', '    fun addFile(', '    @Synchronized fun addFile('],
+  ['what comes too late is written all the same', 'Inbox.kt', 'if (share.over) return', ''],
+  ['half a file stays behind', 'Inbox.kt', 'share.over = true; clear(ctx, name(share.id))', 'share.over = true'],
+  ['two files at a time', 'Inbox.kt', 'if (!sharing.compareAndSet(false, true)) return false', 'sharing.set(true)'],
+  ['another app is waited for without end', 'Inbox.kt', '.join(wait)', '.join()'],
   ['the microphone goes quiet without a word', 'Speech.kt', 'if (asked) "" else "failed"', '""'],
   ['a chosen language is lost when the app is closed at once', 'Speech.kt', 'return kept.commit()', 'kept.apply(); return true'],
   ['nonsense that looks right: the second language is listened for in the place of the first', 'Speech.kt', 'among(wanted.take(1), all).isEmpty() -> "other"', 'false -> "other"'],
@@ -32,12 +43,14 @@ if (process.argv[2] === '--lines') {
   const gone = BREAKS.filter(([, file, from]) => !readFileSync(join(code, file), 'utf8').includes(from)); for (const [what, file] of gone) process.stdout.write(`STALE   ${what}: ${file} no longer holds what it breaks\n`);
   process.stdout.write(gone.length ? `${gone.length} of ${BREAKS.length} prove nothing\n` : `All ${BREAKS.length} of the Android app are there\n`); process.exit(gone.length ? 1 : 0);
 }
+// --since origin/main: only those near what has changed. Any change to the Kotlin tests is near to all of them.
+const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS]) ?? BREAKS;
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
 const say = (s) => process.stdout.write(`${s}\n`);
 const first = run();
 if (first.status) { say(`The tests fail before anything is broken.\n${(first.stdout + first.stderr).slice(-3000)}`); process.exit(1); }
 let missed = 0;
-for (const [what, file, from, to] of BREAKS) {
+for (const [what, file, from, to] of mine) {
   const path = join(code, file), whole = readFileSync(path, 'utf8');
   if (!whole.includes(from)) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }     // red at the end, and the ones after it are tried all the same
   if (!whole.includes(from)) { missed++; say(`STALE    ${what}: ${file} no longer holds that line`); continue; }   // the others are tried all the same

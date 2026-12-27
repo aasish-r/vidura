@@ -9,7 +9,7 @@ export interface Device {
 }
 /** One thing worth doing, said once under an answer or on the day. A screen draws one at most. */
 export interface Offer {
-  key: 'ring' | 'home' | 'lock' | 'keep' | 'calendar' | 'health' | 'statement' | 'place' | 'tile' | 'counts' | 'wish';
+  key: 'ring' | 'home' | 'lock' | 'keep' | 'calendar' | 'health' | 'place' | 'tile' | 'counts' | 'wish';
   line: Line; button: Text;
   no?: Text;                 // a second button beside the first, and as near: for a question where a no is an answer
   words?: Text;              // for `wish`: what would go to the people who make Vidura. It can be changed, and goes only with `tell`

@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { type ComponentChildren, createContext } from 'preact';
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
-import { COPY, NAMES, PAGES, WORDS } from '../copy.ts';
+import { COPY, NAMES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
 import { back, cameFrom, go, place, settle } from '../router.ts';
 import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
@@ -18,7 +18,7 @@ room.addEventListener('change', () => { wide.value = room.matches; });
 
 const BASE = document.title;
 /** Money, Body and Time are places of their own to come back to; the first page of Track is Track. */
-const nameOf = (p: Place) => (p.to === 'track' && p.page && p.page !== 'goals' ? PAGES[p.page] : NAMES[p.to]);
+const nameOf = (p: Place) => NAMES[p.to];
 
 /** A lane that was opened far to the right is in sight again. Only its own row is moved, never the page. */
 function intoRow(link: Element) {

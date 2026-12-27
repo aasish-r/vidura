@@ -1,6 +1,5 @@
 // The engine's own thread. It holds the lock, the open database and the records, and answers the page through messages.
 import { wallAt } from '@vidura/core';
-import { pdfThread } from '@vidura/money';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, program, Unreadable, Vault } from './browser.ts';
@@ -39,7 +38,8 @@ function watchFiles(asked: <T>(p: Promise<T>) => Promise<T>): void {
   watched(all.FileSystemDirectoryHandle, 'getDirectoryHandle', 'getFileHandle'); watched(all.FileSystemFileHandle, 'createSyncAccessHandle');
 }
 async function run(start: Start): Promise<void> {
-  const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
+  const zoneHere = () => new Intl.DateTimeFormat().resolvedOptions().timeZone, began = zoneHere(), zoneNow = () => { const z = zoneHere(); return z && z !== began ? z : start.zone; };   // the page's own zone until this phone's changes
+  const life = { clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), zone: start.zone, zoneNow, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
   everyMinute(() => host?.tick());
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
@@ -138,7 +138,7 @@ async function run(start: Start): Promise<void> {
     const end = await (first ?? turn()); first = undefined;
     if (end === 'over') return;
     // A private window keeps nothing after it closes. It works, and says so.
-    if (end === 'alone') { back(); host = createEngine({ ...life, place: () => ({ ...life.place(), forgets: true }), about: () => ({ forgets: true }) }); page.attach(host); return; }
+    if (end === 'alone') { back(); host = createEngine({ ...life, ...(joins ? { medicines: false } : {}), place: () => ({ ...life.place(), forgets: true }), about: () => ({ forgets: true }) }); page.attach(host); return; }
   }
 }
 // No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).
@@ -148,6 +148,8 @@ port.addEventListener('message', (e) => {
   if (m.k === 'open') void run(m.with).catch((e: unknown) => { if (!(e instanceof Unreadable || e instanceof Newer)) tell({ k: 'mistake', what: faultOf(e) }); /* the page has been told what is wrong, and nothing on disk was touched */ });
   if (m.k === 'front') { looked = m.at; if (host) { host.tick(); void host.wake(); } else word('please'); }
   if (m.k === 'away') void host?.wake();
+  // Somebody spoke while the records are still being read. The rules are fetched meanwhile, and not only when the records stand. If they do not come, the engine asks again.
+  if (m.k === 'say' && !host) void import('./reading.ts').then((r) => r.comeWith(), () => {});
 });
 // A phone comes out of a tunnel: send, take in, and read what waits, without waiting for the next minute.
 addEventListener('online', () => { void host?.wake(); });

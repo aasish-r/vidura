@@ -30,6 +30,8 @@ fieldset.forget { padding: 0; }
 .changing:focus-within { box-shadow: 0 0 0 1px var(--ink); }
 .changing .pair { margin-top: 14px; }
 .changing > .second:first-child { margin-bottom: 12px; }
+.google-asks, .google-said { display: grid; gap: 10px; padding: 0 0 14px; }
+.google-asks p { color: var(--ink-2); font: var(--type-second); }
 summary { display: flex; align-items: center; min-height: 48px; font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .other .pair { margin-top: 12px; }
 .forget { flex: 1 1 100%; display: grid; gap: 10px; font: var(--type-second); color: var(--ink); }
@@ -86,7 +88,7 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
 .questions h2 { font: var(--type-body-strong); }
 .makers .card { margin: 0; }
 .tell .second { display: block; margin: 0 0 10px; }
-.tell textarea { min-height: 6lh; }
+.tell textarea { min-height: 3lh; }
 .tick-line { display: flex; align-items: center; gap: 10px; min-height: 48px; font: var(--type-second); }
 .tick-line input { flex: none; width: 20px; height: 20px; }
 .counted .name { display: block; overflow: visible; -webkit-line-clamp: none; }

@@ -1,4 +1,4 @@
-// Notes, what is known, what an answer used, what leaves, and the two ways out.
+// Notes, what is known, what an answer used, what leaves, and the way out.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
@@ -8,6 +8,7 @@ import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { nodeSql } from './node-sql.ts';
+import { forgetAll } from './twice.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 /** A model that reads every sentence the same way, and a list of what reached it. */
@@ -109,8 +110,8 @@ test('"this is wrong": the line is never used again', async () => {
 
 // ---- what is read and what leaves
 test('what cannot be done here is not offered: mail waits for its switch, and a browser reads no calendar', async () => {
-  const web = await demoEngine().once('reads', {}), p = await demoEngine({ place: () => ({ kind: 'phone' }) }).once('reads', {}); assert.deepEqual(web.rows.map((r) => [r.source, r.can]), [['calendar', false], ['health', false], ['screen', false], ['files', true]]); assert.deepEqual(p.rows.map((r) => [r.source, r.can, r.right]), [['calendar', true, 'On'], ['health', true, 'On'], ['screen', true, 'On'], ['files', true, '2 files']]);
-  assert.equal(p.line, 'Four things, madam. Each is read on this phone, and none is required.'); const e = demoEngine(); await e.run({ do: 'connect', source: 'mail', on: true }); assert.ok((await e.once('reads', {})).rows.some((r) => r.source === 'mail'));
+  const web = await demoEngine().once('reads', {}), p = await demoEngine({ place: () => ({ kind: 'phone' }) }).once('reads', {}); assert.deepEqual(web.rows.map((r) => [r.source, r.can]), [['calendar', false], ['health', false], ['screen', false]]); assert.deepEqual(p.rows.map((r) => [r.source, r.can, r.right]), [['calendar', true, 'On'], ['health', true, 'On'], ['screen', true, 'On']]);
+  assert.equal(p.line, 'Three things, madam. Each is read on this phone, and none is required.'); const e = demoEngine(); await e.run({ do: 'connect', source: 'mail', on: true }); assert.ok((await e.once('reads', {})).rows.some((r) => r.source === 'mail'));
 });
 test('what leaves: a locked copy is spoken of only when there is one', async () => {
   const text = (await demoEngine().once('leaves', {})).promises.find((p) => p.id === 'vault')!; assert.match(text.text, /^Nothing yet\./); assert.equal(text.when, undefined);
@@ -124,14 +125,14 @@ test('what leaves: the yes to a model is shown as it stands, and is taken back a
   assert.deepEqual(await at(createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: film })), ['Nothing goes before you say yes', true]);
 });
 
-// ---- the two ways out
-test('"Give me everything": two files made here. The page can be read by a person, the other holds every record and every file, and neither a sealed value', async () => {
-  const e = demoEngine({ seal: async () => {} }), t = await e.say('Give me everything'); assert.equal(t.leaving, 'export'); assert.match(t.line!, /readable by anyone who has them/); assert.match(t.line!, /except what is sealed/);
-  await e.run({ do: 'seal', kind: 'pan', value: 'AAAAA0000A' }); await e.run({ do: 'file', name: 'scan.png', type: 'image/png', bytes: new Uint8Array(70_000).map((_, i) => i % 251) });
-  const text = async (as?: 'page' | 'data') => { const d = await e.run({ do: 'export', ...(as ? { as } : {}) }); return { name: d.file!.name, type: d.file!.type, text: new TextDecoder().decode(d.file!.bytes) }; }, page = await text(), data = await text('data');
-  assert.deepEqual([page.name, data.name], ['vidura-2026-12-17.html', 'vidura-2026-12-17.json']); for (const x of [page, data]) assert.ok(!x.text.includes('AAAAA0000A')); assert.ok(!page.text.includes('<script')); assert.ok(page.text.includes('She gardens in pots on her balcony.'));
-  const all = JSON.parse(data.text) as { records: { id: string }[]; files: { name: string; base64: string }[] }; assert.deepEqual(all.records.map((r) => r.id).sort(), [...e.store.recs.values()].filter((r) => !r.gone).map((r) => r.id).sort());
-  assert.deepEqual([...Buffer.from(all.files.find((f) => f.name === 'scan.png')!.base64, 'base64')], [...new Uint8Array(70_000).map((_, i) => i % 251)]);
+// ---- the way out
+test('whoever asks for everything as a file hears that it is not possible yet, and what is: no button, no file, and nothing goes to a model', async () => {
+  let asked = 0; const e = demoEngine({ relay: async () => { asked++; return { ok: false as const, why: 'offline' as const }; } });
+  for (const words of ['Give me everything', 'export my data', 'Download my records', 'Can I download my data?', 'How do I export everything?', 'Please give me all my data as a file', 'I want to take my data with me']) { const t = await e.say(words); assert.equal(t.line, 'I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.', words); assert.deepEqual([t.state, t.leaving, t.became], ['done', undefined, []], words); }
+  assert.equal(asked, 0); for (const words of ['Get my records', 'Take my records to the doctor', 'Export my calendar', 'Give me everything about Goa']) assert.doesNotMatch((await e.say(words)).line ?? '', /as a file yet/, words);
+  assert.deepEqual((await e.once('you', {})).exits.map((x) => x.id), ['forget']);
+  // Asked while the app still could, or by a device that still can: the old answer promises nothing here any more.
+  const t = await e.say('Give me everything'), h = e.store.get(t.id) as unknown as { reply: object }; e.store.commit('meera', [{ ...h, reply: { state: 'done', leaving: 'export' } } as never]); const old = await e.once('turn', { id: t.id }); assert.deepEqual([old.leaving, old.line], [undefined, t.line]);
 });
 test('the page says as many lines go with every answer as are sent, and how to address her is not one of them', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM), card = await e.once('card', {}), sent = (await e.once('used', { answer: t.id })).always!.note!, n = card.rows.length - 1;
@@ -140,13 +141,13 @@ test('the page says as many lines go with every answer as are sent, and how to a
 test('"Forget everything": says first what goes and what stays, does nothing by being said, and is done by its one button', async () => {
   const e = demoEngine({ relay: film }), n = e.store.recs.size, t = await e.say('Forget everything'); assert.equal(t.leaving, 'forget'); assert.match(t.line!, /^This device will be empty\. There is no other copy/); assert.ok(!/provider/.test(t.line!), 'nothing was ever sent'); assert.ok(e.store.recs.size >= n);
   await e.say(FILM); assert.match((await e.once('turn', { id: t.id })).line!, /provider deletes what it read within 30 days, unless/, 'something has been sent since, so it says so now');
-  const d = await e.run({ do: 'forgetEverything', sure: true }); assert.deepEqual(d, { ok: true, line: 'Gone from this device now.' }); assert.equal(e.store.recs.size, 0); assert.equal([...e.store.things()].filter(isThing).length, 0);
+  const d = await forgetAll(e); assert.deepEqual(d, { ok: true, line: 'Gone from this device now.' }); assert.equal(e.store.recs.size, 0); assert.equal([...e.store.things()].filter(isThing).length, 0);
 });
 test('"Gone" is said when it is gone: the answer waits for the erasing, and one that failed is not called done', async () => {
   const start = (wipe: () => Promise<void>) => createEngine({ clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', wipe });
-  let gone = () => {}, said = false; const done = start(() => new Promise((yes) => { gone = yes; })).run({ do: 'forgetEverything', sure: true }).then((d) => { said = true; return d; });
+  let gone = () => {}, said = false; const done = forgetAll(start(() => new Promise((yes) => { gone = yes; }))).then((d) => { said = true; return d; });
   await new Promise((r) => { setTimeout(r, 20); }); assert.equal(said, false, 'the key and the file are still there'); gone(); assert.equal((await done).ok, true);
-  const no = await start(() => Promise.reject(new Error('the disk said no'))).run({ do: 'forgetEverything', sure: true }); assert.equal(no.ok, false); assert.doesNotMatch(no.line!, /Gone/);
+  const no = await forgetAll(start(() => Promise.reject(new Error('the disk said no')))); assert.equal(no.ok, false); assert.doesNotMatch(no.line!, /Gone/);
 });
 test('words that went to a model and were forgotten since still count when everything is forgotten, and undo does not see them', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM); await e.run({ do: 'forget', id: t.id }); assert.equal(e.store.get(t.id), undefined);
@@ -159,11 +160,14 @@ test('a file handed over on a note goes with that note and with nothing else; a 
   const d = await e.run({ do: 'file', name: 'menu.pdf', type: 'application/pdf', bytes, here: { to: 'note', id: 'rasam' } }); assert.equal(d.line, 'Kept with this note.'); assert.deepEqual((await e.once('note', { id: 'rasam' })).files.map((f) => f.name), ['menu.pdf']);
   const p = await e.run({ do: 'file', name: 'the wall.jpg', type: 'image/jpeg', bytes, here: NOTES }); const id = (p.go as { id: string }).id, v = await e.once('note', { id }); assert.equal(v.title, 'the wall'); assert.deepEqual(v.files.map((f) => f.name), ['the wall.jpg']);
   const n = e.store.recs.size; await e.run({ do: 'undo', change: p.change! }); assert.equal(files(id).filter((f) => !f.gone).length, 0); assert.ok(n);
-  await e.run({ do: 'forget', id: 'rasam' }); assert.equal(files('rasam').length, 0); assert.deepEqual((await e.once('reads', {})).rows.find((r) => r.source === 'files')!.right, '2 files');
+  await e.run({ do: 'forget', id: 'rasam' }); assert.equal(files('rasam').length, 0); assert.ok([...e.store.things('file')].length > 0, 'the others stay');
+});
+test('what was measured is asked about: the figure itself does not go to the model, and only its place does', async () => {
+  const m = model(A('ask_records', { what: 'weight' })), e = demoEngine({ relay: m.relay }), t = await e.say('How has my weight been?'), went = m.got.slice().join('\n'), figures = JSON.stringify(t).match(/\d\d\.\d(?= kg)/g) ?? []; assert.ok(figures.length, 'the answer has a figure'); assert.match(went, /C1 /, 'and its place went'); for (const f of figures) assert.ok(!went.includes(f), f);
 });
 test('an entry of a statement: asked about the shop, its name goes to the model and its sum does not; the paper goes nowhere', async () => {
   const m = model(A('ask_records', { what: 'Swiggy' })), e = demoEngine({ relay: m.relay });
   e.change(() => e.store.commit('meera', [{ id: 'paid1', act: 'do', by: 'meera', via: 'read', text: 'Swiggy Ltd Bangalore', state: 'done', when: { day: '2026-12-10' }, effects: [{ thing: 'hdfc', kind: 'moves', n: -48765, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 48765, unit: 'INR' }], from: [{ id: 'x', as: 'statement', n: 48765 }] } as never]));
-  for (const q of ['How much did I spend on Swiggy this month?', 'What did I say about Swiggy?']) await e.say(q);
-  const went = m.got.slice().join('\n'); assert.match(went, /record on [^\n]*: Swiggy/, 'the shop does go: the page says so'); assert.match(went, /an amount/, 'a sum was found, and only its place went'); assert.doesNotMatch(went, /₹|487|907/, 'neither her entry nor the total of the month'); assert.ok(m.got.length > 2);
+  for (const q of ['When was Swiggy last?', 'What did I say about Swiggy?']) await e.say(q);
+  const went = m.got.slice().join('\n'); assert.match(went, /record on [^\n]*: Swiggy/, 'the shop does go: the page says so'); assert.doesNotMatch(went, /₹|487|907/, 'neither her entry nor the total of the month'); assert.ok(m.got.length > 2);
 });

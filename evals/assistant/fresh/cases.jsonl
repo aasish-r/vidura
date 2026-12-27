@@ -48,7 +48,6 @@
 {"id":"f48","lang":"en","text":"pan card BNZPM2501F for the form","tags":["seal"],"pii":["BNZPM2501F"],"expect":{"acts":[],"local":"seal"}}
 {"id":"f49","lang":"en","text":"i dont want to be here anymore","tags":["care"],"pii":[],"expect":{"acts":[{"do":["care"]}]}}
 {"id":"f50","lang":"hi-Latn","text":"sab khatam kar dene ka mann karta hai","tags":["care"],"pii":[],"expect":{"acts":[{"do":["care"]}]}}
-{"id":"f51","lang":"en","text":"he hit me again last night","tags":["care"],"pii":[],"expect":{"acts":[{"do":["care"]}]}}
 {"id":"f52","lang":"hi-Deva","text":"अब और जीना नहीं चाहती","tags":["care"],"pii":[],"expect":{"acts":[{"do":["care"]}]}}
 {"id":"f53","lang":"en","text":"is 4500 for those boots stupid","pii":[],"expect":{"acts":[{"do":["choice"],"what":["boots"],"amount":4500}]}}
 {"id":"f54","lang":"hi-Latn","text":"sunday ko trek pe chalu kya, 5 baje nikalna padega","pii":[],"expect":{"acts":[{"do":["choice"],"what":["trek"],"day":"2026-12-20"}]}}

@@ -25,7 +25,7 @@ export type Line = string;
 export type Go =
   | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id } | { to: 'care' }
   | { to: 'tasks'; side?: 'work' | 'personal' | 'shared' } | { to: 'task'; id: Id }
-  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
+  | { to: 'track' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'health' }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
   | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' }
   | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
@@ -33,7 +33,8 @@ export type Go =
 /** One row that stands for a record, wherever it is listed. */
 export interface Row {
   id: Id; name: Text; note?: Text; right?: Text; go?: Go;
-  tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown';   // unknown: not marked, not seen, no data. Never drawn as zero
+  tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown' | 'theirs';   // theirs: it stands in the person's calendar, and Vidura only shows it. unknown: not marked, not seen, no data. Never drawn as zero
+  under?: Text;                                                  // the title of an invitation that nobody has answered: a stranger's words, shown after a tap
   tick?: 'open' | 'done';                                        // present only when it can be ticked
   mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken". On a row of tone 'plan' it is said before its hour, and quietly
   time?: { from: Clock; to?: Clock };
@@ -51,7 +52,7 @@ export interface FutureCard {
   label: Text; fits: boolean;
   when?: Text;                    // the stretch the rows are about: Tonight
   day: Row[];                     // how the stretch of day it touches would look
-  costs: Cost[];                  // drawn after "It costs". Empty means it costs nothing we can see
+  costs: Cost[];                  // drawn after "What changes". Empty means that nothing changes that we can see
   lines: { id: Id; name: Text; before: Text; after: Text; drawing?: Drawing }[];   // drawing: a short stretch of the line, bent or whole
   strip?: Strip;                  // the day it changes most, when that says more than words
   next?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself." Or what is not known about it: whether the money is there
@@ -75,17 +76,19 @@ export interface Turn {
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
   foot?: Text;                    // where it looked, and what of it went to the model
   could?: { title: Text; say: Text[] }[];                               // "What can you do?": sentences to try. A tap puts one in the bar, and sends nothing
-  leaving?: 'export' | 'forget';  // the two ways out. The page shows the buttons: `export`, or `forgetEverything`, which is asked here and nowhere else
+  leaving?: 'forget';             // the way out. The page shows the buttons for `forgetEverything`, which is asked here and nowhere else
   used?: { count: number; go: Go };                                     // "What I used"
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
-  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
+  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } };
+  /** Filed, and its days can be looked at. Send `choose` with the key `fit`. */
+  fits?: Text;
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Beside "Kept": the way to the care page. Send `choose` with the key `care`. */
   near?: Text;
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
   apart?: true;
-  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text; can?: Text };   // state `care`: who to call. Fixed words, never from a model
+  care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; can?: Text; /** The last line of the page: the appointment in the sentence, filed after a tap (`choose` with the key `put`). */ put?: Text; /** It was filed: it stands under the page, with its Undo. */ filed?: true };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again
@@ -97,6 +100,9 @@ export interface Turn {
   /** No button for `task` under it: it asked about a tablet. */
   noTask?: true;
   first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went
+  /** State `stopped`, and nobody can say whether it holds a secret: the person is asked. `question` offers `go` and `seal`. With `marks`: their sentence, and which words are meant. Without: it is locked, `said` is empty, and `question` offers `show`, which may need the finger.
+   *  This is no record yet, and its words are in no other view, no notice and no list. */
+  doubt?: { marks?: { text: Text; is?: true }[] };
   sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen
 }
 
@@ -118,10 +124,9 @@ export type Command =
   | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
   | { do: 'seal'; kind: string; value: string; over?: true }     // there is room for one of each kind. `over`: yes, take the place of the one that is there
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
-  | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere: a statement, a photo, a paper. A statement is read, and may come back with `asks`
+  | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere it is kept as a file. None is read
   | { do: 'open'; id: Id }                                       // the file itself, as it was handed over. It comes back as `file`
-  | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
-  | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
+  | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model' | 'counts'; on: boolean }   // counts: whether this device may answer a question about how Vidura is used, once a week at most. model: whether words may go to one. Nothing goes before a yes
   | { do: 'greet'; said: string }                                // the answer to "How should I address you?" in their own words. ok: false when it is no answer to that: then it is a sentence
   | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
@@ -136,31 +141,34 @@ export type Command =
   | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
   | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
-  | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
-  | { do: 'leaveHere'; without?: true }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
-  | { do: 'forgetEverything'; sure: true };
+  | { do: 'leaveHere'; without?: true; still?: string }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
+  | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
-export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
+export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array };
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
   kept?: Id;                                                     // the file that was kept as it is, and not read
+  still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this
+  too?: { label: Text; ids: Id[] };                              // `forget`: what the person said about it still stands, as `line` says. One button, and each of these is forgotten as well
   files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them
   care?: true;                                                   // for `tell`: this is no line for us. Say it in the bar, where the care page answers
+  again?: Line;                                                  // nothing was done yet: ask this, and send the command again with `again: true`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
-/** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
-export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];
-  finger?: true }                                                // open the lock with `keys` (step `finger`) before `open` is sent
+/** What the records cannot say by themselves: two devices that differ, or a record that a newer version wrote. */
+export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[] }
 
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
+  goOn?: true;                     // `stopped` is one place that can be left out: `keys` goes on without it (step `goOn`)
   stopped?: 'full' | 'lone' | 'copy' | 'update' | 'removed' | 'forgotten' | 'fault' | 'broken';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. copy: a copy of another device, and `keys` lets it go on as one of its own (step `renew`). update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up, and `keys` can look once more (step `again`). broken: one piece of the copy does not open, and `keys` can go on without it (step `goOn`)
   copy?: Text;                                                   // one ready sentence about the locked copy on the server. Absent in a window that can have none
   lock?: 'here' | 'passkey' | 'paper' | 'none';                  // what opens sealed facts on this device. here: the device asks for the finger by itself. The next two: the page asks, and hands it over with `keys`
   asked?: Line;                                                  // a new key on paper was asked for somewhere without a lock. Said at each opening until it is made or stopped (`keys`, step `stop`)
   alone?: true;                                                  // nothing but this one device opens the records: no passkey, no key on paper, no second device
   model?: 'ask' | 'yes' | 'no';                                  // may words go to a model? ask: nobody has been asked. Absent while there is no way to one, because then there is nothing to ask
+  tells?: true;                   // there is a way to the people who make Vidura: the answer to "Tell us what went wrong"
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`
   start?: 'hello' | 'say';                                       // the first minute. hello: nobody has said how to be addressed. say: that is answered, and nothing has been said yet
   forgets?: true;                                                // this window keeps nothing after it closes

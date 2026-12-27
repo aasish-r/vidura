@@ -15,7 +15,7 @@ test('a loop is stopped within a minute, and a minute later it goes on', async (
 test('answers in words and papers are asked for one at a time, and one that fails holds up nothing', async () => {
   let at = 0, most = 0, n = 0; const ask = relayOver(ways(async () => { most = Math.max(most, ++at); await new Promise((r) => setTimeout(r, 5)); at--; if (++n === 2) throw new Error('no connection'); return { out: n }; }));
   const all = await Promise.all([ask('weigh', {}), ask('recall', {}), ask('weigh', {}), ask('recall', {})]); assert.equal(most, 1); assert.deepEqual(all.map((x) => x.ok), [true, false, true, true]);
-  most = 0; await Promise.all([ask('read_paper', {}), ask('guess', {}), ask('file_entry', {})]); assert.equal(most, 1);
+  most = 0; await Promise.all([ask('guess', {}), ask('file_entry', {})]); assert.equal(most, 1);
 });
 test('no wait is longer than sixteen seconds for a sentence and twenty-four for words, and then the answer is "late"', { timeout: 10_000 }, async (t) => {
   assert.ok(WAITS.read <= 16_000 && WAITS.words <= 24_000, JSON.stringify(WAITS)); const asked: number[] = [];

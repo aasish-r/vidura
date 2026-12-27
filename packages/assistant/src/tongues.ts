@@ -43,7 +43,7 @@ const UNSPOKEN = new Set(['hu', 'ro', 'cs', 'fi', 'vi', 'ta', 'te', 'kn', 'ml', 
 export const everyday = (w: string): boolean => ENGLISH.has(w) || HINDI.has(w) || MARKS.some(([, set]) => set.has(w));
 /** Marathi and Nepali share their letters with Hindi. These words, and the letter that Hindi does not have, tell them apart. */
 const NAGARI: [string, RegExp][] = [
-  ['mr', /ळ|(?<![\p{L}\p{M}])(?:आहेत?|नाहीत?|केव्हा|कधी|किती|मला|तुला|त्याला|तिला|आणि|झाल[ाीेो]|बदलल[ाीे]|शेवटच[ाीे]|माझ[ाीे]|माझ्या|घेऊ|करू|जाऊ|देऊ|हवं|हवे|नको|काय|कुठे|आज|उद्या|काल)(?![\p{L}\p{M}])|[\p{L}\p{M}]{2,}(?:ीच[ाीे]|च्या)(?![\p{L}\p{M}])/gu],
+  ['mr', /ळ|(?<![\p{L}\p{M}])(?:आहेत?|नाहीत?|केव्हा|कधी|किती|मला|तुला|त्याला|तिला|आणि|झाल[ाीेो]|बदलल[ाीे]|शेवटच[ाीे]|माझ[ाीे]|माझ्या|घेऊ|करू|जाऊ|देऊ|हवं|हवे|नको|काय|कुठे|आज|उद्या|काल)(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])[\p{L}\p{M}]{2,}(?:ीच[ाीे]|च्या)(?![\p{L}\p{M}])/gu],
   ['ne', /(?<![\p{L}\p{M}])(?:छन?|छु|छैन|हुन्छ|गर्ने|गर्नु|गरेको|भयो|कति|कहिले|मलाई|तिमी|हामी|भोलि|हिजो|लाई)(?![\p{L}\p{M}])/gu],
 ];
 /** "आज" and "करू" are at home in both, so one such word alone is no proof. */

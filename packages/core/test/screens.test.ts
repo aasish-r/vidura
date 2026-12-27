@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, H, IST, meera, rs, T, TODAY, world } from '../src/meera.ts';
-import { became, bell, committed, day, goal, haveOwe, known, ledger, noDay, planWeek, spending, tasks, thread, used, whatNow } from '../src/screens.ts';
+import { became, bell, committed, day, goal, haveOwe, known, noDay, planWeek, spending, tasks, thread, used, whatNow } from '../src/screens.ts';
 import { instant } from '../src/time.ts';
 import { weigh } from '../src/futures.ts';
 import type { Happening, Thing } from '../src/schema.ts';
@@ -28,10 +28,6 @@ test('Used: seven lines listed, two of them on the card, so five and the card of
   const q = meera(); q.commit('meera', [H(at('2026-12-12', '21:00'), { id: 'regret', act: 'said', state: 'done', text: 'I never regret an evening with Asha.' }), H(at(TODAY, '16:42'), { id: 'ans', act: 'answer', state: 'done', by: 'vidura', effects: ['review1', 'day:2026-12-19', 'nights', 'fund', 'k5', 'k8', 'regret'].map((thing) => ({ thing, kind: 'uses' as const })) })]);
   const u = used(q, 'ans'); assert.equal(u.ids.length, 7); assert.equal(u.card.length, 10); assert.equal(u.sent, 15); });
 test('KnownAbout and Fact: the old wording is history and never used', () => { const k = known(s, 'amma'); assert.ok(names(k.now).includes('She gardens in pots on her balcony.') && !names(k.now).includes('She has a small garden.')); assert.deepEqual(names(k.before), ['She has a small garden.']); });
-test('Time: every minute once, the rest unseen; a week is 168 hours, or 167 when the clocks go forward', () => {
-  const kind = (h: Happening) => h.effects.some((e) => e.thing === 'sleep') ? 'sleep' : h.effects.some((e) => e.thing === '10k') ? 'exercise' : h.effects.some((e) => e.thing === 'deep') ? 'work' : undefined, l = ledger(s, '2026-12-14', '2026-12-20', IST, kind, ['sleep', 'exercise', 'work']); assert.equal(l.total, 168 * 60); assert.equal(l.sleep + l.exercise + l.work + l.unseen, l.total); assert.ok(l.unseen > 0);
-  assert.equal(ledger(s, '2027-03-22', '2027-03-28', 'Europe/London', kind, ['sleep']).total, 167 * 60);
-});
 test('PlanWeek: Sunday evening. Nothing overlaps, nothing is late, at most two new things a day, and the two hours that do not fit come back with a cost', () => {
   const q = meera(), W = { s: q, now: instant('2026-12-20T19:05', IST), zone: IST, me: 'meera' }; q.commit('meera', ['electricity', 'review', 'flats', 'appraisal', 'cousins'].map((id) => ({ ...q.thing(id), state: 'done' as const })));
   const p = planWeek(W, '2026-12-21', '2026-12-27'); console.log('   ' + p.placed.map((x) => `${x.t.name} ${x.at.slice(5)} (${x.why.join(', ')})`).join('\n   ') + '\n   out: ' + p.out.map((o) => o.t.name + ': ' + o.ways.map((f) => f.label + ' costs ' + f.costs.map((c) => `${c.k} ${'name' in c ? c.name : ''}`).join(' + ')).join(' | ')).join('; '));

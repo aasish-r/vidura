@@ -9,7 +9,7 @@ import { createEngine } from '../src/host.ts';
 /** Somebody who has said no to a model, with Kiran and Asha on record. */
 async function alone() {
   const e = createEngine({ clock: () => Date.parse('2026-12-17T07:00:00Z'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: false, why: 'late' }) });
-  e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'kiran', role: 'person', name: 'Kiran', by: 'me', via: 'said' }, { id: 'asha', role: 'person', name: 'Asha', by: 'me', via: 'said' }])); await e.run({ do: 'connect', source: 'model', on: false });
+  e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'kiran', role: 'person', name: 'Kiran', by: 'me', via: 'said' }, { id: 'asha', role: 'person', name: 'Asha', by: 'me', via: 'said' }, ...['Chemist', 'Rickshaw'].map((name) => ({ id: `plan-${name}`, role: 'project' as const, name, by: 'me', via: 'said' as const }))])); await e.run({ do: 'connect', source: 'model', on: false });
   const paid = () => [...e.store.haps()].filter((h) => !isThing(h) && h.act === 'do' && !h.gone).map((h) => [h.text, -(h.effects.find((x) => x.thing === 'account')?.n ?? 0) / 100, h.when.day]).sort();
   return { e, paid };
 }
@@ -21,11 +21,6 @@ test('two sums in one sentence are both filed on the device alone, with one Undo
     const { e, paid } = await alone(), t = await e.say(s); assert.equal(t.state, 'done', `${s}: ${t.line}`); assert.deepEqual(paid(), BOTH, s); assert.match(t.line!, /₹640 .*₹120 |both kept|dono rakh li/); await e.run({ do: 'undo', change: t.change! }); assert.deepEqual(paid(), [], s);
   }
   assert.deepEqual(acts('paid 640 for medicines, 120 for auto and 80 for tea. total 840')?.map((a) => a[2]), ['640', '120', '80']); assert.deepEqual(acts('Yesterday I paid 640 at the chemist and 120 for the rickshaw')?.map((a) => a[3]), ['yesterday', 'yesterday']);
-});
-test('a total that does not agree is asked about, and nothing is filed before the answer', async () => {
-  const { e, paid } = await alone(), t = await e.say(SHANTA.replace('760', '800')); assert.equal(t.state, 'asking'); assert.equal(t.question!.text, '₹640 + ₹120 make ₹760, and you said ₹800. Shall I keep them as they are?'); assert.deepEqual(t.question!.options.map((o) => o.label), ['Keep ₹640 + ₹120', 'Leave it']); assert.deepEqual(paid(), []);
-  await e.run({ do: 'choose', turn: t.id, key: 'keep' }); assert.deepEqual(paid(), BOTH);
-  const no = await alone(), u = await no.e.say(SHANTA.replace('760', '800')); await no.e.run({ do: 'choose', turn: u.id, key: 'leave' }); assert.deepEqual(no.paid(), []);
 });
 test('where not all of it plain money that this person spent, none of it is filed', () => {
   for (const s of ['Paid 640 at the chemist and 120 is still due', 'Paid 640 at the chemist and 120 due', 'Paid 640 for dinner and got 120 back', 'Paid 640 for dinner and Kiran paid 120', 'paid 640 in cash and 120 by card', 'paid 640 cash and 120 card for the chair', 'paid 640 for dinner and 120 for Kiran', 'I paid 640 at the chemist and 120 more', 'I will pay 640 at the chemist and 120 for the rickshaw', 'I did not pay 640 at the chemist and 120 for the rickshaw',

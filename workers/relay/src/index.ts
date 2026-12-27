@@ -4,7 +4,7 @@ import Anthropic, { APIConnectionError, APIConnectionTimeoutError, InternalServe
 import { type Input, type JobName, jobs } from '@vidura/assistant/jobs';
 import { type Usage, body, by, check, KEPT, keep, keepWorst, nanos, reply, units } from '@vidura/assistant/relay';
 import { message as listed, picked, words as toldBy } from '@vidura/assistant/counting';
-import { log, mac, marked, monthOf, readTicket, same, today, where } from '@vidura/server';
+import { type People, log, mac, marked, monthOf, readTicket, same, today, where } from '@vidura/server';
 import type { Tally } from './tally.ts';
 import { COLD, type Call, type How, type Till } from './till.ts';
 
@@ -14,6 +14,8 @@ export { Till } from './till.ts';
 export interface Env {
   TILL: DurableObjectNamespace<Till>;
   TALLY: DurableObjectNamespace<Tally>;
+  /** The vault's Worker, by a way in of its own that gives the totals of a month and nothing else. */
+  PEOPLE: { months(): Promise<People[]> };
   DAY_DOLLARS: string;
   TICKET_KEY: string;           // secret, shared with the vault
   MODEL_KEY?: string;           // secret. Without it the relay rests
@@ -105,9 +107,13 @@ const others: Record<string, (req: Request, env: Env) => Promise<Response>> = {
   async '/v1/sums'(req, env) {
     if (!await owner(req, env)) return new Response(null, { status: 404 });
     const tally = env.TALLY.getByName('tally');
-    return json((await parsed(req, 100) as { words?: unknown } | null)?.words === true ? { words: await tally.words() } : { cost: await env.TILL.getByName('till').sums(), ...await tally.sums() });
+    return json((await parsed(req, 100) as { words?: unknown } | null)?.words === true ? { words: await tally.words() } : { cost: await env.TILL.getByName('till').sums(), ...await tally.sums(await peopleOf(env)) });
   },
 };
+/** Without the door's totals nobody can say how many can have answered, so then there were none, and no answer is shown. The rest of the sums is. */
+async function peopleOf(env: Env): Promise<People[]> {
+  try { return await env.PEOPLE.months(); } catch (e) { log({ event: 'error', route: 'sums', code: where(e), ms: 0, version: 1 }); return []; }
+}
 async function owner(req: Request, env: Env): Promise<boolean> {
   if (!((env.COUNT_KEY?.length ?? 0) >= 32)) return false;
   // Compared as signatures, which takes the same time whatever was sent.

@@ -7,7 +7,7 @@ import { T, H, pay, meera, at, IST } from '../src/meera.ts';
 import { greedy, search, starts, type Item, type Task } from '../src/plan.ts';
 import { history, path, strokes } from '../src/lines.ts';
 import { choose, judge, type StepDay } from '../src/coach.ts';
-import { wrong, type Happening, type Thing } from '../src/schema.ts';
+import { sound, wrong, type Happening, type Thing } from '../src/schema.ts';
 
 const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York', 'Australia/Lord_Howe', 'Asia/Kathmandu', 'Pacific/Apia'];
 test('an offset that was worked out for a whole day is the zone\'s own, on every quarter of an hour around each change of the clocks', () => {
@@ -115,4 +115,13 @@ test('coach: one step for the whole person; funds and shared goals are not coach
   const s = meera(); assert.equal(choose(s, '2026-12-17'), undefined, 'a step is already in play'); s.commit('meera', [{ id: 'step1', gone: true }, { id: 'step2', gone: true }]);
   assert.equal(choose(s, '2026-12-17'), undefined, 'the 10K has least room but five readings in four weeks, and deep work is well ahead: nothing to coach');
   s.commit('meera', [{ ...s.thing('deep'), target: { value: 240, by: '2027-01-31', since: '2026-11-01', start: 110 } }]); assert.equal(choose(s, '2026-12-17')?.id, 'deep'); s.commit('meera', [T('step', 'rhythm', 'Phone stays in the hall till 11:00', { serves: 'deep', state: 'open', rule: { freq: 'day', from: '2026-12-08' } })]); assert.equal(choose(s, '2026-12-17'), undefined);
+});
+test('a day or an hour that was wrong once is wrong the next time, and a right one stays right', () => {
+  const h = (day: string, start?: string) => ({ id: 'x', act: 'do', by: 'me', via: 'said', state: 'done', effects: [], when: { day, ...(start ? { start } : {}) } }) as unknown as Happening;
+  for (let i = 0; i < 3; i++) { assert.equal(sound(h('2026-12-23', '2026-12-23T09:00')), true); assert.equal(sound(h('2026-02-29')), false); assert.equal(sound(h('2026-13-01')), false); assert.equal(sound(h('2026-12-23', '2026-12-23T25:10')), false); assert.equal(sound({ ...h('2026-12-23'), slot: 5 } as never), false, 'what may be left out is looked at when it is there'); }
+});
+test('under a name stand one record, several, and none again', () => {
+  const s = new Store('aaaaaa', () => 1), put = (id: string) => s.commit('me', [{ id, act: 'do', by: 'me', via: 'said', state: 'planned', effects: [], when: { day: '2026-12-23' }, thing: 'gym' } as unknown as Happening]), ids = () => s.touching('gym').map((h) => h.id).sort(), day = () => s.between('2026-12-23', '2026-12-23').map((h) => h.id).sort();
+  const a = put('a'); assert.deepEqual([ids(), day()], [['a'], ['a']]); const b = put('b'); put('c'); assert.deepEqual([ids(), day()], [['a', 'b', 'c'], ['a', 'b', 'c']]);
+  s.undo(b.at, 'me'); assert.deepEqual(ids(), ['a', 'c']); s.commit('me', [{ ...s.get('a')!, when: { day: '2026-12-24' } } as Happening]); assert.deepEqual([day(), s.between('2026-12-24', '2026-12-24').map((h) => h.id)], [['c'], ['a']]); assert.ok(a.at); s.forget(['a', 'c'], 'me'); assert.deepEqual([ids(), day()], [[], []]);
 });

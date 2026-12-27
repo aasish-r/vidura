@@ -7,7 +7,7 @@
 - The store checks the shape of each record as it comes in (`sound` in `schema.ts`). One of another shape is set aside. A field or a kind that this version does not know says nothing against a record.
 - When a page fails all the same, `calm.ts` looks for the record it fails on, by showing the page half of the records at a time, and sets that one aside too. If the page fails without any record, the mistake is ours, and it is thrown as before.
 - A record that is written anew is looked at anew.
-- When a record that is set aside names an account, that account has no balance that counts as read: what is free is unknown, and not a figure without it. Held by: `packages/engine/test/balances.test.ts` "a payment that cannot be read and names the account"
+- When a record that is set aside names an account, that account has no balance that counts as read: whether money is there is unknown, and not a figure without it. Held by: `packages/engine/test/balances.test.ts` "a payment that cannot be read and names the account"
 
 **Written by a newer Vidura.** A web page is new after one load, and a phone waits for its owner. So a record may carry a `format`, and a number above our own says: you would misread this. (Absent is 1.) It is set aside like the others, with three differences, because the device that wrote it can read it:
 

@@ -1,9 +1,10 @@
 // The sums of people: what the door is told, what it shows, and what a vault keeps about its own month.
-import { runInDurableObject } from 'cloudflare:test';
+import { createExecutionContext, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { create, holder } from '@vidura/crypto';
 import { decode, encode } from '@vidura/sync/cbor';
 import { stepOf, stepsFrom } from '@vidura/server';
+import { People } from '../src/people.ts';
 import { E, type Life, call, door, inside, newLife, raw, session } from './client.ts';
 
 /** Made-up steps, only for the tests. */
@@ -64,11 +65,23 @@ describe('coming and going', () => {
   test('leaves our own checks out of everything', async () => {
     const c = await come('check'); await call('tickets', { kind: 'words' }, c.token); await call('erase', { sure: true }, c.token); expect(await steps()).toEqual([]); expect(await sums()).toEqual([]);
   });
+  test('an invite opens only what there is to open, and only by the key of the owner', async () => {
+    const ask = async (opens: unknown, key = E.OWNER_KEY) => { const r = await raw('invites', encode({ count: 1, days: 1, opens }), { headers: { 'x-owner': key } }); return r.status === 200 ? decode(new Uint8Array(await r.arrayBuffer())) as { no?: string; codes?: string[] } : r.status; };
+    for (const bad of ['medicines', ['everything'], ['medicines', 7], [['medicines']]]) expect(await ask(bad)).toEqual({ no: 'bad' }); expect(await ask(['medicines'], 'x'.repeat(40))).toBe(404); expect((await ask(['medicines']) as { codes: string[] }).codes).toHaveLength(1);
+  });
+  test('nobody has decided on a vault from before the switch, and that is no "no"; a new one is decided from its first day', async () => {
+    const l = await newLife(); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: [], decided: true }); await inside(l.phone.token, (_, s) => { s.storage.kv.delete('opens'); }); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: [], decided: false });
+    const r = await raw('invites', encode({ count: 1, days: 1, opens: ['choices'] }), { headers: { 'x-owner': E.OWNER_KEY } }), [code] = (decode(new Uint8Array(await r.arrayBuffer())) as { codes: string[] }).codes; expect(await call('opens', { code }, l.phone.token)).toEqual({ opens: ['choices'], decided: true });
+  });
   test('takes only a plain word for a batch', async () => {
     for (const how of ['Asha', 'a b', 'x'.repeat(21), 7]) expect(decode(new Uint8Array(await (await raw('invites', encode({ count: 1, days: 1, how }), { headers: { 'x-owner': E.OWNER_KEY } })).arrayBuffer()))).toEqual({ no: 'bad' });
   });
 });
 
+test('the relay is told how many people there were and how many came, by month, and has no other way in', async () => {
+  await come('friends'); await come('forum'); await come('check'); vi.setSystemTime(JUNE + 30 * DAY); const way = new People(createExecutionContext(), E as never);
+  expect(await way.months()).toEqual([{ month: '2037-06', people: 2, came: 2 }]); expect(Object.getOwnPropertyNames(People.prototype)).toEqual(['constructor', 'months']);
+});
 test('the sums open with their own key, and that key makes no invites', async () => {
   for (const headers of [{}, { 'x-count': 'wrong' }, { 'x-count': E.OWNER_KEY }]) expect((await raw('people', '', { headers: headers as Record<string, string> })).status).toBe(404);
   expect((await raw('invites', encode({ count: 1, days: 1 }), { headers: { 'x-owner': KEY['x-count'] } })).status).toBe(404); expect((await raw('people', '', { headers: KEY })).status).toBe(200);

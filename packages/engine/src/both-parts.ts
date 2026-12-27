@@ -40,7 +40,7 @@ export function partsBack(c: Ctx, at: Stamp, kept: Op[]): Op[] {
     const ws = apart(c).find((x) => x[0].o.id === o.id && x[0].o.f === o.f), m = ws && missing(c, ws, at); if (!m) return true;
     try { c.s.restate(c.w.me, m.id, m.f, m.v, m.src, at); } catch (e) { if (!/^not written/.test((e as Error).message)) throw e; return true; } if (m.whole) done.add(o.id); return !m.whole;
   });
-  return left.filter((o) => o.f !== 'from' || !done.has(o.id));       // which sentences stand behind it is nothing that anybody changed
+  return left.filter((o) => o.f !== 'from' || (!done.has(o.id) && left.some((x) => x.id === o.id && x.f !== 'from')));       // which sentences stand behind it is nothing that anybody changed
 }
 /** The parts that a sentence named, also where they were so before and the field does not show it: "every day at 9", and it was every day. What the answer said back counts as said.
  *  Nothing comes back when nobody can know any more, or not yet: its words were forgotten, or its answer is still on its way. */
@@ -61,7 +61,7 @@ function replaced(c: Ctx, ws: Write[], w: Write): boolean {
 function missing(c: Ctx, ws: Write[], gone?: Stamp): Lost | undefined {
   const { id, f, was: start } = ws[0].o, top = ws.find((w) => w.at === c.s.wrote(id, f)); if (!top || !c.s.get(id) || c.s.newer(id)) return undefined;
   /** Taken back, and not only asked to be: an Undo that found something newer here left this alone, and said so. */
-  const back = (at: Stamp): boolean => at === gone || settled.has(at) || ws.some((w) => w.c.undoes === at && !back(w.at)), said = ws.filter((w) => w.c.say !== EVENED && !w.c.undoes), settled = new Set(ws.filter((w) => replaced(c, ws, w)).map((w) => w.at)), stand = said.filter((w) => !back(w.at));
+  const back = (at: Stamp, seen: Stamp[] = []): boolean => at === gone || settled.has(at) || (!seen.includes(at) && ws.some((w) => w.c.undoes === at && !back(w.at, [...seen, at]))), said = ws.filter((w) => w.c.say !== EVENED && !w.c.undoes), settled = new Set(ws.filter((w) => replaced(c, ws, w)).map((w) => w.at)), stand = said.filter((w) => !back(w.at));
   // One sentence that two devices read has one answer (twins.ts). Which of them holds is settled there, and nothing is put together here.
   if (said.some((w) => w.c.from && said.some((x) => x.c.from === w.c.from && deviceOf(x.at) !== deviceOf(w.at)))) return undefined;
   // What was taken back is older than what can be seen here. Then this device does not know what it was.

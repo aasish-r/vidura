@@ -14,6 +14,7 @@ import { replyOf } from '../src/reply.ts';
 import { sentOf as allSent } from '../src/went.ts';
 import { meeting } from './meeting.ts';
 import { type NodeSql, nodeSql, onDisk, whole } from './node-sql.ts';
+import { stands } from './stands.ts';
 
 const { relayOver } = relays;
 /** Nothing left. On code that does not know the difference it is an error like any other. */
@@ -81,9 +82,9 @@ test('forgotten while the answer is on its way: nothing is made of it, no word s
 });
 
 // ---- what came back
-test('what came back stands beside it, with the mark of what wrote it, and is in the export; nothing of it is shown', async () => {
+test('what came back stands beside it, with the mark of what wrote it; nothing of it is shown', async () => {
   const { e } = made(() => task); await yes(e); const t = await e.say(HARD), [s] = sentOf(e, t.id)!; assert.deepEqual([s.job, JSON.parse(s.got!), s.by, s.fault], ['understand', task.out, BY, undefined]);
-  const file = await e.run({ do: 'export', as: 'data' }), kept = JSON.parse(new TextDecoder().decode(file.file!.bytes)) as { records: ({ id: string } & Record<string, unknown>)[] }; assert.deepEqual(kept.records.find((r) => r.id === t.id)![`sent_${e.store.device}`], [s]);
+  const kept = JSON.parse(stands(e)) as ({ id: string } & Record<string, unknown>)[]; assert.deepEqual(kept.find((r) => r.id === t.id)![`sent_${e.store.device}`], [s]);
   for (const page of [await e.once('turn', { id: t.id }), await e.once('used', { answer: t.id }), await e.once('leaves', {})]) assert.doesNotMatch(JSON.stringify(page), /some-model|unsure/);
 });
 test('nonsense is kept as it came, and after a mistake of ours its kind and its place, never its message', async () => {
@@ -140,7 +141,8 @@ test('forgotten on one device while the other was offline and had just been answ
   cut.delete('a'); for (let i = 0; i < 3; i++) { await a.v.go(); await b.v.go(); } for (const x of [a, b]) { assert.equal(x.e.store.get(t.id), undefined); assert.ok(!whole(x.e.store).includes('"got"')); assert.match((await x.e.say('Forget everything')).line!, /provider/); } assert.doesNotMatch(Buffer.from(sql.a.db.serialize()).toString('latin1'), /you know/);
 });
 test('with a vault too, nothing says that something went when nothing did', async () => {
-  const { a, b } = await town(); a.way.on = () => notSent(); const t = await a.e.say(HARD); await a.v.go(); await b.v.go(); for (const x of [a, b]) { assert.equal(sentOf(x.e, t.id), undefined); assert.doesNotMatch((await x.e.say('Forget everything')).line!, /provider/); }
+  // Once the vault is reached it is tried again. While that is on its way it stands written down as leaving, and is taken back when nothing went: so that try is over first.
+  const { a, b } = await town(); a.way.on = () => notSent(); const t = await a.e.say(HARD); await a.v.go(); await b.v.go(); await a.e.idle(); for (const x of [a, b]) { assert.equal(sentOf(x.e, t.id), undefined); assert.doesNotMatch((await x.e.say('Forget everything')).line!, /provider/); }
 });
 test('every job there is has a mark', async () => { const { by } = await import('../../assistant/src/relay.ts'), all = Object.keys(jobs).map((j) => by(j as keyof typeof jobs)); for (const m of all) assert.match(m, /^[\w.-]+ (?:off|low|medium) [0-9a-f]{8}$/); assert.equal(new Set(all.map((m) => m.split(' ')[2])).size, all.length); });
 test('while the service has no key for the model: asked again after a minute, then two, and never later than an hour, and read once the key is there', async () => {

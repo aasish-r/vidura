@@ -2,10 +2,12 @@
 // The answer says how it rings, or somebody believes that it is settled (proposal 067). Nothing ends without a tap. No list of words decides whether the line is said. No native speaker has read these words.
 import { fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
-import { KIN, ownerOf } from './alike.ts';
+import { ownerOf, unowned } from './alike.ts';
 import type { Answer, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
+import { emptyBox } from './empty-box.ts';
 import { ended, namedIn } from './medicine.ts';
+import { apostrophes, firstNames } from './whose.ts';
 import { clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
 
 const END = ['End the reminder for {thing}', '{thing} ka reminder band karein', 'Terminar el recordatorio de {thing}', 'Encerrar o lembrete de {thing}', 'Arrêter le rappel de {thing}', 'Erinnerung an {thing} beenden', 'Chiudere il promemoria di {thing}'];
@@ -29,8 +31,10 @@ const once = (all: Medicine[]): Medicine[] => [...new Map(all.map((m) => [fold(m
 /** Is it said already, or was something done with it? A payment for it or a purchase is not a word about how it rings either. */
 const touched = (a: Answer, m: Medicine): boolean => `${a.line ?? ''} ${a.question?.text ?? ''}`.toLowerCase().includes(m.name.toLowerCase()) || a.deeds.some((d) => !['remember', 'note', 'words'].includes(d.do) && (d.id === m.id || namedIn(`${d.dose ?? ''} ${d.what}`, [m]).length > 0));
 
+
 /** The answer, with how it rings behind it. A question goes before this one, so only the line is said then. */
-export async function stillRings(a: Answer, said: string, h: Hands, v: Voice): Promise<Answer> {
+export async function stillRings(a: Answer, raw: string, h: Hands, v: Voice): Promise<Answer> {
+  const said = apostrophes(raw, firstNames(h.me));
   const meds = (h.me.medicines ?? []).filter((m) => m.at), quiet: Voice = { ...v, address: '' }, add = (line: string): Answer => ({ ...a, line: [a.line, line].filter(Boolean).join(' ') });
   const theirs = once(mourned(said, meds)).filter((m) => !a.deeds.some((d) => d.id === m.id));
   if (theirs.length) {
@@ -38,10 +42,14 @@ export async function stillRings(a: Answer, said: string, h: Hands, v: Voice): P
     const deeds = meds.filter((m) => theirs.some((x) => fold(x.name) === fold(m.name))).map((m): Deed => ({ do: 'drop', what: m.name, dose: m.name, id: m.id, picked: true, when: {} }));
     return { ...a, state: 'asking', question: { text: lines, options: [{ key: 'over', sure: true, label: lineOf(END, v, { thing: theirs.map(short).join(', ') }), deeds }] } };
   }
+  // An empty box: more is to be ordered, and nobody said that it ends. How it rings is always said, and nothing is asked.
+  const box = emptyBox(said, meds); if (box) { const of = box.of.filter((m) => !(a.line ?? '').includes(ringsStill(m, h, quiet))); return of.length ? add(of.map((m) => ringsStill(m, h, quiet)).join(' ')) : a; }
   // Said to be left as it is, or not Vidura's to arrange: the answer has its line for that.
-  if (a.near || (['nothingMarked', 'medicine'] as const).some((k) => a.line?.includes(say(k, {}, quiet)))) return a;
+  if (a.near === true || (['nothingMarked', 'medicine'] as const).some((k) => a.line?.includes(say(k, {}, quiet)))) return a;
   // "My sister thinks Metformin is a bad idea": she stands in it and it is mine all the same, or hers. How mine rings is true either way, and nothing is asked.
-  const sure = namedIn(said, meds), named = sure.length ? sure : namedIn(said.replace(new RegExp(`(?<!\\p{L})(?:${KIN})(?!\\p{L})`, 'giu'), ' '), meds), all = once(named).filter((m) => !touched(a, m)); if (!all.length || all.length > 3) return a;
+  const sure = namedIn(said, meds), named = sure.length ? sure : namedIn(unowned(said), meds), all = once(named).filter((m) => !touched(a, m)); if (!all.length || all.length > 3) return a;
   const [m] = all; if (sure.length && all.length === 1 && !a.question && ended(said, m)) { const g = await import('./stops.ts').catch(() => undefined), x = g && !g.hear(said, m.name).not && g.stopSure([{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }], said, h, v); if (x && 'question' in x) return { ...a, state: 'asking', question: x.question }; }
+  // "Bought Metformin for 240" is what it was bought for, and no word against it.
+  if (a.deeds.length && a.deeds.every((d) => d.sum)) return a;
   return add(all.map((x) => ringsStill(x, h, quiet)).join(' '));
 }

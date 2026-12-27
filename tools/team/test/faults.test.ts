@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { green, LISTS, touchesApp } from '../faults.ts';
+
+const real = path.resolve(import.meta.dirname, '../../..');
+test('tests, tools and words are no part of the app, and one file of the app among them is enough', () => {
+  assert.ok(!touchesApp(['packages/engine/test/a.test.ts', 'apps/web/e2e/x.spec.ts', 'packages/engine/tools/breaks.mjs', 'workers/count-breaks.mjs', 'apps/android/breaks.mjs', 'tools/team/push.ts', 'docs/testing.md', 'AGENTS.md', '.github/workflows/check.yml', 'evals/hunt/all.ts']));
+  for (const f of ['packages/engine/src/turns.ts', 'apps/web/src/look/wide.css', 'workers/vault/src/vault.ts', 'apps/android/app/src/main/java/day/vidura/app/Rings.kt', 'package-lock.json']) assert.ok(touchesApp(['docs/testing.md', f]), f);
+});
+test('only green, only this commit, only against this main or one before it', () => {
+  const l = { commit: 'c', base: 'm1', list: 'engine', green: true }, older = (a: string, b: string) => a === b || (a === 'm1' && b === 'm2');
+  assert.ok(green([l], 'engine', 'c', 'm1', older)); assert.ok(green([l], 'engine', 'c', 'm2', older)); assert.ok(!green([l], 'engine', 'c', 'm0', older)); assert.ok(!green([l], 'engine', 'd', 'm1', older)); assert.ok(!green([l], 'pages', 'c', 'm1', older)); assert.ok(!green([{ ...l, green: false }], 'engine', 'c', 'm1', older));
+});
+test('every list of planted faults that is looked at before a push is known here', () => {
+  const { lines } = (JSON.parse(readFileSync(path.join(real, 'package.json'), 'utf8')) as { scripts: { lines: string } }).scripts, all = [...lines.matchAll(/node (\S+) --lines/g)].map((m) => m[1]);
+  assert.ok(all.length >= 7); assert.deepEqual([...new Set(LISTS.map((l) => l.script))].sort(), all.sort()); for (const l of LISTS) if (l.run) assert.ok(existsSync(path.join(real, '.github/workflows', l.run)), l.run);
+});
+test('every list says how many stand on what has changed', { timeout: 60_000 }, () => {
+  for (const l of LISTS) { const r = spawnSync('node', [l.script, ...(l.place ? [l.place] : []), '--since', 'HEAD', '--count'], { cwd: real, encoding: 'utf8' }); assert.match(r.stdout.trim().split('\n').at(-1)!, /^\d+$/, `${l.name}: ${r.stderr.slice(0, 300)}`); }
+});
+
+/** A small project with the same lists. Two faults of the engine's list stand on `packages/engine/src/a.ts`; they are caught unless that file says "blind". */
+const SCRIPT = `import { execFileSync } from 'node:child_process'; import { readFileSync } from 'node:fs';
+const a = process.argv.slice(2), ref = a[a.indexOf('--since') + 1], mine = import.meta.url.includes('packages/engine/'), files = execFileSync('git', ['diff', '--name-only', ref, 'HEAD'], { encoding: 'utf8' }), n = mine && files.includes('packages/engine/src/a.ts') ? 2 : 0;
+if (readFileSync('packages/engine/src/a.ts', 'utf8').includes('mute')) process.exit(1);
+if (a.includes('--count')) { console.log(n); process.exit(0); }
+const s = readFileSync('packages/engine/src/a.ts', 'utf8'); if (s.includes('early')) process.exit(0); console.log('caught  one'); console.log(s.includes('blind') ? 'MISSED  two: its test passes' : 'caught  two'); process.exit(s.includes('blind') ? 1 : 0);\n`;
+function place(github = '{"workflow_runs":[]}') {
+  const dir = mkdtempSync(path.join(tmpdir(), 'near-')), here = path.join(dir, 'here'), bare = path.join(dir, 'main.git');
+  const git = (cwd: string, ...a: string[]) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const put = (f: string, s: string) => { mkdirSync(path.dirname(path.join(here, f)), { recursive: true }); writeFileSync(path.join(here, f), s); git(here, 'add', '-A'); git(here, 'commit', '-qm', f); return git(here, 'rev-parse', 'HEAD'); };
+  git(dir, 'init', '-q', '--bare', '-b', 'main', bare); git(dir, 'clone', '-q', bare, here); for (const l of LISTS) { mkdirSync(path.dirname(path.join(here, l.script)), { recursive: true }); writeFileSync(path.join(here, l.script), SCRIPT); }
+  const first = put('packages/engine/src/a.ts', 'one'); git(here, 'push', '-q', 'origin', 'HEAD:refs/heads/main'); git(here, 'switch', '-qc', 'mine');
+  // The board is empty; what is asked about runs gets the answer of this test, with the commit that was asked for.
+  writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\ncase "$2" in *workflows/engine.yml*) sha=$(echo "$2" | sed 's/.*head_sha=\\([0-9a-f]*\\).*/\\1/'); echo '${github}' | sed "s/SHA/$sha/";; *workflows*) echo '{}';; *) echo '[]';; esac\n`); chmodSync(path.join(dir, 'gh'), 0o755);
+  const run = (tool: string) => { const r = spawnSync(path.join(real, 'tools/team', tool), [], { cwd: here, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, BOARD: 'owner/repo' } }); return { code: r.status, said: r.stdout }; };
+  return { put, run, first, onMain: () => git(bare, 'rev-parse', 'main'), gone: () => rmSync(dir, { recursive: true, force: true }) };
+}
+const inside = (f: (p: ReturnType<typeof place>) => void, github?: string) => { const p = place(github); try { f(p); } finally { p.gone(); } };
+test('what touches the app is refused until its planted faults are green for exactly this commit', () => inside((p) => {
+  p.put('packages/engine/src/a.ts', 'two'); const no = p.run('push'); assert.equal(no.code, 4, no.said); assert.match(no.said, /engine: 2\n/); assert.equal(p.onMain(), p.first);
+  const played = p.run('faults'); assert.equal(played.code, 0, played.said); assert.match(played.said, /green engine: 2 of 2/);
+  const next = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, 'another commit, another run'); assert.equal(p.onMain(), p.first);
+  assert.equal(p.run('faults').code, 0); assert.match(p.run('faults').said, /Nothing to play/); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), next);
+}));
+test('an unnoticed fault keeps the join out, and is named', () => inside((p) => {
+  p.put('packages/engine/src/a.ts', 'blind'); const played = p.run('faults'); assert.equal(played.code, 1); assert.match(played.said, /RED +engine: 1 of 2/); assert.match(played.said, /MISSED {2}two/); assert.match(played.said, /about the app first/);
+  const no = p.run('push'); assert.equal(no.code, 4); assert.match(no.said, /RED at the last try/); assert.equal(p.onMain(), p.first);
+}));
+test('a list that ends early without a word is not green, and one that cannot count stops the push', () => inside((p) => {
+  p.put('packages/engine/src/a.ts', 'early'); assert.equal(p.run('faults').code, 1); assert.equal(p.run('push').code, 4);
+  p.put('packages/engine/src/a.ts', 'mute'); assert.equal(p.run('push').code, 2); assert.equal(p.onMain(), p.first);
+}));
+test('tests, tools and words alone go through', () => inside((p) => { p.put('docs/a.md', 'word'); const last = p.put('packages/engine/test/a.test.ts', 'test'); const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.equal(p.onMain(), last); }));
+const RUN = (o: object) => JSON.stringify({ workflow_runs: [{ head_sha: 'SHA', conclusion: 'success', display_title: 'Engine', ...o }] });
+test('a whole green run on GitHub for this commit counts, and a part, a red one or one of another commit does not', () => {
+  inside((p) => { const c = p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), c); }, RUN({}));
+  for (const o of [{ conclusion: 'failure' }, { head_sha: 'another' }, { display_title: 'Web app, only speed' }]) inside((p) => { p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 4, JSON.stringify(o)); }, RUN(o));
+});

@@ -7,7 +7,7 @@ import { outsider } from './answers/rows.ts';
 import { doubts } from './apart.ts';
 import { type Asked, called, says, unsettledFact } from './called.ts';
 import { hides, hushed, unlisted } from './hush.ts';
-import { madeOf } from './made-of.ts';
+import { madeOf, seedOf } from './made-of.ts';
 import { L } from './lines.ts';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -46,7 +46,7 @@ function standing(c: Ctx, h: Happening): boolean {
   if (h.act !== 'said' || h.gone || !h.text?.trim() || outsider(c, h)) return false; const r = replyOf(h);
   if (TAKES.test(bare(h.text.trim())) || r?.deeds?.some((d) => d.do === 'forget') || (r?.change && c.s.undone(r.change))) return false;
   // Something that was made of it is forgotten. If it was a fact, the words went with it. If it was a task beside the warning, the warning still stands.
-  return !(r?.lost && [1, 2, 3, 4, 5, 6].some((n) => c.s.forgotten.has(madeOf(h.id, 'known', n))));
+  return !(r?.lost && [1, 2, 3, 4, 5, 6].some((n) => c.s.forgotten.has(madeOf(seedOf(c, h.id), 'known', n))));
 }
 /** And it says something: no question, and not about a bad day. */
 function tells(c: Ctx, h: Happening): boolean {
@@ -93,8 +93,12 @@ function every(c: Ctx, not?: Id, also?: (text: string, about?: Id) => boolean, l
 export interface MustNot { warn: string[]; lifted: string[]; ids: Id[]; /** The bell asks about one of them. */ asked: boolean; /** Two of them have one name. */ twins?: { name: string; n: number }; /** No warning was seen, and there is something to look through. Whom it is about, as it was asked; `me`: oneself. */ look?: { who?: string; me?: true }; /** The look is worth more than weighing: something there may be a warning. */ likely?: true; /** The warning has no word of what was asked. It stands before the weighing and not in place of it; `idle`: only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. `look`: there is something to look through. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of one. Then nobody says that nothing was told. */ unsure?: true }
 const FOOD = /\b(?:eat|eats|food|drink|drinks|cook|serve|feed|kha|khana|lunch|dinner|breakfast|meal|snacks?|recipe|safe for)\w*\b/u, GIVE = /\b(?:give|have|has|take|bring|buy|order|make|bake|try|taste|add|put|ok|okay|fine|safe|good|allowed|let|de|du|dena|khila)\w*\b/u, MAY = /\b(?:can|could|may|should|shall|is|are|ok|okay|fine|safe|let|kya|sakt\w*|skt\w*)\b/u, PAST = /^(?:when|did|where|how much|how many|kab)\b/u;
 const SELF = /(?<![\p{L}])(?:am i|i am|i'm|do i|have i|can i (?:eat|have|drink|take)|and i|and me|me and|or me|or i)(?![\p{L}])/u, BESIDE = /(?<![\p{L}])(?:and i|and me|me and|or me|or i)(?![\p{L}])/u, MOST = 100;
-/** Somebody is about to eat or try something, by the verb alone: "Should I try the omelette?" No list knows every dish. */
-export const tastes = (text: string): boolean => /\b(?:eat|try|taste|drink|have (?!to\b|time\b|an? (?:meeting|call|look|word|chat)\b))|\b(?:okay|ok|fine|safe|good|allowed) for me\b/u.test(bare(text));
+/** Somebody is about to eat or try something, by the verb alone: "Should I try the omelette?" No list knows every dish.
+ *  "Have" and "try" are said of everything, a Friday and a dentist too. So beside them stands a word of food, of medicine or of the body, or one that nobody here knows (#142). */
+export const tastes = (text: string): boolean => {
+  const t = bare(text); if (/\b(?:eat|taste|drink)|\b(?:okay|ok|fine|safe|good|allowed) for me\b/u.test(t)) return true;
+  return !/^(?:when|where|how (?:much|many))\b/u.test(t) && /\b(?:try (?!to\b)|have (?!to\b|time\b|an? (?:meeting|call|look|word|chat)\b))/u.test(t) && (bodily(text) || maybeDish(text, ''));
+};
 /** Is it asked whether somebody may have something? */
 export const offers = (text: string): boolean => { const t = bare(text); return !PAST.test(t) && MAY.test(t) && (GIVE.test(t) || FOOD.test(t)); };
 /** Everything somebody must not have, for whoever could be meant. `as`: `handed` gives what an answer about something else has to carry along; `choice`: it is weighed whether to do it; `task`: it is filed as something to do; `unread`: no model read it, and the record is shown all the same; `own`: a medicine of one's own is filed, and `what` is its name. undefined: this was not asked, or it has another answer. */

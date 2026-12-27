@@ -6,7 +6,7 @@ import { body, reply, units, worst } from '../../packages/assistant/src/relay.ts
 import { at } from './phone.mjs';
 
 /** Dollars for all runs together, on this machine. Raising it is a decision, so it is not an option of the command. */
-const CEILING = 3;
+const CEILING = 12;
 const LEDGER = at('.spent.json');                 // not committed
 const spent = () => (fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, 'utf8')).units : 0);
 const add = (n) => fs.writeFileSync(LEDGER, JSON.stringify({ units: spent() + n }));
@@ -45,16 +45,18 @@ export function recorder(set) {
   const write = (m) => { fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(file, `${[...m.values()].map((r) => JSON.stringify(r)).join('\n')}\n`); };
   return {
     stats, exists: saved.size > 0,
-    recorded: async (job, input) => { const r = saved.get(key(body(job, input))); if (!r) { stats.stale++; return { ok: false, why: 'broken' }; } return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; },
+    recorded: async (job, input) => { const r = saved.get(key(body(job, input))); if (!r) { stats.stale++; return { ok: false, why: 'broken', stale: true }; } return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; },
     /** With `keep`, an answer that is saved for exactly this request is used again, so only the stale ones are paid for. */
     live(limit, keep = false, other = undefined) {
-      let client; const max = Math.min(CEILING, dollars() + limit);
+      let client; const max = Math.min(CEILING, dollars() + limit), warm = new Map();
+      /** The first call of a job goes alone. Eight at once would each write the instructions into the cache and pay for that, and none would read them. */
+      const alone = async (job, make) => { const first = warm.get(job); if (first) { await first; return make(); } let open; warm.set(job, new Promise((f) => { open = f; })); try { return await make(); } finally { open(); } };
       return async (job, input) => {
         client ??= new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1 });
         const swap = other?.takes(job) ? other : undefined, b = swap ? swap.body(body(job, input)) : body(job, input), had = keep && saved.get(key(b)); if (had) { used.set(had.key, had); return had.out === null ? { ok: false, why: 'refused' } : { ok: true, out: had.out }; }
         for (let tries = 0; tries < 2; tries++) {                          // one more try for an answer that cannot be read, as on the phone
           const hold = swap ? swap.worst(b) : worst(job); if (dollars() + hold / 1e4 > max) { stats.stopped = true; return { ok: false, why: 'limit' }; }
-          add(hold); const t = performance.now(), m = await client.messages.create(b), cost = swap ? swap.cost(m.usage) : units(job, m.usage); add(cost - hold);   // if the call throws, the worst case stays on the ledger
+          add(hold); const t = performance.now(), m = await alone(job, () => client.messages.create(b)), cost = swap ? swap.cost(m.usage) : units(job, m.usage); add(cost - hold);   // if the call throws, the worst case stays on the ledger
           stats.ms.push(performance.now() - t); stats.units += cost; tally(job, m.usage);
           const r = reply(m); if ('out' in r) { used.set(key(b), { key: key(b), job, out: r.out }); return { ok: true, out: r.out }; }
           stats.broken++; if (r.no === 'refused') { used.set(key(b), { key: key(b), job, out: null }); return { ok: false, why: 'refused' }; }
@@ -98,6 +100,8 @@ export function recorder(set) {
       return async (job, input) => { const k = key(body(job, input)), r = answers.get(k)?.shift() ?? await live(job, input); if (r.ok || r.why === 'refused') used.set(k, { key: k, job, out: r.ok ? r.out : null }); return r; };
     },
     /** `part`: only one job was run, and what is saved for the others stays. */
+    /** After a part of a set: what was asked now goes beside what is saved, and nothing is lost. */
+    add() { write(new Map([...saved, ...used])); },
     save(part = false) { const jobs = new Set([...used.values()].map((r) => r.job)); write(part ? new Map([...[...saved].filter(([, r]) => !jobs.has(r.job)), ...used]) : used); },
   };
 }

@@ -48,7 +48,7 @@ test('six, and the days: the hour is asked, and its button carries the days', as
 test('one day alone is a date, and a day with nothing about it is none', () => {
   for (const s of ['thyroid tablet at 6 pm on Monday', 'the sun was out', 'comprimido às 6 da manhã no domingo', 'pastilla a las 6 el lunes']) assert.equal(rhythmIn(s, '2026-12-22'), undefined, s);
   // What says how often and is not understood is never "nothing": whoever asks may not take it for every day.
-  for (const [s, odd] of [['thyroid tablet at 6 pm three times a week', 'three times a week'], ['tablet for 3 days', '3 days'], ['tablet on the first Monday of every month', 'on the first Monday']] as const) assert.equal(rhythmIn(s, '2026-12-22')?.odd, odd, s);
+  for (const [s, odd] of [['thyroid tablet at 6 pm three times a week', 'three times a week'], ['tablet for 3 days', '3 days'], ['tablet on the first Monday of every month', 'on the first Monday of every month']] as const) assert.equal(rhythmIn(s, '2026-12-22')?.odd, odd, s);
   assert.deepEqual(rhythmIn('at 6 pm but never on Sunday', '2026-12-22'), { on: [1, 2, 3, 4, 5, 6], rest: 'at 6 pm' });
 });
 test('with a model: what a reader left out is named, nothing is filed before that, and the question rings', async () => {

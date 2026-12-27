@@ -1,12 +1,12 @@
 // One person's vault: numbered boxes that only their devices can open. This object orders them, counts them and hands them
 // back. It never holds a key, and it never learns how many records there are or which one changed.
 import { DurableObject } from 'cloudflare:workers';
-import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
+import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, type Note, isLeft, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -49,9 +49,9 @@ export class Vault extends DurableObject<Env> {
   // --- Coming in: called by the Worker, which has checked the vault's id -----------------------------------------------
 
   /** The invite is spent and the changes are checked. A second call with the same ring is a lost answer, and changes nothing. */
-  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }): boolean {
+  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }, opens: string[] = []): boolean {
     if (this.made) return false;
-    this.upgrade(0);
+    this.upgrade(0); this.ctx.storage.kv.put('opens', opens);      // also an empty list: decided, and nothing is open
     this.ctx.storage.transactionSync(() => {
       [vault, sealed].forEach((r, w) => {
         r.changes.forEach((c, n) => { this.sql.exec('INSERT INTO ring(id, body, sig) VALUES(?, ?, ?)', w * RING + n, buf(c.body), buf(c.sig)); });
@@ -209,7 +209,12 @@ export class Vault extends DurableObject<Env> {
       return { waits: this.rows<{ id: number }>('SELECT id FROM remind WHERE id >= ? AND id < ? ORDER BY id', from, from + REMIND).map((r) => r.id - from) };
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
-    erase: () => this.erase(),
+    opens: async ({ code }) => {
+      const kept = this.ctx.storage.kv.get<string[]>('opens'), had = kept ?? []; if (!code) return { opens: had, decided: !!kept };
+      this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
+      const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: all, decided: true };
+    },
+    erase: (_, { member }) => { if (!mayErase(this.ring(0)!, member.id)) throw new Refused('bad'); return this.erase(); },
   };
 
   // --- Rules that several calls share --------------------------------------------------------------------------------
@@ -233,8 +238,10 @@ export class Vault extends DurableObject<Env> {
     if (this.sql.databaseSize + this.files.away() + more > roomFor(this.ring(0)!) * spare) throw new Refused('full');
   }
   /** Takes from today's allowance and says how much it got. One row for every person, whatever they do. */
+  private allowed(): Allowance | undefined { return this.rows<Allowance>('SELECT day, read, words, paper, holders, links, writes FROM allow')[0]; }
+  private has(what: Spent, n: number): boolean { return !!spendOf(this.allowed(), today(Date.now()), what, n); }
   private spend(what: Spent, n: number, tickets?: number): number {
-    const took = spendOf(this.rows<Allowance>('SELECT day, read, words, paper, holders, links, writes FROM allow')[0], today(Date.now()), what, n, tickets);
+    const took = spendOf(this.allowed(), today(Date.now()), what, n, tickets);
     if (!took) throw new Refused('full');
     const a = took.next;
     this.sql.exec('INSERT OR REPLACE INTO allow(one, day, read, words, paper, holders, links, writes) VALUES(1, ?, ?, ?, ?, ?, ?, ?)', a.day, a.read, a.words, a.paper, a.holders, a.links, a.writes);
@@ -251,7 +258,7 @@ export class Vault extends DurableObject<Env> {
     const kept = { vault: this.ring(0)!, sealed: this.ring(1) };
     const last = (w: 0 | 1) => { const r = this.rows<{ sig: ArrayBuffer }>('SELECT sig FROM ring WHERE id >= ? AND id < ? ORDER BY id DESC LIMIT 1', w * RING, (w + 1) * RING)[0]; return r && new Uint8Array(r.sig); };
     if (isRepeat({ vault: last(0), sealed: last(1) }, m)) return {};
-    const took = await takeRings(kept, m, Date.now(), who.member.id);
+    const took = await takeRings(kept, m, Date.now(), who.member.id, usedLately(Date.now(), this.rows<{ member: string; since: number }>('SELECT member, since FROM session'), this.rows<{ dev: number; day: number }>('SELECT dev, day FROM device'), kept.vault));
     if ('no' in took) throw new Refused(took.no, took);
     this.ctx.storage.transactionSync(() => {
       // The check waited for the runtime, so look again: another device may have changed a ring meanwhile, or taken this one out.
@@ -263,6 +270,7 @@ export class Vault extends DurableObject<Env> {
         if (!ringsFit(this.sql.databaseSize + this.files.away(), rings, took.counted.bytes)) throw new Refused('full');
         this.spend('writes', took.counted.changes);
       }
+      if (took.strange && !this.has('holders', took.came.length + LIMITS.keptForHer)) throw new Refused('full');
       if (took.came.length) this.spend('holders', took.came.length);
       if (took.anew) this.sql.exec('DELETE FROM ring WHERE id >= ? AND id < ?', RING, 2 * RING);
       for (const [w, changes, ring] of [[0, m.vault, took.vault], [1, m.sealed, took.sealed]] as const) if (ring && changes.length) {

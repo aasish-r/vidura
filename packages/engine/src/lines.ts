@@ -99,6 +99,7 @@ export const L = {
   cancelYourself: 'You cancel it yourself before then.',
   // the bell
   bellEmpty: 'Nothing needs you today.',
+  bellNew: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing is' : 'things are'} new. Please look at ${n === 1 ? 'it' : 'them'} below.`,
   nothingMore: 'Nothing else needs you today.',
   bell: (n: number, left: boolean) => left ? `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left.` : `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'}. Nothing else needs you today.`,
   decideToday: 'Decide today', decideBy: 'Decide by',
@@ -275,7 +276,7 @@ export const L = {
 /** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
 export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };
 export const EXAMPLES = {
-  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
+  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Count my coffees', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
   day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team, 400', 'What do you know about me?', 'What can you do?'],
   evening: ['Plan tomorrow', 'Good day. Tired, but glad I went.', 'Lunch with the team, 400', 'What do you know about me?'],
   // Every one of these is read on the device alone: nobody has said yes to anything yet. (packages/engine/test/first.test.ts says each of them.)
@@ -285,6 +286,6 @@ export const EXAMPLES = {
   goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'],
   /** Those of all these that the device reads by itself. `test/halves.test.ts` asks the rules, for each of them. */
   /** Not shown to somebody for whom medicines are not open. */ dose: 'Remind me to take my tablet every morning at eight',
-  here: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green', 'What now?', 'Plan my week', 'What did I say about the budget?', 'What do you know about me?', 'Lunch with the team, 400', 'What can you do?', 'Plan tomorrow', 'Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'I want to save for a trip by March', 'Count my headaches', 'Remind me to pay the electricity bill', 'Call me by my name', 'Save for a trip by March', 'Weight 64.1', 'Slept 11 to 6', 'Buy milk and eggs', 'Call the landlord on Friday at five', 'Pay rent on the 5th'] as string[],
+  here: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green', 'What now?', 'Plan my week', 'What did I say about the budget?', 'What do you know about me?', 'Lunch with the team, 400', 'What can you do?', 'Plan tomorrow', 'Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'I want to save for a trip by March', 'Count my headaches', 'Remind me to pay the electricity bill', 'Call me by my name', 'Save for a trip by March', 'Count my coffees', 'Weight 64.1', 'Slept 11 to 6', 'Buy milk and eggs', 'Call the landlord on Friday at five', 'Pay rent on the 5th'] as string[],
   // In place of what only a model reads, for somebody who has not said yes to one.
   alone: { evening: ['What can you do?'], week: ['Dentist on Tuesday at four', 'What now?'], tasks: ['Buy milk and eggs', 'Call the landlord on Friday at five'], notes: ['Note: the blue tiles, not the green'], money: ['Pay rent on the 5th'], time: ['What now?'] } };

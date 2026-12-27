@@ -126,6 +126,7 @@ export type Command =
   | { do: 'write'; id?: Id; text: string; goal?: Id | null }     // a note
   | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
   | { do: 'seal'; kind: string; value: string; over?: true }     // there is room for one of each kind. `over`: yes, take the place of the one that is there
+  | { do: 'limits'; day?: number; extra?: number }                // the longest day of work, and the most on top of a usual one, in minutes. Refused, with a line, where it cannot be
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
   | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere: a statement, a photo, a paper. A statement is read, and may come back with `asks`
   | { do: 'open'; id: Id }                                       // the file itself, as it was handed over. It comes back as `file`

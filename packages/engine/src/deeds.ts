@@ -137,7 +137,7 @@ class Filing {
     // A note with a sum in it is the only place where that sum stands. One word that is put right never takes the place of all of them.
     const note = x.do === 'correct' && x.what && !x.on ? this.c.s.find(x.id) : undefined, now = note && this.d.get(note.id); if (note?.role === 'note' && now && isThing(now) && (note.text ?? note.name).match(FIGURE) && wordsOf(note) !== wordsOf(now) && !/\d/.test(x.what)) return false;
     if (x.repeat) return all.some((r) => isThing(r) && !!r.rule && (!w.at || r.rule.at === w.at));
-    if (x.do === 'move' && ownTurn(this.c, x.turns?.length === 1 ? x.turns[0] : x.id, w.day)) return all.some((r) => !isThing(r) && r.state === 'skipped');   // that day has its own turn, which stands
+    if (x.do === 'move' && !(w.day && w.at && all.some((r) => !isThing(r) && r.state === 'planned' && r.when.start === wall(w.day!, w.at!))) && ownTurn(this.c, x.turns?.length === 1 ? x.turns[0] : x.id, w.day)) return all.some((r) => !isThing(r) && r.state === 'skipped');   // that day has its own turn, which stands
     if (w.day && !days.some((h) => h.day === w.day)) return false;
     if (w.at && !days.some((h) => h.start?.slice(11) === w.at) && !rules.some((r) => r.at === w.at)) return false;
     if (!w.day && !w.at && !w.part && (w.week || w.month) && !all.some((r) => isThing(r) && !!(r.needs?.notBefore ?? r.due))) return false;
@@ -168,7 +168,8 @@ class Filing {
       case 'done': this.done(x); break;
       case 'drop': this.drop(x); break;
       case 'log': this.log(x); break;
-      case 'track': this.put(this.measure(x)); break;
+      // Counted already under that name: it goes on, and there is no second count of it.
+      case 'track': { const m = this.measure(x), has = [...this.d.things()].some((t) => t.role === 'line' && t.id !== m.id && t.state !== 'dropped' && !t.with && t.line?.unit === m.line!.unit && t.line.shape === m.line!.shape && t.about === m.about && fold(t.name) === fold(m.name)); if (has) this.same = true; else this.put(m); break; }
       case 'goal': this.goal(x); break;
       case 'remember': this.remember(x); break;
       case 'forget': if (x.id) this.forget.push(x.id); break;
@@ -341,7 +342,9 @@ class Filing {
       if (r && w.at && !w.day) this.atHour(r, { ...r.rule!, at: w.at }); else { const o = (x.turn && happening(c, x.turn.id)) ?? this.nearest(this.waiting(x.dose, c.today), w.at) ?? (r && this.turnOf(r, undefined, 0)); if (o && (w.day || w.at)) this.change(moved(c, o.id, day, w.at)); } return;
     }
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
-    const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
+    // To another hour on a day that it falls on: it is the turn of that day, and the next one stays where it is.
+    const own = t?.role === 'rhythm' && w.day && w.at ? c.s.between(w.day, w.day).find((o) => o.act === 'do' && o.state === 'planned' && o.thing === t.id && o.when.start !== wall(w.day!, w.at!)) : undefined;
+    const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? own ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
     if (x.repeat && !(t?.role === 'rhythm') && (t?.role === 'task' || (now && !now.thing))) { this.often({ ...x, what: '' }, t, now); return; }
     if (day) { const by = this.byPlace(x); this.change(moved(c, id, day, at).map((r) => ('when' in r ? { ...r, ...by, ...(x.ahead === undefined || isDose(c.s, r) ? {} : { ahead: x.ahead }) } : r)) as Next[]); return; }
     // "Next week", with no day: it waits without one until then.
@@ -379,10 +382,14 @@ class Filing {
       const last = addDays(x.from, -1), late = c.s.touching(t.id).filter((o) => o.thing === t.id && o.act === 'do' && o.state === 'planned' && o.when.day >= x.from!);
       this.change([...(t.rule.until && t.rule.until <= last ? [] : [{ ...t, rule: { ...t.rule, until: last } }]), ...late.map((o) => ({ ...o, state: 'skipped' as const }))]); return;
     }
+    // "No yoga until the 10th" leaves out these days, and yoga goes on after them. Is none of them its own, nothing is changed.
+    if (!h && t?.role === 'rhythm' && x.when.untilDay) { this.change(c.s.between(x.when.day && x.when.day > c.today ? x.when.day : c.today, x.when.untilDay).filter((o) => o.act === 'do' && o.state === 'planned' && o.thing === t.id).map((o) => ({ ...o, state: 'skipped' as const }))); return; }
     if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
     if (t.role === 'rhythm' && x.when.day) { const o = this.turnOf(t, x.when.day, 0); if (o) this.change([{ ...o, state: 'skipped' }]); return; }
     // Work in pieces takes all of its hours with it, and what was done of it stays.
-    const plan = this.planOf(t.id), off = new Set([...(plan ? [plan.id] : []), ...piecesOf(c, t).filter((o) => o.state === 'planned').map((o) => o.id)]); this.change([{ ...t, state: 'dropped', closed: c.now }, ...[...off].map((id) => ({ id, gone: true as const }))]);
+    // Of what comes again, a day that had been moved stands by itself, and goes with the rest.
+    const alone = t.role === 'rhythm' ? c.s.touching(t.id).filter((o) => o.thing === t.id && o.act === 'do' && o.state === 'planned' && o.when.day >= c.today).map((o) => o.id) : [];
+    const plan = this.planOf(t.id), off = new Set([...alone, ...(plan ? [plan.id] : []), ...piecesOf(c, t).filter((o) => o.state === 'planned').map((o) => o.id)]); this.change([{ ...t, state: 'dropped', closed: c.now }, ...[...off].map((id) => ({ id, gone: true as const }))]);
   }
   private plan(x: Deed): void {
     const { c } = this, w = x.when, day = w.day ?? c.today, sunday = (d: Day) => addDays(d, 6 - ((dow(d) + 6) % 7));

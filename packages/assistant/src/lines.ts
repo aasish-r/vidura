@@ -352,7 +352,7 @@ export const LINES = table({
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
   mayGo: { en: 'May I ask an AI service to read longer sentences?', hi: 'Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai?' },
   mayGoWhat: { en: 'I need an AI service to understand what you say.', hi: 'Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali.' },
-  mayGoGets: { en: 'With each sentence it gets the names of your medicines and their hours, the titles of what is open, your goals and what you count, and what you said in the last half hour. The people and places you have on record go as signs like P1. A name I do not know yet goes as you typed it.', hi: 'Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh nahi jate.' },
+  mayGoGets: { en: 'With each sentence it gets your medicines and their hours, your open things and goals, and what was said in the last half hour. Names I know go as signs, others as you typed them.', hi: 'Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh nahi jate.' },
   mayGoMore: { en: 'What leaves, and when', hi: 'Kya bahar jata hai, aur kab' },
   mayGoWithout: { en: 'If not, what you say is kept in Notes, and you can still fill in everything by hand.', hi: 'Nahi bhi ho, to reminder, list aur paise ka hisaab yahan chalta rahega, aur aapki har baat rakhi jayegi.' },
   mayGoWho: { en: 'The service is Claude, by Anthropic.', hi: 'Yeh service Anthropic ka Claude hai.' },

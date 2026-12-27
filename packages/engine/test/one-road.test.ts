@@ -137,7 +137,7 @@ test('a very large sum goes under a sign and is the same sum again when it comes
   await l.say('lunch 1,250', [{ do: 'spend', what: 'Lunch', sum: '1250' }]); assert.equal(l.asked.at(-1)!.input.said, 'lunch 1,250');
 });
 test('without a yes nothing is sent, the words are kept, and what the AI would get is said with the question', async () => {
-  const l = await life({ ask: true }), t = await l.say('buy milk', []); assert.equal(l.asked.length, 0); assert.equal(t.state, 'kept'); assert.match(t.mayGo?.gets ?? '', /medicines and their hours.*signs like P1.*goes as you typed it/s); assert.ok(!l.things().includes('Buy milk'));
+  const l = await life({ ask: true }), t = await l.say('buy milk', []); assert.equal(l.asked.length, 0); assert.equal(t.state, 'kept'); assert.match(t.mayGo?.gets ?? '', /medicines and their hours.*go as signs, others as you typed them/s); assert.ok(!l.things().includes('Buy milk'));
 });
 test('a shared bill leaves the account once: what came back is not spent, and what is owed stands as owed', async () => {
   const sums = (l: Awaited<ReturnType<typeof life>>) => { const by: Record<string, number> = {}; for (const h of l.haps()) for (const f of h.effects) if (f.kind === 'moves') { const k = l.e.store.find(f.thing)?.line?.kind ?? '?'; by[k] = (by[k] ?? 0) + f.n!; } return by; };

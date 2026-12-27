@@ -114,9 +114,9 @@ test('the first evening closes a first page, the days after name what comes, and
 test('one question at a time: whatever would be offered beside an answer or on the day waits until no question of Vidura’s is open there', async () => {
   // Everything that this device could be offered at once, so that whichever comes first is seen.
   for (const [o, device] of [[phone, { ring: 'ask', tile: true, finger: true }], [{}, iphone]] as const) {
-    const { e, say } = person(WED, o), of = async (turn: string) => (await e.once('offer', { turn, device })).offer; await e.say('Dentist on Tuesday 22 December at 16:00');
+    const { e, h, say } = person(WED, o), of = async (turn: string) => (await e.once('offer', { turn, device })).offer; await e.say('Dentist on Tuesday 22 December at 16:00');
     const t = await say('Remind me to water the plants', [{ do: 'task', what: 'Water the plants' }], { sure: false, ask: 'At what time?', options: ['09:00'] }); assert.equal(t.state, 'asking'); assert.ok(e.store.witnessedBy(t.id).length > 0, 'something was made, so there is something to offer beside'); assert.equal(await of(t.id), undefined);
-    assert.ok((await e.run({ do: 'choose', turn: t.id, key: 's1' })).ok); assert.ok(await of(t.id), 'under the answer');
+    h.away(); h.next({ do: 'task', what: 'Water the plants', time: '09:00' }); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 's1' })).ok); h.away('offline'); assert.ok(await of(t.id), 'under the answer');
   }
   // On the day: the week is not to be placed while it asks for the hour of a medicine.
   const { e, to, say } = person('2026-12-18T10:00'), day = async () => (await e.once('offer', { device: web })).offer?.key; await e.say('Call the landlord'); to('2026-12-20T17:30'); assert.equal(await day(), 'place'); const t = await say('thyroid tablet every day', [{ do: 'med_set', name: 'Thyroid tablet', every: 'day' }]);

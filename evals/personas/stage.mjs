@@ -1,4 +1,4 @@
-// The stage for the eight people of docs/personas. An agent that plays one of them sees a picture and hears what a screen reader hears, and nothing else.
+// The stage for the people of docs/personas. An agent that plays one of them sees a picture and hears what a screen reader hears, and nothing else.
 //   node evals/personas/stage.mjs open kabir            their own small world on this machine, with a stand-in for the model. Needs `vite build` in apps/web
 //        --laptop      at a computer      --at https://… --invite CODE   the real address, one day only, because no clock there can be moved
 //        --model http://…  what the relay asks a model goes there and not to the stand-in. Only play.mjs does that
@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import jsQR from 'jsqr';
-import { LAPTOP, later, missing, moment, PEOPLE, READS, SECOND, self, shows } from './people.mjs';
+import { LAPTOP, later, missing, moment, PEOPLE, SECOND, self, shows, WITH } from './people.mjs';
 
 const here = import.meta.dirname, root = path.resolve(here, '../..'), [what, name, ...more] = process.argv.slice(2), flag = (f) => { const i = more.indexOf(`--${f}`); return i < 0 ? undefined : more[i + 1] ?? true; };
 if (!['open', 'close'].includes(what) || !Object.hasOwn(PEOPLE, name ?? '')) { console.log(`open or close, and one of: ${Object.keys(PEOPLE).join(' ')}`); process.exit(1); }
@@ -21,7 +21,7 @@ if (what === 'close') { const r = await ask(['close!']).catch(() => ({ ok: false
 if (await ask(['clock']).then(() => true, () => false)) { console.log(`${name} is on the stage already. Close first.`); process.exit(1); }
 
 const who = { ...PEOPLE[name], ...(laptop ? LAPTOP : {}), ...(process.env.FILM ? { size: { width: 390, height: 844 } } : {}) }, away = flag('at'), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-const out = path.join(here, 'out', `${new Date().toISOString().slice(0, 16).replaceAll(':', '')}-${name}-simulated`), room = mkdtempSync(path.join(tmpdir(), `room-${name}-`)); mkdirSync(path.join(room, 'pictures')); mkdirSync(out, { recursive: true });
+const out = path.join(here, 'out', `${new Date().toISOString().slice(0, 16).replaceAll(':', '')}-${name}-simulated`), room = mkdtempSync(path.join(tmpdir(), `room-${name}-`)); mkdirSync(path.join(room, 'pictures')); mkdirSync(path.join(out, 'evenings'), { recursive: true });
 writeFileSync(path.join(room, 'me.md'), self(readFileSync(path.join(root, 'docs/personas', `${name}.md`), 'utf8'))); copyFileSync(path.join(here, 'brief.md'), path.join(room, 'how.md'));
 writeFileSync(path.join(room, 'phone'), `#!/usr/bin/env node
 const q = require('node:http').request({ socketPath: ${JSON.stringify(address)}, method: 'POST' }, (r) => { r.pipe(process.stdout); r.on('end', () => { process.exitCode = r.statusCode === 200 ? 0 : 1; }); });
@@ -40,7 +40,7 @@ if (away) { site = away.replace(/\/$/, ''); invite = process.env.INVITE; if (!in
   world = spawn('node', ['e2e/world/world.mjs'], { cwd: path.join(root, 'apps/web'), env: { ...process.env, WORLD: `${base}`, ...(flag('model') ? { MODEL: flag('model') } : {}) }, stdio: 'ignore' });
   world.on('exit', (code) => { if (code) console.log(`Their world ended by itself (${code}).`); });
   for (let i = 0; ; i++) { if (await control('ready').then(() => true, () => false)) break; if (i > 120 || world.exitCode !== null) { console.log('Their world did not start.'); process.exit(1); } await wait(500); }
-  site = `http://localhost:${base + 11}`; ahead = moment(who.opens, who.zone) - Date.now(); await control('ahead', ahead); invite = await control('invite'); if (google) await control('google', APP);
+  site = `http://localhost:${base + 11}`; ahead = moment(who.opens, who.zone) - Date.now(); await control('ahead', ahead); invite = await control('invite', who.code ?? ''); if (google) await control('google', APP);
 }
 const now = () => Date.now() + ahead;
 /** At a real address the model is real as well. So many questions may go to it for each person, a try that is repeated counted too, and none once the service rests: then everybody stops. What stands here is kept in a file, so that a stage that fell over can still go back and forget what it began. */
@@ -69,7 +69,7 @@ const HELD = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html
 /** Their Google account: which keys lie in Vidura's hidden folder there. It is invented, and both of its addresses are played here (as in apps/web/e2e/world/google-way.spec.ts), so nothing of this ever reaches Google. Every device of theirs has the same account. */
 const folder = new Map(held_.folder), leaves = new Set(); let filed = 0;
 const called = `${name[0].toUpperCase()}${name.slice(1)}`, plain = (body) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Google account</title><body style="font:16px/1.5 sans-serif;margin:24px">${body}</body></html>`;
-async function account(context, d) {
+async function account(context, d, { folder, called }) {
   await context.route('https://accounts.google.com/**', async (route) => {
     if (d.off) { await route.abort('internetdisconnected'); return; }
     const q = new URL(route.request().url()).searchParams, token = `leave-${++filed}`, to = (m) => `${q.get('redirect_uri')}#${new URLSearchParams({ state: q.get('state'), ...m })}`, yes = to({ access_token: token, token_type: 'Bearer', expires_in: '3599', scope: q.get('scope') }), no = to({ error: 'access_denied' }); leaves.add(token);
@@ -90,11 +90,11 @@ async function account(context, d) {
   });
 }
 /** One thing with a screen. `door`: where it reaches the service. A browser keeps the records of each address apart, so another door is another device. */
-async function device(as, door) {
+async function device(as, door, whose = { folder, called }) {
   const context = await browser.newContext({ viewport: as.size, locale: as.locale, timezoneId: as.zone, colorScheme: as.dark ? 'dark' : 'light', reducedMotion: process.env.FILM ? 'no-preference' : 'reduce', serviceWorkers: 'block', acceptDownloads: true, ...(process.env.FILM ? { recordVideo: { dir: path.join(out, 'film'), size: as.size }, deviceScaleFactor: 2 } : {}), ...(as.agent ? { userAgent: as.agent } : {}), ...(as.device === 'phone' ? { hasTouch: true, isMobile: true } : {}) });
   const page = await context.newPage(), cdp = await context.newCDPSession(page), d = { as, context, page, cdp, site: door, told: [], happened: [], heard: new Set(), last: '', off: false, finger: undefined, touches: 0 };
   await page.exposeBinding('vidura_told', (_, t) => { d.told.push(t); });
-  await page.exposeBinding('vidura_copied', (_, t) => { copied = t; });
+  await page.exposeBinding('vidura_copied', (_, t, sheet) => { copied = t; if (sheet) d.happened.push('Your phone asks whom to send it to. You can say so now.'); });
   await page.exposeBinding('vidura_finger', () => {
     if (as.keeper === 'none') { d.happened.push('The computer says: there is no passkey for this here.'); return false; }
     return new Promise((yes) => { d.finger = yes; d.happened.push('Your phone asks for your finger, for Vidura. You can answer with `finger yes` or `finger no`.'); });
@@ -107,12 +107,14 @@ async function device(as, door) {
   if (as.slow) await cdp.send('Emulation.setCPUThrottlingRate', { rate: as.slow });
   if (as.net) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, downloadThroughput: as.net[0] * 128, uploadThroughput: as.net[0] * 64, latency: as.net[1] }); }
   await context.addInitScript(({ text }) => {
-    // The machine's side asks the engine itself (`records!`), beside the page and with numbers that the page never uses. The page passes over answers that are not its own.
+    // The machine's side asks the engine itself what would ring, beside the page and with numbers that the page never uses. The page passes over answers that are not its own.
     const Real = globalThis.Worker; globalThis.Worker = class extends Real { constructor(...a) { super(...a); if (/\/worker-/.test(String(a[0]))) globalThis.vidura_engine = this; } };
     // This browser cannot hear, and falls over when it is asked. The keyboard's own microphone is what `type` plays.
     Object.defineProperty(globalThis, 'SpeechRecognition', { configurable: true, value: undefined });
     // What is copied can be sent to oneself and opened on the other device.
     if (navigator.clipboard) navigator.clipboard.writeText = async (t) => { await globalThis.vidura_copied(t); };
+    // The phone's own sheet for sending is not drawn. What is handed to it is sent on, as if they had picked the right person there.
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (x) => { await globalThis.vidura_copied(x.url ?? x.text ?? '', true); } });
     const real = navigator.credentials;
     if (real) for (const way of ['create', 'get']) { const own = real[way].bind(real); real[way] = async (o) => { if (o?.publicKey && !await globalThis.vidura_finger()) throw new DOMException('closed', 'NotAllowedError'); return own(o); }; }
     document.addEventListener('DOMContentLoaded', () => {
@@ -138,7 +140,7 @@ async function device(as, door) {
   };
   if (!away) await context.route((u) => d.off && u.href.startsWith(`${d.site}/`), held);
   if (away) await bounds(context);
-  if (google) await account(context, d);
+  if (google) await account(context, d, whose);
   if (!away) await context.addInitScript(clockAt(ahead));
   return d;
 }
@@ -200,7 +202,7 @@ const typing = () => page.evaluate(() => { const e = document.activeElement; ret
 /** What stands in the fields. What stood there and is gone after Enter or a tap has been sent. */
 const written = () => page.evaluate(() => [...document.querySelectorAll('textarea, input:not([type=checkbox], [type=radio])')].map((e) => e.value.trim()).filter(Boolean)).catch(() => []);
 const local = (at) => new Intl.DateTimeFormat('sv-SE', { timeZone: who.zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(at);
-const sending = async (act) => { const before = await written(), at = now(); await act(); const after = await written(); for (const text of before) if (!after.includes(text) && await page.evaluate(() => location.protocol !== 'about:')) sent.push({ day: local(at).slice(0, 10), moment: `${shows(at, who.zone).split(/[ ,]/)[0]} ${local(at).slice(11)}`, text, heard: [] }); };
+const sending = async (act) => { const before = await written(), at = now(), real = Date.now(); await act(); const after = await written(); for (const text of before) if (!after.includes(text) && await page.evaluate(() => location.protocol !== 'about:')) sent.push({ day: local(at).slice(0, 10), moment: `${shows(at, who.zone).split(/[ ,]/)[0]} ${local(at).slice(11)}`, text, real, heard: [] }); };
 /** One question to the engine beside the page. It writes nothing. */
 const beside = (m, answer) => page.evaluate(({ m, answer }) => new Promise((yes, no) => {
   const w = globalThis.vidura_engine, n = 9e8 + Math.floor(Math.random() * 1e6); if (!w) { yes(null); return; }
@@ -216,9 +218,56 @@ async function passes(to) {
   rang.push(...all.filter((e) => e.at > since && e.at <= to && !rang.some((r) => r.id === e.id))); since = Math.max(since, to); return all.filter((e) => e.at > to);
 }
 /** Everybody's clock at once: the pages, the engines and the server. */
-async function moves(to) { for (const d of devices) await d.page.goto('about:blank'); ahead += to - now(); await control('ahead', Math.round(ahead)); for (const d of devices) { await d.context.addInitScript(clockAt(ahead)); await d.page.goto(`${d.site}/`); d.heard = new Set(); } }
-/** Everything on record. There is no way to it for now: see `READS` in people.mjs. */
-const kept_ = async () => [];
+async function moves(to) { const all = [...devices, ...(other ? [other.d] : [])]; for (const d of all) await d.page.goto('about:blank'); ahead += to - now(); await control('ahead', Math.round(ahead)); for (const d of all) { await d.context.addInitScript(clockAt(ahead)); await d.page.goto(`${d.site}/`); d.heard = new Set(); } }
+/** What is said after midnight stands on the evening before, so that day is looked at as well. */
+const nights = (days) => [...new Set(days.flatMap((d) => [new Date(Date.parse(`${d}T00:00Z`) - 864e5).toISOString().slice(0, 10), d]))].sort();
+/** Goes to a page of the app by its address and hears it whole. Whoever plays never does this, and hears nothing of it. */
+const pageAt = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await wait(250); for (let i = 0; i < 40 && await page.locator('[aria-busy=true]').count().catch(() => 0); i++) await wait(100); return reader(); };
+const flat = (t) => t.normalize('NFKC').replace(/\s+/g, ' ').trim();
+/** What stands under "What you said" on a day, and what each sentence became, as the page shows it to the person: `{ text, became }`. No tool reads the records themselves (the lead, 27 December): what the person can see is what counts. */
+const ROWS = 'main .said-list a[href*="#/said/"], main .said-list a[href*="#/turn/"]', idOf = (href) => decodeURIComponent(/#\/(?:said|turn)\/([^/]+)/.exec(href)?.[1] ?? '');
+async function saidOn(day) {
+  // A sentence with an answer opens its answer, and any other opens itself. What it became stands on the page of the sentence, whichever it was.
+  await pageAt(`#/words/${day}`); const all = await page.locator(ROWS).evaluateAll((e) => e.map((x) => ({ href: x.getAttribute('href'), row: x.innerText }))).catch(() => []), out = [];
+  for (const { href, row } of all) { const id = idOf(href); await pageAt(`#/said/${encodeURIComponent(id)}`); out.push({ id, day, row: flat(row), text: flat(await page.locator('main .turn').first().innerText({ timeout: 5000 }).catch(() => '')), became: await page.locator('main .gutter li').evaluateAll((e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean)).catch(() => []) }); }
+  return out;
+}
+const PAGES = { day: '#/', tasks: '#/tasks/personal', work: '#/tasks/work', goals: '#/track/goals', money: '#/track/money', body: '#/track/body', time: '#/track/time', notes: '#/notes', bell: '#/bell' };
+/** Is somebody in, so that there are pages to look at? */
+const isIn = () => page.getByRole('textbox', { name: /./ }).count().then((n) => n > 0, () => false);
+/** The app gone through in the evening, page by page, and put back where it was. A picture of each is kept, taller than their screen, so that whoever looks afterwards sees it whole. `more`: other days that something was wanted for. */
+async function pagesOf(days, more, keep) {
+  if (!await isIn()) return { pages: {}, said: [] }; const was = new URL(page.url()).hash || '#/', pages = {}, said = [], tall = { ...hand.as.size, height: 1500 };
+  try {
+    await page.setViewportSize(tall); for (const [n, at] of [...Object.entries(PAGES), ...more.map((d) => [d, `#/day/${d}`])]) { pages[n] = await pageAt(at); await wait(250); if (keep) await page.screenshot({ path: path.join(out, 'evenings', `${keep}-${n}-simulated.png`) }).catch(() => {}); }
+    for (const d of nights(days)) said.push(...await saidOn(d));
+  } finally { await page.setViewportSize(hand.as.size); await pageAt(was); hand.told.length = 0; hand.last = ''; }
+  return { pages, said };
+}
+/** Which sentences stand there, by the address that the page gives each. */
+const standing = async () => { await page.getByRole('navigation', { name: 'Places' }).waitFor({ timeout: 15_000 }).catch(() => {}); if (!await isIn()) return []; const was = new URL(page.url()).hash || '#/', all = []; for (const d of nights(sent.map((s) => s.day))) { await pageAt(`#/words/${d}`); all.push(...(await page.locator(ROWS).evaluateAll((e) => e.map((x) => x.getAttribute('href'))).catch(() => [])).map(idOf)); } await pageAt(was); return all; };
+
+// ---- the other one ----
+
+/** Who shares something with them (`WITH`): a phone, an account and an invite of his own, and a script in place of a head. */
+let other;
+const theirs = (p, name) => p.getByRole('button', { name, exact: true });
+async function tells(words) {
+  const p = other.d.page, bar = p.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await p.evaluate(() => { location.hash = '#/'; }); await bar.fill(words, { timeout: 20_000 }); await p.keyboard.press('Enter'); await wait(1500);
+  const may = theirs(p, 'Yes, you may'); if (await may.isVisible()) await may.click(); await p.locator('.turn .voice, .gutter-card .voice').first().waitFor({ timeout: 40_000 }).catch(() => {}); await wait(1500);
+}
+async function otherComes(link) {
+  const w = WITH[name]; if (!other) {
+    const mine = { folder: new Map(), called: w.name }, door = `http://localhost:${base + 13}`, d = await device({ ...who, blind: undefined, slow: undefined, net: undefined, text: undefined }, door, mine); other = { d, w, in: false, did: 0 };
+    d.finger = undefined; await d.page.goto(`${door}/i#${await control('invite')}`); await theirs(d.page, 'Continue with Google').click({ timeout: 30_000 }); await theirs(d.page, w.name).click({ timeout: 30_000 }); await d.page.getByRole('textbox', { name: /./ }).first().waitFor({ timeout: 40_000 }); const sir = theirs(d.page, 'Sir'); if (await sir.isVisible()) await sir.click(); await wait(800); await tells('Remind me to pay the rent');
+  }
+  const p = other.d.page, u = new URL(link); await p.goto('about:blank'); await p.goto(`${other.d.site}${u.pathname}${u.hash}`); await p.getByLabel('What the others call you').fill(w.name, { timeout: 30_000 }); await theirs(p, 'Join').click();
+  const digits = (await p.locator('[data-digits] .hidden').textContent({ timeout: 60_000 })).replace(/\s/g, ''); void theirs(p, 'Yes, the same').click().then(() => p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).waitFor({ timeout: 90_000 })).then(async () => { other.in = true; for (const t of w.first) await tells(t); }, (e) => { console.log(`The other one did not get in: ${e.message.split('\n')[0]}`); });
+  return `${w.name} opens it on his phone and reads out six digits: ${digits.slice(0, 3)} ${digits.slice(3)}. He has tapped that they are the same.`;
+}
+/** What he does by himself on a later day. */
+async function otherDoes() { if (!other?.in) return; const p = other.d.page; await p.goto(`${other.d.site}/`).catch(() => {}); await wait(2500); for (const t of other.did++ ? [] : other.w.later) await tells(t).catch((e) => console.log(`The other one could not say it: ${e.message.split('\n')[0]}`));
+  await p.evaluate(() => { location.hash = '#/tasks/shared'; }); await wait(1500); const box = p.getByRole('checkbox', { name: /^Done: / }).first(); if (await box.isVisible()) await box.click(); await wait(1500); await p.screenshot({ path: path.join(out, 'evenings', `other-${other.did}-simulated.png`) }).catch(() => {}); }
 
 // ---- the second device ----
 
@@ -230,18 +279,21 @@ async function scan(png) {
   const { w, h, px } = await dark.evaluate(async (b) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${b}`)).blob()), c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data; let t = ''; for (let k = 0; k < d.length; k += 32768) t += String.fromCharCode(...d.subarray(k, k + 32768)); return { w: i.width, h: i.height, px: btoa(t) }; }, png.toString('base64'));
   const t = jsQR(new Uint8ClampedArray(Buffer.from(px, 'base64')), w, h)?.data; return t && /^https?:/.test(t) ? t : undefined;
 }
-/** After each step on the way in: how many new words, and whether they are back at something they have seen. It ends when what they had before stands there. */
+/** After each step on the way in: how many new words, and whether they are back at something they have seen. It ends when they are in. */
 async function wayOn(does, text, read) {
   if (!way || way.done) return; way.steps++; way.words += read; const face = text.split('\n').filter((l) => /heading|button|link/.test(l)).slice(0, 12).join('\n');
   if (/^(tap|press)/.test(does) && way.seen.has(face) && face !== way.face) way.again++; way.seen.add(face); way.face = face;
   if (hand === first && way.old) return;
-  const have = (await kept_()).filter((r) => r.act === 'said').map((r) => r.id); if (way.before.length && way.before.every((t) => have.includes(t))) { way.done = true; way.seconds = Math.round(spent - way.from); way.touches = devices.reduce((n, d) => n + d.touches, 0) - way.at0; }
+  // They are in once the four words of the app stand there. What came along is looked at when all is over (`ended_`): a look now would move the page under their finger.
+  // With the ways from before an empty app stands there too, so on its first page, and nowhere else, it is looked whether the old sentences are there.
+  const home = /^(#\/)?$/.test(new URL(page.url()).hash), have = !google && home && way.before.length && /navigation "Places"/.test(text) ? await standing() : [];
+  if (/navigation "Places"/.test(text) && (google || (home && way.before.length && way.before.every((t) => have.includes(t))))) { way.done = true; way.seconds = Math.round(spent - way.from); way.touches = devices.reduce((n, d) => n + d.touches, 0) - way.at0; }
 }
-/** By the record and not by its words: whoever begins again without the old may well say the same once more. */
+/** By its address and not by its words: whoever begins again without the old may well say the same once more. */
 /** How it ended: everything is there, part of it, a new beginning without the old, or not in at all. */
 async function ended_() {
-  const d = devices.at(-1), was = hand; take(d); const have = (await kept_()).filter((r) => r.act === 'said').map((r) => r.id); const left = SECOND[name].gives ? (take(first), (await kept_()).length > 0) : undefined; take(was); const there = way.before.filter((t) => have.includes(t)).length;
-  return { had: way.before.length, there, left, end: !READS ? 'not looked at' : !way.before.length ? 'nothing was there before' : there === way.before.length ? 'everything is there' : there ? 'a part is there' : have.length ? 'began again without the old' : 'not in', ...(way.done ? {} : { seconds: Math.round(spent - way.from), touches: devices.reduce((n, x) => n + x.touches, 0) - way.at0 }), before: undefined };
+  const d = devices.at(-1), was = hand; take(d); const have = await standing(); const left = SECOND[name].gives ? (take(first), (await standing()).length > 0) : undefined; take(was); const there = way.before.filter((t) => have.includes(t)).length;
+  return { had: way.before.length, there, left, end: !way.before.length ? 'nothing was there before' : there === way.before.length ? 'everything is there' : there ? 'a part is there' : have.length ? 'began again without the old' : 'not in', ...(way.done ? {} : { seconds: Math.round(spent - way.from), touches: devices.reduce((n, x) => n + x.touches, 0) - way.at0 }), before: undefined };
 }
 const KEYS = { enter: 'Enter', tab: 'Tab', escape: 'Escape', backspace: 'Backspace', space: 'Space' };
 const wrong = (t) => { throw new Error(t); };
@@ -250,8 +302,18 @@ const does = {
   clock: async () => shows(now(), who.zone),
   'now!': async () => `${Math.round(now())}`,
   'minute!': async () => minute(),
-  /** For the machine's side and not for the person: play.mjs asks for it in the evening, and it leaves no line in the diary. */
-  async 'records!'() { const agenda = await passes(now()), was = hand; let records = []; for (const d of devices) { take(d); const r = await kept_(); if (r.length > records.length) records = r; } take(was); return JSON.stringify({ reads: READS, now: now(), day: local(now()).slice(0, 10), sent, rang, agenda, records }); },
+  /** For the machine's side and not for the person: play.mjs asks for it in the evening, and it leaves no line in the diary. `days`: whose sentences are looked at; `more`: other days whose page is; `keep`: how the pictures begin. */
+  async 'evening!'(wants = '{}') { const { days = [...new Set(sent.map((s) => s.day))], more: days_ = [], keep = '' } = JSON.parse(wants), agenda = await passes(now()); return JSON.stringify({ now: now(), day: local(now()).slice(0, 10), sent, rang, agenda, ...await pagesOf(days, days_, keep) }); },
+  /** Said in passing, on a day that nobody plays. The stage writes it into the bar and waits for the answer. A card that wants a tap stays as it is, as with somebody who puts the phone away. */
+  async 'says!'(...a) {
+    const words = a.join(' '), bar = page.getByRole('textbox', { name: 'Tell Vidura, or ask' }); if (!await bar.isVisible().catch(() => false)) { write(`in passing: ${words}`, { also: ['there was nowhere to say it'] }); return 'There was nowhere to say it.'; }
+    await bar.fill(words); await sending(async () => { await page.keyboard.press('Enter'); await wait(900); }); for (let i = 0; i < 80 && await page.locator('[aria-busy=true], .turn p.reading[role=status]').count().catch(() => 0); i++) await wait(250); await wait(500);
+    await see(`in passing: ${words}`); return sent.at(-1)?.heard.join(' / ') || 'Nothing was said aloud.';
+  },
+  'sent!': async () => JSON.stringify(sent),
+  'other!': async () => { await otherDoes(); return 'Done.'; },
+  /** Gives the link that was copied to whoever shares something with them, and says what comes back. */
+  async give() { if (!WITH[name] || away) wrong('There is nobody beside you to give it to.'); if (!/\/with#/.test(copied)) wrong('You have copied no link that would let anybody in.'); spent += 10; hand.happened.push(await otherComes(copied)); return see(`send the link to ${WITH[name].name}`); },
   async tap(...a) {
     if (a.length === 2 && a.every((x) => /^\d+$/.test(x))) { const [x, y] = a.map(Number); if (x >= hand.as.size.width || y >= hand.as.size.height) wrong('That is beside the screen.'); await sending(() => press(x, y)); return see(`tap ${x} ${y}`); }
     const nth = /^\d+$/.test(a.at(-1)) && a.length > 1 ? Number(a.pop()) : 0, words = a.join(' ') || wrong('Tap what?'), all = await places(words), seen = all.filter((p) => p.at);
@@ -287,7 +349,7 @@ const does = {
   /** The day of the second device. play.mjs says it, and the person cannot. */
   async 'second!'() {
     const two = SECOND[name] ?? wrong('Nobody has said why.'); if (way || away) wrong('Not here, or not again.'); const to = moment(two.at, who.zone); if (to > now()) { await passes(to); await moves(to); }
-    const records = await kept_(), locks = first.keeper ? (await first.cdp.send('WebAuthn.getCredentials', { authenticatorId: first.keeper })).credentials.length : 0; way = { kind: two.kind, old: two.old, offered, locked: locks > 0, paper: !!paper, before: records.filter((r) => r.act === 'said').map((r) => r.id), taps: 0, back: 0, missed: 0, again: 0, words: 0, from: spent, seen: new Set(), touches: 0, steps: 0, done: false };
+    const there = await standing(), locks = first.keeper ? (await first.cdp.send('WebAuthn.getCredentials', { authenticatorId: first.keeper })).credentials.length : 0; way = { kind: two.kind, old: two.old, offered, locked: locks > 0, paper: !!paper, before: there, taps: 0, back: 0, missed: 0, again: 0, words: 0, from: spent, seen: new Set(), touches: 0, steps: 0, done: false };
     const door = `http://localhost:${base + 12}`;
     // The same account keeps the passkeys, so it is the same keeper at another door. A made-up keeper cannot hand its secret to a second one.
     if (two.keeper === 'same') { await first.page.goto('about:blank'); lost = first.site; first.site = door; first.heard = new Set(); first.last = ''; first.told.length = 0; first.happened.length = 0; } else { const d = await device({ ...who, ...two, device: two.device ?? 'phone' }, door); devices.push(d); take(d); }
@@ -307,21 +369,22 @@ const does = {
 /** The way a person would do it. What it says is looked at, and nothing is taken for gone that was not said to be gone. */
 async function forget() {
   try {
-    for (const d of devices) { d.finger?.(false); d.off = false; await d.context.setOffline(false); if (base) await control('mend', new URL(d.site).port); }
+    await other?.d.context.close().catch(() => {}); for (const d of devices) { d.finger?.(false); d.off = false; await d.context.setOffline(false); if (base) await control('mend', new URL(d.site).port); }
     take(first); if (lost) { first.site = lost; }
     await page.goto('about:blank'); await page.goto(`${hand.site}/`); const pick = page.getByRole('button', { name: called, exact: true });
     if (google) { await page.getByRole('button', { name: 'Continue with Google' }).or(page.getByRole('textbox', { name: /./ })).first().waitFor({ timeout: 20_000 }); if (!folder.size && await page.getByRole('button', { name: 'Continue with Google' }).isVisible()) return 'Nothing was begun: they never came in.';
       // A stage that fell over comes back as a new device, with the key that was kept.
       if (await page.getByRole('button', { name: 'Continue with Google' }).isVisible()) { await page.getByRole('button', { name: 'Continue with Google' }).click(); await pick.click(); await page.getByRole('textbox', { name: /./ }).first().waitFor({ timeout: 40_000 }); } }
     const bar = page.getByRole('textbox', { name: /./ }).first(), yes = page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first(), gone = page.getByText(/^Gone from this device now\./).first();
-    // Whoever never said a word is still asked how to be addressed. A sentence in place of the answer is a sentence.
-    for (let i = 0; i < 2 && !await yes.isVisible(); i++) { await bar.waitFor({ timeout: 20_000 }); await bar.fill('Forget everything'); await page.keyboard.press('Enter'); await yes.waitFor({ timeout: 15_000 }).catch(() => {}); }
+    // By the button on the page about them. Since only the AI reads, a sentence would have to go out to it first. Whoever never said how to be addressed is asked that before anything else.
+    await bar.waitFor({ timeout: 20_000 }); const sir = page.getByRole('button', { name: 'Sir', exact: true }); if (await sir.isVisible()) { await sir.click(); await wait(1500); }
+    await page.evaluate(() => { location.hash = '#/you'; }); await page.getByRole('button', { name: 'Forget everything' }).first().click({ timeout: 15_000 }); await yes.waitFor({ timeout: 15_000 });
     await yes.click({ timeout: 5000 });
     // It is asked once more, in a box of its own, and then for the lock where the person made one. Their finger says yes, or the key on paper that they were shown.
     await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); const typed = page.getByLabel(/our key on paper$/);
     for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (/^https:\/\/accounts\./.test(page.url())) await pick.click(); else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
     await gone.waitFor({ timeout: 1000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
-  } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); return e; }
+  } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); console.log(`What stood there when it was not gone:\n${(await reader()).slice(0, 2500)}`); return e; }
 }
 /** Whoever never opened a picture has only listened, and says nothing about what is seen. The disk keeps when a file was last read. */
 const looked = () => diary.filter((d) => d.picture && statSync(path.join(room, 'pictures', d.picture), { throwIfNoEntry: false })?.atimeMs > 0).length;

@@ -1,4 +1,4 @@
-// Runs the lines of paid.txt, for .github/workflows/paid.yml. A line is one of the runners and its options, and names what it may spend.
+// Runs the lines of paid.txt, for .github/workflows/paid.yml. Every machine looks at all lines and at their caps together before it runs its own: PART is the number of a line that plays the personas, or `rest` for all others. `node paid.mjs parts` says which there are, and runs nothing. A line is one of the runners and its options, and names what it may spend.
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { at } from './phone.mjs';
@@ -15,8 +15,11 @@ for (const l of lines) {
   sum += +cap[1];
 }
 if (sum > MOST) { console.error('These lines together are above the cap of one push.'); process.exit(2); }
+const plays = (l) => l.startsWith('../personas/play.mjs '), parts = [...(lines.some((l) => !plays(l)) || !lines.length ? ['rest'] : []), ...lines.flatMap((l, i) => (plays(l) ? [String(i + 1)] : []))];
+if (process.argv[2] === 'parts') { console.log(JSON.stringify(parts)); process.exit(0); }
+const part = process.env.PART; if (part && !parts.includes(part)) { console.error('There is no such part.'); process.exit(2); }
 let failed = false;
-for (const l of lines) {
+for (const l of lines.filter((l, i) => !part || (part === 'rest' ? !plays(l) : part === String(i + 1)))) {
   const [file, ...args] = l.split(' '); console.log(`\n== ${bare(l)}`);
   if (spawnSync(process.execPath, [fileURLToPath(at(file)), 'live', '--yes-spend', ...args], { stdio: 'inherit' }).status) failed = true;
 }

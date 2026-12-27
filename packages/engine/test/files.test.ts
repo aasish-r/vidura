@@ -92,7 +92,8 @@ test('Undo takes it back for as long as it can be undone itself, and after that 
   t.now += 32 * DAY; await until(() => !t.files && !has(a, id) && !has(b, id), 'it stays', a, b); t.calls.length = 0; await quiet(a, b); assert.deepEqual(t.calls, [], 'and once is enough');
 });
 test('one that is taken back before it went does not go', async () => {
-  const { t, a } = await pair(); t.before = (_, call) => { if (call === 'filePut') throw new Offline('cut'); }; const { change } = await hand(a, page(2000)); await a.e.run({ do: 'undo', change }); t.before = () => {}; await quiet(a); assert.equal(t.files, 0);
+  const { t, a } = await pair(); t.before = (_, call) => { if (call === 'filePut') throw new Offline('cut'); }; const { change } = await hand(a, page(2000)); await quiet(a); assert.equal(t.files, 0); await a.e.run({ do: 'undo', change }); t.before = () => {}; t.calls.length = 0;
+  for (let i = 0; i < 3; i++) { t.now += 600_000; await quiet(a); } assert.deepEqual([t.files, t.calls], [0, []], 'also when the wait after the try that failed is over');
 });
 test('over the limit the one used longest ago leaves this device, and only after it was read back; it opens all the same', async () => {
   const { t, a, b } = await pair({ room: 9000 }), one = await hand(a, page(5000, 1), 'one.png'), two = await hand(a, page(5000, 2), 'two.png'); await until(() => cloud(a, one.id) && cloud(a, two.id), 'both', a, b); await quiet(a); assert.ok(has(a, one.id) && has(a, two.id), 'nothing of today goes');

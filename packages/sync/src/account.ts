@@ -333,6 +333,8 @@ export class Account {
       drop();
     }
   }
+  /** For a look while the app is closed: a token, which only reads, and the key of today. undefined: it is not signed in, or this device is alone. */
+  get reading(): { token: string; space: Uint8Array; epoch: number; key: Uint8Array } | undefined { return this.#token && this.#vault ? { token: this.#token, space: this.#lock.space, ...this.#lock.reading } : undefined; }
   /** Hear about new boxes while the app is open. When the line breaks it is opened again, after longer and longer gaps. */
   listen(heard: (head: number, ring?: number) => void): () => void {
     let hush = () => {}, over = false, misses = 0;

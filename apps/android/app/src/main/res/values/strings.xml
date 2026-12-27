@@ -4,6 +4,7 @@
     <string name="tile">Say it</string>
     <string name="channel_exact">At the exact time</string>
     <string name="channel_rest">Other reminders</string>
+    <string name="channel_groups">When somebody in a group asks you</string>
     <string name="touch">Open what you sealed</string>
     <string name="prove">Change who can open your records</string>
     <string name="forget">Forget everything</string>

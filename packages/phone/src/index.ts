@@ -119,7 +119,7 @@ export type What =
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
   /** What bank mails said, read on this device. The mails are not in it. */
   | { source: 'mail'; kind: 'read'; body: MailBody }
-  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };   // whole: the phone still knew the full day
+  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } };   // whole: the phone still knew the full day
 /** One reading of a mailbox. `from`: when it began. What stands in `facts` is the reader's own (packages/money), and nobody here looks into it. */
 export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; /** Which banks have written at all, by their id on our list. */ wrote?: Record<string, { name: string; n: number }>; end: 'all' | 'later' | 'ended' }
 export interface Stretch { from: number; to: number }

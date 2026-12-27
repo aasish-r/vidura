@@ -130,6 +130,8 @@ const OWN_DAYS = /^(?=.{3,120}$)(?:.*[?？]\s*$|(?:(?:hey|ok|okay|so|please|vidu
 const PLAIN = /\b(?:mov|shift|push|reschedul|postpon|cancel|call(?:ed)? off|scrap|is off|radd|list)/i, SPENT = /\b(?:what|how much)\b.*\b(?:spen[dt]|pa(?:id|y)\b)|\b(?:spending|spends|expenses)\b|\bkitn[aei]\b.*\b(?:kharch|spend)/i, plainAsks = () => import('./plain-asks.ts').catch(() => undefined);
 /** Words of a bill among many, of something half paid, of a shift that somebody else has, and of "the rest": what a reader makes of them is looked at again (misread.ts, #182). */
 const MISREAD = /divid|divis|split|rachad|repartid|partag|geteilt|baan?t|half|partly|partial|metade|mitad|moiti|hälfte|haelfte|halfte|halb |metà|a+dha|paid|bezahlt|(?<!\p{L})(?:my|mi|meu|mon|meinen?|mio) \p{L}|(?<!\p{L})(?:rest|resto|reste|remain\p{L}*|balance|baa?ki)(?!\p{L})/iu;
+/** Perhaps the word for an app of the phone (app-said.ts, #185). */
+const APPS = /(?<!\p{L})(?:my time|time|useful|work|job|studies|school|distract\w*|distraction|helps me|count(?:ing)?)(?!\p{L})/iu;
 /** Sentences that count-said.ts and first-said.ts may read (#178). */
 const COUNTS = /(?<!\p{L})(?:count|track|tally)(?!\p{L})|^(?:and|also|plus) /iu, FIRST = /\p{L}.*[,;] ?\S|^(?:please )?(?:text|message|email|whatsapp|write to|reply to|book|order) | my (?:\p{L}+ )?(?:shift|turn|slot|duty|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|^(?:.{0,16} )?(?:i|we) \p{L}+/iu, countSaid = () => import('./count-said.ts').catch(() => undefined);
 /** "Nights I'm up": what is counted is a night and not how often (nights-told.ts, #180). */
@@ -193,6 +195,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     const m = await import('./asked-days.ts'), q = m.askedDays(text, h.me.today, h.me.now), l = q && await h.days(q), told = l && m.daysLine(q, l, h, v); if (told) return { ...nothing(keep), state: 'done', ...told };
     if (l) missed = m.notOnRecord(q, l, h, v);
   }
+  if (h.appIs && !weighs && !h.me.noting && !asked && APPS.test(text)) { const m = await import('./app-said.ts').catch(() => undefined), x = m?.appSaid(text, h); if (x) return { ...nothing(keep), state: 'done', change: await h.appIs({ ids: x.ids, as: x.as }), line: m!.appLine(x) }; }
   if (!weighs && !h.me.noting && here?.tier !== 'command' && SPENT.test(text) && !nearOne(text, h.me)) { const x = await (await plainAsks())?.spentAsk(text, h, quiet); if (x) return { ...nothing(keep), state: 'done', ...x }; }
   // "2 coffees", and "How many coffees this week?": what is counted for them stands here, so nobody else is asked (#178). A question that is open is answered first.
   if (h.me.counts?.length && !weighs && !h.me.noting && !asked && !nearOne(text, h.me) && text.length < 100) { const m = await countSaid(), d = m?.mention(text, h.me.counts, h.me.today), n = d ? undefined : await m?.howMany(text, h, quiet); if (d) return m!.counted(d, h, v, keep); if (n) return { ...nothing(keep), state: 'done', ...n }; }
@@ -231,9 +234,9 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (!weighs && h.me.reminds?.length && !asked && !h.me.noting && !/[?？]/.test(text) && text.split(/\s+/).length <= 10) { const a = await (await nearRules())?.changedMind(text, h.me.reminds, h, v, keep); if (a) return a; }
   if (!weighs && h.me.where && saysPlace(text, h.me.where.all.map((x) => x.name)) && !h.me.noting && here?.tier !== 'command' && isRequest(text)) { const a = await (await import('./by-place-turn.ts')).whenThere(text, h, v, keep, { commit, turn, ask }); if (a) return a; }
   if (!weighs && saysLength(text) && !h.me.near && !h.me.noting && here?.tier !== 'command' && isRequest(text)) { const a = await (await nearRules())?.fromNowOn(text, asked, h, v, keep); if (a && 'state' in a) return onRecord(warned(asked?.need === 'time' && asked.wished ? await thenMore(asked.wished, a, v, h.me.today) : a, text, h), text, h, quiet); if (a) h = a; }
-  // "Which day?" "Friday 5 pm." "Christmas." "In 3 days."
+  // "Which day?" "Friday 5 pm." "Christmas." "In 3 days." The rules for it are fetched. Where they do not come, as in a first minute without a connection, whatever else was said goes its usual way.
   // An hour that is over cannot be meant, so the day is asked once more. "When shall I remind you?" "Tomorrow at 6 pm": the day counts as well as the hour.
-  if ((asked?.need === 'day' || (asked?.need === 'time' && !asked.deed.dose && !asked.deed.repeat)) && !h.me.noting && text.split(/\s+/).length <= 8) { const when = await (await import('./day-typed.ts')).dayTyped(text, asked.deed, h), day = asked.need === 'day'; if (when === 'over') { if (day) { const q = ask(asked, v, nothing(keep)); return { answers: true, ...q, question: { ...q.question!, options: daysFor(asked.deed, h, v) } }; } }
+  if ((asked?.need === 'day' || (asked?.need === 'time' && !asked.deed.dose && !asked.deed.repeat)) && !h.me.noting && text.split(/\s+/).length <= 8) { const when = await (await import('./day-typed.ts').catch(() => undefined))?.dayTyped(text, asked.deed, h), day = asked.need === 'day'; if (when === 'over') { if (day) { const q = ask(asked, v, nothing(keep)); return { answers: true, ...q, question: { ...q.question!, options: daysFor(asked.deed, h, v) } }; } }
     else if (when?.at && asked.need === 'time') { const a: Answer = { answers: true, ...await filed([{ ...asked.deed, when }], asked, h, plainVoice(v), keep, asked.filed ? h.me.askedChange : undefined) }; return asked.wished ? thenMore(asked.wished, a, v, h.me.today) : a; }
     else if (when && day) return { answers: true, ...await commit([chosen({ ...asked.deed, when })], h, v, keep, []) }; }
   const its = asked?.need === 'day' && asked.deed.repeat === 'weekly' && !asked.deed.dose && !h.me.noting ? (await oftenRules())?.daysTold(text, h.me.today, (await daysSaid()).rhythmIn) : undefined; if (its && asked?.need === 'day') return { answers: true, ...await commit([counted({ ...asked.deed, days: { on: its } }, since(asked.deed, h))], h, v, keep, []) };
@@ -1232,6 +1235,8 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (heard) for (const d of p.deeds) d.heard = true;
   const refusal = first && [refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v), onList(first, p.deeds, h, v)].filter(Boolean).join(' ');
   if (p.deeds.length && p.lost) p.over ??= p.lost;
+  // A number, an hour, a sum or a share of the sentence that stands in no entry (#182): put back where the words leave no doubt, and else named. Not where a question looks at the words anyway, or something was declined.
+  let left = ''; if (!('tier' in r) && p.deeds.length && !p.queries.length && !p.question && !p.cannot.length && !p.over && !r.loose && FIGURE.test(keep)) { const m = await import('./left-out.ts').catch(() => undefined); if (m) { p.deeds = m.putBack(keep, p.deeds); left = m.leftOutOf(keep, p.deeds).join(', '); } else p.unlooked = true; }
   // A reader that made work of it, on days that come again: the same record, and nothing that stands at an hour (#148). Where it left the end out, the words have it.
   if (h.worksAt && p.deeds.length > 0 && p.deeds.length < 3 && !p.queries.length && !p.question && p.deeds.every((d) => d.repeat && d.do !== 'drop' && d.what === p.deeds[0].what && JSON.stringify(d.days) === JSON.stringify(p.deeds[0].days) && d.repeat === p.deeds[0].repeat) && SAYS_WORK.test(said)) {
     const [d, d2] = p.deeds, on = d.days?.on ?? (d.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : d.repeat === 'daily' && !d.days ? [0, 1, 2, 3, 4, 5, 6] : undefined), named = on && /^(?:(?:i |go to |at |in |my |the )*)(?:work(?:ing)?|office|job|duty|shift|kaam)(?: hours?)?$/i.test(on.length > 3 ? d.what.trim().replace(/ (?:at|in|for) [\p{L} ]{2,40}$/iu, '') : d.what.trim());
@@ -1251,7 +1256,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   // What was named and not touched is said beside what was done, or it would seem to be done as well.
   if (also && !refusal) { if (p.question) p.question = { ...p.question, text: `${also} ${p.question.text}` }; else if (a.line && p.deeds.length) a = { ...a, line: `${a.line} ${also}` }; }
   // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
-  const aside = refusal ? '' : p.over ? say('notUnderstood', { words: p.over }, quiet) : p.unlooked && p.deeds.length ? say('notAllChecked', {}, quiet) : '';
+  const aside = refusal ? '' : p.over ? say('notUnderstood', { words: p.over }, quiet) : left ? say('detailLeft', { words: left }, quiet) : p.unlooked && p.deeds.length ? say('notAllChecked', {}, quiet) : '';
   if (aside) { const line = aside; if (p.question) p.question = { ...p.question, text: `${line} ${p.question.text}` }; else if (a.line) a = { ...a, line: `${a.line} ${line}` }; }
   if (!refusal && a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
   // A number that nobody can name was left out. One question, and only when nothing more pressing is asked.
@@ -1364,7 +1369,9 @@ const EVERY_DAY = /(?<!\p{L})(?:every|each|daily|twice a day|\p{L}+ times a day|
 /** What people do every day, and `strange` does not know. Beside a tablet nobody asks whether football is one. */
 const DOINGS = /^(?:football|cricket|badminton|tennis|chess|karate|ballet|choir|netflix|physio\p{L}*|prayers?|journal|plants|aerobics|crossfit|exercises?|skincare|moisturi[sz]er|sunscreen|mosque|aarti|riyaz|sadhana|news|podcast|bedtime|sleep)$/iu;
 /** "Kiran needs Xyzol at 9 pm every day". */
-const NEEDS = /(?<!\p{L})(?:needs?|braucht|necesita|precisa|a besoin|ha bisogno|chahiye)(?!\p{L}| to(?!\p{L}))/iu;
+const NEEDS = /\bneeds?\b(?! to\b)/i;
+/** May there be a figure, an hour or a share in it? The beginnings of the words are enough: left-out.ts looks properly. */
+const FIGURE = /\d|\b(?:tw|th[ir]|fo|fi|si|se|ei|ni|no|te|el|half|mid|quar)/i;
 const TAKES = /(?<!\p{L})(?:take|taking|give|giving|dose|doses|dosage|swallow|dosis|dosi|tomar\p{L}*|tomo|dar(?:le|e|gli|ne|me|lhe)?|doy|dou|prendere\p{L}*|prendo|donner|prendre|prends|nehmen|nehme|geben|gebe|einnehmen|le ?lu+n?|leni|lena|de ?du+n?|dena|deni|khila\p{L}*|kha ?lu+n?|minum|kunywa|uminom|inumin|wziąć|dać)(?!\p{L})/iu;
 const READS = /\d{2,3} ?\/ ?\d{2,3}|(?<!\p{L})(?:reading|report|result|bp|pressure|sugar|glucose|cholesterol|hba1c|tensi[oó]n|press[aã]o|pressione|blutdruck|az[uú]car|a[cç][uú]car|glicemia|zucker|tension art\p{L}*|weight|bmi|scan|symptom\p{L}*|normal\p{L}*|high|low|alt[ao]|baix[ao]|bass[ao]|hoch|zyada|kam)(?!\p{L})/iu;
 /** What was declined stands on the list, and the line says so. Where the line has the day in it, it has said it already. */

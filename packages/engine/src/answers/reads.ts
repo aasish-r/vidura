@@ -13,7 +13,7 @@ export const reads = (c: Ctx, k: string): boolean => { const t = c.s.find(`reads
 const CAME: Record<(typeof READS)[number], (h: Happening) => boolean> = {
   calendar: (h) => h.via === 'read' && (h.id.startsWith('cal:') || (h.act === 'do' && !h.effects.length)), mail: (h) => !!h.from?.some((s) => s.id.startsWith('mail:')),
   health: (h) => h.via === 'measured' && (/^(slept|steps|weight|cycle|moved):/.test(h.id) || h.effects.some((e) => ['sleep', 'steps', 'weight', 'cycle', 'exercise'].includes(e.thing))),
-  screen: (h) => h.via === 'measured' && (h.id.startsWith('screen:') || h.effects.some((e) => e.thing === 'screen')),
+  screen: (h) => h.via === 'measured' && (/^(screen|apps):/.test(h.id) || h.effects.some((e) => e.thing === 'screen')),
 };
 /** The stamp of the newest record that came from each, in one walk through all of them. Kept until something is written. */
 const newest = (c: Ctx): Partial<Record<(typeof READS)[number], string>> => c.s.once('came from', () => {

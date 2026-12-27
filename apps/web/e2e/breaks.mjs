@@ -13,6 +13,7 @@ const BREAKS = [
   ['a position is looked up after a no', 'src/phone.ts', "if (may !== 'yes') return 'no';\n  const spot", 'const spot', 'a no to the phone costs the place alone'],
   ['the phone asks for the place before anybody said why', 'src/screens/say/turn.tsx', 'if (await mayBeSeen()) await look();', 'if (true) await look();', 'why comes before the phone'],
   ['after an empty folder no other account is offered', 'src/google-flow.ts', ': G.noRecords, other: true });', ': G.noRecords });', 'the wrong one of four accounts'],
+  ['without a connection every sentence after an open question fails', '../../packages/assistant/src/turn.ts', "(await import('./day-typed.ts').catch(() => undefined))?.dayTyped(", "(await import('./day-typed.ts')).dayTyped(", 'with no file to be had'],
   ['an invite given by hand is lost on the way to Google', 'src/invited.ts', "invited.value = code; await keep('invite', code); };", 'invited.value = code; };', 'an invite is given to the app by hand'],
   ['anything that is typed is an invite', 'src/screens/keys/google.tsx', 'if (!code) { await', 'if (false) { await', 'an invite is given to the app by hand'],
   ['Google\'s calendar is offered to everybody while the owner tries it', 'src/google-on.ts', 'head?.dataset.for === \'all\' || trying() ? given', 'head ? given', 'offered only in a browser that was opened for it'],

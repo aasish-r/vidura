@@ -74,6 +74,7 @@ const PARTS: Part[] = [
   { what: OWES, when: 'when a debt is said, or a line gets a sum', is: /^shares-/, most: 6_000 },
   { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 10_000, without: [GATE] },
   { what: 'two tablets in one breath', when: 'when a model has read a sentence with a tablet in it', is: /^pills-apart-/, most: 5_000, bare: true },
+  { what: 'what a reader left out of a sentence with a figure', when: 'when a model has read one', is: /^left-out-/, most: 7_000, without: [GATE] },
   { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 13_000, without: [PAPER, GATE] },
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'two days in one sentence, and the day of the month', when: 'when a sentence names two days or two hours, or a day of the month is asked for', is: /^each-day-/, most: 12_000, without: [PAPER, GATE] },

@@ -221,7 +221,9 @@ test('a device taken out is out in the same step: its token, its open line, and 
   phone.say('while both are in'); await phone.sync.round(); assert.equal(heard.length, 1); assert.equal(t.space.lines.size, 2);
   await phone.account.remove([phone.account.holders.find((h) => h.kind === 'device' && !h.me)!.id]); assert.equal(ended, 1); assert.equal(t.space.lines.size, 0);
   await assert.rejects(t.transport.call('pull', { after: 0, max: 1 }, token), SignedOut); t.transport.listen!(token, () => assert.fail(), () => { ended++; });
-  phone.say('after'); await phone.sync.round(); assert.equal(heard.length, 1); assert.equal(ended, 2); await assert.rejects(laptop.sync.round(), Removed); hush();
+  phone.say('after'); await phone.sync.round(); assert.equal(ended, 2);
+  // No news reaches it. Once, when its line is refused a second time, it is told to look for itself (0), and that look says it is out.
+  for (let i = 0; i < 100 && heard.length < 2; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.deepEqual(heard.slice(1), [0]); await new Promise((r) => { setTimeout(r, 50); }); assert.equal(heard.length, 2, 'and not again and again'); await assert.rejects(laptop.sync.round(), Removed); hush();
 });
 test('a challenge is good once, for two minutes, and only at the vault that gave it; a session changes the ring for its own holder only', async () => {
   const { t, phone } = await ready(), other = await t.device(); await other.account.begin(t.server.invite()); const call = t.transport.call, host = 'app.example';

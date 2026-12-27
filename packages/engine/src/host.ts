@@ -695,7 +695,7 @@ export function createEngine(given: Options): Host {
 /** Why the server has nothing left to do for this device. The messages are ours, from packages/sync. */
 const OUTSIDE = new Set(['the vault has gone', 'not in the ring', 'taken out of the ring', 'no key']);
 /** Only what Vidura wrote down about devices and sources, and no word of the person yet. */
-function nothingSaid(s: Store): boolean { for (const r of s.recs.values()) if (!(isThing(r) && r.role === 'service' && /^(holder|reads|offer|took|rings):/.test(r.id))) return false; return true; }
+function nothingSaid(s: Store): boolean { for (const r of s.recs.values()) if (!(isThing(r) && r.role === 'service' && /^(holder|reads|offer|took|rings|app):/.test(r.id))) return false; return true; }
 /** A fact as banks use it. Empty: it cannot be one. */
 function tidied(kind: string, typed: string): string {
   const v = typed.trim(), digits = v.replace(/\D/g, '');

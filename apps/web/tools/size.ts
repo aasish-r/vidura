@@ -131,6 +131,7 @@ const PARTS: Part[] = [
   { what: 'how much is in a fund', when: 'when somebody has one and says a figure', is: /^fund-said-/, most: 4_000, bare: true },
   { what: 'a focus that is said, and time spent on something', when: 'when a sentence has a word of it', is: /^focus-said-/, most: 13_000, bare: true },
   { what: 'the records of a focus', when: 'when one is begun or ended', is: /^focus-record-/, most: 5_000 },
+  { what: 'what the phone gets of a focus, and what it says back', when: 'when one runs', is: /^focus-handed-/, most: 6_000 },
   { what: 'nights that somebody counts', when: 'when somebody counts the nights they are up', is: /^nights-told-/, most: 12_000, bare: true },
   { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },
   { what: 'several things in one breath, and an errand', when: 'when a sentence nobody read sounds like one', is: /^first-said-/, most: 11_000, without: [PAPER, GATE] },

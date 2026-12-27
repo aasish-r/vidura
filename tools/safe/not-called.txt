@@ -2,9 +2,7 @@
 # `node tools/safe/called.ts` is red for whatever is missing here, and for a line that is no longer true. A line here is a debt and not a permission: #127 was one for three days before anybody saw it.
 
 # Waits for its half in the app
-packages/core/src/focus.ts pullId: the record of a focus came first, so that the phone and Chrome could begin (#191). The phone and the two weeks on Time call it next
 packages/core/src/focus.ts runningFocus: the record of a focus came first, so that the phone and Chrome could begin (#191). The phone and the two weeks on Time call it next
-packages/core/src/focus.ts pulls: the record of a focus came first, so that the phone and Chrome could begin (#191). The phone and the two weeks on Time call it next
 packages/sync/src/sync.ts Sync.sendFile: a whole file at once, for the tests. The app sends part by part with sendPart, so that it goes on after a stop (191)
 packages/money/src/mail-file.ts proposeMail: mail is not read yet, #78
 packages/money/src/mail.ts readMail: mail is not read yet, #78

@@ -14,7 +14,10 @@
 - **A sentence is read by the phone alone,** in English for now. "Focus on" may name anything, because somebody asks for it. "Started on", "worked on" and "spent" need a task or a project that is on record, since people say them of a medicine too. A sentence with a word of a medicine never begins or ends one, and "Done" does not either while a tablet waits.
 - **An end that has come is written down** by whichever device looks first, with the minutes that were said. "Still on it" is kept with its hour, and the question comes again three hours later.
 
-Held by: `packages/engine/test/focus-said.test.ts` "what is no focus stays what it was"; `packages/engine/test/focus-said.test.ts` "a tablet that has just rung"; `packages/core/test/focus.test.ts` "it runs until the end that was said"; `packages/core/test/focus.test.ts` "without an end it runs three hours"; `packages/core/test/focus.test.ts` "one at a time"; `packages/core/test/focus.test.ts` "what pulled is one record for one question".
+- **The phone and Chrome get one form,** with every word ready and only the apps that take their time (`Focusing` in `packages/engine/src/phone.ts`). What comes back is a fact like any other. The time away ends nothing by itself.
+- **Words that nobody should be left alone with,** written at the question, are answered as anything they say: the page with the numbers stands in their day.
+
+Held by: `packages/engine/test/focus-handed.test.ts` "what was forgotten does not come back"; `packages/engine/test/focus-handed.test.ts` "words that nobody should be left alone with"; `packages/engine/test/focus-said.test.ts` "what is no focus stays what it was"; `packages/engine/test/focus-said.test.ts` "a tablet that has just rung"; `packages/core/test/focus.test.ts` "it runs until the end that was said"; `packages/core/test/focus.test.ts` "without an end it runs three hours"; `packages/core/test/focus.test.ts` "one at a time"; `packages/core/test/focus.test.ts` "what pulled is one record for one question".
 
 ## Security
 

@@ -1,7 +1,7 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
 import { addDays, canon, History, type Day, deviceOf, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
 import { settled, VERSIONS } from './apart.ts';
-import { focusesOf } from './focus-now.ts';
+import { focusesOf, focusHere } from './focus-now.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { besideOf } from './beside.ts';
 import { calmly } from './calm.ts';
@@ -578,6 +578,9 @@ export function createEngine(given: Options): Host {
   const later = (x: () => void) => { queueMicrotask(x); };
 
   const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void, rules = false) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}), ...(rules ? { rules } : {}) }; watches.add(w); if (talking && make !== status) { soon ??= setTimeout(drawAll, AWHILE); return () => { watches.delete(w); }; } later(() => { if (watches.has(w) && w.last === undefined && !adrift) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); remake(); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
+  /** What the phone and the extension get of a focus. Fetched when one runs, and the list goes out once more with it. */
+  let handing: typeof import('./focus-handed.ts') | undefined; const focusWords = async () => (handing ??= await import('./focus-handed.ts'));
+  const withFocus = (c: Ctx, a: Agenda): Agenda => { if (!focusHere(c)) return a; if (!handing) { busy(focusWords().then(() => { if (!over) refresh(); }).catch(() => { /* the next look asks again. Without it nothing is asked over an app */ })); return a; } const f = handing.focusing(c); return f ? { ...a, focus: f } : a; };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;
@@ -586,8 +589,10 @@ export function createEngine(given: Options): Host {
     const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     // Fetched with the first fact. When it does not come the fact stays in the phone's inbox, and is handed over again.
     const { filed } = await import('./inbox.ts'), paper = shared && String.fromCharCode(...shared.subarray(0, 5)) === '%PDF-' ? await paperwork() : undefined;
-    const now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
-    change(() => { id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(paper && id ? [paper.toRead(id)] : [])]); taken = next;
+    const focus = f.source === 'focus' ? await focusWords() : undefined, now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
+    change(() => { if (focus && f.source === 'focus') { const recs = focus.handed(then, f); if (recs.length) then.s.commit(me, recs); } else id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(paper && id ? [paper.toRead(id)] : [])]); taken = next;
+    // Somebody may have written there what nobody should be left alone with. It is read as anything they say is, and the page with the numbers stands in their day.
+    if (f.source === 'focus' && f.kind === 'pulled' && f.body.own && (await read()).telling.never(f.body.own) === 'care') await (await read()).turns.say(f.body.own, undefined, undefined, newId());
   };
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
@@ -657,7 +662,7 @@ export function createEngine(given: Options): Host {
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
-    agenda: (draw: (a: Agenda) => void) => watching((c) => agendaOf(listed(c)), draw as never),
+    agenda: (draw: (a: Agenda) => void) => watching((c) => withFocus(c, agendaOf(listed(c))), draw as never),
     // For the phone alone, and only once the groups are open: until then nobody knows which there are, and nothing is said.
     news: (draw) => watching(() => (over || adrift ? null : groups?.now() ? groups.news() : !(o.shelves ?? SHELVES) || !shares() ? [] : null), ((all: Watched[] | null) => { if (all) draw(all); }) as never),
     async take(facts, bytes) {

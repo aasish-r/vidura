@@ -204,7 +204,8 @@ export function mends(r: Reading, said: string, last: string | undefined): Readi
   // Only from "every" on: the night of "Panadol Night" and of a book club on Friday night are their own.
   const every = named.findIndex((w, i) => i >= n && (everySaid(w) || (/^(?:today|tonight|tomorrow)$/i.test(w) && !/^(?:for|of)$/i.test(named[i - 1] ?? '')))); if (every > 0) named.length = every;
   const about = (a: Act) => stem(a.what).some((x) => before.includes(x)), it = (a: Act) => !a.what.trim() || /^(?:it|that|this|the last one)$/i.test(a.what.trim());
-  return { ...r, acts: r.acts.map((a) => ((a.do === 'done' || a.do === 'log') && about(a) ? { ...a, do: 'correct' as const } : a.do === 'correct' && it(a) ? { ...a, what: named.join(' ') } : a)) };
+  // "No he tomado Telma", with the no in the name as well: it belongs to the verb. A tablet was called that from then on, and its ring too (#164).
+  return { ...r, acts: r.acts.map((a) => ((a.do === 'done' || a.do === 'log') && about(a) && !NO_FIRST.test(a.what.trim()) ? { ...a, do: 'correct' as const } : a.do === 'correct' && it(a) ? { ...a, what: named.join(' ') } : a)) };
 }
 
 // ---- Nothing said with a date loses it

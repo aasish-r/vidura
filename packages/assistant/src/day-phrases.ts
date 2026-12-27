@@ -4,6 +4,11 @@
 import { addDays, type Day, dow } from '@vidura/core';
 import { HOURS } from './clock.ts';
 import { monthOf } from './day-names.ts';
+import { resolveDay } from './days.ts';
+import { placesIn } from './days-said.ts';
+import type { Hands } from './hands.ts';
+import { CLOCK } from './turn.ts';
+import type { Act } from './acts.ts';
 
 /** `rest`: the sentence without it. `day`: the one it is. `could`: it may be any of these, and `both`: all of them were said. `open`: nobody here can know. `like`: the day that a hasty reader takes it for. */
 export interface Phrase { rest: string; words: string; day?: Day; could?: Day[]; both?: true; open?: true; like?: Day; /** Two days of the week joined by "and": they may be every week's. */ weekly?: true }
@@ -80,3 +85,12 @@ export function phraseIn(said: string, o: { today: Day; country?: string }): Phr
 }
 /** "First thing Monday" is Monday morning, and "first thing in the morning" is the next one. */
 export const firstThing = (said: string): string => said.replace(/(?<!\p{L})first thing,? (?:on )?((?:next |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)(?! (?:morning|evening|night|afternoon))/iu, '$1 morning').replace(/(?<!\p{L})first thing,? (?:in the morning|(tomorrow|(?:next |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day) morning)/iu, (_, d?: string) => `${d ?? 'tomorrow'} morning`);
+/** The sentence with the date in the place of its words: "move it to Friday week" as "move it to 1 January 2027", which the rules about days read. */
+export const dated = (said: string, words: string, day: Day): string => said.replace(words, ` ${/^(?:on|to|by)(?!\p{L})/iu.test(words) ? words.split(/\s/)[0] : ''} ${+day.slice(8)} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+day.slice(5, 7) - 1]} ${day.slice(0, 4)} `).replace(/\s+/g, ' ').trim();
+/** The day of what a model made of a sentence, by the words of it. See `phraseSaid` in turn.ts. */
+export function saidOf(x: Act, said: string, h: Hands): { x: Act; unread?: { lost?: true; could?: Day[]; both?: true } } | undefined {
+  if (!['task', 'event'].includes(x.do) || x.repeat || x.until) return undefined; const found = phraseIn(firstThing(said), { today: h.me.today, country: h.me.country }); if (!found) return undefined; const { day, could, both, open } = found, had = resolveDay(x.day, h.me.today); if (day) return { x: { ...x, day } };
+  // "Before the demo" with no hour is what it is for: it goes on the list with no day, and there is nothing to ask. With an hour it would ring on a day that nobody said. A day that only the reader has is on a button.
+  if (open) { const other = had?.day && had.day !== h.me.today ? had.day : undefined, { rest } = found; if (other && placesIn(rest, h.me.today).places.length) return undefined; return { x: { ...x, day: '' }, ...(other || x.time || CLOCK.test(said) ? { unread: { lost: true, ...(other ? { could: [...new Set([other, ...[1, 2, 3].map((k) => addDays(h.me.today, k))])] } : {}) } } : {}) }; }
+  return { x: { ...x, day: '' }, unread: { lost: true, ...(could ? { could } : {}), ...(both ? { both } : {}) } };
+}

@@ -98,7 +98,7 @@ function WhatNow() {
 }
 
 const Shown = ({ shows, of, silent }: { shows: NonNullable<Turn['shows']>; of: string; silent: boolean }) =>
-  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : null;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
@@ -129,7 +129,7 @@ function ThereNow({ why, where, label, choose, lost }: { why: Signal<boolean>; w
 
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
-  useAsks(); const lock = useLock(), refused = useRefused(), picking = useSignal(false), { pick } = q, choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
+  useAsks(); const lock = useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal')), refused = useRefused(), picking = useSignal(false), { pick } = q, choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
   // "Not now" is no way to begin. It stands under the others, and quieter.
   // While the reason is read, its own "Not now" is the only one.
   const { where } = t, why = useSignal(false), options = q.options.filter((o) => !why.value || o.key === 'here'), quiet = options.filter((o) => o.quiet);

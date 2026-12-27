@@ -126,6 +126,8 @@ Nothing is lost in any of them, and nobody has to do anything but load the page 
 
 ## One look a day
 
+**There** (`there.yml`, `workers/there.ts`) looks once a day by itself and needs no token: both addresses give the page with its rules and every file it names, and the way to the model turns an empty question away by our own word. What is wrong is looked at again a minute later; then the run is red, and that is a mail. **Look** (`look.yml`) sees more, vaults, secrets and previews, and needs a token that only reads. It is off until it has one.
+
 **Actions, Usage**, the last run. It looks three times a day, and a red one is a mail to whoever watches the repository. This is what its lines mean.
 
 | Figure | Something is wrong when | What then |

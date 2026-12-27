@@ -1,7 +1,7 @@
 // The decisions the server makes, as functions without storage. The Worker calls these, and so does the vault in memory that the
 // tests use, so what is tested is what runs. test/suite.ts asks both the same questions.
 import { type Member, type Ring, RingError, type Signed, TooNew, counted, epochOf, equal, hasSpare, lapsed, mayInSealed, nextRing, ownerId, quarter } from '@vidura/crypto/server';
-import { LIMITS, TIMES, type No, type TicketKind } from './protocol.ts';
+import { LIMITS, SHELF, TIMES, type No, type TicketKind } from './protocol.ts';
 
 /** What the server remembers of one device: its last number, and the first 16 bytes of the SHA-256 of that box. */
 export interface Seat { lastN: number; lastSum: Uint8Array | null }
@@ -118,7 +118,10 @@ export const isLeft = (ring: Ring, p: Note, by: string): boolean => !ring.member
 // ---- what a vault may hold, and what a day gives ----
 
 /** While one device alone opens it, a vault stays small: nobody could open it without that device. */
-export const roomFor = (ring: Ring): number => (counted(ring).length <= 1 ? LIMITS.lone : LIMITS.vault);
+export const roomFor = (ring: Ring, opens: string[] = []): number => (counted(ring).length <= 1 ? LIMITS.lone : opens.includes(SHELF) ? LIMITS.shelf : LIMITS.vault);
+/** How many shared vaults this one has made lately, one more now. Each month that went by takes one off. null: as many as there may be, or it is such a vault itself, or eight would make eight more each. */
+export interface Made { n: number; month: number }
+export function makesShelf(kept: Made | undefined, opens: string[], now: number): Made | null { const d = new Date(now), month = d.getUTCFullYear() * 12 + d.getUTCMonth(), n = kept ? Math.max(0, kept.n - Math.max(0, month - kept.month)) : 0; return opens.includes(SHELF) || n >= LIMITS.shelves ? null : { n: n + 1, month }; }
 export { mayErase } from '@vidura/crypto/server';
 /** May a vault of `all` bytes, `rings` of them changes to its two rings, take `more` of those? They are never folded, and a device fetches them in one answer,
  *  so they have a limit of their own beside that of the vault. Not `lone`: what ends that is a change to the ring. */
@@ -127,8 +130,8 @@ export type Spent = TicketKind | 'holders' | 'links' | 'writes';
 export type Allowance = Record<Spent | 'day', number>;
 const MOST = { holders: LIMITS.newHoldersADay, links: LIMITS.linksADay, writes: LIMITS.writesADay } as const, BATCH = { read: 50, words: 5, paper: 20 } as const;
 /** Up to `n` of today's allowance, and what is written down after. All or nothing, except tickets, which come in batches. null: the day's are gone. */
-export function spendOf(kept: Allowance | undefined, day: number, what: Spent, n: number, tickets?: number): { got: number; next: Allowance } | null {
-  const a = kept?.day === day ? kept : { day, read: 0, words: 0, paper: 0, holders: 0, links: 0, writes: 0 }, left = (tickets ?? MOST[what as keyof typeof MOST]) - a[what];
+export function spendOf(kept: Allowance | undefined, day: number, what: Spent, n: number, tickets?: number, opens: string[] = []): { got: number; next: Allowance } | null {
+  const a = kept?.day === day ? kept : { day, read: 0, words: 0, paper: 0, holders: 0, links: 0, writes: 0 }, left = (tickets ?? (what === 'holders' && opens.includes(SHELF) ? LIMITS.shelfHoldersADay : MOST[what as keyof typeof MOST])) - a[what];
   const got = tickets === undefined ? n : Math.min(BATCH[what as TicketKind], left);
   return got <= 0 || got > left ? null : { got, next: { ...a, [what]: a[what] + got } };
 }

@@ -80,8 +80,8 @@ export interface Passkeys {
 /** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208). What stands in our file is for the caller to know.
  *  Everything but `ask` throws with a `code`: 'offline', 'leave' (ask again), 'gone', or 'failed'. A folder that could not be read is never an empty one. */
 export interface Drawer {
-  /** Google's own sheet, or nothing at all when they said yes before. no: closed or refused. cannot: no Google on this phone, or Google does not know this app. `code` is Google's number for it. */
-  ask(): Promise<{ is: 'yes' | 'no' | 'offline' | 'cannot'; code?: number }>;
+  /** The list of accounts, every time, and then Google's own sheet where the account they chose has not said yes yet. `quiet`: in the same tap as a moment ago, so nobody is asked twice. no: closed or refused. cannot: no Google on this phone, or Google does not know this app. `code` is Google's number for it. */
+  ask(quiet?: true): Promise<{ is: 'yes' | 'no' | 'offline' | 'cannot'; code?: number }>;
   /** Our files in there, the oldest first. */
   list(): Promise<string[]>;
   read(id: string): Promise<string>;

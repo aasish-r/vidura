@@ -511,6 +511,7 @@ const BREAKS = [
   ['what was said about a budget is answered with "I do not count"', 'packages/assistant/src/rests.ts', "(q.do !== 'ask_records' && !(q.do === 'ask_known' && HOW_MUCH.test(said.trim())))", "q.do === 'choice'", 'plan-money', 'a question for a sum is told'],
   ['the words of a note go along with the next sentence', 'packages/engine/src/turns.ts', "it.role === 'note' ? 'Noted.'", "it.role === 'person' ? 'Noted.'", 'yes', 'a no ends what waited before it'],
   ['a rent on record is written down a second time', 'packages/assistant/src/rests.ts', "if (a.repeat) return [a];", "if (a.repeat) return [worded({ ...a, do: 'task' })];", 'turns', 'the rent that is on record already'],
+  ['the coach looks at every goal right after the opening', 'packages/engine/src/host.ts', 'paced = false; const t = setTimeout(', 'paced = true; const t = setTimeout(', 'coach-step', 'right after an opening'],
   ['a reading of the body gets a step', 'packages/core/src/coach.ts', 't.line.shape !== \'level\' &&', '', 'coach-step', 'are left alone'],
   ['the coach speaks to whoever does not have it open', 'packages/engine/src/host.ts', 'if (!mayCoach()) { coached = \'\'; if (coach) { coach = undefined; refresh(); } return; }', '', 'coach-step', 'does not have it open'],
   ['a step is taken on by whoever does not have it open', 'packages/engine/src/host.ts', '{ if (!mayCoach()) return { ok: false };', '{', 'coach-step', 'does not have it open'],

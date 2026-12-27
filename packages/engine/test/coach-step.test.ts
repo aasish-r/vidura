@@ -24,6 +24,10 @@ test('the one line that is behind gets an offer, in the bell and on its page, wi
   assert.match(v.offer!.line, /^Deep work is .* behind for .*31.* One small step may move it\. Which would you try\?$/); assert.deepEqual(v.offer!.ideas.map((x) => [x.name, x.why]), [['Slack stays closed during Deep work', 'Slack broke into it for 38m in two weeks.'], ['Begin Deep work by 09:30', 'On the 10 days with the most of it you began at about 09:10, on the 10 with the least at 11:20.']]);
   assert.equal(v.offer!.rest, 'Not now'); assert.doesNotMatch(JSON.stringify(v.offer), /should|fail|streak|great|well done/i);
 });
+test('right after an opening nothing is looked for: whoever has just opened it may be speaking', async () => {
+  const l = await life(), e = createEngine({ clock: () => at('2026-12-28', '10:00'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql() }); e.store.commit('me', [l.e.store.find('deep')!, ...l.e.store.between('2026-12-08' as never, '2026-12-27' as never).filter((h) => h.state === 'done')]);
+  await e.ready(async () => {}); e.tick(); await e.idle(); assert.deepEqual((await e.once('bell', {})).tasks, []); e.stop();
+});
 test('whoever does not have it open gets no offer, no question in the evening, and can take nothing on', async () => {
   const l = await life({ open: false }); assert.deepEqual((await l.bell()).tasks, []); assert.equal((await l.line()).offer, undefined); assert.equal((await l.answer('step:deep', 'own:No phone before lunch')).ok, false); assert.equal(steps(l).length, 0);
   l.e.store.commit('vidura', [{ id: 'st', role: 'rhythm', name: 'No phone', by: 'vidura', via: 'worked', state: 'open', serves: 'deep', rule: { freq: 'day', from: '2026-12-20' } } as never]); await l.go('2026-12-28', '21:00'); assert.equal((await l.day()).asks, undefined);

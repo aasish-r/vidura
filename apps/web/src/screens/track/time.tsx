@@ -13,7 +13,7 @@ import { To } from '../../parts/link.tsx';
 import { SevenDays } from '../../parts/seven-days.tsx';
 import { Past } from '../../parts/past.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
-import { askPhone, rowState } from '../../phone.ts';
+import { askPhone, counts, rowState } from '../../phone.ts';
 import { offer } from '../../say/say-bar.tsx';
 
 type TimeOf = Out<'time'>;
@@ -96,7 +96,7 @@ function TimeParts({ t }: { t: TimeOf }) {
 }
 /** The page: its own view beside the one of Track, so that nobody who does not open it fetches it. `children`: the lines somebody follows here. */
 export function TimeScreen({ v, children }: { v: Out<'track'>; children: ComponentChildren }) {
-  const t = useView('time', {});
+  const how = rowState('screen')?.is, t = useView('time', counts.value ? { sites: !how || how === 'ask' || how === 'no' ? 'ask' : 'on' } : {});
   return (
     <Page ready={!!t}>
       <TopBar />

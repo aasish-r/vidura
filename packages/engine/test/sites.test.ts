@@ -24,6 +24,10 @@ test('where a phone is read, a day of which only the computer tells is not known
   const e = life(); await e.take([PC], none); assert.deepEqual([time(e).read, time(e).on], [[D], 'computer']); const before = { ...phone, id: 'p0', body: { ...(phone as { body: object }).body, day: '2026-12-15', apps: [] } } as unknown as Fact; await e.take([before], none);
   assert.deepEqual(appTime(e.ctx(), '2026-12-15', D).read, ['2026-12-15']);
 });
+test('the page of Time knows a browser that can count, and says there that only the phone can see it to nobody (#193)', async () => {
+  const e = life(), line = async (sites?: 'on' | 'ask') => (await e.once('time', sites ? { sites } : {})).phone; assert.match((await line())!.line, /only be seen by the phone app/); for (const s of ['on', 'ask'] as const) { const p = (await line(s))!; assert.match(p.line, /in this browser/i); assert.equal(p.ask, true); }
+  await e.take([PC], none); assert.equal(await line('on'), undefined);
+});
 test('a day that is handed over twice stands once, and two computers stand beside each other (#189)', async () => { const e = life(); await e.take([PC], none); await e.take([PC, sites('pc2', ['x.com', at('15:00', '15:05')], ['twitter.com', at('15:05', '15:10')])], none); assert.deepEqual(time(e).takes.apps.map((a) => [a.name, a.minutes]), [['YouTube', 48], ['X', 10]]); });
 test('"youtube.com" gets its word from the person, for both, and the small window hears it (#189)', async () => {
   const e = life(); await e.take([phone, PC], none); assert.equal((await e.once('sites', { ids: [YT, 'web:bank.example', 'web:new.example'] })).words[YT], 'takes'); assert.ok((await e.run({ do: 'appWord', id: 'app:com.google.android.youtube', as: 'useful' })).ok);

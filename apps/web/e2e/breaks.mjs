@@ -11,6 +11,7 @@ const root = path.resolve(import.meta.dirname, '../../..');
 const BREAKS = [
   ['the question takes the place of a tab that is open already', '../extension/src/browser.ts', 'await c.tabs.create({ url: where(t.url!, { beside: String(t.id) }), index: t.index + 1, windowId: w.id, active: true });', 'await c.tabs.update(t.id, { url: where(t.url!, { beside: String(t.id) }) });', 'what stands in it is there afterwards'],
   ['a question without an answer keeps the site shut', '../extension/src/ask.ts', 'await on(); })();', '})();', 'it stands in nobody'],
+  ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],

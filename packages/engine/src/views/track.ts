@@ -38,7 +38,7 @@ export interface TimePage {
 }
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
-  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** Only on the page of Time. */ time?: TimePage; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text } } };
+  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** Only on the page of Time. */ time?: TimePage; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };
   goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[]; /** What will stand in a part that has nothing yet. */ yet?: { cards?: Text; todo?: Text; given?: Text };
     /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
     giving?: { id: string; text: Text; button?: Text } } };

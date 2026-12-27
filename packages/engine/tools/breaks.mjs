@@ -883,6 +883,7 @@ const BREAKS = [
   ["a wish: an hour alone is a task", "packages/assistant/src/wish-turn.ts", "if (p.pick === 'medicine' && !p.at &&", "if (false && !p.at &&", "wish", "the minute after"],
   ["a wish: once a week is asked after losing weight, too", "packages/assistant/src/wish.ts", "!p.asks && !p.had?.includes('slim')", "!p.asks", "wish", "never after a wish about losing weight"],
   ["the first reading of a line stands there twice", "packages/engine/src/answers/said.ts", "dose.has(r.id) || begun(r) ||", "dose.has(r.id) ||", "wish", "one thing is one row"],
+  ["what is only watched stands among the goals", "packages/engine/src/answers/track.ts", "filter((t) => t.target && t.state !== 'dropped' && mineAlone(t) && !aimed.has(t) && !isLabLine(t))", "filter((t) => t.state !== 'dropped' && mineAlone(t) && !aimed.has(t) && !isLabLine(t))", "track-frame", "Goals holds goals"],
   ["a page of Track goes when nothing is on it", "packages/engine/src/answers/track.ts", "pages: PAGES,", "pages: filled,", "track-frame", "the four words"],
   ["an empty lane has a point that nobody told", "packages/engine/src/answers/drawing.ts", "return { lived: [], now: x(c.today)", "return { lived: [[{ x: x(c.today), y: 0.5, at: '', value: '' }]], now: x(c.today)", "track-frame", "with no records"],
   ["a cycle has a lane before anybody spoke of it", "packages/engine/src/answers/track.ts", "...cards(rest.filter((t) => t.line!.shape !== 'sum'))];", "none(c, 'steps', 'Cycle', 'body')];", "track-frame", "with no records"],

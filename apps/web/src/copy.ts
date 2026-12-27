@@ -43,8 +43,7 @@ export const COPY = {
   asksYou: 'Vidura asks',
   cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'A page in a browser cannot ring. It waits in your day.', open: 'Open settings' },
   begin: {
-    title: 'What would you like to keep an eye on?', yours: 'Add yours', tap: 'Tap one, and I ask you the rest.', more: 'Track something',
-    of: { weight: 'Weight', sleep: 'Sleep', spending: 'Spending', savings: 'Savings', exercise: 'Exercise', headaches: 'Headaches', else: 'Something else' },
+    noGoal: 'No goal yet. Add one, and you see here how far it is.', yours: 'Add yours', more: 'Track something', goal: 'Add a goal',
   },
   there: { goOn: 'Go on', notNow: 'Not now', looking: 'Looking where you are', lost: 'Your phone could not tell where you are just now. The hour stands.' },
   toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', rangOnce: 'Good. I have just rung once, so that you know how it looks. If you saw nothing, look in the settings of this browser and of your device.', ringFailed: 'That did not work just now. It waits in your day, and I ask again another time.', planMyWeek: 'Plan my week',

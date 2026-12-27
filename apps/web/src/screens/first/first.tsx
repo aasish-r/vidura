@@ -4,6 +4,8 @@ import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { Page } from '../../parts/frame.tsx';
 import { Button, FootNote, Voice } from '../../parts/words.tsx';
+import { onlyGoogle } from '../../google-on.ts';
+import { GoogleButton } from '../keys/google.tsx';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
 import { firstPage, STORY } from '../../first-page.ts';
@@ -76,4 +78,14 @@ function FirstSay() {
   );
 }
 
-export const FirstMinute = () => (status.value?.start === 'hello' ? <Hello /> : <FirstSay />);
+/** With Google as the way in there is one button and nothing beside it (issue 171). */
+const OneButton = () => (
+  <Page ready>
+    <div class="first hello">
+      <p class="wordmark">Vidura</p>
+      <div class="ways"><GoogleButton /></div>
+      <p class="notice"><a href={PRIVACY}>{COPY.privacy}</a></p>
+    </div>
+  </Page>
+);
+export const FirstMinute = () => (onlyGoogle && (status.value?.sync ?? 'none') === 'none' ? <OneButton /> : status.value?.start === 'hello' ? <Hello /> : <FirstSay />);

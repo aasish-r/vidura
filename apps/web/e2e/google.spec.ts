@@ -1,6 +1,6 @@
 // The calendar at Google in a browser, with Google played (decision 200). Each condition of the security review is a test here or in packages/phone/test/google.test.ts. The page runs under the rules of the real site.
 import type { BrowserContext, Page } from '@playwright/test';
-import { AT_GOOGLE, HEADERS } from '../../front/policy.ts';
+import { atGoogle, HEADERS } from '../../front/policy.ts';
 import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
@@ -16,7 +16,7 @@ interface Played { events: object[]; back: (q: URLSearchParams) => Record<string
 async function google(context: BrowserContext, more: Partial<Played> = {}, there: string | null = SITE) {
   const p: Played = { events: [event('one', 'Dentist')], back: () => ({}), status: 200, ...more }, went = { asked: [] as URLSearchParams[], read: [] as URL[], revoked: 0, else: [] as string[] }; let gone = false;
   await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
-  for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/g', AT_GOOGLE]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
+  for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/g', atGoogle({ calendar: true })]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
     const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-calendar" content=""', there === null ? '$&' : `name="google-calendar" content="${CLIENT}" data-at="${there}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
   });
   await context.route('https://accounts.google.com/**', async (r) => {

@@ -116,14 +116,14 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   },
 
   recovery(c) {
-    const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey) || (c.place.devices ?? []).filter((d) => !d.closed).length > 1, to = c.address ? `, ${c.address}` : '';
+    const more = !!c.place.ways?.some((w) => w.name === L.keys.passkey || w.name === L.keys.google) || (c.place.devices ?? []).filter((d) => !d.closed).length > 1, to = c.address ? `, ${c.address}` : '';
     return { ...(c.place.asked ? { asked: c.place.asked } : {}), ...c.place.guests?.recovery(c.place), about: P.keyAbout(c.place.kind, more), can: !!c.place.vault, state: c.place.paper ? 'kept' : 'none', note: c.place.paper ? P.keyIsKept : more ? P.keyLast(to) : P.keyWarning(c.place.kind, to) };
   },
 
   devices(c) {
     const ds = c.place.devices ?? [], ways = c.place.ways ?? [];
     return {
-      ...c.place.guests?.devices(c.place), ...(c.place.alone && !c.place.early ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.some((w) => !w.unsure), passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
+      ...c.place.guests?.devices(c.place), ...(c.place.alone && !c.place.early ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.some((w) => !w.unsure), passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey), google: ways.some((w) => w.name === L.keys.google),
       devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne && !c.place.vault ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper && !w.unsure ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
     };
   },

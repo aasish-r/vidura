@@ -1,0 +1,74 @@
+// To Google and back, in a browser (issue 171). None of Google's scripts is here. The whole page goes there and comes back to /g with the leave for one hidden folder behind the `#`,
+// which no browser sends to a server. /g is the one address of ours whose policy lets it speak to Google's Drive, and once it is done the app is loaded afresh.
+// The leave is in no record, no storage, no message to our server and no line of a log. Google is asked for no name and no address, and says none.
+import { signal } from '@preact/signals';
+import { arrived } from './arrival.ts';
+import { COPY } from './copy.ts';
+import { type Came, type Folder, type How, withGoogle } from './google-flow.ts';
+import { b64 } from './google-key.ts';
+import { ASKED, CAME, way } from './google-on.ts';
+import { inviteCode, inviteDone } from './invited.ts';
+import { cameBack, step } from './lock.ts';
+
+const LEAVE = 'https://www.googleapis.com/auth/drive.appdata', DRIVE = 'https://www.googleapis.com', OLD = 600_000, LONGEST = 300_000, G = COPY.keys.google;
+interface Asked { how: How; state: string; at: number; here?: true; from: string }
+
+/** Off to Google. `here`: these records are the ones from now on. */
+export function toGoogle(how: How, here?: true): void {
+  const state = b64(crypto.getRandomValues(new Uint8Array(32)));
+  sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now(), from: location.hash, ...(here ? { here } : {}) } satisfies Asked));      // without it no answer would be believed, so where nothing can be kept nobody is sent away
+  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: way, redirect_uri: `${location.origin}/g`, response_type: 'token', scope: LEAVE, state, prompt: 'select_account' })}`);
+}
+/** What Google sent back, if this window asked for it a moment ago. An answer that somebody else made up, with a folder of their own, finds no question that fits. A question is good for one answer. */
+function answer(): { asked?: Asked; leave?: string; line?: string } {
+  const g = new URLSearchParams(arrived.google ?? ''), one = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''); delete arrived.google;
+  let asked: Asked | undefined; try { asked = JSON.parse(sessionStorage.getItem(ASKED) ?? 'null') as Asked ?? undefined; sessionStorage.removeItem(ASKED); } catch { /* then nobody asked */ }
+  const age = asked ? Date.now() - asked.at : NaN; if (!way || !asked?.state || one('state') !== asked.state || !(age >= 0 && age <= OLD)) return { line: G.notAsked };
+  if (g.has('error')) return { asked, line: g.get('error') === 'access_denied' ? G.no : G.noAnswer };
+  if (!one('scope').split(' ').includes(LEAVE)) return { asked, line: G.noFolder };                       // the box for the folder was not ticked
+  return one('token_type').toLowerCase() === 'bearer' && one('access_token') ? { asked, leave: one('access_token') } : { asked, line: G.noAnswer };
+}
+
+/** The folder, over the leave. It is asked for files of this app alone, and the leave reaches no others. */
+function folder(leave: string): Folder {
+  const ask = async (at: string, more: RequestInit = {}): Promise<Response> => { const r = await fetch(DRIVE + at, { ...more, headers: { ...more.headers, authorization: `Bearer ${leave}` }, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20_000) }); if (!r.ok) throw new Error(`Google: ${r.status}`); return r; };
+  return {
+    async all() {
+      const { files = [] } = await (await ask(`/drive/v3/files?${new URLSearchParams({ spaces: 'appDataFolder', fields: 'files(id)', orderBy: 'createdTime desc', pageSize: '20' })}`)).json() as { files?: { id: string }[] };
+      return Promise.all(files.map(async ({ id }) => ({ id, words: await (await ask(`/drive/v3/files/${encodeURIComponent(id)}?alt=media`)).text() })));
+    },
+    async put(words) {
+      const cut = `key-${b64(crypto.getRandomValues(new Uint8Array(16)))}`, part = (type: string, x: string) => `--${cut}\r\ncontent-type: ${type}\r\n\r\n${x}\r\n`;
+      const r = await ask('/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'content-type': `multipart/related; boundary=${cut}` }, body: `${part('application/json', JSON.stringify({ name: 'vidura-key.json', parents: ['appDataFolder'] }))}${part('application/json', words)}--${cut}--` });
+      const { id } = await r.json() as { id?: string }; if (!id) throw new Error('no file'); return id;
+    },
+    async drop(id) { await ask(`/drive/v3/files/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
+  };
+}
+
+/** What stands on the page while this goes on, in place of every other. `say`: a line, and one button that goes on. */
+export type Now = { is: 'busy' } | { is: 'other'; line: string } | { is: 'lock'; go(): Promise<{ ok: boolean; line?: string; need?: 'finger' }> } | { is: 'say'; line: string };
+export const now = signal<Now | undefined>(undefined);
+/** The end of it: the app is loaded afresh and can no longer speak to Google. What came of it is said then. */
+function afresh(x: Came, to: string): void { try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
+/** Said once, by the page after that one. */
+export function saidThen(): void {
+  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown }; if (typeof x.line !== 'string' || !x.line) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) cameBack.value = x.line; else now.value = { is: 'say', line: x.line }; } catch { /* nothing was kept */ }
+}
+
+let back: ReturnType<typeof answer> | undefined;
+/** `first`: what the page was fetching already. A load that is cut off is a mistake nobody caught, in Safari. */
+export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (back.leave) { now.value = { is: 'busy' }; return; } await first.catch(() => {}); afresh({ ok: false, line: back.line! }, back.asked?.from ?? ''); await new Promise(() => {}); }
+export async function fromGoogle(engine: Promise<unknown>): Promise<void> {
+  const { asked } = back ?? {}; let leave = back?.leave; back = undefined; if (!asked || !leave) return;
+  // Whatever becomes of it, this page keeps neither its wider right nor the leave.
+  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = (x: Came) => { leave = undefined; clearTimeout(late); afresh(x, to); }, late = setTimeout(() => { end({ ok: false, line: G.late }); }, LONGEST);
+  try {
+    await engine; const f = folder(leave), run = (here: boolean) => withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone }, here);
+    const got = await run(!!asked.here); if (got.other) { now.value = { is: 'other', line: got.line }; return; } if (!got.again) { end(got); return; }
+    // Records from before Google have a lock already, and it is asked for this once.
+    let next = got.again; now.value = { is: 'lock', go: async () => { const d = await next(); if (d.again) { next = d.again; return { ok: false, need: 'finger' }; } end(d); return { ok: true }; } };
+  } catch { end({ ok: false, line: COPY.keys.failed }); }
+}
+/** The answer to "other records": these from now on, or as it was. The leave may be over by then, so Google is asked once more. */
+export const theseOnes = (yes: boolean): void => { if (yes) toGoogle({ how: 'go' }, true); else afresh({ ok: true, line: '' }, ''); };

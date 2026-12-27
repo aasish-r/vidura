@@ -30,7 +30,9 @@
 
 **These are invented people played by a model. Nobody lived this.** Such a player finds dead ends and confusing words. It knows nothing of boredom, delight or trust.
 
-There are [eight of them](personas/README.md). **Only two were ever played:** Shanta, 71, who wants to know whether she took her tablet, and Kabir, 19, who wants to know where his money went. Four runs, on 22 and 23 December; in none of them was the real AI service asked. After the first day neither would have opened Vidura again. For the other six there is no run on record: Grace, Ingrid, Dani, Rosa, Nadia and Thiago. The stage they are played on does not work at present ([why](../evals/personas/README.md)).
+There are [eight of them](personas/README.md), and by now all were played. Shanta, 71, who wants to know whether she took her tablet, and Kabir, 19, who wants to know where his money went: four runs, on 22 and 23 December. Grace, Ingrid, Dani, Rosa, Nadia and Thiago: **one day each, on 27 December,** on `87b4bfa5`, with an invented Google as the way in. **In none of them was the real AI service asked,** so nothing here says how well it understands them. After the first day Shanta, Kabir, Grace, Rosa and Thiago would not have opened Vidura again, and Ingrid, Dani and Nadia said "perhaps".
+
+**What is missing:** the machine's own look at what was filed. The stage does not read the records any more ([why](../evals/personas/README.md)). What stands here about the six is what they saw on the page, and each point was looked at again there.
 
 ### Heard, and changed
 
@@ -56,13 +58,26 @@ What stands here about tablets holds only where medicines are open.
 
 | Who | What | Why not |
 | --- | --- | --- |
-| Shanta | "Which tablets did I take this week?" | **Half done.** Played: it asks which day is meant, and gives no week. The issue is closed all the same ([#77](https://github.com/aasish-r/vidura/issues/77) j) |
+| Shanta | "Which tablets did I take this week?" | In `3a583678` it asks which day is meant, and gives no week. **Done in `main` since**, with the next version: each tablet with its days ([#77](https://github.com/aasish-r/vidura/issues/77) j) |
 | Kabir | Wanted to be called at eight, on a page in a browser | Built, and switched off ([187](decisions/187-a-browser-that-is-closed-rings.md), [#67](https://github.com/aasish-r/vidura/issues/67)) |
 | Kabir | Took the dark band "Last night · not seen" for something about his reminder | It is drawn so, and it is true. Left for the owner; no answer is on record |
 | Shanta | Did not dare to touch the small open circle: "I do not want to tap the wrong thing" | Others may know it from other lists. Left for the owner; no answer is on record |
 | Kabir | "same screen again", about a day with one reminder | A day is allowed to be empty, and boredom is what such a player tells worst |
 | Kabir | The name of the AI service says nothing to him | Who gets the words has to be named. The question itself is in plain words now |
-| both | Refused the lock right after their first sentence | Not changed then. Since today nobody is asked: Google is the way in |
+| Shanta, Kabir | Refused the lock right after their first sentence | Not changed then. Since today nobody is asked: Google is the way in |
+
+### Heard on 27 December from the six, and open
+
+One row each. Nothing of it is changed yet.
+
+| Who | What happened to them | Would they open it tomorrow | Where |
+| --- | --- | --- | --- |
+| Grace, dressmaker in Nairobi | After Google the first page seemed to come back: "Trying once more". Then "Kamau wedding 9 Jan, 60k, half paid" became a note. Two sums in one sentence are read by the phone alone | no | [#174](https://github.com/aasish-r/vidura/issues/174), [#178](https://github.com/aasish-r/vidura/issues/178) |
+| Ingrid, sceptic in Bergen | Read the whole page about privacy, six minutes, and found it honest. Then the small text no longer named the key in her Google account: "I want to know which is true". Said no to the AI service, and respected "I have done nothing else" | perhaps | [#174](https://github.com/aasish-r/vidura/issues/174) |
+| Dani, works nights in Chicago | "It says Saturday, 00:50. It is Sunday." Three thoughts in one line became a note | perhaps | [#175](https://github.com/aasish-r/vidura/issues/175), [#178](https://github.com/aasish-r/vidura/issues/178) |
+| Rosa, cares for her father in Guadalajara | Wanted his two tablets, and was told twice to keep the alarm she has. **That is on purpose** ([190](decisions/190-one-switch-in-the-vault.md)), and it was all she came for. The bell showed a 1, and nothing was to be done there | no | [#177](https://github.com/aasish-r/vidura/issues/177) |
+| Nadia, ill for years, Leeds | Five tries until "Count my nights" was read. "Count the nights I am up" is not. Looked behind the bell for nothing | perhaps | [#178](https://github.com/aasish-r/vidura/issues/178), [#177](https://github.com/aasish-r/vidura/issues/177), [#174](https://github.com/aasish-r/vidura/issues/174) |
+| Thiago, shares all with his wife, São Paulo | Wanted to add her first of all, and was told "Com isso eu não ajudo", that is not something I help with | no | [#176](https://github.com/aasish-r/vidura/issues/176), [#174](https://github.com/aasish-r/vidura/issues/174) |
 
 ## 3. What works today, and how it was tested
 
@@ -84,7 +99,7 @@ What stands here about tablets holds only where medicines are open.
 
 ## 4. What is weak
 
-The five things that would trouble a friend in the first week.
+The five things that would trouble a friend in the first week, in the version online. **Points 3 and 5 are mended in `main` since, and a part of 2;** they come with the next version ([122](decisions/122-what-the-phone-reads-alone.md)).
 
 1. **Nothing rings outside our Android app.** Not on an iPhone, not on a computer. The page says so and keeps the reminder in the day, where they have to look for it ([#67](https://github.com/aasish-r/vidura/issues/67)).
 2. **Without a yes to the AI service, much of what they say becomes a note.** Of 19 everyday sentences played today, 6 were understood. Notes only: "Finish the report by Thursday", "Kiran owes me 500", "Add milk and eggs to my list", "What did I spend this week?" ([#157](https://github.com/aasish-r/vidura/issues/157) has the first).

@@ -55,31 +55,31 @@ function folder(leave: string): Folder {
 }
 
 /** What stands on the page while this goes on, in place of every other. `say`: a line, and one button that goes on. */
-export type Now = { is: 'busy' } | { is: 'say'; line: string };
+export type Now = { is: 'busy' } | { is: 'say'; line: string; /** Another account may do it: the same way once more. */ other?: How };
 export const now = signal<Now | undefined>(undefined);
 /** The end of it: the app is loaded afresh and can no longer speak to Google. What came of it is said then. */
-function afresh(x: Came, to: string): void { try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
+function afresh(x: Came, to: string, how?: How): void { try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line, ...(x.other && how ? { other: how } : {}) })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
 /** Said once, by the page after that one. */
 export function saidThen(): void {
   try { if (sessionStorage.getItem(AGAIN)) { sessionStorage.removeItem(AGAIN); now.value = { is: 'busy' }; toGoogle({ how: 'go' }, true); return; } } catch { /* nothing was kept */ }
-  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown }; if (typeof x.line !== 'string' || !x.line) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) cameBack.value = x.line; else now.value = { is: 'say', line: x.line }; } catch { /* nothing was kept */ }
+  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown; other?: How }; if (typeof x.line !== 'string' || !x.line) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) cameBack.value = x.line; else now.value = { is: 'say', line: x.line, ...(x.other ? { other: x.other } : {}) }; } catch { /* nothing was kept */ }
 }
 
 let back: ReturnType<typeof answer> | undefined;
 /** `first`: what the page was fetching already. A load that is cut off is a mistake nobody caught, in Safari. */
-export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (back.leave) { now.value = { is: 'busy' }; return; } await first.catch(() => {}); if (back.again) { toGoogle(back.asked!.how); await new Promise(() => {}); } afresh({ ok: false, line: back.line! }, back.asked?.from ?? ''); await new Promise(() => {}); }
+export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (back.leave) { now.value = { is: 'busy' }; return; } await first.catch(() => {}); if (back.again) { toGoogle(back.asked!.how); await new Promise(() => {}); } afresh({ ok: false, line: back.line!, ...(back.line === G.no ? { other: true as const } : {}) }, back.asked?.from ?? '', back.asked?.how); await new Promise(() => {}); }
 export async function fromGoogle(engine: Promise<unknown>): Promise<void> {
   const { asked, leave } = back ?? {}; back = undefined; if (asked && leave) await through(asked, folder(leave), engine);
 }
 /** In the phone's own app: Google's sheet asks, and the phone does what is to be done in the folder. The page never sees the leave (decision 208). */
 async function overSheet(asked: Asked): Promise<void> {
-  if (now.value?.is === 'busy') return; now.value = { is: 'busy' }; const g = (await phone).google, no = (line: string) => { afresh({ ok: false, line }, asked.from); };
-  const got = g ? await g.ask().catch(() => ({ is: 'cannot' as const, code: undefined })) : { is: 'cannot' as const, code: undefined }; if (!g || got.is !== 'yes') { no(got.is === 'no' ? G.no : got.is === 'offline' ? G.noAnswer : G.cannot(got.code)); return; }
+  if (now.value?.is === 'busy') return; now.value = { is: 'busy' }; const g = (await phone).google, no = (line: string) => { afresh({ ok: false, line, ...(line === G.no ? { other: true as const } : {}) }, asked.from, asked.how); };
+  const got = g ? await g.ask(asked.quiet).catch(() => ({ is: 'cannot' as const, code: undefined })) : { is: 'cannot' as const, code: undefined }; if (!g || got.is !== 'yes') { no(got.is === 'no' ? G.no : got.is === 'offline' ? G.noAnswer : G.cannot(got.code)); return; }
   await through(asked, { all: async () => { const out: { id: string; words: string }[] = []; for (const id of (await g.list()).reverse()) out.push({ id, words: await g.read(id) }); return out; }, put: (words) => g.write(words), drop: (id) => g.remove(id) }, Promise.resolve());
 }
 async function through(asked: Asked, f: Folder, engine: Promise<unknown>): Promise<void> {
   // Whatever becomes of it, this page keeps neither its wider right nor the leave.
-  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = (x: Came) => { clearTimeout(late); afresh(x, to); }, late = setTimeout(() => { end({ ok: false, line: G.late }); }, LONGEST);
+  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = (x: Came) => { clearTimeout(late); afresh(x, to, asked.how); }, late = setTimeout(() => { end({ ok: false, line: G.late }); }, LONGEST);
   try {
     await engine; let code: string | undefined; const here = { code: async () => code ??= await inviteCode(), done: inviteDone, begins, begun, clear: clearOld };
     const got = await withGoogle(f, asked.how, step, here); if (!got.anew) { end(got); return; }

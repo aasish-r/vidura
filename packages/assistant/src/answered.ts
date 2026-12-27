@@ -67,6 +67,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it, and no yes and no no stands in it: only what is on record, with its name, its day and its hour (decision 151).
   if (dosing) {
     const last = !h.me.doseDay && rules!.asksWhen(said, dosing), days = h.me.doseDay ? [h.me.doseDay] : dosing.days.length ? dosing.days : [w.day ?? h.me.today];
+    const week = h.me.doseDay || last ? undefined : rules!.weekAsked(usual(said, meds), h.me.today); if (week) { const l = await h.look({ ...q[0], took: { days: week } }); if (l.dose) return { ...a, state: 'done', line: rules!.doseAnswer(l.dose, said, { ...dosing, days: week, odd: undefined, week: true }, h, v) }; }
     // Which day it is about is in their words. A week, or a day that nobody understood, is asked, and never answered with today (#77 h).
     if (!h.me.doseDay && !last && (dosing.odd || (!dosing.days.length && (w.week || w.month || w.untilDay || (w.day && w.day > h.me.today))))) return { ...a, state: 'asking', question: rules!.whichDay(dosing, h, v) };
     const l = await h.look({ ...q[0], took: { days, ...(last ? { last: true as const } : {}) } }); if (l.dose) return { ...a, state: 'done', line: rules!.doseAnswer(l.dose, said, { ...dosing, days }, h, v) };

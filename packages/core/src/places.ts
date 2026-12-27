@@ -1,5 +1,5 @@
 // A reminder with a place: which hour stands behind it, and what of it may be trusted. The place may only bring the hour forward (docs/decisions/171).
-import type { ByPlace, Day, Happening, Spot, Thing, Wall } from './schema.ts';
+import type { ByPlace, Happening, Spot, Thing, Wall } from './schema.ts';
 import { addDays, dayNo, wall } from './time.ts';
 
 const WHOLE = (n: unknown, most: number): n is number => Number.isInteger(n) && Math.abs(n as number) <= most;

@@ -4,6 +4,7 @@ import { L } from '../lines.ts';
 import { spokenAt } from '../format.ts';
 import { inCalendar } from './rows.ts';
 import type { Ctx, Impl } from '../views/types.ts';
+import type { CalendarLine } from '../views/day.ts';
 import type { YouViews } from '../views/you.ts';
 
 export const READS = ['calendar', 'health', 'mail', 'screen'] as const;
@@ -12,7 +13,7 @@ export const reads = (c: Ctx, k: string): boolean => { const t = c.s.find(`reads
 const CAME: Record<(typeof READS)[number], (h: Happening) => boolean> = {
   calendar: (h) => h.via === 'read' && (h.id.startsWith('cal:') || (h.act === 'do' && !h.effects.length)), mail: () => false,
   health: (h) => h.via === 'measured' && (/^(slept|steps|weight|cycle|moved):/.test(h.id) || h.effects.some((e) => ['sleep', 'steps', 'weight', 'cycle', 'exercise'].includes(e.thing))),
-  screen: (h) => h.via === 'measured' && (h.id.startsWith('screen:') || h.effects.some((e) => e.thing === 'screen')),
+  screen: (h) => h.via === 'measured' && (/^(screen|apps):/.test(h.id) || h.effects.some((e) => e.thing === 'screen')),
 };
 /** The stamp of the newest record that came from each, in one walk through all of them. Kept until something is written. */
 const newest = (c: Ctx): Partial<Record<(typeof READS)[number], string>> => c.s.once('came from', () => {
@@ -29,6 +30,11 @@ export const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.w
 
 /** When a browser last read the calendar at Google, where no phone brings it. */
 export const atGoogle = (c: Ctx): string | undefined => { const t = c.s.find('reads:calendar'); return t && t.state !== 'dropped' && t.text && ![...c.s.haps()].some((h) => inCalendar(h) && !h.id.startsWith('cal:g:')) ? t.text : undefined; };
+/** One line where the week stands (the owner, 27 December 2026: "the calender connection should not be hidden inside the settings page"). It goes for good once somebody said no, or ever had it on; the row under "What Vidura reads" stays. */
+export function calendarLine(c: Ctx): { calendar?: CalendarLine } {
+  const at = c.place.kind === 'phone' ? undefined : atGoogle(c); if (at) return { calendar: { read: L.calendarRead(spokenAt(c.f, at, c.now), c.f.clock(at)) } };
+  return c.s.find('reads:calendar') || c.s.find('offer:calendar')?.state === 'done' || c.telling?.bad(c) ? {} : { calendar: { offer: true } };
+}
 export const readsViews: Pick<Impl<YouViews>, 'reads'> = {
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';

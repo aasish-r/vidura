@@ -55,7 +55,7 @@ function RestOfWeek({ rest, day, calendar }: { rest: NonNullable<Day['rest']>; d
 const kept = { open: false };
 
 /** One question, its buttons, and why one of them could not be followed here. */
-const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(), picking = useSignal(false), press = (key: string) => { if (key === q.pick?.key) picking.value = !picking.value; else void (q.stays ? run({ do: 'choose', turn: q.id, key }).then((d) => { if (d.ok && d.line) announce(d.line); return d; }) : answerHour(q.id, key, q.notice)).then((d) => { if (!d.ok && d.line) refused.say(d.line); }); }; return (
+const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(), picking = useSignal(false), press = (key: string) => { if (key === 'look') go({ to: 'turn', id: q.id }); else if (key === q.pick?.key) picking.value = !picking.value; else void (q.stays ? run({ do: 'choose', turn: q.id, key }).then((d) => { if (d.ok && d.line) announce(d.line); return d; }) : answerHour(q.id, key, q.notice)).then((d) => { if (!d.ok && d.line) refused.say(d.line); }); }; return (
   <div><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small {...(o.key === q.pick?.key ? { 'aria-expanded': picking.value } : {})} onClick={() => press(o.key)}>{o.label}</Button>)}</Pair>{q.pick && picking.value && <PickTime turn={q.id} pick={q.pick} choose={pickHour} />}{refused.line}</div>
 ); };
 /** At what time is this medicine? It stands on top of today until it is answered, and nothing counts as taken or missed before that. */

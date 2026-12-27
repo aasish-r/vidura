@@ -1,5 +1,6 @@
 // The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
+import type { MedicineAct } from './medicine-act.ts';
 import type { Beside, Standing } from './right-one.ts';
 import type { Clock, Day, Fact, Id, Often, Taken, Wall } from '@vidura/core';
 import type { Deed, Money, Query } from './acts.ts';
@@ -7,6 +8,7 @@ import type { CareScreen } from './care.ts';
 import type { Input, JobName } from './jobs.ts';
 import type { Known } from './mask.ts';
 import type { Opens } from './reader.ts';
+import type { OnRecord } from './road.ts';
 import type { Rhythm } from './rhythm.ts';
 
 /** What the assistant may know without asking. Names and places are here only so that they can be hidden. */
@@ -102,7 +104,7 @@ export interface Looked { /** They asked for the day of something by its name, a
  *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
 export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
 /** A sentence that nobody read since the day that is asked about, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
-export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left' }
+export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left'; /** It was read, and stands as words or as a note. */ words?: true }
 export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
   /** Several funds could give way and none is marked. The person is asked which, once. */
   among?: { id: Id; name: string }[] }
@@ -132,6 +134,8 @@ export interface OnNow { id: Id; name: string; /** What stands before the name i
 export interface Hands {
   /** Undefined: it was over already, on another device or by a tap. `minutes`: how long it was. `before`: the one that this ended. */
   focus?(x: FocusAct): Promise<{ change: string; minutes?: number; before?: { name: string; art?: 'the' | 'your'; minutes: number } } | undefined>;
+  /** What the one reader is given from the records, and what each sign stands for (#192). Only where that road is on. */
+  road?(): Promise<OnRoad>;
   /** The apps that were seen on this phone. They stay on the device: no job may take them. */
   apps?(): { id: Id; name: string }[]; appIs?(x: AppSaid): Promise<string>;
   me: Me;
@@ -174,12 +178,14 @@ export interface Hands {
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 
+/** `is`: the record behind each sign. For a medicine all of its hours, in the order of the day. `goal`: money can be put into it. */
+export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; goal?: true }> }
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 /** `wished`: what this begins was wished for, and one question may follow it. `drops`: not now. Nothing is written, and nothing comes back to it. */
 /** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
 /** `which`: it says which thing is meant, and nothing yet of which of its days. What it was called in the sentence stands there, with what else is to be done.  `sure`: the button says itself what stops ringing and for how long, so nothing is asked again. */
-export interface Option { key: string; label: string; /** Which task or project a focus is for. */ focus?: FocusAct; /** How often the medicine rang when this was asked. Is it another way by the time of the tap, it is asked anew (keeps-days.ts). */ was?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** With `works`: the longest day that was said with them. */ most?: number; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
+export interface Option { key: string; label: string; /** Which task or project a focus is for. */ focus?: FocusAct; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** How often the medicine rang when this was asked. Is it another way by the time of the tap, it is asked anew (keeps-days.ts). */ was?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** With `works`: the longest day that was said with them. */ most?: number; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */
@@ -198,6 +204,8 @@ export interface Answer {
   must?: string[];
   /** `next`: what else this sentence left open, asked one after the other. `rings`: a medicine has no hour yet because of this question, so it rings too, at each of these hours. An empty list: no hour was said at all. */
   question?: Asks;
+  /** What a model understood of medicines. It is drawn as a card, and nothing of it is on record before the person says "Right" (#192). */
+  medicines?: MedicineAct[];
   answers?: true;                // this was the answer to the question that stood open, which is over with it
   care?: CareScreen;
   doubt?: true;                  // state `stopped`, and nothing says that it is a secret. The engine asks before it comes to this (`askFirst`)

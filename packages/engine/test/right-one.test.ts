@@ -104,17 +104,18 @@ test('dice: cancelling never adds a day and never takes one that was not named, 
   }
   assert.ok(sure > 150 && asked > 60 && tapped > 60, `${sure} sure, ${asked} asked`);
 });
+// Onto a day with a turn of its own: that one stands and is not doubled (#156, the LEAD, 8116407015).
 test('dice: a move takes one day away and brings one, and it is the one that was named', async () => {
-  const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], day = (n: number) => new Date(Date.UTC(2026, 11, 28) + n * 864e5).toISOString().slice(0, 10); let sure = 0, asked = 0, stayed = 0;
+  const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], day = (n: number) => new Date(Date.UTC(2026, 11, 28) + n * 864e5).toISOString().slice(0, 10); let sure = 0, asked = 0, stayed = 0, stood = 0;
   for (let seed = 1; seed <= 300; seed++) {
     const roll = roller(seed + 9000), { e, say, at } = await person(), wd = Math.floor(roll() * 7), n = Math.floor(roll() * 9), today = day(n), dayIn = (x: number) => { const a = (x - ((1 + n) % 7) + 7) % 7; return day(n + (a || 7)); }; await say([`Yoga every ${WD[wd]} at 7`, { ...YOGA[1], day: WD[wd].slice(0, 3).toLowerCase() }]); at(`${today}T${roll() < 0.6 ? '09:00' : '21:30'}`);
     const ds = () => e.ctx().s.between(today as never, '2027-03-31').filter((h) => h.act === 'do' && h.state === 'planned' && !!h.thing).map((h) => h.when.day as string), was = ds(), from = roll() < 0.5 ? wd : Math.floor(roll() * 7), to = (from + 1 + Math.floor(roll() * 6)) % 7, named = roll() < 0.7, goal = dayIn(to), words = named ? `Move ${WD[from]}'s yoga to ${WD[to]}` : `Move yoga to ${WD[to]}${roll() < 0.5 ? `, on ${WD[from]} I travel` : ''}`;
     const t = await say(move(words, { day: WD[to].slice(0, 3).toLowerCase() })), tell = `life ${seed}, ${today}, ${WD[wd]}: ${words} -> ${t.line ?? t.question?.text} ${labels(t) ?? ''}`; if (t.question) { asked++; assert.deepEqual(ds(), was, tell); await e.run({ do: 'choose', turn: t.id, key: t.question.options[Math.floor(roll() * (t.question.options.length - 1))].key }); }
-    const now = ds(), gone = was.filter((d) => !now.includes(d)), come = now.filter((d) => !was.includes(d)); assert.equal(now.length, was.length, tell);
+    const now = ds(), gone = was.filter((d) => !now.includes(d)), come = now.filter((d) => !was.includes(d)), met = gone.length === 1 && !come.length && was.includes(goal); assert.equal(now.length, was.length - (met ? 1 : 0), tell); if (met) stood++;
     if (!t.question && /nothing/.test(t.line ?? '')) { stayed++; assert.deepEqual(now, was, tell); assert.ok(named && !was.includes(dayIn(from)), tell); } else { if (!t.question) sure++; assert.ok(gone.length <= 1 && come.length <= 1, tell); if (named && gone.length) assert.ok([dayIn(from), today].includes(gone[0]), `${tell}: ${gone}`); if (!t.question && come.length) assert.equal(come[0], goal, tell); }
     e.stop();
   }
-  assert.ok(sure > 60 && asked > 30 && stayed > 30, `${sure} sure, ${asked} asked, ${stayed} not there`);
+  assert.ok(sure > 60 && asked > 30 && stayed > 30 && stood > 0, `${sure} sure, ${asked} asked, ${stayed} not there, ${stood} stood already`);
 });
 const DAILY: Said = ['Yoga every day at 7', { ...YOGA[1], day: 'today', repeat: 'daily' }];
 test('a word for "from" counts in its own language and where it touches the day, and two days are joined only when nothing stands between them (the reader of step 9)', async () => {

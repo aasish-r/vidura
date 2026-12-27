@@ -5,14 +5,14 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, isMoney, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, type Wall, goesBy } from '@vidura/core';
-import { type Deed, again, type Answer, askFirst, blank, BODY, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, putIt, putOn, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
+import { type Deed, again, alsoAt, type Answer, askFirst, blank, BODY, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, putIt, putOn, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { moment } from './answers/futures.ts';
 import { causes, doubtOf, pickIn, turnOf } from './answers/said.ts';
-import { forget, goesWith, happening, marked, pieceMoves, stillSaid, toSave } from './commands.ts';
+import { forget, goesWith, happening, marked, ownTurn, pieceMoves, stillSaid, toSave } from './commands.ts';
 import { toldByBank } from './bank.ts';
 import { file, legsFor } from './deeds.ts';
 import { isWork } from './work.ts';
@@ -39,10 +39,13 @@ import { asPlanned, untold } from './untold.ts';
 import { hasLabs } from './answers/lab-here.ts';
 import type { Near } from './lab-said.ts';
 import { NotRead } from './not-read.ts';
+import type { Shelves } from './shelf.ts';
 import { hushed, listed } from './hush.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
 
 export interface Told {
+  /** What they share with others, once it is open. */
+  shelves?(): Shelves | undefined; /** The same for a sentence, while there is a group that is not over. */ sharing?(ctx: () => Ctx): Hands['shelves'];
   ctx(at?: { day: Day; now: string }): Ctx;
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
@@ -165,7 +168,7 @@ export function turnsOf(o: Told): Turns {
           const now = at ? o.ctx(at) : c;
           // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.
           let took = false; if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) took = replace(c, id, instead, deeds); else if (!ofAnother(c, instead, deeds)) c.s.undo(instead, c.w.me); }
-          const f = file(now, took ? [] : deeds, id, me.currency, here, bank), since = instead ? began.get(id)?.since : undefined; if (since && !f.cannot) f.recs = withSince(now, since, f.recs); const by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), piece = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].when.day && deeds[0].id && !deeds[0].dose ? pieceMoves(c, deeds[0].id) : undefined, ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
+          const f = file(now, took ? [] : deeds, id, me.currency, here, bank), since = instead ? began.get(id)?.since : undefined; if (since && !f.cannot) f.recs = withSince(now, since, f.recs); const by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), piece = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].when.day && deeds[0].id && !deeds[0].dose ? pieceMoves(c, deeds[0].id) : undefined, met = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].id && !deeds[0].dose ? ownTurn(c, deeds[0].turns?.length === 1 ? deeds[0].turns[0] : deeds[0].id, deeds[0].when.day) : undefined, ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           if (f.forget.length) {
             // What came back for the sentence that asked for it is about what is gone.
@@ -174,10 +177,14 @@ export function turnsOf(o: Told): Turns {
           }
           const rings = ringsNow(now, deeds);
           const at_ = piece && ch ? happening(c, piece.id)?.when.day : undefined;   // read back from the records
-          return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
+          return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(met && ch?.ops.length ? { met: happening(c, met.id)!.when } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
         });
       },
-      async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes, o.doubts.all().map((x) => x.now)); if (b.is !== 'nothing') from(ids); return b; }); },
+      ...((x) => (x ? { shelves: x } : {}))(o.sharing?.(() => o.ctx(at))),
+      async undo(yes) {
+        // Said right after something that is shared: that is what they mean, and not an older thing of their own.
+        const last = yes ? undefined : saidBefore(o.ctx(at), id).at(-1), shared = last && replyOf(last)?.change; if (typeof shared === 'string' && shared.startsWith('shelf:')) { if (o.shelves?.()?.undo(shared)) return { is: 'done' }; return { is: 'nothing' }; }
+        return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes, o.doubts.all().map((x) => x.now)); if (b.is !== 'nothing') from(ids); return b; }); },
       async futures(q) {
         const { cards, factIn, futures, proposal, waysFrom, weighed } = await choices(), c = listed(o.ctx(at)), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
@@ -216,7 +223,7 @@ export function turnsOf(o: Told): Turns {
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near, ...(a.nearSays ? { nearSays: a.nearSays } : {}) } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
-      ...(a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
+      ...(a.from?.length ? { from: a.from } : {}), ...(a.on ? { shows: { view: 'group' as const, in: { id: a.on } } } : a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
       ...(a.fits ? { fit: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
   }
@@ -348,7 +355,7 @@ export function turnsOf(o: Told): Turns {
     if (when && option?.pending?.need === 'time' && r.state === 'asking') {
       const p = option.pending, c = o.ctx(), day = when.day; if (!pickIn(c, r).pick || !/^([01]\d|2[0-3]):[0-5]\d$/.test(when.at) || (day && !/^\d{4}-\d\d-\d\d$/.test(day)) || (!day && !p.deed.repeat)) return { ok: false };
       if (day && `${day}T${when.at}` <= c.now.slice(0, 16)) return { ok: false, line: say(day === c.now.slice(0, 10) ? 'hourGone' : 'dayGone', { time: c.f.clock(`${day}T${when.at}`) }, voice(c, h.text ?? '')) };
-      const { part: _, ...was } = p.deed.when; option = { key: 'at', label: '', deeds: [...(p.beside ?? []), { ...p.deed, when: { ...was, ...(day ? { day } : {}), at: when.at as `${number}:${number}` }, sure: true }], ...(p.filed ? { instead: true } : {}) };
+      const { part: _, ...was } = p.deed.when; option = { key: 'at', label: '', deeds: [...alsoAt(p, when.at), { ...p.deed, when: { ...was, ...(day ? { day } : {}), at: when.at as `${number}:${number}` }, sure: true }], ...(p.filed ? { instead: true } : {}) };
     }
     if (!task && (!option || r.state !== 'asking')) return { ok: false };
     // It does something this version has never heard of. Nothing is written, so the question stays open for the one that knows (proposal 040).
@@ -460,7 +467,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c), ...(c.medicines ? { noMedicines: true as const } : {}),
     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
-    plans: things.filter((t) => (t.role === 'goal' || t.role === 'project' || isWork(t)) && t.state !== 'done' && t.state !== 'dropped' && !t.sealed).map((t) => ({ id: t.id, name: t.name })),
+    plans: things.filter((t) => (t.role === 'goal' || t.role === 'project' || isWork(t)) && t.state !== 'done' && t.state !== 'dropped' && !t.sealed).map((t) => ({ id: t.id, name: t.name, ...(things.some((l) => l.parent === t.id && l.line?.kind === 'fund' && l.state !== 'dropped') ? { fund: true as const } : {}) })),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
     ...(reminds.length ? { reminds } : {}), ...(last ? { last: { ...last, text: it && isThing(it) && it.role === 'note' ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(onPlan ? { plan: true as const } : {}), ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.tap ? { tap: asked.tap } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(here?.to === 'turn' && lookOn(c, here.id) ? { looks: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
     ...(o.weighs?.() === false ? { unweighed: true as const } : {}),
@@ -479,14 +486,14 @@ function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']>; /** The button whose words they typed (#131). */ tap?: NonNullable<Me['tap']> };
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished', 'most'] as const satisfies (keyof Option)[];
+const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works', 'shares'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished', 'most'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true, wish: true };
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address', 'who_is'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
-const FIELDS: Record<keyof Deed, true> = { on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, when: true, work: true, repeat: true, days: true, id: true, dose: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, heard: true, sure: true };
+const FIELDS: Record<keyof Deed, true> = { as: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, when: true, work: true, repeat: true, days: true, id: true, dose: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, heard: true, sure: true };
 const WHEN: Record<keyof Deed['when'], true> = { day: true, week: true, month: true, at: true, part: true, untilDay: true, untilAt: true }, OFTEN: Record<keyof NonNullable<Deed['days']>, true> = { on: true, every: true, weeks: true, months: true, monthDay: true };
 const only = (o: object | undefined, known: object): boolean => Object.keys(o ?? {}).every((f) => Object.hasOwn(known, f));
 const newerDeed = (d: Deed): boolean => !DEEDS.has(d.do) || !only(d, FIELDS) || !only(d.when, WHEN) || !only(d.days, OFTEN);

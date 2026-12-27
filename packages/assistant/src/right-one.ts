@@ -223,3 +223,15 @@ export function movedFrom(w: When, x: Standing, { places, loose }: { places: Pla
   const far = (d: Day) => Math.abs(Date.parse(d) - Date.parse(w.day!)), near = x.turns.filter((t) => t.day !== w.day).sort((a, b) => far(a.day) - far(b.day))[0], later = x.turns.filter((t) => t.id !== next.id && t.day > next.day)[0], apart = later ? Date.parse(later.day) - Date.parse(next.day) : 0;
   return near && near.id !== next.id && apart >= 5 * 864e5 ? { ask: pick([next, near]).sort((a, b) => (a.day < b.day ? -1 : 1)) } : {};
 }
+/** "I met Divya yesterday": nobody has that on a list, and "I found nothing open called met Divya" is no answer to it. It happened, so it is noted, with its Undo. '' for everything else: "called the plumber" may tick off something that is called otherwise here, and that is asked. */
+const MET = /(?<!\p{L})(?:met|visited|ran into|bumped into|caught up with|hung out with|se mil(?:a|i|e))(?!\p{L})/iu, WITH_THEM = /(?<!\p{L})(?:saw|spoke|talked|chatted|spent (?:the|an?|some) |came (?:over|by|to see)|had (?:a |an |some )?(?:lunch|dinner|breakfast|coffee|tea|drinks?|chat) with|(?:lunch|dinner|breakfast|coffee|tea|drinks?) with)(?!\p{L})/iu;
+/** What is no meeting: a target, and what did not happen. */
+const NOT_MET = /(?<!\p{L})(?:deadlines?|targets?|goals?|quotas?|requirements?|criteria|not|never|no|nahi\p{L}?|nai|\p{L}+n['’]t|(?:did|have|has|had|could|would|was)nt|should|could|would|wish|if|almost|nearly|supposed)(?!\p{L})/iu;
+export function metSomebody(d: Deed, said: string): string {
+  const past = (t: string) => (d.who ? MET.test(t) || WITH_THEM.test(t) : /(?<!\p{L})met(?!\p{L})/iu.test(t)), bare = d.what.trim(), all = `${said} ${d.gloss ?? ''} ${bare}`; if (NOT_MET.test(all) || /[?]/.test(said)) return '';
+  if (/\s/.test(bare) && past(`${bare} ${d.gloss ?? ''}`)) return bare.replace(/^(?:i|we) /i, '');
+  // The model's own short form, or only the name: then the sentence itself has to say that it happened. Any other words are another act of the same sentence.
+  if (!past(said) || !(/^(?:meet|visit|see)(?: up)?(?: with)? /i.test(bare) || !bare || bare.toLowerCase() === d.who?.name.toLowerCase())) return '';
+  return /^meet/i.test(bare) ? bare.replace(/^meet/i, 'met') : /^visit/i.test(bare) ? bare.replace(/^visit/i, 'visited') : /^see/i.test(bare) ? bare.replace(/^see/i, 'saw') : said.trim().replace(/[.!]+$/, '').replace(/^(?:i|we) /i, '').replace(/ (?:yesterday|today|this morning|last night)$/i, '');
+}
+export const happened = (d: Deed, what: string, h: { me: { today: Day } }): Deed => ({ ...d, do: 'log', what, when: d.when.day ? d.when : { ...d.when, day: h.me.today } });

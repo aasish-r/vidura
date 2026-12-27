@@ -45,8 +45,10 @@ test('with a reader: the days in the records are the days that were said, and th
   assert.deepEqual(wrong, []);
 });
 test('a rhythm nobody understood is asked, and is never one time and never the one a reader made of it', async () => {
-  for (const [words, act] of [['Call Asha twice a week', E('call Asha', { do: 'task' })], ['Book club on the first Monday of every month at 7 pm', E('Book club', { day: 'mon', time: '19:00', repeat: 'monthly' })], ['Maid 500 three times a week', M('Maid', '500', { repeat: 'weekly' })], ['Call Asha on the last Friday of every month', E('call Asha', { do: 'task', day: 'fri', repeat: '' })]] as [string, Partial<Act>][]) {
-    const { e, on, say } = life([act]), t = await say(words); assert.equal(t.state, 'asking', `${words}: ${t.line}`); assert.match(t.question!.text, /I did not understand “.*”\. How often/, words); assert.deepEqual([on(), e.store.things('rhythm').length], [[], 0], words); assert.ok(t.question!.options.length === 4 && t.question!.options.every((o) => /every/i.test(o.label)), words);
+  for (const [words, act] of [['Call Asha twice a week', E('call Asha', { do: 'task' })], ['Book club on the first Monday of every month at 7 pm', E('Book club', { day: 'mon', time: '19:00', repeat: 'monthly' })], ['Maid 500 three times a week', M('Maid', '500', { repeat: 'weekly' })], ['Call Asha on the last Friday of every month', E('call Asha', { do: 'task', day: 'fri', repeat: '' })], ['Call Asha in the middle of every month', E('call Asha', { do: 'task', repeat: 'monthly' })]] as [string, Partial<Act>][]) {
+    const { e, on, say } = life([act]), t = await say(words); assert.equal(t.state, 'asking', `${words}: ${t.line}`); const nth = /first Monday|last Friday/.test(words), days = /times? a week|twice a week/.test(words);   // how often is said there, and only the days are missing (#160)
+    assert.match(t.question!.text, days ? /^Which day, for / : nth ? /I did not understand “.*”\. Which day, for / : /I did not understand “.*”\. How often/, words); assert.deepEqual([on(), e.store.things('rhythm').length], [[], 0], words); if (nth) assert.ok(t.question!.options.length === 4 && t.question!.options.slice(0, 3).every((o) => /^(?:Mon|Fri) \d/.test(o.label)), words);   // a day that no rule can say: its next dates, and never every week (#155)
+    else if (!days) assert.ok(t.question!.options.length === 4 && t.question!.options.every((o) => /every/i.test(o.label)), words);
   }
 });
 /** sentence, on the phone alone | the days in the records; none: it asked */

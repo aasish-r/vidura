@@ -79,6 +79,13 @@ test('when they do not load, the words stand in the bar again and nothing of the
     await expect(page.getByRole('button', { name: /₹1,200/ })).toBeVisible(); await expect(bar(page)).toHaveValue('');
   } finally { await s.close(); }
 });
+// One about something sealed does, and world.spec.ts walks through it.
+test('a question that has nothing to do with a lock fetches no cryptography', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), locks = () => s.asked.filter((f) => /assets\/(?:vault|keys|kem|ed25519)-/.test(f)); try {
+    await madam(page, s.at); await bar(page).fill('Remind me to buy soap'); await page.keyboard.press('Enter'); await expect(page.locator('.gutter-card').getByRole('button').first()).toBeVisible(); await page.waitForTimeout(700); expect(locks()).toEqual([]);
+  } finally { await s.close(); }
+});
+
 // ---- The page of a sentence that was not read is gone after a reload, and the day takes its place by itself. The words are in the bar before that, and somebody may have the bar in hand already.
 /** Reloaded, the words in the bar, the bar in hand, and the engine not there yet. `go` lets it come, and then the page changes. */
 async function inHand(page: Page, s: Awaited<ReturnType<typeof site>>) {

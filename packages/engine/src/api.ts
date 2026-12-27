@@ -86,7 +86,7 @@ export interface Turn {
   leaving?: 'forget';             // the way out. The page shows the buttons for `forgetEverything`, which is asked here and nowhere else
   used?: { count: number; go: Go };                                     // "What I used"
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
-  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } } | { view: 'group'; in: { id: string } };
+  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } } | { view: 'group'; in: { id: string } } | { view: 'different'; in: { day: Day } };
   /** The answer is from what people share: whose words, and from which group. Drawn under the line. */
   from?: GroupFrom[];
   /** Filed, and its days can be looked at. Send `choose` with the key `fit`. */

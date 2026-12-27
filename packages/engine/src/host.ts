@@ -8,7 +8,7 @@ import { comes, mustCome, viewOf } from './answers/index.ts';
 import { labsCome, labsLack, onLabs } from './answers/lab-here.ts';
 import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from './api.ts';
 import { run } from './commands.ts';
-import { createFormat, type Format, spoken } from './format.ts';
+import { createFormat, type Format, spoken, spokenAt } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { COACH, endOf, type Ends, type Heard, isOpen, marksOne, type Medicines, medicinesAre, newMedicine, READ, readIt } from './opens.ts';
 import { own as called } from './own-lock.ts';
@@ -301,7 +301,7 @@ export function createEngine(given: Options): Host {
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
-      return { where: where ?? L.keys.aDevice, when: `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}` };
+      return { where: where ?? L.keys.aDevice, when: `${spokenAt(f, w, c.now)} at ${f.clock(w)}` };
     };
     c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers) c.papers = () => papers?.open(c) ?? []; return c;
   };
@@ -363,7 +363,7 @@ export function createEngine(given: Options): Host {
         // One that nothing opens is not chosen over one that opens. Where none does, either may stay, so that there is room again for a new one.
         if (!got[i] && got.some(Boolean)) return false; settle(kind, key); return true;
       },
-      upTo() { const at = Math.max(0, ...[...life.store.seen].filter(([d]) => d !== life.store.device).map(([, s]) => timeOf(s))); if (!at) return ''; const w = wallAt(Math.floor(at / 60_000_000), o.zone), c = bare(); return `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}`; },
+      upTo() { const at = Math.max(0, ...[...life.store.seen].filter(([d]) => d !== life.store.device).map(([, s]) => timeOf(s))); if (!at) return ''; const w = wallAt(Math.floor(at / 60_000_000), o.zone), c = bare(); return `${spokenAt(f, w, c.now)} at ${f.clock(w)}`; },
     });
     return keys;
   };
@@ -457,7 +457,7 @@ export function createEngine(given: Options): Host {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = listed(c).s.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
     const start = c.place.coming || !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
-    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(c.counts ? { tells: true as const } : {}), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(listed(c)).count + (c.ends && !c.ends.read ? 1 : 0), ...(c.place.asked ? { asked: c.place.asked.line } : {}), address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(c.counts ? { tells: true as const } : {}), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins && !looked && hasPlace() ? { opening: true as const } : {}), ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(listed(c)).count + (c.ends && !c.ends.read ? 1 : 0), ...(c.place.asked ? { asked: c.place.asked.line } : {}), address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   let lastAsked = -Infinity; const AGAIN = 5 * 60_000;
   /** These need more than the records: a lock, a file's bytes, everything at once. */
@@ -516,16 +516,6 @@ export function createEngine(given: Options): Host {
         if (joining || vault || hasPlace()) { try { all = await (vault ?? await joined()).account.erase(open) && all; } catch (e) { if (e instanceof (await import('@vidura/sync')).Shut) { refresh(); return { ok: false, need: 'finger' }; } if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
         await groups?.out();
         const line = L.allForgotten(o.place?.().kind ?? 'web', all); nothingHeld(); if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
-      // Records from before Google go when somebody continues with Google (issue 171): the owner's word. THE ONE PLACE WHERE A MISTAKE LOSES SOMEBODY'S RECORDS WITHOUT A QUESTION, so it asks the ring and nothing else.
-      // Whoever has records that Google opens came in by Google's key or added it, so the ring on this device names that key, for ever. And the server is asked for what is newer. If it cannot be, nothing goes.
-      case 'clearOld': {
-        if (!o.wipe || !(joining || vault || hasPlace())) return { ok: false, line: L.notReached }; const v = vault ?? await joined(), { account } = v, sync = await import('@vidura/sync'); if (!account.vault) return { ok: false, line: L.notReached };
-        let there = true; try { await account.refresh(); } catch (e) { if (!(e instanceof sync.Forgotten || e instanceof sync.Removed)) return { ok: false, line: L.notReached }; there = false; }
-        if (account.hadGoogle) return { ok: false };
-        // Where a lock from before holds the copy on the server, only that lock may take it away. Then it stays there, locked, and this device lets go of it.
-        if (there) try { await account.erase(); } catch (e) { if (!(e instanceof sync.Shut)) return { ok: false, line: L.notReached }; }
-        await groups?.out(); keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld(); return await o.wipe('') === false ? { ok: false, line: L.notEmptied } : { ok: true };
-      }
       // This device alone empties itself. Nothing is asked of the server but a last round, and the records live on wherever else they are.
       case 'leaveHere': {
         const v = vault ?? (hasPlace() ? await joined() : undefined); if (!o.wipe || !v?.account.vault) return { ok: false };
@@ -629,11 +619,13 @@ export function createEngine(given: Options): Host {
   const wakeAll = () => { for (const p of papers?.wake() ?? []) busy(p); }, readShared = () => { if (papers) wakeAll(); else if (o.papers && o.sql && kept<Shared[]>(o.sql, 'shared')?.length) busy(paperwork().then(() => { if (!over) { wakeAll(); refresh(); } }, () => { /* it is asked for again at the next opening */ })); };
   ruled(); if (o.shown) void o.shown.then(() => { if (!over) { tidy(); openShelves(); } }); else { tidy(); later(openShelves); } busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(() => { if (!over && !bank && repeatWaits(ctx())) busy(bankTold().then(() => { if (!over) refresh(); }).catch(() => { /* the next opening asks again */ })); }); later(met);
   const hasPlace = (): boolean => hasSlot('me');
+  /** The place of this device was looked at, whatever came of it. A vault that does not open is no reason to wait for ever. */
+  let looked = false;
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {
     if (!o.joins) return; inviteHeld ??= o.sql && kept<string>(o.sql, 'invite'); const code = inviteHeld;
     if (code) await (await theKeys()).step({ step: 'invite', code });
-    if (vault || joining || hasPlace()) await joined().then((v) => v.go()).then(askOpens).catch(() => { /* said in Status */ });
+    if (vault || joining || hasPlace()) await joined().finally(() => { if (!looked) { looked = true; refresh(); } }).then((v) => v.go()).then(askOpens).catch(() => { /* said in Status */ });
   };
   /** The other pages, and what looks things up, come in the quiet after the first day, so that whoever loses the connection a minute later can open them all the same. What did not come is asked for again when the app wakes, or when a page needs it. */
   const ahead = async (): Promise<void> => { if (over) return; await Promise.allSettled([mustCome('week') ? comes() : undefined, labsLack('track', ctx()) ? labsCome() : undefined, import('./look-up.ts')]); };

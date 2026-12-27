@@ -1,7 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { onlyGoogle } from '../../google-on.ts';
-import { useSignal } from '@preact/signals';
+import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
@@ -17,6 +17,7 @@ import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
+import { mayBeSeen, thereNow } from '../../phone.ts';
 import { answers, bar, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
@@ -96,8 +97,14 @@ function WhatNow() {
   );
 }
 
+/** What stands under an answer about a group comes with the pages of groups. */
+type OfGroups = typeof import('../groups/groups.tsx');
+const ofGroups = signal<OfGroups | undefined>(undefined);
+const useGroups = () => { useEffect(() => { if (!ofGroups.value) import('../groups/groups.tsx').then((m) => { ofGroups.value = m; }, () => { /* the answer itself stands there */ }); }, []); return ofGroups.value; };
+const GroupCard = ({ id }: { id: string }) => { const G = useGroups(); return G ? <G.GroupCard key={id} id={id} /> : null; };
+const FromGroups = ({ from }: { from: NonNullable<Turn['from']> }) => { const G = useGroups(); return G ? <G.FromGroups from={from} /> : null; };
 const Shown = ({ shows, of, silent }: { shows: NonNullable<Turn['shows']>; of: string; silent: boolean }) =>
-  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : null;
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : shows.view === 'group' ? <GroupCard id={shows.in.id} /> : null;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
@@ -117,15 +124,25 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
   );
 }
 
+/** "I am there now". First why, and only then the phone's own questions. A no costs the place, and the hour stands. */
+function ThereNow({ why, where, label, choose, lost }: { why: Signal<boolean>; where: NonNullable<Turn['where']>; label: string; choose: (key: string) => () => Promise<Done>; lost: (words: string) => void }) {
+  const busy = useSignal(false), { button, box, opened, closed } = useInPlace();
+  const look = async () => { if (busy.value) return; busy.value = true; try { const is = await thereNow(where.place).catch(() => 'lost' as const); if (is === 'lost') { lost(COPY.there.lost); why.value = false; closed(); } else await choose(is === 'known' ? 'here' : 'later')(); } finally { busy.value = false; } };
+  const begin = async () => { if (await mayBeSeen()) await look(); else { why.value = true; opened(); } };
+  if (!why.value) return <Button small ref={button} disabled={busy.value} onClick={() => void begin()}>{busy.value ? COPY.there.looking : label}</Button>;
+  return <fieldset class="forget why-place" aria-label={label} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}><p>{where.why}</p><Pair><Button small look="firm" disabled={busy.value} onClick={() => void look()}>{busy.value ? COPY.there.looking : COPY.there.goOn}</Button><Button small disabled={busy.value} onClick={() => void choose('later')()}>{COPY.there.notNow}</Button></Pair></fieldset>;
+}
+
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
   useAsks(); const lock = useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal')), refused = useRefused(), picking = useSignal(false), { pick } = q, choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
   // "Not now" is no way to begin. It stands under the others, and quieter.
-  const quiet = q.options.filter((o) => o.quiet);
-  const buttons = <><Pair>{q.options.filter((o) => !o.quiet).map((o, i) => <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
+  // While the reason is read, its own "Not now" is the only one.
+  const { where } = t, why = useSignal(false), options = q.options.filter((o) => !why.value || o.key === 'here'), quiet = options.filter((o) => o.quiet);
+  const buttons = <><Pair>{options.filter((o) => !o.quiet).map((o, i) => o.key === 'here' && where ? <ThereNow key={o.key} why={why} where={where} label={o.label} choose={choose} lost={refused.say} /> : <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
   // Two ways of the same weight: neither is the one we would like.
   if (t.doubt) return <div class="gutter-card stack"><p class="second">{q.text}</p><Pair>{q.options.map((o) => <Button key={o.key} small look="firm" disabled={lock.busy} onClick={() => void (o.key === 'go' ? choose(o.key)() : lock.open(choose(o.key)))}>{o.label}</Button>)}</Pair>{lock.gate}</div>;
-  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
+  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice heading={!t.line}>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
 
@@ -144,7 +161,7 @@ const Care = ({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) => (
 
 /** "What can you do?" A tap puts the sentence in the bar, to be changed and sent by the person. */
 const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
-  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}>{s}</button></li>)}</Rows></section>)}</div>
+  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}><q>{s}</q></button></li>)}</Rows></section>)}</div>
 );
 
 /** The way out. What goes and what stays is the line above; here is the one place that does it. */
@@ -211,6 +228,7 @@ export function Answer({ t }: { t: Turn }) {
       {/* Told on the page of a look: its own way back stands under it, and the picture comes after. */}
       {beside && t.change && (t.state === 'done' || t.state === 'asking') && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {t.shows && <Shown shows={t.shows} of={t.id} silent={!t.line} />}
+      {t.from && <FromGroups from={t.from} />}
       {t.first && !beside && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving />}

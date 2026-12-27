@@ -1,5 +1,6 @@
 // The first minute, in place of an empty day: how to be addressed, then one sentence. Nothing is set up first, and nothing is guessed.
 import type { Out } from '@vidura/engine';
+import { arrived } from '../../arrival.ts';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { Page } from '../../parts/frame.tsx';
@@ -57,6 +58,7 @@ function Hello() {
             <h2 id="ways">{v.ask}</h2>
             {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
           </section>
+          {onlyGoogle && <p class="notice">{COPY.keys.google.key} <a href={PRIVACY}>{COPY.privacy}</a></p>}
         </div>
       )}
     </Page>
@@ -84,16 +86,15 @@ function FirstSay() {
 
 /** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it. */
 export function OneButton() {
-  const v = useView('hello', {}), goes = useSignal(false);
-  // Records that this device began under Google itself are none from before: only their key is still to be put there.
-  useEffect(() => { void begun().then((x) => { goes.value = !x; }); }, []);
+  const v = useView('hello', {});
   return (
     <Page ready={!!v}>
       {v && (
         <div class="first hello one-way">
           <Voice heading first>{v.line}</Voice>
           <div class="ways"><GoogleButton /><InviteHere /></div>
-          {status.value?.old && goes.value && <p class="second">{COPY.keys.google.anew}</p>}
+          {/* The link itself is kept nowhere, so it does not come back from Google with them. */}
+          {arrived.group && <p class="second">{COPY.groups.first}</p>}
           <p class="notice">{COPY.keys.google.about} {status.value?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
         </div>
       )}

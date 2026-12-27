@@ -44,6 +44,7 @@ object News {
     /** The whole list, as the app has it now. What is no longer in it is gone from here in the same step. */
     @Synchronized
     fun set(ctx: Context, all: JSONArray) {
+        if (all.length() == 0 && !file(ctx).exists()) return   // most people are in no group, and nothing is begun for them
         val now = all.objects(); for (g in read(ctx).objects()) if (now.none { it.getString("id") == g.getString("id") && it.getJSONArray("asked").length() > 0 }) notes(ctx).cancel(g.getString("id"), ID)
         val work = WorkManager.getInstance(ctx)
         if (now.isEmpty()) { work.cancelUniqueWork(WORK); file(ctx).delete(); Locks.remove(Locks.Name.NEWS); return }

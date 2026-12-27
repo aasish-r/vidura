@@ -34,6 +34,10 @@ test('"Let\'s track my health" without a paper asks one good question, and what 
     await e.run({ do: 'choose', turn: t.id, key: 'weight' }); await e.say('72 kg'); assert.deepEqual(lines(e), ['Weight']); assert.ok((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).some((c) => c.name === 'Weight' && /^72 kg/.test(c.value)), said);
   }
 });
+test('a line that was asked for is on Track before anything stands on it, and one that nobody asked for is not', async () => {
+  const { e } = await ready(), by = e.ctx().w.me, line = (id: string, name: string, via: 'said' | 'guessed') => ({ id, role: 'line' as const, name, by, via, page: 'body', line: { unit: 'kg', shape: 'level' } }); e.change(() => e.store.commit(by, [line('w1', 'Weight', 'said'), line('w2', 'Lifted', 'guessed')] as never));
+  const cards = (await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).map((c) => c.name); assert.deepEqual(cards, ['Weight']);
+});
 test('when a model reads a longer sentence, its odd things are not filed, and the rest is', async () => {
   const A = (d: string, m: object) => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), { e } = await ready([A('event', { what: 'Feeling tired', day: 'today' }), A('event', { what: 'Medical tests', day: 'today' }), A('track', { what: 'Health' }), A('task', { what: 'call the plumber', day: 'tomorrow' })]);
   await e.say(`${CASE}. And call the plumber tomorrow`); assert.deepEqual(lines(e), []); assert.deepEqual(tasks(e), ['Call the plumber']); assert.deepEqual(did(e).map((x) => x[1]), ['2026-12-24']);

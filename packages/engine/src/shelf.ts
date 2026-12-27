@@ -106,8 +106,8 @@ export function shelvesOf(o: Around) {
   }
 
   // ---- what each device sees to by itself, whenever something has come in
-  /** The person's own record of a shelf. Fields and not a whole, so that two of their devices can each write their own. */
-  const note = (sid: string, set: Partial<Mine>) => { const old = mineOf(sid), changed = Object.entries(set).some(([k, v]) => (old as Record<string, unknown> | undefined)?.[k] !== v); if (changed) o.change((s) => { s.commit(o.ctx().w.me, [{ id: own(sid), role: 'service', name: '', by: o.ctx().w.me, via: 'said', made: o.ctx().now, ...old, ...set } as unknown as Rec]); }); };
+  /** The person's own record of a shelf. Fields and not a whole, so that two of their devices can each write their own. What was drawn of a shelf says some of it, so it is drawn anew. */
+  const note = (sid: string, set: Partial<Mine>) => { const old = mineOf(sid), changed = Object.entries(set).some(([k, v]) => (old as Record<string, unknown> | undefined)?.[k] !== v); if (changed) for (const x of open.values()) delete x.at; if (changed) o.change((s) => { s.commit(o.ctx().w.me, [{ id: own(sid), role: 'service', name: '', by: o.ctx().w.me, via: 'said', made: o.ctx().now, ...old, ...set } as unknown as Rec]); }); };
   /**
    * One key on paper that lets a next device in. It is made anew after somebody was taken out, because they knew the old one. Two devices may make one at the same moment, and then the
    * last one counts at the server. So the device that made it keeps it until the shelf names it, and nobody else ever makes another in its place.

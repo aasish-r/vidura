@@ -84,14 +84,17 @@ function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | und
     const row = cardRow(a, got), who = row?.who as string | undefined, card = row && medicineAct({ ...row, ...(who ? { who: on.is.get(who)?.ids[0] ?? who } : {}) }); if (card) out.cards.push(card); return;
   }
   if ((a.times?.length ?? 0) > 1) { for (const t of a.times!) medicine({ ...a, times: [t] }, got, of, on, h, out); return; }   // both of its hours were said, and one alone would leave the other open
-  const name = of?.name ?? a.name?.trim() ?? '', left = a.do === 'med_missed' ? { left: true as const } : {}, many = a.n !== undefined && a.n > 1 ? { many: a.n } : {}, day = a.day ?? h.me.today, at = a.times?.[0] ?? a.time; if (!name) { out.lost = true; return; }
+  const whose = a.whose ?? a.who, theirs = !of && whose ? on.is.get(whose)?.name ?? whose : '', bare = a.name?.trim() ?? '', name = of?.name ?? (bare && theirs ? `${theirs}'s ${bare}` : bare), left = a.do === 'med_missed' ? { left: true as const } : {}, many = a.n !== undefined && a.n > 1 ? { many: a.n } : {}, day = a.day ?? h.me.today, at = a.times?.[0] ?? a.time; if (!name) { out.lost = true; return; }
   const mine = of && day === h.me.today ? (h.me.medicines ?? []).filter((m) => of.ids.includes(m.id)).flatMap((m) => m.doses ?? []).sort((x, y) => (x.at < y.at ? -1 : 1)) : [], min = (x: string) => Date.parse(`${x.slice(0, 16)}:00Z`) / 6e4, said = min(at ? wall(day, at) : h.me.now), now = min(a.time ? wall(day, a.time) : h.me.now);
+  // Somebody else's that is on no list bears their name, or it would mark one's own of the same name.
   // The hour they said, or else the one that is nearest to now. Which it was stands in the line, with Undo. One that is far ahead is not marked by a word about now: the tablet of the evening would fall silent.
   const open = mine.filter((d) => !d.took), fits = open.filter((d) => !!a.times?.length || (a.do === 'med_missed' && !!a.time) || min(d.at) - now <= (a.do === 'med_missed' ? 0 : EARLY)), turn = [...fits].sort((x, y) => Math.abs(min(x.at) - said) - Math.abs(min(y.at) - said))[0];
   if (!turn && mine.length) {
     const quiet: Voice = { address: '', lang: 'en' }, took = mine.findLast((d) => d.took), next = open[0];
     if (a.do === 'med_taken' && took && now - min(took.took!) <= EARLY) { out.lines.push(say('marked', { dose: `${name}, ${h.f.clock(took.at)}`, time: h.f.clock(took.took!) }, quiet)); return; }   // said twice, it is one
     if (next) out.lines.push(say('todayAt', { at: h.f.clock(next.at) }, quiet));
+    // Marked as taken, and now "I did not take it": the newest word is about that one, and the mark goes.
+    const marked = a.do === 'med_missed' && !a.times?.length ? mine.findLast((d) => d.took && min(d.at) <= now) : undefined; if (marked) { out.lines.pop(); out.deeds.push({ do: 'log', what: name, dose: name, ...left, turn: { id: marked.id, at: marked.at }, picked: true, when: { day } }); return; }
     // Told as forgotten before its hour, it is the one of the day before.
     if (a.do === 'med_missed' && !a.day) { out.deeds.push({ do: 'log', what: name, dose: name, ...left, when: { day: addDays(day, -1) } }); return; }
   }

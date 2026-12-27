@@ -5,7 +5,7 @@ import { COPY } from '../../copy.ts';
 import { run } from '../../engine.ts';
 import { after, reading, toGoogle } from '../../mail.ts';
 import { M } from '../../mail-copy.ts';
-import { byPhone } from '../../mail-on.ts';
+import { byPhone } from '../../google-on.ts';
 import { came } from '../../mail-said.ts';
 import { Paper } from '../../parts/paper.tsx';
 import { Button, Pair, Undo, useRefused, Voice } from '../../parts/words.tsx';

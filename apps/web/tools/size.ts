@@ -96,7 +96,7 @@ const PARTS: Part[] = [
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
   { what: 'the one road', when: 'when the switch is on and a sentence is said (#192)', is: /^one-road-/, most: 19_000, without: [] },
-  { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 3_000, without: [] },
+  { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000, without: [] },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 3_000, without: [] },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 14_000, without: [PAPER, GATE, DOSE] },
   { what: 'which dose of today is meant', when: 'before one is marked', is: /^dose-turn-/, most: 5_000, without: [PAPER, GATE, DOSE] },

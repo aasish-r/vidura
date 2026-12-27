@@ -18,7 +18,9 @@ async function app(page: Page, google: Partial<Google>) {
     };
   }, google);
   await page.route((u) => u.pathname === '/', async (r) => { const a = await r.fetch(), html = await a.text(); await r.fulfill({ response: a, body: html.replace('<meta name="google-way" content="" />', '<meta name="google-way" content="1-a.apps.googleusercontent.com" data-at="https://vidura.example" />') }); });
-  await page.goto('/'); return async () => (JSON.parse(await page.evaluate(() => localStorage.getItem('invented-google') ?? '{"asked":[],"files":{}}')) as Google);
+  await page.goto('/'); const read = () => page.evaluate(() => localStorage.getItem('invented-google') ?? '{"asked":[],"files":{}}');
+  // The way through Google changes the page. Asked in that very moment, the old page is gone and the new one not there yet: once more, then.
+  return async () => (JSON.parse(await read().catch(async (e: Error) => { if (!/navigation/.test(e.message)) throw e; await page.waitForLoadState(); return read(); })) as Google);
 }
 const go = (page: Page) => page.getByRole('button', { name: 'Continue with Google', exact: true });
 

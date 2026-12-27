@@ -24,6 +24,7 @@ import { InvitePage } from './screens/first/invite.tsx';
 import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
 import { onlyGoogle, SHUT } from './google-on.ts';
+import { cameBack } from './lock.ts';
 import { now } from './google-way.ts';
 import { GoogleButton, GooglePage } from './screens/keys/google.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
@@ -134,8 +135,10 @@ export function App() {
   const coming = away(trouble) && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   if (!known.value && at.to !== 'enter' && at.to !== 'link') return <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main>;
+  // Whoever has just come in is told so while their records open. The button again, or a day that is empty, looked as if it had not worked (issue 174).
+  if (onlyGoogle && (cameBack.value ? !status.value?.ready || status.value.opening : first && status.value?.opening)) return <main class={cameBack.value ? 'cannot at-google' : 'opening'} aria-busy="true">{cameBack.value ? <h1 class="voice">{COPY.keys.google.opening}</h1> : <p class="wordmark">Vidura</p>}</main>;
   // The one button and nothing beside it, not even the bar.
-  if (onlyGoogle && (status.value?.old || (first && status.value?.sync === 'none'))) return <><div class="phone beginning"><main><CannotShow /><Safe><OneButton /></Safe></main></div><Announcer /></>;
+  if (first && onlyGoogle && status.value?.sync === 'none') return <><div class="phone beginning"><main><CannotShow /><Safe><OneButton /></Safe></main></div><Announcer /></>;
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
   // Under a finger the page is dim behind the open examples, and nothing there can be read or pressed. By keyboard it is neither: Tab goes on to it, and the examples close.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.

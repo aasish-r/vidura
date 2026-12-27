@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
+import { forPlans, sumFor } from '../../assistant/src/for-plan.ts';
+import type { Me } from '../../assistant/src/hands.ts';
+import { lastDay } from '../../assistant/src/told.ts';
 import { createEngine } from '../src/host.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
@@ -15,6 +18,8 @@ async function life(...plans: string[]) {
   const page = async (i = 0) => (await e.once('goal', { id: `p${i}` })).given.filter((r) => r.id.startsWith('money')).map((r) => r.right), notes = () => e.store.things('note').filter((n) => n.state !== 'dropped').map((n) => n.text), money = () => [...e.store.haps()].filter((h) => h.effects.some((x) => x.kind === 'moves')).length;
   return { e, say, tap, page, notes, money, sent, undo: () => say('undo') };
 }
+/** Somebody with these plans, for what is read before anything is filed. */
+const planned = (...plans: string[]): Me => ({ plans: plans.map((name, i) => ({ id: `p${i}`, name })), people: [], medicines: [], open: [], today: '2026-12-22' } as unknown as Me);
 const spend = (what: string, amount: string, m: Partial<Act> = {}) => A('spend', { what, amount, ...m }), ask = (what: string) => A('ask_records', { what });
 
 /** The lead's own sentence, and what stands there afterwards. The figures have a line of their own: tools/safe/sums.ts takes a sum beside certain words for what Vidura costs. */
@@ -90,12 +95,18 @@ test('money that is put right goes over to the plan that is named, out of anothe
 });
 test('what the phone reads alone: the day it was paid, and nothing that came in', async () => {
   for (const [said, day] of [['Spent 300 on the website last Friday', '2026-12-18'], ['paid 90 for the website yesterday', '2026-12-21'], ['spent 60 on the website on Monday', '2026-12-21'], ['spent 70 on the website today', '2026-12-22']]) { const l = await life('Website'), t = await l.say(said); assert.deepEqual([...l.e.store.haps()].filter((h) => h.act === 'do').map((h) => [h.text, h.when.day]), [['Website', day]], said); assert.equal(/today\.$/.test(t.line!), day === '2026-12-22', t.line); }
+  // The day is looked at once more when it is filed (paid-day.ts), so what the phone made of it is held here by itself.
+  assert.deepEqual(sumFor('Spent 300 on the website last Friday', planned('Website'))?.acts.map((a) => [a.what, a.day]), [['website', 'last-fri']]);
   for (const [said, n] of [['the client paid me 20000 for the website', 1], ['spent 60 on the website two weeks ago', 0]] as const) { const l = await life('Website'); await l.say(said); assert.deepEqual([l.money(), await l.page()], [n, []], said); }
 });
 test('a day inside another word is none, and neither is one in the name of the plan', async () => {
   for (const [plan, what] of [['Asha wedding', 'Asha wedding'], ['Website', 'monitor for the website'], ['Kitchen', 'fridge for the kitchen'], ['Garden', 'sunflowers for the garden'], ['Kitchen', 'sundries for the kitchen'], ['Friday dinner', 'Friday dinner']]) for (const model of [false, true]) { const l = await life(plan), said = `spent 300 on the ${what}`; await l.say(said, ...(model ? [spend(what, '300')] : [])); assert.deepEqual([...l.e.store.haps()].filter((h) => h.act === 'do').map((h) => [h.text!.toLowerCase(), h.when.day]), [[what.toLowerCase(), '2026-12-22']], `${said} ${model}`); }
 });
 test('a day that is said beside a plan with a day in its name is the day it was paid', async () => {
+  // Each of the two by itself: what is filed is looked at once more afterwards (paid-day.ts).
+  const read = (day: string) => ({ acts: [spend('Friday dinner', '900', { day })], unsure: 'none' as const });
+  for (const [said, day] of [['spent 900 on the Friday dinner last Friday', 'last-fri'], ['spent 900 on the Friday dinner', 'today']]) assert.equal(forPlans(read('last-fri'), said, planned('Friday dinner')).acts[0].day, day, said);
+  assert.equal(lastDay(read('yesterday'), 'spent 900 on the Friday dinner yesterday', '2026-12-22').acts[0].day, 'yesterday');
   for (const [plan, said, day, on] of [['Friday dinner', 'spent 900 on the Friday dinner last Friday', 'last-fri', '2026-12-18'], ['Sunday school', 'paid 90 for the Sunday school last Sunday', 'last-sun', '2026-12-20'], ['Friday dinner', 'spent 900 on the Friday dinner yesterday', 'yesterday', '2026-12-21'], ['Friday dinner', 'spent 900 on the Friday dinner', 'last-fri', '2026-12-22']]) { const l = await life(plan); await l.say(said, spend(plan, '900', { day })); assert.deepEqual([...l.e.store.haps()].filter((h) => h.act === 'do').map((h) => h.when.day), [on], said); }
 });
 test('a sum is put right in the currency that stands there, and the answer names that one', async () => {

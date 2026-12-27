@@ -42,7 +42,8 @@ class PhoneSafeTest : Screens() {
         val forTests = setOf("WRITE_CALENDAR", "health.WRITE_SLEEP", "health.WRITE_STEPS", "health.WRITE_WEIGHT", "health.WRITE_MENSTRUATION", "health.WRITE_EXERCISE")   // the debug app's own
         val fromLibraries = setOf("USE_FINGERPRINT", "WAKE_LOCK", "ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "${ctx.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         val ours = setOf("INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "USE_BIOMETRIC", "RECORD_AUDIO", "READ_CALENDAR", "PACKAGE_USAGE_STATS",
-            "health.READ_SLEEP", "health.READ_STEPS", "health.READ_WEIGHT", "health.READ_MENSTRUATION", "health.READ_EXERCISE", "health.READ_HEALTH_DATA_IN_BACKGROUND")
+            "health.READ_SLEEP", "health.READ_STEPS", "health.READ_WEIGHT", "health.READ_MENSTRUATION", "health.READ_EXERCISE", "health.READ_HEALTH_DATA_IN_BACKGROUND",
+            "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION")   // for "when I get home", asked when somebody says it (decision 171)
         assertEquals(ours + fromLibraries + forTests, asked - "SCHEDULE_EXACT_ALARM")                          // that one up to Android 12 only
     }
 
@@ -61,7 +62,7 @@ class PhoneSafeTest : Screens() {
         for (off in listOf("CapacitorHttp", "CapacitorCookies")) assertNull(off, s.bridge.getPlugin(off))
         val own = s.bridge.getPlugin("WebView").methods.map { it.name } - setOf("addListener", "removeListener", "removeAllListeners", "checkPermissions", "requestPermissions")
         assertEquals("what is left of Capacitor's own", emptyList<String>(), own)
-        for (name in listOf("Shell", "Keys", "Passkeys", "Inbox", "Reminders", "Sources", "Speech")) assertTrue(name, s.bridge.getPlugin(name).pluginClass.name.startsWith("day.vidura.app."))
+        for (name in listOf("Shell", "Keys", "Passkeys", "Inbox", "Reminders", "Places", "Sources", "Speech")) assertTrue(name, s.bridge.getPlugin(name).pluginClass.name.startsWith("day.vidura.app."))
     }
 
     @Test fun theKeyboardIsAskedToLearnNothing() = screen { s ->

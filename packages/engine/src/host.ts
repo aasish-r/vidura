@@ -39,6 +39,8 @@ import type { Leaves, Rings } from './browser-rings.ts';
 import type { Vault, VaultSetup } from './vault.ts';
 import { deviceName, whoCame } from './told.ts';
 import type { Open } from '@vidura/sync';
+import type { Shelves } from './shelf.ts';
+import { ON as SHELVES } from './shelves-on.ts';
 import type { Ctx, Place } from './views/types.ts';
 
 /** What K1's half of the switch says (#84 f): the vault tells its app `choices: true`, and anything else is a no. */
@@ -86,6 +88,8 @@ export interface Options {
   weighs?(): boolean;
   /** The way for one answer about use, or a line to the makers. It carries nothing that says who. Left out: the one that comes with `joins`. */
   send?: Joins['send'];
+  /** May this device open shelves that people share? Left out: what shelves-on.ts says. */
+  shelves?: boolean;
   /** Lock a value with the second key, the one no model and no list ever sees. Without keys nothing can be sealed. */
   seal?(kind: string, value: string): Promise<void>;
   /** The way to a vault and to the relay behind it. Opened when this device has a place in one, or when `keys` first asks. Left out: this device stays alone. */
@@ -111,6 +115,8 @@ export interface Host extends Engine {
   wake(): Promise<void>;
   /** The records move to another window, or the app ends. */
   stop(): void;
+  /** What this person shares with others (shelf.ts). undefined: it is switched off, or there is no vault yet. Whatever changes who may open a shelf asks for the lock first. */
+  shelves(): Promise<Shelves | undefined>;
   /** When nothing said is still being worked on. */
   idle(): Promise<void>;
 }
@@ -357,12 +363,22 @@ export function createEngine(given: Options): Host {
     if (!o.joins) return true; if (!o.joins.seeds.drop) return ['yes', 'none'].includes(await o.joins.seeds.prove?.().catch(() => 'no' as const) ?? 'no');
     if (!hasVault()) return true; const { account } = await joined(); return lockHere() === 'none' || account.sealedGone || !!(open?.proof ?? open?.opener);
   };
+  // ---- what is shared: opened after the first day stands there, and only where there is something
+  let shelves: Shelves | undefined, sharing: Promise<Shelves> | undefined; const mayShare = () => (o.shelves ?? SHELVES) && !!o.sql && !!o.joins && hasVault() && !over && !adrift;
+  const theShelves = (): Promise<Shelves> => sharing ??= Promise.all([import('./shelf.ts'), joined()]).then(async ([m]) => {
+    const { joins } = o, s = m.shelvesOf({ sql: o.sql!, transport: async () => (typeof joins!.transport === 'function' ? joins!.transport() : joins!.transport), host: joins!.host, clock: o.clock, random: o.random, zone: o.zone, async code() { const r = await (await joined()).account.call('shelf', {}); if (!('no' in r)) return r.code; if (r.no === 'full') return undefined; throw new Error(r.no); }, ...(joins!.clockwork ? { clockwork: joins!.clockwork } : {}), ...(joins!.wait ? { wait: joins!.wait } : {}),
+      ctx: () => ctx(), own: () => life.store, change(work) { change(() => { work(life.store); }); }, refresh: () => { refresh(); }, holders: () => { const all = vault?.heard() ? vault.account.holders : [], mine = all.find((h) => h.me); return mine && { me: mine.id, all: all.map((h) => h.id) }; } });
+    await s.start(); if (over) { s.stop(); return s; } const asks = async () => { if (!await unlock(vault?.account.take())) throw new m.NotShared('finger'); };
+    shelves = { ...s, async make(...a) { await asks(); return s.make(...a); }, async join(...a) { await asks(); return s.join(...a); }, async takeOut(...a) { await asks(); return s.takeOut(...a); }, async invite(...a) { await asks(); return s.invite(...a); } }; refresh(); return shelves;
+  }).catch((e: unknown) => { sharing = undefined; throw e; });
+  const shares = (): boolean => mayShare() && ((kept<unknown[]>(o.sql!, 'shelves') ?? []).length > 0 || life.store.things('service').some((t) => t.id.startsWith('shelf:')));
+  const openShelves = (): void => { if (shelves) { shelves.wake(); return; } if (!sharing && shares()) void theShelves().catch(() => { /* with the next look */ }); };
   /** The rules for tablets wait while somebody is answered: a sentence that needs them fetches them itself. */
   let warmed: (() => Promise<void>) | undefined;
   /** Whoever has just been answered may well say the next thing. What is only made ready for later waits a second after an answer, or it stood in the way of that next sentence. Where nobody spoke it waits for nothing. */
   let resting: Promise<void> | undefined; const REST = 1000, rested = () => { const mine: Promise<void> = new Promise<void>((yes) => { const t = setTimeout(yes, REST); (t as { unref?(): void }).unref?.(); }).then(() => { if (resting === mine) resting = undefined; }); resting = mine; };
   const calmed = async (): Promise<void> => { while (said.size || resting) { await Promise.allSettled(said); await resting; } };
-  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? (!o.joins || opensChoices(vault?.account)), ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), met: () => { met(); } } satisfies Told, said = new Set<Promise<unknown>>();
+  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? (!o.joins || opensChoices(vault?.account)), ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), met: () => { met(); }, shelves: () => shelves } satisfies Told, said = new Set<Promise<unknown>>();
   const beside = besideOf({ clock: o.clock, ctx: () => ctx(), change: (work) => change(work) });
   const onShow = new Set<Id>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -441,6 +457,8 @@ export function createEngine(given: Options): Host {
         let all = !!ctx().joined;
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { all = await (vault ?? await joined()).account.erase(open) && all; } catch (e) { if (e instanceof (await import('@vidura/sync')).Shut) { refresh(); return { ok: false, need: 'finger' }; } if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
+        // What is shared stays with the others. This person goes from it, as far as somebody answers.
+        if (shelves) { for (const x of shelves.all()) if (!x.over) await shelves.leave(x.id).catch(() => {}); shelves.end(); shelves = undefined; sharing = undefined; }
         const line = L.allForgotten(o.place?.().kind ?? 'web', all); nothingHeld(); if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       // This device alone empties itself. Nothing is asked of the server but a last round, and the records live on wherever else they are.
       case 'leaveHere': {
@@ -538,7 +556,7 @@ export function createEngine(given: Options): Host {
     // With the rules comes the first look at what waits. Nobody who asks whether all is done waits for a day that is not shown yet.
     const fetch = () => { if (!over) busy(read().catch(inAMinute)); }; if (o.shown) void o.shown.then(fetch); else fetch();
   };
-  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(met);
+  ruled(); if (o.shown) void o.shown.then(() => { if (!over) { tidy(); openShelves(); } }); else { tidy(); later(openShelves); } busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(met);
   const hasPlace = (): boolean => hasSlot('me');
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {
@@ -557,7 +575,7 @@ export function createEngine(given: Options): Host {
       // Three times, with a pause for a disk that is only busy. After that no undo and no forgetting would work here, and nobody would know why.
       for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
     },
-    async wake() { void ahead(); await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
+    async wake() { void ahead(); await wake(); if (!over) { readWaiting(true); countNow(); openShelves(); } }, async shelves() { return mayShare() ? theShelves() : undefined; }, stop() { over = true; shelves?.stop(); clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
@@ -582,13 +600,14 @@ export function createEngine(given: Options): Host {
       try { says(false); } catch { /* whatever it writes next says so too */ }
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { used++; const open = cmd.do === 'seal' || (cmd.do === 'forgetEverything' && cmd.again) || (cmd.do === 'choose' && cmd.key === 'show') ? vault?.account.take() : undefined; try { return await perform(cmd, open); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { drawn(); } },        // one touch is for one thing, also when that came to nothing
+    async run(cmd: Command): Promise<Done> { used++; const open = cmd.do === 'seal' || (cmd.do === 'forgetEverything' && cmd.again) || (cmd.do === 'choose' && cmd.key === 'show') ? vault?.account.take() : undefined; try { if (cmd.do === 'undo' && cmd.change.startsWith('shelf:')) return shelves?.undo(cmd.change) ? { ok: true } : { ok: false, line: L.tooOld }; return await perform(cmd, open); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { drawn(); } },        // one touch is for one thing, also when that came to nothing
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
       // A page of a bad moment that was left is shown to nobody, so nothing is said on it any more, although its address may stand there for a moment (#122).
       const left = here?.to === 'turn' && !onShow.has(here.id) && hushed(life.store.get(here.id));
-      const p = read().then(({ turns }) => turns.say(text, left ? undefined : here, onStep, id)).then(async (t) => { if (t.apart) onShow.add(t.id); return beside.said(t) ? answer(ctx(), 'turn', { id }) as Turn : t; }); said.add(p); talking++; used++; try { return await p; } finally { said.delete(p); talking--; drawn(); rested(); if (!talking && warmed) { const w = warmed; warmed = undefined; void calmed().then(() => { if (!over) void w(); }); } }
+      // Said before the groups are open: it waits for them, or "our list" would be nobody's.
+      const p = read().then(async (r) => { if (!shelves && shares()) await theShelves().catch(() => {}); return r; }).then(({ turns }) => turns.say(text, left ? undefined : here, onStep, id)).then(async (t) => { if (t.apart) onShow.add(t.id); return beside.said(t) ? answer(ctx(), 'turn', { id }) as Turn : t; }); said.add(p); talking++; used++; try { return await p; } finally { said.delete(p); talking--; drawn(); rested(); if (!talking && warmed) { const w = warmed; warmed = undefined; void calmed().then(() => { if (!over) void w(); }); } }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

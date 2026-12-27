@@ -36,10 +36,14 @@ import { faultOf } from './fault.ts';
 import { takeBack } from './take-back.ts';
 import { asPlanned, untold } from './untold.ts';
 import { NotRead } from './not-read.ts';
+import type { Shelves } from './shelf.ts';
+import { sharedBy } from './shelf-hands.ts';
 import { hushed, listed } from './hush.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
 
 export interface Told {
+  /** What they share with others, once it is open. */
+  shelves?(): Shelves | undefined;
   ctx(at?: { day: Day; now: string }): Ctx;
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
@@ -169,7 +173,11 @@ export function turnsOf(o: Told): Turns {
           return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
         });
       },
-      async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes, o.doubts.all().map((x) => x.now)); if (b.is !== 'nothing') from(ids); return b; }); },
+      ...(o.shelves?.()?.all().some((x) => !x.over) ? { shelves: sharedBy(o.shelves()!, () => o.ctx(at)) } : {}),
+      async undo(yes) {
+        // Said right after something that is shared: that is what they mean, and not an older thing of their own.
+        const last = yes ? undefined : saidBefore(o.ctx(at), id).at(-1), shared = last && replyOf(last)?.change; if (typeof shared === 'string' && shared.startsWith('shelf:')) { if (o.shelves?.()?.undo(shared)) return { is: 'done' }; return { is: 'nothing' }; }
+        return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes, o.doubts.all().map((x) => x.now)); if (b.is !== 'nothing') from(ids); return b; }); },
       async futures(q) {
         const { cards, factIn, futures, proposal, waysFrom, weighed } = await choices(), c = listed(o.ctx(at)), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
@@ -465,7 +473,7 @@ function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']>; /** The button whose words they typed (#131). */ tap?: NonNullable<Me['tap']> };
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished'] as const satisfies (keyof Option)[];
+const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works', 'shares'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true, wish: true };

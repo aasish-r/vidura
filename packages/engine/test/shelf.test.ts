@@ -13,21 +13,21 @@ import { nodeSql } from './node-sql.ts';
 
 const BASE = 'https://app.example', DAY = 86_400_000, running = new Set<{ stop(): void }>(); after(() => { for (const s of running) s.stop(); });
 class Town {
-  n = 0; time = 1_797_000_000_000; wire: { call: string; bytes: Uint8Array }[] = []; off = new Set<string>(); server = new MemoryServer(() => this.time);
+  codes = (): string | undefined => this.server.invite(1, ['shelf']); n = 0; time = 1_797_000_000_000; wire: { call: string; bytes: Uint8Array }[] = []; off = new Set<string>(); server = new MemoryServer(() => this.time);
   /** One device. `records`: the person's own vault, which their devices share here by sharing the store. */
   device(name: string, records = new Store(`own${name.length}x`.slice(0, 6), () => this.time), devices: { all: string[] } = { all: [] }) {
     const id = `d${this.n++}-${name}`, sql = nodeSql(); prepare(sql); devices.all.push(id); const transport = this.server.transport((call, bytes, after) => { if (this.off.has(id)) throw new (class extends Error {})('cut'); if (!after) this.wire.push({ call, bytes }); });
     const make = (): Shelves => { const s = shelvesOf({ sql, transport: async () => transport, host: 'app.example', clock: () => this.time, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} },
-      ctx: () => ({ w: { me: 'me' }, now: '2026-12-27T09:00', today: '2026-12-27', place: { kind: 'phone' }, f: { clock: (x: string) => x, day: (x: string) => x } }) as unknown as Ctx, own: () => records, change: (work) => { work(records); }, refresh() {}, holders: () => ({ me: id, all: devices.all }) }); running.add(s); return s; };
+      ctx: () => ({ w: { me: 'me' }, now: '2026-12-27T09:00', today: '2026-12-27', place: { kind: 'phone' }, f: { clock: (x: string) => x, day: (x: string) => x } }) as unknown as Ctx, own: () => records, code: async () => this.codes(), change: (work) => { work(records); }, refresh() {}, holders: () => ({ me: id, all: devices.all }) }); running.add(s); return s; };
     const d = { id, sql, records, devices, shelves: make(), again: async () => { d.shelves.stop(); d.shelves = make(); await d.shelves.start(); }, shelf: () => d.shelves.all()[0], names: () => d.shelf()?.items.map((i) => i.name).sort() ?? [], item: (n: string) => d.shelf().items.find((i) => i.name === n)! }; return d;
   }
   async round(...ds: Dev[]) { for (let i = 0; i < 3; i++) for (const d of ds) { this.time += 1000; await d.shelves.round(); } }
   async meet(from: Dev, to: Dev, name: string) {
-    const { link, meeting } = from.shelves.invite(from.shelf().id, BASE), [a, b] = await Promise.all([meeting, to.shelves.join(link, name)]); assert.equal(a.digits, b.digits); await Promise.all([a.yes(), b.yes()]); return link;
+    const { link, meeting } = await from.shelves.invite(from.shelf().id, BASE), [a, b] = await Promise.all([meeting, to.shelves.join(link, name)]); assert.equal(a.digits, b.digits); await Promise.all([a.yes(), b.yes()]); return link;
   }
 }
 type Dev = ReturnType<Town['device']>;
-const family = async () => { const t = new Town(), meera = t.device('Meera'), arjun = t.device('Arjun'), kiran = t.device('Kiran'); await meera.shelves.make('The family', 'Meera', t.server.invite()); await t.meet(meera, arjun, 'Arjun'); await t.meet(meera, kiran, 'Kiran'); await t.round(meera, arjun, kiran); return { t, meera, arjun, kiran, all: [meera, arjun, kiran] as const, sid: meera.shelf().id }; };
+const family = async () => { const t = new Town(), meera = t.device('Meera'), arjun = t.device('Arjun'), kiran = t.device('Kiran'); await meera.shelves.make('The family', 'Meera'); await t.meet(meera, arjun, 'Arjun'); await t.meet(meera, kiran, 'Kiran'); await t.round(meera, arjun, kiran); return { t, meera, arjun, kiran, all: [meera, arjun, kiran] as const, sid: meera.shelf().id }; };
 
 test('three people share a list: each sees all of it, from whom it is, and who has taken it', async () => {
   const { t, meera, arjun, kiran, all, sid } = await family(); for (const d of all) { assert.equal(d.shelf().name, 'The family'); assert.deepEqual(d.shelf().people.map((p) => p.name).sort(), ['Arjun', 'Kiran', 'Meera']); assert.equal(d.shelf().people.filter((p) => p.me).length, 1); }
@@ -81,13 +81,13 @@ test('a change from a shelf, also a made-up one, changes that shelf and nothing 
   assert.equal(meera.records.face(), before); assert.equal(meera.shelf().over, undefined); const long = meera.shelf().items.find((i) => i.id === 'long')!; assert.ok(long.name.length <= 200 && long.text!.length <= LONGEST_TEXT && !/‮/.test(long.text!)); assert.equal(meera.shelf().items.find((i) => i.id === 'own1')!.by?.name, 'Arjun', 'by its device, whatever it says'); assert.ok(!meera.shelf().items.some((i) => i.id === 'odd'));
 });
 test('the link says who asks, opens nothing by itself, and is good for one', async () => {
-  const { t, meera, sid } = await family(), asha = t.device('Asha'), divya = t.device('Divya'), { link, meeting } = meera.shelves.invite(sid, BASE); assert.deepEqual(readLink(link)!.offer, { from: 'Meera', shelf: 'The family' }); assert.ok(link.indexOf('#') < link.indexOf('.', link.indexOf('#')) && !link.slice(0, link.indexOf('#')).includes('Meera'));
+  const { t, meera, sid } = await family(), asha = t.device('Asha'), divya = t.device('Divya'), { link, meeting } = await meera.shelves.invite(sid, BASE); assert.deepEqual(readLink(link)!.offer, { from: 'Meera', shelf: 'The family' }); assert.ok(link.indexOf('#') < link.indexOf('.', link.indexOf('#')) && !link.slice(0, link.indexOf('#')).includes('Meera'));
   const [a, b] = await Promise.all([meeting, asha.shelves.join(link, 'Asha')]); await assert.rejects(divya.shelves.join(link, 'Divya', AbortSignal.timeout(300))); const waits = b.yes(); waits.catch(() => {}); assert.deepEqual(asha.shelves.all(), []); await a.no(); await assert.rejects(waits); assert.deepEqual(asha.shelves.all(), []); await t.round(meera); assert.equal(meera.shelf().people.length, 3);
   for (const x of ['', 'x', 'https://app.example/with#', 'https://app.example/with#AAAA.AAAA', `${link}x`.replace(/#./, '#')]) assert.equal(readLink(x), undefined, x);
 });
 test('an invite that is used makes no shelf and leaves nothing behind, and what others would not be shown whole is refused', async () => {
-  const t = new Town(), d = t.device('Meera'); await assert.rejects(d.shelves.make('x', 'Meera', 'NOTACODE00'), (e) => e instanceof NotShared && e.why === 'code'); assert.deepEqual(d.shelves.all(), []); assert.deepEqual(d.sql.all("SELECT name FROM sqlite_master WHERE name LIKE 'shelf%rec'"), []);
-  const sid = await d.shelves.make('Home', 'Meera', t.server.invite()); assert.throws(() => d.shelves.add(sid, [{ role: 'note', name: 'x', text: 'y'.repeat(LONGEST_TEXT + 1) }]), (e) => e instanceof NotShared && e.why === 'long'); assert.throws(() => d.shelves.add(sid, [{ role: 'note', name: ' ' }]), NotShared);
+  const t = new Town(), d = t.device('Meera'); t.codes = () => 'NOTACODE00'; await assert.rejects(d.shelves.make('x', 'Meera'), (e) => e instanceof NotShared && e.why === 'code'); assert.deepEqual(d.shelves.all(), []); assert.deepEqual(d.sql.all("SELECT name FROM sqlite_master WHERE name LIKE 'shelf%rec'"), []);
+  t.codes = () => undefined; await assert.rejects(d.shelves.make('x', 'Meera'), (e) => e instanceof NotShared && e.why === 'full'); t.codes = () => t.server.invite(1, ['shelf']); const sid = await d.shelves.make('Home', 'Meera'); assert.throws(() => d.shelves.add(sid, [{ role: 'note', name: 'x', text: 'y'.repeat(LONGEST_TEXT + 1) }]), (e) => e instanceof NotShared && e.why === 'long'); assert.throws(() => d.shelves.add(sid, [{ role: 'note', name: ' ' }]), NotShared);
 });
 test('the tables of a shelf stand apart from the records: every one is named, and none of the two reaches the other', () => {
   const sql = nodeSql(), mine = load(sql, () => 1, () => 'aaaaaa'), its = apart(sql, 1); load(its, () => 1, () => 'bbbbbb'); assert.equal(mine.store.device, 'aaaaaa'); assert.equal(load(its, () => 1, () => 'cccccc').store.device, 'bbbbbb'); assert.equal(load(sql, () => 1, () => 'cccccc').store.device, 'aaaaaa');

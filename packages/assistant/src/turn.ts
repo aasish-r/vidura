@@ -167,6 +167,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   }
   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
   const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
+  // "Add milk to our list": for somebody who shares something, and read by the phone alone.
+  if (h.shelves?.all.length && !weighs && !h.me.noting && isRequest(text)) { const a = await (await import('./shelf-said.ts')).shelfTurn(text, h, v, nothing(keep)); if (a) return a; }
   // "What do I have today?" The device knows, and nobody else is asked (#153). A name that is not on record goes its usual way.
   let missed: Pick<Answer, 'line' | 'show'> | undefined;
   if (!weighs && h.days && !(here?.tier === 'command' && (here.opens || here.acts.length)) && !(h.me.noting && !asks(text)) && OWN_DAYS.test(text)) {
@@ -331,6 +333,7 @@ async function settled(o: Option, said: string, h: Hands, before?: string): Prom
   await readyFor(said);
   const v = voiceFor(h.me.address, said), keep = blank(said);
   if (o.todays) return todays(said, h, v);
+  if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, nothing(keep));
   if (o.drops || o.pending?.need === 'wish') return (await onWish())?.tapped(o, v, keep) ?? { ...nothing(keep), ...(o.drops ? { state: 'done' as const } : {}), line: say(o.drops ? 'noted' : 'failed', {}, plainVoice(v)) };
   if (o.wished) { const { wished, ...rest } = o; return thenMore(wished, await settle(rest, said, h, before), v, h.me.today); }
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });

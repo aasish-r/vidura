@@ -2,7 +2,7 @@
 // opened, so that a stranger with a loop reaches no vault and writes no row. Everything about one person is in vault.ts.
 import { b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession, packRing, sessionOf, unb64 } from '@vidura/crypto/server';
 import { decode } from '@vidura/sync/cbor';
-import { type In, LIVE, OPEN, OPENS, type Out, TIMES, isCall } from '@vidura/sync/protocol';
+import { type In, LIVE, OPEN, OPENS, SHELF, type Out, TIMES, isCall } from '@vidura/sync/protocol';
 import { takeRings } from '@vidura/sync/server';
 import { log, mac, marked, same, where } from '@vidura/server';
 import { Refused, Status, WHY, answer, body, read, told } from './answer.ts';
@@ -126,7 +126,7 @@ async function invites(req: Request, env: Env): Promise<Response> {
   let m: unknown;
   try { m = decode(await body(req, 100)); } catch { throw new Refused('bad'); }
   const { count, days, how = '', opens = [] } = (m ?? {}) as Record<string, unknown>, whole = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
-  if (!whole(count, 50) || !whole(days, 60) || typeof how !== 'string' || !/^[a-z]{0,20}$/.test(how) || !Array.isArray(opens) || !opens.every((w) => (OPENS as readonly unknown[]).includes(w))) throw new Refused('bad');
+  if (!whole(count, 50) || !whole(days, 60) || typeof how !== 'string' || !/^[a-z]{0,20}$/.test(how) || how === SHELF || !Array.isArray(opens) || !opens.every((w) => (OPENS as readonly unknown[]).includes(w))) throw new Refused('bad');
   const codes = Array.from({ length: count }, newInviteCode);
   await doorOf(env).invite(codes.map(inviteCodeHash), Date.now() + days * 86_400_000, how, opens as string[]);
   return answer({ codes });

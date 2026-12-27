@@ -18,18 +18,21 @@ export interface ShelfPerson { id: Id; name: string; me: boolean; devices: Id[] 
 /** `by`: who wrote it, known from the device it came from and not from what it says. `also`: other versions of its words, written apart, that nobody has settled. */
 export interface ShelfItem { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: ShelfPerson | null; by?: ShelfPerson; made: string; day?: string; also?: string[] }
 /** `over`: nothing new comes here any more. `left`: this person went. `out`: somebody took them out, or the shelf is gone. */
-export interface Shelf { id: string; name: string; over?: 'left' | 'out'; people: ShelfPerson[]; items: ShelfItem[]; waiting: number }
+/** `called`: what this person calls it for themselves. The others never hear of it. */
+export interface Shelf { id: string; name: string; called?: string; over?: 'left' | 'out'; people: ShelfPerson[]; items: ShelfItem[]; waiting: number }
 /** What a link says before anybody says yes. It was written by whoever sent it, and proves nothing. */
 export interface Offer { from: string; shelf: string }
 export interface Meeting { digits: string; yes(): Promise<void>; no(): Promise<void> }
-/** Why something was not done. `code`: the invite is used or unknown. `many`: eight people are there. `long`: longer than others would be shown. `over`: nothing goes there any more. */
-export class NotShared extends Error { override name = 'NotShared'; readonly why: 'code' | 'many' | 'long' | 'over' | 'link' | 'none'; constructor(why: NotShared['why']) { super(why); this.why = why; } }
+/** Why something was not done. `code`: the server took no invite. `full`: this person has made as many as there may be for now. `many`: eight people are there. `long`: longer than others would be shown. `over`: nothing goes there any more. `finger`: the lock did not open. */
+export class NotShared extends Error { override name = 'NotShared'; readonly why: 'code' | 'full' | 'many' | 'long' | 'over' | 'link' | 'none' | 'finger'; constructor(why: NotShared['why']) { super(why); this.why = why; } }
 
 /** The record in the person's own vault. `door`: the shelf's key on paper, which lets their next device in. `dev_…`: which holder of the shelf each of their devices is. An older version keeps all this and shows none of it. */
-type Mine = Thing & { door: string; who: Id; over?: 'left' | 'out'; [dev: `dev_${string}`]: Id | undefined };
+type Mine = Thing & { door: string; who: Id; over?: 'left' | 'out'; called?: string; [dev: `dev_${string}`]: Id | undefined };
 interface Around {
   sql: Sql; transport(): Promise<Transport>; host: string; clock(): number; random(n: number): Uint8Array; zone: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void>;
   ctx(): Ctx; /** The person's own records, and one change to them. */ own(): Store; change(work: (s: Store) => void): void; refresh(): void;
+  /** An invite for one more shelf, from the person's own vault. undefined: it gives none now. */
+  code(): Promise<string | undefined>;
   /** Who is in the person's own vault, once the server has answered. undefined: not known now. */
   holders(): { me: Id; all: Id[] } | undefined;
 }
@@ -94,7 +97,7 @@ export function shelvesOf(o: Around) {
       const text = words(t.text), also = [...s.versions(t.id, 'name'), ...s.versions(t.id, 'text')].map((v) => words(v.v)).filter(Boolean), by = writer(one, all, t.id);
       return { id: t.id, role: t.role as ShelfItem['role'], name: line(t.name, LONGEST_NAME), ...(text ? { text } : {}), done: t.state === 'done', ...(t.holder === undefined ? {} : { holder: all.find((p) => p.id === t.holder) ?? null }), ...(by ? { by } : {}), made: line(t.made, 16), ...(typeof t.due?.day === 'string' ? { day: line(t.due.day, 10) } : {}), ...(also.length ? { also } : {}) };
     }).sort((a, b) => (a.made + a.id < b.made + b.id ? -1 : 1));
-    const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.over ? { over: mine.over } : {}), people: all, items, waiting: one.vault.account.vault ? one.vault.unsent() : 0 }; one.at = { view: v, for: v.id }; return v;
+    const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.called ? { called: mine.called } : {}), ...(mine?.over ? { over: mine.over } : {}), people: all, items, waiting: one.vault.account.vault ? one.vault.unsent() : 0 }; one.at = { view: v, for: v.id }; return v;
   }
 
   // ---- what each device sees to by itself, whenever something has come in
@@ -153,20 +156,24 @@ export function shelvesOf(o: Around) {
   const token = (sid: string, at: Stamp) => (at ? `${own(sid)}:${at}` : '');
 
   return {
-    /** Opens what is on this device, and lets it into what it is not on yet. After the first day stands there. */
+    /** Opens what is on this device, after the first day stands there: one after the other, with room for everything else between two of them. Nobody waits for a connection here: what is new, and
+     *  what this device is not on yet, comes behind it. */
     async start(): Promise<void> {
-      for (const { n, sid } of list()) { if (open.has(n)) continue; const one = await begin(n, sid); if (!one.vault.account.vault) { drop(n); continue; } if (!sid) settled(one, sidOf(one)); if (!mineOf(one.sid!)?.over || one.vault.unsent()) void one.vault.go().catch(() => {}); }
-      await tendAll();
+      for (const { n, sid } of list()) { if (open.has(n)) continue; await new Promise<void>((yes) => { setTimeout(yes, 0); }); if (over) return; const one = await begin(n, sid); if (!one.vault.account.vault) { drop(n); continue; } if (!sid) settled(one, sidOf(one)); if (!mineOf(one.sid!)?.over || one.vault.unsent()) void one.vault.go().catch(() => {}); }
+      tendSoon();
     },
     all: (): Shelf[] => [...open.values()].filter((x) => x.sid && mineOf(x.sid)).map(view),
-    /** `code`: an invite of the owner's, one for each shelf. */
-    async make(name: string, from: string, code: string): Promise<string> {
-      const n = next(); put([...list(), { n, as: from }]); const one = await begin(n); try { await one.vault.account.begin(code); } catch (e) { if (!one.vault.account.vault) drop(n); throw (e as { why?: string }).why === 'code' ? new NotShared('code') : e; }
+    /** One group more. Whoever is in makes it by themselves (`shelf` in protocol.ts). */
+    async make(name: string, from: string): Promise<string> {
+      // One that was given and not used yet is taken first, or a lost connection would cost one of eight.
+      const had = kept<{ code: string; at: number }>(o.sql, 'shelfcode'), code = had && o.clock() - had.at < 72_000_000 ? had.code : await o.code(); if (!code) throw new NotShared('full'); o.sql.transaction([keep('shelfcode', { code, at: had?.code === code ? had.at : o.clock() })]);
+      const spent = () => { o.sql.transaction([{ sql: "DELETE FROM kept WHERE k = 'shelfcode'" }]); }, n = next(); put([...list(), { n, as: from }]); const one = await begin(n); try { await one.vault.account.begin(code); } catch (e) { if (!one.vault.account.vault) drop(n); if ((e as { why?: string }).why !== 'code') throw e; spent(); throw new NotShared('code'); }
+      spent();
       const sid = sidOf(one); settled(one, sid); note(sid, { name: line(name, 80), door: '' }); person(one, sid, from, [{ id: NAME, role: 'group', name: line(name, 80), by: own(sid), via: 'said', made: now(one) } as Rec]);
       await one.vault.go(); await turn(() => tend(one)); if (!doorOf(one)) throw new NotShared('none'); await one.vault.go(); return sid;
     },
     /** Lets one person in. `link` is to be shown or sent at once; `meeting` comes when somebody has opened it, and then both see the same digits. */
-    invite(sid: string, base: string, stop?: AbortSignal): { link: string; meeting: Promise<Meeting> } {
+    async invite(sid: string, base: string, stop?: AbortSignal): Promise<{ link: string; meeting: Promise<Meeting> }> {
       const { one, who } = ready(sid); if (people(one).length >= MOST_PEOPLE) throw new NotShared('many'); const secret = newLinkSecret();
       return { link: linkOf(base, secret, { from: one.life.store.find(who)?.name ?? '', shelf: view(one).name }), meeting: one.vault.account.linkOther(secret, stop).then((m) => ({ digits: m.digits, async yes() { await turn(() => m.letIn()); await one.vault.go(); }, no: () => m.refuse() })) };
     },
@@ -180,7 +187,7 @@ export function shelvesOf(o: Around) {
     },
     /** Something new, or a copy of something of one's own: only what stands in `SHARED` is taken, whatever else is handed in. */
     add(sid: string, things: Partial<Thing>[]): string {
-      const { one, who } = ready(sid), recs = things.map((t) => { const x = Object.fromEntries(SHARED.flatMap((f) => (t[f] === undefined ? [] : [[f, t[f]]]))) as Partial<Thing>; if (!ROLES.has(x.role ?? '')) x.role = 'note'; if (!x.name?.trim()) throw new NotShared('none'); if (x.name.length > LONGEST_NAME || (x.text?.length ?? 0) > LONGEST_TEXT) throw new NotShared('long'); if (x.role === 'task') { x.state ??= 'open'; x.holder = null; } else delete x.holder; return { ...x, id: newId(), by: who, via: 'said', made: now(one) } as Rec; });
+      const { one, who } = ready(sid), as = newId(), recs = things.map((t, i) => { const x = Object.fromEntries(SHARED.flatMap((f) => (t[f] === undefined ? [] : [[f, t[f]]]))) as Partial<Thing>; if (!ROLES.has(x.role ?? '')) x.role = 'note'; if (!x.name?.trim()) throw new NotShared('none'); if (x.name.length > LONGEST_NAME || (x.text?.length ?? 0) > LONGEST_TEXT) throw new NotShared('long'); if (x.role === 'task') { x.state ??= 'open'; x.holder = null; } else delete x.holder; return { ...x, id: `${as}${String(i).padStart(3, '0')}`, by: who, via: 'said', made: now(one) } as Rec; });      // in the order they were said, on every device
       return token(sid, change(one, (s) => s.commit(who, recs)));
     },
     /** `take`: I do it. `give`: nobody has it. */
@@ -190,6 +197,10 @@ export function shelvesOf(o: Around) {
     forget(sid: string, id: Id): void { const { one, who } = ready(sid); if (!live(one.life.store.find(id))) throw new NotShared('none'); change(one, (s) => s.forget([id], who)); },
     /** The change that `add`, `mark` or `edit` answered with. */
     undo(change_: string): boolean { const m = /^shelf:([\w-]{16}):(.+)$/.exec(change_); if (!m) return false; const { one, who } = ready(m[1]); return !!change(one, (s) => s.undo(m[2], who).change); },
+    /** What this person calls it for themselves: "home". Empty takes it away. It stays in their own vault. */
+    call(sid: string, as: string): void { if (!mineOf(sid)) throw new NotShared('none'); note(sid, { called: line(as, 80) }); for (const x of open.values()) delete x.at; },
+    /** For good, on this device alone, and only of a shelf that is over. */
+    letGo(sid: string): void { const one = by(sid); if (!mineOf(sid)?.over) throw new NotShared('none'); drop(one.n); o.change((s) => { s.forget([own(sid)], o.ctx().w.me); }); },
     async takeOut(sid: string, who: Id): Promise<void> { const { one } = ready(sid), p = people(one).find((x) => x.id === who); if (!p || p.me) throw new NotShared('none'); await turn(() => out(one, p.devices)); },
     /** What stood there stays to be read. The others' devices take this person's out when they hear of it. The last one there deletes the shelf at the server. */
     async leave(sid: string): Promise<void> {

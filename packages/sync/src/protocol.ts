@@ -28,6 +28,8 @@ export const LIMITS = {
   lone: 5_000_000,                // the same, while a single device is the only holder: nobody could open it without that device
   boxesADay: 2_000, newHoldersADay: 7, /** of those, kept for whoever is in properly: a key that nobody has confirmed cannot use up the day */ keptForHer: 2, linksADay: 20,
   writesADay: 3_000,              // everything else that writes a row: parts of a file or a snapshot, reminders, changes to a ring
+  /** What several people share is a vault of its own (docs/decisions/208). A person makes eight, and each month one more may be made. It is small, and more devices come into it in a day. */
+  shelves: 8, shelf: 10_000_000, shelfHoldersADay: 24,
   reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
 } as const;
 /** Requests in a minute. `address`: before signing in, from one address (on IPv6, one network). `link`: the same, for looking into a mailbox, which two devices
@@ -121,6 +123,8 @@ export interface Calls {
   /** What the owner of the service has opened for this vault, such as medicines in an early version. `decided`: false for a vault that is older than this call and has had no code since. That is no "no". `code`: one that was given for it, used up here by a vault that exists already; empty: only asked.
    *  'code': it opens nothing, or somebody else has used it. An invite that opens nothing is not used up by this. */
   opens: { in: { code: string }; out: { opens: string[]; decided: boolean } };
+  /** An invite for a vault that several people share, good for a day. 'full': this person has made as many as there may be for now. 'bad': asked by such a vault itself. It gets no tickets either: `tickets` answers 'full'. */
+  shelf: { in: Ok; out: { code: string } };
   /** Forget everything. The vault, its files and its notes are deleted at once, and its invite cannot be used again. */
   erase: { in: { sure: true }; out: Ok };
 }
@@ -133,7 +137,9 @@ export type Out<K extends Call> = Calls[K]['out'];
 
 /** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
  *  changes the ring and erases. */
-export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'opens']);
+export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'opens', 'shelf']);
+/** The word beside an invite, and then beside the vault that it made, which says that several people share it. The owner cannot give it: OPENS does not have it. */
+export const SHELF = 'shelf';
 /** Every word there is for `opens`. The app knows no other, and the server makes none. */
 export const OPENS = ['medicines', 'choices'] as const;
 /** What a token alone may do: read what is locked. */
@@ -174,7 +180,7 @@ const SHAPES: Record<Call, Check> = {
   ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ vault: changes, sealed: changes }),
   linkOpen: obj({ name: id16 }), paperPut: obj({ id: str(40), name: id16, note }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
-  opens: obj({ code: (v) => typeof v === 'string' && v.length <= 40 }), erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
+  opens: obj({ code: (v) => typeof v === 'string' && v.length <= 40 }), erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), shelf: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
   endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
   remind: ((what) => { const own = obj(what), other = obj({ ...what, dev: num }); return (v) => own(v) || other(v); })({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };

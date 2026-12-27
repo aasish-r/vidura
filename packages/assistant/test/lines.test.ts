@@ -7,11 +7,12 @@ import { count, fillAddress, say, tongue } from '../src/lines.ts';
 import { COSTS } from '../src/choice-lines.ts';
 import { LINES } from './phone.ts';
 import { PLACE_LINES } from '../src/place-lines.ts';
+import { SHELF_LINES } from '../src/shelf-lines.ts';
 import { UNSAID } from '../src/lines-unsaid.ts';
 
 type Entry = { en: string; hi?: string };
 const wishes = Object.fromEntries(Object.entries(WISH_LINES).map(([k, [en, hi]]) => [k, { en, hi }]));
-const all = Object.entries({ ...LINES, ...UNSAID, ...COSTS, ...PLACE_LINES, ...wishes } as Record<string, Entry>).flatMap(([key, e]) => [{ key, lang: 'en', text: e.en }, ...(e.hi ? [{ key, lang: 'hi', text: e.hi }] : [])]);
+const all = Object.entries({ ...LINES, ...UNSAID, ...COSTS, ...PLACE_LINES, ...SHELF_LINES, ...wishes } as Record<string, Entry>).flatMap(([key, e]) => [{ key, lang: 'en', text: e.en }, ...(e.hi ? [{ key, lang: 'hi', text: e.hi }] : [])]);
 const WORDS = /\b(you should|you must|great job|well done|streak|oops|unfortunately|don't worry|amazing|failed|overspent|lazy|congrat\w*|awesome|guilty|behind schedule|cheat|perfect|crush|smash|journey|elevate|please note|kindly|as an ai|happy to help|let me know|there is none)\b/i;
 /** What is wrong with one line, by the rules a machine can check. */
 function wrong(text: string): string[] {

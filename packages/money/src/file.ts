@@ -121,22 +121,65 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
 }
 
 /**
+ * What two devices wrote beside one payment while they were apart, and only the later one of the two stands: who told of it is one field. What the other one had added is looked up in the history, where each write says what it replaced,
+ * and is given back: a line of a statement that stands nowhere else would be a payment that nobody knows of any more. What somebody has taken off since, or forgotten, does not come back.
+ */
+function given(d: Draft): Map<Id, Source[]> {
+  interface Write { was: Source[]; now: Source[]; over?: string }
+  const { s } = d.k, all = new Map<Id, Map<string, Write>>(), out = new Map<Id, Source[]>();
+  for (const c of s.history.fresh()) if (!c.undoes) for (const o of c.ops) if (o.f === 'from' && !o.src && !s.forgotten.has(o.id)) { const w: Write = { was: (o.was ?? []) as Source[], now: (o.v ?? []) as Source[], ...(o.wasSrc ? { over: o.wasSrc } : {}) }, had = all.get(o.id); if (had) had.set(c.at, w); else all.set(o.id, new Map([[c.at, w]])); }
+  if (![...all.values()].some((w) => w.size > 1)) return out;
+  // A mail speaks of one payment. Where it stands beside another by now, that is the one.
+  const told = new Set([...s.haps()].flatMap((h) => (h.from ?? []).flatMap((x) => (x.as === 'bank mail' ? [x.id] : []))));
+  for (const [id, writes] of all) {
+    if (writes.size < 2) continue; const h = d.get(id); if (!h || h.gone || !('act' in h) || h.act !== 'do' || h.state !== 'done' || h.with) continue;
+    // What stands now, and all that led to it. Whatever stood there once was seen, and whoever took it off meant it.
+    const stands = new Set<string>(), seen = new Set((h.from ?? []).map((x) => x.id)); for (let at = s.regs.get(id)?.from?.src; at && !stands.has(at); at = writes.get(at)?.over) { stands.add(at); const w = writes.get(at); for (const x of [...w?.now ?? [], ...w?.was ?? []]) seen.add(x.id); }
+    const under = new Set([...writes.values()].map((w) => w.over)), more: Source[] = [];
+    for (const [at, w] of writes) {
+      if (stands.has(at) || under.has(at) || s.undone(at)) continue; let first = w; const been = new Set([at]); while (first.over && !stands.has(first.over) && writes.has(first.over) && !been.has(first.over)) { been.add(first.over); first = writes.get(first.over)!; }
+      const old = new Set(first.was.map((x) => x.id)); for (const x of w.now) if (x.at !== undefined && !old.has(x.id) && !seen.has(x.id) && !told.has(x.id) && !s.forgotten.has(x.id) && !s.recs.get(x.id)?.gone) { seen.add(x.id); more.push(x); }
+    }
+    if (more.length) out.set(id, more);
+  }
+  return out;
+}
+/** What the bank said of a payment, as the line it was. */
+const lineBy = (s: Source, n: number, payee: string): Line => ({ day: s.at!.slice(0, 10), n, words: s.words ?? '', payee, kind: 'spend', ...(s.ref ? { ref: s.ref } : {}), ...(s.at!.length > 10 ? { at: s.at!.slice(11) } : {}) });
+
+/**
  * Two devices that read at the same time, before either had heard of the other, can write one payment twice: a mail stands in two records, or a mail in one and the statement's line for it in another.
  * Whoever reads next puts them together. What a person said or a statement printed stays, and the one that only a mail made goes.
  */
 export function oneEach(d: Draft): void {
   const paid = () => d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), byMail = (s: Source) => s.as === 'bank mail' && s.at !== undefined, only = (h: Happening) => !!h.from?.length && h.via === 'read' && h.from.every(byMail);
-  const loose = new Set<Id>(), first = new Map<Id, Happening>(), join = (to: Happening, h: Happening) => { const have = new Set((to.from ?? []).map((s) => s.id)), next = { ...to, from: [...(to.from ?? []), ...(h.from ?? []).filter((s) => !have.has(s.id))] }; d.drop(h.id); d.set(next); for (const s of next.from) first.set(s.id, next); return next; };
+  const bare = (h: Happening) => !h.from?.some((y) => y.at !== undefined);
+  const back = [...given(d)].flatMap(([id, more]) => more.map((x) => ({ id, x }))), holds = (h: Happening, x: Source) => !!h.from?.some((y) => y.id === x.id);
+  const loose = new Map<Id, Id>(), first = new Map<Id, Happening>(), join = (at: Happening, h: Happening) => { const to = (d.get(at.id) ?? at) as Happening, have = new Set((to.from ?? []).map((s) => s.id)), next = { ...to, from: [...(to.from ?? []), ...(h.from ?? []).filter((s) => !have.has(s.id))] }; d.drop(h.id); d.set(next); for (const s of next.from) first.set(s.id, next); return next; };
   for (const h of paid().sort((a, b) => Number(only(a)) - Number(only(b)) || a.id.localeCompare(b.id))) for (const s of (h.from ?? []).filter(byMail)) { const to = first.get(s.id); if (!to) { first.set(s.id, h); continue; } if (to.id === h.id) continue; if (only(h)) { join(to, h); break; }
     // Both hold something else as well, so they are two payments: the mail stays with the one a statement printed, and the other is free for a mail of its own.
-    const now = d.get(h.id) as Happening, strong = (x: Happening) => x.from!.some((y) => y.as === 'statement'), [keep, give] = strong(now) && !strong(to) ? [now, d.get(to.id) as Happening] : [to, now]; const next = { ...give, from: give.from!.filter((x) => x.id !== s.id) }; d.set(next); loose.add(next.id); first.set(s.id, keep);
+    const now = d.get(h.id) as Happening, strong = (x: Happening) => x.from!.some((y) => y.as === 'statement'), [keep, give] = strong(now) && !strong(to) ? [now, d.get(to.id) as Happening] : [to, now]; const next = { ...give, from: give.from!.filter((x) => x.id !== s.id) }; d.set(next); loose.set(next.id, s.id); first.set(s.id, keep);
   }
-  const lone = paid(), booked = new Map(lone.filter((h) => (loose.has(h.id) || h.from?.some((s) => s.as === 'statement')) && !h.from!.some(byMail)).map((h) => [h.id, h]));
+  // What the other device had written beside a payment is given back. A number says whose it is. Without one it goes to that payment, unless another mail has taken that place, then to one that it fits, and else it is a payment of its own.
+  for (const { id, x } of [...back].sort((a, b) => Number(!!b.x.ref) - Number(!!a.x.ref))) {
+    const all = paid(), was = d.isDropped(id) ? undefined : all.find((h) => h.id === id), like = was ?? d.k.s.get(id) as Happening | undefined, held = like?.effects.find((e) => e.kind === 'moves' && e.unit && d.isHeld(e.thing)); if (!like || !held) continue;
+    const l = lineBy(x, Math.sign(held.n!) * (x.n ?? Math.abs(held.n!)), nameOf(d, like)), unit = held.unit!, fits = (h: Happening) => !holds(h, x) && fit(d, h, l, held.thing, unit, x.id, x.as) === 'yes';
+    const to = (x.ref && all.find((h) => !holds(h, x) && h.from?.some((y) => y.ref === x.ref))) || (was && (bare(was) || fits(was)) ? was : all.filter(fits).sort((a, b) => gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]); if (to) { d.set({ ...to, from: [...to.from ?? [], x], ...(bare(to) && to.when.day !== l.day ? { when: { day: l.day } } : {}) }); continue; }
+    const made = `pay:${tag(`${id}|${x.id}|${x.at}`)}`; if (!d.get(made) && !d.k.s.forgotten.has(made)) d.set({ id: made, act: 'do', state: 'done', ...d.base([x]), text: nameOf(d, like), when: { day: l.day }, effects: rescale(like.effects, Math.abs(l.n), unit) });
+  }
+  /** The payment `k` that a paper or a mail made is hers. */
+  const hers = (h: Happening, k: Happening) => {
+    const held = k.effects.find((e) => e.kind === 'moves' && e.unit && d.isHeld(e.thing)); if (!held) return;
+    d.drop(k.id); d.set({ ...h, from: [...h.from ?? [], ...k.from!.filter((x) => !holds(h, x))], when: bare(h) && k.when.day !== h.when.day ? k.when : h.when, effects: rescale(h.effects, Math.abs(held.n!), held.unit!).map((e) => (e.kind === 'moves' && Math.sign(e.n!) === Math.sign(held.n!) && d.isHeld(e.thing) ? { ...held } : e)) });
+  };
+  const apart = new Set(back.map((x) => x.id)), lone = paid(), booked = new Map(lone.filter((h) => (loose.has(h.id) || h.from?.some((s) => s.as === 'statement')) && !h.from!.some(byMail)).map((h) => [h.id, h]));
   // A turn of something that repeats goes by its own name, "Salary", and the paper says who paid.
-  if (booked.size) for (const h of lone.filter(only).sort((a, b) => a.when.day.localeCompare(b.when.day) || a.id.localeCompare(b.id))) for (const e of h.effects) {
-    if (e.kind !== 'moves' || !e.unit || !d.isHeld(e.thing)) continue; const s = h.from![0], l: Line = { day: s.at!.slice(0, 10), n: e.n!, words: s.words ?? '', payee: nameOf(d, h), kind: 'spend', ...(s.ref ? { ref: s.ref } : {}), ...(s.at!.length > 10 ? { at: s.at!.slice(11) } : {}) };
-    const to = [...booked.values()].filter((b) => leg(b, e.thing, e.unit!) === e.n && [nameOf(d, b), ...payers(d, b)].some((x) => alike(x, l.payee, noise(d))) && fit(d, b, l, e.thing, e.unit!, s.id, 'bank mail') === 'yes').sort((a, b) => gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]; if (to) { join(to, h); booked.delete(to.id); break; }
+  if (booked.size) for (const h of lone.filter((x) => only(x) || (apart.has(x.id) && x.from!.some(byMail) && !x.from!.some((s) => s.as === 'statement'))).sort((a, b) => a.when.day.localeCompare(b.when.day) || a.id.localeCompare(b.id))) for (const e of h.effects) {
+    if (e.kind !== 'moves' || !e.unit || !d.isHeld(e.thing)) continue; const s = h.from!.find(byMail)!, l = lineBy(s, e.n!, only(h) ? nameOf(d, h) : s.words ?? nameOf(d, h));
+    const to = [...booked.values()].filter((b) => (only(h) || !onlySaid(b)) && leg(b, e.thing, e.unit!) === e.n && [nameOf(d, b), ...payers(d, b)].some((x) => alike(x, l.payee, noise(d))) && fit(d, b, l, e.thing, e.unit!, s.id, 'bank mail') === 'yes').sort((a, b) => Number(onlySaid(a)) - Number(onlySaid(b)) || gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]; if (to) { if (only(h)) join(to, h); else hers(h, to); booked.delete(to.id); break; }
   }
+  // Nothing is left that hers could be, besides the payment whose mail it had: so that is the one, and it was never two.
+  for (const [id, mail] of loose) { const h = d.get(id) as Happening, k = d.isDropped(id) || !onlySaid(h) ? undefined : paid().find((x) => x.id !== id && x.via === 'read' && x.from?.some((y) => y.id === mail) && !x.from.some((y) => y.as === 'said' || y.as === 'note')); if (k) hers(h, k); }
 }
 
 /** The end of a payment that was not known: the side this line speaks about, resting on something that is no account of hers. */

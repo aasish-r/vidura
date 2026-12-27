@@ -25,6 +25,7 @@ export class Draft {
   free(id: Id): Id { return this.k.s.next(id); }
   /** Two records that turned out to be one payment: this one goes. */
   drop(id: Id): void { this.put.delete(id); this.dropped.add(id); }
+  isDropped(id: Id): boolean { return this.dropped.has(id) && !this.put.has(id); }
   records(): Rec[] { return [...this.put.values(), ...[...this.dropped].filter((id) => !this.put.has(id)).map((id) => ({ id, gone: true }) as unknown as Rec)]; }
   *things(role?: Thing['role']): Generator<Thing> { for (const t of this.k.s.things(role)) if (!this.put.has(t.id)) yield t; for (const r of this.put.values()) if (isThing(r) && (!role || r.role === role)) yield r; }
   /** Everything done or planned on these days, with what this draft has changed. */

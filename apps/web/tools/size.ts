@@ -18,12 +18,12 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 
 // What the engine loads: every number of its own stands in one row of one of the two tables, so that two branches that add a file do not meet in the same line.
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
-const BEFORE = 700_000;
+const BEFORE = 590_000;      // 700 until 27 December 2026. The lists below came down to what they hold on the same day, with a little room (E4).
 /** What the first day and a sentence need. */
-const EVERY = 1_100_000;      // 456 less on 27 December 2026: the old reading of sentences has left (#192).
+const EVERY = 1_085_000;      // 471 less on 27 December 2026: the old reading of sentences has left (#192).
 /** All that an opening fetches, the quiet after the first day included.
  * The owner's phone (Pixel 7) took 0.52 s from nothing at 1,473 KB, the middle of eleven, on 25 December 2026. */
-const ALL = 1_200_000;      // 456 less on 27 December 2026, for the same.
+const ALL = 1_187_000;      // 469 less on 27 December 2026, for the same.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -40,58 +40,58 @@ const BANK = 'what is asked and said of payments that the bank told of', PAPER =
 /** Files that are fetched only when somebody needs them. A new one is a new row. */
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
-  { what: 'what asks and files a paper', when: 'when one is handed over or still waits', is: /^papers-/, most: 15_000, without: [BANK] },
-  { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
-  { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 5_000, without: [PAPER] },
+  { what: 'what asks and files a paper', when: 'when one is handed over or still waits', is: /^papers-/, most: 14_000, without: [BANK] },
+  { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 28_500 },
+  { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 4_000, without: [PAPER] },
   { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
   // 33 KB of the rules are the files that a statement needs too. The size counts them for whoever has read no statement yet.
   { what: 'what is done with a mailbox', when: 'where mail is offered and was read, or is stopped', is: /^bank-mail-/, most: 12_000 },
-  { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 42_000 },
-  { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
-  { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 40_000, bare: true },
+  { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 41_000 },
+  { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 13_500, bare: true },
+  { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 36_500, bare: true },
   { what: 'what cannot be read beside a secret', when: 'with the row above', is: /^unread-/, most: 6_000, bare: true },
-  { what: 'the names a secret has besides PIN and password', when: 'when a sentence may hold one', is: /^by-another-name-/, most: 18_000, bare: true },
+  { what: 'the names a secret has besides PIN and password', when: 'when a sentence may hold one', is: /^by-another-name-/, most: 13_500, bare: true },
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 83_000, without: [PAPER] },
-  { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 16_000, bare: true },
-  { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 2_000 },
-  { what: 'what the phone says about a choice', when: 'with what weighs one', is: /^choice-lines-/, most: 4_000 },
+  { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 8_000, bare: true },
+  { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 1_500 },
+  { what: 'what the phone says about a choice', when: 'with what weighs one', is: /^choice-lines-/, most: 3_500 },
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 11_500 },
-  { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, most: 3_000 },
+  { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, most: 2_000 },
   { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, most: 40_000 },
-  // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It goes back to 68 or lower with the ledger and the body out of Track (issue 142).
+  // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It was to go back to 68 with the ledger and the body out of Track (issue 142); they left, and the frames, the past and the hours of a project took their place.
   // 74 and not 73 since 27 December 2026: a file is opened, seen and saved on a line's own page too (#127).
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 79_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 16_000, quiet: true, without: ["what stands on one's own days"] },
   { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 13_000, without: [PAPER] },
-  { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 68_000, files: 0, without: [PAPER] },
-  { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 15_000 },
+  { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 51_500, files: 0, without: [PAPER] },
+  { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 14_500 },
   { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 40_000 },   // the four rows that grew hold what every opening had fetched before the old reading left; an opening is 470 KB lighter for it (#192)
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000 },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000 },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 26_500, without: [PAPER] },
   { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, most: 9_000, without: [PAPER] },
-  { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, most: 1_000, without: [PAPER] },
-  { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 9_000 },
-  { what: 'a look ahead', when: 'when one is opened', is: /^ahead-/, most: 60_000 },
-  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 34_000 },
-  { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 16_000 },
-  { what: 'when somebody works, said back', when: 'when hours of work are filed', is: /^work-hours-/, most: 2_000 },
+  { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, most: 500, without: [PAPER] },
+  { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 6_000 },
+  { what: 'a look ahead', when: 'when one is opened', is: /^ahead-/, most: 52_000 },
+  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 28_500 },
+  { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 12_000 },
+  { what: 'when somebody works, said back', when: 'when hours of work are filed', is: /^work-hours-/, most: 1_500 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },
-  { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 8_000, without: [PAPER, CHOICE] },
-  { what: 'the way of a file to the server and back', when: 'when there is a file at all', is: /^files-far-/, most: 6_000 },
-  { what: 'the page of Time', when: 'when somebody opens it (#185)', is: /^time-page-/, most: 16_000 },
-  { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 8_000 },
+  { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 5_000, without: [PAPER, CHOICE] },
+  { what: 'the way of a file to the server and back', when: 'when there is a file at all', is: /^files-far-/, most: 5_000 },
+  { what: 'the page of Time', when: 'when somebody opens it (#185)', is: /^time-page-/, most: 15_500 },
+  { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 6_000 },
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 10_000 },
   { what: 'what rings in a browser that is closed', when: 'once one of somebody’s browsers may ring', is: /^browser-rings-/, most: 5_000 },
-  { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 5_000, without: [PAPER] },
-  { what: 'what "undo" means', when: 'when it is said', is: /^take-back-/, most: 5_000 },
+  { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 3_000, without: [PAPER] },
+  { what: 'what "undo" means', when: 'when it is said', is: /^take-back-/, most: 3_500 },
   { what: 'how long a task took, and what has gone into a project', when: 'when the page of a goal or project is opened, or the question is answered', is: /^took(?:-told)?-/, most: 10_000 },
-  { what: 'taking out what statements brought', when: 'when "Take out" is tapped under them', is: /^paper-out-/, most: 4_000 },
+  { what: 'taking out what statements brought', when: 'when "Take out" is tapped under them', is: /^paper-out-/, most: 2_500 },
   { what: 'the records of a focus', when: 'when one is begun or ended', is: /^focus-record-/, most: 6_500 },
   { what: 'a focus that is said', when: 'when a sentence begins or ends one, or tells of hours', is: /^focus-told-/, most: 9_500 },
   { what: 'what the phone gets of a focus, and what it says back', when: 'when one runs', is: /^focus-handed-/, most: 9_500 },
-  { what: 'what stands on a day of theirs', when: 'when somebody asks for it', is: /^asked-days-/, most: 30_000 },
+  { what: 'what stands on a day of theirs', when: 'when somebody asks for it', is: /^asked-days-/, most: 29_000 },
 ];
 
 const assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size, sum = (files: Iterable<string>) => [...files].reduce((n, f) => n + size(f), 0);

@@ -54,6 +54,9 @@ test('in any doubt there are two: another hour, a medicine with two hours a day,
   for (const [a, b] of [[1, 2], [2, 1], [2, 2]]) { const o = await two(); for (const [i, n] of [a, b].entries()) for (let j = 0; j < n; j++) await o.say(i, 'at 8:10', took('08:10')); await o.meet(); o.both(['08:10', '08:10'], `${a} and ${b}`); }
   const h = await two(); await h.say(0, 'took it', took()); await h.meet(); h.at(`${D}T09:40`); await h.say(1, 'took it', took()); await h.meet(); h.both(['09:40', 'no hour'], 'told again, knowing of the first');
 });
+test('one without its hour, then the devices meet, then both tell the one of 08:40 apart: that one was no other telling of the first, so there are two', async () => {
+  for (const [a, b] of [[1, 0], [0, 1]]) { const l = await two(); await l.say(0, 'took it', took()); await l.meet(); l.cut(); for (const i of [a, b]) await l.say(i, 'at 8:40', took('08:40')); await l.meet(); l.both(['08:40', 'no hour'], `${a} first`); await l.meet(); l.both(['08:40', 'no hour'], 'and it stays so'); }
+});
 test('a dose that was left out is no dose that was taken', async () => {
   const l = await two(), left: Partial<Done>[] = [{ do: 'med_missed', id: 'M1' }]; await l.say(0, 'missed it', left); await l.say(1, 'took it', took()); await l.meet(); for (const i of [0, 1]) assert.equal(l.marks(i).length, 2);
   const k = await two(); for (const i of [0, 1]) await k.say(i, 'missed it', left); await k.meet(); for (const i of [0, 1]) assert.equal(k.marks(i).length, 1);

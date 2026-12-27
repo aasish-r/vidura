@@ -60,6 +60,21 @@ test('two devices that read before they had heard of each other write one paymen
   for (const y of [s, x]) { mails(y); assert.deepEqual(sums(y), TWO); assert.ok(mine(y).some((z) => z.id === h.id), 'what she said stays'); }
   const m = meera(), n = new Store('two', () => CLOCK); n.join(structuredClone(m.snapshot())); const c = mails(m, told(tea())).ch!, d = hand(n, paper('2026-12-17', [tea()])).ch!; m.receive(structuredClone(d)); n.receive(structuredClone(c)); for (const y of [m, n]) { mails(y); assert.deepEqual(sums(y), ONE, 'a mail here and the statement there'); }
 });
+test('a payment that was said, a statement on one device and the mails on both, all while apart: what each had written beside it is there after they meet, and none is missing or twice', () => {
+  // As the dice found them (seed 1792819549). `s` and `x`: which mails each reads, a pile after the other, and where the statement comes in.
+  const five: Pay[] = [tea({ ref: '600000000910' }), tea({ day: '2026-12-14' }), tea({ at: '12:05' }), tea({ day: '2026-12-14' }), tea({ day: '2026-12-14', ref: '600000000914' })];
+  for (const [pays, one, two, late] of [[five, [[1], 'paper', [2, 2], [0], [3], [4], [4]], [[2, 1, 2], [0], [3], [4], [4]], 0], [five, [[1], 'paper', [0], [2], [3], [4]], [[2], [0, 1], [4], [3]], 1], [[five[1], five[2]], [[0], 'paper', [1]], [[1], [0]], 0]] as [Pay[], (number[] | 'paper')[], number[][], number][]) {
+    const s = meera(), h = said(s, tea({ day: '2026-12-14' })), x = new Store('two', () => CLOCK); x.join(structuredClone(s.snapshot())); const facts = pays.map((p) => told(p)), wire: [Store, Change | undefined][] = [], meet = () => { for (const [to, c] of wire.splice(0)) if (c) to.receive(structuredClone(c)); };
+    for (const y of one) wire.push([x, y === 'paper' ? hand(s, paper('2026-12-18', pays.map((p) => ({ ...p, day: addDays(p.day, late) })))).ch : mails(s, ...y.map((i) => facts[i])).ch]); for (const y of two) wire.push([s, mails(x, ...y.map((i) => facts[i])).ch]); meet();
+    for (let i = 0; i < 2; i++) { for (const [y, to] of [[s, x], [x, s]]) wire.push([to, mails(y, ...facts).ch]); meet(); }
+    for (const y of [s, x]) { assert.equal(mine(y).length, pays.length); assert.ok(y.get(h.id), 'hers stays'); const lines = mine(y).flatMap((z) => (z.from ?? []).filter((f) => f.as === 'statement')); assert.equal(lines.length, pays.length, 'every line of the statement stands somewhere, once'); }
+  }
+});
+test('what was taken off a payment on purpose does not come back when the devices meet', () => {
+  const s = meera(), h = said(s), x = new Store('two', () => CLOCK); x.join(structuredClone(s.snapshot())); const p = paper('2026-12-17', [tea()]), a = hand(s, p).ch!, b = mails(x, told(tea())).ch!; x.receive(structuredClone(a)); s.receive(structuredClone(b));
+  const c = mails(x).ch; if (c) s.receive(structuredClone(c)); const now = s.get(h.id) as Happening; assert.ok(now.from!.some((f) => f.id === p.id), 'it was given back'); s.commit('meera', [{ ...now, from: now.from!.filter((f) => f.id !== p.id) }]);
+  mails(s); assert.ok(!(s.get(h.id) as Happening).from!.some((f) => f.id === p.id)); assert.deepEqual(sums(s), ONE);
+});
 test('by dice: the same mails in any order, in any pieces, on two devices and around a statement end in the same payments', async () => {
   const pay = fc.record({ day: fc.constantFrom<Day>('2026-12-14', '2026-12-15', '2026-12-16'), n: fc.constantFrom(12_000, 12_000, 25_000), shop: fc.constantFrom(...SHOPS), how: fc.constantFrom('', 'at', 'ref'), twice: fc.boolean() });
   // Known and left: apart, a payment said, and another shop with that very sum on that day. Then one may stand twice, so there the dice hold to one shop.

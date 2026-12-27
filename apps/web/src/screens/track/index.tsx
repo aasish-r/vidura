@@ -32,7 +32,7 @@ function AllLanes({ groups, frame, add }: { groups: Track['groups']; frame?: Dra
   const drawn = groups.map((g) => ({ ...g, cards: g.cards.filter(isLane) })).filter((g) => g.cards.length), all = drawn.flatMap((g) => g.cards), rows = groups.flatMap((g) => g.cards).filter((k) => !isLane(k) && !k.weeks);
   return (
     <>
-      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{all.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} />)}{add && frame && all.length < 3 && <>{!all.length && <><EmptyLane now={frame.now} /><EmptyLane now={frame.now} /></>}<AddLane go={add} /></>}</Lanes>}
+      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{drawn.flatMap((g) => g.cards.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} named={g.cards.length === 1 && g.name === k.name} />))}{add && frame && all.length < 3 && <>{!all.length && <><EmptyLane now={frame.now} /><EmptyLane now={frame.now} /></>}<AddLane go={add} /></>}</Lanes>}
       {rows.length > 0 && <Rows>{rows.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows>}
     </>
   );
@@ -114,9 +114,9 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
 export const Nothing = ({ name }: { name: string }) => <Title note={COPY.nothingHere}>{name}</Title>;
 
 /** A goal's line, with how far it is and where it is going. */
-const GoalCard = ({ k }: { k: CardOf }) => (
+const GoalCard = ({ k, named }: { k: CardOf; named?: boolean }) => (
   <To place={k.go} class="card goal-card">
-    <span class="card-head"><strong>{k.name}</strong><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span></span>
+    <span class="card-head"><strong class={named ? 'hidden' : undefined}>{k.name}</strong><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span></span>
     {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} now />}
     <span class="aim"><span>{k.aim}</span><Chevron /></span>
   </To>
@@ -150,7 +150,7 @@ export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
           <Title>{v.title}</Title>
           {v.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
           {v.yet?.cards && <div class="cards"><section class="card goal-card empty"><p class="second">{v.yet.cards}</p></section></div>}
-          <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} />))}</div>
+          <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} named={v.cards.length === 1 && k.name === v.title} />))}</div>
           <Giving key={at.id} g={v.giving} />
           <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2>{v.yet?.todo ? <p class="second">{v.yet.todo}</p> : <ul role="list" class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul>}</section>
           <section class="gutter listed"><h2 class="label">{COPY.given}</h2>{v.yet?.given ? <p class="second">{v.yet.given}</p> : <Rows>{given.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</section>

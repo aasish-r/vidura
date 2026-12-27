@@ -24,7 +24,7 @@ const EVERY = 1_640_000;
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
-const ALL = 1_720_000;
+const ALL = 1_740_000;      // 1,720 and 20 more for the time being (the lead, 27 December): the pages about money and the body are back
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;

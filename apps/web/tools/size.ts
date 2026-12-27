@@ -113,6 +113,7 @@ const PARTS: Part[] = [
   { what: LAST, when: 'when a sentence says a day', is: /^last-day-/, most: 13_000 },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE, LAST] },
   { what: 'the small words around an answer in five languages', when: 'with the sentences in them', is: /^around-in-five-/, most: 6_000 },
+  { what: 'what "undo" means', when: 'when it is said', is: /^take-back-/, most: 5_000 },
   { what: 'more words of five languages', when: 'when a sentence looks like one of the five', is: /^more-words-/, most: 9_000 },
   { what: 'questions about Vidura itself, and who has not paid', when: 'when a sentence may ask one', is: /^asked-of-me-/, most: 12_000, without: [GATE] },
   { what: 'whether somebody is to be in the app too', when: 'when a sentence may ask for that', is: /^together-/, most: 7_000, without: [GATE] },

@@ -1,16 +1,16 @@
 // What the one reader is given from the records (#192), and which record each sign stands for. Lists, and no reading of what was said. What is sealed, and what somebody else wrote, is never on them.
 import { addDays, type Happening, type Id, instant, isDose, isThing, type Thing } from '@vidura/core';
 import type { OnRoad } from '@vidura/assistant';
-import { onRecord } from './medicine-card.ts';
+import type { OnRecord } from './medicine-card.ts';
 import { replyOf } from './reply.ts';
 import { causedBy } from './twins.ts';
 import type { Ctx } from './views/types.ts';
 
 const FRESH = 30, DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-/** `last`: the sentences before this one, the newest last. */
-export function onRoad(c: Ctx, home: { currency: string; hours?: string }, last: Happening[]): OnRoad {
+/** `last`: the sentences before this one, the newest last. `meds`: the medicines as their card knows them, so that both give them the same signs. */
+export function onRoad(c: Ctx, home: { currency: string; hours?: string }, last: Happening[], meds: OnRecord[]): OnRoad {
   const is: OnRoad['is'] = new Map(), things = [...c.s.things()].filter((t) => t.state !== 'done' && t.state !== 'dropped' && !t.sealed && !t.with && t.via !== 'read' && t.name), sign = (mark: string, all: { ids: Id[]; name: string; goal?: true }[]) => { for (const [i, x] of all.entries()) is.set(`${mark}${i + 1}`, x); };
-  const people = things.filter((t) => t.role === 'person' && t.id !== c.w.me), meds = onRecord(c), goals = things.filter((t) => t.role === 'goal' || t.role === 'project'), fund = (g: Thing) => things.find((l) => l.parent === g.id && l.line?.kind === 'fund');
+  const people = things.filter((t) => t.role === 'person' && t.id !== c.w.me), goals = things.filter((t) => t.role === 'goal' || t.role === 'project'), fund = (g: Thing) => things.find((l) => l.parent === g.id && l.line?.kind === 'fund');
   const named = (x: Happening | Thing): string => (isThing(x) ? x.name : x.text ?? c.s.find(x.thing)?.name ?? ''), planned = c.s.between(c.today, addDays(c.today, 14)).filter((h) => h.act === 'do' && h.state === 'planned' && h.via !== 'read' && !isDose(c.s, h) && !!named(h)), seen = new Set<Id>();
   // What has a day comes first, and each thing stands once: with its next day.
   const open: { id: Id; name: string; note?: string }[] = []; for (const h of planned) { const id = h.thing && c.s.find(h.thing) ? h.thing : h.id; if (seen.has(id)) continue; seen.add(id); open.push({ id, name: named(h), note: `${h.when.day}${h.when.start ? ` ${h.when.start.slice(11, 16)}` : ''}${c.s.find(h.thing)?.rule ? ', comes again' : ''}` }); }

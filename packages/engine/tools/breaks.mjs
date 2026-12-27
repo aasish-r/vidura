@@ -2355,7 +2355,7 @@ const BREAKS = [
   ['a correction says that it changed what it did not', 'packages/assistant/src/turn.ts', "if (!done.change && deeds.length === 1 && deeds[0].do === 'correct')", 'if (!done)', 'right-person', 'changes nothing does not say'],
   ['a correction guesses which Kiran', 'packages/assistant/src/turn.ts', "'remember', 'correct']);", "'remember']);", 'right-person', 'asks which one'],
   ['somebody else has the birthday', 'packages/engine/src/look-up.ts', 'last(c, q.what, (r) => is(r))', 'last(c, q.what, () => true)', 'right-person', 'whose birthday'],
-  ['a birthday that comes is not found', 'packages/engine/src/look-up.ts', '&& !PASSED.test(q.said) ?', '&& !q.said ?', 'right-person', 'whose birthday'],
+  ['a birthday that comes is not found', 'packages/engine/src/look-up.ts', '&& asksWhen && !passed ?', '&& asksWhen && !q.said ?', 'right-person', 'whose birthday'],
   ['two devices disagree about an allergy, and nobody is asked', 'packages/engine/src/answers/bell.ts', '...askApart(c), ', '', 'right-person', 'corrected apart is asked about'],
   ['one of two versions leads as if it were true', 'packages/assistant/src/answered.ts', 'if (seen.apart) return', 'if (!seen) return', 'right-person', 'no model picks one'],
   ['both are right, and it is asked again', 'packages/engine/src/apart.ts', 'back(t, { replaces: undefined })), ...looked]', 'back(t)), ...looked]', 'right-person', 'nobody asks again'],

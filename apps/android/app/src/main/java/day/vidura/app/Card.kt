@@ -43,7 +43,7 @@ class Card(service: Context, private val f: Focusing, private val app: Focusing.
 
     private val chips = f.why.associateWith { w -> pill(w.label, filled = false) { choose(w) } }
     private val own = EditText(ctx).apply {
-        hint = f.own; setHintTextColor(ctx.getColor(R.color.ink2)); say(15f, 400, R.color.ink); background = shape(R.color.surface, R.color.field); setPadding(px(18), 0, px(18), 0); minHeight = px(48)
+        hint = f.own; setHintTextColor(ctx.getColor(R.color.ink2)); say(15f, 400, R.color.ink); background = shape(R.color.surface, R.color.field); setPadding(px(18), 0, px(18), 0); minimumHeight = px(48); gravity = Gravity.CENTER_VERTICAL
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT; imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         filters = arrayOf(InputFilter.LengthFilter(MOST)); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
     }

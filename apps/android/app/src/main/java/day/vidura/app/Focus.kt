@@ -89,7 +89,7 @@ object Focus {
     /** How long this app is left alone now. */
     @Synchronized fun quiet(ctx: Context, focus: String, app: String, why: String?, then: String?) { read(ctx)?.takeIf { it.focus.id == focus }?.let { write(ctx, it.answered(app, then, why, System.currentTimeMillis())) } }
     /** One question is over, answered or not. */
-    fun file(ctx: Context, focus: String, app: String, why: String?, own: String?, then: String?) = Inbox.add(ctx, Inbox.fact("focus", "pulled", Pull.fact(focus, app, why, own, then)))
+    fun file(ctx: Context, focus: String, app: String, why: String?, own: String?, then: String?, at: Long = System.currentTimeMillis()) = Inbox.add(ctx, Inbox.fact("focus", "pulled", Pull.fact(focus, app, why, own, then), at = at))
 
     /** What Android knows of the screen since then. */
     fun signs(ctx: Context, from: Long, to: Long): List<Sign> = buildList {
@@ -144,6 +144,10 @@ class FocusService : Service() {
     /** The app whose question is on the screen. */
     @Volatile private var asked: String? = null
     private var front: String? = null
+    /** The focus that was looked at last. */
+    private var watched: String? = null
+    /** They went away from a question without a word, at that moment. */
+    private var left: Pair<String, Long>? = null
     private val screen = object : BroadcastReceiver() { override fun onReceive(ctx: Context, intent: Intent) = again(0) }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -159,20 +163,28 @@ class FocusService : Service() {
     }
     private fun nothing(): Notification { getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("focus", getString(R.string.channel_focus), NotificationManager.IMPORTANCE_LOW)); return Notification.Builder(this, "focus").setSmallIcon(R.drawable.ic_mark).build() }
 
-    private fun again(after: Long) { looks.removeCallbacksAndMessages(null); looks.postDelayed({ runCatching(::look) }, after) }
+    /** Only the look itself is put off. An answer may be waiting its turn on the same thread, and has to be written down. */
+    private val next = Runnable { runCatching(::look) }
+    private fun again(after: Long) { looks.removeCallbacks(next); looks.postDelayed(next, after) }
 
     private fun look() {
         val now = System.currentTimeMillis(); val p = Focus.read(this)
-        if (p == null || p.over(now)) { main.post(::off); Focus.end(this); return }
+        if (p == null || p.over(now)) { main.post(::off); watched?.let(::gone); Focus.end(this); return }
+        // Another focus has begun meanwhile. What stood open belongs to the one before.
+        watched?.takeIf { it != p.focus.id }?.let { was -> asked?.let { left = it to now; asked = null; main.post(::off) }; gone(was) }
+        watched = p.focus.id
         val seen = p.copy(front = front).heard(Focus.signs(this, now - BACK, now + 1000)); front = seen.front
         val app = seen.asks(now); val was = asked
+        // That they were there is all that is known. Back within a few seconds is the same visit: an app may show something of another one for a moment.
+        left?.let { (of, at) -> if (app?.id == of) left = null else if (now - at > Pull.LEAVES) gone(p.focus.id) }
         when {
-            // They went away without a word. That they were there is all that is known.
-            was != null && front != was -> { asked = null; main.post(::off); Focus.file(this, p.focus.id, was, null, null, null) }
+            was != null && front != was -> { asked = null; main.post(::off); gone(p.focus.id); left = was to now }
             was == null && app != null && !getSystemService(KeyguardManager::class.java).isKeyguardLocked -> ask(p, app, now)
         }
         if (getSystemService(PowerManager::class.java).isInteractive) again(EVERY)
     }
+
+    private fun gone(focus: String) { left?.let { (of, at) -> Focus.file(this, focus, of, null, null, null, at) }; left = null }
 
     private fun ask(p: Pull, app: Focusing.App, now: Long) {
         if (!Focus.mayDraw(this)) { Focus.quiet(this, p.focus.id, app.id, null, Pull.OPEN); return Focus.notice(this, p.focus, app, now) }
@@ -192,7 +204,12 @@ class FocusService : Service() {
     }
     private fun off() { card?.let { runCatching { it.hide() } }; card = null }
 
-    override fun onDestroy() { if (Focus.watcher === this) Focus.watcher = null; unregisterReceiver(screen); looks.removeCallbacksAndMessages(null); thread.quitSafely(); off(); super.onDestroy() }
+    override fun onDestroy() {
+        if (Focus.watcher === this) Focus.watcher = null
+        unregisterReceiver(screen); looks.removeCallbacks(next); val of = watched
+        looks.post { runCatching { of?.let(::gone) } }
+        thread.quitSafely(); off(); super.onDestroy()
+    }
 
     private companion object { const val EVERY = 1000L; /** Android hands some signs over late. */ const val BACK = 10_000L }
 }

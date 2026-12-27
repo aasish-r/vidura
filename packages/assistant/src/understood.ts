@@ -3,7 +3,7 @@
 export { takings } from './dose-mark.ts';
 import { figuresSaid } from './amounts.ts';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
-import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, onTheList, partly, shareOnly, stillToCome, theSame } from './told.ts';
+import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, lastNight, leftOver, mends, mishap, notLent, onTheList, partly, shareOnly, stillToCome, theSame } from './told.ts';
 import { bodily } from './felt.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './read-rules.ts';
 import { own, ownWords } from './guard.ts';
@@ -48,7 +48,7 @@ export function understood(out: unknown, text: string, me: Me, mask: Mask): { re
   const raw = toReading(out); if (!raw) return { why: 'doubt' };
   const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => priced(a, mask)).map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(unmarked(o[f], text)); if (s.bad.length || (s.text.match(LOOSE_ID) ?? []).some((x) => !text.toLowerCase().includes(x))) bad.push('a stand-in nobody made'); o[f] = f === 'amount' && /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/.test(s.text.trim()) ? s.text.replace(/\s/g, '') : s.text; } for (const f of ['time', 'until'] as const) if (/^[A-Z]+\d+$/.test(o[f])) { const t = /^(\d{1,2})[.:h](\d\d)$/.exec(mask.show(o[f]).text); o[f] = t && +t[1] < 24 && +t[2] < 60 ? `${t[1].padStart(2, '0')}:${t[2]}` : ''; } return o; }) };        // "7 240", with its "kr" left out
   const money = shares(unasked(pushed(sold(owed(settleAmount(shown, text, me.currency), text), text, me.currency), text), text, me.currency), text, me.currency);
-  const filed = ticked(lastDay(fever(leftOver(money, text, me.currency), text), text, me.today), text, me.open.map((o) => o.name), me.currency), reading = dated(happened(howMuch(mends(shareOnly(notLent(stillToCome(halfDone(partly(forgets(filed, text), text), text, me.open.map((o) => o.name)), text), text, me.currency), text), text, me.last?.outside ? undefined : me.last?.text), text)), text, me.today);
+  const filed = ticked(lastDay(fever(leftOver(money, text, me.currency), text), text, me.today), text, me.open.map((o) => o.name), me.currency), reading = lastNight(dated(happened(howMuch(mends(shareOnly(notLent(stillToCome(halfDone(partly(forgets(filed, text), text), text, me.open.map((o) => o.name)), text), text, me.currency), text), text, me.last?.outside ? undefined : me.last?.text), text)), text, me.today), text, me.today, me.now);
   for (const a of reading.acts) {
     // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
     const o = heard(a, text, me.currency) ? a : { ...a, amount: '', ...offered(text, a.amount, me.currency) };

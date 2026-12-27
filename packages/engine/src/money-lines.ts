@@ -6,7 +6,7 @@ export const M = {
   aMonth: (n: string) => `${n} a month`,
   overUsual: (month: string, by: string, over: boolean, why: string | undefined, a: string) => `${month} is ${by} ${over ? 'over' : 'under'} the usual by this day${a}.${why ? ` ${why} accounts for it.` : ''}`,
   firstMoney: (what: string) => `${what}. I will say where the month went once there is a month.`,
-  putAway: 'Put away',
+  noneIn: (month: string) => `nothing in ${month}`, putAway: 'Put away', withGoals: (names: string) => `with ${names}`, first: 'Tell me what you spend, and I keep it here.',
   everything: 'Every entry, balances and loans',
   itsEntries: 'Every entry on it',
   moneySpent: 'Money spent',

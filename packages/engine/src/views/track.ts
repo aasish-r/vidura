@@ -17,7 +17,7 @@ export interface Drawing {
 }
 export interface Bar { label: Text; share: number; text: Text; unseen?: true }                                 // unseen: the part of a whole that nobody saw
 /** `of`: the amount aimed for, after the figure. `aim`: the target and its day. `weeks`: the last twelve weeks of something that is counted; `before`: nobody was counting yet. */
-export interface Card { id: string; name: Text; value: Text; note?: Text; drawing?: Drawing; bars?: Bar[]; go: Go; tooFew?: Text; of?: Text; aim?: Text; weeks?: { is: 'noted' | 'none' | 'before'; text: Text }[]; months?: Text[] }
+export interface Card { id: string; name: Text; value: Text; note?: Text; drawing?: Drawing; bars?: Bar[]; /** Absent: there is nothing to open yet. */ go?: Go; tooFew?: Text; of?: Text; aim?: Text; weeks?: { is: 'noted' | 'none' | 'before'; text: Text }[]; months?: Text[] }
 
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */

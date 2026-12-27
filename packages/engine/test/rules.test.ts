@@ -32,7 +32,7 @@ async function agree(e: Host): Promise<void> {
 async function sameEverywhere(e: Host): Promise<void> {
   const pages = await Promise.all((['goals', 'money', 'body', 'time'] as const).map((page) => e.once('track', { page }))), own = await e.once('haveOwe', {}), held = new Map([...own.have, ...own.owe].map((r) => [r.id, r.right!])), first = await e.once('track', {});
   assert.equal(first.page, first.pages![0] ?? 'goals'); for (const t of pages) assert.equal(t.pages!.includes(t.page!), !!(t.groups.length || t.rows.length || t.coming.length || t.medicines!.length), 'a word is there when its page has something');
-  const onTrack = new Map<string, string>(), cards = pages.flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((k) => k.go.to === 'line' && k.go.id === k.id);
+  const onTrack = new Map<string, string>(), cards = pages.flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((k) => k.go!.to === 'line' && k.go.id === k.id);
   for (const k of cards) {
     const line = await e.once('line', { id: k.id }), figure = k.name === 'Put away' ? k.note! : k.value; assert.equal(onTrack.get(k.id) ?? figure, figure, `${k.name} on two pages`); onTrack.set(k.id, figure);
     if (!k.tooFew && !/none noted/.test(figure)) assert.ok(line.text.toLowerCase().includes(figure.toLowerCase()), `${k.name}: ${figure} on Track, and on its own page ${line.text}`); else if (k.tooFew) assert.equal(line.text, k.tooFew);

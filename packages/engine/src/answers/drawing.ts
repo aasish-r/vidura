@@ -3,6 +3,7 @@
 import { addDays, bucketOf, committed, dayNo, FRESH, history, nextBucket, path, type Day, type Per, type Point, type Standing, standing, strokes, type Thing, livedOn } from '@vidura/core';
 import type { Drawing, Mark } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
+import { P } from '../further-lines.ts';
 import { L } from '../lines.ts';
 
 export interface Stretch { from: Day; to: Day }
@@ -88,6 +89,11 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
     marks: placed(c, (o.marks ?? []).filter((m) => m.day >= over.from && m.day < over.to), x, [...line.flat()], route, o.near ?? NEAR), ...(gaps.length ? { gaps } : {}), ...(o.ends ? { ends: o.ends } : {}), ...(o.band ? { band: { from: o.band.lo === undefined ? -0.3 : y(o.band.lo), to: o.band.hi === undefined ? 1.3 : y(o.band.hi), text: o.band.text } } : {}),
     said: [of ? same ? `${of}.` : L.wentTo(first.value, first.at, of) : same ? L.standsAt(end.value, end.at) : L.wentFrom(first.value, first.at, end.value, end.at), ...gaps.map((g) => g.said), t.target ? L.aiming(c.f.amount(t.target.value, unit, { decimals: t.decimals }), long(c, t.target.by)) : '', o.band ? `${o.band.text.charAt(0).toUpperCase()}${o.band.text.slice(1)}.` : ''].filter(Boolean).join(' '),
   };
+}
+/** A line nothing stands on yet: its months, now, and what already has a day. No point is made up (#184). */
+export function frame(c: Ctx, over: Stretch, marks: Dated[] = []): Drawing {
+  const x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), months: Drawing['months'] = []; for (let m = monthOf(over.from, 0); m < over.to; m = nextBucket(m, 'month')) months.push({ x: x(m), text: c.f.month(m) });
+  return { lived: [], now: x(c.today), months, marks: placed(c, marks.filter((m) => m.day >= over.from && m.day < over.to), x, [], undefined, NEAR), said: P.noneYet };
 }
 /** Where the line stands at a moment, between two of its points. */
 function heightAt(points: { x: number; y: number }[], x: number): number | undefined {

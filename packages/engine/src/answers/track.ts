@@ -7,7 +7,7 @@ import { P } from '../further-lines.ts';
 import { M } from '../money-lines.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
 import { weekOf } from './day.ts';
-import { clearsIn, type Dated, daysRead, draw, held, long, oldBalance, shortDate, sixMonths } from './drawing.ts';
+import { clearsIn, type Dated, daysRead, draw, frame, held, long, oldBalance, shortDate, sixMonths } from './drawing.ts';
 import { labPages } from './lab-here.ts';
 import { isLabLine } from './lab-records.ts';
 import { standingText } from './standing.ts';
@@ -41,12 +41,13 @@ export const young = (c: Ctx, t: Thing): boolean => !held(t) && (daysRead(c, t)[
 const monthlyInto = (c: Ctx, t: Thing): number | undefined => c.s.things('rhythm').find((r) => r.state !== 'dropped' && r.rule?.freq === 'month' && !r.rule.every && r.does?.some((e) => e.thing === t.id && e.n! > 0))?.does?.find((e) => e.thing === t.id)?.n;
 /** Payments that already have a day, as dated marks on the line they land on. */
 const dueOn = (c: Ctx, t: Thing, to: Day): Dated[] => committed(c.s, t.id, c.today, to).filter((x) => x.n > 0 && x.day < to).map((x) => { const n = c.f.money(x.n, t.line!.unit), when = shortDate(c, x.day); return { day: x.day, ahead: true as const, when, name: n, text: `${when} · ${x.name}, ${n}` }; });
+/** What is already to be paid, each by the kind it is of. */
+const dueSpend = (c: Ctx, to: Day): Dated[] => spendKinds(c.s).filter((k) => !k.with).flatMap((k) => dueOn(c, k, to).map((m) => ({ ...m, name: k.name }))).sort((a, b) => (a.day + a.text < b.day + b.text ? -1 : 1));
 /** All spending as one line: each point is the seven days up to it, so that a week that has only begun is never set beside a whole one. */
 function spendingDrawing(c: Ctx): Card['drawing'] {
   const over = sixMonths(c.today), t = c.s.find('spending') ?? c.s.things('line').find((x) => x.line!.kind === 'spend'); if (!t) return undefined;
   const points = []; for (let d = c.today; d >= over.from; d = addDays(d, -7)) points.unshift({ day: d, v: spending(c.s, addDays(d, -6), d).total, seen: 1 });
-  const marks = spendKinds(c.s).filter((k) => !k.with).flatMap((k) => dueOn(c, k, over.to).map((m) => ({ ...m, name: k.name }))).sort((a, b) => (a.day + a.text < b.day + b.text ? -1 : 1));
-  const d = draw(c, t, over, { points, unit: spending(c.s, c.today, c.today).unit, marks }); if (!d) return undefined;
+  const d = draw(c, t, over, { points, unit: spending(c.s, c.today, c.today).unit, marks: dueSpend(c, over.to) }); if (!d) return undefined;
   const last = d.lived.at(-1)!.at(-1)!; return { ...d, said: [P.eachWeek(last.value), ...(d.gaps ?? []).map((g) => g.said)].join(' ') };
 }
 /** What goes into the one fund each month: the figure above the line and the line itself are both that, and what the fund holds stands under it. A month in which nothing went in has no point. */
@@ -201,6 +202,8 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
 };
 /** On Body a figure that is read comes before an average, and an average before a count. */
 const ORDER = (t: Thing): number => (t.line!.unit === 'cycle' ? 4 : t.line!.shape === 'sum' ? 0 : t.line!.shape === 'level' ? 1 : t.line!.unit === 'min' ? 2 : 3);
+/** What Body always has a lane for. */
+const USUAL: { id: string; name: string; is: (t: Thing) => boolean }[] = [{ id: 'weight', name: 'Weight', is: (t) => goesBy(t.id, 'weight') || (t.line!.unit === 'g' && /weight|wazan/i.test(t.name)) }, { id: 'sleep', name: 'Sleep', is: (t) => goesBy(t.id, 'sleep') }, { id: 'steps', name: 'Steps', is: (t) => goesBy(t.id, 'steps') || (t.line!.unit === 'count' && t.line!.shape === 'mean' && /^steps?$/i.test(t.name)) }];
 function trackPage(c: Ctx, page: Page): Track {
   // A line that somebody asked for is there from that moment, also before anything stands on it.
   const cards = (ts: Thing[]) => ts.map((t) => lineCard(c, t) ?? (page === 'body' && t.via === 'said' ? { id: t.id, name: t.name, value: P.nothingOnIt, go: { to: 'line' as const, id: t.id } } : undefined)).filter((x): x is Card => !!x), empty = { groups: [], rows: [], coming: [], examples: suggest(c, EXAMPLES[page], EXAMPLES.alone[page]) }, goals = goalsWithLines(c), aimed = new Set(goals.flatMap((g) => g.lines));
@@ -210,19 +213,25 @@ function trackPage(c: Ctx, page: Page): Track {
     return { ...empty, groups, ...(line ? { line } : {}), medicines: medicineCard(c), rows: bare.map((g) => ({ id: g.id, name: g.name, go: goTo(c, g)! })), examples: groups.length ? [] : suggest(c, EXAMPLES.goals, EXAMPLES.alone.goals) };
   }
   if (page === 'money') {
-    const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), have = haveOwe(c.s, c.today), line = monthLine(c), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && !aimed.has(t));
-    const lines = [...funds, ...linesOn(c, 'money').filter((t) => !goesBy(t.id, 'spending') && t.line!.kind !== 'fund' && !aimed.has(t))].flatMap((t) => { const k = lineCard(c, t); return k ? [t.line!.kind === 'fund' && funds.length === 1 && monthlyInto(c, t) && !t.target ? putAway(c, t, k) : k] : []; });
-    const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, drawing = entries < 3 ? undefined : spendingDrawing(c);
-    const all: Card[] = [...(text ? [{ id: 'spending', name: 'Spending', value: text, bars, go: { to: 'entries' as const, line: 'spending' }, ...(entries < 3 ? { tooFew: P.tooFew(entries) } : {}), ...(drawing ? { drawing } : {}) }] : []), ...lines];
-    const rows: Row[] = [...(text ?? entries ? [{ id: 'entries', name: M.everyEntry, go: { to: 'entries' as const } }] : []), ...(have.have.length || have.owe.length ? [{ id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }] : [])];
-    return { ...empty, ...(line ? { line } : {}), groups: all.length ? [{ cards: all }] : [], rows, coming: comingMoney(c), examples: all.length ? [] : suggest(c, EXAMPLES.money, EXAMPLES.alone.money) };
+    // Spending and what is put away are followed for everybody, from the first day (#184). A loan has a lane where there is one.
+    const text = spendingText(c), have = haveOwe(c.s, c.today), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && t.state !== 'dropped'), loose = funds.filter((t) => !aimed.has(t)), withGoals = goals.filter((g) => g.lines.some((t) => funds.includes(t))).map((g) => g.g.name);
+    const lines = [...loose, ...linesOn(c, 'money').filter((t) => !goesBy(t.id, 'spending') && t.line!.kind !== 'fund' && !aimed.has(t))].flatMap((t) => { const k = lineCard(c, t); return k ? [t.line!.kind === 'fund' && loose.length === 1 && monthlyInto(c, t) && !t.target ? putAway(c, t, k) : k] : []; }), drawn = lines.map((k) => (loose.some((t) => t.id === k.id) && !k.drawing ? { ...k, drawing: frame(c, sixMonths(c.today)) } : k));
+    const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, bars = text ? whereItWent(c, monthStart(c.today), c.today) : [];
+    const put: Card[] = loose.length ? [] : [{ id: 'putaway', name: M.putAway, value: withGoals.length ? M.withGoals(withGoals.join(', ')) : P.nothingYet, drawing: frame(c, sixMonths(c.today)), go: withGoals.length ? { to: 'track', page: 'goals' } : { to: 'haveOwe' } }];
+    const all: Card[] = [{ id: 'spending', name: 'Spending', value: text ?? (entries ? M.noneIn(c.f.month(c.today)) : P.nothingYet), ...(bars.length ? { bars } : {}), drawing: spendingDrawing(c) ?? frame(c, sixMonths(c.today), dueSpend(c, sixMonths(c.today).to)), go: { to: 'entries' as const, line: 'spending' } }, ...put, ...drawn];
+    const rows: Row[] = [{ id: 'entries', name: M.everyEntry, go: { to: 'entries' as const } }, { id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }], nothing = !entries && !lines.length && !have.have.length && !have.owe.length, line = monthLine(c) ?? (nothing ? M.first : undefined);
+    return { ...empty, ...(line ? { line } : {}), groups: [{ cards: all }], rows, coming: comingMoney(c), examples: nothing ? suggest(c, EXAMPLES.money, EXAMPLES.alone.money) : [] };
   }
   if (page === 'body') {
-    const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), all = cards(lines.filter((t) => !aimed.has(t))), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');
+    // Weight, sleep and steps have their place from the first day (#184), also where one of them serves a goal. A cycle only where one is on record.
+    const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), usual = USUAL.map((u) => ({ u, t: lines.find((t) => u.is(t)) })), rest = lines.filter((t) => !aimed.has(t) && !usual.some((x) => x.t === t)), over = sixMonths(c.today);
+    const three = usual.map(({ u, t }): Card => { const k = t && lineCard(c, t); return k ? { ...k, drawing: k.drawing ?? frame(c, over) } : { id: t?.id ?? u.id, name: t?.name ?? u.name, value: t ? P.nothingOnIt : P.nothingYet, drawing: frame(c, over), ...(t ? { go: { to: 'line' as const, id: t.id } } : {}) }; }), all = [...three, ...cards(rest)], some = usual.some((x) => x.t) || rest.length > 0;
+    const kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');
     const known = kept.filter((t) => t.role === 'known'), papers = kept.filter((t) => t.role === 'file').length, doses = kept.filter((t) => t.line), note = upper([...known.map((t) => t.name.split(',')[0]), ...(doses.length ? ['medicines'] : []), ...(papers ? ['papers'] : [])].join(', '));
-    const record: Row[] = !kept.length ? [] : papers === kept.length ? [{ id: 'health', name: P.papersKept, right: String(papers), go: { to: 'health' } }] : [{ id: 'health', name: P.healthRecord, note, go: { to: 'health' } }];
+    const record: Row[] = !kept.length ? [{ id: 'health', name: P.healthRecord, note: P.nothingYet, go: { to: 'health' } }] : papers === kept.length ? [{ id: 'health', name: P.papersKept, right: String(papers), go: { to: 'health' } }] : [{ id: 'health', name: P.healthRecord, note, go: { to: 'health' } }];
     const labs = labPages(c)?.labCards(c, c.s.things('line').filter((t) => t.page === 'body' && mineAlone(t) && t.state !== 'dropped'));
-    return { ...empty, ...(line ? { line } : {}), ...(labs ? { labs } : {}), groups: all.length ? [{ cards: all }] : [], medicines: medicineCard(c), rows: record, coming: comingBody(c, 90), examples: all.length || kept.length || labs ? [] : suggest(c, EXAMPLES.body, EXAMPLES.alone.body) };
+    const coming = comingBody(c, 90), nothing = !some && !kept.length && !labs, line = bodyLine(c, lines) ?? (nothing && !coming.length ? P.bodyFirst : undefined);
+    return { ...empty, ...(line ? { line } : {}), ...(labs ? { labs } : {}), groups: [{ cards: all }], medicines: medicineCard(c), rows: record, coming, examples: !nothing ? [] : suggest(c, EXAMPLES.body, EXAMPLES.alone.body) };
   }
   const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), week = last.seen ? last : weekTime(c, mon, c.today), name = last.seen ? 'Last week' : 'This week so far', span = last.seen ? P.lastWeek : P.soFar;
   const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || goesBy(t.id, 'screen')))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });

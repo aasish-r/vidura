@@ -40,11 +40,10 @@ function AllLanes({ groups }: { groups: Track['groups'] }) {
 const Goals = ({ v }: { v: Track }) => <>{!!v.medicines?.length && <div class="cards"><RowCard title={COPY.medicinesToday} rows={v.medicines} /></div>}<AllLanes groups={v.groups} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
 
 function Money({ v }: { v: Track }) {
-  const lines = v.groups.filter((g) => !g.name), drawn = lines.some((g) => g.cards.some(isLane));
+  const lines = v.groups.filter((g) => !g.name);
   return (
     <>
       <AllLanes groups={lines} />
-      {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
     </>
   );
@@ -59,7 +58,7 @@ function Body({ v }: { v: Track }) {
     <div class="cards">
       {counted.map((k) => (
         <section key={k.id} class="card counted">
-          <div class="card-head"><h2><To place={k.go}>{k.name}</To></h2><span class="second">{k.value}</span></div>
+          <div class="card-head"><h2>{k.go ? <To place={k.go}>{k.name}</To> : k.name}</h2><span class="second">{k.value}</span></div>
           <Weeks weeks={k.weeks!} months={k.months} />
           {k.note && <p class="second">{k.note}</p>}
         </section>
@@ -67,7 +66,7 @@ function Body({ v }: { v: Track }) {
       {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
       {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
       <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
-      <RowCard title={COPY.comingUp} rows={v.coming} />
+      {v.coming.length ? <RowCard title={COPY.comingUp} rows={v.coming} /> : <section class="card row-card"><h2 class="label">{COPY.comingUp}</h2><p class="second">{COPY.nothingYet}</p></section>}
       {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
     </div>
   );
@@ -79,7 +78,7 @@ function Time({ v }: { v: Track }) {
     <div class="cards">
       {week.map((k, i) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{i === 0 && <span class="second">{k.value}</span>}</div>{i === 0 ? <ShareBar shares={k.bars!} /> : <Bars bars={k.bars!} />}</section>)}
       {lines.map((k) => (
-        <To key={k.id} place={k.go} class="card spark-card">
+        <To key={k.id} place={k.go!} class="card spark-card">
           <span><strong>{k.name}</strong><span class="second">{[[k.value, k.note].filter(Boolean).join(k.tooFew ? ', ' : '. '), k.tooFew].filter(Boolean).join('. ')}</span></span>
           {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} />}
         </To>
@@ -112,7 +111,7 @@ export const Nothing = ({ name }: { name: string }) => <Title note={COPY.nothing
 
 /** A goal's line, with how far it is and where it is going. */
 const GoalCard = ({ k }: { k: CardOf }) => (
-  <To place={k.go} class="card goal-card">
+  <To place={k.go!} class="card goal-card">
     <span class="card-head"><strong>{k.name}</strong><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span></span>
     {k.tooFew ? <span class="second">{k.tooFew}</span> : k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} now />}
     <span class="aim"><span>{k.aim}</span><Chevron /></span>
@@ -121,7 +120,7 @@ const GoalCard = ({ k }: { k: CardOf }) => (
 /** A goal that is years away: its line stands as tall as on its own page, because a spark would hide how far it is. */
 const FarGoal = ({ k }: { k: CardOf }) => (
   <section class="far-goal">
-    <To place={k.go} class="far-head"><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span><Chevron /></To>
+    <To place={k.go!} class="far-head"><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span><Chevron /></To>
     <Chart drawing={k.drawing!} />
   </section>
 );

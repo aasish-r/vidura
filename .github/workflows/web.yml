@@ -1,9 +1,7 @@
 name: Web app
 run-name: "Web app${{ inputs.only && inputs.only != 'all' && format(', only {0}', inputs.only) || '' }}"
 on:
-  push:
-    branches: [main]          # where work is joined. A team tests on its own machine (docs/testing.md) and starts this by hand when it needs it
-    paths: ['.github/actions/**', 'apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
+  # Not at a push to main (the owner and the lead, 27 December): `tools/team/six <commit>` starts all six kinds for a commit that the lead names.
   workflow_dispatch:
     inputs:
       sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }

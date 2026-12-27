@@ -147,6 +147,7 @@ export type Command =
   | { do: 'focus'; id: Id; how: 'done' | 'more' | 'still' | 'stopped' }      // the card of a focus that runs, or that nobody ended (#191). `stopped`: at the hour its question names
   | { do: 'appsRight' }                                          // our guesses about the apps were looked at, and stand
   | { do: 'appWord'; id: Id; as: 'takes' | 'useful' | 'none' }     // what the time in an app of the phone is to them (#185)
+  | { do: 'takeOut'; of: 'health' | 'screen' }                   // what a phone brought goes again, and the source is off. What they said or changed stays
   | { do: 'greet'; said: string }                                // the answer to "How should I address you?" in their own words. ok: false when it is no answer to that: then it is a sentence
   | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
   /** This browser may ring. Without `at`: the key it needs first, in `Done.key`. `at`: where it is reached, said each time the page opens. null: it may not any more. `page`: the address of the app, for a tap on a ring. */

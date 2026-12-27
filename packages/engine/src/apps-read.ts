@@ -1,16 +1,10 @@
 // What a day of the phone's apps writes (#185). It comes with the facts of the phone and nowhere else. The words for the apps, and the sums, are in apps.ts.
 import { addDays, type Clock, type Day, giveOf, goesBy, type Happening, isNight, type Id, sideOf, span, type Thing, wallAt } from '@vidura/core';
-import { APP, type AppPart, type AppWord, READING, under } from './apps.ts';
+import { guessOf } from './app-words.ts';
+import { APP, type AppPart, type AppWord, isApp, READING, under, wordOf } from './apps.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface AppDay { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }
-const BY_KIND: Record<string, AppWord> = { social: 'takes', game: 'takes', video: 'takes', productivity: 'useful', maps: 'none', audio: 'none' };
-/** Well-known apps that may give Android no kind. Whatever is not here and gives none does not count until the person says so. */
-/** Messages are how people reach each other, whatever Android calls them. */
-const MESSAGES = new Set(['com.whatsapp', 'com.whatsapp.w4b', 'org.telegram.messenger', 'org.thoughtcrime.securesms', 'com.google.android.apps.messaging']);
-const KNOWN: Record<string, AppWord> = Object.fromEntries('com.instagram.android com.instagram.barcelona com.facebook.katana com.facebook.lite com.zhiliaoapp.musically com.snapchat.android com.twitter.android com.reddit.frontpage com.pinterest com.google.android.youtube com.netflix.mediaclient com.amazon.avod.thirdpartyclient in.startv.hotstar com.jio.media.ondemand com.discord tv.twitch.android.app in.mohalla.sharechat in.mohalla.video'.split(' ').map((id) => [id, 'takes' as const]));
-export const guessOf = (id: string, kind?: string): AppWord => (MESSAGES.has(id) ? 'useful' : undefined) ?? BY_KIND[kind ?? ''] ?? KNOWN[id] ?? 'none';
-
 type Span = [number, number];
 /** The minutes of `a` that lie in none and in some of `b`. */
 function cut(a: Span[], b: Span[]): { inside: Span[]; outside: Span[] } {
@@ -31,11 +25,12 @@ function spellsOf(c: Ctx, thing: Id, all: Span[]): NonNullable<Happening['spells
   return joined.flatMap(([a, b]) => { const n = Math.round((b - a) / FIVE) * 5; if (n < 5) return []; const from = Math.floor(a / FIVE) * 5; return [{ thing, at: wallAt(from, c.w.zone).slice(11) as Clock, minutes: n }]; });
 }
 /** What one whole day of the phone writes: each app it has not met, and up to three readings. A part without its hours has none, and one with its hours and no minute in it has one that is empty. */
-export function dayOfApps(c: Ctx, day: Day, apps: AppDay[], reading: (id: Id, when: Happening['when'], effects: Happening['effects'], spells: Happening['spells']) => Happening): { things: Thing[]; readings: Happening[] } {
+export function dayOfApps(c: Ctx, day: Day, apps: AppDay[], reading: (id: Id, when: Happening['when'], effects: Happening['effects'], spells: Happening['spells']) => Happening, mark = `${READING}${day}:`): { things: Thing[]; readings: Happening[] } {
   const hours = hoursOf(c, day), sums: Record<AppPart, { thing: Id; ms: number; spells: NonNullable<Happening['spells']> }[]> = { late: [], work: [], free: [] }, seen = apps.filter((a) => a.id && a.minutes > 0);
   for (const a of seen) { const thing = `${APP}${a.id}`, n = cut(a.at, hours.late ?? []), w = cut(n.outside, hours.work ?? []); for (const [part, all] of [['late', n.inside], ['work', w.inside], ['free', w.outside]] as const) sums[part].push({ thing, ms: all.reduce((s, [x, y]) => s + y - x, 0), spells: spellsOf(c, thing, all) }); }
   const things = seen.filter((a) => !c.s.get(`${APP}${a.id}`)).map((a): Thing => ({ id: `${APP}${a.id}`, role: 'service', name: a.name.slice(0, 80), by: c.w.me, via: 'measured', made: c.now, parent: under(guessOf(a.id, a.kind)), guessed: ['parent'] }));
   const parts: AppPart[] = [...(hours.late ? ['late' as const] : []), ...(hours.work ? ['work' as const] : []), 'free'];
-  return { things, readings: parts.map((p) => reading(`${READING}${day}:${p}`, { day }, sums[p].map((x) => ({ thing: x.thing, kind: 'reads' as const, n: Math.round(x.ms / 60_000), unit: 'min' })).filter((e) => e.n > 0), sums[p].flatMap((x) => x.spells).sort((a, b) => (a.at + a.thing < b.at + b.thing ? -1 : 1)))) };
+  return { things, readings: parts.map((p) => reading(`${mark}${p}`, { day }, sums[p].map((x) => ({ thing: x.thing, kind: 'reads' as const, n: Math.round(x.ms / 60_000), unit: 'min' })).filter((e) => e.n > 0), sums[p].flatMap((x) => x.spells).sort((a, b) => (a.at + a.thing < b.at + b.thing ? -1 : 1)))) };
 }
-
+/** What the small window of the extension needs (#189): the word of each site that was counted there and stands on record, and today's hours of work. Nothing else of the records leaves for the unlocked list of the extension. */
+export const toldOfSites = (c: Ctx, ids: string[]): { words: Record<string, AppWord>; work: [from: number, to: number][] } => ({ words: Object.fromEntries(ids.flatMap((id) => { const t = c.s.find(`${APP}${id}`); return isApp(t) ? [[id, wordOf(t)]] : []; })), work: hoursOf(c, c.today).work ?? [] });

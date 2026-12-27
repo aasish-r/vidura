@@ -560,6 +560,7 @@ export function createEngine(given: Options): Host {
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       // Fetched with the hours of work: nobody needs them for the first day.
       case 'limits': { const m = await import('./hours-record.ts'), { do: _, ...most } = cmd, wrong = m.limitWrong(ctx(), most); return wrong ? { ok: false, line: wrong === 'no' ? L.dayHas24 : L.usualIsLonger(m.usualDay(ctx())) } : change(() => { const c = ctx(), recs = m.limitRecs(c, most); if (!recs.length) return { ok: true }; return { ok: true, change: c.s.commit(c.w.me, recs).at }; }); }
+      case 'takeOut': { const { takenOut } = await import('./past.ts').catch(() => { throw new NotRead('what was brought in could not be looked up'); }); return change(() => { const c = ctx(), ch = c.s.commit(me, takenOut(c, cmd.of)); return ch.ops.length ? { ok: true, change: ch.at, line: L.takenOut } : { ok: false }; }); }
       case 'gap': case 'appWord': case 'appsRight': { const { timeTold } = await import('./answers/time-page.ts').catch(() => { throw new NotRead('the page of time did not come'); }); return change(() => timeTold(ctx(), cmd)); }
       case 'focus': { const { focusTapped } = await import('./focus-record.ts').catch(() => { throw new NotRead('the focus did not come'); }); return change(() => focusTapped(ctx(), cmd)); }
       case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }

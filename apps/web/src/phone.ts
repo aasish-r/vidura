@@ -3,6 +3,7 @@ import { canPrf, shell } from './can-prf.ts';
 import { signal } from '@preact/signals';
 import type { Device, Engine, Out } from '@vidura/engine';
 import type { Agenda, Fact, Leave, Opened, Phone, Reached, SourceName, SourceState } from '@vidura/phone';
+import type { Computer } from '@vidura/phone/computer';
 import { phoneHere } from '@vidura/phone/here';
 import { join, type Reader, reader } from '@vidura/phone/join';
 import { demoAt } from './keep.ts';
@@ -13,7 +14,13 @@ import { address, placeAt } from './routes.ts';
 
 declare const __HOSTS__: string[];
 /** Passkeys belong to Vidura's address. In the shell the page's own is `localhost`, so there it is the one the app was built for. */
-export const phone: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__);      // no build made this page: a test on Node
+const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__);      // no build made this page: a test on Node
+/** The extension that counts time on websites (issue 189). A page has a way to it only where the browser has one that lets our address speak to it, and nothing of it is fetched anywhere else. */
+const counter: Promise<Computer | undefined> = demoAt === null && !shell && typeof (globalThis as { chrome?: { runtime?: { sendMessage?: unknown } } }).chrome?.runtime?.sendMessage === 'function'
+  ? Promise.all([device, import('@vidura/phone/computer'), import('./whose.ts')]).then(([p, c, w]) => c.withComputer(p, w.whose), () => undefined) : Promise.resolve(undefined);
+export const phone: Promise<Phone> = counter.then((c) => c?.phone ?? device);
+/** Time on websites can be read in this browser. */
+export const counts = signal(false);
 
 /** The person asked to speak before the page was there, from the tile. The say bar takes it from here. */
 export const askedToSpeak = signal(false);
@@ -127,5 +134,6 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   });
   const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; });
   desk = read;
+  void counter.then(async (c) => { if (!c || !await c.there()) return; counts.value = true; const tell = () => { void c.tell((ids) => e.once('sites', { ids })).catch(() => { /* its window goes by our first guess */ }); }; tell(); document.addEventListener('visibilitychange', () => { if (document.hidden) tell(); }); }).catch(() => {});
   e.watch('reads', {}, ({ rows }) => { void read.list(rows.filter((r) => r.on).flatMap((r) => READS[r.source])); });
 }

@@ -117,7 +117,9 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
-  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } };   // whole: the phone still knew the full day
+  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } }   // whole: the phone still knew the full day
+  /** One whole day of one computer, as the extension of the browser counted it (issue 189). A site that has an app is that app (site-apps.ts). Names of sites and hours, never an address. A day with none of them is not handed over. */
+  | { source: 'screen'; kind: 'sites'; body: { computer: string; day: string; apps: { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }[] } };
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });
@@ -191,7 +193,7 @@ export interface Sources {
   /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
   ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
-  read(names: SourceName[], days?: number): Promise<{ facts: Fact[]; refused: SourceName[] }>;
+  read(names: SourceName[], days?: number): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */
   follow(names: SourceName[]): Promise<void>;
 }

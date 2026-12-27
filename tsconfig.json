@@ -37,6 +37,9 @@
     "apps/front/*.ts",
     "apps/android/*.ts",
     "apps/android/test",
+    "apps/extension/*.ts",
+    "apps/extension/src",
+    "apps/extension/test",
     "workers/*.ts",
     "tools/*/*.ts",
     "tools/*/test"

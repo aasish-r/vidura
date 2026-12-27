@@ -12,7 +12,7 @@ import { createEngine, type Options } from '../src/host.ts';
 import { L } from '../src/lines.ts';
 import * as reading from '../src/reading.ts';
 import { replyOf } from '../src/reply.ts';
-import type { Told } from './ai.ts';
+import type { Told } from './hands.ts';
 import { medicine } from './medicines.ts';
 import { nodeSql } from './node-sql.ts';
 

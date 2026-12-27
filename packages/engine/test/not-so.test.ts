@@ -1,8 +1,8 @@
 // "Oh no wait, I didn't", right after "taken", and "Did Amma get her Telma?" (#167, F and N). Invented people.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 
 const ms = (a: string, d = '2026-12-28') => Date.parse(`${d}T${a}:00+05:30`), D = '2026-12-28';
 async function life() {

@@ -1,6 +1,6 @@
 // The one road (#192): the model understands the sentence, and this file turns its acts into deeds. Code checks the form, does the sums and says what was done. Nothing here looks at the words of the sentence,
 // but for the two things that stay: what is under the lock is blanked before anything leaves, and where no model can be reached the help page still opens.
-import { addDays, counted, type Day, dow, fold, wall } from '@vidura/core';
+import { addDays, type Clock, counted, type Day, dow, fold, wall } from '@vidura/core';
 import { cardRow, type Done, type Heard, heard, worked } from './acting.ts';
 import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.ts';
 import { decimals, parseMeasure } from './amounts.ts';
@@ -31,6 +31,8 @@ const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days'> => {
 const titled = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${what}, ${who.name}` : what);
 /** An hour without a day is the next time the clock shows it. */
 const next = (a: Done, h: Hands): Day | undefined => a.day ?? (a.time && !a.every ? (wall(h.me.today, a.time) > h.me.now ? h.me.today : addDays(h.me.today, 1)) : undefined);
+/** So many minutes after an hour of the clock. */
+const later = (at: Clock, n: number): Clock => { const m = (+at.slice(0, 2) * 60 + +at.slice(3) + n) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` as Clock; };
 const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}) });
 
 /** The deeds of one answer. `on`: what each sign stands for. */
@@ -39,7 +41,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
   const who = (x: string | undefined): Who | undefined => { if (!x) return undefined; const p = on.is.get(x); return p ? { name: p.name, id: p.ids[0] } : { name: x }; };
   for (const a of got.acts) {
     const what = (a.what ?? '').trim(), of = a.id ? on.is.get(a.id) : undefined, w = who(a.who ?? a.whose), whose = w ? { who: w } : {}, ahead = a.remind === undefined ? {} : { ahead: a.remind };
-    const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? /* a payment that is put right stays in its own money */ (a.do === 'correct' && !a.id ? h.me.last?.in : undefined) ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {};
+    const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? /* a payment that is put right stays in its own money */ (a.do === 'correct' && !a.id ? h.me.last?.in : undefined) ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {}, long = measured?.unit === 'min' ? { work: measured } : {};
     if (a.id && !of) { lose(); continue; }
     if (MONEY.has(a.do)) {
       // Their own share of what somebody else paid was never handed to them, and somebody else's share of what came in is not theirs to keep: both are owed, and no account gets that sum.
@@ -47,12 +49,12 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       const back = !a.every && w && (a.do === 'spend' || a.do === 'receive') ? { back: a.kind === 'back' ? 'yes' as const : a.kind === 'apart' || a.kind === 'share' ? 'no' as const : 'unsaid' as const } : {};
       const d: Deed = { do: a.do as 'spend', what, ...whose, ...money, ...back, ...((a.kind === 'owed' && (a.do === 'lend' || a.do === 'borrow')) || mineToGive ? { owes: true as const } : {}), ...(mineToGive && got.acts.some((x) => x.do === 'receive' && !x.every && (worked(x.sum ?? '') ?? 0) >= (sum ?? 0)) ? { part: true as const } : {}), ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) };
       if ((a.do === 'lend' || a.do === 'receive') && !a.every && !/^(?:apart|owed|back)$/.test(a.kind ?? '')) shares.push({ d, at: out.deeds.length, said: a.kind === 'share' }); else out.deeds.push(d); continue; }
-    if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); out.queries.push({ do: a.do as Query['do'], what: a.do === 'choice' ? what || said : of?.name ?? what, ...(a.do === 'choice' ? { ...(of ? { of: of.ids[0] } : {}), way: (WAYS as readonly string[]).includes(a.kind ?? '') ? a.kind as Query['way'] : 'go' as const } : {}), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
+    if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); out.queries.push({ do: a.do as Query['do'], what: a.do === 'choice' ? what || said : of?.name ?? what, ...(a.do === 'choice' ? { ...(of ? { of: of.ids[0] } : {}), way: (WAYS as readonly string[]).includes(a.kind ?? '') ? a.kind as Query['way'] : 'go' as const } : {}), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, ...(a.do === 'choice' ? long : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
     if (a.do.startsWith('med_')) { medicine(a, got, of, on, h, out); continue; }
-    const day = next(a, h), when: When = { ...(day ? { day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}), ...(a.until ? { untilDay: a.until } : {}) };
+    const day = next(a, h), when: When = { ...(day ? { day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : a.do === 'event' && a.time && long.work?.n && long.work.n < 1440 ? { untilAt: later(a.time, long.work.n) } : {}), ...(a.until ? { untilDay: a.until } : {}) };
     switch (a.do) {
       // A sum on something to come stands in its title, where it is read. An event does not say which way the money goes, so nothing is planned to leave.
-      case 'task': case 'event': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money && !a.every ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, ...whose, ...(a.do === 'task' || a.every ? money : {}), when, ...rhythm(a), ...ahead }); break;
+      case 'task': case 'event': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money && !a.every ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, ...whose, ...(a.do === 'task' || a.every ? money : {}), ...(a.do === 'task' ? long : {}), when, ...rhythm(a), ...ahead }); break;
       case 'move': case 'done': case 'drop': { const d: Deed = { do: a.do, what: of?.name ?? what, ...(of ? { id: of.ids[0] } : {}), ...money, when: a.do === 'move' ? when : past(a), ...ahead }; if (of || a.do === 'done') out.deeds.push(d); else lose(); break; }
       case 'log': out.deeds.push({ do: 'log', what: of?.name ?? (what || said), ...(a.kind === 'cycle' ? { gloss: 'Period started' } : a.kind === 'work' ? { job: true as const } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
       case 'track': out.deeds.push({ do: 'track', what: a.kind === 'cycle' ? 'Cycle' : what || said, ...measure, when: {} }); break;
@@ -106,14 +108,16 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
   const on = await h.road?.(); if (!on) return { ...base, line: say('failed', {}, quiet) };
   const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown } = given({ ...on.on, ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
-  const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), took: Took[] = [{ field: 'people', of: all('P') }, { field: 'medicines', of: all('M') }, { field: 'open', of: all('T') }, { field: 'goals', of: all('G') }, { field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'before', of: [...on.before, ...h.me.from?.last ?? []] }];
+  // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
+  const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), rows = (field: string, mark: string): Took[] => [...on.is].flatMap(([k, x]) => (k[0] === mark && ids.has(k) ? [{ field, row: +k.slice(1) - 1, of: x.ids }] : []));
+  const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier }))];
   const r = await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), ...(why === 'no' || why === 'alone' ? {} : { again: true as const }) });
   if (!r.ok) return late(r.why); const x = heard(shown(r.out), ids); if (!x) return late('broken');
   const { got, bad } = x; if (got.acts.some((a) => a.do === 'care')) return { ...care(keep, h, v), sent };
   const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine asks on its own card.
   const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
-  if (has('undo') && got.acts.length === 1) { const u = await h.undo(); return { ...b, state: 'done', line: u.is === 'doubt' ? say('whichMeant', {}, quiet) : ('line' in u ? u.line : undefined) ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.is === 'done' && u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)) }; }
+  if (has('undo') && got.acts.length === 1) return { ...b, ...await takenBack(h, v) };
   const m = made(got, on, said, h, v), gone = has('forget');
   if (m.doubt) m.deeds.push({ do: 'words', what: keep, when: {} });
   // Beside the card of a medicine there is no room for a second question. A share is then a part of its bill, as nearly always, and it is said and can be undone.
@@ -122,7 +126,8 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   const shut = !!h.me.noMedicines && (m.cards.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.cards = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true, quiet)); }
   // What is wrong in its form is said, and never bent into shape.
   const aside = [...m.lines, m.doubt ? say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet))].filter(Boolean);
-  let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
+  let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; { const [d, more] = m.deeds; if (a.change && !more && d.do === 'task' && !d.when.day && d.when.untilDay && (d.work?.n ?? 0) >= 120) a = { ...a, fits: true }; }   // hours of work with a last day: how they fit into the days can be seen
+  if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
   if (m.doubt) a = { ...a, state: 'done', beside: true };
   if (m.cards.length) return { ...a, state: 'asking', medicines: m.cards };
   // Is it a part of the bill or money of its own? Both are ready behind a tap.
@@ -146,12 +151,17 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
 }
 /** "Make it a task", under a sentence that no AI will read: the words stand on the list as they are. Nobody reads a day or an hour out of them. */
 export async function asItStands(said: string, h: Hands): Promise<Answer> { const v: Voice = { address: h.me.address, lang: 'en' }; return written([{ do: 'task', what: keepable(said, h.me.cleared), when: {} }], h, v, nothing(keepable(said, h.me.cleared))); }
+/** The last thing, or exactly this one after a tap. Where something else was said since, the older thing is named first, and nothing goes back before the yes. */
+async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer, 'line' | 'state' | 'question'>> {
+  const u = await h.undo(yes), quiet = plainVoice(v); if (u.is === 'doubt') return { state: 'asking', question: { text: say('undoThis', { thing: u.what, day: u.day === h.me.today ? h.f.clock(u.clock) : `${h.f.day(u.day, { from: h.me.today })}, ${h.f.clock(u.clock)}` }, quiet), options: [{ key: 'undo', label: say('takeItBack', {}, v), undo: u.change }, { key: 'leave', label: say('leaveIt', {}, v), stands: true }] } };
+  return { state: 'done', line: u.is === 'forgotten' ? say('undoForgotten', {}, quiet) : u.line ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)) };
+}
 /** A button was tapped. It does what stands on it and nothing is read again. */
 export async function tapped(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   const v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), base = nothing(keepable(said, h.me.cleared));
   if (o.stands || o.drops) return { ...base, state: 'done', line: say('noted', {}, quiet) };
   if (o.unread) return { ...base, line: without(o.unread, h, v), again: true };
-  if (o.undo) { const u = await h.undo(o.undo); return { ...base, state: 'done', line: ('line' in u ? u.line : undefined) ?? say(u.is === 'done' ? 'undone' : 'nothingToUndo', {}, quiet) }; }
+  if (o.undo) return { ...base, ...await takenBack(h, v, o.undo) };
   // Which fund gives way was chosen: it is marked, and the choice that waited for it is weighed.
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await (await import('./answered.ts')).answerIt([choice], said, h, new Mask(h.me), v, base, false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, base);

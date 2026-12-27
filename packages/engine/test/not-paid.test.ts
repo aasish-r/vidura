@@ -1,8 +1,8 @@
 // "Who has not paid me?" names whoever owes them, and never whom they owe (#182).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 
 test('who has not paid is whoever still owes, and nobody else', async () => {
   const h = hands(), e = createEngine({ clock: () => Date.UTC(2026, 11, 23, 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: h.relay }), say = async (s: string, ...a: Told[]) => { h.hear(...a); const t = await e.say(s); await e.idle(); return e.once('turn', { id: t.id }); };

@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { balance, isThing, type Rec, wrong } from '@vidura/core';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 import type { Host } from '../src/host.ts';
 
 const A = (d: Told['do'], more: Partial<Told> = {}): Told => ({ do: d, ...more });
@@ -91,7 +91,7 @@ test('the first word about an account makes it, with its balance', async () => {
   paid.wait(5); await paid.say('My ICICI account has 7000', A('log', { what: 'ICICI account', sum: '7000' })); assert.deepEqual(held(paid.e), [['HDFC account', 50_000], ['ICICI account', 7000]]);
 });
 test('what is no account of theirs makes none', async () => {
-  for (const [what, amount] of [['hospital balance', '9000'], ['account photos', '20'], ['Netflix account', '649'], ['loan account', '90000'], ['credit card account', '9000'], ['weight', '64 kg']]) { const x = start([]); await x.say(`${what} ${amount}`, A('log', { what, amount })); assert.equal(x.e.store.things('line').filter((t) => t.line!.kind === 'account').length, 0, what); }
+  for (const [what, amount] of [['hospital balance', '9000'], ['account photos', '20'], ['Netflix account', '649'], ['loan account', '90000'], ['credit card account', '9000'], ['weight', '64 kg']]) { const x = start([]); await x.say(`${what} ${amount}`, A('log', { what, ...(amount === '64 kg' ? { n: 64, unit: 'kg' } : { sum: amount }) })); assert.equal(x.e.store.things('line').filter((t) => t.line!.kind === 'account').length, 0, what); }
 });
 test('with several accounts a balance that names none of them moves none of them, and one that is named goes to that one', async () => {
   const x = start([account('a1', 'HDFC account'), account('a2', 'ICICI account')]); await x.say('My account has 50000', has('50000')); assert.deepEqual([x.of('a1'), x.of('a2'), x.e.store.things('line').filter((t) => t.line!.kind === 'account').length], [0, 0, 2]);

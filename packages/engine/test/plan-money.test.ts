@@ -1,8 +1,8 @@
 // Money that is said for something they plan hangs on that plan, and is an entry like any other beside (#142, decision 204).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 
 const A = (d: Told['do'], m: Partial<Told> = {}): Told => ({ do: d, ...m });
 async function life(...plans: string[]) {
@@ -50,6 +50,11 @@ test('the words of a note do not go along with the next sentence', async () => {
   const l = await life(); await l.say('Note: lunch with Zoya at the old mill', A('note', { what: 'Lunch with Zoya at the old mill' })); l.sent.length = 0; await l.say('the plumber wants to be called', A('task', { what: 'Call the plumber' })); assert.ok(l.sent.length); assert.doesNotMatch(JSON.stringify(l.sent), /mill|lunch/i);
   // The answer to a note that was put right says the new words, and they stay here as well.
   const m = await life(); await m.say('Note: the blue tiles', A('note', { what: 'the blue tiles' })); await m.say('no, the green ones', correct('the green ones')); assert.deepEqual(m.notes(), ['the green ones']); m.sent.length = 0; await m.say('the plumber wants to be called', A('task', { what: 'Call the plumber' })); assert.ok(m.sent.length); assert.doesNotMatch(JSON.stringify(m.sent), /green|tiles/i);
+});
+test('what is forgotten goes from every line of what was sent with a later sentence, and the lines beside it stay', async () => {
+  const l = await life(); for (const what of ['Call the plumber', 'Collect the marmalade', 'Water the ferns']) await l.say(what, A('task', { what })); await l.say('Save 60,000 for Lisbon by March', A('goal', { what: 'Lisbon', sum: '60000', until: '2027-03-31' })); await l.say('Save 9,000 for a violin by March', A('goal', { what: 'Violin', sum: '9000', until: '2027-03-31' })); for (const w of ['Hm', 'Well', 'So']) await l.say(w, A('words', { what: w }));
+  const t = await l.say('Lunch 400', spend('Lunch', '400')), kept = () => JSON.stringify(l.e.store.get(t.id)); for (const w of [/plumber/, /marmalade/, /ferns/, /Lisbon/, /Violin/]) assert.match(kept(), w);
+  for (const [name, is] of [['Collect the marmalade', /marmalade/], ['Violin', /Violin/]] as const) { await l.e.run({ do: 'forget', id: [...l.e.store.things()].find((x) => x.name === name && x.role !== 'line')!.id, sure: true } as never); assert.doesNotMatch(kept(), is); } for (const w of [/plumber/, /ferns/, /Lisbon/]) assert.match(kept(), w);
 });
 test('one word that is put right never takes the place of a note with a sum in it, and of two payments the one that is named is put right', async () => {
   const l = await life(), sums = () => [...l.e.store.haps()].filter((h) => h.effects.length).map((h) => [h.text, Math.abs(h.effects[0].n!)]).sort(); await l.say('paid 500 for cab and 300 for tea', spend('Cab', '500'), spend('Tea', '300')); await l.say('the tea was 350', correct('Tea', { sum: '350' })); assert.deepEqual(sums(), [['Cab', 50_000], ['Tea', 35_000]]); await l.undo(); assert.deepEqual(sums(), [['Cab', 50_000], ['Tea', 30_000]]);

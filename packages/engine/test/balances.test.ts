@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Rec, Store } from '@vidura/core';
 import { demoEngine } from '../src/demo.ts';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 

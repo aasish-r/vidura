@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Happening } from '@vidura/core';
 import { type Account, accountPdf, type Tx } from '@vidura/money/fixtures';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 import type { Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 

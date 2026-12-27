@@ -1,8 +1,8 @@
 // How much is in a fund (#184): what is said to be there stands there, what is put in moves it, and what was spent beside it never does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 
 /** Tuesday 22 December, with a goal: 60,000 for a trip by March. */
 const goal = (what: string, sum: string): Told => ({ do: 'goal', what, sum, until: '2027-03-31' });

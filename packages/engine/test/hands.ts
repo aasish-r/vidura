@@ -1,8 +1,10 @@
 // What the AI hands over for the sentences of one test, said by the test itself (#192). An act names what it is about (`of`) and the model's sign for it is found in the lists that were sent, so a thing that is not on them cannot be meant.
 import { addDays, type Day } from '@vidura/core';
+import type { Done } from '../../assistant/src/acting.ts';
 import type { Relay } from '../src/relay.ts';
-import type { Told } from './ai.ts';
 
+/** An act as the model writes it, or with the name of what it is about (`of`) and with days counted from the one on which it is said (`in`, `to`). */
+export type Told = Done & { of?: string; in?: number; to?: number };
 const plain = (s: string): string => s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 /** `also` answers every other job. `hear` sets the acts for whatever is said from now on, `asks` a question of the model beside them. */
 export function hands(also?: (job: string, input: Record<string, string>) => unknown) {

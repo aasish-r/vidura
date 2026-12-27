@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 
 const A = (d: Told['do'], m: Partial<Told> = {}): Told => ({ do: d, ...m }), fix = (sum: string, m: Partial<Told> = {}) => A('correct', { sum, ...m }), dollars = { currency: 'USD' };
 async function life() {

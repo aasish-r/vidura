@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import type { Happening, Rec, Thing } from '@vidura/core';
 import { IST, NOW } from '@vidura/core/demo';
 import type { Turn } from '../src/api.ts';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 import type { Host } from '../src/host.ts';
 
 /** What the AI makes of each sentence of this file. */

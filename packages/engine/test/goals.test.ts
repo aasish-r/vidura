@@ -1,8 +1,8 @@
 // A new goal has an aim and a day. How much is there already is not known until somebody says it, and it is never zero.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createOwn as createEngine, type Told } from './ai.ts';
-import { hands } from './hands.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 import type { Host } from '../src/host.ts';
 
 const A = (d: Told['do'], more: Partial<Told> = {}): Told => ({ do: d, ...more }), BY = { until: '2027-03-31' } as const;

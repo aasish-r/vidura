@@ -4,8 +4,6 @@ import { addDays, type Clock, counted, type Day, dow, fold, wall } from '@vidura
 import { asMedicine, cardRow, type Done, type Heard, heard, worked } from './acting.ts';
 import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.ts';
 import { decimals, parseMeasure } from './amounts.ts';
-import { listHere } from './beside.ts';
-import { keepable, secrets } from './before.ts';
 import { confirm, notTold, partLine, plainVoice, ringsSay } from './confirm.ts';
 import { WISHES } from './hands.ts';
 import type { Answer, Asks, FocusSaid, Hands, Named, OnRoad, Option, Took, Why } from './hands.ts';
@@ -14,8 +12,8 @@ import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { medicineAct, type MedicineAct } from './medicine-act.ts';
 import { dangerAlone } from './no-connection.ts';
-import { lacksIndia } from './numbers.ts';
 import { given } from './road.ts';
+import { blank, sealed } from './secrets.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
 
 /** The button on the page about them (further-lines.ts). */
@@ -135,15 +133,15 @@ async function tamed(on: OnRoad): Promise<OnRoad> {
 }
 /** `answers`: what they tapped or said in reply to a question of ours, about `said`. */
 export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] }): Promise<Answer> {
-  const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = keepable(said, h.me.cleared), base = nothing(keep); if (!said) return base;
+  const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = blank(said, h.me.cleared), base = nothing(keep); if (!said) return base;
   // The one button that ends everything sends its own name, letter for letter. It opens that page also where no AI can be reached, and nothing goes by being said.
   if (said === ALL_GONE) return { ...base, state: 'done', opens: 'forgetEverything' };
   // Of a long page the AI hears only the beginning, so danger is looked for here.
-  // A sentence that stays here, because of what stands in it or because the words that find such things have not come, is heard by no AI. Danger in it opens the page all the same, and nothing is sent.
-  if (dangerAlone(said) && (said.length > jobs.act.fields.said.max || !listHere() || lacksIndia(said) || (said !== h.me.cleared && secrets(said).length))) return care(keep, h, v);
+  // A sentence that stays here, because of what stands in it, is heard by no AI. Danger in it opens the page all the same, and nothing is sent.
+  if (dangerAlone(said) && (said.length > jobs.act.fields.said.max || (said !== h.me.cleared && sealed(said).length))) return care(keep, h, v);
   // What is under the lock never leaves, and it is said so.
   // Nothing of it goes to the AI, so here too the short list hears danger, and the page comes before the lock.
-  if (secrets(said).length && said !== h.me.cleared) return dangerAlone(said) ? care(keep, h, v) : secretStop(said, h, v, keep);
+  if (sealed(said).length && said !== h.me.cleared) return dangerAlone(said) ? care(keep, h, v) : secretStop(said, h, v, keep);
   // A note is a note as it stands, and no model reads it. Danger in it opens the page all the same.
   if (h.me.noting) return dangerAlone(said) ? care(keep, h, v) : written([{ do: 'note', what: said, when: {} }], h, quiet, base);
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
@@ -225,7 +223,7 @@ async function againPaid(m: { deeds: Deed[] }, h: Hands, v: Voice): Promise<{ ke
   m.deeds = x.rest; return 'kept' in x ? { kept: x.kept } : { question: x.question };
 }
 /** "Make it a task", under a sentence that no AI will read: the words stand on the list as they are. Nobody reads a day or an hour out of them. */
-export async function asItStands(said: string, h: Hands): Promise<Answer> { const v: Voice = { address: h.me.address, lang: 'en' }; return written([{ do: 'task', what: keepable(said, h.me.cleared), when: {} }], h, v, nothing(keepable(said, h.me.cleared))); }
+export async function asItStands(said: string, h: Hands): Promise<Answer> { const v: Voice = { address: h.me.address, lang: 'en' }; return written([{ do: 'task', what: blank(said, h.me.cleared), when: {} }], h, v, nothing(blank(said, h.me.cleared))); }
 /** The last thing, or exactly this one after a tap. Where something else was said since, the older thing is named first, and nothing goes back before the yes. */
 async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer, 'line' | 'state' | 'question'>> {
   const u = await h.undo(yes), quiet = plainVoice(v); if (u.is === 'doubt') return { state: 'asking', question: { text: say('undoThis', { thing: u.what, day: u.day === h.me.today ? h.f.clock(u.clock) : `${h.f.day(u.day, { from: h.me.today })}, ${h.f.clock(u.clock)}` }, quiet), options: [{ key: 'undo', label: say('takeItBack', {}, v), undo: u.change }, { key: 'leave', label: say('leaveIt', {}, v), stands: true }] } };
@@ -233,7 +231,7 @@ async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer,
 }
 /** A button was tapped. It does what stands on it and nothing is read again. */
 export async function tapped(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
-  const v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), base = nothing(keepable(said, h.me.cleared));
+  const v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), base = nothing(blank(said, h.me.cleared));
   if (o.stands || o.drops) return { ...base, state: 'done', line: say('noted', {}, quiet) };
   if (o.unread) return { ...base, line: without(o.unread, h, v), again: true };
   if (o.undo) return { ...base, ...await takenBack(h, v, o.undo) };

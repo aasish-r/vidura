@@ -2,17 +2,11 @@
 import type { Day, Wall } from '@vidura/core';
 import type { Answer, Hands, Me, Pending } from './hands.ts';
 import type { Deed } from './acts.ts';
-import { NoTable } from './beside.ts';
 import type { Voice } from './lines.ts';
 import { dangerAlone } from './no-connection.ts';
-import { blank, inDoubt, type Mark, saidAgain, sealed } from './sealed.ts';
+import { blank, inDoubt, type Mark, saidAgain, sealed } from './secrets.ts';
 import { care } from './shared.ts';
 
-/** Nobody who is in danger waits for the words beside a secret. Every figure in it is hidden then, because nobody can tell yet what it is. */
-const early = <T>(text: string, whole: () => T, without: () => T): T => { try { return whole(); } catch (e) { if (e instanceof NoTable && dangerAlone(text)) return without(); throw e; } };
-/** The words as they may be kept. */
-export const keepable = (text: string, cleared?: string): string => early(text, () => blank(text, cleared), () => text.replace(/\p{N}+/gu, '•••'));
-export const secrets = (text: string): ReturnType<typeof sealed> => early(text, () => sealed(text), () => []);
 /** What has to be asked before anything else is done with this sentence: "Is there a secret in this?" The words in question are marked. Danger goes first, and what is certain is no question.
  *  `waiting`: what other sentences are being asked about right now. */
 export const askFirst = (said: string, me: Pick<Me, 'inCare'>, waiting: readonly Mark[][] = []): Mark[] | undefined => { const text = said.trim(); return !text || me.inCare || dangerAlone(text) ? undefined : inDoubt(text) ?? (sealed(text).length ? undefined : saidAgain(text, waiting)); };

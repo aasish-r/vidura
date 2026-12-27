@@ -70,16 +70,16 @@ const CLOTH = /(?<!\p{L})(?:safety|hair|bobby|rolling|bowling|drawing|push|lapel
 /** "Pin the photos up at 9", "pin it", and not "the pin to my card". */
 const TO_PIN = /^\s+(?:the|it|this|that|these|those|them|an?|up|down|to|on|\d+ \p{L}|kar\p{L}*|lag\p{L}*)(?!\p{L})/iu, OWNED = re(`(?<!\\p{L})(?:my|the|our|your|his|her|its|new|old|mera|meri|ka|\\p{L}+['’]s|${BANK}|${LOCK})[ -]$`);
 /** Signs and small words that may stand between a name and what it names. */
-const SMALL = `is|are|was|be|as|now|hai|the|my|our|your|his|her|new|old|current|it|its|it['’]s|this|number|no\\.?|code|for|of|ka|ki|ke|mera|meri|set|changed|updated|to|${BANK}|${LOCK}`, FILL = `(?:[\\s:=>"'“‘(–—-]+(?![\\s:=>"'“‘(–—-])|(?:${SMALL})(?![\\p{L}'’])){0,14}`, TELL = `(?:[:=>]|(?<!\\p{L})(?:is|are|was|as|hai|it['’]?s|(?:changed|set|reset|updated|change|update)(?: \\p{L}+){0,3} to)(?!\\p{L}))`;
+const SMALL = `is|are|was|be|as|now|hai|the|my|our|your|his|her|new|old|current|it|its|it['’]s|this|number|no\\.?|code|for|of|ka|ki|ke|mera|meri|set|changed|updated|to|${BANK}|${LOCK}`, FILL = `(?:[\\s:=>#"'“‘(–—-]+(?![\\s:=>#"'“‘(–—-])|(?:${SMALL})(?![\\p{L}'’])){0,14}`, TELL = `(?:[:=>]|(?<!\\p{L})(?:is|are|was|as|hai|it['’]?s|(?:changed|set|reset|updated|change|update)(?: \\p{L}+){0,3} to)(?!\\p{L}))`;
 const HOUR = '(?:[01]?\\d|2[0-3]):[0-5]\\d(?![\\d:])', UNIT = '(?!\\s?(?:%|(?:rs|rupees?|inr|euros?|dollars?|bucks|k|lakhs?|crores?|percent|am|pm|a\\.m|p\\.m|o[\'’]?clock|baje|h|kgs?|g|kms?|m|ml|mbps|gb|min\\p{L}*|sec\\p{L}*|hours?|hrs?|days?|weeks?|months?|years?|times|people|steps|words|digits?|letters|pages?|st|nd|rd|th|a (?:month|year)|per|reps|sets)(?!\\p{L})))';
 /** Behind these a number is an hour, a day, a sum or the number of a room. */
-const COUNTS = '(?<!(?:₹|\\$|€|£|(?<!\\p{L})(?:rs\\.?|inr|at|by|till|until|before|after|around|about|from|since|in|on|over|under|room|order|ticket|bus|train|flight|invoice|bill|page|row|seat|year|paid|cost|costs|spent))\\s*)', PHONE = '(?!\\+?[6-9]\\d{4} ?\\d{5}(?!\\d))';
+const COUNTS = '(?<!(?:₹|\\$|€|£|(?<!\\p{L})(?:rs\\.?|inr|at|by|till|until|before|after|around|about|from|since|in|on|over|under|room|order|ticket|bus|train|flight|invoice|bill|page|row|seat|year|paid|cost|costs|spent))\\s*)', PHONE = '(?!\\+?[6-9]\\d{4} ?\\d{5}(?! ?\\d))';
 const NUMBER = `${PHONE}(?:(?<hour>${HOUR})|(?<n>${row(3, 12, GAP)}))${UNIT}`, BEHIND = re(`^${FILL}${NUMBER}`), TOLD = re(`^[^.,;!?()\\n]{0,60}?${TELL}${FILL}${NUMBER}`), LOOSE = re(`^[^.,;!?()\\n\\d]{1,40}?(?<!\\p{L})${COUNTS}(?!(?:19|20)\\d\\d(?!\\d))${PHONE}(?<n>${row(4, 8)})${UNIT}`), BEFORE = re(`(?<![\\p{L}\\d.,@#!_]|[\\p{L}\\d]{2}-)${COUNTS}(?<n>${HOUR}|${row(3, 8)})(?<gap>${FILL}| (?:is|was) (?:[\\p{L}'’]+ ){1,3})$`);
 /** Words of an everyday sentence about a password: "is with Ravi", "is wrong", "reset on Friday", "manager". What begins with one of them is no password. */
 const ORDINARY = set(`a about above after again ago all already also always an and another any app are as ask at back bad bank be because been before blocked book box broken but buy by call can cancelled case change changed changing check clean correct could delete did different do does done down each easy email empty enter error every everyone everything excellent expire expired expires fast field file find fine first fix fixed for forget forgot forgotten found friday from get getting give go going gone good got great guys had hard has have he help her here hidden hint his how i if important in incorrect inside invalid is issue it its just keep kept last later length let like link list locked login long look lost mail make manager me meeting message missing monday more must my need needed needs never new next nice no not note nothing notebook now of off office ok okay old on once one only open or order our out over page paid paper pay phone pick please policy post private problem prompt protected protection put question read ready remind required reset resets right rules same saturday save saved says screen secret secure security seems send sent set setup shared sheet she should slow so some someone something still stolen stopped store stored strong stuck sunday sure take tell temporary than that the their them then there these they thing this thursday till time to today tomorrow tonight too tuesday under unknown until up update updated us use used very was way we weak wednesday week were what when where which who why will with without wont work working works write written wrong yes yet you your kya nahi nahin bhool gaya gayi badal badalna batao bata yaad protect print printed recharge`);
 const ordinary = (w: string): boolean => ORDINARY.has(w.toLowerCase().replace(/['’]s$/, '').replace(/['’]/g, '')), DOES = re(word('reset|chang(?:e|ing)|updat(?:e|ing)|forgot|forget|lost|ask|send|give|tell|share|get|find|need|check|write|save|set|create|recover|learn'));
 /** Letters with figures or signs among them, as nobody writes a word. Models of things, days, addresses and "5th" are none. */
-const typed = (s: string): boolean => s.length > 3 && ((/\d/.test(s) && /\p{L}/u.test(s)) || /\p{L}[!#$%&*^~=+@_]+[\p{L}\d]|\p{L}{2}[!#$%^*+_=]+$/u.test(s) || /\p{Ll}\p{Lu}\p{Ll}/u.test(s)) && !/^(?:(?:iphone|ipad|galaxy|pixel|windows|redmi|oneplus|playstation|xbox|macbook|office|web)[-\d]|(?:you|link|git|pay|face|what|net)\p{Lu}|https?:|www\.)|@.+\.|^[\d.,:/+-]+\p{L}{0,6}$|^[•\uE002]+$/iu.test(s);
+export const typed = (s: string): boolean => s.length > 3 && ((/\d/.test(s) && /\p{L}/u.test(s)) || /\p{L}[!#$%&*^~=+@_]+[\p{L}\d]|\p{L}{2}[!#$%^*+_=]+$/u.test(s) || /\p{Ll}\p{Lu}\p{Ll}/u.test(s)) && !/^(?:(?:iphone|ipad|galaxy|pixel|windows|redmi|oneplus|playstation|xbox|macbook|office|web)[-\d]|(?:you|link|git|pay|face|what|net)\p{Lu}|https?:|www\.)|@.+\.|^[\d.,:/+-]+\p{L}{0,6}$|^[•\uE002]+$/iu.test(s);
 const bare = (s: string) => s.replace(/^["'“‘(]+|["'”’).,;:?]+$/gu, ''), LISTED = '(?:\\(?(?:\\d{1,2}|[a-z])[.)]\\s+|[–•*-]\\s+)?';
 /** "The wifi password. It is ...", and a name that ends its line with the thing alone on the next one: as if ":" stood between them. The next line of a list is something else: "change the wifi password", "buy milk". */
 function flowing(text: string): string {
@@ -93,9 +93,9 @@ const START = re(`^\\s*${LISTED}`), GOES_ON = re(`(${word(NAMES)}[^\\n.,;]{0,12}
 /** What one name asks for. `least`: how many figures its number has. `told`: the word means a lot else as well, so "is" or ":" has to say it. `ask`: and even then it is only likely. */
 interface Name { at: number; to: number; is: string; kind: SealedKind; least: number; told?: boolean; ask?: boolean }
 function named(line: string): Name[] {
-  const bank = BANKS.test(line), lock = !bank && LOCKS.test(line), whole = ALL_ONE.test(line);
-  return [...line.matchAll(NAMED)].flatMap((m) => {
-    const [is] = Object.entries(m.groups!).find(([, x]) => x)!, at = m.index, to = at + m[0].length, before = line.slice(Math.max(0, at - 24), at), rest = line.slice(to, to + 40), code = { at, to, is, kind: lock || is === 'lock' || is === 'hold' ? 'lock' as const : 'code' as const, least: 3 }, password = { at, to, is, kind: 'password' as const, least: 4 };
+  const bank = BANKS.test(line), lock = LOCKS.test(line), whole = ALL_ONE.test(line);
+  return [...line.matchAll(NAMED)].flatMap((m): Name[] => {
+    const [is] = Object.entries(m.groups!).find(([, x]) => x)!, at = m.index, to = at + m[0].length, before = line.slice(Math.max(0, at - 24), at), rest = line.slice(to, to + 40), code = { at, to, is, kind: lock && !bank ? 'lock' as const : 'code' as const, least: 3 }, password = { at, to, is, kind: 'password' as const, least: 4 };
     switch (is) {
       case 'pass': return [password]; case 'soft': return [{ ...password, told: true, ask: true }]; case 'net': return [{ ...password, is: whole ? 'pass' : is, least: 8, told: true }];
       case 'bare': return OPEN.test(before) ? [] : [{ ...code, least: 4, told: !SIGNS_IN.test(line) }]; case 'hold': return [{ ...code, least: 4, told: true, ask: true }];
@@ -124,11 +124,12 @@ function number(n: Name, before: string, rest: string, line: string, put: Put): 
 }
 /** Something that looks typed: behind a password anywhere in its sentence, behind everything else right behind the name. */
 function looksTyped(n: Name, line: string, rest: string, put: Put): boolean {
+  const login = n.is === 'net' && /^[lu]/i.test(line.slice(n.at)); let had = false;
   for (const w of rest.matchAll(/\S+/g)) {
-    const s = bare(w[0]), gap = rest.slice(0, w.index), told = () => /(?<!\p{L})with\s*$/iu.test(gap) || TOLD_ALONE.test(gap);
-    if (typed(s)) { const near = told() || (!n.told && ONLY_SMALL.test(gap)); if (near || n.is === 'pass' || (n.is === 'net' && /^[lu]/i.test(line.slice(n.at)))) return put(n.to + w.index + w[0].indexOf(s), n.to + w.index + w[0].indexOf(s) + s.length, !near); } if (/[.;]$/.test(w[0])) return false;
+    const s = bare(w[0]), at = n.to + w.index + w[0].indexOf(s), gap = rest.slice(0, w.index), told = () => /(?<!\p{L})with\s*$/iu.test(gap) || TOLD_ALONE.test(gap);
+    if (typed(s)) { const near = told() || (!n.told && ONLY_SMALL.test(gap)); if (near || n.is === 'pass' || login) had = put(at, at + s.length, !near); if (had && !login) return true; } if (/[.;]$/.test(w[0])) break;
   }
-  return false;
+  return had;
 }
 /** A few plain words are only a doubt, whatever stands before them: "the wifi password is purple kettle seven". Of "wifi" alone much is said, "is patchy", so there it is one long word. */
 function words(n: Name, before: string, rest: string, put: Put): void {
@@ -160,6 +161,7 @@ export function sealed(text: string): SealedHit[] {
   if (SEED.test(seen)) for (const m of seen.matchAll(WALLET)) all.push({ kind: 'password', at: m.index, to: m.index + m[0].length });
   // Two that lie over each other are one, and certain if one of them is.
   const out: Hit[] = []; for (const h of all.sort((a, b) => a.at - b.at || b.to - a.to)) { const last = out.at(-1); if (!last || h.at >= last.to) { out.push({ ...h }); continue; } if (last.doubt && !h.doubt) { last.kind = h.kind; last.doubt = false; } last.to = Math.max(last.to, h.to); }
+  for (const h of out) while (seen[h.to] === FILLER) h.to++;
   return out.map(({ kind, at, to, doubt }) => { const t = plain.typed(at, to).trim(), s = seen.slice(at, to), as = kind === 'password' ? plain.text.slice(at, to).trim() : s.replace(/[^\p{L}\d]/gu, '').toUpperCase(); return { kind, text: t, ...(as !== t ? { as } : {}), ...(doubt ? { doubt: true as const } : {}) }; });
 }
 /** Does it name a secret at all? */

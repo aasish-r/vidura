@@ -45,8 +45,6 @@ let told: [string, Set<string>][] | undefined, more: Record<string, string> | un
 /** Every word that `foreign` goes by. One that is also English or Hindi here does not count twice. */
 const TOLD = (): [string, Set<string>][] => told ??= MARKS.map(([code, set]) => [code, GRAVE[code] ? new Set([...set, ...`${GRAVE[code]} ${more?.[code] ?? ''}`.split(' ').filter((x) => x && !ENGLISH.has(x) && !HINDI.has(x))]) : set]);
 const TWINS = new Set(['no', 'me', 'a', 'as', 'do', 'so', 'to', 'on', 'in', 'an', 'is', 'at', 'he', 'die', 'war', 'us']);
-/** A small everyday word of any language here. */
-export const everyday = (w: string): boolean => ENGLISH.has(w) || HINDI.has(w) || MARKS.some(([, set]) => set.has(w));
 /** Marathi and Nepali share their letters with Hindi. These words, and the letter that Hindi does not have, tell them apart. */
 const NAGARI: [string, RegExp][] = [
   ['mr', /ळ|(?<![\p{L}\p{M}])(?:आहेत?|नाहीत?|केव्हा|कधी|किती|मला|तुला|त्याला|तिला|आणि|झाल[ाीेो]|बदलल[ाीे]|शेवटच[ाीे]|माझ[ाीे]|माझ्या|घेऊ|करू|जाऊ|देऊ|हवं|हवे|नको|काय|कुठे|आज|उद्या|काल)(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])[\p{L}\p{M}]{2,}(?:ीच[ाीे]|च्या)(?![\p{L}\p{M}])/gu],
@@ -147,8 +145,6 @@ const heard = (w: string) => fold(w).replace(/a+$/, '');
 /** The same for names written in their own letters: "বাবাইয়ের" is Babai's, "വള്ളിയുടെ" Valli's. The ending stays behind a hyphen, because it says whose. */
 const OWN_ENDINGS = /(?:யோடு?|யோட|வோடு?|வோட|ோடு?|ோட|க்கு|வுக்கு|யுக்கு|ுக்கு|யின்|வின்|ின்|யை|வை|கிட்ட|యొక్క|కి|కు|ని|తో|గారి|ಗೆ|ನಿಗೆ|ಳಿಗೆ|ಯ|ನ|ಳ|ಜೊತೆ|യുടെ|ന്റെ|ിന്റെ|ക്ക്|യ്ക്ക്|ിന്|യെ|യോട്|വിനു|വിന്|ിനു|നു|വിനെ|നെ|വിന്റെ|য়ের|ের|র|কে|য়|ને|નો|ની|નું|નાં|ના|ਨੂੰ|ਦਾ|ਦੀ|ਦੇ|ଙ୍କ|ଙ୍କୁ|କୁ|ର|ला|चा|ची|चे|च्या|ने|शी)$/u;
 const plainly = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** The endings of a language, for a name that nobody has on record: "yusufa" is Yusuf in Turkish. */
-export const endingsOf = (code: string | undefined): RegExp | undefined => (code && ENDINGS[code] ? new RegExp(`^(\\p{L}{3,}?)(?:${ENDINGS[code]}${code === 'tr' ? '|y?[aeıiuü]|[dt][ae]n?|n[ıiuü]n|l[ae]' : ''})$`, 'iu') : undefined);
 export function bareNames(text: string, names: string[], code: string | undefined): string {
   if (/[\u0900-\u0d7f]/.test(text)) { const sounds = new Set(names.filter((n) => n.length > 2 && !/\s/.test(n)).map((n) => heard(n))); text = text.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { if (sounds.has(heard(w))) return w; for (let s = w, i = 0; i < 2; i++) { const end = s.match(OWN_ENDINGS); if (!end || end.index! < 2) break; s = s.slice(0, end.index); if (sounds.has(heard(s))) return `${s}-${w.slice(s.length)}`; } return w; }); }
   const ends = code && ENDINGS[code]; if (!ends) return text; const known = new Set(names.map((n) => n.toLowerCase()));

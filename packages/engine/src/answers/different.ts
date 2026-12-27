@@ -69,7 +69,7 @@ export function mostDifferent(c: Ctx, mondays: Day[]): { day: Day } | { why: 'no
 /** Up to two of their own sentences from that week. Only what was words and nothing else, never of a bad day, and never one about danger, a secret or a medicine. */
 function wordsOf(c: Ctx, mon: Day): Out['words'] {
   const t = c.telling; if (!t) return []; const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i)); if (days.some((d) => t.bad(c, d))) return [];
-  const may = (h: Happening) => { const x = h.text ?? ''; return h.by === c.w.me && !h.with && x.length <= LONGEST && !/[?？\n]/.test(x) && x.trim().includes(' ') && !t.wants(c, x) && t.again(c, h) && !t.never(x) && onlyWords(c, h); };
+  const may = (h: Happening) => { const x = h.text ?? ''; return h.by === c.w.me && !h.with && x.length <= LONGEST && !/[?？\n]/.test(x) && x.trim().includes(' ') && t.again(c, h) && !t.never(x) && onlyWords(c, h); };
   const last = days.flatMap((d) => { const h = saidOn(c, d).filter(may).at(-1); return h ? [h] : []; });
   return last.slice(-QUOTES).map((h) => ({ id: h.id, intro: D.wrote(weekday(h.when.day)), text: h.text!, go: { to: 'said' as const, id: h.id } }));
 }

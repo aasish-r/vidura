@@ -32,7 +32,7 @@ test('work of one hour is work as well, two currencies are never added up, and p
   const l = await empty(); await l.took('Take on the Meridian website, 1 hour, due the 20th'); await l.say('Spent 200 euros on the Meridian website'); await l.say('Spent 300 rupees on the Meridian website'); assert.equal((await l.e.once('task', { id: l.work().id })).facts.find((f) => f.label === 'Spent')?.value, '₹300, €200');
   const t = await l.say('Spent 40 euros on the website'); assert.ok(t.question?.options.some((o) => /Meridian website/.test(o.label)), JSON.stringify(t.question ?? t.line));
 });
-test('an errand is no plan: what was paid for it is a note', async () => {
+test('an errand is no plan: what was paid for it hangs on nothing', async () => {
   const l = await empty(); await l.say('Call the bank on Wednesday'); await l.say('Spent €20 on call the bank');
   assert.equal([...l.e.store.haps()].filter((h) => h.effects.some((x) => x.kind === 'serves')).length, 0);
 });

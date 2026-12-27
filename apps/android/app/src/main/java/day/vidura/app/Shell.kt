@@ -28,7 +28,8 @@ fun json(vararg p: Pair<String, Any?>) = JSObject().apply { for ((k, v) in p) if
 @CapacitorPlugin(name = "Shell")
 class ShellPlugin : Plugin() {
     override fun load() {
-        Opening.again = { notifyListeners("nudge", json("is" to "opened", "opened" to it)) }
+        // Kept until the page listens. Android closes an app that lies in the background, and comes back to it with the link or the notice that was tapped before there is a page to hear of it: the app opened on the day, and the tap was lost.
+        Opening.again = { notifyListeners("nudge", json("is" to "opened", "opened" to it), true) }
         Inbox.added = { notifyListeners("nudge", json("is" to "facts")) }
     }
     override fun handleOnDestroy() { Opening.again = null; Inbox.added = null }

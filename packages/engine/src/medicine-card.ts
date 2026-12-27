@@ -61,12 +61,20 @@ const turnOf = (c: Ctx, of: Thing[], to?: Clock[]): Day => {
 /** Put to one at night it begins on the calendar's next day, and that is still this night: put back to the evening it rings today. */
 const ofTonight = (c: Ctx, x: Stands): boolean => x.from === addDays(c.today, 1) && x.times.length > 0 && x.times.every((t) => t < '04:00');
 
+/** "Every day at nine except on the 25th", of one that is not on record yet: until the 24th, and again from the 26th. Two rows, so both can be looked at. */
+function apartFrom(c: Ctx, acts: MedicineAct[], all: OnRecord[]): MedicineAct[] {
+  const like = (a: MedicineAct, b: MedicineAct) => sameDose(a.name ?? '', b.name ?? '') && sameDose(a.who ?? '', b.who ?? ''), off = (a: MedicineAct) => (a.how === 'pause' || a.how === 'end') && !a.ref && !!a.name && !all.some((x) => sameDose(x.is.name, a.name!)) && acts.some((x) => x.how === 'set' && !x.ref && like(x, a)), outs = acts.filter(off);
+  return acts.filter((a) => !outs.includes(a)).flatMap((a) => (a.how !== 'set' || a.ref ? [a] : outs.filter((x) => like(x, a)).sort((x, y) => ((x.from ?? '') < (y.from ?? '') ? -1 : 1)).reduce((rows: MedicineAct[], x) => rows.flatMap((r): MedicineAct[] => {
+    const first = x.how === 'end' ? (x.until ? addDays(x.until, 1) : c.today) : x.from ?? c.today, last = x.how === 'end' ? undefined : x.until, { until, ...on } = r; if (x.times?.length || (until && until < first) || (last && (r.from ?? c.today) > last)) return [r];
+    return [...(first > (r.from ?? c.today) ? [{ ...on, until: addDays(first, -1) }] : []), ...(last && (!until || last < until) ? [{ ...on, from: addDays(last, 1), ...(until ? { until } : {}) }] : [])];
+  }), [a])));
+}
 /** `who` is "me" where one that is on record as somebody else's is their own. */
 /** The rows for what a model understood. A sign that is on no record makes no change to anything: it is a new one, and its name is asked for. `taken` and `left` are no matter for a card. */
 export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
-  const all = onRecord(c), whoOf = (a: MedicineAct) => (a.who && a.who !== 'me' ? [...c.s.things('person')].find((p) => p.id === a.who || sameDose(p.name, a.who!)) : undefined); return acts.filter((a) => a.how !== 'taken' && a.how !== 'left').map((x) => [partly(x, all, c), x.times] as const).map(([a, named], i): CardRow => {
+  const all = onRecord(c), whoOf = (a: MedicineAct) => (a.who && a.who !== 'me' ? [...c.s.things('person')].find((p) => p.id === a.who || sameDose(p.name, a.who!)) : undefined); return apartFrom(c, acts.filter((a) => a.how !== 'taken' && a.how !== 'left'), all).map((x) => [partly(x, all, c), x.times] as const).map(([a, named], i): CardRow => {
     // Called new, and it stands on record under that very name: it is that one. Its hours stay beside the new ones, and the row shows what stands there today, or a second word about it would quietly take its days away.
-    const known = a.ref || a.how !== 'set' ? undefined : all.find((x) => sameDose(x.is.name, a.name ?? '') && sameDose(x.is.dose, a.dose ?? '') && sameDose(x.is.whoName, whoOf(a)?.name ?? (a.who === 'me' ? '' : a.who) ?? '')), rec = a.ref ? all.find((x) => x.sign === a.ref) : known, how = rec ? (a.how === 'set' ? 'change' : a.how as CardRow['how']) : 'set', person = whoOf(a), was = rec?.is, unsure = new Set(a.unsure ?? []);
+    const known = a.ref ? undefined : all.find((x) => sameDose(x.is.name, a.name ?? '') && sameDose(x.is.dose, a.dose ?? '') && sameDose(x.is.whoName, whoOf(a)?.name ?? (a.who === 'me' ? '' : a.who) ?? '')), rec = a.ref ? all.find((x) => x.sign === a.ref) : known, how = rec ? (a.how === 'set' ? 'change' : a.how as CardRow['how']) : 'set', person = whoOf(a), was = rec?.is, unsure = new Set(a.unsure ?? []);
     if (a.ref && !rec) unsure.add('name'); if (known && was) { if (a.times && was.times.some((t) => !a.times!.includes(t))) unsure.add('times'); if ((a.on || a.every) && canon([a.on ?? [], a.every]) !== canon([was.on, was.every])) unsure.add('days'); }
     // Once a week, and now "every day": seven times as much. It is looked at, whoever said it.
     if (a.daily && was && (was.on.length || was.every)) unsure.add('days');
@@ -232,7 +240,9 @@ export function fileCard(c: Ctx, rows: CardRow[], from: Id, home: string): Next[
   const nights = (recs: Next[]): Next[] => [...recs, ...rows.flatMap((r) => tooMany(c, r, recs))];
   for (const of of new Set(more.flatMap((r) => (r.how === 'change' ? r.of! : [])))) { const all = more.filter((r) => r.of === of), recs = spans(c, all, id, from); if (recs === null) return undefined; if (recs) { out.push(...recs); more.splice(0, more.length, ...more.filter((r) => !all.includes(r))); } }
   if (!more.length) return nights(out); const all = onRecord(c);
-  const rest = simply(c, more, from, home);
+  // A new one in pieces, one after the other: "every day except on the 25th" is until the 24th and again from the 26th. The first is filed, and what follows is the same medicine with days of its own.
+  const after: [CardRow, CardRow][] = []; for (const r of [...more]) { const one = r.how === 'set' && !r.now.needed ? more.find((y) => y !== r && y.how === 'set' && !!y.now.until && y.now.until < r.now.from && calledOf(y.now) === calledOf(r.now) && !after.some(([x]) => x === y)) : undefined; if (one) { after.push([r, one]); more.splice(more.indexOf(r), 1); } }
+  const first = simply(c, more, from, home), rest = first && [...first, ...after.flatMap(([r]): Next[] => { const t = first.find((x): x is Thing => 'role' in x && x.role === 'rhythm' && x.name === calledOf(r.now) && x.state !== 'dropped'); return t ? r.now.times.map((at) => ({ ...t, id: id(`then ${r.key} ${at}`), rule: ruleOf(r.now, at) }) as Thing) : []; })];
   // One that stands for today alone, beside the hour of every day: another hour for good that is over today takes nothing of tonight, or a dose would be silent that nobody spoke of.
   const kept = new Set(more.flatMap((r) => (r.how === 'change' && !r.now.needed && r.now.times.every((t) => t >= '04:00' && wall(c.today, t) <= c.now) ? (all.find((x) => x.line === r.of)?.of ?? []).filter((t) => t.rule!.until === c.today && wall(c.today, t.rule!.at!) > c.now).map((t) => t.id) : [])));
   return rest && nights([...out, ...rest.filter((x) => !(kept.has(x.id) && 'state' in x && x.state === 'dropped')), ...more.flatMap((r) => (r.how === 'change' || r.how === 'end' ? single(c, all.find((x) => x.line === r.of)?.of ?? [], r.how === 'end' && r.now.until && r.now.until !== r.before?.until ? addDays(r.now.until, 1) : c.today) : []))]);

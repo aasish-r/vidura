@@ -81,7 +81,9 @@ const EARLY = 240;
 function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | undefined, on: OnRoad, h: Hands, out: Made): void {
   if (a.do === 'med_doubt') { out.doubt = true; return; }
   if (a.do !== 'med_taken' && a.do !== 'med_missed') {
-    const row = cardRow(a, got, h.me.today), who = row?.who as string | undefined, card = row && medicineAct({ ...row, ...(who ? { who: on.is.get(who)?.ids[0] ?? who } : {}) }); if (card) out.cards.push(card); return;
+    const row = cardRow(a, got, h.me.today), who = row?.who as string | undefined, card = row && medicineAct({ ...row, ...(who ? { who: on.is.get(who)?.ids[0] ?? who } : {}) }); if (!card) return;
+    // Left out or stopped, and no medicine of that name is on record or in this sentence: there is nothing to end, and a card for a new one would ring for what they do not take.
+    const name = (x: string) => x.trim().toLowerCase(), is = card.ref || card.how === 'set' || card.how === 'change' || (!!card.name && ((h.me.medicines ?? []).some((m) => name(m.name) === name(card.name!) || name(m.name).endsWith(`s ${name(card.name!)}`)) || got.acts.some((x) => x.do === 'med_set' && !x.id && name(x.name ?? '') === name(card.name!)))); if (is) out.cards.push(card); else out.lost = true; return;
   }
   if ((a.times?.length ?? 0) > 1) { for (const t of a.times!) medicine({ ...a, times: [t] }, got, of, on, h, out); return; }   // both of its hours were said, and one alone would leave the other open
   const whose = a.whose ?? a.who, theirs = !of && whose && whose !== 'me' ? on.is.get(whose)?.name ?? whose : '', bare = a.name?.trim() ?? '', name = of?.name ?? (bare && theirs ? `${theirs}'s ${bare}` : bare), left = a.do === 'med_missed' ? { left: true as const } : {}, many = a.n !== undefined && a.n > 1 ? { many: a.n } : {}, day = a.day ?? h.me.today, at = a.times?.[0] ?? a.time; if (!name) { out.lost = true; return; }

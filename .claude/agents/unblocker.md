@@ -39,7 +39,7 @@ One page, replaced each round: the measures beside those of the last round, the 
 
 ## In Vidura
 
-- The page is `state.md` on the branch `unblock`, which holds nothing else. The goal is the first ten testers.
+- The page is `state.md` on the branch `unblock`, which holds nothing else. The role rests since 26 December, and the branch is packed: before you begin again, bring `unblock` back by the index of `kept/for-later`. The goal is the first ten testers.
 - **Tickets first and last:** the owner reads them, and not issue 1. Do what `docs/handbook/tickets.md` says under "The hourly round".
 - **`main` is green, or somebody is on it.** Look at the long runs on `main`. Say on the board which red one you take, then mend it.
 - **Branches:** what is wholly in `main` goes by itself (`tidy.yml`). One older than two days is joined, or named to the lead as overtaken. For several at once: skill `joining-branches`.

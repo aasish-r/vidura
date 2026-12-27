@@ -1,0 +1,33 @@
+name: Invented people, nobody at the other end
+# The stage of evals/personas, rehearsed: by a script, and with a made-up model for the person and for Vidura. It calls nobody, holds no key and costs nothing. With the real model: paid.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      who: { description: 'Whose days are played, with commas between', default: 'padma,sameer' }
+      days: { description: 'How many days of each. 0: as long as their files tell', default: '0' }
+  push: { branches: ['build/testers*'], paths: ['evals/personas/**', 'docs/personas/**', '.github/workflows/personas.yml'] }
+permissions: { contents: read }
+concurrency: { group: 'personas-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { part: [stage, google, before, group, play] } }
+    env: { CHROME: /usr/bin/google-chrome }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: npx vite build
+        working-directory: apps/web
+      - if: matrix.part == 'stage'
+        run: node evals/personas/rehearse.mjs
+      - if: contains(fromJSON('["google","before","group"]'), matrix.part)
+        run: node evals/personas/rehearse-second.mjs "$PART"
+        env: { PART: '${{ matrix.part }}' }
+      - if: matrix.part == 'play'
+        run: node evals/personas/play.mjs pretend --who "$WHO" --days "$DAYS" --minutes 35 --max-tokens 900000
+        env: { WHO: "${{ inputs.who || 'padma,sameer' }}", DAYS: "${{ inputs.days || '0' }}" }
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'simulated-${{ matrix.part }}', path: evals/personas/out, if-no-files-found: ignore, retention-days: 7 }

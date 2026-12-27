@@ -118,7 +118,7 @@ test('two amounts of one that is on record, on different days: each day has one,
 test('one of two hours is left out for some days, or ends: the other one rings on. An hour that it does not have is asked about', async () => {
   const l = await life(); l.right(l.rows({ name: 'Telma', times: ['09:00', '21:00'] })); const r = l.rows({ how: 'pause', ref: 'M1', times: ['21:00'], from: '2026-12-29', until: '2026-12-30' }); assert.deepEqual(r[0].pause?.at, ['21:00']); l.right([setOn(l.c(), r[0], { key: 'm1' })]);
   assert.deepEqual(await DAYS_ON(l, '2026-12-29', 2), ['12-29 09:00 Telma', '12-30 09:00 Telma', '12-31 09:00 Telma', '12-31 21:00 Telma']);
-  assert.deepEqual(l.rows({ how: 'pause', ref: 'M1', times: ['13:00'], from: '2026-12-29', until: '2026-12-30' })[0].lacks, ['times']); assert.deepEqual(l.rows({ how: 'end', ref: 'M1', times: ['13:00'] })[0].unsure, ['times']);
+  assert.deepEqual(l.rows({ how: 'pause', ref: 'M1', times: ['13:00'], from: '2026-12-29', until: '2026-12-30' })[0].lacks, ['times']); assert.deepEqual(l.rows({ how: 'end', ref: 'M1', times: ['13:00'] })[0].lacks, ['times']);
   l.right(l.rows({ how: 'end', ref: 'M1', times: ['21:00'], until: '2027-01-01' })); assert.deepEqual(await DAYS_ON(l, '2026-12-31', 3), ['12-31 09:00 Telma', '12-31 21:00 Telma', '01-01 09:00 Telma', '01-01 21:00 Telma', '01-02 09:00 Telma', '01-03 09:00 Telma'].sort());
 });
 test('one hour named of two, for one day or as the one that moves: the other one rings on', async () => {

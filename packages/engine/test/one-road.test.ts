@@ -151,10 +151,10 @@ test('without a yes nothing is sent, the words are kept, and what the AI would g
   const l = await life({ ask: true }), t = await l.say('buy milk', []); assert.equal(l.asked.length, 0); assert.equal(t.state, 'kept'); assert.match(t.mayGo?.gets ?? '', /medicines and their hours.*go as signs, others as you typed them/s); assert.ok(!l.things().includes('Buy milk'));
 });
 test('a shared bill leaves the account once: what came back is not spent, and what is owed stands as owed', async () => {
-  const sums = (l: Awaited<ReturnType<typeof life>>) => { const by: Record<string, number> = {}; for (const h of l.haps()) for (const f of h.effects) if (f.kind === 'moves') { const k = l.e.store.find(f.thing)?.line?.kind ?? '?'; by[k] = (by[k] ?? 0) + f.n!; } return by; };
+  const sums = sumsOf;
   const l = await life(), t = await l.say('curry 72, col owes 24', [{ do: 'spend', what: 'Curry', sum: '72' }, { do: 'lend', who: 'Col', sum: '72/3', kind: 'share' }]); assert.equal(t.state, 'done', t.line); const a = sums(l); assert.equal(Object.values(a).reduce((x, y) => x + y, 0), 0); assert.deepEqual([a.spend, a.loan], [4800, 2400], JSON.stringify(a));
   const m = await life(); await m.say('460 for four, two have paid', [{ do: 'spend', what: 'Dinner', sum: '460' }, { do: 'receive', who: 'Asha', sum: '460/4', kind: 'share' }, { do: 'receive', who: 'Kiran', sum: '460/4', kind: 'share' }, { do: 'lend', who: 'Col', sum: '460/4', kind: 'share' }]); const b = sums(m); assert.deepEqual([b.spend, b.loan], [11500, 11500], JSON.stringify(b));
-  const n = await life(); await n.say('lunch 450, lent Kiran 200', [{ do: 'spend', what: 'Lunch', sum: '450' }, { do: 'lend', who: 'Kiran', sum: '200' }]); assert.deepEqual([sums(n).spend, sums(n).loan], [45000, 20000]);
+  const n = await life(); await n.say('lunch 450, lent Kiran 200', [{ do: 'spend', what: 'Lunch', sum: '450' }, { do: 'lend', who: 'Kiran', sum: '200', kind: 'apart' }]); assert.deepEqual([sums(n).spend, sums(n).loan], [45000, 20000]);
 });
 test('a yes from before more went is asked once more: until then nothing goes, the words are kept, and after the yes they are read', async () => {
   const l = await life({ ask: true }), day = async () => (await l.e.once('day', { day: '2026-12-27' })) as { agree?: { what: string; gets: string } }; assert.equal((await day()).agree, undefined, 'who was never asked is asked under the first sentence');
@@ -179,4 +179,44 @@ test('money leaves the account only when it has left: not for a claim, and not f
   const b = await life(); await b.say('FD matures', [{ do: 'event', what: 'Fixed deposit matures', sum: '200000', day: '2027-02-14' }]); assert.equal(left(b), 0); assert.ok(b.haps().some((h) => /2,00,000/.test(h.text ?? '')), 'and the sum is read there');
   const c = await life(); await c.say('electricity 3,120 by the 30th', [{ do: 'task', what: 'Electricity bill', sum: '3120', until: '2026-12-30' }]); assert.ok(c.things().some((n) => /Electricity bill, ₹3,120/.test(n)), c.things().join());
   const d = await life(); await d.say('gave Kiran 500', [{ do: 'lend', who: 'Kiran', sum: '500' }]); assert.equal(left(d), -50_000);
+});
+/** Every sum by the kind of line it moves, and who owes what. */
+const sumsOf = (l: Awaited<ReturnType<typeof life>>) => { const by: Record<string, number> = {}; for (const h of l.haps()) for (const f of h.effects) if (f.kind === 'moves') { const k = l.e.store.find(f.thing)?.line?.kind ?? '?'; by[k] = (by[k] ?? 0) + f.n!; } return by; };
+test('what is paid back settles the debt, whatever its title, a part of it leaves the rest, and nobody is named who owes nothing', async () => {
+  const l = await life(); await l.say('col owes 24', [{ do: 'lend', who: 'Col', sum: '24', what: 'Curry', kind: 'owed' }]); const owes = async (who?: string) => (await l.say('who owes me?', [{ do: 'ask_records', kind: 'owed', ...(who ? { who } : {}) }])).line ?? '';
+  assert.match(await owes(), /24/); const a = await l.say('col gave me 12', [{ do: 'receive', who: 'Col', sum: '12', what: 'Col', kind: 'back' }]); assert.match(a.line ?? '', /Col still owes you ₹12/); assert.equal(sumsOf(l).loan, 1200); assert.equal(sumsOf(l).income ?? 0, 0, 'it is no income');
+  const b = await l.say('and the rest', [{ do: 'receive', who: 'Col', sum: '12', what: 'The curry money', kind: 'back' }]); assert.match(b.line ?? '', /Nothing is open between you and Col now/); assert.equal(sumsOf(l).loan, 0); assert.match(await owes(), /Nobody owes you anything/); assert.match(await owes('Col'), /Nothing is open between you and Col/);
+  const m = await life(); await m.say('I owe Col 30', [{ do: 'borrow', who: 'Col', sum: '30', what: 'Taxi', kind: 'owed' }]); const c = await m.say('gave Col the 30', [{ do: 'spend', who: 'Col', sum: '30', what: 'Col' }]); assert.match(c.line ?? '', /Nothing is open between you and Col/, 'the very sum that is open, and no kind'); assert.equal(sumsOf(m).loan, 0);
+});
+test('money from somebody who owes, for something else, leaves the debt as it is', async () => {
+  const l = await life(); await l.say('col owes 24', [{ do: 'lend', who: 'Col', sum: '24', kind: 'owed' }]); await l.say('col gave me 24 for my birthday', [{ do: 'receive', who: 'Col', sum: '24', what: 'Birthday', kind: 'apart' }]); assert.equal(sumsOf(l).loan, 2400); assert.equal(sumsOf(l).income, -2400);
+  const t = await l.say('col paid 50 for the lamp', [{ do: 'receive', who: 'Col', sum: '50', what: 'The lamp' }]); assert.equal(sumsOf(l).loan, 2400); assert.doesNotMatch(t.line ?? '', /owes/);
+});
+test('a shared bill is one payment, and its share finds it, whichever was said first and whatever stands beside it', async () => {
+  const paid = (l: Awaited<ReturnType<typeof life>>) => l.haps().map((h) => [h.text, ...h.effects.filter((f) => f.kind === 'moves').map((f) => f.n! / 100).sort((x, y) => x - y)]);
+  const l = await life(); await l.say('col owes 24 of the curry, 72', [{ do: 'lend', who: 'Col', sum: '24', what: 'Curry', kind: 'share' }, { do: 'spend', what: 'Curry', sum: '72' }]); assert.deepEqual(paid(l), [['Curry', -72, 24, 48]]);
+  const m = await life(); await m.say('curry 72, taxi 30, col owes 24 of the curry', [{ do: 'spend', what: 'Curry', sum: '72' }, { do: 'spend', what: 'Taxi', sum: '30' }, { do: 'lend', who: 'Col', sum: '24', what: 'Share of the curry', kind: 'share' }]); assert.deepEqual(paid(m), [['Curry', -72, 24, 48], ['Taxi', -30, 30]]);
+  const n = await life(); await n.say('curry 72, taxi 20, col owes 24', [{ do: 'spend', what: 'Curry', sum: '72' }, { do: 'spend', what: 'Taxi', sum: '20' }, { do: 'lend', who: 'Col', sum: '24', kind: 'share' }]); assert.deepEqual(paid(n), [['Curry', -72, 24, 48], ['Taxi', -20, 20]], 'the first that is large enough');
+  const o = await life(); await o.say('dinner 460, two gave theirs', [{ do: 'spend', what: 'Dinner', sum: '460' }, { do: 'receive', sum: '230', kind: 'share' }]); assert.deepEqual(paid(o), [['Dinner', -230, 230]]);
+});
+test('a share that the model did not mark is asked about, the bill is on record meanwhile, and an Undo of the answer leaves the bill', async () => {
+  for (const [key, want] of [['part', { spend: 4800, loan: 2400 }], ['apart', { spend: 7200, loan: 2400 }]] as const) for (const do_ of ['lend', 'receive'] as const) {
+    const l = await life(), t = await l.say('curry 72, col 24', [{ do: 'spend', what: 'Curry', sum: '72' }, { do: do_, who: 'Col', sum: '24' }]); assert.equal(t.state, 'asking'); assert.equal(t.question?.text, 'Is Col’s ₹24 a part of the ₹72 for Curry?'); assert.equal(sumsOf(l).spend, 7200); assert.ok(t.change, 'the 72 stand already');
+    const d = await l.e.run({ do: 'choose', turn: t.id, key }); assert.ok(d.ok); const s = sumsOf(l); assert.equal(s.spend, want.spend); assert.equal(s.loan ?? 0, do_ === 'lend' ? want.loan : 0); assert.equal(Object.values(s).reduce((x, y) => x + y, 0), 0);
+    const left = -(s.account ?? 0); assert.equal(left, key === 'part' ? (do_ === 'lend' ? 7200 : 4800) : do_ === 'lend' ? 9600 : 4800, `${key} ${do_}`);
+    await l.e.run({ do: 'undo', change: d.change! }); assert.deepEqual([sumsOf(l).spend, sumsOf(l).account, sumsOf(l).loan ?? 0], [7200, -7200, 0]);
+  }
+});
+test('a question about one part does not hold up the rest, and what is written is not asked of the model again', async () => {
+  const l = await life(), t = await l.say('curry 72, I paid, amma gave me hers', [{ do: 'spend', what: 'Curry', sum: '72' }, { do: 'receive', who: 'P1', sum: '24', what: 'Curry', kind: 'share' }], { sure: false, ask: 'Does the third still owe 24?', options: ['Yes, Col', 'No'] });
+  assert.equal(t.state, 'asking'); assert.equal(t.question?.text, 'Does the third still owe 24?'); assert.deepEqual([sumsOf(l).spend, sumsOf(l).account], [4800, -4800]);
+  l.answers({ acts: [{ do: 'lend', who: 'Col', sum: '24', what: 'Curry', kind: 'share' }], sure: true }); await l.e.run({ do: 'choose', turn: t.id, key: 's1' }); assert.match(l.asked.at(-1)!.input.before, /written down already, so do not give it again: Curry, ₹72; Curry, P1, ₹24\. Vidura asked: Does the third/); assert.doesNotMatch(l.asked.at(-1)!.input.before, /Amma/);
+  assert.deepEqual([sumsOf(l).spend, sumsOf(l).loan, sumsOf(l).account], [2400, 2400, -4800]);
+});
+test('"stop it from the 4th" does not ring on the 4th, and "the last one is on the 4th" does, word for word from a walk (#192)', async () => {
+  for (const [said, act, last] of [['stop the telma from the 4th', { day: '2027-01-04' }, '2027-01-03'], ['the last telma is on the 4th', { until: '2027-01-04' }, '2027-01-04'], ['until the 4th, and none from the 5th', { day: '2027-01-05', until: '2027-01-04' }, '2027-01-04'], ['no telma from today', { day: '2026-12-27' }, '2026-12-26']] as const) {
+    const l = await life(); await l.say('telma at 8 pm', [{ do: 'med_set', name: 'Telma', times: ['20:00'] }]).then((t) => l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] }));
+    const t = await l.say(said, [{ do: 'med_stop', id: 'M1', ...act } as Partial<Done>]); assert.equal(t.medicines?.rows[0].how, 'end'); assert.ok((await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] })).ok);
+    const rings = [...l.e.ctx().s.between('2026-12-27', '2027-01-20')].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot).map((h) => h.when.day).sort(); assert.equal(rings.at(-1) ?? '2026-12-26', last, said); l.e.stop();
+  }
 });

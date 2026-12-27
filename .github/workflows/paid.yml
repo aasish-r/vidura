@@ -11,12 +11,14 @@ jobs:
   stage:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs: { wanted: '${{ steps.look.outputs.wanted }}' }
+    outputs: { wanted: '${{ steps.look.outputs.wanted }}', parts: '${{ steps.look.outputs.parts }}' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - id: look
-        run: if grep -q '^\.\./personas/play\.mjs ' evals/assistant/paid.txt; then echo "wanted=yes" >> "$GITHUB_OUTPUT"; fi
+        run: |
+          if grep -q '^\.\./personas/play\.mjs ' evals/assistant/paid.txt; then echo "wanted=yes" >> "$GITHUB_OUTPUT"; fi
+          echo "parts=$(node evals/assistant/paid.mjs parts)" >> "$GITHUB_OUTPUT"
       - if: steps.look.outputs.wanted == 'yes'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
@@ -31,7 +33,9 @@ jobs:
   ask:
     needs: stage
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Whoever is played for weeks needs an hour and more, and has a machine alone. All the other lines run one after the other, as before.
+    timeout-minutes: ${{ matrix.part == 'rest' && 30 || 110 }}
+    strategy: { fail-fast: false, max-parallel: 8, matrix: { part: "${{ fromJSON(needs.stage.outputs.parts) }}" } }
     environment: paid-tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,13 +48,13 @@ jobs:
         with: { name: app, path: apps/web/dist }
       # The browser of the personas is the one that stands on this machine already.
       - run: node evals/assistant/paid.mjs
-        env: { CHROME: /usr/bin/google-chrome, ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}', DEEPSEEK_API_KEY: '${{ secrets.DEEPSEEK_API_KEY }}', GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}' }
-      - if: always()
+        env: { PART: '${{ matrix.part }}', CHROME: /usr/bin/google-chrome, ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}', DEEPSEEK_API_KEY: '${{ secrets.DEEPSEEK_API_KEY }}', GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}' }
+      - if: always() && matrix.part == 'rest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: answers, path: 'evals/assistant/recorded/*.jsonl', if-no-files-found: ignore, retention-days: 14 }
-      - if: always()
+      - if: always() && matrix.part == 'rest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: readings, path: 'evals/reader/readings/*.jsonl', if-no-files-found: ignore, retention-days: 14 }
-      - if: always()
+      - if: always() && matrix.part != 'rest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: personas-simulated, path: evals/personas/out, if-no-files-found: ignore, retention-days: 14 }
+        with: { name: 'personas-simulated-${{ matrix.part }}', path: evals/personas/out, if-no-files-found: ignore, retention-days: 14 }

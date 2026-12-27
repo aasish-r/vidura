@@ -255,7 +255,7 @@ test('the way that comes with an invite passes the same gate, in any order of sa
   assert.ok(seen > 20, `${seen} sentences reached the model`);
 });
 test('without a connection the words are kept, and read when it is back', async () => {
-  const { t, a } = await begun(); await a.e.run({ do: 'connect', source: 'model', on: true }); a.d.cut = true; const x = await a.e.say('zephyr quilt marmalade ponder'); assert.match(x.line!, /when there is a connection/); assert.equal((await status(a)).waiting, 1);
+  const { t, a } = await begun(); await a.e.run({ do: 'connect', source: 'model', on: true }); a.d.cut = true; const x = await a.e.say('zephyr quilt marmalade ponder'); assert.match(x.line!, /read them when I can ask the AI/); assert.equal((await status(a)).waiting, 1);
   a.d.cut = false; await a.e.wake(); await a.e.idle(); assert.equal(t.asked.length, 1); assert.equal((await status(a)).waiting, 0);
 });
 test('before there is a vault nobody is asked, and nothing is sent', async () => { const t = new Town(), a = t.device('Chrome'); await a.e.run({ do: 'connect', source: 'model', on: true }); await a.e.say('zephyr quilt marmalade'); assert.equal((await status(a)).model, undefined); assert.deepEqual([t.asked.length, t.sent.length], [0, 0]); });

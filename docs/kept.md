@@ -1,6 +1,6 @@
 # What was taken out and kept
 
-On 25 December 2026 the owner decided that Vidura keeps to one thing: a person's plan and how it changes ([#142](https://github.com/aasish-r/vidura/issues/142)). What is not needed for that is not in `main` any more. Nothing of it is lost: the code, the words, the tests and the test sentences stand on `kept/money-mail-health-emergency-help`, as `main` had them on that day (c4bebbb5), and what was not finished on a branch beside it. Nobody builds on a `kept` branch or deletes one.
+On 25 December 2026 the owner decided that Vidura keeps to one thing: a person's plan and how it changes ([#142](https://github.com/aasish-r/vidura/issues/142)). What is not needed for that is not in `main` any more. Nothing of it is lost: the code, the words, the tests and the test sentences are kept as `main` had them on that day (c4bebbb5), and what was not finished beside it. On 27 December 2026 all old branches were packed into one, `kept/for-later`, so the names below are rows in [its index](https://github.com/aasish-r/vidura/blob/kept/for-later/README.md), each with its last commit: `git switch -c <name> <commit>` brings one back. Nobody builds on `kept/for-later`, joins it or deletes it.
 
 Everything somebody has saved can still be opened, synced, forgotten and handed on. No form of a record was changed.
 

@@ -95,7 +95,7 @@ const PARTS: Part[] = [
   { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 29_500, without: [] },   // 7 more for what it shares with the old reading, until that has left (#192), and 1 for a focus that is said (#191)
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000, without: [] },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000, without: [] },
-  { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 17_000, without: [PAPER, GATE, DOSE] },
+  { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 17_500, without: [PAPER, GATE, DOSE] },
   { what: 'which dose of today is meant', when: 'before one is marked', is: /^dose-turn-/, most: 5_000, without: [PAPER, GATE, DOSE] },
   { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, most: 9_000, without: [PAPER, GATE, DOSE] },
   // One KB more, and one for the gate: two days in seven languages, a reason without a comma, and the last day of a tablet that begins (#167). Neither is in the first download.

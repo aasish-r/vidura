@@ -1,8 +1,8 @@
-# The stage for the eight personas
+# The stage for the personas
 
-**It plays again, and it does not look at the records.** It read what was filed through "Give me everything", and that left the app on 25 December 2026. The lead settled on 27 December: no tool that reads all records; what the person sees on the page is what counts. So **the machine's own look is missing**: that something was filed wrongly is only found where the person sees it. `READS` in `people.mjs` says so, the checks that need it rest there, and `play.mjs` (the whole week with the real model, and its three parts afterwards) refuses to begin. What would have rung is still kept.
+**It plays again, and it reads no records.** The lead settled on 27 December: no tool that reads all records; what the person sees on the page is what counts. So in the evening the stage goes through the pages as the person could, Day, Tasks, Track, Notes and the bell, opens "What you said" and looks at what each sentence became. A tall picture of each page is kept in `evenings/`. The person who plays hears nothing of it.
 
-An agent plays one of the [eight invented people](../../docs/personas/README.md) for a week. It sees a picture of the screen, hears what a screen reader says, and has a phone or a laptop to tap, type and wait with. It never sees the code, an address or the name of a part.
+An agent plays one of the [eighteen invented people](../../docs/personas/README.md), for a week, for weeks or once. It sees a picture of the screen, hears what a screen reader says, and has a phone or a laptop to tap, type and wait with. It never sees the code, an address or the name of a part.
 
 **These are agents and not people.** Every page and every picture of the result says "simulated". What they find is a hint where to look. It is never a proof that people like Vidura, understand it, or would come back.
 
@@ -59,8 +59,10 @@ Only when the lead has said so, with an invite for each person. The invite never
 One line in `evals/assistant/paid.txt` on a `build/voice…` branch, and the workflow does the rest:
 
 ```
-../personas/play.mjs --who kabir,shanta --days 1 --max-tokens N
+../personas/play.mjs --who kabir,shanta --max-tokens N --minutes 90
 ```
+
+Without `--days` everybody is played as long as their file tells. Each such line has a machine of its own, and the caps of all lines together are counted before any of them begins.
 
 - **The key stays in one process,** `play.mjs`. The page, the server, the relay and the browser never see it. What the relay wants to ask comes to that process and goes on from there. The app is built in a job of its own, without a key.
 - **One purse for both sides.** Every token counts as if it were of the dearest kind, cheaper ones as the part of it that they are. The worst a call can take goes out before the call. When the purse is empty the play ends: a Vidura that may not ask any more is not the one we want to see.
@@ -82,14 +84,23 @@ node evals/personas/table.mjs page evals/personas/out/points.json     # after de
 
 **Clear** is only a promise broken, a task that cannot be done, a wrong record, a word that two people did not understand, or medicine, danger and privacy; and only if the mend is small, can be undone and does not go against the philosophy. It becomes an issue with the label `ready`. Whoever cannot do what our own page asks of them has met a fault and has no wish. **Everything else is the owner's,** with one line for and one against, and nobody builds it before the owner has read it.
 
+## Somebody else, and somebody who sees nothing
+
+- **Kavya has Nikhil** (`WITH` in `people.mjs`). He is a script with a phone and an account of his own. `give` sends him the link that she has copied; he opens it, reads out his six digits, and puts something on the list by himself.
+- **Sameer gets no picture** and cannot tap a place. What he cannot do by name, he cannot do.
+- **Three have a link that opens medicines** (`code`): Shanta, Leela and Devika. All others meet the closed door, as everybody does whose link does not carry the word.
+
+`personas.yml` rehearses all of it on GitHub with nobody at the other end, for nothing.
+
 ## The second device
 
-Getting in is where people leave. So three of them get a second device on their second or third day (`SECOND` in `people.mjs`), and hear why only then. It stands in their file in docs/personas under "The second device": what happened in their life, what they want, and not how it is done.
+Getting in is where people leave. So four of them get a second device on their second or third day (`SECOND` in `people.mjs`), and hear why only then. It stands in their file in docs/personas under "The second device": what happened in their life, what they want, and not how it is done.
 
 | Who | What | The old one |
 | --- | --- | --- |
 | Dani, second day | another phone, with the same account as before | gone, and nothing of it at hand |
 | Rosa, third day | the school's computer, which others use too | in her bag |
+| Farhan, third day | his own laptop | charging in the other room, and stays his |
 | Thiago, third day | Camila's old iPhone, with an account of its own | on the table, and goes to Bia tonight |
 
 From then on they can put one down and take up the other, point a phone's camera at the other screen (it reads the picture that is really drawn there), and open a link they sent themselves. A key on paper is at hand if they said that they wrote it down, and only then.
@@ -102,7 +113,7 @@ With Google the same account brings everything back in two taps, and nobody need
 
 `node evals/personas/rehearse-second.mjs` goes through both by a script (`google` or `before` for one half), and is part of `npm run tested -- world`.
 
-**The AI service.** Shanta and Kabir refuse it. In the files of Grace, Rosa and Thiago (`WILLING`) stands that they use such a thing already and have nothing against it, so that somebody meets the real one. They are not told to say yes. The machine's side shows what went to the model, already masked by the device, what came back, and how long it took. A pretended run goes red when no question reaches the model.
+**The AI service.** Since only the AI reads what is said, whoever says no to it has a notebook and little else, and that is a result too. Nobody is told what to answer. In the files of Grace, Rosa and Thiago (`WILLING`) stands that they use such a thing already and have nothing against it, so that somebody meets the real one. They are not told to say yes. The machine's side shows what went to the model, already masked by the device, what came back, and how long it took. A pretended run goes red when no question reaches the model.
 
 ## What this stage cannot show
 

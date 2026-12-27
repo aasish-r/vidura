@@ -96,7 +96,7 @@ It takes along what the asking person can see, by the same lists and with the sa
 Built in this order, behind a switch that is off:
 1. The engine keeps several shelves beside the vault: keys, store, coming in, leaving. **Done.**
 2. The sentences and the list of fields. **Done.**
-3. The pages, by the drawings on `pictures/groups-2026-12-27`. They wait.
+3. The pages, by the drawings on `pictures/groups-2026-12-27` (a folder on the branch `kept/for-later`). They wait.
 
 Then tasks with a day and comments (Shared, GroupTask).
 

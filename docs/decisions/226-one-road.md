@@ -14,6 +14,15 @@ A mistake is mended in the instructions, in what the model is given, in the form
 2. A short English list opens the help page when no model can be reached.
 3. The server keeps its limits.
 
+## What the form asks for
+
+- **Paid back** is a kind of its own (`back`) on `receive` and `spend`, and `apart` is money for something else. Without either, only the very sum that is open settles a debt. The answer says what is still open.
+- **A share of a bill** says `share`, and names its bill. A `lend` or `receive` beside a `spend` that says nothing is asked about, and the bill is on record meanwhile. The bill stays one payment.
+- **What is certain is written, also when one part has to be asked.**
+- **The end of a medicine:** `day` is the first day without it, `until` the last one with a dose. The device works out the day between.
+
+Held by: `packages/engine/test/one-road.test.ts` "settles the debt", "is one payment", "does not hold up", "does not ring on the 4th".
+
 ## Weighed
 
 - **Rules first, the model for the rest, as until now.** It reads simple sentences without a connection. But each mend was a pattern for one sentence, and 188 files had to agree with each other. Turned down by the owner.

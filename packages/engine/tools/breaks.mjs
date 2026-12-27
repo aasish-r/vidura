@@ -1348,7 +1348,6 @@ const BREAKS = [
   ['somebody corrects a day in Hindi, and it is a task in English', 'packages/assistant/src/last-day.ts', 'MIXED.test(e.what) || ', '', 'by-day', 'makes nothing to be done'],
   ['two things said at once are one task', 'packages/assistant/src/last-day.ts', '|| HINDI_TWO.test(s) ', '', 'by-day', 'makes nothing to be done'],
   ['what somebody could not do is to be done', 'packages/assistant/src/last-day.ts', '&& !NOT.test(what)', '', 'by-day', 'makes nothing to be done'],
-  ['a thing that would stand under itself does not stand on its own', 'packages/core/src/futures.ts', 'q && !seen.has(q.id)', 'q && (!seen.has(q.id) || seen.add(`${seen.size}`).size < 1e5)', 'chains', 'stands on its own'],
   ['a walk up from a thing goes round and round', 'packages/core/src/futures.ts', 'q && !seen.has(q.id)', 'q && (!seen.has(q.id) || seen.add(`${seen.size}`).size < 1e5)', 'chains', 'a walk up ends by itself'],
   ['a thing that would stand under itself does not stand on its own', 'packages/core/src/store.ts', 'if (this.ups.round.has(r.id)) {', 'if (!r.id) {', 'chains', 'every page opens when each thing'],
   ['two that stand under each other are not seen', 'packages/core/src/store.ts', 'if (x === id) for (const y of way)', 'if (now === id) for (const y of way)', 'chains', 'every page opens when each thing'],

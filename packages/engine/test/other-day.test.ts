@@ -110,3 +110,12 @@ test('a tablet that begins and has its last day is asked with that day, and "sto
   // Of another one, or not a stop at all: it is no last day.
   for (const words of ['start prednisolone at 8 am, stop metformin on saturday', 'start prednisolone at 8 am, dont stop on saturday']) { const l = await life(MINE, '18:00'), t = await l.say(words); assert.ok(!/until/.test(t.question?.text ?? ''), `${words}: ${t.question?.text}`); l.stop(); }
 });
+test('an end that is a number of days is the last day, and one that nobody can place is named and never dropped, nor taken for a refusal', async () => {
+  // "Stop after 5 days" ended in "Nothing rings for this" (#167).
+  const l = await life(MINE, '18:00'), t = await l.say('take prednisolone at 8 am, stop after 5 days'); assert.match(t.question?.text ?? '', /Prednisolone, every day, until Sat 2 Jan, at 08:00/); l.stop();
+  for (const [words, end] of [['start prednisolone at 8 am, stop after 5 tablets', 'stop after 5 tablets'], ['take prednisolone at 8 am, stop when the strip is over', 'stop when the strip is over'], ['take prednisolone at 8 am, stop if my stomach hurts', 'stop if my stomach hurts']] as const) {
+    const x = await life(MINE, '18:00'), q = await x.say(words); assert.equal(q.state, 'asking', words); assert.ok(q.question?.text.includes(`I did not understand “${end}”`), `${words}: ${q.question?.text}`); assert.ok(q.question?.text.includes('This does not ring yet'), words); x.stop();
+  }
+  // Another medicine in that part: it is a stop of that one, and what rings already goes on until somebody says so.
+  const o = await life(MINE, '18:00'), before = await o.rings(); const z = await o.say('take prednisolone at 8 am, stop metformin when the strip is over'); assert.ok(!/until/.test(z.question?.text ?? '')); const after = await o.rings(); assert.deepEqual(before.filter((x) => !after.includes(x)), []); o.stop();
+});

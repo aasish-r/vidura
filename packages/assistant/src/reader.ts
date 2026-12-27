@@ -113,7 +113,7 @@ const only = (what: string, open: string[]): boolean => {
 const DATED = /\d|day|week|month|year|eod|tonight|tomorrow|tmr?w|aaj|kal|parso|haft|mahin|din/i;
 export type LastDay = typeof import('./last-day.ts').byDay;
 /** What `read` needs for "Finish the report by Thursday" (last-day.ts). */
-export const lastDayFor = async (text: string): Promise<{ last?: LastDay }> => text.length <= 160 && (DATED.test(text) || text.split(/\s+/).some((w) => dayOf(w) || monthOf(w))) ? { last: (await import('./last-day.ts')).byDay } : {};
+export const lastDayFor = async (text: string): Promise<{ last?: LastDay }> => text.length <= 160 && (DATED.test(text) || text.split(/\s+/).some((w) => dayOf(w) || monthOf(w))) ? { last: (await import('./last-day.ts').catch(() => undefined))?.byDay } : {};
 function pattern(raw: string, open: string[], today?: Day, last?: LastDay): Act | null {
   const t = clocked(raw).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
   const simple = shape(raw, today, last); if (simple && !/\?/.test(raw)) return hanging(simple);

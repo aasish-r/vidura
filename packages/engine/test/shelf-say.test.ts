@@ -68,3 +68,16 @@ test('"Forget everything" goes from every shelf, and the others keep what was th
 test('switched off, as it is now, there is no shelf, and a sentence is read as before', async () => {
   assert.equal(ON, false); const t = new Town(), d = t.open(undefined, undefined, 'as it is'); await d.e.keys({ step: 'invite', code: t.server.invite() }); await d.e.wake(); assert.equal(await d.e.shelves(), undefined); await t.say(d, 'Add milk to our list'); assert.deepEqual(d.sql.all("SELECT name FROM sqlite_master WHERE name LIKE 'shelf%'"), []);
 });
+
+test('one person is asked by name: all see it, it is nobody\'s until they take it, and the answer ends the asking', async () => {
+  const { t, meera, arjun, kiran, all, hers, sid } = await family(), row = async (d: Person) => { const v = await d.e.once('group', { id: sid }) as { rows: { name: string; right?: string; take?: { how: string } }[] }; return v.rows.map((r) => [r.name, r.right, r.take?.how]); };
+  await t.say(meera, 'Add gas bill to our list'); await t.round(...all); let a = await t.say(meera, 'Ask Kiran to take the gas bill'); assert.equal(a.line, 'Kiran is asked: Gas bill. The family can see that.'); assert.ok(a.change); await t.round(...all);
+  assert.deepEqual([await row(meera), await row(arjun), await row(kiran)], [[['Gas bill', 'Kiran was asked', 'take']], [['Gas bill', 'Kiran was asked', 'take']], [['Gas bill', 'you were asked', 'take']]]); assert.equal((await t.say(arjun, 'Who has the gas bill?')).line, 'This is from The family. Kiran was asked, and has not answered yet.');
+  await t.say(kiran, "I'll take the gas bill"); await t.round(...all); assert.deepEqual(await row(meera), [['Gas bill', 'Kiran', undefined]]); a = await t.say(kiran, 'Give back the gas bill'); assert.equal(a.line, 'Nobody has Gas bill now.'); await t.round(...all); assert.deepEqual(await row(arjun), [['Gas bill', 'no one yet', 'take']], 'a no is a no, and nobody stays asked');
+  // Something new, in a group of three: the others would read it too, so it is asked. Taken back, it is gone for everybody.
+  a = await t.say(meera, 'Ask Arjun to buy candles'); assert.deepEqual(a.question!.options.map((o) => o.label), ['The family', 'Only mine']); await t.round(...all); assert.equal((await row(arjun)).length, 1); const d = await meera.e.run({ do: 'choose', turn: a.id, key: a.question!.options[0].key }); assert.ok(d.ok && d.change, JSON.stringify(d)); await t.round(...all);
+  assert.deepEqual((await row(arjun)).at(-1), ['Buy candles', 'you were asked', 'take']); await meera.e.run({ do: 'undo', change: d.change! }); await t.round(...all); assert.equal((await row(arjun)).length, 1);
+  // Not oneself, nobody from elsewhere, and nobody who has gone. Health does not go to others, whoever is asked.
+  const gas = hers.all()[0].items[0].id; for (const who of [hers.all()[0].people.find((p) => p.me)!.id, 'who:nobody', '']) assert.throws(() => hers.ask(sid, gas, who), NotShared); assert.equal((await t.say(meera, 'Ask Kiran to get my Xyzol tablet')).line, 'Health, money and secret numbers do not go to others from here. It is not shared.');
+  hers.ask(sid, gas, hers.all()[0].people.find((p) => p.name === 'Kiran')!.id); await t.round(...all); await (await kiran.e.shelves())!.leave(sid); await t.round(...all); await t.round(...all); assert.deepEqual(await row(meera), [['Gas bill', 'no one yet', 'take']]);
+});

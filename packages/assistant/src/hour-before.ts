@@ -1,6 +1,5 @@
 // "Remind me an hour before", from the sentence to its answer (decision 143). Fetched only when a word for "before" is in it.
 import type { Deed } from './acts.ts';
-import { reread } from './again.ts';
 import { aheadIn, dosed, onAnswer, takesAhead, withAhead } from './ahead.ts';
 import { cap, plainVoice } from './confirm.ts';
 import type { Answer, Hands, Option } from './hands.ts';
@@ -53,7 +52,7 @@ const sooner = (h: Hands, minutes: number | undefined, said: string): Hands => (
 export async function rereadLed(text: string, before: { change?: string; deeds: Deed[] }, h: Hands, v: Voice, keep: string): Promise<Answer | null | undefined> {
   const lead = aheadIn(text, h.me.medicines); if (!lead?.rest || lead.own) return undefined;
   try {
-    const a = await reread(lead.rest, { ...before, deeds: before.deeds.map(({ ahead: _, ...d }) => d) }, sooner(h, lead.minutes, lead.rest)); if (!a) return null; if (dosed(a)) return undefined;
+    const { reread } = await import('./again.ts'), a = await reread(lead.rest, { ...before, deeds: before.deeds.map(({ ahead: _, ...d }) => d) }, sooner(h, lead.minutes, lead.rest)); if (!a) return null; if (dosed(a)) return undefined;
     return { ...(lead.minutes === undefined ? saying(a, say('notUnderstood', { words: lead.words }, plainVoice(v))) : onAnswer(a, lead.minutes)), keep };
   } catch (e) { if (e instanceof Dosed || e instanceof Untold) return undefined; throw e; }
 }

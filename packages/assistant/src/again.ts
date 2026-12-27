@@ -13,7 +13,7 @@ import { against, alarming, allOfToday, BEFOREHAND, care, carryOut, declined, he
 const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify([d.do, d.money, d.measure?.text, d.when, d.id, d.who?.name, d.money ? '' : d.what.toLowerCase()]); return a.map(key).sort().join() === b.map(key).sort().join(); };
 export async function reread(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text, h.me.cleared); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null;
-  if (!h.me.whole && BEFOREHAND.test(text)) { const led = await (await import('./ahead-turn.ts')).rereadLed(text, before, h, v, keep); if (led !== undefined) return led; }
+  if (!h.me.whole && BEFOREHAND.test(text)) { const led = await (await import('./hour-before.ts')).rereadLed(text, before, h, v, keep); if (led !== undefined) return led; }
   await inTheirs(text, v, h.me);
   if (howMany(text, h.me.medicines) && guard(text, h.me.people) !== 'now') return before.change ? null : allOfToday(text, nothing(keep), v);
   if (guard(text, h.me.people)) return before.change ? null : await declined(text, h, v, keep) ?? null;

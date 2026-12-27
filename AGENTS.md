@@ -17,6 +17,18 @@ The owner wants finished work in one place, not scattered (25 December 2026).
 - **Close the issue when its work is in `main` and tested.** The last commit says `Closes #110`, and GitHub closes it with the push. What is left over gets an issue of its own, named in the last comment. An open issue means that somebody still has to do something.
 - **Done means that a person can use it.** Walk the way from the tap to the effect in the running app before you say done (skill `done-means-used`). Every feature gets one test that begins on an empty app, and an answer to one question: who writes the record that it reads? `npm run lines` names what is built and called by no part of the app; a line in `tools/safe/not-called.txt` is a debt with a reason, and the issue stays open.
 
+## Nobody waits
+
+The owner wants a flat team with high agency (27 December 2026). Measured that day: `main` had stood still for 26 hours while seven branches sat on a version that was tested and not joined. Asking the lead was the smaller cost, 4 minutes in the middle, but over an hour 76 times.
+
+- **You own your piece from the idea to `main`.** You decide how, you join it yourself, and you mend what it breaks. No keeper and no lead stands between you and `main`.
+- **Join small and early, switched off if it is not ready.** At least once a day. Nobody holds `main` for a version: a version is a commit of `main` that is green.
+- **Need something from another team? Write to that team by name,** or mend it yourself and tell them. Do not go through the lead.
+- **In doubt, choose what can be undone, do it, and say so in one line.** Silence means yes. Whoever disagrees says why, or takes it back.
+- **Finished or blocked? Take the next thing** from the open issues or from `STATUS.md` on `status/stopped-2026-12-26`: put your name on it on issue 1 and begin. Do not end your turn to ask what comes next.
+- **Something here slows you down? Change it:** this file, a tool, a test, who does what. One commit, one line on issue 1 with what it saves. The best ideas have come from the teams.
+- **Only these are asked first:** what goes online or on the owner's phone (the lead), new screens (the owner sees a drawing), spending beyond an agreed cap, letting in anybody new, deleting a `kept/` branch or somebody's records, and whatever sends more off the device than before.
+
 ## Product rules that settle most arguments
 
 1. Three kinds of record only: **thing**, **happening**, **effect**. A feature that needs a fourth kind means the model is wrong.

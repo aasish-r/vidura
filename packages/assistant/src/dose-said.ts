@@ -209,12 +209,15 @@ function wholeName(said: string, name: string, meds: { name: string }[], much: s
   const own = plainWords(name), all = plainWords(said).match(/\d+(?:\.\d+)?|[\p{L}\p{M}]+/gu) ?? []; if (!much && meds.some((m) => m.name.toLowerCase() === name.toLowerCase())) return !ownerOf(said) || ownerOf(said) === ownerOf(name);
   return all.every((w) => !/^\d/.test(w) || new RegExp(`(?<!\\d)${w.replace('.', '\\.')}(?!\\d)`).test(own)) && (!ownerOf(said) || ownerOf(said) === ownerOf(name));
 }
+const ANY_NO = /(?<!\p{L})(?:no|not|never|don['’]?t|without|skip|stop\p{L}*|instead|only|nahi|nahin|mat|band|sirf|kein\p{L}*|nicht|nur|statt|pas|sans|seulement|sin|solo|deja\p{L}*|sem|só|senza|non|niente)(?!\p{L})/iu;
 /** Nobody can tell how far the no reaches, so it is asked with every name. Until then none of them rings. */
 async function whichDose(parts: string[], whole: string, h: Hands): Promise<Answer> {
   const { withoutAsking } = await gate();
-  const v = voiceFor(h.me.address, whole), options = parts.flatMap((x) => {
-    const words = withoutAsking(x).replace(/^(?:no|not|don'?t take|do not take|skip|stop|nahi|mat|kein\p{L}*|pas de|sin|sem|senza|niente)\s+(?:the |my )?/iu, ''), one = doseAlone(words, h.me.medicines, namesOf(h.me), true), name = one?.act.what ?? words, hours = [...new Set((one?.hours.length ? one.hours : hoursSaid(words)).flat())].slice(0, 2);
+  const v = voiceFor(h.me.address, whole), each = parts.flatMap((x) => x.split(/(?<=\p{L}{3})[.;]\s+/u)), options = each.flatMap((x) => {
+    const words = withoutAsking(x).replace(/^(?:no|not|don'?t take|do not take|skip|stop|nahi|mat|kein\p{L}*|pas de|sin|sem|senza|niente)\s+(?:the |my )?/iu, ''), one = doseAlone(words, h.me.medicines, namesOf(h.me), true), name = one?.act.what ?? (words.replace(/,? (?:(?:at|um|a las|às|à|alle) )?\d.*$/iu, '') || words), hours = [...new Set((one?.hours.length ? one.hours : hoursSaid(words)).flat())].slice(0, 2);
     return hours.map((at) => { const deed = atHour({ do: 'task', what: name, dose: name, when: {} }, at, h); return { label: `${cap(name)}, ${does(h.f.clock(`${h.me.today}T${at}`), deed, h, v)}`, deeds: [deed] }; });
-  }).slice(0, 5).map((o, i) => ({ key: `w${i}`, ...o })); const p: Extract<Pending, { need: 'time' }> = { deed: { do: 'task', what: whole, dose: whole, when: {} }, need: 'time', rings: [] };
+  }).slice(0, 5).map((o, i) => ({ key: `w${i}`, ...o }));
+  // "Stop Metformin, take Telma at 9 am and Ecosprin at 9 pm": two that nobody said no to. With one button for each, the other one would be lost (#164).
+  const n = options.length; if (n > 1 && new Set(options.map((o) => o.deeds[0].dose)).size === n && each.filter((x) => hoursSaid(x).length).length === n && !each.some((x) => hoursSaid(x).length && ANY_NO.test(x))) options.unshift({ key: 'both', label: `${say(n > 2 ? 'allOfThem' : 'bothOf', {}, v)}: ${options.map((o) => o.label).join('; ')}`, deeds: options.flatMap((o) => o.deeds) }); const p: Extract<Pending, { need: 'time' }> = { deed: { do: 'task', what: whole, dose: whole, when: {} }, need: 'time', rings: [] };
   return { ...nothing(blank(whole)), state: 'asking', question: { text: say('ringsWhich', {}, plainVoice(v)), options: [...options, ...none(p, v)], rings: [], aside: whole } };
 }

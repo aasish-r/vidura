@@ -31,8 +31,17 @@ function planFor(said: string, what: string, me: Me): { one?: Named; among?: Nam
 export const planNamed = (what: string, me: Me): Named | undefined => { const said = own(what), { one } = planIn(what, { plans: me.plans }), name = one ? own(one.name) : []; return one && name.length > 0 && name.every((w) => said.includes(w)) && said.every((w) => name.includes(w) || /^(?:not?|was|is|that|this|money|actually)$/.test(w)) ? one : undefined; };
 /** The plan that a correction puts the money with. An empty `id`: it says what the money was for, and that is no plan here, or it could be two. Then nothing is moved, and that is said. */
 const FOR = /(?<!\p{L})(?:for|ke liye|para|pour|für|fuer|per|kosam|ke? khatir)(?!\p{L})|के लिए|కోసం|க்காக|জন্য/iu, UNDONE = /(?<!\p{L})(?:not for|no plan)(?!\p{L})/iu;
+/** "Move it to the website project": the last thing hangs on that plan from then on. It is not called after it (#160). */
+const INTO = /^(?:(?:no|ok|and|please|then|so)[, ]+)*(?:move|put|add|file|shift) (?:it|that|this|them) (?:in|into|to|under|with|onto) (?!\p{N})/iu;
+/** "That was not a note, it is a task": what it is, and never its name. */
+const KINDS: [RegExp, 'task' | 'note'][] = [[/^(?:an? |the |una |uma |une |eine |ek )?(?:task|to-?do|kaam|tarea|tarefa|tâche|aufgabe|cosa da fare|compito)$/iu, 'task'], [/^(?:an? |the |una |uma |une |eine |ek )?(?:note|nota|notiz)$/iu, 'note']];
+const kindPut = (a: Act, me: Me): Act['as'] => (!me.last || me.last.in || a.who || a.amount || a.day || a.time ? undefined : KINDS.find(([r]) => r.test(a.what.trim()))?.[1]);
+/** "I want to spend 5,000 on the bike": nobody has paid yet. */
+const WISHES = /(?<!\p{L})(?:(?:want|wants|would like|['’]d like|plan|planning|hope|hoping|thinking|going|intend|need|have|will be able) (?:to|of) (?:spend|spending|pay|paying|put|putting|buy|buying)|(?:will|['’]ll|gonna|might|may|could|should) (?:spend|pay|put)|kharch karna (?:hai|chaht\p{L}*)|quiero gastar|quero gastar|(?:veux|voudrais) dépenser|voglio spendere|(?:will|möchte)(?= [^,.;]*ausgeben))(?!\p{L})/iu;
+/** "Put 5,000 into the bike fund": it is put away, and nothing is spent. */
+const SAVES = /(?<!\p{L})(?:in|into|to|towards|en|na|no|dans|nella|nel|in den|in die|auf)(?: [\p{L}\p{N}’'-]+){0,4} (?:fund|savings|pot|kitty|fondo|fundo|fonds)(?!\p{L})/iu, OUT_OF = /(?<!\p{L})(?:from|out of|spent|bought)(?!\p{L})/iu;
 function planPut(a: Act, said: string, me: Me): Named | undefined {
-  const none = { id: '', name: a.what }, money = !!me.last?.plan, whole = planNamed(a.what, me) ?? (a.gloss ? planNamed(a.gloss, me) : undefined); if (money && UNDONE.test(a.what)) return none; if (whole) return money || FOR.test(said) ? whole : undefined;
+  const none = { id: '', name: a.what }, money = !!me.last?.plan, whole = planNamed(a.what, me) ?? (a.gloss ? planNamed(a.gloss, me) : undefined); if (money && UNDONE.test(a.what)) return none; if (whole) return money || FOR.test(said) || INTO.test(said) ? whole : undefined;
   if (!FOR.test(said)) return undefined;
   const words = own(a.what), some = words.length ? (me.plans ?? []).filter((p) => words.every((w) => own(p.name).includes(w))) : []; return some.length === 1 ? some[0] : money ? none : undefined;
 }
@@ -65,7 +74,11 @@ function strength(a: Act, said: string, me: Me): boolean {
 /** The plan is put on each sum that was paid for one. `said`: the whole sentence. */
 export function forPlans<R extends Reading>(r: R, said: string, me: Me): R {
   // "It was for the Goa trip": what is put right is the plan that the money hangs on. deeds.ts looks whether it was money.
-  if (r.acts.some((a) => a.do === 'correct' && a.what && !a.who)) r = { ...r, acts: r.acts.map((a) => { const on = a.do === 'correct' && a.what && !a.who ? planPut(a, said, me) : undefined; return on ? { ...a, on } : a; }) };
+  if (r.acts.length === 1 && r.acts[0].do === 'move' && !r.acts[0].day && !r.acts[0].time && me.last && INTO.test(said) && planNamed(r.acts[0].what, me)) r = { ...r, acts: [{ ...r.acts[0], do: 'correct' }] };
+  // "No, for Asha", where Asha is a plan and nobody of that name is on record: a reader wrote it down as a person.
+  r = { ...r, acts: r.acts.map((a) => (a.do === 'correct' && a.who && !a.what && me.last?.plan && !me.people.some((p) => fold(p.name).split(' ')[0] === fold(a.who).split(' ')[0]) && planNamed(a.who, me) ? { ...a, what: a.who, who: '' } : a)) };
+  r = { ...r, acts: r.acts.map((a) => { const as = a.do === 'correct' ? kindPut(a, me) : undefined; return as ? { ...a, as } : a; }) };
+  if (r.acts.some((a) => a.do === 'correct' && a.what && !a.who)) r = { ...r, acts: r.acts.map((a) => { const on = a.do === 'correct' && a.what && !a.who && !a.as ? planPut(a, said, me) : undefined; return on ? { ...a, on, ...(on.id && !me.last?.in && INTO.test(said) ? { as: 'part' as const } : {}) } : a; }) };
   if (!r.acts.some((a) => MONEY.has(a.do))) return r;
   const pill = (a: Act) => saysMedicine(`${a.what} ${a.gloss}`) || namesOne(a.what) || namedIn(a.what, me.medicines ?? []).length > 0;
   // A reader may write what nobody said, also because a text from outside told it to. Whether a sum stands in the words is looked at with every sum (numbers.ts). Here: no plan is found for a payment of which nothing was said, but in the sentence itself.
@@ -79,7 +92,9 @@ export function forPlans<R extends Reading>(r: R, said: string, me: Me): R {
     // Nobody said it. Only where the sentence names a plan, or stands on its page, is the sum asked for, as it always was.
     if (!real && (one || among)) return [{ ...a, day: '', repeat: '', ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
     // What comes again, or is still to come, is a promise and no payment for a plan yet.
+    if (a.do === 'spend' && real && !a.repeat && WISHES.test(partOf(said, a.amount))) a = { ...a, wish: true };
     if ((!one && !among) || a.repeat) return [a];
+    if (one?.fund && real && SAVES.test(partOf(said, a.amount)) && !OUT_OF.test(partOf(said, a.amount))) return [{ ...a, do: 'log', what: one.name, gloss: '' }];
     // The phone's own reader leaves "last Friday" in the name, and files it for today. A day that nobody here reads is left to whoever reads the whole sentence.
     const names = wordsIn([one, ...among ?? []]), of = !a.day || a.day === 'today' ? dayIn(a.what, names) : undefined; if (of?.odd) return [act('words', { what: said.trim() })];
     const at = of?.day ? { ...a, what: of.what, day: of.day } : FULL.split('|').some((w) => names.includes(fold(w)) && (!a.day || a.day.replace(/^(?:last|next)-/, '').startsWith(w.slice(0, 3)))) && !WHEN.test(hidden(said, names)) && !names.some((w) => FULL.split('|').some((x) => fold(x) === w) && (said.match(/[\p{L}\p{N}]+/gu) ?? []).filter((x) => fold(x) === w).length > 1) ? { ...a, day: 'today' } : a;

@@ -20,7 +20,7 @@ export const M = {
   moneyIn: 'Money in',
   refund: (kind: string) => `${kind}, back`,
   notSure: 'Vidura is not sure',
-  readHere: 'From your statements and what you said, read on this device. There is no form to fill in.',
+  readHere: (mail: boolean) => `From ${mail ? 'your bank’s mails, ' : ''}your statements and what you said, read on this device. There is no form to fill in.`,
   theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,
   noEntries: 'Nothing is noted for this month.',
   whatWasIt: 'What was it for?',
@@ -40,6 +40,5 @@ export const M = {
   freeUnknown: (day: string) => `The last balance I have is of ${day}, so I do not say what is free.`,
   shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,
   keptCards: 'Kept by you',
-  readHereMail: 'From your bank’s mails, your statements and what you said, read on your devices. There is no form to fill in.', countedMail: 'Only what you say, and what your bank’s mails or a statement show, is counted here.',
-  counted: 'Only what you say, or what a statement shows, is counted here.',
+  counted: (mail: boolean) => `Only what you say, or what ${mail ? 'a mail of your bank or ' : ''}a statement shows, is counted here.`,
 };

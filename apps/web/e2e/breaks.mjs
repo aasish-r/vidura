@@ -14,7 +14,7 @@ const BREAKS = [
   ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
-  ['a phone that cannot watch a place is taken for one that was not asked yet', 'src/phone.ts', "where: await places.leave() }); }", "where: 'ask' }); }", 'where the phone cannot watch a place, nobody is asked'],
+  ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],
   ['a position is looked up after a no', 'src/phone.ts', "if (may !== 'yes') return 'no';\n  const spot", 'const spot', 'a no to the phone costs the place alone'],
   ['the phone asks for the place before anybody said why', 'src/screens/say/turn.tsx', 'if (await mayBeSeen()) await look();', 'if (true) await look();', 'why comes before the phone'],
   ['after an empty folder no other account is offered', 'src/google-flow.ts', ': G.noRecords, other: true });', ': G.noRecords });', 'the wrong one of four accounts'],

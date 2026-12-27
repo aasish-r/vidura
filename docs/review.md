@@ -114,7 +114,7 @@ On vidura.day itself, `dbc3ae43f`, with an invented Google, one sitting each: a 
 | Google's calendar in a browser | only for a try by the owner | [calendar.md](calendar.md), [calendar-try.md](calendar-try.md) |
 | Ringing in a closed browser, the coach's next step, the sealed guess, the first page with the story | in `main` and switched on since 27 December, not online | [187](decisions/187-a-browser-that-is-closed-rings.md), [210](decisions/210-the-coachs-step-and-the-sealed-guess.md), [198](decisions/198-the-first-page-and-the-invite.md) |
 | Reports of labs | in `main` after this version, switched off | [post](https://github.com/aasish-r/vidura/issues/1#issuecomment-8116224441) |
-| Groups that share things, files in the cloud, reminders by place | in `main` and switched on since 27 December, not online | [#169](https://github.com/aasish-r/vidura/issues/169) |
+| Groups that share things, files in the cloud | in `main` and switched on since 27 December, not online | [#169](https://github.com/aasish-r/vidura/issues/169) |
 
 **Not checked for this version:** Safari's engine, and a native reader for any language but English.
 

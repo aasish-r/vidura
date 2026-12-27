@@ -76,8 +76,8 @@ async function stillRings(e: Engine): Promise<void> {
   const at = await r.reached() ?? await e.run({ do: 'ringHere' }).then((k) => (k.key ? r.reach!(new Uint8Array(k.key)) : null)); if (at) await reached(e, at);
 }
 
-/** THE SWITCH for places, on since 27 December 2026 by the owner's word, and not walked with a real phone yet (#82). Off, nothing is told to the engine, so every reminder goes by its hour and nobody is asked where they are; then `localStorage.places = 'try'` turns it on in one app. */
-const PLACES: boolean = true, trying = (): boolean => { try { return localStorage.getItem('places') === 'try'; } catch { return false; } };
+/** THE SWITCH for places, off: nothing is told to the engine, so every reminder goes by its hour and nobody is asked where they are. On once the AI, which alone reads what people say since 27 December 2026 (#192), gives a place with a reminder: "when I get home" makes none today. Whoever turns it on writes the two paragraphs of decision 171 into privacy.html. `localStorage.places = 'try'` turns it on in one app, for the tests. */
+const PLACES: boolean = false, trying = (): boolean => { try { return localStorage.getItem('places') === 'try'; } catch { return false; } };
 /** What the phone may do about places, told to the engine so that no answer promises more. No places here: the engine says by itself that the hour counts. */
 async function maySee(e: Engine): Promise<void> { const { places } = await phone; if (places && (PLACES || trying())) await e.run({ do: 'placing', where: await places.leave() }); }
 /** "I am there now". The reason was read, or the phone asks for nothing any more. `no`: no leave, so nothing was looked up. `lost`: the phone does not know where it is. The position goes to the records and is shown nowhere. */

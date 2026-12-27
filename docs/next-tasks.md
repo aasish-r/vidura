@@ -49,6 +49,8 @@ For whoever goes on building without having been there. Every task is small enou
 
 **Waits for the owner:** everything on a real phone, going online.
 
+**Left over:** reminders by place are built and off, because the AI gives no place with a reminder yet ([171](decisions/171-a-place-only-brings-the-hour-forward.md)).
+
 ## The board
 
 The owner follows the work on the [build room](https://claude.ai/artifact/JBPxBRyQqA8UMhGP1FPQdi) (slug `8b1ef06f-f1dd-4602-9868-10c48fbdd7dd`), and reads it as somebody who does not know the code.

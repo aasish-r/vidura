@@ -822,7 +822,7 @@ const BREAKS = [
   ['one for when it is needed rings', 'packages/engine/src/medicine-card.ts', 'times: a.needed ? [] :', 'times:', 'medicine-card', 'one for when it is needed'],
   ['an old record loses its owner: nobody reads it', 'packages/engine/src/host.ts', 'if (whose.length) change(', 'if (false) change(', 'owner', 'it happens by itself'],
   ['an owner is guessed between two of one name', 'packages/engine/src/owner.ts', 'hits.length === 1 ? hits[0].id : undefined', 'hits[0]?.id', 'owner', 'nobody is made up'],
-  ['the hours of a medicine stay with the person when the medicine is somebody else\'s', 'packages/engine/src/owner.ts', 'if (about) set.push({ ...t, about }); }\n  if', 'if (!about) set.push({ ...t, about }); }\n  if', 'owner', 'the person of that name'],
+  ['the hours of a medicine stay with the person when the medicine is somebody else\'s', 'packages/engine/src/owner.ts', 'if (about) set.push({ ...t, about }); }\n  return', 'if (!about) set.push({ ...t, about }); }\n  return', 'owner', 'the person of that name'],
   ['another hour for one day ends the medicine after it', 'packages/engine/src/medicine-card.ts', 'const back = rows.every(forNow),', 'const back = false,', 'medicine-card', 'another hour for one day only'],
   ['a new hour from a later day silences the old one until then', 'packages/engine/src/medicine-card.ts', 'if (!back && !later && rows.length < 2) return undefined;', 'if (!back && rows.length < 2) return undefined;', 'medicine-card', 'a new hour from a later day'],
   ['more for a week, and afterwards nothing', 'packages/engine/src/medicine-card.ts', "if (next) recs.push({ ...t, id: id('span'), rule: { ...r, from: next } });", '', 'medicine-card', 'for a week twice as much'],

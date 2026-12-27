@@ -41,8 +41,8 @@ test('the examples a device reads by itself are the ones its rules read, whoever
 /** What each example must leave behind, said word for word on a new device whose person said no to a model. "Read" alone is not enough: "Weight 64.1" was read, confirmed, and stood on no line. */
 const LEAVES: Record<string, RegExp> = {
   'Dentist on Tuesday at four': /^do Dentist 2026-12-22T16:00/m, 'Dentist on Tuesday at four, and call the landlord': /^do Dentist 2026-12-22T16:00[\s\S]*^thing Call the landlord/m, 'Paid 600 for dinner': /^\S+ Dinner .*INR:-60000 INR:60000/m, 'Lunch with the team, 400': /^\S+ Lunch with the team .*INR:-40000 INR:40000/m,
-  'Note: the blue tiles, not the green': /^thing The blue tiles, not the green/m, 'Remind me to take my tablet every morning at eight': /^thing Tablet .*08:00/m, 'I want to save for a trip by March': /^thing Trip/m, 'Save for a trip by March': /^thing Trip/m, 'Count my headaches': /^thing Headaches/m,
-  'Remind me to pay the electricity bill': /^thing Pay the electricity bill/m, 'Weight 64.1': /^thing Weight[\s\S]*^\S+ Weight .*g:64100/m, 'Slept 11 to 6': /^\S+ Slept .*min:420/m, 'Buy milk and eggs': /^thing Buy milk and eggs/m, 'Call the landlord on Friday at five': /^do Call the landlord 2026-12-18T17:00/m, 'Pay rent on the 5th': /^do Pay rent 2027-01-05/m,
+  'Note: the blue tiles, not the green': /^thing The blue tiles, not the green/m, 'Remind me to take my tablet every morning at eight': /^thing Tablet .*08:00/m, 'I want to save for a trip by March': /^thing Trip/m, 'Count my headaches': /^thing Headaches/m,
+  'Remind me to pay the electricity bill': /^thing Pay the electricity bill/m,  'Buy milk and eggs': /^thing Buy milk and eggs/m, 'Call the landlord on Friday at five': /^do Call the landlord 2026-12-18T17:00/m, 'Pay rent on the 5th': /^do Pay rent 2027-01-05/m,
   // Answers, and nothing to file.
   'What now?': /^shows whatNow/m, 'Plan my week': /^line ./m, 'Plan tomorrow': /^line ./m, 'What did I say about the budget?': /^line .*budget/m, 'What do you know about me?': /^goes known/m, 'What can you do?': /^could Dentist/m, 'Call me by my name': /^line ./m,
 };
@@ -53,6 +53,13 @@ test('every example that a device offers without a model does what it says, word
     const t = await e.say(x), c = e.store, of = (id: string | undefined) => c.find(id ?? '')?.name ?? '';
     const all = [`line ${t.line ?? ''}`, `shows ${t.shows?.view ?? ''}`, `goes ${t.go?.to ?? ''}`, `could ${t.could?.[0]?.say[0] ?? ''}`, ...[...c.recs.values()].flatMap((r) => ('act' in r ? r.act === 'said' ? [] : [`${r.act} ${r.text ?? of(r.thing)} ${r.when.start ?? r.when.day} ${(r.effects ?? []).map((f) => `${f.unit}:${f.n}`).join(' ')}`] : [`thing ${r.name} ${JSON.stringify(r.rule ?? '')}`]))].join('\n');
     assert.match(all, left, x); assert.equal(t.unread, undefined, x);
+  }
+});
+test('"Track my weight" and "Track my sleep", which Track suggests without a model, ask for the first figure, and the answer makes the line', async () => {
+  for (const [x, asks, figure, left] of [['Track my weight', /^What was it last\?/, '72 kg', 'g:72000'], ['Track my sleep', /^How was last night\?/, '11 to 6', 'min:420']] as const) {
+    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
+    const { examples } = await e.once('track', { page: 'body' }); assert.ok(examples.includes(x)); assert.ok(!examples.some((y) => /\d/.test(y)), 'no figure that could be taken for a record');
+    assert.match((await e.say(x)).question?.text ?? '', asks); await e.say(figure); assert.ok([...e.store.haps()].some((h) => h.effects.some((f) => `${f.unit}:${f.n}` === left)), x); e.stop();
   }
 });
 test('a weight goes onto its line in the unit that was said; with none said it is kilos where people weigh in kilos, and a question elsewhere', async () => {

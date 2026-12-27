@@ -1,45 +1,42 @@
-import './many-languages.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { type Cost, type Fact, facts, type Future } from '@vidura/core';
-import { fileEntry } from '../src/background.ts';
-import { guess } from '../src/guess.ts';
 import { family, fromHabit, judge, kindOf, lost, mayOffer, stillAsk, type Asked } from '../src/habit.ts';
 import { type JobName, jobs, WAITS, wrong, written } from '../src/jobs.ts';
 import { leaks, Mask, sealed } from '../src/mask.ts';
-import { body, reply, units, worst } from '../src/relay.ts';
+import { body, KEPT, reply, units } from '../src/relay.ts';
 import { fixedLine, misspoken, quiet, told } from '../src/costs.ts';
 import { lineFaults } from '../src/check.ts';
-import { type Voice, theirVoice } from '../src/lines.ts';
+import type { Voice } from '../src/lines.ts';
 import { strays } from '../src/tongues.ts';
-import { turn } from '../src/turn.ts';
 import { Engine, me } from './phone.ts';
 
 const names = Object.keys(jobs) as JobName[], evals = (f: string) => fs.readFileSync(new URL(`../../../evals/${f}`, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 
 // ---- The table
+/** What the dearest call of a job costs: every field full, the instructions written anew, and all the words that it may answer. The instructions are counted as in relay.ts. */
+const worst = (n: JobName): number => { const b = body(n, {}), fixed = Math.ceil((b.system[0].text.length + JSON.stringify(b.output_config.format.schema).length) / 2.5 + 300); return units(n, { input_tokens: Object.values(jobs[n].fields).reduce((sum, f) => sum + f.max, 0) + 200, cache_creation_input_tokens: fixed, cache_creation: { ephemeral_1h_input_tokens: KEPT.includes(n) ? fixed : 0 }, output_tokens: jobs[n].maxTokens }); };
 test('no job can cost more than its row says', () => {
   for (const n of names) { assert.ok(jobs[n].units >= worst(n), `${n}: ${worst(n)}`); assert.ok(jobs[n].units <= worst(n) * 1.5 + 2, `${n} holds back far too much`); }
 });
 test('only the three models this product may use, with settings each of them accepts', () => {
   for (const n of names) {
-    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6|opus-5-6)$/); if (b.model !== 'claude-haiku-5-5') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'understand' || n === 'act' || n === 'sort' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
+    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6|opus-5-6)$/); if (b.model !== 'claude-haiku-5-5') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'act' || n === 'sort' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
     type Shape = { type?: string; additionalProperties?: boolean; required?: string[]; properties?: Record<string, Shape>; items?: Shape };
-    if (n !== 'act') { const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(body(n, {}, 'whole').output_config.format.schema as Shape); }   // the one reader leaves out what was not said, in every form (#192)
-    // In the short form a field may be left out, and none may be added.
+    if (n !== 'act') { const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(body(n, {}).output_config.format.schema as Shape); }   // the one reader leaves out what was not said (#192)
+    // There a field may be left out, and none may be added.
     const closed = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); for (const k of s.required!) assert.ok(k in s.properties!); for (const p of Object.values(s.properties!)) closed(p); } if (s.items) closed(s.items); }; closed(b.output_config.format.schema as Shape);
   }
 });
 /** What an app and the relay agree on, for every version that an app may still hold. A line is never changed: a new version gets a new line.
  *  The fields that go, `*` where new lines are allowed, with the most each may hold, and the shape that comes back. */
 const AGREED: Record<string, string> = {
-  'understand 4': 'now<60 hours<80 currency<3 people<600 before<300 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|remember|forget|correct|note|words|undo|plan_now|plan_day|plan_week|choice|ask_records|ask_words|ask_known|help|cannot|care what:string gloss:string who:string amount:string day:string time:string until:string repeat:string}] unsure:none|what|who|when|amount|meaning}',
   'act 1': 'now<60 days<700 currency<3 hours<80 people<1200 medicines*<1600 open*<2400 goals*<800 before*<800 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|put_in|take_out|remember|avoid|forget|correct|undo|note|words|med_set|med_stop|med_skip|med_taken|med_missed|med_doubt|choice|ask_records|ask_words|ask_known|plan_now|plan_day|plan_week|week_was|work_hours|app|focus|focus_end|focus_more|worked|help|cannot|foreign|care medicine:no|yes|unsure what:string who:string sum:string currency:string n:number unit:string day:string until:string time:string end:string every:day|week|month|year each:integer on:[integer] id:string name:string dose:string times:[string] whose:string needed:boolean remind:integer kind:pay|book|message|medical|invest|law|forecast|watch|harm|secret|other|takes|useful|none|cycle|work|spent|owed|dose|day|free|due|when|last|figure|open|medicines|stock|skip|move|buy|go|share}] sure:boolean hard:boolean ask:string options:[string]}',
   'act 2': 'now<60 days<700 currency<3 hours<80 people<1200 medicines*<1600 open*<2400 goals*<800 before*<800 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|put_in|take_out|remember|avoid|forget|correct|undo|note|words|med_set|med_stop|med_skip|med_taken|med_missed|med_doubt|choice|ask_records|ask_words|ask_known|plan_now|plan_day|plan_week|week_was|work_hours|app|focus|focus_end|focus_more|worked|help|cannot|foreign|care medicine:no|yes|unsure what:string who:string sum:string currency:string n:number unit:string day:string until:string time:string end:string every:day|week|month|year each:integer on:[integer] id:string name:string dose:string times:[string] whose:string needed:boolean remind:integer kind:pay|book|message|medical|invest|law|forecast|watch|harm|secret|other|takes|useful|none|cycle|work|spent|owed|dose|day|free|due|when|last|figure|open|medicines|stock|skip|move|buy|go|share shared:{how:put|tell|ask|take|give|done|copy|list|call with:string asks:string things:[string]}}] sure:boolean hard:boolean ask:string options:[string]}',
   'act 3': 'now<60 days<700 currency<3 hours<80 people<1200 medicines*<1600 open*<2400 goals*<800 before*<800 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|put_in|take_out|remember|avoid|forget|correct|undo|note|words|med_set|med_stop|med_skip|med_taken|med_missed|med_doubt|choice|ask_records|ask_words|ask_known|plan_now|plan_day|plan_week|week_was|work_hours|app|focus|focus_end|focus_more|worked|help|cannot|foreign|care medicine:no|yes|unsure what:string who:string sum:string currency:string n:number unit:string day:string until:string time:string end:string every:day|week|month|year each:integer on:[integer] id:string name:string dose:string times:[string] whose:string needed:boolean remind:integer kind:pay|book|message|medical|invest|law|forecast|watch|harm|secret|other|takes|useful|none|cycle|work|spent|owed|dose|day|free|due|when|last|figure|open|medicines|stock|skip|move|buy|go|share|apart|back shared:{how:put|tell|ask|take|give|done|copy|list|call with:string asks:string things:[string]}}] sure:boolean hard:boolean ask:string options:[string]}',
-  'match_thing 1': 'words<200 things*<1600 -> {id:string}',
+  'act 4': 'now<60 days<700 currency<3 hours<80 people<1200 medicines*<1600 open*<2400 goals*<800 before*<800 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|put_in|take_out|remember|avoid|forget|correct|undo|note|words|med_set|med_stop|med_skip|med_taken|med_missed|med_doubt|choice|ask_records|ask_words|ask_known|plan_now|plan_day|plan_week|week_was|work_hours|app|focus|focus_end|focus_more|worked|help|cannot|foreign|care medicine:no|yes|unsure what:string who:string sum:string currency:string n:number unit:string day:string until:string time:string end:string every:day|week|month|year each:integer on:[integer] id:string name:string dose:string times:[string] whose:string needed:boolean remind:integer kind:pay|book|message|medical|invest|law|forecast|watch|harm|secret|other|takes|useful|none|cycle|work|spent|owed|dose|day|free|due|when|last|figure|open|medicines|stock|skip|move|buy|go|share|apart|back shared:{how:put|tell|ask|take|give|done|copy|list|call with:string asks:string things:[string]}}] sure:boolean hard:boolean answers:boolean ask:string options:[string]}',
   'widen_search 1': 'question<400 -> {words:[string]}',
   'weigh 6': 'choice<400 form<160 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {line:string quote:string}',
   'recall 6': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {line:string show:[string] enough:yes|partly|no}',
@@ -51,8 +48,6 @@ const AGREED: Record<string, string> = {
   'sort 1': 'choice<400 -> {kind:everyday|check|stop|see|tell|alone|threat|body|law|money|child|home|unsure}',
   'careful 1': 'kind<20 ours<400 choice<400 facts*<2400 lang<20 -> {tongue:string line:string}',
   'recall 7': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {tongue:string line:string show:[string] enough:yes|partly|no}',
-  'file_entry 1': 'shop<80 size<20 before*<400 kinds*<1000 -> {pick:string}',
-  'guess 1': 'question<200 answers*<400 like*<1000 known*<400 -> {pick:string}',
 };
 type Part = { type?: string; enum?: string[]; items?: Part; properties?: Record<string, Part> };
 const shapeOf = (s: Part): string => (s.enum ? s.enum.join('|') : s.items ? `[${shapeOf(s.items)}]` : s.properties ? `{${Object.entries(s.properties).map(([k, p]) => `${k}:${shapeOf(p)}`).join(' ')}}` : s.type ?? '?');
@@ -62,9 +57,13 @@ test('fields and answers change only with a new version, so a better prompt shut
 });
 test('an app waits longer than the relay does, with room for a slower model', () => { for (const n of names) assert.ok(WAITS[jobs[n].kind] >= jobs[n].timeoutMs * 1.5, n); });
 test('the relay takes nothing it does not know', () => {
-  const ok = { now: 'x', said: 'hello' }; assert.equal(wrong('understand', jobs.understand.version, ok), null); assert.equal(wrong('nope', 1, ok), 'early'); assert.equal(wrong('toString', 1, ok), 'early'); assert.equal(wrong('understand', 99, ok), 'early'); for (const v of [0, '99', null, 99.5]) assert.equal(wrong('understand', v, ok), 'version');
-  for (const bad of [null, [], 'x', { extra: 'x' }, { said: 5 }, { said: 'x'.repeat(1201) }, { said: 'a\nsaid: b' }, { constructor: 'x' }]) assert.equal(wrong('understand', jobs.understand.version, bad), 'input', JSON.stringify(bad));
-  assert.equal(written('understand', { said: 'hi', now: 'Thursday' }), 'now: Thursday\nsaid: hi');
+  const ok = { now: 'x', said: 'hello' }; assert.equal(wrong('act', jobs.act.version, ok), null); assert.equal(wrong('nope', 1, ok), 'early'); assert.equal(wrong('toString', 1, ok), 'early'); assert.equal(wrong('act', 99, ok), 'early'); for (const v of [0, '99', null, 99.5]) assert.equal(wrong('act', v, ok), 'version');
+  for (const bad of [null, [], 'x', { extra: 'x' }, { said: 5 }, { said: 'x'.repeat(1201) }, { said: 'a\nsaid: b' }, { constructor: 'x' }]) assert.equal(wrong('act', jobs.act.version, bad), 'input', JSON.stringify(bad));
+  assert.equal(written('act', { said: 'hi', now: 'Thursday' }), 'now: Thursday\nsaid: hi');
+});
+test('a job that was given up tells an older app that it is old, and one that nobody knows yet is a newer app\'s', () => {
+  for (const gone of ['understand', 'match_thing', 'file_entry', 'guess']) { assert.ok(!Object.hasOwn(jobs, gone), gone); for (const v of [1, 4, 99, undefined]) assert.equal(wrong(gone, v, { said: 'hello' }), 'version', gone); }
+  for (const n of ['act_two', 'Understand', '', 'constructor', '__proto__']) assert.equal(wrong(n, 1, {}), 'early', n);
 });
 test('only a finished answer counts', () => {
   const t = (text: string, stop_reason = 'end_turn') => reply({ stop_reason, content: [{ type: 'thinking' }, { type: 'text', text }] });
@@ -137,8 +136,8 @@ test('a name or a number typed without a space is hidden, and comes back', () =>
   const m = new Mask(me); m.hide('dinner with Kiran'); assert.deepEqual(m.show('STEP1 is done'), { text: 'STEP1 is done', bad: [] }); assert.deepEqual(m.show('P9 called').bad, ['P9']);
 });
 test('a person written in another script is the same person, and a near miss is not', () => {
-  const m = new Mask(me), t = m.hide('आशा और Asha से मिली'); assert.doesNotMatch(t, /आशा|Asha/); assert.equal(m.legend(), 'P1: close friend');
-  const n = new Mask(me); assert.doesNotMatch(n.hide('dinner with Kirann'), /Kirann/); assert.doesNotMatch(n.legend(), /brother/); assert.deepEqual(new Mask(me).show('P9 called').bad, ['P9']);
+  const m = new Mask(me), t = m.hide('आशा और Asha से मिली'); assert.doesNotMatch(t, /आशा|Asha/); assert.equal(m.who('P1')?.id, 'p1');
+  const n = new Mask(me); assert.doesNotMatch(n.hide('dinner with Kirann'), /Kirann/); assert.equal(n.who('P1')?.id, undefined); assert.deepEqual(new Mask(me).show('P9 called').bad, ['P9']);
 });
 test('one person is one stand-in, however the name is typed, and comes back as the record has it', () => {
   const k = { people: [{ id: 'a', name: 'Meher' }, { id: 'b', name: 'Suresh Nair' }, { id: 'c', name: 'Zubin', also: ['Zub'] }], places: ['Alibag'] };
@@ -170,10 +169,6 @@ test('a number behind "#" is hidden whole, also where it looks like a date and a
   for (const s of ['book table #4, 25/12/2026 19:30', 'Metformin #1 24/12/2026 09:00']) { const m = new Mask(me), out = m.hide(s); assert.match(out, /2[45]\/12 of 2026 and \d\d:\d\d/); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), [], s); }
   // Without the sign it is a date and a sum, as before. And the last gate holds back what it held back.
   const m = new Mask(me); assert.equal(m.hide('1/1/20 1000000'), '1/1 of 20 and AMOUNT1'); assert.ok(leaks('folio #1/1 of 20 and AMOUNT1', me).includes('number'));
-});
-test('a long amount is still an amount after it has been hidden', async () => {
-  const e = new Engine({ understand: { acts: [{ do: 'goal', what: 'house', gloss: '', who: '', amount: 'AMOUNT1', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } }), a = await turn('save ₹1,20,00,000 for a house', e.hands());
-  assert.ok(!JSON.stringify(e.sent).includes('1,20,00,000')); assert.deepEqual(a.deeds[0].money, { minor: 1200000000, currency: 'INR' });
 });
 test('the last gate stops a request that somebody forgot to mask', () => {
   assert.deepEqual(leaks('said: dinner with P1', me), []); for (const [s, k] of [['dinner with Asha', 'person'], ['dinner with आशा', 'person'], ['ABCPM1234F', 'pan'], ['call 9845012345', 'phone'], ['at Indiranagar', 'place'], ['a@b.co', 'email']]) assert.ok(leaks(s, me).includes(k), s);
@@ -217,16 +212,10 @@ test('"you two" counts nobody, and an order somebody gave themselves is not ours
   assert.equal(new Mask({ people: [], places: [] }).hide('not morning. dr said so, dr rao too'), 'not morning. dr said so, dr P1 too');
   for (const l of ['You must pay for the class.', 'Two of them came on {R1}.', 'You went two times.']) assert.ok(lineFaults(l, ['R1']).length, l);
 });
-test('a line in another language than the question is not shown', () => {
-  assert.ok(strays('La revisión de la moto vence el 12 de marzo, según lo que dijiste.', 'it')); assert.ok(strays('El turno es a la misma hora que la cresima.', 'it')); assert.ok(strays('The sleepover takes the place of the climbing club.', 'it')); assert.ok(strays('Nahi to subah ki bus roz neend leti rahegi.', 'en'));
-  for (const [s, l] of [['La revisione scade il 12 marzo.', 'it'], ['Cycle ke {F1} ghar ke fund se jayenge.', 'hi'], ['The film takes {F1} from the Goa fund.', 'en'], ['As I said, "kal nahi aana hai", and so it was.', 'en'], ['{C1} vezes este mês.', 'pt'], ['{C1}.', 'it']]) assert.ok(!strays(s, l), s);
-  assert.equal(theirVoice('', 'quando scade la revisione del motorino?').other, 'it'); assert.equal(theirVoice('', 'quando foi que troquei o filtro da água?').other, 'pt'); assert.equal(theirVoice('', '¿cuándo le cambié el aceite?').other, 'es');
-});
 
-// ---- Background jobs
-test('small background answers are believed only when they point at something real', async () => {
-  const kinds = [{ id: 'food', name: 'Food' }, { id: 'home', name: 'Home' }], e = (o: Record<string, unknown>) => new Engine(o).hands();
-  assert.equal(await fileEntry({ shop: 'Blue Cafe', size: 'small', before: [] }, kinds, e({ file_entry: { pick: 'K1' } })), 'food'); assert.equal(await fileEntry({ shop: 'Blue Cafe', size: 'small', before: [] }, kinds, e({ file_entry: { pick: 'K7' } })), null);
+test('a line in another language than the question is not shown', () => {
+  for (const l of ['Nahi to subah ki bus roz neend leti rahegi.', 'El turno es a la misma hora que la cresima.']) assert.ok(strays(l, 'en'), l);
+  for (const l of ['The film takes {F1} from the Goa fund.', 'As I said, "kal nahi aana hai", and so it was.']) assert.ok(!strays(l, 'en'), l);
 });
 
 // ---- The sealed guess
@@ -234,11 +223,10 @@ const asked = (n: number, right: number, more: Partial<Asked> = {}): Asked[] => 
 test('judged once for each block of 20, and never in between', () => {
   assert.deepEqual(judge(asked(20, 19)), { is: 'offer', right: 19 }); assert.deepEqual(judge(asked(20, 18)), { is: 'no', toGo: 20 }); assert.deepEqual(judge(asked(19, 19)), { is: 'no', toGo: 1 }); assert.deepEqual(judge([...asked(20, 0), ...asked(19, 19)]), { is: 'no', toGo: 1 }); assert.equal(judge([...asked(20, 0), ...asked(20, 20)]).is, 'offer'); assert.equal(judge(asked(20, 20, { undone: true })).is, 'no');
 });
-test('habit first, then the model, and a wider kind only when each narrow one is good', async () => {
+test('habit first, and a wider kind only when each narrow one is good', () => {
   const k = (about: string, answer: string, guess = answer): Asked => ({ kind: kindOf('renewal', about, 'small'), day: '2026-01-01', answer, guess }), many = (about: string, n: number, ok: number) => Array.from({ length: n }, (_, i) => k(about, 'lapse', i < ok ? 'lapse' : 'renew'));
   assert.equal(fromHabit([k('tv', 'renew'), k('tv', 'lapse'), k('tv', 'lapse')], ['renew', 'lapse']), 'lapse'); assert.equal(fromHabit([k('tv', 'lapse')], ['lapse']), null);
   assert.equal(family(kindOf('renewal', 'news', 'small'), [...many('tv', 5, 5), ...many('music', 5, 4)]).length, 10); assert.equal(family(kindOf('renewal', 'news', 'small'), [...many('tv', 5, 5), ...many('music', 5, 3)]).length, 0); assert.equal(family(kindOf('renewal', 'news', 'small'), many('tv', 4, 4)).length, 0);
-  const q = { text: 'Renew Hotstar?', kind: 'x · y · z', options: [{ key: 'renew', label: 'Renew' }, { key: 'lapse', label: 'Let it lapse' }] }; assert.equal(await guess(q, [], [], new Engine({ guess: { pick: 'A2' } }).hands()), 'lapse'); assert.equal(await guess(q, [], [], new Engine({ guess: { pick: 'A5' } }).hands()), null);
 });
 test('after permission it still asks one in twenty, and two misses end it', () => {
   assert.ok(!stillAsk([], '2026-01-01', '2026-01-02')); assert.ok(stillAsk(asked(19, 19), '2026-01-01', '2026-01-02')); assert.ok(!stillAsk([...asked(1, 1, { checked: true }), ...asked(18, 18)], '2026-01-01', '2026-01-02')); assert.ok(stillAsk([], '2026-01-01', '2026-04-03'));

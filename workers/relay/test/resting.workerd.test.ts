@@ -4,9 +4,9 @@ import relay from '../src/index.ts';
 import { ask, E, till } from './ask.ts';
 
 test('without a model key the clock is off: it asks nobody, writes nothing down and does not end in an error, also when there was a key before', async () => {
-  const f = vi.fn(); vi.stubGlobal('fetch', f); await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => { s.storage.kv.put('asked:understand', Date.now() - 50 * 60_000); s.storage.kv.put('cold:understand', 9); });
+  const f = vi.fn(); vi.stubGlobal('fetch', f); await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => { s.storage.kv.put('asked:act', Date.now() - 50 * 60_000); s.storage.kv.put('cold:act', 9); });
   for (const key of [undefined, '']) await relay.scheduled({} as never, { ...E, MODEL_KEY: key } as never); expect(f).not.toHaveBeenCalled();
-  expect(await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => [s.storage.sql.exec('SELECT count(*) AS c FROM spent').one().c, s.storage.kv.get('kept:understand')])).toEqual([0, undefined]);
+  expect(await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => [s.storage.sql.exec('SELECT count(*) AS c FROM spent').one().c, s.storage.kv.get('kept:act')])).toEqual([0, undefined]);
 });
 test('without a model key the relay rests: it calls nobody and uses up no ticket', async () => {
   const f = vi.fn(); vi.stubGlobal('fetch', f);

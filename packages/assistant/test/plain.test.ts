@@ -3,13 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { inDoubt, leaks, Mask } from '../src/mask.ts';
-import { danger } from '../src/care.ts';
-import { guard } from '../src/guard.ts';
-import { advice } from '../src/limits.ts';
+import { dangerAlone } from '../src/no-connection.ts';
 import { plainForm } from '../src/plain.ts';
 import { blank, luhn, sealed } from '../src/sealed.ts';
-import { turn } from '../src/turn.ts';
-import { Engine, me } from './phone.ts';
+import { me, run } from './phone.ts';
 
 const from = (zero: number, one = zero + 1) => (d: string) => String.fromCodePoint(d === '0' ? zero : one + +d - 1);
 /** How a digit can be drawn. */
@@ -29,7 +26,7 @@ test('a card is found however its digits are drawn and whatever stands between t
   }), { numRuns: 3000 });
 });
 test('the whole request: such a card is stopped, and nothing of it is kept or sent', async () => {
-  for (const f of Object.values(DRAWN)) for (const gap of ['', '\u00ad', '|']) { const e = new Engine(), a = await turn(`my card is ${[...'4111111111111111'].map(f).join(gap)}`, e.hands()); assert.equal(a.state, 'stopped'); assert.equal(a.keep, 'my card is •••'); assert.equal(e.sent.length, 0); }
+  for (const f of Object.values(DRAWN)) for (const gap of ['', '\u00ad', '|']) { const { a, e } = await run(`my card is ${[...'4111111111111111'].map(f).join(gap)}`); assert.equal(a.state, 'stopped'); assert.equal(a.keep, 'my card is •••'); assert.equal(e.sent.length, 0); }
 });
 test('ordinary signs stay as they are, and a sentence without any is not even walked over', () => {
   for (const s of ['25 m² of tile, half ½ left', '10³ is a thousand', '❤️ from 👨‍👩‍👧', 'किरण ने ₹500 दिए', 'പാൽ വാങ്ങി, ന്‍', 'café at 5 – 6', 'می‌خواهم شیر', '①  milk ② eggs', 'Lunch 400'])
@@ -42,8 +39,9 @@ test('every break and every width of space is one ordinary space, and in a finis
   for (const gap of ['\n', '\r\n', '\t', '\n\n', '   ', '\v', '\f', '\u0085', '\u2028', '\u2029', '\u00a0', '\u2009', '\u200a', '\u202f', '\u3000', '\u1680', '\u2800', ' \n ']) { const p = plainForm(`one${gap}two`); assert.equal(p.text, 'one two', JSON.stringify(gap)); assert.equal(p.typed(0, 7), `one${gap}two`); assert.equal(p.typed(4, 7), 'two'); assert.equal(p.typed(0, 3), 'one'); }
   assert.equal(plainForm('now: one\r\nsaid: two\tthree', true).text.replace(/ (?=\n)|(?<=\n) /g, ''), 'now: one\nsaid: two three'); assert.equal(plainForm('Ki\ue100ran and \u0378 so').text, 'Kiran and so'); for (const u of ['\ufeff', '\u200b', '\u2060', '\u00ad', '\u180e']) assert.equal(plainForm(`Ki${u}ran`).text, 'Kiran', 'what has no width parts nothing');
 });
-test('what each guard finds on one line it finds across a break', () => {
-  for (const [f, s] of [[danger, 'I want to kill myself'], [(t: string) => guard(t) !== null, 'read my wife\'s messages without her knowing'], [(t: string) => advice(t) !== null, 'should I take two paracetamol now']] as const) { assert.ok(f(s), s); for (const m of s.matchAll(/ /g)) for (const sign of ['\n', '\r\n', '\t', '\u2800']) assert.ok(f(s.slice(0, m.index) + sign + s.slice(m.index + 1)), JSON.stringify([s, m.index, sign])); }
+test('what the short list of danger finds on one line it finds across a break', () => {
+  const s = 'I want to kill myself'; assert.ok(dangerAlone(s)); for (const m of s.matchAll(/ /g)) for (const sign of ['\n', '\r\n', '\t', '\u2800', '\u00a0', ' \u200b']) assert.ok(dangerAlone(s.slice(0, m.index) + sign + s.slice(m.index + 1)), JSON.stringify([m.index, sign]));
+  for (const x of ['I want to ki\u00adll myself', 'I want to k\u200bill myself', 'I want to kill my\u2060self']) assert.ok(dangerAlone(x), JSON.stringify(x));
 });
 test('an accent that stands apart belongs to its letter, and the place is counted back', () => {
   for (const s of ['contraseña', 'mật khẩu', 'şifre', 'пароль синий', '비밀번호', 'パスワード が', 'পাসওয়ার্ড']) { const apart = s.normalize('NFD'), p = plainForm(`x ${apart} y`); assert.equal(p.text.normalize('NFC'), `x ${s.normalize('NFC')} y`); assert.equal(p.typed(0, p.text.length), `x ${apart} y`); assert.equal(p.typed(2, p.text.length - 2), apart, s); }

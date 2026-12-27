@@ -6,7 +6,9 @@ import { amountsIn, parseAmount } from '../src/amounts.ts';
 import { INDIA } from '../src/india.ts';
 import { TYPED_WORDS } from '../src/india-words.ts';
 import { Mask, sealed } from '../src/mask.ts';
-import { digitWord, fillIndia, known, lacksIndia, needsIndia, NoTable, odd, rows, setIndia, typedWords, worth } from '../src/numbers.ts';
+import { digitWord, fillIndia, known, lacksIndia, needsIndia, NoTable, odd, rows, setIndia, worth } from '../src/numbers.ts';
+// @ts-expect-error: a plain script
+import { typedWords } from '../tools/india-words.mjs';
 
 afterEach(() => { setIndia(INDIA); });
 const hide = (s: string) => new Mask({ people: [], places: [] }).hide(s), all = Object.values(INDIA).flatMap((r) => r.split(' ')).filter((w) => w !== '-');

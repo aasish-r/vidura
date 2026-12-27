@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { leaks, Mask } from '../src/mask.ts';
 import { blank, inDoubt, sealed, secret } from '../src/sealed.ts';
-import { turn } from '../src/turn.ts';
 import { around } from '../src/beside.ts';
-import { Engine, reading } from './phone.ts';
+import { run } from './phone.ts';
 
 const nobody = { people: [], places: [] };
 /** Nothing of these words is in what may be kept, and the sentence stops. */
@@ -17,14 +16,14 @@ test('a word for a number that is on no list does not open the way for the other
 test('a secret of which no word can be read is one all the same', () => { caught('PIN blarg flonk zeep trindle', ['blarg', 'flonk', 'zeep', 'trindle']); caught('OTP er qwost brell zint vrask', ['qwost', 'brell', 'zint', 'vrask']); });
 test('in scripts without spaces too', () => { caught('密码是三零八九', ['三', '零', '八', '九']); caught('รหัส หนึ่งเก้าสสี่แปด', ['หนึ่ง', 'เก้า', 'แปด']); caught('PINတစ်ရှစ်လလေးခြောက်', ['တစ်', 'ရှစ်', 'လလေး', 'ခြောက်']); });
 test('nothing of it is asked, and nothing of it is kept', async () => {
-  const said = 'ଏଟିଏମ ପିନ ଛଅ ଶୂନ ପାଞ୍ଚ ଚାରି', e = new Engine({ understand: reading(['remember', { what: said }]) }), a = await turn(said, e.hands('turn-1', {}));
+  const said = 'ଏଟିଏମ ପିନ ଛଅ ଶୂନ ପାଞ୍ଚ ଚାରି', { a, e } = await run(said);
   assert.equal(a.state, 'stopped'); assert.equal(e.sent.length, 0); assert.deepEqual(a.deeds, []); assert.doesNotMatch(a.keep, /ଛଅ|ଶୂନ|ପାଞ୍ଚ|ଚାରି/); assert.match(a.line ?? '', /has not left this device.*Say it again without that/);
 });
 /** Ten pairs as people in India say a PIN, what speech recognition writes, and passwords made of ordinary words. */
 const SAID = ['मेरा एटीएम पिन अड़तालीस उनतीस','माझा पिन अठ्ठेचाळीस एकोणतीस आहे','আমার পিন আটচল্লিশ ঊনত্রিশ','મારો પિન અડતાલીસ ઓગણત્રીસ','ਮੇਰਾ ਪਿੰਨ ਅਠਤਾਲੀ ਉਣੱਤੀ','میرا پن اڑتالیس انتیس ہے','ମୋର ପିନ୍ ଅଠଚାଳିଶ ଅଣତିରିଶ','என் பின் நாற்பத்தெட்டு இருபத்தொன்பது','ನನ್ನ ಪಿನ್ ನಲವತ್ತೆಂಟು ಇಪ್ಪತ್ತೊಂಬತ್ತು','എന്റെ പിൻ നാല്പത്തിയെട്ട് ഇരുപത്തിയൊൻപത്','నా పిన్ నలభై ఎనిమిది ఇరవై తొమ్మిది','पिन है अड़तालीस उनतीस','mera atm pin adtalis untees','password is correct horse battery staple','my pin is four ate too nine','मेरा पासवर्ड नीला चाँद है','my atm pin is the year amma was born plus two',
 'my card number is four five one two and then the rest','the door code is my birthday backwards','otp sixty one forty four ninety','ATM PIN: XLVIII XXIX','le code pin c\'est quarante-huit vingt-neuf','die PIN ist achtundvierzig neunundzwanzig','el pin es cuarenta y ocho veintinueve','a senha é gato azul na janela','the wifi password is all lower case purple rain falls','pin forty-eight, twenty-nine','remember my pin half of ninety six and then twenty nine','my bank password is Ammas maiden name and my birth year','lakar ka code pachpan chhappan','кодовое слово пароль синий кит','パスワードはさくらとねこ','我的密码是生日倒过来','kata sandiku kucing biru besar','şifrem mavi kedi yirmi dokuz','PIN yangu ni arobaini na nane ishirini na tisa','the gate code is what we always use, the year of the flood'];
 test('one way out only: beside the word for a secret, whatever is not on the short list stays here, however ordinary it is', async () => {
-  for (const said of SAID) { const e = new Engine({ understand: reading(['remember', { what: said }]) }), a = await turn(said, e.hands('turn-1', {})); assert.equal(a.state, 'stopped', said); assert.equal(e.sent.length, 0, said); assert.equal(e.changes.length, 0, said); assert.match(a.keep, /•••/, said); }
+  for (const said of SAID) { const { a, e } = await run(said); assert.equal(a.state, 'stopped', said); assert.equal(e.sent.length, 0, said); assert.equal(e.changes.length, 0, said); assert.match(a.keep, /•••/, said); }
 });
 test('a third of the words on no list at all, and all of them', () => { for (const share of [3, 1]) for (const name of ['my pin is', 'password:', 'OTP', 'मेरा पिन', 'mera atm pin']) for (let i = 0; i < 40; i++) { const words = Array.from({ length: 4 }, (_, k) => ((i + k) % share ? ['four', 'nine', 'saat', 'आठ'][(i * 7 + k) % 4] : `v${'bcdfghjklm'[i % 10]}o${'npqrstvwxz'[k]}ek`)); caught(`${name} ${words.join(' ')}`, words); } });
 test('what only speaks of a PIN, a password or a door goes on', () => {

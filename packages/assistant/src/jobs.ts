@@ -27,7 +27,7 @@ const SPOKEN = { lang: { max: 20 }, mood: { max: 10 } } as const;
 
 export const jobs = {
   // The one reader (#192): a sentence into finished acts, with what is on record beside it. Nothing reads the sentence after it
-  act: job({ ...SONNET, version: 4, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 830,
+  act: job({ ...SONNET, version: 4, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 850,
     fields: { now: { max: 60 }, days: { max: 700 }, currency: { max: 3 }, hours: { max: 80 }, people: { max: 1200 }, medicines: { max: 1600, many: true }, open: { max: 2400, many: true }, goals: { max: 800, many: true }, before: { max: 800, many: true }, said: { max: 1200 } } }),
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
@@ -50,7 +50,6 @@ export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J][
 
 /** How long an app waits for an answer, whatever the relay's own limit is. It is in every app that is out there, so it leaves room for a slower model than today's. The relay says `late` by itself when its limit is up. */
 export const WAITS: Record<Kind, number> = { read: 16_000, words: 24_000, paper: 30_000 };
-
 
 /** Is this input what the job takes? Null when it is; otherwise what is wrong, without repeating any of it. `version`: the app is older than this relay. `early`: it is newer, and
  *  the relay will be along. A name we do not know is a newer app's too, so one that was given up keeps its name in the list below: an older app that asks for it is told that it is old. */

@@ -2,13 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
+import { askFirst } from '../src/before.ts';
 import { DIGITS } from '../src/digits.ts';
-import { act } from '../src/acts.ts';
 import { figured, leaks, Mask } from '../src/mask.ts';
 import { TIMES } from '../src/numbers.ts';
 import { blank, sealed } from '../src/sealed.ts';
-import { turn } from '../src/turn.ts';
-import { Engine, me, reading } from './phone.ts';
+import { me, run } from './phone.ts';
 
 const out = (s: string) => new Mask(me).hide(s);
 
@@ -26,15 +25,17 @@ test('beside a code, a card, a login or a paper the sentence stops, in the words
   }
 });
 test('the code of a door, a locker or a bike has a place under Sealed. A PIN, a password and a code that works once have none', async () => {
-  for (const s of ['My locker code is 4471, keep it safe', 'Le code de mon vélo est 2903, garde-le bien', 'the gate opens with 48 then 21', 'el candado es 4 7 1 9', 'Das Fahrradschloss hat den Code 4719', 'taale ka code 4719 hai', 'larmet är sju noll två ett']) { const a = await turn(s, new Engine().hands('turn-1')); assert.equal(a.state, 'stopped', s); assert.equal(a.sealed?.seal, true, `${s}: ${a.line}`); assert.deepEqual(a.deeds, []); }
-  for (const s of ['my atm pin is 4471', 'the bank locker otp is 448213', 'card pin 4471 for the locker', 'wifi password is Sunflower9', 'le code de ma carte est 4471', 'my phone unlocks with 4471', 'the gate app login is meerahome, pass Rose!77']) { const a = await turn(s, new Engine().hands('turn-1')); assert.equal(a.state, 'stopped', s); assert.equal(a.sealed?.seal, false, s); }
+  for (const s of ['My locker code is 4471, keep it safe', 'Le code de mon vélo est 2903, garde-le bien', 'the gate opens with 48 then 21', 'el candado es 4 7 1 9', 'Das Fahrradschloss hat den Code 4719', 'taale ka code 4719 hai', 'larmet är sju noll två ett']) { const { a } = await run(s); assert.equal(a.state, 'stopped', s); assert.equal(a.sealed?.seal, true, `${s}: ${a.line}`); assert.deepEqual(a.deeds, []); }
+  for (const s of ['my atm pin is 4471', 'the bank locker otp is 448213', 'card pin 4471 for the locker', 'wifi password is Sunflower9', 'le code de ma carte est 4471', 'my phone unlocks with 4471', 'the gate app login is meerahome, pass Rose!77']) { const { a } = await run(s); assert.equal(a.state, 'stopped', s); assert.equal(a.sealed?.seal, false, s); }
 });
 test('an ordinary sentence with a card or a code in it goes on', () => {
   for (const s of ['paid 4500 on the credit card', 'atm se 5000 nikale', 'passport appointment 14 jan 10:30', 'passport office tomorrow 10 30', 'promo code 500 off', 'Postleitzahl 10115', 'change my pin at 6', 'tried the pin 3 times', 'the wifi is slow', 'alarm is 6:30', 'reset the gmail password before friday', 'card bill due 19 dec', 'código de vestimenta é branco', 'recharge the metro card, 300']) { assert.deepEqual(sealed(s), [], s); assert.deepEqual(leaks(out(s), me), [], s); }
 });
-test('a sentence with a number hidden is filed as it was said', async () => {
-  const e = new Engine({ understand: reading(['spend', { what: 'groceries', amount: 'NUMBER1', day: 'today' }]) }), a = await turn('groceries 1240', e.hands('turn-1'));
-  assert.equal(a.state, 'done'); assert.deepEqual(a.deeds[0].money, { minor: 124000, currency: 'INR' }); assert.ok(!JSON.stringify(e.sent).includes('1240'));
+test('what was bought and paid with a card is no code', () => {
+  for (const said of ['Petrol 2000 on my HDFC card', 'petrol 500 on card', 'Groceries 1450 on my card', 'Amazon 1499 on card', 'Lunch and coffee 640 on my card', 'Swiggy 640 on ICICI card today', 'netflix 6,499 on my card']) assert.deepEqual(sealed(said), [], said);
+});
+test('and a figure that may be the PIN of a card still stops, whatever stands round it', () => {
+  for (const said of ['use 4821 on my HDFC card', '4821 on my HDFC card', 'new 4821 on my card', 'mine 4821 on the card', 'it is 4821 on my card', 'HDFC 4821 on my card', 'remember 4821 on my card', 'Amma 4821 on her card', 'Kiran 4821 on my card', 'Meera 4821 on the HDFC card', 'Zudio 1499 on card', 'phone 4821 on my card', 'blue 4821 on my card', 'office 4821 on card', 'petrol Kiran 4821 on my card', 'card 4821 on HDFC', 'petrol pin 2000 on my HDFC card', 'petrol 2000 on my HDFC card pin', 'ATM 2000 on card', 'my HDFC card is 2000', 'petrol 2000 on my card, code 4821', 'locker 4821 to open']) assert.ok(sealed(said).length > 0, said);
 });
 test('a mark says nothing of what it hides: not its length, and not that two are the same', () => {
   assert.equal(out('4821 or 4821 or 90210'), 'NUMBER1 or NUMBER2 or NUMBER3'); const m = new Mask(me), a = m.hide('groceries 1240'); assert.equal(m.hide('groceries 1240'), a); assert.notEqual(m.hide('sofa 1240'), 'sofa NUMBER1');
@@ -42,9 +43,6 @@ test('a mark says nothing of what it hides: not its length, and not that two are
 });
 test('two pieces of one line never share a mark, though they are found in two ways', () => {
   for (const s of ['\u{10000}0!\u{10000}@ 600\n\u1000#\u{10000}<', 'Rose!77x 4821', '4821 Rose!77x 90210', 'ab#7c 600 zz#8d 700']) { const m = new Mask(me), h = m.hide(s); assert.equal(m.show(h).text, s, h); }
-});
-test('a sum that the model could not see is found again: what was ticked off with its price was paid', async () => {
-  const e = new Engine({ understand: reading(['done', { what: 'co-op instalment NUMBER1', day: 'yesterday' }]) }), a = await turn('co-op instalment 4,350 done yesterday', e.hands('turn-1')); assert.equal(a.deeds[0].do, 'spend'); assert.equal(a.deeds[0].what, 'co-op instalment'); assert.deepEqual(a.deeds[0].money, { minor: 435000, currency: 'INR' });
 });
 test('the last gate knows a number that somebody forgot to hide', () => { for (const s of ['said: the shed is 4821', 'before: x\nsaid: sju noll två ett']) assert.ok(leaks(s, me).includes('number'), s); });
 
@@ -86,12 +84,9 @@ test('and an ordinary sentence with such words in it goes as it is: above all, n
   for (const s of ['do do that', 'no no no', 'na na na', 'și să nu uit de pâine', 'at nine thirty', 'the bank opens at nine thirty', 'sat at 11 till 2', 'aaj sabzi pe teen sau chalis kharch hue', '3 to 5 to 7', 'from 2 to 3 or 4 to 5', '2 do 3 to 4', 'have to go to the bank', 'only two to go', 'i rent one at 95 a day', 'bake at one eighty', 'do be do be do']) { assert.equal(out(s), s); assert.deepEqual(leaks(s, me), [], s); assert.ok(!figured(s), s); }
   for (const [s, kept] of [['fifty fifty, once the wheat is sold', 'once the wheat is sold'], ['flat four one five soon', 'soon'], ['char saat do baat karo', 'baat karo']]) assert.ok(out(s).endsWith(kept), out(s));
 });
-test('a laugh, a no and a key that sticks do not go to a model, are kept as they are, and nobody is asked about a number. A code is asked about, or stops', async () => {
-  const way = async (s: string) => { const e = new Engine(); e.more.send = async (job, input) => { e.sent.push({ job, input: input as Record<string, string> }); return { ok: true, out: { acts: [act('remember', { what: (input as { said: string }).said })], unsure: 'none' } }; }; const a = await turn(s, e.hands('turn-1')); return { a, sent: JSON.stringify(e.sent) }; };
-  for (const s of ['ha ha ha ha', 'no no no no', 'to to to to', 'do do do do do do']) { const { a, sent } = await way(s); assert.equal(a.question, undefined, s); assert.equal(a.keep, s); assert.ok(!sent.includes(s), sent); }
-  for (const s of ['to to to', 'two two']) { const { a } = await way(s); assert.equal(a.question, undefined, s); assert.equal(a.keep, s); }
-  for (const [s, w] of [['it is do do do do', 'do do do do'], ['it is double five double seven', 'double five double seven'], ['it is do 2 do 2', 'do 2 do 2']]) { const { a, sent } = await way(s); assert.ok(a.question, s); assert.equal(a.keep, 'it is •••'); assert.ok(!sent.includes(w), sent); }
-  for (const [s, keep] of [['the gate is double five double seven', 'the gate is •••'], ['pan A A A A A 0 0 en de N', 'pan •••']]) { const { a, sent } = await way(s); assert.equal(a.state, 'stopped', s); assert.equal(a.keep, keep); assert.equal(sent, '[]'); }
+test('a laugh, a no and a key that sticks are kept as they are, and nobody is asked about them. The code of a gate stops', async () => {
+  for (const s of ['ha ha ha ha', 'no no no no', 'to to to to', 'do do do do do do', 'to to to', 'two two']) { const { a } = await run(s); assert.equal(askFirst(s, me), undefined, s); assert.equal(a.state, 'done', s); assert.equal(a.keep, s); }
+  for (const [s, keep] of [['the gate is double five double seven', 'the gate is •••'], ['pan A A A A A 0 0 en de N', 'pan •••']]) { const { a, e } = await run(s); assert.equal(a.state, 'stopped', s); assert.equal(a.keep, keep); assert.deepEqual(e.sent, []); }
 });
 test('the dice: only such small words, in rows of three to sixteen, the same or mixed, and nothing says that it is a code', async () => {
   const calls = /^(?:no|na|nah|ha|he|ho|so|go|do|to|ok|yo|hey|nee|ne|si|da|ja)$/i; let four = 0;

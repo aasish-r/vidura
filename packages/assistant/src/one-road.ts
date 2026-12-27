@@ -9,6 +9,7 @@ import { keepable, secrets } from './before.ts';
 import { confirm, notTold, partLine, plainVoice, ringsSay } from './confirm.ts';
 import { WISHES } from './hands.ts';
 import type { Answer, Asks, FocusSaid, Hands, Named, OnRoad, Option, Took, Why } from './hands.ts';
+import { jobs } from './jobs.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { medicineAct, type MedicineAct } from './medicine-act.ts';
@@ -126,20 +127,27 @@ function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | und
   out.deeds.push({ do: 'log', what: name, dose: name, ...left, ...many, ...(!turn && mine.length && !a.times?.length && a.do === 'med_taken' ? { another: true as const } : {}), ...(turn ? { turn: { id: turn.id, at: turn.at }, picked: true as const } : {}), when: { day, ...(a.time ?? at ? { at: a.time ?? at } : {}) } });
 }
 
+/** A contact can be named by somebody else, "Farah, call 1800 555 0199". Such a name is said without its number or its link, and is still found and hidden as it stands on record. */
+const ODD = /\p{Nd}(?:[\s().-]{0,2}\p{Nd}){6}|[@/<[]|\p{L}\.\p{L}{2}|(?:\p{L}+ ){8}/u;
+async function tamed(on: OnRoad): Promise<OnRoad> {
+  if (!on.on.people.some((p) => ODD.test(p.name))) return on; const { tame } = await import('./guard.ts');
+  return { ...on, on: { ...on.on, people: on.on.people.map((p) => (ODD.test(p.name) ? { ...p, name: tame(p.name), also: [p.name, ...p.also ?? []] } : p)) }, is: new Map([...on.is].map(([k, x]) => [k, k[0] === 'P' && ODD.test(x.name) ? { ...x, name: tame(x.name) } : x])) };
+}
 /** `answers`: what they tapped or said in reply to a question of ours, about `said`. */
 export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] }): Promise<Answer> {
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = keepable(said, h.me.cleared), base = nothing(keep); if (!said) return base;
   // The one button that ends everything sends its own name, letter for letter. It opens that page also where no AI can be reached, and nothing goes by being said.
   if (said === ALL_GONE) return { ...base, state: 'done', opens: 'forgetEverything' };
+  // Of a long page the AI hears only the beginning, so danger is looked for here.
   // A sentence that stays here, because of what stands in it or because the words that find such things have not come, is heard by no AI. Danger in it opens the page all the same, and nothing is sent.
-  if (dangerAlone(said) && (!listHere() || lacksIndia(said) || (said !== h.me.cleared && secrets(said).length))) return care(keep, h, v);
+  if (dangerAlone(said) && (said.length > jobs.act.fields.said.max || !listHere() || lacksIndia(said) || (said !== h.me.cleared && secrets(said).length))) return care(keep, h, v);
   // What is under the lock never leaves, and it is said so.
   // Nothing of it goes to the AI, so here too the short list hears danger, and the page comes before the lock.
   if (secrets(said).length && said !== h.me.cleared) return dangerAlone(said) ? care(keep, h, v) : secretStop(said, h, v, keep);
   // A note is a note as it stands, and no model reads it. Danger in it opens the page all the same.
   if (h.me.noting) return dangerAlone(said) ? care(keep, h, v) : written([{ do: 'note', what: said, when: {} }], h, quiet, base);
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
-  const on = await h.road?.(); if (!on) return { ...base, line: say('failed', {}, quiet) };
+  const read = await h.road?.(); if (!read) return { ...base, line: say('failed', {}, quiet) }; const on = await tamed(read);
   const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown } = given({ ...on.on, ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
   // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), rows = (field: string, mark: string): Took[] => [...on.is].flatMap(([k, x]) => (k[0] === mark && ids.has(k) ? [{ field, row: +k.slice(1) - 1, of: x.ids }] : []));

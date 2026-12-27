@@ -33,7 +33,7 @@
   {
    "from": "2031-02-20T00:00:00.000Z",
    "hours": 24,
-   "job": "understand",
+   "job": "act",
    "version": 4,
    "model": "claude-haiku-5-5",
    "how": "ok",
@@ -97,7 +97,7 @@
   {
    "from": "2031-02-21T00:00:00.000Z",
    "hours": 24,
-   "job": "understand",
+   "job": "act",
    "version": 4,
    "model": "claude-haiku-5-5",
    "how": "ok",
@@ -161,7 +161,7 @@
   {
    "from": "2031-03-02T08:00:00.000Z",
    "hours": 1,
-   "job": "understand",
+   "job": "act",
    "version": 4,
    "model": "claude-haiku-5-5",
    "how": "ok",

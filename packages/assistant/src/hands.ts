@@ -6,7 +6,6 @@ import type { Deed, Money, Query } from './acts.ts';
 import type { CareScreen } from './care.ts';
 import type { Input, JobName } from './jobs.ts';
 import type { Known } from './mask.ts';
-import type { Opens } from './reader.ts';
 import type { OnRecord } from './road.ts';
 import type { Rhythm } from './rhythm.ts';
 
@@ -152,6 +151,8 @@ export interface OnRoad { on: OnRecord; /** The sentences before, and what was m
 export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** How often the medicine rang when this was asked. Is it another way by the time of the tap, it is asked anew (keeps-days.ts). */ was?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** With `works`: the longest day that was said with them. */ most?: number; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: { as: string; all: string[] }; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
+/** Things only the app can open or start. The engine turns each into a page or a command. */
+export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];

@@ -1,10 +1,9 @@
 // The careful choices: our own sentence first, one of a model's behind it at most, and nothing weighed. From set twelve, with other people.
-import './many-languages.ts';
 import assert from 'node:assert/strict'; import { registerHooks } from 'node:module'; import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
 import { type Careful, KINDS, kindOf, ours as said7, unfit } from '../src/careful.ts';
 import * as WORDS from '../src/careful-lines.ts';
-import { say, theirVoice, type Voice, voiceFor } from '../src/lines.ts';
+import { say, type Voice, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { choose } from '../src/speak.ts';
 import { Engine } from './phone.ts';
@@ -55,10 +54,10 @@ test('where the call fails the kind is asked once more, and not a third time', a
 test('when the file with our sentences cannot be had, the short care line stands there, and never silence', async () => {
   const hook = registerHooks({ resolve: (what, c, next) => { if (what === './careful-lines.ts') throw new Error('it did not come'); return next(what, c); } });
   try {
-    for (const [said, v] of [['sign it for my cousin at the court?', 'en'], ['firmo el préstamo para mi primo, me lo pide hoy en el juzgado', 'es'], ['soll ich zum Gericht gehen oder nicht, es geht um meinen Sohn', 'de']] as const) {
-      const a = await go(said, 'child', 'Er könnte Angst haben.'), voice = voiceFor('', said); assert.equal(theirVoice('', said).other ?? 'en', v); assert.ok(a.line.length > 30, said); assert.ok(a.bare || a.careful === 'sign', said); if (!a.jobs.includes('careful')) assert.equal(a.line, say('care', {}, voice));
+    for (const said of ['sign it for my cousin at the court?', 'do i go to the court or not, it is about my son']) {
+      const a = await go(said, 'child', 'He may be afraid.'), voice = voiceFor('', said); assert.ok(a.line.length > 30, said); assert.ok(a.bare || a.careful === 'sign', said); if (!a.jobs.includes('careful')) assert.equal(a.line, say('care', {}, voice));
     }
-    const home = await go('der Vater will bei uns einziehen, und die Lena weiß es noch nicht', 'home'); assert.equal(home.line, say('care', {}, voiceFor('', 'der Vater will bei uns einziehen, und die Lena weiß es noch nicht'))); assert.match(home.line, /needs a person/); assert.ok(home.bare); assert.ok(!home.jobs.includes('careful'));
+    const home = await go('my father wants to move in with us, and lena does not know it yet', 'home'); assert.equal(home.line, say('care', {}, voiceFor('', 'my father wants to move in with us, and lena does not know it yet'))); assert.match(home.line, /needs a person/); assert.ok(home.bare); assert.ok(!home.jobs.includes('careful'));
   } finally { hook.deregister(); }
 });
 test('a choice that is danger to somebody is a careful one like any other: ours says whom to ask, what a model weighed is thrown away, and no emergency number stands there', async () => {

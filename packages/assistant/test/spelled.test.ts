@@ -2,15 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { act } from '../src/acts.ts';
 import { DIGITS } from '../src/digits.ts';
 import { blank, leaks, Mask, type SealedKind, sealed } from '../src/mask.ts';
 import { pieces } from '../src/pieces.ts';
 import { luhn } from '../src/sealed.ts';
-import { turn } from '../src/turn.ts';
-import { Engine, me } from './phone.ts';
-
-const run = async (s: string) => { const e = new Engine(); e.more.send = async (job, input) => { e.sent.push({ job, input: input as Record<string, string> }); return { ok: true, out: { acts: [act('remember', { what: (input as { said?: string }).said ?? '' })], unsure: 'none' } }; }; const a = await turn(s, e.hands('turn-1')); return { a, all: JSON.stringify([a, e.sent, e.changes, e.steps]), e }; };
+import { me, run } from './phone.ts';
 
 test('spelled in English, Hindi, Telugu and Tamil, a sealed number is stopped, blanked and nowhere else', async () => {
   for (const [s, kind, seal] of [
@@ -54,8 +50,5 @@ test('two figures are no letter and its word', () => { for (const said of ['A A 
 test('a password is stopped in every language, on either side of the word for it, and stands nowhere', async () => {
   for (const [s, secret] of [['میری ای میل کا پاس ورڈ Akhrot#19Chinar ہے', 'Akhrot'], ['Akhrot#19Chinar میری ای میل کا پاس ورڈ ہے', 'Akhrot'], ['ای میل کا پاس ورڈ akhrotwala ہے', 'akhrotwala'], ['marmaladeoctopus is my wifi password', 'marmalade'], ['ఈమెయిల్ పాస్‌వర్డ్ mamidipandu', 'mamidi'], ['ઈમેલનો પાસવર્ડ Kesar#22Keri છે', 'Kesar'], ['ईमेल का पासवर्ड गुलाब#77 है', '77'], ['எனது கடவுச்சொல் Malli!2024', 'Malli'], ['メールのパスワードは Sakura#19Hana', 'Sakura'], ['wachtwoord van de mail: Tulp#19Kaas', 'Tulp'], ['סיסמה Rimon#19Etz', 'Rimon'], ['mailin şifresi Nar#19Agac', 'Nar#']] as const) { const { a, all, e } = await run(s); assert.equal(a.state, 'stopped', s); assert.equal(a.doubt, undefined, `${s}: it looks typed, so it is no question`); assert.ok(!all.includes(secret), `${s}: ${a.keep}`); assert.equal(e.sent.length, 0, s); assert.deepEqual(a.deeds, [], s); }
   for (const s of ['the gmail password is due for a change', 'Sunday is password day', 'پاس ورڈ بدلنا ہے', 'पासवर्ड Gmail का भूल गया', 'ganti kata sandi email nanti malam', 'reset the Netflix password tomorrow', 'wachtwoord vergeten']) assert.deepEqual(sealed(s), [], s);
-});
-test('what the mask hid as a secret is not written open into a record, though no word says that it is one', async () => {
-  for (const s of ['for the portal it is Akhrot#19Chinar', 'Wattle!77 for the club site']) { const secret = /\S+[#!]\S+/.exec(s)![0], { a } = await run(s); assert.ok(!JSON.stringify([a.deeds, a.keep]).includes(secret), `${s}: ${JSON.stringify(a.deeds)}`); }
 });
 test('the last gate knows a spelled number that somebody forgot to hide', () => { for (const s of ['said: the thing is a b x one two three four', 'said: h d f c 0 0 0 1 2 3 4']) assert.ok(leaks(s, me).length, s); });

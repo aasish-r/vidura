@@ -1,7 +1,7 @@
 // What is called neither PIN nor password is asked about too. Every word here is invented, and no wallet has these.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { otherwiseNamed, setList } from '../src/beside.ts';
+import { otherwiseNamed } from '../src/beside.ts';
 import { byAnotherName } from '../src/by-another-name.ts';
 import { leaks } from '../src/mask.ts';
 import { blank, sealed } from '../src/sealed.ts';
@@ -50,6 +50,6 @@ test('a page full of such names is read in the time of its length, and nothing o
 });
 test('a day like any other is no question, and a list of ours in a request stops nothing', () => {
   for (const s of ['the word of the day is tiger', 'ask the bank for the recovery form', 'buy seeds for the balcony', 'reset my security question tomorrow', 'I forgot my memorable word', 'her maiden name was Rao', 'what is a seed phrase?', 'in other words, 2 is enough', 'the first word he said was amma', 'change my memorable word on Monday', 'keep it a secret from Kiran, the party is on Friday', 'new wallet for Arjun 1200', 'Buy milk, eggs, bread, rice, dal and sugar']) assert.deepEqual(sealed(s), [], s);
-  for (const on of [true, false]) { setList(on); try { assert.deepEqual(leaks(`things: ${WORDS.join(', ')}`, me), []); } finally { setList(true); } }      // also before the rules are here
+  assert.deepEqual(leaks(`things: ${WORDS.join(', ')}`, me), []);
   assert.ok(leaks(`said: my seed phrase is ${ROW}`, me).length);
 });

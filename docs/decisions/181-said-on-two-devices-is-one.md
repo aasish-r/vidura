@@ -7,6 +7,11 @@
 - **In doubt there are two again:** when the one that stayed is taken back, or when somebody who had not heard of it changed the one that went, or stopped the one that stayed before the other was told. Clocks differ, so an hour is left for that.
 - Forgetting the one takes the other along. It has the same name.
 
+**One dose, too** (27 December, `one-dose.ts`). A dose that is no turn of a rule, on the day the medicine is begun or of one for when it is needed, was a record of each device, so one tablet stood there twice. A tick of a rule was one already.
+- **The same minute is one tablet,** or no hour at all, where the medicine has a single hour a day. A tick stands before a record beside it, one with an hour before one without, and then the lower id. It is not said in the bell, as with a tick.
+- **In doubt there are two:** another minute, a medicine with several hours a day and no hour said, two that one device told, and one more that was told after the first was heard of. That one gets the minute it was told, so it can be known from one that had heard of nothing. Two that were one warn for nothing, but one that was two could lead to a third.
+- **An Undo takes back its own word.** The dose stands as long as the other device's word does, and the answer says so.
+
 **Why.** Somebody who uses the browser first and the phone later said their medicine twice. It was marked as taken, and the phone rang for it again.
 
 **Weighed.**
@@ -19,4 +24,4 @@
 
 **What would change our mind.** Somebody who truly takes the same medicine twice at one minute and tells one device each.
 
-Held by: `packages/engine/test/both-said.test.ts` "it is as if the medicine had been told once"; `packages/engine/test/both-said.test.ts` "a third device that knew only one of them"; `packages/engine/test/both-said.test.ts` "said once in the bell"
+Held by: `packages/engine/test/both-said.test.ts` "it is as if the medicine had been told once"; `packages/engine/test/both-said.test.ts` "a third device that knew only one of them"; `packages/engine/test/both-said.test.ts` "said once in the bell"; `packages/engine/test/one-dose.test.ts` "the same dose told on two devices apart"; `packages/engine/test/one-dose.test.ts` "in any doubt there are two"; `packages/engine/test/one-dose.test.ts` "it still stands"

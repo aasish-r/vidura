@@ -414,7 +414,6 @@ export const LINES = table({
   saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
   saidOpen: { en: 'You said at {time}: “{words}” My question about it is still open.', hi: 'Aapne {time} par kaha tha: “{words}” Uske baare mein sawaal abhi khula hai.' },
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
-
   onlyEnglish: { en: 'I read {language}, but I can only answer in English so far.' },
   /** When nobody can be sure which language it is: a wrong name is worse than none. */
   /** The answer itself is in Hindi, so the note may not say English. */

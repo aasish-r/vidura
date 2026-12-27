@@ -7,7 +7,6 @@ packages/sync/src/sync.ts Sync.getFile: the app does not fetch files yet, #127
 packages/sync/src/sync.ts Sync.dropFile: the app does not take files out of the bucket one by one yet, #127
 packages/money/src/categories.ts teach: no page lets a person say what an entry was for, #128
 packages/money/src/explain.ts explain: a payment that is said is not held against the bank's line for it yet, #128
-packages/engine/src/answers/tasks.ts mailWords: the page of every entry comes back with the pages of money, #142
 packages/money/src/ahead.ts commitTo: a yes to a repeating payment does not come this way, #128
 packages/assistant/src/background.ts fileEntry: no model is asked which kind an entry is, #128
 packages/assistant/src/guess.ts kindOf: the sealed guess has no page yet, #128
@@ -63,5 +62,3 @@ workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/people.ts People: the relay calls it through Cloudflare, named in its wrangler.jsonc
 workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
 
-# Issue 142: what rests is cut in parts. Each of these goes with its cut, and all of them with the file before the issue is closed.
-packages/core/src/screens.ts haveOwe: the tests of papers ask it what a statement left behind; it goes with them, when files are only kept, #142

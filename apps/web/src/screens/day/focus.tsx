@@ -1,6 +1,9 @@
 // What somebody is on now, on top of today, and the offer at the hour of a task (#191).
 import { useSignal } from '@preact/signals';
 import type { Out } from '@vidura/engine';
+import type { FunctionComponent } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { shell } from '../../can-prf.ts';
 import { COPY } from '../../copy.ts';
 import { run } from '../../engine.ts';
 import { Button, Field, Pair, useRefused, Voice } from '../../parts/words.tsx';
@@ -24,4 +27,7 @@ const FocusOffer = ({ o }: { o: NonNullable<Day['begin']> }) => { const refused 
   <section class="card focus-card" aria-label={o.text}><Voice>{o.text}</Voice><Pair><Button small onClick={() => press('start')}>{o.yes}</Button><Button small look="text" onClick={() => press('leave')}>{o.no}</Button></Pair>{refused.line}</section>
 ); };
 
-export const FocusParts = ({ focus, begin }: Pick<Day, 'focus' | 'begin'>) => (focus ? <FocusCard f={focus} /> : begin ? <FocusOffer o={begin} /> : null);
+/** In the phone's app: may Vidura ask what pulled them? */
+const MayAsk = () => { const [Here, came] = useState<FunctionComponent>(); useEffect(() => { let here = true; void import('./focus-leave.tsx').then((m) => { if (here) came(() => m.FocusLeave); }, () => { /* the focus runs all the same */ }); return () => { here = false; }; }, []); return Here ? <Here /> : null; };
+
+export const FocusParts = ({ focus, begin }: Pick<Day, 'focus' | 'begin'>) => (focus ? <><FocusCard f={focus} />{shell && !focus.asks && <MayAsk />}</> : begin ? <FocusOffer o={begin} /> : null);

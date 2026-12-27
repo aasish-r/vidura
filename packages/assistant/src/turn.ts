@@ -212,7 +212,11 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   // "I want to track my health" begins something, the same with a model and without one. It is no entry, and nobody is shown a list of examples for it.
   // "Help me" alone weighs, and "Help me organise my life" does not: without those two words, is there anything heavy left in any part of it?
   if (!(weighs && heavy(text.replace(/\bhelp me\b/gi, 'please'), h.me.medicines?.map((m) => m.name))) && !h.me.noting && here?.tier !== 'command') { const w = await beginsWith(text, here ?? undefined, v, keep); if (w) return heardFirst(text, h, v, keep, w); }
-  if (!weighs && !h.me.noting && h.me.medicines?.length) { const both = await toldAndAsked(text, h, v, keep); if (both) return both; }
+  if (!weighs && !h.me.noting && h.me.medicines?.length) {
+    const doses = await doseRules(); if (doses?.unsaid(text, h.me)) return { ...nothing(keep), ...await takenBack(h, v) };
+    const hers = doses?.ofTheirs(text, h.me), read = hers && asksTaken(hers, h.me); if (hers && read) return carryOut(read, hers, h, new Mask(h.me), v, keep, []);
+    const both = await toldAndAsked(text, h, v, keep); if (both) return both;
+  }
   // The words of a button, typed: it does what a tap on it does.
   // Used, it is gone, and so is the question, as after a tap. An answer that reads the first sentence again would find itself there and never end.
   if (h.me.tap && !weighs) return { ...await settle(h.me.tap.option, h.me.tap.said, { ...h, me: { ...h.me, tap: undefined, asked: undefined } }, h.me.askedChange), keep, answers: true };

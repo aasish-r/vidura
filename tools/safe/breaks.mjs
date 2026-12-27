@@ -23,6 +23,9 @@ const BREAKS = [
   ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok,', 'list: list.name, green: true,', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],
   ['the careful ones alone are written down as all', 'tools/team/faults.ts', '!(all && l.careful) && ', '', 'tools/team/test/faults.test.ts', 'the careful ones alone are not all'],
   ['the faults about medicines hold no push', 'tools/safe/changed.ts', 'strict dose doses', 'strict', 'tools/team/test/faults.test.ts', 'danger, medicines, keys'],
+  ['a line that was changed does not bring its planted fault', 'tools/safe/changed.ts', 'f.parts.some(([a, b]) => from <= b && to >= a)', 'false', 'tools/safe/test/close.test.ts', 'when its line was changed'],
+  ['a planted fault whose line is gone counts as far away', 'tools/safe/changed.ts', 'if (at < 0) return true;', 'if (at < 0) return false;', 'tools/safe/test/close.test.ts', 'what cannot be told'],
+  ['green a few commits ago counts, whatever has come since', 'tools/team/faults.ts', '&& count(root, list, l.commit, all) === 0', '', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
   ['every planted fault holds a push again', 'tools/team/faults.ts', "...(all ? [] : ['--careful']), '--count')", "'--count')", 'tools/team/test/faults.test.ts', 'about something else holds no push'],
   ['main stays untested without a word where the last commit skips the runs', 'tools/team/push.ts', ".test(said)) for (const w of", ".test('')) for (const w of", 'tools/team/test/faults.test.ts', 'what GitHub passes over'],
   ['a commit that was green on its branch is played again on main', '.github/workflows/web.yml', "!cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'speed')", "!inputs.only || inputs.only == 'all' || inputs.only == 'speed'", 'tools/safe/test/workflows.test.ts', 'first looks whether'],
@@ -108,7 +111,7 @@ if (process.argv[2] === '--lines') {
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
 }
 // --since origin/main: only those near what has changed. Words of a fault's name: only those.
-const words = process.argv[2] ?? '', mine = pick(root, BREAKS, (b) => [b[1], b[4]]) ?? BREAKS.filter((b) => b[0].includes(words)); if (!mine.length) { say(`No fault has "${words}" in its name, so nothing is proven`); process.exit(1); }
+const words = process.argv[2] ?? '', mine = pick(root, BREAKS, (b) => [b[1], b[4]], (b) => b[2]) ?? BREAKS.filter((b) => b[0].includes(words)); if (!mine.length) { say(`No fault has "${words}" in its name, so nothing is proven`); process.exit(1); }
 for (const test of new Set(mine.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
 let missed = 0;
 for (const [what, file, from, to, test, name] of mine) {

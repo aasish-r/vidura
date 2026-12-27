@@ -51,7 +51,8 @@ const inside = (f: (p: ReturnType<typeof place>) => void, github?: string) => { 
 test('what touches the app is refused until its planted faults are green for exactly this commit', () => inside((p) => {
   p.put('packages/engine/src/a.ts', 'two'); const no = p.run('push'); assert.equal(no.code, 4, no.said); assert.match(no.said, /engine: 2\n/); assert.equal(p.onMain(), p.first);
   const played = p.run('faults'); assert.equal(played.code, 0, played.said); assert.match(played.said, /green engine: 2 of 2/);
-  const next = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, 'another commit, another run'); assert.equal(p.onMain(), p.first);
+  const word = p.put('docs/b.md', 'x'); assert.match(p.run('faults').said, /Nothing to play/, `nothing came near since: ${word}`);
+  const next = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, 'another commit that touches it, another run'); assert.equal(p.onMain(), p.first);
   assert.equal(p.run('faults').code, 0); assert.match(p.run('faults').said, /Nothing to play/); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), next);
 }));
 test('an unnoticed fault keeps the join out, and is named', () => inside((p) => {

@@ -25,10 +25,13 @@ function asked(zone: string, t: number): number {
   for (const x of f.formatToParts(t * 6e4)) p[x.type] = +x.value;
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 6e4 - t;
 }
-const offs = new Map<string, number>();
+/** What was asked before, for each zone by itself. A page asks thousands of times, so nothing is put together here to look it up: that alone was a tenth of all the time a test of the engine took. */
+interface Zone { offs: Map<number, number>; walls: Map<Wall, number> }
+const zones = new Map<string, Zone>(); let last: Zone | undefined, lastName = '';
+const zoneOf = (zone: string): Zone => { if (last && zone === lastName) return last; const z = zones.get(zone) ?? { offs: new Map(), walls: new Map() }; zones.set(zone, z); last = z; lastName = zone; return z; };
 const known = (zone: string, t: number): number => {
-  const key = `${zone}|${t}`, hit = offs.get(key); if (hit !== undefined) return hit;
-  if (offs.size > 50_000) offs.clear(); const o = asked(zone, t); offs.set(key, o); return o;
+  const { offs } = zoneOf(zone), hit = offs.get(t); if (hit !== undefined) return hit;
+  if (offs.size > 50_000) offs.clear(); const o = asked(zone, t); offs.set(t, o); return o;
 };
 /** Zone offset in minutes at an instant. Asking costs a good part of a millisecond on a slow phone, and a page looks at thousands of instants. Clocks change
  *  once or twice a year, so a day that begins and ends with one offset has it all day; only on a day when they change is each quarter of an hour asked for. */
@@ -38,6 +41,10 @@ export function offset(zone: string, t: number): number {
 }
 /** Clock time to instant. A time the clocks skip moves forward by the gap; a time that comes twice is the first one. */
 export function instant(w: Wall, zone: string): number {
+  const { walls } = zoneOf(zone), hit = walls.get(w); if (hit !== undefined) return hit;
+  if (walls.size > 50_000) walls.clear(); const t = reckoned(w, zone); walls.set(w, t); return t;
+}
+function reckoned(w: Wall, zone: string): number {
   const m = wallMin(w), a = offset(zone, m - offset(zone, m - DAY)), before = offset(zone, m - DAY), after = offset(zone, m + DAY);
   const ok = [m - before, m - after, m - a].filter((t) => t + offset(zone, t) === m);
   return ok.length ? Math.min(...ok) : m - before;

@@ -24,6 +24,12 @@ test('changes that name each other are looked at once, and every page opens; an 
   for (const x of [a, b, c]) assert.equal(typeof e.store.undone(x), 'boolean'); { const early = stampOf((START - 60_000) * 1000, dev), it = e.store.wrote(t.id, 'role')!; e.store.receive({ at: early, by: 'me', undoes: it, ops: op('text', 'x') }); assert.equal(e.store.undone(it), true); } await e.once('day', { day: '2026-12-24' }); assert.equal((await e.say('Buy milk')).state, 'done'); await e.idle(); e.stop();
 });
 
+for (const order of ['from the front', 'from the back']) for (const round of [false, true]) test(`twenty thousand changes that take each other back, received ${order}${round ? ' and closed into a circle' : ''}: "undo" does what it says`, { timeout: 60_000 }, async () => {
+  const N = 20_000, e = await life(), it = [...e.store.log.values()].find((c) => !c.undoes && c.ops.some((o) => o.f === 'rule'))!.at, at = (i: number) => stampOf((START + 60_000) * 1000 + i, '0007'), t = own();
+  const all = Array.from({ length: N }, (_, i) => packChange({ at: at(i), by: 'me', undoes: i ? at(i - 1) : round ? at(N - 1) : it, ops: [] })); mergeOf(e.store).receive(order === 'from the back' ? all.reverse() : all); if (!round) assert.deepEqual([it, at(0), at(N - 1)].map((x) => e.store.undone(x)), [false, true, false]);
+  assert.equal((await e.say('Buy bread')).state, 'done'); await e.idle(); assert.equal((await e.say('undo')).line, 'Back as it was: Buy bread.'); await e.idle(); assert.ok(!e.store.things('task').some((x) => /bread/i.test(x.name))); assert.ok((await e.once('day', { day: '2026-12-24' })).title); await e.once('bell', {}); assert.ok(own() - t < 5000); e.stop();
+});
+
 // Every page there is, from the engine's own list, with a whole life in which every single thing is damaged. It comes as bytes from another device, and is there again when the app is opened anew.
 const at = () => NOW * 60_000, engine = (o: object) => createEngine({ clock: at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', ...o });
 const things = (s: Store) => [...s.recs.values()].filter((r): r is Thing => 'role' in r);

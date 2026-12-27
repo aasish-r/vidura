@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useStill, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
+import { CalendarOffer, CalendarRead } from '../../parts/calendar-line.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { MakeTask, NoRing } from '../../parts/leave.tsx';
@@ -23,7 +24,7 @@ import { toToday } from '../week/choose.ts';
 type Day = Out<'day'>;
 
 /** Under today, folded to the next day until it is opened. A day opens on a tap; the timetable shows them all. */
-function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string }) {
+function RestOfWeek({ rest, day, calendar }: { rest: NonNullable<Day['rest']>; day: string; calendar: Day['calendar'] }) {
   const open = useSignal(kept.open), head = useRef<HTMLDivElement>(null);
   const unfold = () => {
     kept.open = open.value = true;
@@ -38,6 +39,7 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
           ? <To place={{ to: 'week', day }}>{COPY.timetable} <Chevron /></To>
           : <button type="button" aria-expanded="false" onClick={unfold}>{rest.text} <Chevron to="down" /></button>}
       </div>
+      <CalendarRead v={calendar} /><CalendarOffer v={calendar} />
       <ul role="list" class="rows plain">{shown.map((r) => <StripRow key={r.id} row={r} />)}</ul>
       {open.value && next && (
         <div class="next-week">
@@ -88,7 +90,8 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
         {v.could && <p class="for-day"><span>{COPY.say} </span><button type="button" onClick={() => void offer(v.could!)}>{v.could}</button></p>}
         {v.words && <Rows><ListRow row={{ id: 'words', name: COPY.allYouSaid, go: v.words }} /></Rows>}
-        {v.rest?.rows.some((r) => r.note) && !wide.value && <RestOfWeek rest={v.rest} day={day} />}
+        {/* On a laptop the week stands beside the day, and has the line itself. */}
+        {!wide.value && (v.rest?.rows.some((r) => r.note) ? <RestOfWeek rest={v.rest} day={day} calendar={v.calendar} /> : <><CalendarRead v={v.calendar} /><CalendarOffer v={v.calendar} /></>)}
       </div>
     </>
   );

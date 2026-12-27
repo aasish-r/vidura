@@ -120,7 +120,7 @@ export const L = {
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
   partNow: (to: string, n: number, from: string, stays: (readonly [string, number])[]) => { const h = (x: number) => (x === 60 ? 'one hour' : x < 60 ? `${x} minutes` : `${Math.round(x / 15) / 4} hours`); return `${upper(to)} now holds the ${h(n)} of ${from}. ${upper(stays.map(([d, x], i) => `${h(x)} ${i ? '' : x === 60 ? 'stays ' : 'stay '}on ${d}`).join(', '))}.`; },
   dayHas24: 'A day has 24 hours. Nothing was changed.', usualIsLonger: (n: number) => `Your usual day is ${Math.round(n / 15) / 4} hours long, so a longest day cannot be shorter. Say your hours anew if they are shorter now, like “I work Monday to Friday, 10 to 4”.`,
-  limits: { button: 'Change the limits', day: 'At most a day', extra: 'At most extra', set: 'Use these limits', hours: (n: number) => (n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`) },
+  limits: { hoursOf: 'Hours', button: 'Change the limits', day: 'At most a day', extra: 'At most extra', set: 'Use these limits', hours: (n: number) => (n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`) },
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',

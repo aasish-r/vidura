@@ -103,7 +103,8 @@ export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
               {v.thread.map((c) => <div key={c.when + c.text}><p class="label">{c.who} · {c.when}</p><p dir="auto">{c.text}</p></div>)}
             </section>
           )}
-          <Acts key={at.id} id={at.id} v={v} />
+          {/* Hours of work are nothing to be done or moved: they are said anew. */}
+          {!v.limits && <Acts key={at.id} id={at.id} v={v} />}
           {v.testing && <StillTested line={v.testing} />}
         </>
       )}

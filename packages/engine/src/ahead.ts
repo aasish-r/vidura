@@ -106,7 +106,8 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     const other = a.moved.filter((m) => !late.includes(m)), rest = other.filter((m) => m.to), first = rest[0]; if (!bad.length) for (const m of other.filter((x) => !x.to).slice(0, 2)) line.push(say('skips', { x: use(m.id, m.name) })); if (first?.to && !bad.length) { line.push(first.also ? say('halves', { x: use(first.id, first.name), d: say.day(first.to.day), l: say.day(first.also.day) }) : say('moves', { x: use(first.id, first.name), d: first.to.day === first.from.day ? `${say.day(first.to.day)}, ${clock(first.to.start!)}` : say.day(first.to.day) })); if (rest.length > 1) line.push(rest.length === 2 ? say('more1') : say('more', { n: String(rest.length - 1) })); }
   }
 
-  const more = l.way === 'asked' ? l.said.more : undefined; if (more && a.moreUntil) line.push(say('moreTaken', { n: say.longer(more.minutes), d: say.day(a.moreUntil) }));
+  // The way that is offered says it itself, right below. What was said in own words is said back here.
+  const more = l.way === 'asked' ? l.said.more : undefined; if (more && a.moreUntil && !(more.still && !a.open && !a.moved.length)) line.push(say('moreTaken', { n: say.longer(more.minutes), d: say.day(a.moreUntil) }));
   if (blank && !a.fresh.some((f) => f.unknown)) line.push(say('blank'));
   // What was told and is not counted is named, and what is missing is asked: one thing at a time.
   const wants = asked(open); if (open.length) { line.push(say('notTaken', { x: [...open.slice(0, open.length > 4 ? 3 : 4).map((x) => `“${cap(x.text)}”`), ...(open.length > 4 ? [say('andMore', { n: String(open.length - 3) }).toLowerCase()] : [])].join(', ') })); if (!l.sure && !a.fresh.some((f) => f.unknown)) line.push(open.length > 1 && wants ? say('howLongIs', { x: `“${cap(wants.text)}”` }) : wants ? say('howLong') : open.some((x) => x.words) ? say('sayLike') : ''); }

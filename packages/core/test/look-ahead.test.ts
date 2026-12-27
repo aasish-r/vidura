@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { type Ahead, keepAhead, longerDays, lookAhead, LIMIT_IDS, type Said, tookBefore, type Wanted } from '../src/look-ahead.ts';
+import { type Ahead, keepAhead, longerDays, lookAhead, type Said, tookBefore, type Wanted } from '../src/look-ahead.ts';
+import { LIMIT_IDS } from '../src/limits.ts';
 import { IST } from '../src/meera.ts';
 import { type Day, type Rec, type Wall } from '../src/schema.ts';
 import { Store } from '../src/store.ts';

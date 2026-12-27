@@ -3,7 +3,7 @@ import type { Row } from '../api.ts';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { paidOn } from './paid.ts';
-import { spoken, upper } from '../format.ts';
+import { spoken, upper, weekday } from '../format.ts';
 import { stillTested } from '../tested.ts';
 import { L, to } from '../lines.ts';
 import { dueDose, earlyDose, ends, goTo, inSentence, isDone, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
@@ -19,6 +19,8 @@ function pileOn(c: Ctx, side: string, day: Day): number | undefined {
 }
 const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;
 /** Soonest first: its day, then its deadline, then the order it was written down. The same on every device. */
+/** The hour so many minutes later, on whichever day that is. */
+const endClock = (at: string, n: number): string => { const m = (+at.slice(0, 2) * 60 + +at.slice(3, 5) + n) % 1440; return `2026-12-27T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${nextDay(c, t)?.when.day ?? '9'}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
 
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
@@ -51,7 +53,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(due ? [{ label: 'Due', value: day(due) + (t.due!.at ? `, ${t.due!.at}` : ''), field: 'due', raw: t.due }] : []),
       ...(h && !(h.when.day === due && !h.when.start) ? [{ label: 'Planned', value: h.when.start ? `${upper(spoken(c.f, h.when.day, c.today, h.when.start))}, ${c.f.clock(h.when.start)}` : upper(spoken(c.f, h.when.day, c.today)) }] : []),
       ...(done && t.rule ? [{ label: 'Done', value: 'Today' }] : []),                       // before what it repeats by, because "You said it yesterday" under the card is about that
-      ...(t.rule ? [{ label: t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
+      ...(t.give === 'hold' && t.rule?.at ? [{ label: L.limits.hoursOf, value: `${t.rule.on?.length ? [...t.rule.on].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => weekday(addDays('2026-12-27', d)).slice(0, 3)).join(', ') : ruleText(c, t.rule)}, ${c.f.clock(`${c.today}T${t.rule.at}`)} to ${c.f.clock(endClock(t.rule.at, t.rule.minutes ?? 0))}` }] : t.rule ? [{ label: t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
       ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
       ...(paid ? [{ label: 'Spent', value: paid.sum }] : []),
       ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),

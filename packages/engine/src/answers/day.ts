@@ -9,6 +9,7 @@ import { openHours, rings } from '../open-hour.ts';
 import { askedHere, silence } from '../ringing.ts';
 import { atText, folded, pickIn, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
+import { focusCard, focusOffer } from '../focus-now.ts';
 import { L, to } from '../lines.ts';
 import { READ } from '../opens.ts';
 import { calendarLine } from './reads.ts';
@@ -43,7 +44,7 @@ export function sleepAfter(c: Ctx, d: Day): DayViews['day']['out']['sleepAfter']
 
 /** Something of one's own today that an event of the calendar overlaps, and neither is over (#140). The first one: the page has room for one line. What gives way by itself, such as dinner, is not named. */
 function runsInto(c: Ctx): { mine: Happening; line: string } | undefined {
-  const all = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && h.state === 'planned' && h.when.start && h.when.minutes && span(h.when, c.w.zone)![1] > c.w.now), at = (h: Happening) => span(h.when, c.w.zone)!;
+  const all = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && !h.focus && h.state === 'planned' && h.when.start && h.when.minutes && span(h.when, c.w.zone)![1] > c.w.now), at = (h: Happening) => span(h.when, c.w.zone)!;
   const own = all.filter((h) => { const t = c.s.find(h.thing), give = giveOf(c.s, h); return !inCalendar(h) && !isNight(c.s, h) && !t?.serves && give !== 'hold' && give !== 'squeeze' && (!t || t.role === 'task' || ends(t)); });
   for (const mine of own) for (const h of all.filter((x) => inCalendar(x) && !unanswered(x))) { const [a, b] = at(mine), [x, y] = at(h); if (x >= b || a >= y) continue;
     const name = nameOf(c.s, h).trim(); return { mine, line: L.runsInto(inSentence(nameOf(c.s, mine)), name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name, c.f.clock((a < x ? h : mine).when.start!), Math.sign(a - x)) }; }
@@ -96,7 +97,7 @@ function restOfWeek(c: Ctx): DayViews['day']['out']['rest'] {
 
 export const dayViews: Pick<Impl<DayViews>, 'day'> = {
   day(c, { day: d }) {
-    const parts = dayOf(c.w, d), isToday = d === c.today, night = nightBefore(c, d);
+    const all = dayOf(c.w, d), isToday = d === c.today, on = isToday ? focusCard(c) : undefined, hid = new Set(c.s.between(addDays(d, -1), addDays(d, 1)).flatMap((h) => (h.focus && h.state !== 'skipped' ? [...(h.focus.block ? [h.focus.block] : []), ...(h.id === on?.card.id ? [h.id] : [])] : []))), rid = (hs: Happening[]) => (hid.size ? hs.filter((h) => !hid.has(h.id)) : hs), parts = { ...all, above: rid(all.above), notMarked: rid(all.notMarked), below: rid(all.below) }, night = nightBefore(c, d);
     const above = [...parts.above.filter((h) => !isSleep(h) && !inPassing(c, h)), ...parts.notMarked].sort((x, y) => (standsAt(c, x) ?? '') < (standsAt(c, y) ?? '') ? -1 : 1);
     const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), rows = (hs: Happening[]): Row[] => hs.map((h) => dayRow(c, h));
     // One thing at most stands out: the longest task still ahead of her today.
@@ -107,17 +108,17 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     const asks = isToday ? [...ending, ...c.coach?.tonight(c) ?? [], ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: askedHere(c, h.text ?? '', r.question!.text), options: r.question!.options.map(({ key, label }) => ({ key, label })), ...pickIn(c, r), ...(rings(c) && !(silence(c) === 'cannot' && askedHere(c, h.text ?? '', r.question!.text) !== r.question!.text) ? { mayRing: true as const } : {}) }))] : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
     const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
-    const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
+    const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = on?.line ?? first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
-      title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(said && (!bare || first) ? { line: said } : {}), ...(hit && begins && !first ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),
+      title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(on ? { focus: on.card } : {}), ...((o) => (o ? { begin: { id: o.id, text: o.text, yes: o.yes, no: o.no } } : {}))(isToday && !on ? focusOffer(c) : undefined), ...(said && (!bare || first || on) ? { line: said } : {}), ...(hit && begins && !first && !on ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now', ...calendarLine(c) } : {}),
       ...(asks.length ? { asks } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
       ...(isToday && c.doubts?.().length ? { doubts: c.doubts().map((x) => ({ id: x.id, line: say('isSecret', {}, x.voice), note: say('doubtWaits', {}, x.voice), at: atText(c, { when: { day: x.day, start: x.now } }), show: say('showIt', {}, x.voice), go: { to: 'turn' as const, id: x.id } })) } : {}),
-      ...(bare && !first && !asks.length ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
+      ...(bare && !first && !on && !asks.length ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
       // "One thing has no day", and right under it stands which one.
-      ...(isToday && bare && !first && !asks.length && !c.place.coming && !young && noDay(c.s, c.w.me, c.today).length ? { loose: noDay(c.s, c.w.me, c.today).slice(0, 3).map((t) => ({ id: t.id, name: t.name, tone: 'plain' as const, go: { to: 'task' as const, id: t.id } })) } : {}),
+      ...(isToday && bare && !first && !on && !asks.length && !c.place.coming && !young && noDay(c.s, c.w.me, c.today).length ? { loose: noDay(c.s, c.w.me, c.today).slice(0, 3).map((t) => ({ id: t.id, name: t.name, tone: 'plain' as const, go: { to: 'task' as const, id: t.id } })) } : {}),
       ...(rest ? { rest } : {}),
       ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(canBeTask(h) && couldBeTask(h.text ?? '') ? { held: true as const } : {}) })) } : {}),
     };

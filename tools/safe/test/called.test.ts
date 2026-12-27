@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { every, faults, uncalled } from '../called.ts';
+import { RULES } from '../quick.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..'), of = (files: Record<string, string>, beside: Record<string, string> = {}) => uncalled(new Map(Object.entries(files)), new Map(Object.entries(beside))).map((b) => `${b.file} ${b.name}`);
 test('a method that only a test calls is found, as the way to the bucket was', () => {
@@ -27,4 +28,6 @@ test('the list: what is missing, what is no longer true, what has no reason', ()
   assert.equal(n('# a word\na.ts x: waits for its page'), 0); assert.equal(n(''), 1); assert.equal(n('a.ts x: waits for its page\na.ts y: waits for its page'), 1); assert.equal(n('a.ts x: later'), 2); assert.equal(n('a.ts x: waits for its page\na.ts x: waits for its page'), 1);
 });
 test('in the app itself nothing is without a caller but what stands in the list', () => { const { n, found, bad } = every(root); assert.deepEqual(bad, []); assert.ok(n > 300 && found.length > 10, `${n} files, ${found.length} found`); });
-test('it stands in the check that runs before every push', () => assert.match((JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as { scripts: { lines: string } }).scripts.lines, /tools\/safe\/called\.ts/));
+test('it stands in the check that runs before every push', () => {
+  assert.equal((JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as { scripts: { lines: string } }).scripts.lines, 'node tools/safe/quick.ts lines'); assert.ok(RULES.some((r) => !r.quick && r.run.join(' ') === 'node tools/safe/called.ts'));
+});

@@ -157,7 +157,7 @@ export const LINES = table({
   correctedPlan: { en: 'That was wrong. The money is for {plan}, and I have changed it.', hi: 'Woh galat tha. Ab yeh paisa {plan} ke liye hai.' },
   correctedUnder: { en: 'That was wrong. It belongs to {plan} now.', hi: 'Woh galat tha. Ab yeh {plan} mein hai.' },
   correctedTask: { en: 'That was wrong. It is a task now.', hi: 'Woh galat tha. Yeh kaam hai.' },
-  correctedNote: { en: 'That was wrong. It is a note now.', hi: 'Woh galat tha. Ab yeh ek note hai.' },
+  correctedNote: { en: 'That was wrong. It is a note now.', hi: 'Woh galat tha. Yeh note hai.' },
   correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },

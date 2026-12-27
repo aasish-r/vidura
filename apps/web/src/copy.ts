@@ -20,7 +20,8 @@ export const NAMES: Record<PlaceName, string> = {
 export const COPY = {
   ask: 'Tell Vidura, or ask', speak: 'Speak', stop: 'Stop listening', send: 'Send', close: 'Close', youCouldSay: 'You could say',
   now: 'now', today: 'today', inCalendar: 'in your calendar', done: 'done', taken: 'taken', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
-  restOfWeek: 'The rest of the week', timetable: 'Timetable',
+  restOfWeek: 'The rest of the week', timetable: 'Timetable', weekBefore: 'The week before', weekAfter: 'The week after',
+  different: 'What was different', whatItIs: 'What', thatWeek: 'That week', usual: 'Usually', openWeek: 'Open that week',
   whatChanges: 'What changes', another: 'Show another way', used: 'What I used',
   nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.',
   wordForWord: 'Word for word, with what each became.', quoted: 'Only your words are quoted back to you. What you write in Notes, Vidura reads only when you ask about it.',
@@ -100,7 +101,7 @@ export const COPY = {
   },
   newer: { app: 'A newer Vidura wrote these records. Update the app on this phone to open them.', load: 'Load the page again', getting: 'Getting the newer one.', away: 'I could not get it just now. Your records are safe where they are. Try again when there is a connection.' },
   lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
-  every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', comingUp: 'Coming up', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
+  every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', nothingYet: 'Nothing yet', whichApps: 'Which apps count', comingUp: 'Coming up', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
   rowsWait: (n: number) => `${n === 1 ? 'One result waits' : `${n} results wait`} for your look.`, lookOver: 'Look them over',
   putRight: 'put right by you', thisIsRight: 'This is right', leaveOut: 'Leave it out', takeIn: 'Take it in again', whatIRead: 'What I read', labs: 'What labs measured', openNow: 'Opening it.',
   handed: 'Handed over', handOver: 'Hand over a statement, a lab report or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`,

@@ -100,7 +100,7 @@ test('a payment that is still to come is not called paid', async () => {
   const ms = (await demoEngine().once('line', { id: 'loan' })).drawing!.marks; assert.ok(ms.some((m) => m.ahead) && ms.some((m) => !m.ahead)); for (const m of ms) assert.equal(/paid/.test(m.text), !m.ahead, m.text);
 });
 test('a line’s own page begins where its readings do, and work hours are shares of all of them', async () => {
-  assert.ok((await demoEngine().once('line', { id: 'steps' })).drawing!.lived[0][0].x < 0.15); const w = (await page(demoEngine(), 'time')).groups[0].cards.find((k) => k.id === 'workhours')!; assert.ok(Math.abs(w.bars!.reduce((n, b) => n + b.share, 0) - 1) < 1e-9);
+  assert.ok((await demoEngine().once('line', { id: 'steps' })).drawing!.lived[0][0].x < 0.15); const w = (await demoEngine().once('time', {})).work!; assert.ok(Math.abs(w.bars!.reduce((n, b) => n + b.share, 0) - 1) < 1e-9);
 });
 test('what is put away is one figure and one line: the rate, or the month itself when it was another', async () => {
   const e = demoEngine(), k = await card(e, 'money', 'mf'); assert.deepEqual([k.name, k.value, k.note], ['Put away', '₹5,000 a month', '₹3,42,000']); assert.equal(new Set(k.drawing!.lived.flat().map((p) => p.value)).size, 1);

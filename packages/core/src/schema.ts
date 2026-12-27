@@ -124,6 +124,8 @@ export interface Happening extends Base {
   /** A place that may bring its hour forward, and never puts it off: `when.start` stands behind it and rings by itself, so an older version that does not know this
    *  field rings by the hour. Not looked at by `sound`: a place that cannot be read may cost the place and never the reminder. Read it with `byPlace` in places.ts. */
   byPlace?: ByPlace;
+  /** A day of the phone's apps (docs/decisions/219): which one was open when, to five minutes. The sums are the effects; this is only for drawing the day. An older version draws none. */
+  spells?: { thing: Id; at: Clock; minutes: number }[];
   effects: Effect[];
 }
 /** `test`: our own short name for what was measured. `word`: a result in words, or one with "<" before it, which is no point on a line. `unit`: as it is shown. `range`: the lab's own, as printed; `lo` and `hi` in the unit of the effect. `out`: outside it, by the lab's own figures or mark. `crit`: the lab marks it as critical, in its own words, on `page`. `dated`: the day is the one of the report, because no other was printed. */
@@ -194,7 +196,7 @@ const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = 
 const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
   needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
   line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
-const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}), lab: like({ test: str, name: str }, { word: str, unit: str, range: str, lo: num, hi: num, decimals: num }) });
+const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, spells: list(like({ thing: str, at: str, minutes: num })), moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}), lab: like({ test: str, name: str }, { word: str, unit: str, range: str, lo: num, hi: num, decimals: num }) });
 /** The newest `format` this version understands. 2: a figure with a point in it (`decimals`), on the values of a lab's report and on their lines. */
 export const FORMAT = 2;
 /** A newer Vidura wrote it, and says that this one would misread it. It is kept as it is until this one is updated. */

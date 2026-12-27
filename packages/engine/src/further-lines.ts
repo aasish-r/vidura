@@ -37,7 +37,7 @@ export const P = {
     range: (r: string) => `the lab’s range: ${r}`, rangeIs: (r: string) => `The lab’s own range that day: ${r}.`, bandIs: (r: string) => `the lab’s range, ${r}`, printedRange: 'Beside each stands the lab’s own range.', dayOfReport: ', the day of the report', values: (n: number) => `${n} ${n === 1 ? 'value' : 'values'}`, open: 'Open the paper',
   },
   // a line and a goal
-  noneYet: 'Nothing here yet.', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one', lately: (v: string) => `${v} on average, over the last four weeks.`,
+  noneYet: 'Nothing here yet.', yet: 'nothing yet', itsLine: 'Its line', yetThere: 'Nothing yet', firstPoint: 'Nothing on it yet. The first figure you tell me is its first point.', noLineOf: 'No line yet. Say what you want to see move, and it is drawn here.', noTodo: 'What is left to do for it stands here.', noGiven: 'The money and the time that went into it stand here.', weight: 'Weight', sleep: 'Sleep', steps: 'Steps', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one', lately: (v: string) => `${v} on average, over the last four weeks.`,
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
   reached: (now: string, aim: string) => `${now}. The ${aim} is reached.`,
   shortBy: (by: string, day: string) => `The plan is ${by} short for ${day}.`,
@@ -56,7 +56,7 @@ export const P = {
   },
   courseOver: (day: string) => `over, the last day was ${day}`, yesterday: 'yesterday',
   stopStep: 'Stop this step',
-  leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', goalEmpty: 'Nothing is on it yet. Say what you want to see move, or what has to be done.', timeGiven: 'Time given',
+  leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', timeGiven: 'Time given',
   // the health record
   shelfPlaces: 'Places', placesNote: 'Where these are is used on your phone, for reminders when you come or go. No model is told.', forgetPlace: (name: string) => `Forget where ${name} is? Its reminders ring by their hour.`,
   photo: 'photo', file: 'file', noHealth: 'Nothing is written down here. Tell me what a doctor should know, or hand over a report.', whatIKnow: 'What Vidura knows',
@@ -102,5 +102,5 @@ export const P = {
   keyLast: (a: string) => `If your devices are ever all gone${a}, and their lock with them, only this key lets you back in. Nobody else can.`,
   keyWarning: (kind: 'phone' | 'web', a: string) => `Lose this ${kind === 'phone' ? 'phone' : 'device'} without one${a}, and I cannot let you back in. Nor can anyone else.`,
   noLines: 'A line is one thing you want to see move. Name one, or only count something.',
-  tooFew: (n: number) => `${n} so far. A line needs a few more.`, noneNoted: (during: string) => `none noted ${during}`,
+  noneNoted: (during: string) => `none noted ${during}`,
 };

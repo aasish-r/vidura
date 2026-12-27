@@ -101,7 +101,7 @@ Everything in the first week works from what is said. In order of how soon it pa
 5. What an evening costs, once the week holds five or six things. **Third or fourth day.**
 6. A week placed around what is fixed. **First Sunday.**
 
-Lines need weeks. Until a line has three readings it is a row with a count, not a drawing.
+Every page of Track has its frame from the first day: the months, now, and its lanes. One reading is a dot on Now, two are joined (the owner, 27 December 2026, #184).
 
 ## The first week, day by day
 

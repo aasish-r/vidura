@@ -21,6 +21,9 @@ Issue 171. The owner, 27 December 2026: "I only want sign in with google." This 
 **On an emulator** there is no Google account, so the trials there look at the first page and at what is said without one, and then begin with the ways from before (`ways-before` in `google-on.ts`). It shows pages and opens nothing.
 
 **What it needs outside the code:** a client of the kind "Android" in the owner's project at Google, one for each name of the app and each signature.
+**What it needs outside the code:** a client of the kind "Android" in the owner's project at Google, one for each name of the app and each signature. A build whose signature is not the one that Google knows is red (`apps/android/signed-by.sh`).
+
+The web and the app together, with one invented Google and our real server: `apps/web/e2e/world/google-app.spec.ts`.
 
 **What would change our mind:** Google gives the browser and the app two different folders. Its pages do not say in so many words that they share one, so the first try on a real phone has to show it.
 

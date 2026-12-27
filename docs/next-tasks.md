@@ -12,7 +12,7 @@ For whoever goes on building without having been there. Every task is small enou
 6. A choice that changes what people see: draw it, ask the owner, and take the next task meanwhile. The drawings in `docs/design` are the plan.
 7. If something goes wrong three times, write down in issue 194 what you saw and take the next task.
 
-**Never:** put anything online, touch Cloudflare, delete a branch that begins with `kept/`, delete the testers' accounts, bring back a file that reads sentences by patterns, write a secret or anything about real people, prices or plans for selling into this public repository. English only for now. No new work on danger sentences, legal texts or security rounds: that comes back before strangers are let in.
+**Never:** put anything online, touch Cloudflare, delete the branch `kept/for-later` (old work, packed, with an index), delete the testers' accounts, bring back a file that reads sentences by patterns, write a secret or anything about real people, prices or plans for selling into this public repository. English only for now. No new work on danger sentences, legal texts or security rounds: that comes back before strangers are let in.
 
 ## The tasks
 
@@ -45,7 +45,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] E2. "Take out" for a bank statement (#186). (V1, 5)
 - [x] E3. The mail of banks brings in the past for Money (#186). (V1, 4)
 - [ ] E4. The limits of size go back down after A7. (PL1, 4)
-- [ ] E5. Old branches whose work is in `main` are deleted.
+- [x] E5. Old branches are packed into `kept/for-later`, with an index in its README, and the owner deletes them. A branch that is left over and not wholly in `main` is packed there too.
 
 **Waits for the owner:** everything on a real phone, going online, files in the cloud, places.
 

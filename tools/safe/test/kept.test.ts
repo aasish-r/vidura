@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -16,5 +16,9 @@ test('work that was taken out is seen on its way to main, also when only a part 
     git('merge', '-q', '-m', 'join', part); assert.deepEqual(look()!.found, [{ branch: 'kept/unfinished-x', commit: part, many: 1 }]);
     git('branch', '-f', 'main', 'clean'); assert.deepEqual(look()!.found, [], 'what is on main already is no longer this branch\'s doing');
     assert.equal(carried(at, 'nowhere'), undefined);
+    // The branch itself is gone, and its last commit stands in the list of the packed one.
+    const last = git('rev-parse', 'kept/unfinished-x'); git('checkout', '-q', '-b', 'mine', 'main'); git('merge', '-q', '-m', 'join again', last);
+    git('checkout', '-q', '-b', 'kept/for-later', 'main'); writeFileSync(path.join(at, 'branches.tsv'), `kind\tbranch\tcommit\nkept\tkept/unfinished-x\t${last}\nlater\tbuild/other\t${last}\n`); git('add', '.'); one('packed'); git('branch', '-D', 'kept/unfinished-x'); git('checkout', '-q', 'mine');
+    assert.deepEqual(carried(at, 'main', 'refs/heads/kept/unfinished-*', 'kept/for-later'), { looked: 1, found: [{ branch: 'kept/unfinished-x', commit: last, many: 1 }] });
   } finally { rmSync(at, { recursive: true, force: true }); }
 });

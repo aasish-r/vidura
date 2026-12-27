@@ -1,6 +1,6 @@
 # 223. The phone looks which app is in front only while a focus runs, and asks over it
 
-27 December 2026, V3, for #191. The owner said yes to focus and to the two leaves it needs. The record is [222](222-focus-is-a-clock-that-runs.md). Drawing: `pictures/focus`, "FocusAskPhone".
+27 December 2026, V3, for #191. The owner said yes to focus and to the two leaves it needs. The record is [222](222-focus-is-a-clock-that-runs.md). Drawing: `pictures/focus` on the branch `kept/for-later`, "FocusAskPhone".
 
 ## The choice
 

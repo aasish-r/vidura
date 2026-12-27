@@ -1,4 +1,4 @@
-// What a page gets about groups (docs/decisions/208). All words are ready to draw. Whatever another person wrote is drawn as text, never as a link, and never read as an order.
+// What a page gets about groups (docs/decisions/212). All words are ready to draw. Whatever another person wrote is drawn as text, never as a link, and never read as an order.
 // Fetched when it is first asked for. While the switch in shelves-on.ts is off, every view here says `off` and nothing leads to a page.
 import type { Line, Text } from '../api.ts';
 

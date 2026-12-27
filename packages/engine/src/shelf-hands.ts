@@ -1,5 +1,5 @@
 // What the engine lends to the shelves, with the lock before whatever changes who is in, and
-// the way from a sentence to a shelf: what a sentence may see of it, and the three things it may do (docs/decisions/208).
+// the way from a sentence to a shelf: what a sentence may see of it, and the three things it may do (docs/decisions/212).
 import { isDose, isThing, type Store, type Thing } from '@vidura/core';
 import type { Hands } from '@vidura/assistant';
 import type { Options } from './host.ts';

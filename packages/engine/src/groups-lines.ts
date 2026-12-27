@@ -1,4 +1,4 @@
-// What stands on the pages about groups (docs/decisions/208). Fetched with them. What a sentence answers is in packages/assistant/src/shelf-lines.ts.
+// What stands on the pages about groups (docs/decisions/212). Fetched with them. What a sentence answers is in packages/assistant/src/shelf-lines.ts.
 // No line names what somebody is, "he" or "she": nobody has told us.
 import { inWords, upper } from './format.ts';
 

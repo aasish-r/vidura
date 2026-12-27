@@ -1,4 +1,4 @@
-// The pages about groups and the steps in which somebody comes and goes, from an empty app on (docs/decisions/208, views/groups.ts).
+// The pages about groups and the steps in which somebody comes and goes, from an empty app on (docs/decisions/212, views/groups.ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GroupBack, Out, Views } from '../src/api.ts';

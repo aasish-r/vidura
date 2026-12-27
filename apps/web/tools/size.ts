@@ -91,7 +91,7 @@ const PARTS: Part[] = [
   { what: NAMELESS, when: 'when an amount is asked about, or a choice is', is: /^nameless-/, most: 14_000 },
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 9_000 },
   { what: 'a look ahead, in seven languages', when: 'when one is opened', is: /^ahead-/, most: 98_000 },
-  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/208). It is switched off', is: /^groups-/, most: 34_000 },
+  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212). It is switched off', is: /^groups-/, most: 34_000 },
   { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 16_000 },
   { what: 'when somebody works, in their own words', when: 'when a sentence names work and two hours', is: /^work-hours-/, most: 6_000 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 2_000 },

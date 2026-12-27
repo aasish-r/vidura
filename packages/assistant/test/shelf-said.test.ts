@@ -1,4 +1,4 @@
-// Which sentences are about what is shared, and which are not (docs/decisions/208). What is not named here plainly goes its usual way, so the second list matters as much as the first.
+// Which sentences are about what is shared, and which are not (docs/decisions/212). What is not named here plainly goes its usual way, so the second list matters as much as the first.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { own } from '../../../tools/safe/own-time.ts';

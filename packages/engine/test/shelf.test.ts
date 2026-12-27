@@ -1,4 +1,4 @@
-// What people share (docs/decisions/208), with real keys and the server in memory: three people and a tablet, one of them taken out, and what must not leave or come in.
+// What people share (docs/decisions/212), with real keys and the server in memory: three people and a tablet, one of them taken out, and what must not leave or come in.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { type Rec, Store, type Thing } from '@vidura/core';

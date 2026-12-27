@@ -1,4 +1,4 @@
-// What Vidura says about things that people share (docs/decisions/208). A part of lines.ts that comes only to somebody who shares something: docs/design/voice.md rules here too, and the same test reads it.
+// What Vidura says about things that people share (docs/decisions/212). A part of lines.ts that comes only to somebody who shares something: docs/design/voice.md rules here too, and the same test reads it.
 // Such a sentence is read in English and Hindi, so there are no rows for other languages. `hi` NEEDS A NATIVE SPEAKER'S READ before release.
 import { spoken, type Voice } from './lines.ts';
 

@@ -375,7 +375,7 @@ test('a start needs no file for locking a key to a holder, and one that does not
     for (const bad of [rand(72), b.store.slot('key')!, new Uint8Array(3)]) { a.store.write({ slots: { key: bad } }); away(); await assert.rejects(t.device(a.store, a.wallet), Offline); back(); assert.ok(equal((await t.device(a.store, a.wallet)).account.lock.key, b.account.lock.key)); }
   } finally { back(); }
 });
-test('a second vault beside one\'s own can be shared (decision 208): each sees it and nothing of the other\'s, words written apart both stand, and whoever is taken out gets nothing new', async () => {
+test('a second vault beside one\'s own can be shared (decision 212): each sees it and nothing of the other\'s, words written apart both stand, and whoever is taken out gets nothing new', async () => {
   const t = new Town(), rounds = async (...d: Dev[]) => { for (let i = 0; i < 3; i++) for (const x of d) await x.sync.round(); }, self = (d: Dev) => d.account.holders.find((h) => h.me)!.id;
   const meera = await t.device(), arjun = await t.device(); for (const d of [meera, arjun]) await d.account.begin(t.server.invite()); meera.say('the watch for his birthday'); arjun.say('a line of his own');
   const hers = await t.device(), his = await t.device(); await hers.account.begin(t.server.invite()); const key = await onPaper(hers); hers.put('key', { name: key }); hers.put('milk', { name: 'Milk', text: 'two litres' });

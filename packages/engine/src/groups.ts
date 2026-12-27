@@ -1,4 +1,4 @@
-// The pages about groups, the steps in which somebody comes and goes, and what a tap does (docs/decisions/208). Fetched when the first of them is needed.
+// The pages about groups, the steps in which somebody comes and goes, and what a tap does (docs/decisions/212). Fetched when the first of them is needed.
 // It draws what shelf.ts keeps, and holds nothing itself but one meeting that is going on.
 import type { Command, Done } from './api.ts';
 import { spoken, upper } from './format.ts';

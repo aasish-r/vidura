@@ -1,4 +1,4 @@
-// What people share: a vault of its own beside the person's, called a shelf (docs/decisions/208). It is made, locked, copied and forgotten by the code that does this for their own
+// What people share: a vault of its own beside the person's, called a shelf (docs/decisions/212). It is made, locked, copied and forgotten by the code that does this for their own
 // records. Its store is apart, so whatever comes from it, also something made up, can change that shelf and nothing else.
 import { type Change, type Id, type Rec, type Stamp, type Store, type Thing, tooLarge, wallAt } from '@vidura/core';
 import { b64, newLinkSecret, unb64 } from '@vidura/crypto';

@@ -28,7 +28,7 @@ export const LIMITS = {
   lone: 5_000_000,                // the same, while a single device is the only holder: nobody could open it without that device
   boxesADay: 2_000, newHoldersADay: 7, /** of those, kept for whoever is in properly: a key that nobody has confirmed cannot use up the day */ keptForHer: 2, linksADay: 20,
   writesADay: 3_000,              // everything else that writes a row: parts of a file or a snapshot, reminders, changes to a ring
-  /** What several people share is a vault of its own (docs/decisions/208). A person makes eight, and each month one more may be made. It is small, and more devices come into it in a day. */
+  /** What several people share is a vault of its own (docs/decisions/212). A person makes eight, and each month one more may be made. It is small, and more devices come into it in a day. */
   shelves: 8, shelf: 10_000_000, shelfHoldersADay: 24,
   reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
 } as const;

@@ -1,4 +1,4 @@
-# 208: A shelf is a second vault: how people share
+# 212: A shelf is a second vault: how people share
 
 **S1, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** Accepted by the lead on the same day, for up to eight people in a group and for several groups at once. **Steps 1 and 2 are built and switched off** (`packages/engine/src/shelves-on.ts`); the pages wait. For a small circle of people who know and trust each other, on Android, with Chrome beside it (the owner, 27 December). The simplest way in which the server cannot read what is shared.
 

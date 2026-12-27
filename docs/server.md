@@ -22,7 +22,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough. Of a file that is not whole yet, the date it goes if no more of it comes. With `FILES = "r2"` the bucket also notes when each part came, which the vault itself does not.
 - For a browser that may ring: the address of its push service, and for each hour that waits a number that says nothing, the time to five minutes, and a locked text, equally long for all. Any device of the person leaves them and takes them away. One that was sent is deleted.
-- Whether several people share it ([208](decisions/208-sharing-between-people.md)), and for a person's own vault how many such groups they have made lately. Not which ones, and not who is in them. It could conclude it, because one phone asks for all of them at the same moment.
+- Whether several people share it ([212](decisions/212-sharing-between-people.md)), and for a person's own vault how many such groups they have made lately. Not which ones, and not who is in them. It could conclude it, because one phone asks for all of them at the same moment.
 - Which parts of an early version are open for it, today medicines and help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 

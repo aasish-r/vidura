@@ -11,7 +11,7 @@ const same = (a: ArrayBuffer, b: Uint8Array): boolean => { const x = new Uint8Ar
 
 /** The word for invites of our own checks. Whoever comes with one is no person, and is counted nowhere. */
 export const CHECK = 'check';
-/** The word for an invite that makes a shelf, which several people share (docs/decisions/208). A shelf is no person either. */
+/** The word for an invite that makes a shelf, which several people share (docs/decisions/212). A shelf is no person either. */
 export const NOBODY = new Set([CHECK, SHELF]);
 
 export class Door extends DurableObject<Env> {

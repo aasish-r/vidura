@@ -1,4 +1,4 @@
-// Sentences about what is shared: "Add milk to our list", "Tell the family that the school is shut on Friday", "Who has the car papers?" (docs/decisions/208). The phone reads them alone,
+// Sentences about what is shared: "Add milk to our list", "Tell the family that the school is shut on Friday", "Who has the car papers?" (docs/decisions/212). The phone reads them alone,
 // in English and Hindi in Latin letters, and only for somebody who shares something. It takes what says plainly with whom, or names a thing that stands there. Everything else goes its usual way.
 import type { Deed } from './acts.ts';
 import type { Answer, Hands, Shares, SharedThing, SharedWith } from './hands.ts';

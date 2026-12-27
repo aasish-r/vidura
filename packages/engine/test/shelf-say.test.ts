@@ -1,4 +1,4 @@
-// The way from a sentence to a shelf and back, with three whole engines, real keys and the server in memory (docs/decisions/208, steps 1 and 2).
+// The way from a sentence to a shelf and back, with three whole engines, real keys and the server in memory (docs/decisions/212, steps 1 and 2).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MemoryServer } from '../../sync/src/memory.ts';

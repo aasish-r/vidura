@@ -43,10 +43,10 @@ object Guard {
         s.javaScriptCanOpenWindowsAutomatically = false; s.setSupportMultipleWindows(false); s.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
     }
 
-    /** Only an invitation and the link of a second device, at our own address. An app that names our screen itself goes past the filter in the manifest. */
+    /** Only an invitation, the link of a second device and the link to a group, at our own address. An app that names our screen itself goes past the filter in the manifest. */
     fun ours(link: String?): Boolean {
         val l = try { URI(link ?: return false) } catch (_: URISyntaxException) { return false }
-        return l.scheme == "https" && l.host == BuildConfig.HOST && l.port == -1 && l.userInfo == null && l.path in setOf("/i", "/link")
+        return l.scheme == "https" && l.host == BuildConfig.HOST && l.port == -1 && l.userInfo == null && l.path in setOf("/i", "/link", "/with")
     }
 
     // ---- the clipboard ----

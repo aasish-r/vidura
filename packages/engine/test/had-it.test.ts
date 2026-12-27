@@ -36,3 +36,10 @@ test('a course that begins today has its hour on a button, with its last day', a
   // A day that nobody understood still offers none: every hour on a button would be a guess (#149).
   const x = await life([], '2026-12-28T10:00'), a = await x.say('azithromycin 8 pm from the day after the scan'); assert.ok(!a.options.some((o) => /20:00/.test(o)), a.options.join(' / '));
 });
+test('"Set a reminder for Telma at 8 pm" has its hour on a button: "set" is no September there', async () => {
+  for (const [words, first] of [['Set a reminder for Telma at 7:30 every morning', '07:30, every day'], ['set a reminder to take Telma at 8 pm daily', '20:00, every day'], ['Set an alarm for Telma at 8 pm', '20:00, every day'], ['set reminder telma 8pm', '20:00, every day'], ['Can you set a reminder for Telma at 8 pm every day', '20:00, every day'], ['Please set a reminder for my BP tablet at 8 pm', '20:00, every day'], ['Set a daily reminder for Telma at 8 pm', '20:00, every day'], ['Set a reminder for Telma at 8 pm for 5 days', '20:00, every day until Fri 1 Jan']]) {
+    const x = await life([], '2026-12-28T10:00'), a = await x.say(words); assert.equal(a.options[0], first, `${words}: ${a.q} ${a.options.join(' / ')}`); assert.deepEqual(x.rings(), [], words);
+  }
+  // The month itself still offers no guess.
+  for (const words of ['Telma 8 pm a partir de set', 'Set a reminder for Telma at 8 pm at month end']) { const x = await life([], '2026-12-28T10:00'), a = await x.say(words); assert.ok(!a.options.some((o) => /every day/.test(o)), `${words}: ${a.options.join(' / ')}`); }
+});

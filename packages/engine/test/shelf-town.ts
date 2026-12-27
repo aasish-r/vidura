@@ -20,6 +20,9 @@ export class Town {
   async say(d: Person, text: string) { this.time += 60_000; const t = await d.e.say(text); await d.e.idle(); return t; }
 }
 export type Person = ReturnType<Town['open']>;
+/** Put on the list of a group, and what somebody does with it there. What is said to a group is an act of the AI and comes with D3 (docs/next-tasks.md); until then these begin here. */
+export const puts = async (d: Person, on: string, name: string, role: 'task' | 'known' = 'task') => (await d.e.shelves())!.add(on, [{ role, name }]), itemOf = async (d: Person, on: string, name: string) => (await d.e.shelves())!.all().find((x) => x.id === on)!.items.find((i) => i.name === name)!.id;
+export const does = async (d: Person, on: string, name: string, how: 'done' | 'take' | 'give') => { const x = await d.e.run({ do: 'shared', group: on, id: await itemOf(d, on, name), how }); assert.ok(x.ok, `${how}: ${name}`); return x; };
 export const items = async (d: Person) => ((await d.e.shelves())!.all()[0]?.items ?? []).map((i) => `${i.name}${i.done ? ' (done)' : i.holder ? ` (${i.holder.name})` : ''}`).sort();
 export async function family(model = false) {
   const t = new Town(), meera = await t.person(model), arjun = await t.person(), kiran = await t.person(), hers = (await meera.e.shelves())!, sid = await hers.make('The family', 'Meera');

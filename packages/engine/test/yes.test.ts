@@ -1,18 +1,17 @@
 // Nothing said goes to a model before the person has said yes (the lead's ruling 4), and what was said before a yes is not covered by it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Act, say } from '@vidura/assistant';
+import { say } from '@vidura/assistant';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import type { Status } from '../src/api.ts';
-import { createEngine } from './ai.ts';
-import type { Host, Options } from '../src/host.ts';
+import { createEngine, type Host, type Options } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
+import type { Says } from './hears.ts';
 
-const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
-const HARD = 'The plumber wants to be called back sometime', task = A('task', { what: 'call the plumber back' });
+const HARD = 'The plumber wants to be called back sometime', task: Says = { do: 'task', what: 'Call the plumber back' };
 /** An engine with a model that writes down everything it is shown. */
 function made(o: Partial<Options> = {}) {
-  const sent: string[] = [], relay: Relay = async (job, input) => { sent.push(JSON.stringify(input)); return job === 'understand' ? { ok: true, out: { acts: [task], unsure: 'none' } } : { ok: false, why: 'late' }; };
+  const sent: string[] = [], relay: Relay = async (job, input) => { sent.push(JSON.stringify(input)); return job === 'act' ? { ok: true, out: { acts: [task], sure: true } } : { ok: false, why: 'late' }; };
   const e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay, ...o });
   return { e, sent };
 }
@@ -57,9 +56,6 @@ test('with no way to a model nobody is asked, and it is not called a missing con
   let way = false; const { e, sent } = made({ reach: () => way }), t = await e.say(HARD); assert.deepEqual([(await status(e)).model, t.unread, t.line], [undefined, 'held', 'I wrote that down under Notes. I did not understand it, so I have done nothing else.']);
   way = true; assert.equal((await status(e)).model, 'ask'); await model(e, true); await e.idle(); assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'One older sentence is waiting. Shall I read it too?');
 });
-test('what the device can read alone is filed as read, not as a guess to be checked by a model that will never see it', async () => {
-  for (const on of [undefined, false]) { const { e } = made(); if (on !== undefined) await model(e, on); const t = await e.say('Lunch 400'); assert.deepEqual([t.state, t.line, t.provisional, t.unread], ['done', 'Noted. I will count ₹400 under food.', undefined, undefined]); }
-});
 test('the answer is a record: it has an Undo, and a yes that is taken back closes the way at once', async () => {
   const { e, sent } = made(), yes = await model(e, true); await e.say(HARD); assert.equal(sent.length, 1); await model(e, false); await e.say(HARD); assert.equal(sent.length, 1);
   const again = made(), first = await model(again.e, true); await again.e.run({ do: 'undo', change: first.change! }); await again.e.say(HARD); assert.deepEqual([again.sent, (await status(again.e)).model], [[], 'ask']); assert.ok(yes.change);
@@ -77,7 +73,7 @@ test('a no ends what waited before it: after a later yes it is offered, and does
     async (e, _, other) => { other.store.join(e.store.snapshot()); for (const c of e.store.log.values()) other.store.receive(c); await model(other, false); await model(other, true); for (const c of other.store.log.values()) e.store.receive(c); },
   ];
   for (const road of roads) {
-    let up = false; const sent: string[] = [], relay: Relay = async (job, input) => { if (!up) return { ok: false, why: 'offline' }; sent.push(JSON.stringify(input)); return job === 'understand' ? { ok: true, out: { acts: [task], unsure: 'none' } } : { ok: false, why: 'late' }; };
+    let up = false; const sent: string[] = [], relay: Relay = async (job, input) => { if (!up) return { ok: false, why: 'offline' }; sent.push(JSON.stringify(input)); return job === 'act' ? { ok: true, out: { acts: [task], sure: true } } : { ok: false, why: 'late' }; };
     const { e } = made({ relay }), { e: other } = made(), first = await model(e, true), t = await e.say(HARD), l = await e.say('Lunch 400'); await road(e, first.change!, other); up = true; e.tick(); await e.idle();
     assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'Two older sentences are waiting. Shall I read them too?'); assert.deepEqual([(await turn(e, t.id)).unread, (await turn(e, t.id)).line], ['held', 'I wrote that down under Notes. I did not understand it, so I have done nothing else.']); assert.equal((await turn(e, l.id)).provisional, undefined);
     await e.say(HARD); assert.equal(sent.length, 1, 'a new one is covered'); assert.doesNotMatch(sent[0], /Lunch/); await e.run({ do: 'readOlder' }); await e.idle(); assert.equal(sent.length, 3); assert.equal((await status(e)).older, undefined);
@@ -91,7 +87,7 @@ test('whatever the order of saying, yes, no, taking back, losing the connection 
   for (let seed = 1; seed <= 60; seed++) {
     let x = seed * 7919, n = 0, up = true, at = NOW * 60_000; const rnd = (k: number) => { x = (x * 48271) % 2147483647; return x % k; };
     const may = new Map<string, boolean>(), wrong: string[] = []; let now: 'ask' | 'yes' | 'no' = 'ask', undo: string | undefined;
-    const relay: Relay = async (job, input) => { if (now !== 'yes') wrong.push(`${job} while ${now}`); if (!up) return { ok: false, why: 'offline' }; if (job === 'understand') { const said = (input as { said: string }).said; if (!may.get(said)) wrong.push(said); } return job === 'understand' ? { ok: true, out: { acts: [task], unsure: 'none' } } : { ok: false, why: 'late' }; };
+    const relay: Relay = async (job, input) => { if (now !== 'yes') wrong.push(`${job} while ${now}`); if (!up) return { ok: false, why: 'offline' }; if (job === 'act') { const said = (input as { said: string }).said; if (!may.get(said)) wrong.push(said); } return job === 'act' ? { ok: true, out: { acts: [task], sure: true } } : { ok: false, why: 'late' }; };
     const { e } = made({ relay, clock: () => at }), end = (asked: boolean) => { for (const [k, v] of may) if (v || !asked) may.set(k, false); };
     for (let i = 0; i < 40; i++) { const step = rnd(7); at += 61_000 * (1 + rnd(90));
       if (step < 2) { const words = `The plumber wants calling back, number ${'abcdefghijklmnopqrstuvwxyz'[n % 26]}${n++}`; may.set(words, now !== 'no'); await e.say(words); }

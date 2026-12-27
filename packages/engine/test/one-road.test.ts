@@ -78,3 +78,18 @@ test('what is forgotten goes from what was sent with a sentence as well', async 
   const l = await life(); await l.say('collect the marmalade', [{ do: 'task', what: 'Collect the marmalade' }]); const id = [...l.e.store.things()].find((t) => t.name === 'Collect the marmalade')!.id, t = await l.say('and call me', [{ do: 'task', what: 'Call' }]); assert.match(JSON.stringify(l.asked.at(-1)), /marmalade/);
   assert.match(JSON.stringify(l.e.store.get(t.id)), /marmalade/, 'it stands in what was sent'); await l.e.run({ do: 'forget', id }); assert.doesNotMatch(JSON.stringify(l.e.store.get(t.id)), /marmalade/);
 });
+test('one for when it is needed: no hour is asked for, the model hears of it under its own sign, and a dose of it is marked', async () => {
+  const l = await life(), t = await l.say('Dolo 650, only when it hurts', [{ do: 'med_set', name: 'Dolo 650', needed: true }]); assert.deepEqual([t.medicines?.rows[0].lacks, t.medicines?.rows[0].now.needed, t.medicines?.rows[0].unplaced], [[], true, undefined]);
+  assert.ok((await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] })).ok); const took = await l.say('took it, my head hurts', [{ do: 'med_taken', id: 'M1' }]); assert.match(l.asked.at(-1)!.input.medicines, /M1 Dolo 650.*only when needed/); assert.equal(took.state, 'done', took.line);
+  assert.equal(l.haps().filter((h) => h.state === 'done' && h.effects.some((f) => f.unit === 'dose')).length, 1);
+});
+test('how long something took stands in the week of Time as told, word for word from a walk that was lost (#193)', async () => {
+  const l = await life(), week = async () => Object.fromEntries((await l.e.once('time', {})).week.kinds.map((k) => [k.label, k.text])), TOLD = 'Told to me, or in your calendar';
+  await l.say('I walked Tass for two hours yesterday', [{ do: 'log', what: 'Walked Tass', day: '2026-12-26', n: 2, unit: 'h' }]); assert.deepEqual(await week(), { [TOLD]: '2h', 'Not known': '166h' }); assert.match((await l.e.once('time', {})).line, /^I saw or was told 2h of your week/);
+  await l.say('and from 4 to 6 as well', [{ do: 'log', what: 'Walked Tass', day: '2026-12-26', time: '16:00', end: '18:00' }]); assert.equal((await week())[TOLD], '4h');
+});
+test('hours of work are work because the model says so, and then they stand in the usual ones and not beside them (#192)', async () => {
+  const usual = { id: 'hours', role: 'rhythm', name: 'Work', by: 'me', via: 'said', made: '2026-12-01T09:00', give: 'hold', rule: { freq: 'week', on: [5], from: '2026-12-01', at: '09:00', minutes: 480 } } as never;
+  for (const [kind, want] of [['work', { told: '6h', usual: '2h' }], [undefined, { told: '6h', usual: '8h' }]] as const) { const l = await life(); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [usual])); await l.say('six hours at the kiln on Friday', [{ do: 'log', what: 'At the kiln', day: '2026-12-25', n: 6, unit: 'h', ...(kind ? { kind } : {}) }]);
+    const k = (await l.e.once('time', {})).week.kinds, of = (is: string) => k.find((x) => x.is === is)?.text; assert.deepEqual({ told: of('told'), usual: of('usual') }, want); assert.equal(l.haps().some((h) => h.job), !!kind); }
+});

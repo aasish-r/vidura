@@ -60,6 +60,8 @@ export interface Deed {
   who?: Who;
   money?: Money;
   measure?: Measure;
+  /** The model says that these were hours of their work (#192). Nothing looks for it in the words. */
+  job?: true;
   when: When;
   work?: Measure;                // task: how long it takes, as it was said. Not the hour it has
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';

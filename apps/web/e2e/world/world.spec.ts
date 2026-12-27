@@ -114,6 +114,10 @@ test('what is not on the server yet is said to be waiting at once, also on a pag
 test('a sealed fact that comes late shows itself on a page that is open already', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); const key = await paperKey(page), other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await (await paperField(other)).fill(key); await button(other, 'Open').click(); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW);
   await goes(other, '#/sealed'); await expect(says(other, 'Nothing is sealed yet.')).toBeVisible(SLOW); await goes(other, '#/devices'); await world('cut', `${TWO}`); await goes(other, '#/sealed'); await expect(says(other, 'Nothing sealed has reached this device yet.')).toBeVisible(SLOW);
+  // Each time the page is opened it asks at once. What the device tries by itself comes two seconds later at the soonest, and then ever more rarely.
+  let asked = 0; const count = (r: { url(): string }) => { if (r.url().startsWith(at(TWO, 'v1/'))) asked++; }; context.on('request', count);
+  for (let i = 0; i < 5; i++) { await goes(other, '#/devices'); await other.waitForTimeout(150); const before = asked; await goes(other, '#/sealed'); await expect.poll(() => asked, { timeout: 1000, message: `opened for the ${i + 1}. time` }).toBeGreaterThan(before); }
+  context.off('request', count);
   await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); await goes(page, '#/devices'); await copied(page);
   await expect(button(other, 'Show PAN')).toHaveCount(0); await world('mend', `${TWO}`); await expect(button(other, 'Show PAN')).toBeVisible({ timeout: 110_000 });
 });

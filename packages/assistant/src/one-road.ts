@@ -43,7 +43,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
     switch (a.do) {
       case 'task': case 'event': out.deeds.push({ do: a.do, what: what || said, ...whose, ...money, when, ...rhythm(a), ...ahead }); break;
       case 'move': case 'done': case 'drop': { const d: Deed = { do: a.do, what: of?.name ?? what, ...(of ? { id: of.ids[0] } : {}), ...money, when: a.do === 'move' ? when : past(a), ...ahead }; if (of || a.do === 'done') out.deeds.push(d); else lose(); break; }
-      case 'log': out.deeds.push({ do: 'log', what: what || said, ...(a.kind === 'cycle' ? { gloss: 'Period started' } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
+      case 'log': out.deeds.push({ do: 'log', what: what || said, ...(a.kind === 'cycle' ? { gloss: 'Period started' } : a.kind === 'work' ? { job: true as const } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
       case 'track': out.deeds.push({ do: 'track', what: a.kind === 'cycle' ? 'Cycle' : what || said, ...measure, when: {} }); break;
       case 'goal': out.deeds.push({ do: 'goal', what: what || said, ...money, ...measure, when: { ...(a.until ?? a.day ? { untilDay: a.until ?? a.day } : {}) }, ...rhythm(a) }); break;
       case 'put_in': case 'take_out': if (of?.goal) out.deeds.push({ do: 'log', what: of.name, id: of.ids[0], ...money, flow: a.do === 'put_in' ? 'in' : 'out', when: past(a) }); else lose(); break;

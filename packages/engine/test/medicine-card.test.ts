@@ -17,7 +17,7 @@ async function life(at = '18:00') {
   return { e, c, rows, right, rings, to: (t: string, d?: string) => { now = ms(t, d); }, on: () => onRecord(c()).map((x) => `${x.called} ${x.is.times.join('+')}${x.is.until ? ` until ${x.is.until}` : ''}`) };
 }
 test('a new medicine rings only after "Right", at all of its hours, until its last day, and one Undo takes all of it back', async () => {
-  const l = await life(), r = l.rows({ name: 'Telma', dose: '40 mg', times: ['09:00', '21:00'], until: '2026-12-30' }); assert.deepEqual(r[0].lacks, []); assert.deepEqual(await l.rings(), []);
+  const l = await life(), r = l.rows({ name: 'Telma 40 mg', times: ['09:00', '21:00'], until: '2026-12-30' }); assert.deepEqual(r[0].lacks, []); assert.deepEqual(await l.rings(), []);
   l.right(r); assert.deepEqual(l.on(), ['Telma 40 mg 09:00+21:00 until 2026-12-30']); assert.deepEqual(await l.rings(), ['12-28 21:00', '12-29 09:00', '12-29 21:00', '12-30 09:00', '12-30 21:00']);
   const change = [...l.e.store.log.values()].at(-1)!.at; assert.ok((await l.e.run({ do: 'undo', change })).ok); assert.deepEqual(await l.rings(), []); assert.deepEqual(l.on(), []);
 });
@@ -40,7 +40,7 @@ test('a change shows what stood before, rings as before until "Right", and then 
 });
 test('one hour less, one hour more, other days, another strength and another last day: each on the record that stands there', async () => {
   const l = await life(); l.right(l.rows({ name: 'Metformin', times: ['14:00', '20:00'] })); const go = (a: Partial<MedicineAct>) => l.right(l.rows({ how: 'change', ref: 'M1', ...a })), line = onRecord(l.c())[0].line;
-  go({ times: ['20:00'] }); assert.deepEqual(l.on(), ['Metformin 20:00']); go({ times: ['08:00', '14:00', '20:00'] }); assert.deepEqual(l.on(), ['Metformin 08:00+14:00+20:00']); go({ dose: '500 mg' }); assert.deepEqual(l.on(), ['Metformin 500 mg 08:00+14:00+20:00']); go({ dose: '850 mg', until: '2027-01-05' }); assert.deepEqual(l.on(), ['Metformin 850 mg 08:00+14:00+20:00 until 2027-01-05']);
+  go({ times: ['20:00'] }); assert.deepEqual(l.on(), ['Metformin 20:00']); go({ times: ['08:00', '14:00', '20:00'] }); assert.deepEqual(l.on(), ['Metformin 08:00+14:00+20:00']); go({ dose: '500 mg' }); assert.deepEqual(l.on(), ['Metformin, 500 mg 08:00+14:00+20:00']); go({ dose: '850 mg', until: '2027-01-05' }); assert.deepEqual(l.on(), ['Metformin, 850 mg 08:00+14:00+20:00 until 2027-01-05']);
   go({ times: ['20:00'], on: [1, 3] }); assert.deepEqual(onRecord(l.c())[0].is.on, [1, 3]); assert.deepEqual(await l.rings(), ['12-28 20:00', '12-30 20:00']); assert.equal(onRecord(l.c())[0].line, line); assert.equal(onRecord(l.c()).length, 1);
 });
 test('an end stops it now or after its last day, days that are left out come back, and no other medicine is touched', async () => {
@@ -63,9 +63,26 @@ test('the card stands with its sentence: "Right" files what was set on it, "Not 
   // And it calls at the hour of the new one, without its name.
   const calls = (await agenda(l.e)).entries.filter((x) => new Date(x.at + 19_800_000).toISOString().slice(11, 16) === '09:00'); assert.ok(calls.length > 0); assert.ok(!JSON.stringify(calls).includes('Telma'));
   assert.equal((await l.e.run({ do: 'medicines', turn: 'one', rows: [{ key: 'm1' }, { key: 'm2' }] })).ok, false, 'an hour is missing'); assert.deepEqual(l.on(), []);
-  const d = await l.e.run({ do: 'medicines', turn: 'one', rows: [{ key: 'm1', times: ['08:30'], dose: '40 mg' }, { key: 'm2', off: true }] }); assert.ok(d.ok); assert.deepEqual(l.on(), ['Telma 40 mg 08:30']); assert.equal((await l.e.once('turn', { id: 'one' })).state, 'done'); assert.ok((await l.e.run({ do: 'undo', change: d.change! })).ok); assert.deepEqual(l.on(), []);
+  const d = await l.e.run({ do: 'medicines', turn: 'one', rows: [{ key: 'm1', times: ['08:30'], dose: '2 tablets' }, { key: 'm2', off: true }] }); assert.ok(d.ok); assert.deepEqual(l.on(), ['Telma, 2 tablets 08:30']); assert.equal((await l.e.once('turn', { id: 'one' })).state, 'done'); assert.ok((await l.e.run({ do: 'undo', change: d.change! })).ok); assert.deepEqual(l.on(), []);
   l.right(l.rows({ name: 'Telma', times: ['09:00'] })); await open(l, 'two', { how: 'change', ref: 'M1', times: ['10:00'] }); assert.ok((await l.e.run({ do: 'medicines', turn: 'two', rows: null })).ok); assert.deepEqual(l.on(), ['Telma 09:00']);
   // Nothing is missing on this one, and still no button beside the card files it.
   await open(l, 'whole', { how: 'change', ref: 'M1', times: ['10:00'] }); for (const key of ['right', 'look']) assert.equal((await l.e.run({ do: 'choose', turn: 'whole', key })).ok, false, key); assert.deepEqual(l.on(), ['Telma 09:00']); assert.ok((await l.e.run({ do: 'choose', turn: 'whole', key: 'leave' })).ok); assert.deepEqual(l.on(), ['Telma 09:00']);
   await open(l, 'three', { how: 'change', ref: 'M1', times: ['10:00'] }); l.right(l.rows({ how: 'change', ref: 'M1', times: ['11:00'] })); const late = await l.e.run({ do: 'medicines', turn: 'three', rows: [{ key: 'm1' }] }); assert.equal(late.ok, false); assert.deepEqual(l.on(), ['Telma 11:00']); assert.deepEqual((await l.e.once('turn', { id: 'three' })).medicines?.rows[0].before?.times, ['11:00']);
+});
+test('two amounts of one medicine at one hour on different days both ring, and steps follow each other', async () => {
+  const l = await life(); l.right(l.rows({ name: 'Warfarin', dose: '3 mg', times: ['20:00'], on: [1, 3, 5] }, { name: 'Warfarin', dose: '2 mg', times: ['20:00'], on: [0, 2, 4, 6] })); assert.deepEqual(await l.rings(), ['12-28 20:00', '12-29 20:00', '12-30 20:00', '12-31 20:00']); assert.equal(onRecord(l.c()).length, 2);
+});
+test('two rows that would take each other days away are not written at all, or a tablet would be silent that was just confirmed', async () => {
+  const l = await life(), r = l.rows({ name: 'Warfarin', times: ['20:00'], on: [1, 3, 5] }, { name: 'Warfarin', times: ['20:00'], on: [0, 2, 4, 6] }); assert.equal(l.right(r), undefined); assert.deepEqual(l.on(), []);
+});
+test('called new, and it stands on record: it is shown as a change of that one, with its hours kept and what is unlike it to be looked at', async () => {
+  const l = await life(); l.right(l.rows({ name: 'Telma', times: ['09:00'] })); const [more] = l.rows({ name: 'telma', times: ['21:00'] }); assert.equal(more.how, 'change'); assert.deepEqual(more.now.times, ['09:00', '21:00']); assert.deepEqual(more.before?.times, ['09:00']); assert.deepEqual(more.unsure, ['times']);
+  const [days] = l.rows({ name: 'Telma', times: ['09:00'], on: [1] }); assert.deepEqual([days.how, days.now.on, days.before?.on, days.unsure], ['change', [1], [], ['days']]);
+  // Hers of the same name is another one.
+  assert.equal(l.rows({ name: 'Telma', who: 'Amma', times: ['09:00'] })[0].how, 'set');
+});
+test('one for when it is needed stands on record and never rings, can be given an hour, and ends', async () => {
+  const l = await life(), r = l.rows({ name: 'Dolo 650', needed: true, times: ['09:00'] }); assert.deepEqual([r[0].lacks, r[0].now.times], [[], []]); l.right(r); assert.deepEqual(await l.rings(), []); assert.deepEqual(onRecord(l.c()).map((x) => [x.called, x.is.needed]), [['Dolo 650', true]]);
+  l.right(l.rows({ how: 'change', ref: 'M1', times: ['21:00'] })); assert.deepEqual(l.on(), ['Dolo 650 21:00']); assert.equal((await l.rings())[0], '12-28 21:00'); l.right(l.rows({ how: 'change', ref: 'M1', needed: true })); assert.deepEqual(await l.rings(), []); assert.equal(onRecord(l.c())[0].is.needed, true);
+  l.right(l.rows({ how: 'end', ref: 'M1' })); assert.deepEqual(onRecord(l.c()), []);
 });

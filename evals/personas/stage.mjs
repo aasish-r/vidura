@@ -44,7 +44,7 @@ if (away) { site = away.replace(/\/$/, ''); invite = process.env.INVITE; if (!in
 }
 const now = () => Date.now() + ahead;
 /** At a real address the model is real as well. So many questions may go to it for each person, a try that is repeated counted too, and none once the service rests: then everybody stops. What stands here is kept in a file, so that a stage that fell over can still go back and forget what it began. */
-const MOST = 12, mine = away && path.join(process.env.LIVE, `${name}.json`), rests = away && path.join(process.env.LIVE, 'rests'), held_ = mine && existsSync(mine) ? JSON.parse(readFileSync(mine, 'utf8')) : { asked: 0, folder: [] };
+const MOST = Number(process.env.QUESTIONS ?? 12), SAY = Number(process.env.SENTENCES ?? Infinity), mine = away && path.join(process.env.LIVE, `${name}.json`), rests = away && path.join(process.env.LIVE, 'rests'), held_ = mine && existsSync(mine) ? JSON.parse(readFileSync(mine, 'utf8')) : { asked: 0, folder: [] };
 const keepLive = () => { if (mine) writeFileSync(mine, JSON.stringify({ asked: held_.asked, folder: [...folder] }), { mode: 0o600 }); };
 const over = () => (!away ? '' : existsSync(rests) ? 'The service has said that it rests. Everybody stops here.' : held_.asked >= MOST ? 'That is all you say to it today.' : '');
 async function bounds(context) {
@@ -354,6 +354,7 @@ const server = http.createServer((q, r) => { let t = ''; q.on('data', (d) => { t
     try {
       if (w === 'close!') { const c = await close(); r.statusCode = c.ok ? 200 : 500; r.end(`${c.text}\n`, () => { if (!c.stays) process.exit(c.ok ? 0 : 1); }); return; }
       if (ended) throw new Error('You have stopped already.');
+      if (w === 'type' && sent.length >= SAY) throw new Error('That is all you say to it today. You can still look around and tap.');
       if (over() && ['type', 'press', 'tap'].includes(w)) throw new Error(`${over()} Look at what stands there if you want to, then write notes.md and stop with ./phone done.`);
       if (!Object.hasOwn(does, w)) throw new Error(`You can: ${Object.keys(does).filter((k) => !k.endsWith('!')).join(', ')}. See how.md.`);
       r.end(`${await does[w](...a.map(String))}\n`);

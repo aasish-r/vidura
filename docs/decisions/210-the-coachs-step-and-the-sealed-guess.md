@@ -2,9 +2,11 @@
 
 M1, 27 December 2026, for #128. Both were built and called by nothing. Both stand in the philosophy.
 
-Held by: `packages/engine/test/coach-step.test.ts` "gets an offer", "does not have it open", "are left alone", "the one step in play", "never a tablet", "quiet for four weeks", "asked about in the evening", "made smaller by half"; `packages/engine/test/renewals.test.ts` "no model hears of it", "plainly a subscription", "written with the question", "after 19 of 20", "decides by itself", "always asks", "one in twenty", "one question afterwards"; `packages/core/test/core.test.ts` "an idea has its reason in the records"
+Held by: `packages/engine/test/coach-step.test.ts` "gets an offer", "does not have it open", "switched off for whoever has a vault", "right after an opening", "are left alone", "the one step in play", "never a tablet", "quiet for four weeks", "asked about in the evening", "made smaller by half"; `packages/engine/test/renewals.test.ts` "no model hears of it", "plainly a subscription", "written with the question", "after 19 of 20", "decides by itself", "always asks", "one in twenty", "one question afterwards"; `packages/core/test/core.test.ts` "an idea has its reason in the records"
 
-**The choice, for both.** Everything is worked out on the device from what is on record. No model is asked and nothing new leaves the device. They are open for whoever has help with choices open, by the vault's word `choices` ([190](190-one-switch-in-the-vault.md)). That is the owner first.
+**The choice, for both.** Everything is worked out on the device from what is on record. No model is asked and nothing new leaves the device. They are open for whoever has help with choices open, by the vault's word `choices` ([190](190-one-switch-in-the-vault.md)). That is the owner first. **Both are switched off until then:** `COACH` in `packages/engine/src/opens.ts` is `false`, and only tests and the example (`?demo=step`) have them.
+
+**Not at the opening.** They look at the records eight seconds after an opening and when nobody is speaking. Right after it, the look cost the next sentence about a tenth, measured in turn with 50,000 records.
 
 ## The step
 

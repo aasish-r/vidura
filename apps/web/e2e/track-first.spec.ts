@@ -53,5 +53,5 @@ test('Time with months on record: a word changes the figures, a gap is filled wi
 });
 test('an example on a page without records is no row, has no figure, and only fills the say bar', async ({ page }) => {
   await page.goto('/#/health'); const all = page.getByRole('list', { name: 'You could say' }).getByRole('button'); await expect(all.first()).toBeVisible(); await expect(page.locator('.examples :is(.row, .rows)')).toHaveCount(0); expect(await all.allInnerTexts()).not.toContainEqual(expect.stringMatching(/\d/));
-  const words = await all.first().innerText(); await all.first().click(); await expect(page.locator('.say-bar textarea, .say-bar input').first()).toHaveValue(words); await expect(page).toHaveURL(/#\/health$/);
+  const words = await all.first().innerText(); await all.first().click(); await expect(page.getByRole('textbox', { name: /Tell Vidura, or ask$/ })).toHaveValue(words); await expect(page).toHaveURL(/#\/health$/);
 });

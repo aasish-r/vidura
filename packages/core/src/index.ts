@@ -7,6 +7,7 @@ export { goodName, WRITES } from './shape.ts';
 export { isUndone, overUndos } from './undone.ts';
 export * from './time.ts';
 export * from './places.ts';
+export * from './focus.ts';
 export * from './repeat.ts';
 export * from './dose.ts';
 export * from './futures.ts';

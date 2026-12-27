@@ -17,12 +17,15 @@ import { back, go } from '../../router.ts';
 import { copyText } from '../../save.ts';
 import { offer as put } from '../../say/say-bar.tsx';
 import '../../look/groups.css';
+import { getReady, passkeys } from '../../lock.ts';
 import { useLock } from '../keys/gate.tsx';
 import { G } from './words.ts';
 
 type On<T> = Exclude<T, { off: true } | { gone: string }>;
 const isOn = <T extends object>(v: T | undefined): v is On<T> => !!v && !('off' in v && v.off) && !('gone' in v && v.gone);
 const goneOf = (v: object | undefined): string | undefined => (v && 'gone' in v ? v.gone as string | undefined : undefined);
+/** What needs the lock waits the moment until it is known which one this device has. Tapped before that, it would ask for it on a card, although one touch is enough. */
+const unready = () => passkeys.value === undefined;
 /** A page that has nothing to show any more says why. While the switch is off there is no such page. */
 const Gone = ({ v }: { v: object | undefined }) => (goneOf(v) ? <div class="line"><Voice heading>{goneOf(v)}</Voice></div> : null);
 
@@ -118,7 +121,7 @@ export function GroupsScreen() {
           <form class="keys-form" tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={make}>
             <Field label={G.nameOf} name="name" required maxLength={80} autocomplete="off" />
             <Field label={G.from} name="from" required maxLength={80} autocomplete="given-name" defaultValue={you && you.name !== 'You' ? you.name : ''} />
-            <Pair><Button type="submit" small look="main" disabled={busy.value}>{G.makeIt}</Button><Button small onClick={() => { making.value = false; place.closed(); }}>{COPY.keys.notNow}</Button></Pair>
+            <Pair><Button type="submit" small look="main" disabled={busy.value || unready()}>{G.makeIt}</Button><Button small onClick={() => { making.value = false; place.closed(); }}>{COPY.keys.notNow}</Button></Pair>
           </form>
         </Card>}
         {lock.gate}
@@ -177,7 +180,7 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
     });
   };
   // Whoever leaves the page takes the link back: nobody comes in by it afterwards.
-  useEffect(() => { here.current = true; void start(); return () => { here.current = false; link.value = ''; void step({ step: 'stop' }); }; }, []);
+  useEffect(() => { here.current = true; void getReady().then(() => { if (here.current) void start(); }); return () => { here.current = false; link.value = ''; void step({ step: 'stop' }); }; }, []);
   const send = async () => {
     const url = link.value; if (navigator.share) try { await navigator.share({ url }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
     sent.value = await copyText(url) ? G.copied : COPY.keys.link.notCopied; announce(sent.value);
@@ -219,7 +222,7 @@ export function JoinScreen() {
           <Points of={o.points} />
           <FootNote>{o.model}</FootNote>
           <div class="gutter-card"><Field label={o.name} maxLength={80} autocomplete="given-name" value={name.value} wrong={wrong.value} onInput={(e) => { name.value = e.currentTarget.value; wrong.value = ''; }} /></div>
-          <Two yes={o.yes} no={o.no} busy={busy.value} onYes={() => void join()} onNo={back} />
+          <Two yes={o.yes} no={o.no} busy={busy.value || unready()} onYes={() => void join()} onNo={back} />
           {busy.value && !lock.gate && <p class="gutter second" role="status">{G.looks}</p>}
           {lock.gate}
           <FootNote>{o.foot}</FootNote>
@@ -243,7 +246,7 @@ export function GroupOutScreen({ at }: { at: Extract<Go, { to: 'groupOut' }> }) 
       <Title note={v.lead}><span dir="auto">{v.title}</span></Title>
       <Points of={v.points} />
       <FootNote>{v.foot}</FootNote>
-      <Two yes={v.yes} no={v.no} busy={busy.value} onYes={() => void yes(!!v.me)} onNo={back} />
+      <Two yes={v.yes} no={v.no} busy={busy.value || unready()} onYes={() => void yes(!!v.me)} onNo={back} />
       {lock.gate}
     </Page>
   );

@@ -3,7 +3,7 @@
 @media (forced-colors: active) {
   /* Now, the points, and whatever is filled. */
   .now i, .lane-now, .week-now, .spark-now, .dot:not(.ring-dot), .day-block:not(.usual), .bar b, .weeks .noted, .dots i:not(.miss), .dot-waits,
-  .part-sleep, .part-own, .day-bars i:not(.missing), .is-sleep, .is-exercise, .is-takes { background: CanvasText; }
+  .part-sleep, .part-own, .seven-bars i:not(.missing), .is-sleep, .is-exercise, .is-takes { background: CanvasText; }
   .part-work, .is-useful, .is-told { background: GrayText; }
   .lived { stroke: CanvasText; }
   .strokes .ahead { stroke: CanvasText; }

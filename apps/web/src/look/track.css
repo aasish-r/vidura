@@ -215,28 +215,28 @@
 }
 
 /* ---- Time ---- */
-.pick { padding: 12px 16px 4px; }
-.pick li { padding-block: 12px; border-top: 1px solid var(--rule); margin-top: 10px; }
-.pick li + li { margin-top: 0; }
-.pick h2, .week-card h2 { font: var(--type-card); }
-.three .button { min-height: 44px; padding-inline: 13px; font: var(--type-meta-strong); }
+.app-pick { padding: 12px 16px 4px; }
+.app-pick li { padding-block: 12px; border-top: 1px solid var(--rule); margin-top: 10px; }
+.app-pick li + li { margin-top: 0; }
+.app-pick h2, .seven-card h2 { font: var(--type-card); }
+.app-words .button { min-height: 44px; padding-inline: 13px; font: var(--type-meta-strong); }
 .time-wide { display: flex; margin-inline: 16px; min-height: 48px; justify-content: center; }
-.three { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; border: 0; padding: 0; }
-.day-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 8px; margin-top: 12px; }
-.day-bars li { display: grid; grid-template-rows: 60px auto; justify-items: center; align-items: end; gap: 6px; font: var(--type-meta); color: var(--ink-2); }
-.day-bars i { width: 26px; border-radius: 3px; background: var(--ink); }
-.day-bars i.missing { background: none; border: 1px dashed var(--field); }
+.app-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; border: 0; padding: 0; }
+.seven-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 8px; margin-top: 12px; }
+.seven-bars li { display: grid; grid-template-rows: 60px auto; justify-items: center; align-items: end; gap: 6px; font: var(--type-meta); color: var(--ink-2); }
+.seven-bars i { width: 26px; border-radius: 3px; background: var(--ink); }
+.seven-bars i.missing { background: none; border: 1px dashed var(--field); }
 .card-way { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin: 8px 0 -10px; font: var(--type-second); }
-.week-card > .second { margin-top: 4px; }
-.week-days { display: grid; gap: 8px; margin-top: 12px; }
-.week-days li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; font: var(--type-meta); color: var(--ink-2); }
-.day-strip { position: relative; height: 16px; border-radius: 3px; outline: 1px dashed var(--field); outline-offset: -1px; overflow: hidden; }
-.day-strip b { position: absolute; inset-block: 0; border-radius: 2px; }
-.week-hours { display: flex; justify-content: space-between; margin: 6px 0 0 34px; font: var(--type-meta); color: var(--ink-2); }
-.week-kinds { display: grid; gap: 6px; margin-top: 12px; }
-.week-kinds li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; font: var(--type-second); }
-.week-kinds i { height: 12px; border-radius: 3px; }
-.week-kinds .right { font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.seven-card > .second { margin-top: 4px; }
+.seven-days { display: grid; gap: 8px; margin-top: 12px; }
+.seven-days li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; font: var(--type-meta); color: var(--ink-2); }
+.seven-strip { position: relative; height: 16px; border-radius: 3px; outline: 1px dashed var(--field); outline-offset: -1px; overflow: hidden; }
+.seven-strip b { position: absolute; inset-block: 0; border-radius: 2px; }
+.seven-hours { display: flex; justify-content: space-between; margin: 6px 0 0 34px; font: var(--type-meta); color: var(--ink-2); }
+.seven-kinds { display: grid; gap: 6px; margin-top: 12px; }
+.seven-kinds li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; font: var(--type-second); }
+.seven-kinds i { height: 12px; border-radius: 3px; }
+.seven-kinds .right { font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .is-sleep { background: var(--ink); } .is-exercise { background: var(--share-2); } .is-takes { background: var(--attention-fill); } .is-useful { background: var(--plan); } .is-told { background: var(--share-3); }
 .is-usual { background: repeating-linear-gradient(135deg, var(--field) 0 1px, transparent 1px 5px), var(--track); }
 .is-unknown { border: 1px dashed var(--field); }

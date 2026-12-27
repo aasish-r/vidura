@@ -23,12 +23,12 @@ function Apps({ pick }: { pick: NonNullable<TimeOf['pick']> }) {
   const refused = useRefused();
   return (
     <>
-      <section class="card pick">
+      <section class="card app-pick">
         <p class="second">{pick.note}</p>
         <ul role="list">{pick.rows.map((a) => (
           <li key={a.id}>
             <div class="card-head"><h2>{a.name}</h2><span class="second">{a.time}</span></div>
-            <fieldset class="three"><legend class="hidden">{a.name}</legend>{WORDS.map((w) => <Button key={w} small look={a.as === w ? 'main' : 'plain'} aria-pressed={a.as === w} onClick={async () => { refused.told(await run({ do: 'appWord', id: a.id, as: w })); }}>{T.words[w]}</Button>)}</fieldset>
+            <fieldset class="app-words"><legend class="hidden">{a.name}</legend>{WORDS.map((w) => <Button key={w} small look={a.as === w ? 'main' : 'plain'} aria-pressed={a.as === w} onClick={async () => { refused.told(await run({ do: 'appWord', id: a.id, as: w })); }}>{T.words[w]}</Button>)}</fieldset>
           </li>
         ))}</ul>
       </section>
@@ -42,7 +42,7 @@ function Took({ t }: { t: TimeOf }) {
     <>
       {t.took && <section class="card time-card">
         <div class="card-head"><h2>{t.took.title}</h2><span class="second">{t.took.value}</span></div>
-        <ul role="list" class="day-bars">{t.took.days.map((d) => <li key={d.text}><i class={d.missing ? 'missing' : undefined} style={{ height: `${d.missing ? 100 : Math.max(d.share * 100, 2)}%` }} aria-hidden="true" /><span aria-hidden="true">{d.name}</span><span class="hidden">{d.text}</span></li>)}</ul>
+        <ul role="list" class="seven-bars">{t.took.days.map((d) => <li key={d.text}><i class={d.missing ? 'missing' : undefined} style={{ height: `${d.missing ? 100 : Math.max(d.share * 100, 2)}%` }} aria-hidden="true" /><span aria-hidden="true">{d.name}</span><span class="hidden">{d.text}</span></li>)}</ul>
         <Bars bars={t.took.apps} />
         <To place={{ to: 'track', page: 'time', add: 'apps' }} class="card-way"><span>{COPY.whichApps}</span><Chevron /></To>
       </section>}
@@ -53,14 +53,14 @@ function Took({ t }: { t: TimeOf }) {
 }
 /** Seven days with their hours. What is empty nobody knows. */
 const Week = ({ w, line }: { w: TimeOf['week']; line: boolean }) => (
-  <section class="card time-card week-card">
+  <section class="card time-card seven-card">
     <div class="card-head"><h2>{T.week}</h2></div>
     {line && <p class="second">{w.line}</p>}
-    <ul role="list" class="week-days">{w.days.map((d) => (
-      <li key={d.day}><span aria-hidden="true">{d.name}</span><span class="hidden">{d.said}</span><i class="day-strip" aria-hidden="true">{d.parts.map((p) => <b key={p.from} class={`is-${p.is}`} style={{ left: `${p.from * 100}%`, width: `${(p.to - p.from) * 100}%` }} />)}</i></li>
+    <ul role="list" class="seven-days">{w.days.map((d) => (
+      <li key={d.day}><span aria-hidden="true">{d.name}</span><span class="hidden">{d.said}</span><i class="seven-strip" aria-hidden="true">{d.parts.map((p) => <b key={p.from} class={`is-${p.is}`} style={{ left: `${p.from * 100}%`, width: `${(p.to - p.from) * 100}%` }} />)}</i></li>
     ))}</ul>
-    <div class="week-hours" aria-hidden="true">{T.hours.map((h) => <span key={h}>{h}</span>)}</div>
-    <ul role="list" class="week-kinds">{w.kinds.map((k) => <li key={k.is}><i class={`is-${k.is}`} aria-hidden="true" /><span>{k.label}</span><span class="right">{k.text}</span></li>)}</ul>
+    <div class="seven-hours" aria-hidden="true">{T.hours.map((h) => <span key={h}>{h}</span>)}</div>
+    <ul role="list" class="seven-kinds">{w.kinds.map((k) => <li key={k.is}><i class={`is-${k.is}`} aria-hidden="true" /><span>{k.label}</span><span class="right">{k.text}</span></li>)}</ul>
   </section>
 );
 /** One question about hours nobody knows. It is no notice, and what came of it stands here with its Undo. */

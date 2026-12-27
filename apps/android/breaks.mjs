@@ -50,7 +50,6 @@ const BREAKS = [
   ['another language is listened for in the place of a missing one', 'Speech.kt', '}.distinct()', '}.distinct().ifEmpty { has.take(1) }'],
   ['a link of another host opens the app', 'Guard.kt', ' && l.host == BuildConfig.HOST', ''],
   ['a link to any place opens the app', 'Guard.kt', ' && l.path in setOf("/i", "/link", "/with")', ''],
-  ['a link to any place opens the app', 'Guard.kt', ' && l.path in setOf("/i", "/link")', ''],
   ['the leave for mail goes with any address the rules name', 'Mail.kt', '""").matches(path)', '""").containsMatchIn(path)'],
   ['a detour takes the leave to another address', 'Drawer.kt', 'c.instanceFollowRedirects = false', 'c.instanceFollowRedirects = true'],
   ['a strange answer from Google is an empty folder', 'Drawer.kt', 'page.optJSONArray("files") ?: throw Refused("failed")', 'page.optJSONArray("files") ?: JSONArray()'],

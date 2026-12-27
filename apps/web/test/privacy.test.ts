@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Message, Words } from '@vidura/assistant/counting';
+import { ON as GROUPS } from '@vidura/engine/shelves';
 import { FILES_GO } from '../src/files-go.ts';
 
 type Parts<T> = T extends unknown ? keyof T : never;
@@ -21,4 +22,7 @@ test('and what our server and a browser’s maker learn of a ring', () => { for 
 test('the page says where a file lies, and it is so: with the switch on, also what our server learns of it, and neither its name nor its contents (decisions 087, 191)', () => {
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), here = /A file you hand over, such as a bank statement, stays on the device you gave it to/, there = [/how many files you keep there, how large they are, roughly, and when they came\. It cannot see their names or what is in them/, /it is then locked there and kept on our server/, /Without an invite it stays on that one device/];
   if (FILES_GO) { for (const words of there) assert.match(all, words); assert.doesNotMatch(all, here); } else { assert.match(all, here); for (const words of there) assert.doesNotMatch(all, words); }
+});
+test('groups are not switched on before the page says that a group\'s key of today opens on a locked phone, and that the phone asks our server at night too (decision 218)', () => {
+  const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), told = [/key[^.]*group[^.]*locked phone|group[^.]*key[^.]*locked phone/i, /asks our server[^.]*at night/i]; for (const words of told) if (GROUPS) assert.match(all, words); else assert.doesNotMatch(all, words, 'it is not so yet');
 });

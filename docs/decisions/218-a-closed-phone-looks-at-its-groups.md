@@ -4,6 +4,8 @@
 
 Held by: `packages/engine/test/news.test.ts` "hears that it was asked by name", "nothing older and nothing newer", "writes nothing, names nobody", "say nothing and stop nothing", "ends the looking"; `packages/engine/test/shelf-say.test.ts` "one person is asked by name"
 
+That the privacy page says it before groups are switched on: `apps/web/test/privacy.test.ts` "groups are not switched on before the page says". Who is asked is understood as [228](228-the-ai-hears-of-no-group.md) says.
+
 The Kotlin half is held by `LookTest.kt`, and on a real Android by `OnTheEmulatorTest.kt` (`aClosedPhoneSaysThatOneWasAskedByName_alsoWhenItIsLocked`), with seven planted faults in `apps/android/breaks.mjs`.
 
 ## What the person gets

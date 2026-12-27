@@ -154,7 +154,7 @@ export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; cha
   files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them
-  care?: true;                                                   // for `tell`: this is no line for us. Say it in the bar, where the care page answers
+  care?: true;                                                   // for `tell`, and for a step in their own words: this is no line for us. Say it in the bar, where the care page answers
   again?: Line;                                                  // nothing was done yet: ask this, and send the command again with `again: true`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */

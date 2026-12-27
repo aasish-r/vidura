@@ -24,7 +24,7 @@ const EVERY = 1_640_000;
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
-const ALL = 1_740_000;
+const ALL = 1_730_000;
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -37,7 +37,7 @@ interface Part {
   /** Fetched at every opening after all, in the quiet after the first day. */
   quiet?: true;
 }
-const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
+const PLANS = 'money for a plan, and which plan', PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
 /** Files that are fetched only when somebody needs them. A new one is a new row. */
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
@@ -61,10 +61,12 @@ const PARTS: Part[] = [
   { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It goes back to 68 or lower with the ledger and the body out of Track (issue 142).
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 73_000, quiet: true },
+  { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },
   { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_000, without: [PAPER, GATE, DOSE, OWES] },
   { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
   { what: OWES, when: 'when a debt is said, or a line gets a sum', is: /^shares-/, most: 6_000 },
+  { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 9_000, without: [GATE] },
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'two days in one sentence, and the day of the month', when: 'when a sentence names two days, or a day of the month is asked for', is: /^each-day-/, most: 9_000, without: [PAPER, GATE] },
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
@@ -91,7 +93,7 @@ const PARTS: Part[] = [
   { what: 'a look ahead, in seven languages', when: 'when one is opened', is: /^ahead-/, most: 98_000 },
   { what: 'when somebody works, in their own words', when: 'when a sentence names work and two hours', is: /^work-hours-/, most: 6_000 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 2_000 },
-  { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 8_000, without: [PAPER, GATE, DOSE, NAMELESS, CHOICE] },
+  { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 8_000, without: [PAPER, GATE, DOSE, NAMELESS, CHOICE, PLANS] },
   { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 8_000 },
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 9_000 },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 4_000, without: [PAPER, GATE] },

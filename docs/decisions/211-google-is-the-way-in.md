@@ -1,4 +1,4 @@
-# 210: Google is the way in
+# 211: Google is the way in
 
 The owner, 27 December 2026: "I only want sign in with google. If google account is compromised then let my app also be compromised." (issue 171). This takes the place of the ways in that anybody sees. The code of those from before stays, switched off by one setting: `way` in `apps/front/google.json`.
 

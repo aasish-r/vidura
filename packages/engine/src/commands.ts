@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -274,8 +274,8 @@ function answered(c: Ctx, id: Id, key: string): Done {
   const q = c.s.find(id);
   // The offer to stop asking. Its answer is a line on the card, where it can be read and taken off again.
   if (id.startsWith('ask:')) {
-    const kind = id.slice(4); if (q || (key !== 'stop' && key !== 'keep') || !record(c, kind).length) return nothing;
-    return save(c, [{ id, role: 'known', name: L.stopped(kindText(c, kind)), about: c.w.me, by: c.w.me, via: 'said', made: c.now, ...(key === 'stop' ? { always: true as const } : { state: 'dropped' as const, closed: c.now }) }]);
+    const kind = id.slice(4); if ((q && q.text !== 'lost') || (key !== 'stop' && key !== 'keep') || !record(c, kind).length) return nothing;
+    return save(c, [{ id, role: 'known', ...(q ? { text: '' } : {}), name: L.stopped(c.coach?.kind(c, kind) ?? kind), about: c.w.me, by: c.w.me, via: 'said', made: c.now, ...(key === 'stop' ? { always: true as const } : { state: 'dropped' as const, closed: c.now }) }]);
   }
   if (q?.role === 'question') {
     const way = q.state === 'open' ? waysOf(c, q).find((w) => w.key === key) : undefined; if (!way) return nothing;
@@ -290,8 +290,6 @@ function answered(c: Ctx, id: Id, key: string): Done {
   if (q?.role === 'task' && later) return later > c.today ? { ...save(c, [{ ...q, needs: { ...q.needs, notBefore: wall(later, '00:00') } }]), line: L.leftForNow } : nothing;
   const way = q && waysToPlace(c, q, key); return way ? save(c, toSave(c, way, { task: q })) : nothing;
 }
-/** renewal<2000: the kind of a question, said in words. */
-const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = c.s.things().find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
 /** A note is called by its first line, cut at a word. */
 export const title = (text: string): string => { const line = text.split('\n')[0].trim(); if (line.length <= 60) return line; const cut = line.slice(0, 60); return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`; };
 /** "Note: tiles from Kajaria" is called "Tiles from Kajaria": a large letter makes no other line of it. */

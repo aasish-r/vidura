@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your plan before and after a yes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,wght@1,400;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B6168}a:hover{color:#15171A}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #1F5C4A;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1106px; box-sizing: border-box; background: #F4F5F2; color: #15171A; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 16px; padding: 14px 16px 20px">
+  <div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 14px">
+    <span style="font-weight: 600">A look ahead</span>
+    <span style="color: #5B6168">{{ saved }}</span>
+  </div>
+
+  <p style="margin: 0; align-self: flex-end; max-width: 290px; background: #15171A; color: #F4F5F2; border-radius: 20px 20px 4px 20px; padding: 12px 16px; font-size: 15px; line-height: 21px">Take on the Meridian website, due the 20th</p>
+
+  <h1 aria-live="polite" style="margin: 0; padding: 0 4px; min-height: 81px; font-family: Newsreader, Georgia, serif; font-style: italic; font-weight: 400; font-size: 21px; line-height: 27px">{{ headline }}</h1>
+
+  <div role="group" aria-label="Your answer" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #E0E3DC; border-radius: 24px; padding: 4px">
+    <sc-for list="{{ answers }}" as="a" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{ a.on }}" onClick="{{ a.pick }}" style="height: 44px; border: 0; border-radius: 22px; font-size: 14px; font-weight: 600; background: {{ a.bg }}; color: {{ a.ink }}">{{ a.label }}</button>
+    </sc-for>
+  </div>
+
+  <section aria-label="Your days before and after" style="background: #FFFFFF; border-radius: 16px; padding: 14px 12px; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; font-size: 13px; font-weight: 600; padding-bottom: 4px">
+      <span></span><span style="color: #5B6168">Before</span><span style="color: #1F5C4A">After</span>
+    </div>
+    <sc-for list="{{ days }}" as="d" hint-placeholder-count="10">
+      <div style="display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: center; margin-top: {{ d.gap }}">
+        <span style="font-size: 13px; color: #5B6168; white-space: nowrap">{{ d.name }}</span>
+        <span style="display: flex; gap: 2px; height: 24px">
+          <sc-for list="{{ d.before }}" as="s" hint-placeholder-count="2">
+            <span style="flex: {{ s.h }} 1 0; min-width: 0; box-sizing: border-box; border-radius: 5px; background: {{ s.bg }}; border: 1px solid {{ s.edge }}; color: #FFFFFF; font-size: 12px; font-weight: 500; line-height: 22px; text-align: center; overflow: hidden">{{ s.text }}</span>
+          </sc-for>
+        </span>
+        <span style="display: flex; gap: 2px; height: 24px">
+          <sc-for list="{{ d.after }}" as="s" hint-placeholder-count="2">
+            <span style="flex: {{ s.h }} 1 0; min-width: 0; box-sizing: border-box; border-radius: 5px; background: {{ s.bg }}; border: 1px solid {{ s.edge }}; color: #FFFFFF; font-size: 12px; font-weight: 500; line-height: 22px; text-align: center; overflow: hidden">{{ s.text }}</span>
+          </sc-for>
+        </span>
+      </div>
+    </sc-for>
+    <p style="margin: 6px 0 0; font-size: 13px; line-height: 18px; color: #5B6168">Grey is taken already, white is free. The school play on Thursday 14 and Priya’s call on Friday 15 stay.</p>
+  </section>
+
+  <section aria-label="What changes" style="padding: 0 4px; display: flex; flex-direction: column">
+    <h2 style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #1F5C4A">What changes</h2>
+    <sc-for list="{{ moves }}" as="m" hint-placeholder-count="3">
+      <div style="display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #DADDD6; padding: 9px 0; font-size: 15px; line-height: 20px">
+        <span>{{ m.what }}</span><span style="white-space: nowrap; color: #454B51">{{ m.from }} {{ m.arrow }} <b style="font-weight: 600; color: #15171A">{{ m.to }}</b></span>
+      </div>
+    </sc-for>
+    <p style="margin: 0; border-top: 1px solid #DADDD6; padding-top: 9px; font-size: 14px; line-height: 20px; color: #5B6168">My guess is 16 hours of work, because your last two websites took 14 and 19. <button type="button" style="border: 0; background: none; padding: 0; font-size: 14px; color: #15171A; text-decoration: underline">Change the hours</button></p>
+  </section>
+
+  <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <button type="button" onClick="{{ keep }}" style="height: 48px; border-radius: 24px; border: 0; background: #15171A; color: #F4F5F2; font-size: 15px; font-weight: 600">{{ keepLabel }}</button>
+      <sc-if value="{{ canChange }}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ changes }}" as="c" hint-placeholder-count="2">
+            <button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="min-height: 48px; border-radius: 16px; border: {{ c.border }}; background: #FFFFFF; color: #15171A; font-size: 14px; line-height: 18px; padding: 6px 10px">{{ c.label }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+  <sc-if value="{{ kept }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="min-height: 48px; border-radius: 24px; background: #1F5C4A; color: #FFFFFF; font-size: 15px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px">
+      <span>{{ keptText }}</span>
+      <button type="button" onClick="{{ undo }}" style="height: 44px; padding: 0 14px; border: 0; background: none; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: underline">Undo</button>
+    </div>
+  </sc-if>
+
+  <div style="margin-top: auto; height: 48px; box-sizing: border-box; border: 1px solid #7B827A; border-radius: 24px; padding: 0 18px; display: flex; align-items: center; font-size: 15px; background: #FFFFFF; color: #5B6168">Or say what should stay where it is</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1106}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { way: 'ravi', kept: false }; }
+  renderVals() {
+    const { way, kept } = this.state;
+    const go = (w) => () => this.setState({ way: w, kept: false });
+    const LOOK = { t: ['#D5DAD1', '#D5DAD1', ''], f: ['#FFFFFF', '#AEB4AB', ''], m: ['#1F5C4A', '#1F5C4A', 'Meridian'], p: ['#5B6168', '#5B6168', 'Pricing'], r: ['#15171A', '#15171A', 'Ravi'] };
+    const cut = (s) => s.split(' ').map((x) => { const k = x[0], h = +x.slice(1), l = LOOK[k]; return { h, bg: l[0], edge: l[1], text: k === 'm' && h < 4 ? '' : l[2] }; });
+    const names = ['Mon 11', 'Tue 12', 'Wed 13', 'Thu 14', 'Fri 15', 'Mon 18', 'Tue 19', 'Wed 20', 'Thu 21', 'Fri 22'];
+    const before = ['t5 f1', 't5 f1', 't4 f2', 't1 p4 f1', 't2 r3 f1', 't5 f1', 't5 f1', 't5 f1', 't2 f4', 't2 f4'];
+    const free = { what: 'Free hours until Friday 22', from: '17', to: '1' };
+    const W = {
+      ravi: { after: ['t5 m1', 't5 m1', 't4 m2', 't1 m5', 't2 r3 m1', 't5 m1', 't5 m1', 't5 m1', 't2 m3 f1', 't2 p4'], head: 'By the 20th it doesn’t quite fit. Ravi’s draft keeps its day, so the website would be ready on Thursday 21.', moves: [{ what: 'Meridian website', from: 'Wed 20', to: 'Thu 21' }, { what: 'Pricing page', from: 'Thu 14', to: 'Fri 22' }, free] },
+      by20: { after: ['t5 m1', 't5 m1', 't4 m2', 't1 m5', 't2 m4', 't5 m1', 't5 m1', 't5 m1', 't2 r3 f1', 't2 p4'], head: 'The website is ready on the 20th. Ravi’s draft then comes on Thursday 21, six days after you promised it.', moves: [{ what: 'Ravi’s draft, promised', from: 'Fri 15', to: 'Thu 21' }, { what: 'Pricing page', from: 'Thu 14', to: 'Fri 22' }, free] },
+      page: { after: ['t5 m1', 't5 m1', 't4 m2', 't1 p4 m1', 't2 r3 m1', 't5 m1', 't5 m1', 't5 m1', 't2 m4', 't2 m3 f1'], head: 'Everything else stays where it is. The website would be ready on Friday 22, two days late.', moves: [{ what: 'Meridian website', from: 'Wed 20', to: 'Fri 22' }, { what: 'Pricing page', from: 'Thu 14', to: 'stays' }, free] },
+      by27: { after: ['t5 m1', 't5 m1', 't4 m2', 't1 p4 m1', 't2 r3 m1', 't5 m1', 't5 m1', 't5 m1', 't2 m4', 't2 m3 f1'], head: 'By the 27th it fits, and nothing you promised has to move. It would be ready on Friday 22.', moves: [{ what: 'Ravi’s draft, promised', from: 'Fri 15', to: 'stays' }, { what: 'Pricing page', from: 'Thu 14', to: 'stays' }, free] },
+      no: { after: before, head: 'Then everything stays as it is, with 17 free hours until Friday 22.', moves: [{ what: 'Ravi’s draft, promised', from: 'Fri 15', to: 'stays' }, { what: 'Pricing page', from: 'Thu 14', to: 'stays' }, { what: 'Free hours until Friday 22', from: '17', to: '17' }] },
+    };
+    const w = W[way], group = way === 'by20' || way === 'page' ? 'ravi' : way;
+    const pill = (id, label) => ({ label, on: group === id, pick: go(id), bg: group === id ? '#FFFFFF' : 'transparent', ink: group === id ? '#15171A' : '#454B51' });
+    const chip = (id, label) => ({ label, on: way === id, pick: go(way === id ? 'ravi' : id), border: way === id ? '2px solid #1F5C4A' : '1px solid #AEB4AB' });
+    return {
+      saved: kept ? 'Saved' : 'Nothing is saved yet', headline: w.head, moves: w.moves.map((m) => (m.to === 'stays' ? { what: m.what, from: 'stays on', arrow: '', to: m.from } : { ...m, arrow: '→' })), kept, open: !kept, canChange: group === 'ravi',
+      answers: [pill('ravi', 'As asked'), pill('by27', 'By the 27th'), pill('no', 'Not now')],
+      changes: [chip('by20', 'Ready by the 20th, so Ravi waits'), chip('page', 'Keep the pricing page on Thursday')],
+      days: names.map((name, i) => ({ name, before: cut(before[i]), after: cut(w.after[i]), gap: i === 5 ? '8px' : '0px' })),
+      keepLabel: way === 'no' ? 'Leave my plan as it is' : 'Keep this plan', keptText: way === 'no' ? 'Nothing was added.' : 'Kept. Your plan has changed.',
+      keep: () => this.setState({ kept: true }), undo: () => this.setState({ kept: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

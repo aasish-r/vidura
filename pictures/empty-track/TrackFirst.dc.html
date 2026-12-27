@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Track, after one tap</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,wght@1,400;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B6168;text-decoration:none}a:hover{color:#15171A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5F2; color: #15171A; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <nav aria-label="Back" style="display: flex; align-items: center; padding: 6px 20px 0; height: 44px; font-size: 15px; color: #5B6168; gap: 6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"></path></svg>Track</nav>
+  <div style="padding: 78px 20px 0; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-style: italic; font-weight: 400; font-size: 28px; line-height: 34px">What do you weigh today?</h1>
+      <p style="margin: 0; font-size: 15px; line-height: 22px; color: #5B6168">That is the first point of your line. Nothing is kept until you answer.</p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center">
+      <span style="width: 150px; height: 56px; box-sizing: border-box; border: 2px solid #1F5C4A; border-radius: 14px; background: #FFFFFF; font-size: 22px; display: flex; align-items: center; padding: 0 16px; color: #15171A">|</span>
+      <span style="font-size: 17px">kg</span>
+      <button type="button" style="margin-left: auto; height: 56px; padding: 0 26px; border-radius: 28px; border: 0; background: #15171A; color: #F4F5F2; font: 600 16px Inter, system-ui, sans-serif">Keep</button>
+    </div>
+    <button type="button" style="align-self: flex-start; height: 44px; border: 0; background: none; padding: 0; color: #5B6168; font: 500 15px Inter, system-ui, sans-serif">I do not know it now</button>
+  </div>
+  <div style="margin-top: auto; padding: 0 16px 20px; display: flex; gap: 10px; align-items: center">
+    <span style="flex: 1; height: 48px; box-sizing: border-box; border: 1px solid #8A9096; border-radius: 24px; background: #FFFFFF; color: #5B6168; font-size: 15px; display: flex; align-items: center; padding: 0 18px">Tell Vidura, or ask</span>
+    <span aria-label="Speak" role="img" style="width: 48px; height: 48px; border-radius: 24px; background: #15171A; color: #F4F5F2; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="6.5" y="2" width="5" height="8.5" rx="2.5"></rect><path d="M3.8 8.5a5.2 5.2 0 0 0 10.4 0M9 13.7V16"></path></svg></span>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

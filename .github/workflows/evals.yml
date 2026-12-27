@@ -75,6 +75,8 @@ jobs:
         run: node evals/round/score.mjs tries --part medicines   # every saved try of the real reader: a tablet lost, silent or on the wrong person is red
       - if: ${{ !cancelled() }}
         run: node evals/round/score.mjs tries --part doses
+      - if: ${{ !cancelled() }}
+        run: node evals/round/score.mjs tries --part details
   # Every way of saying every hour, on every road. No model is asked, and one wrong hour is red.
   hours:
     needs: seen

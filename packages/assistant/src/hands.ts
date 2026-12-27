@@ -25,6 +25,7 @@ export interface Me extends Known {
   rules: string[];               // what they put first. Goes to `weigh` only
   counts?: (Named & { /** The last sentence began it. */ fresh?: true })[];              // what is being counted for them ("Coffees", "Nights I am up"). Never sent: code only asks whether a sentence mentions one
   own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
+  funds?: Named[];               // what they save for ("Trip"), so that the phone itself reads how much is there. Never sent
   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
   open: Named[];                 // open tasks, events and rhythms
   /** Medicines of which nothing rings any more, stopped or over, and that did not come every day: how often they rang. Never leaves the phone. */

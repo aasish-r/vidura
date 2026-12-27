@@ -390,7 +390,8 @@ test('a picture that is chosen is kept: it is found, opened as it came, and forg
     await say(page, 'What did I say about receipt?'); await page.getByRole('main').getByRole('link').filter({ hasText: 'receipt.png' }).first().click();
     await expect(page.locator('.title')).toContainText('receipt.png');
     await page.screenshot({ path: `pictures/${info.project.name}/KeptFile.png` });
-    const [came] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Open the file' }).click()]); expect(came.suggestedFilename()).toBe('receipt.png'); expect(readFileSync(await came.path()).equals(PNG)).toBe(true);
+    await page.getByRole('button', { name: 'Open the file', exact: true }).click(); await expect.poll(() => page.getByRole('img', { name: 'receipt.png' }).evaluate((x: HTMLImageElement) => x.naturalWidth)).toBeGreaterThan(0);
+    const [came] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save: receipt.png', exact: true }).click()]); expect(came.suggestedFilename()).toBe('receipt.png'); expect(readFileSync(await came.path()).equals(PNG)).toBe(true);
     await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click(); await expect(page).not.toHaveURL(/#\/line\//);
   } finally { await s.close(); }
 });

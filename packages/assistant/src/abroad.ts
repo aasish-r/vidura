@@ -78,6 +78,8 @@ leaveIt: ['Dejarlo', 'Deixar', 'Laisser', 'Lassen', 'Lascia stare'], keepIt: ['C
   whenFor: ['¿Para cuándo es?', 'Para quando é?', "C'est pour quand ?", 'Für wann ist das?', 'Per quando è?'],
   isItFor: ['¿Esa hora es para «{thing}»?', 'Essa hora é para “{thing}”?', "Cette heure est-elle pour « {thing} » ?", 'Ist diese Uhrzeit für „{thing}“?', "Quell'ora è per «{thing}»?"],
   whatFor: ['¿Para qué es esa hora?', 'Para que é essa hora?', 'Que faut-il faire à cette heure ?', 'Wofür ist diese Uhrzeit?', "Per che cosa è quell'ora?"],
+  timeBefore: ['{time} antes', '{time} antes', '{time} avant', '{time} vorher', '{time} prima'],
+  dayBefore: ['Un día antes', 'Um dia antes', 'Un jour avant', 'Einen Tag vorher', 'Un giorno prima'],
   cannotRing: ['Esta página no puede sonar, así que no podré avisarte a esa hora.', 'Esta página não pode tocar, então não posso avisar você nessa hora.', 'Cette page ne peut pas sonner, je ne pourrai donc pas vous prévenir à ce moment-là.', 'Diese Seite kann nicht klingeln, deshalb kann ich dich dann nicht erinnern.', 'Questa pagina non può suonare, quindi a quell’ora non posso avvisarti.'],
   ringsOff: ['Las notificaciones están desactivadas, así que no podré avisarte a esa hora.', 'As notificações estão desligadas, então não posso avisar você nessa hora.', 'Les notifications sont désactivées, je ne pourrai donc pas vous prévenir à ce moment-là.', 'Die Mitteilungen sind aus, deshalb kann ich dich dann nicht erinnern.', 'Le notifiche sono disattivate, quindi a quell’ora non posso avvisarti.'],
   noHelp: ['Con eso no ayudo.', 'Com isso eu não ajudo.', "Je n'aide pas à cela.", 'Dabei helfe ich nicht.', 'In questo non aiuto.'],
@@ -160,13 +162,13 @@ export async function fillFive(): Promise<void> {
 }
 /** The reserve (decision 157). When rings-in-five.ts did not come, a line about a medicine or a ring is said with one that did, in their language: never in English, never empty, and never more than is true. No question that is answered with a yes is among them. */
 export const STANDS_FOR: Record<string, string> = {
-  notAll: 'fromTomorrow hourOff doseOff ringsOn onceDose leftOut daysOver notRinging nothingRings hourGone bellAsks nothingMarked noMedicines lastDose ringsNoMore ringOff ringsStill dayGone staysAt',
-  noted: 'happened remindsAt',
+  notAll: 'fromTomorrow hourOff doseOff ringsOn onceDose leftOut daysOver notRinging nothingRings hourGone bellAsks nothingMarked noMedicines lastDose ringsNoMore ringOff ringsStill dayGone staysAt aheadGone',
+  noted: 'happened remindsAt reminderIs',
   kept: 'alsoKept turned busy shut',
   whichOne: 'whichMoves oneOrNew ringsWhich whichFor otherThen offWhich',
   whichDoseDay: 'offNothing',
   whatTime: 'whenFirst whichTimes',
-  whenFor: 'eachMorning eachAfternoon eachEvening eachNight ringsNot',
+  whenFor: 'eachMorning eachAfternoon eachEvening eachNight ringsNot howLong howLongHere',
   isItFor: 'ringsNotFor',
   whatFor: 'remindWhat',
   whichDay: 'whichMonthDay',

@@ -67,7 +67,7 @@ export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
     // An end says its last day. Without one it ends now.
     const row = { key: `m${i + 1}`, how, now: how === 'end' || how === 'pause' ? { ...was!, ...(how === 'end' && a.until ? { until: a.until } : {}) } : now, ...(rec ? { of: rec.line, before: was } : {}), ...(how === 'pause' ? { pause: { first: a.from ?? c.today, ...(a.until ? { last: a.until } : {}), ...(a.times && was && was.times.some((t) => !a.times!.includes(t)) ? { at: sorted([...new Set([...was.times, ...was.next?.times ?? []])]).filter((t) => a.times!.includes(t)) } : {}) } } : {}) };
     // The hour that it has, for some days that were named: it is no end of the medicine. What was left out on these days rings again.
-    const again = how === 'change' && a.from && a.until && a.until < (was!.until ?? '9') && !differs({ ...row, before: was! } as CardRow) ? { again: { first: a.from, last: a.until, ...(named?.length ? { at: named } : {}) } } : how === 'change' && named?.length ? { again: { at: named } } : {};
+    const again = how === 'change' && a.from && (a.until ? a.until < (was!.until ?? '9') : a.from > c.today && a.from > was!.from) && !differs({ ...row, before: was! } as CardRow) ? { again: { first: a.from, ...(now.until ? { last: now.until } : {}), ...(named?.length ? { at: named } : {}) } } : how === 'change' && (named?.length || a.daily) ? { again: { ...(named?.length ? { at: named } : {}), ...(a.daily ? { all: true as const } : {}) } } : {};
     return { ...row, ...again, unsure: [...unsure], ...(a.unplaced ? { unplaced: a.unplaced } : {}), ...(a.ask ? { ask: a.ask } : {}), lacks: lacks(c, row) };
   });
 }
@@ -146,10 +146,10 @@ const same = (c: Ctx, r: CardRow): boolean => onlyAgain(r) || r.how === 'change'
 /** Single days that were put to another hour before. A new word about these days holds for them too, so they follow the rule again. Today's stays as it is. */
 const single = (c: Ctx, of: Thing[], a: Day, b?: Day): Next[] => of.flatMap((t) => c.s.touching(t.id).filter((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && !!h.slot && h.when.day > c.today && h.when.day >= a && (!b || h.when.day <= b)).map((h) => ({ id: h.id, gone: true as const })));
 
-/** Said again as it stands, while its doses are left out: it is started again, and what is still to come of the days without it rings. Days without it that begin later stay. */
+/** Said again as it stands, while its doses are left out: it is started again, and what is still to come of the days without it rings. Days without it that begin later stay, except where "every day" was said as such. */
 function woken(c: Ctx, r: CardRow): Next[] {
-  const of = onRecord(c).find((x) => x.line === r.of)?.of ?? [], [a, b] = onlyAgain(r) ? [r.again!.first! > c.today ? r.again!.first! : c.today, r.again!.last!] : [c.today, addDays(c.today, 400)];
-  return of.filter((t) => !r.again?.at || r.again.at.includes(t.rule!.at!)).flatMap((t) => { const out: Next[] = []; for (const h of c.s.between(a, b).filter((x) => x.thing === t.id && x.act === 'do' && !!x.slot)) { if (h.state !== 'skipped') { if (onlyAgain(r) || (h.when.start ?? '') <= c.now) continue; break; } if ((h.moves?.length ? h.when.start ?? h.when.day : wall(h.slot!, t.rule!.at!)) > c.now) out.push(h.moves?.length ? { ...h, state: 'planned' } : { id: h.id, gone: true }); } return out; });
+  const of = onRecord(c).find((x) => x.line === r.of)?.of ?? [], [a, b] = onlyAgain(r) ? [r.again!.first! > c.today ? r.again!.first! : c.today, r.again!.last ?? addDays(c.today, 400)] : [c.today, addDays(c.today, 400)];
+  return of.filter((t) => !r.again?.at || r.again.at.includes(t.rule!.at!)).flatMap((t) => { const out: Next[] = []; for (const h of c.s.between(a, b).filter((x) => x.thing === t.id && x.act === 'do' && !!x.slot)) { if (h.state !== 'skipped') { if ((onlyAgain(r) && r.again?.last) || r.again?.all || (h.when.start ?? '') <= c.now) continue; break; } if ((h.moves?.length ? h.when.start ?? h.when.day : wall(h.slot!, t.rule!.at!)) > c.now) out.push(h.moves?.length ? { ...h, state: 'planned' } : { id: h.id, gone: true }); } return out; });
 }
 /** One night, from four in the morning to four, keeps its number of doses. Taken at eight in the evening and then put to one at night, or stopped and set anew for nine, it would ring once more within a few hours, and somebody takes a second one. What is too many is left out, the latest first. */
 function tooMany(c: Ctx, r: CardRow, recs: Next[]): Next[] {
@@ -220,7 +220,9 @@ export function fileCard(c: Ctx, rows: CardRow[], from: Id, home: string): Next[
   const nights = (recs: Next[]): Next[] => [...recs, ...rows.flatMap((r) => tooMany(c, r, recs))];
   for (const of of new Set(more.flatMap((r) => (r.how === 'change' ? r.of! : [])))) { const all = more.filter((r) => r.of === of), recs = spans(c, all, id, from); if (recs === null) return undefined; if (recs) { out.push(...recs); more.splice(0, more.length, ...more.filter((r) => !all.includes(r))); } }
   if (!more.length) return nights(out); const rest = simply(c, more, from, home), all = onRecord(c);
-  return rest && nights([...out, ...rest, ...more.flatMap((r) => (r.how === 'change' || r.how === 'end' ? single(c, all.find((x) => x.line === r.of)?.of ?? [], r.how === 'end' && r.now.until && r.now.until !== r.before?.until ? addDays(r.now.until, 1) : c.today) : []))]);
+  // One that stands for today alone, beside the hour of every day: another hour for good that is over today takes nothing of tonight, or a dose would be silent that nobody spoke of.
+  const kept = new Set(more.flatMap((r) => (r.how === 'change' && !r.now.needed && r.now.times.every((t) => t >= '04:00' && wall(c.today, t) <= c.now) ? (all.find((x) => x.line === r.of)?.of ?? []).filter((t) => t.rule!.until === c.today && wall(c.today, t.rule!.at!) > c.now).map((t) => t.id) : [])));
+  return rest && nights([...out, ...rest.filter((x) => !(kept.has(x.id) && 'state' in x && x.state === 'dropped')), ...more.flatMap((r) => (r.how === 'change' || r.how === 'end' ? single(c, all.find((x) => x.line === r.of)?.of ?? [], r.how === 'end' && r.now.until && r.now.until !== r.before?.until ? addDays(r.now.until, 1) : c.today) : []))]);
 }
 /** The rows that hold from now on. */
 function simply(c: Ctx, rows: CardRow[], from: Id, home: string): Next[] | undefined {

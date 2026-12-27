@@ -128,6 +128,8 @@ const WAY = { commit: (...x: Parameters<typeof commit>) => commit(...x), asks: (
 const noDose = async (a: Answer, said: string, h: Hands, settled = false): Promise<Answer> => h.me.noMedicines && !a.care && a.state !== 'care' && nearOne(said, h.me, [a.question, a.deeds]) ? (await notReady())?.lastWord(a, said, h, WAY, settled) ?? a : a;
 /** A sentence that may ask about their own days: a question, or a word that shows them, and not a long one. What it asks is read in own-days.ts. */
 const OWN_DAYS = /^(?=.{3,120}$)(?:.*[?？]\s*$|(?:(?:hey|ok|okay|so|please|vidura|can you|could you|tell me|remind me)[, ]+)*(?:what|whats|when|how|am i|do i|did i|have i|is there|any|anything|show|read|give me|tell me|list|free|busy|agenda|schedule|plans?|calendar|my (?:day|week|plan|schedule)|mer[aei]|mujhe|aa?j|kal|kya|is ha|iss ha|agle|na|naa|naku|ee|repu|nenu|ivala|ivvala|day after|next|this|the rest)(?![\p{L}\p{M}])|.*(?<!\p{L})(?:kya|kab|kuch|dikhao|batao|eppudu|emundi|emaina|unda|unnayi|chupinchu)(?!\p{L}).*$|[\u0900-\u097f\u0c00-\u0c7f\s\d.!।]+$)/isu;
+/** Sentences that may be read by plain-asks.ts: something moved or called off, a thing for the list; and how much was spent. */
+const PLAIN = /\b(?:mov|shift|push|reschedul|postpon|cancel|call(?:ed)? off|scrap|is off|radd|list)/i, SPENT = /\b(?:spen[dt]|expenses|kharch|pa(?:id|y)\b)/i, plainAsks = () => import('./plain-asks.ts').catch(() => undefined);
 async function answered(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = keepable(text, h.me.cleared), quiet = plainVoice(v);
   if (!text) return nothing('');
@@ -175,6 +177,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     const m = await import('./own-days.ts'), q = m.askedDays(text, h.me.today, h.me.now), l = q && await h.days(q), told = l && m.daysLine(q, l, h, v); if (told) return { ...nothing(keep), state: 'done', ...told };
     if (l) missed = m.notOnRecord(q, l, h, v);
   }
+  if (!weighs && !h.me.noting && here?.tier !== 'command' && SPENT.test(text) && !nearOne(text, h.me)) { const x = await (await plainAsks())?.spentAsk(text, h, quiet); if (x) return { ...nothing(keep), state: 'done', ...x }; }
   if (!weighs && !h.me.noting && !asks(text) && asked?.need === 'wish') { const a = await (await onWish())?.wishAnswered(text, asked, here, h, v, keep); if (a) return a; }
   // How they have been, and the values of a lab: no model reads either (felt.ts, and the engine's lab-said.ts). A question about what a value means has its own answer further down.
   const body = h.body && !weighs && !h.me.noting && !wants(text, h.me) ? await h.body(text) : undefined; if (body) return { ...nothing(keep), ...body };
@@ -264,6 +267,10 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   const mute = got.why === 'unasked' || got.why === 'no' || got.why === 'alone';
   // A medicine has one road, whoever would have read the sentence and however it begins.
   if (!wants(text, h.me)) { const a = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
+  // Beside something that was declined nothing is moved or called off: the answer speaks of the no, and would not say it.
+  if (mute && !h.me.rest && (!here || (!here.took && /^(?:(?:please|pls|ok|okay) )*(?:don['’]?t|do not|never) /i.test(text))) && PLAIN.test(text) && !wants(text, h.me) && !advice(text) && !tender(text) && !nearOne(text, h.me)) {
+    const a = await (await plainAsks())?.plainAsk(text, h, v, keep, sent); if (a) return a;
+  }
   // "Don't remind me to call Kiran": the reminder goes, and no new one is made of these words, whatever hour stands in them.
   const none = mute && !here?.took && !wants(text, h.me) && wantsNone(text); if (none) return unreminded(text, h, v, keep, sent, got.why);
   // On the page of a look, where it was asked what else is promised: plain words need no model either (#148).
@@ -289,6 +296,7 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   const sum = !here && mute && !wants(text, h.me) && !advice(text) && !saysMedicine(text) && !namesOne(text) && !namedIn(text, h.me.medicines ?? []).length ? maybeSpent(text, h.me.currency) : undefined;
   // Money for a plan hangs on it (for-plan.ts). A question for its sum needs no reader either.
   if (!here && (h.me.plans?.length || h.me.last?.in) && !wants(text, h.me) && !advice(text)) { const { askedSum, planIn, sumFor, sumPutRight } = await planRules(), x = askedSum(text, h.me) ?? sumPutRight(text, h.me); if (x) return { ...await carryOut(x, text, h, mask, v, keep, sent), sent }; const plan = planIn(text, h.me), paid = plan.one || plan.among ? sumFor(text, h.me) : undefined; if (paid) return { ...await carryOut(paid, text, h, mask, v, keep, sent), sent }; }
+  if (mute && !here && !h.me.noting && SPENT.test(text) && !nearOne(text, h.me)) { const x = await (await plainAsks())?.spentAsk(text, h, quiet, true); if (x) return { ...nothing(keep), state: 'done', ...x, sent }; }
   if (sum) return { ...nothing(keep), ...wasSpent(sum, got.why!, h, v, saysPaidDay(text) ? (await import('./paid-day.ts')).paidDay(text, h.me) : undefined), sent };
   if (wants(text, h.me)) return { ...await carryOut(limited({ acts: here?.acts ?? [], unsure: 'none' }, text, h.me), text, h, mask, v, keep, sent, true), ...later };
   if (filing) return { ...await carryOut(filing, text, h, mask, v, keep, sent, true), provisional: true, ...later };
@@ -449,7 +457,7 @@ async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'l
   return (await import('./left-behind.ts')).whenUnread(said, x.what, whenLeft) ? { lost: true } : undefined;
 }
 /** The answer to "Which day?", read by the rules that read a day in a sentence: it is put behind a name that nobody has, and only where that name is all that is left was it a day and nothing else. An hour beside it takes the place of the one that was said, but for a medicine, whose hour is asked by itself. */
-async function dayTyped(text: string, d: Deed, h: Hands): Promise<Deed['when'] | 'over' | undefined> {
+export async function dayTyped(text: string, d: Deed, h: Hands): Promise<Deed['when'] | 'over' | undefined> {
   const t = text.replace(/[.!]+$/, '').replace(/,? (?:please|thanks)$/i, '').replace(/^on (?=\S)/i, ''), iso = resolveDay(t, h.me.today)?.day === t, hour = !iso && !/^\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?$/.test(t) && hoursIn(t).length > 0, of = 'Zed'; if (saysNo(t)) return undefined;
   let a: Act | undefined;
   for (const on of iso ? [] : ['', 'on ']) { const s = `Remind me to call ${of} ${on}${t}${hour ? '' : ' at 5 pm'}`, r = await withWhen(readHere(s, { today: h.me.today, open: [], medicines: [], names: [of] }), s, h), figures = /^(?:on )?\d{1,2}[/-]\d{1,2}(?!\p{L})/iu.test(t) && !r?.both ? r?.could?.[0] : undefined, x = figures && r ? { ...r.acts[0], day: figures } : r?.acts[0];   // "5/1" as the answer: it was asked once, so the way of the country decides, and the line names the day (#130)
@@ -1309,6 +1317,7 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
   if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
   if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
   const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent, ...(must.length ? { must } : {}) }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
+  if (done.met) { const m = await plainAsks(); if (m) return { ...base, line: m.metLine(deeds[0], done.met, h, v) }; }
   if (!plans) return { ...base, line: [done.part && deeds.length === 1 ? [partLine(done.part, h, v), ...(done.untold === undefined ? [] : [notTold(done.untold, v)])].join(' ') : confirm(deeds, h, v, done.untold), done.told && say('bankHasIt', { amount: h.f.money(done.told.n, done.told.unit) }, plainVoice(v)), ringsSay(done.rings, h, v)].filter(Boolean).join(' ') };
   const n = done.placed ?? 0, left = done.left ?? 0;
   return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };

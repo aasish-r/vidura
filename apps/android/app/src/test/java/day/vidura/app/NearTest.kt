@@ -67,6 +67,14 @@ class NearTest {
         val p = home(); p.sign(true, START); p.sign(false, START + 10 * min); p.look(START + 15 * min); p.near = Near.of(p.near.restarted().refused().json()); assertTrue(p.near.handles.isEmpty())
         p.look(START + 20 * min); p.sign(true, START + 30 * min); p.look(START + 32 * min); assertEquals(listOf("place"), p.rang.map { it[2] })
     }
+    @Test fun `said while out, coming home rings although the first that Google's service says is that they are there`() {
+        val c = home().near.circles.single(); assertTrue(Near.isOut(400f, c, 30f)); assertFalse("at the edge nobody can tell", Near.isOut(c.metres + 20f, c, 30f)); assertFalse(Near.isOut(0f, c, 30f))
+        for (asked in listOf(true, false)) {
+            val p = home(); assertEquals(listOf(c), p.near.unknown(p.rings, START)); if (asked) { p.sign(false, START); p.near = p.near.refused(); assertEquals(emptyList<Circle>(), p.near.unknown(p.rings, START)) }
+            p.near = p.near.restarted(); val at = START + 61 * min; p.sign(true, at); p.look(at + 2 * min); assertEquals(if (asked) 1 else 0, p.rang.size)
+        }
+    }
+
     @Test fun `without its places an agenda leaves nothing behind`() {
         val p = home(); p.sign(true, START); val near = p.near.copy(handles = mapOf("x" to "y")).replaced(emptyList(), emptyList(), p.rings, START + min)
         assertEquals(Near(), near); assertNull(near.next(p.rings, START + min))

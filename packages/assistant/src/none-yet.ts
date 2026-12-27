@@ -16,11 +16,12 @@ function took(raw: string, { saidTaken }: Rules): string | undefined {
   for (let n = 1; n < 5; n++) for (let i = 0; i + n <= words.length; i++) { const name = words.slice(i, i + n).join(' '); if (said.includes(name) && (n === 1 ? namesOne(name) && !saysMedicine(name) : KIND.test(name)) && as(name)?.[0]?.what === name) return name; }
   return undefined;
 }
-/** It is a line and no question: a question that stays open is brought up later, and nobody who has taken a tablet is to be called about it. `asks`: "…, did I take the thyroid one?" stands beside it, and is answered as it always is. */
-export function noneYet(text: string, v: Voice, me: Hands['me'], rules: Rules): { line: string; asks?: { what: string; said: string } } | undefined {
-  const about = (thing: string): string => rules.lineOf(LINE, v, { thing }), whole = took(text, rules); if (whole) return { line: about(whole) }; if (!/[?？]/.test(text)) return undefined;
+/** It is a line and no question: a question that stays open is brought up later, and nobody who has taken a tablet is to be called about it. "…, did I take the thyroid one?" beside it is answered as it always is. */
+export async function noneYet(text: string, v: Voice, h: Hands, answer: (what: string, said: string) => Promise<{ line?: string }>): Promise<string | undefined> {
+  const [a, b, c] = await Promise.all([import('./said-taken.ts'), import('./dose-asked.ts'), import('./silent.ts')]), rules: Rules = { saidTaken: a.saidTaken, askedTaken: b.askedTaken, lineOf: c.lineOf };
+  const about = (thing: string): string => rules.lineOf(LINE, v, { thing }), whole = took(text, rules); if (whole) return about(whole); if (!/[?？]/.test(text)) return undefined;
   for (const m of text.matchAll(/[,;.!?？]+\s+|\s+(?:and|but|aur|lekin|y|e|et|und)\s+/giu)) {
     const cut = [text.slice(0, m.index), text.slice(m.index + m[0].length)].map((x) => x.trim().replace(/^(?:and|but|so) /i, ''));
-    for (const [told, asked] of [[cut[0], cut[1]], [cut[1], cut[0]]]) { if (!told || !asked || /[?？]/.test(told)) continue; const name = took(told, rules), said = `${asked.replace(/[?？.!]+$/, '').replace(/ one$/i, ' tablet')}?`, a = name && rules.askedTaken(said, me); if (name && a) return { line: about(name), asks: { what: a.what, said } }; }
+    for (const [told, asked] of [[cut[0], cut[1]], [cut[1], cut[0]]]) { if (!told || !asked || /[?？]/.test(told)) continue; const name = took(told, rules), said = `${asked.replace(/[?？.!]+$/, '').replace(/ one$/i, ' tablet')}?`, q = name && rules.askedTaken(said, h.me); if (name && q) return [about(name), (await answer(q.what, said)).line].filter(Boolean).join(' '); }
   } return undefined;
 }

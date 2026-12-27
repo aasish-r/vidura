@@ -23,7 +23,7 @@ import { ownerOf } from './alike.ts';
 import { firstNames, ofOwner, owned } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { JOINED } from './shapes.ts';
-import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, keptDays, namesOf, nearRules, NO_HOURS, none, nothing, ownDays, since, stillToday, stops, tablet, TABLETS, timesOf, whichTablet, withoutHour } from './turn.ts';
+import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, keptDays, namesOf, nearRules, NO_HOURS, none, nothing, since, stillToday, stops, tablet, TABLETS, timesOf, whichTablet, withoutHour } from './turn.ts';
 
 export async function drugAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? [];
@@ -104,7 +104,7 @@ export async function aboutDose(whole: string, h: Hands, g: Apart, named?: strin
   const me = h.me, meds = me.medicines, names = namesOf(me), v = voiceFor(me.address, whole), keep = blank(whole), quiet = plainVoice(v);
   // "Take Metformin at 8 pm and pay the rent every month": the month stands with the rent. It may be meant for both, so every day is a button beside it (#120, 5).
   // One that was weekly until it was over: a button that says every day is no answer to an hour alone (#141).
-  const asking = async (q: NonNullable<Answer['question']>): Promise<Answer> => { const was = h.me.before?.length && !(g.days || g.often || g.once || g.over) ? await keptDays().then((k) => q.options.map((o) => o.deeds && k.asItWas(o.deeds, whole, h)).find((x) => x && !x.rest.length)) : undefined; if (was) return { ...nothing(keep), state: 'asking', question: ownDays(was, h, v) };
+  const asking = async (q: NonNullable<Answer['question']>): Promise<Answer> => { const was = h.me.before?.length && !(g.days || g.often || g.once || g.over) ? await keptDays().then((k) => q.options.map((o) => o.deeds && k.askOwn(o.deeds, whole, h, v)).find((x) => x && !x.rest.length)) : undefined; if (was) return { ...nothing(keep), state: 'asking', question: was.question };
      const d = everyDayToo(whole, g, named, h), same = d && q.options.some((o) => o.deeds?.length === 1 && o.deeds[0].repeat === 'daily' && !o.deeds[0].days && !o.deeds[0].when.day && !o.deeds[0].when.untilDay); return { ...nothing(keep), state: 'asking', question: d && !same ? { ...q, options: [...q.options.filter((o) => o.deeds), { key: 'daily', label: does(h.f.clock(`${h.me.today}T${d.when.at!}`), d, h, v), deeds: [d] }, ...q.options.filter((o) => !o.deeds)] } : q }; };
   if (typeof g.refused === 'object' && 'which' in g.refused) return whichDose(g.refused.which, whole, h); const only = typeof g.refused === 'object', { rest, last } = g, tz = me.now.slice(0, 10),
     // After midnight the day is still yesterday's, and every hour of it is over: "tonight at nine", said at ten past twelve, is the evening to come.

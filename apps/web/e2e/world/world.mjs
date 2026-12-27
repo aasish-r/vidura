@@ -47,7 +47,7 @@ async function model(req) {
   const asked = await req.json(); heard.push(JSON.stringify(asked));
   if (mode === 'hangs') await new Promise((r) => { setTimeout(r, 20_000); });
   if (mode === 'busy') return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'later' } }, { status: 529 });
-  const what = JSON.stringify(asked.messages), choice = /costumes/.test(what), words = /said: ([^"\\]*)/.exec(what)?.[1]?.trim().replace(/^remind me to /i, '') ?? '', title = choice ? 'forty costumes' : /[Zz]ephyr/.test(what) ? 'Oil the gate' : words ? words[0].toUpperCase() + words.slice(1) : 'Something';
+  const what = JSON.stringify(asked.messages), choice = /costumes/.test(what), words = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim().replace(/^remind me to /i, '') ?? '', title = choice ? 'forty costumes' : /[Zz]ephyr/.test(what) ? 'Oil the gate' : words ? words[0].toUpperCase() + words.slice(1) : 'Something';
   const act = { do: choice ? 'choice' : 'task', medicine: 'no', what: title };
   return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify({ acts: [act], sure: true }) }] });
 }

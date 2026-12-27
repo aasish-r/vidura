@@ -14,7 +14,7 @@ export const pullId = (focus: Id, at: Wall): Id => `${PULL}${focus}:${at}`;
 
 const WHY = new Set(['stuck', 'habit', 'break', 'need']);
 export const focusOf = (h: Happening | undefined): Focused | undefined => (h?.act === 'do' && h.focus && !h.gone && h.when.start ? h.focus : undefined);
-export const pullOf = (h: Happening | undefined): Pull | undefined => { const p = h?.act === 'reading' && !h.gone ? h.pull : undefined; return p && typeof p.focus === 'string' && typeof p.app === 'string' ? { focus: p.focus, app: p.app, ...(p.why && WHY.has(p.why) ? { why: p.why } : {}), ...(p.then === 'back' || p.then === 'open' ? { then: p.then } : {}) } : undefined; };
+export const pullOf = (h: Happening | undefined): Pull | undefined => { const p = h?.act === 'reading' && !h.gone ? h.pull : undefined; return p && typeof p.focus === 'string' && typeof p.app === 'string' ? { focus: p.focus, app: p.app, ...(p.why && WHY.has(p.why) ? { why: p.why } : {}), ...(p.went === 'back' || p.went === 'open' ? { went: p.went } : {}) } : undefined; };
 
 /** One that nobody has ended yet, in minutes since 1970. `until`: the end that was said, or the beginning of the next one, whichever comes first. `last`: when to stop watching, and to ask where no end was said. */
 export interface Running { h: Happening; from: number; until?: number; last: number; is: 'runs' | 'ended' | 'asks' }
@@ -23,7 +23,7 @@ export function openFocus(s: Store, now: number, zone: string): Running[] {
   const at = (h: Happening) => instant(h.when.start!, h.when.zone ?? zone), all = [...s.haps()].filter((h) => focusOf(h) && h.state !== 'skipped' && at(h) <= now).sort((a, b) => at(a) - at(b) || (a.id < b.id ? -1 : 1));
   return all.flatMap((h, i) => {
     if (h.state !== 'planned') return []; const from = at(h), next = all[i + 1] && at(all[i + 1]), said = h.when.minutes ? from + Math.min(h.when.minutes, FOCUS_MOST) : undefined;
-    const until = said === undefined ? next : next === undefined ? said : Math.min(said, next), last = until ?? from + FOCUS_OPEN; return [{ h, from, ...(until === undefined ? {} : { until }), last, is: until !== undefined && until <= now ? 'ended' as const : last <= now ? 'asks' as const : 'runs' as const }];
+    const until = said === undefined ? next : next === undefined ? said : Math.min(said, next), since = h.focus!.still ? Math.max(from, instant(h.focus!.still, h.when.zone ?? zone)) : from, last = until ?? Math.min(since + FOCUS_OPEN, from + FOCUS_MOST); return [{ h, from, ...(until === undefined ? {} : { until }), last, is: until !== undefined && until <= now ? 'ended' as const : last <= now ? 'asks' as const : 'runs' as const }];
   });
 }
 /** The one that runs now. */

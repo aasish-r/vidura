@@ -51,6 +51,8 @@ Only when the lead has said so, with an invite for each person. The invite never
 - **`LIVE` keeps the key of each invented account,** so that a stage that fell over can come back to it. That folder is a secret like any other: never into a repository.
 - **`close` leaves the account standing.** With `FORGET=yes` it is forgotten through the app, and the stage stays open when it did not see that it is gone.
 - `FILM=yes` records them, at 390 by 844.
+- `SENTENCES=3` lets somebody say so many and then only look around. `QUESTIONS=30` moves the bound of 12: one question about a choice asks the model up to four times.
+- **Every `open` is a new device for that account.** The server lets in only so many on one day, and each leaves a line in the bell. So look at the pages from the stage, and do not open it again for a glance.
 
 ## With the real model
 

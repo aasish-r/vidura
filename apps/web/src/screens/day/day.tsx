@@ -2,7 +2,8 @@
 
 import { useSignal } from '@preact/signals';
 import type { Command, Go, Out } from '@vidura/engine';
-import { useEffect, useRef } from 'preact/hooks';
+import type { FunctionComponent } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useStill, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
@@ -68,6 +69,13 @@ const pickHour = async (c: Extract<Command, { do: 'choose' }>) => { const d = aw
 /** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. "Another time" is said in the bar, and the question stands until then. */
 const answerHour = async (turn: string, key: string, notice?: true) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go(notice ? { to: 'bell' } : { to: 'turn', id: turn }); return d; };
 
+/** The card of a focus, and its offer. Fetched for whoever has one, so that no opening pays for it. */
+type FocusOf = Pick<Day, 'focus' | 'begin'>;
+function FocusLater(x: FocusOf) {
+  const [Here, came] = useState<FunctionComponent<FocusOf>>(); useEffect(() => { let here = true; void import('./focus.tsx').then((m) => { if (here) came(() => m.FocusParts); }, () => { /* the line above it says what runs, and the next opening asks again */ }); return () => { here = false; }; }, []);
+  return Here ? <Here {...x} /> : null;
+}
+
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
   const slept = v.sleptBefore; useMarks(day);
@@ -76,6 +84,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
       {head && <DayHead v={v} />}
       {v.doubts?.map((d) => <section key={d.id} class="card stack doubt" aria-label={d.line}><Voice>{d.line}</Voice><p class="second">{d.at}. {d.note}</p><To place={d.go} class="button firm small">{d.show}</To></section>)}
       {v.asks && <Asks asks={v.asks} />}
+      {(v.focus || (v.begin && !v.asks && !v.doubts)) && <FocusLater focus={v.focus} begin={v.focus ? undefined : v.begin} />}
       {head && v.isToday && !v.doubts && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}

@@ -192,6 +192,14 @@ test('of many agendas drawn quickly, the last one is always written, and never a
   assert.deepEqual(set.map((a) => a.over[0]), ['1', '3']);
 });
 
+test('a focus goes to the phone with the agenda and apart from the rings; its end is said, and a phone that cannot watch still rings (#191)', async () => {
+  const { phone, set } = pretend([]), heard: (string | null)[] = []; let draw: (a: Agenda) => void = () => {}, broken = false;
+  const desk: Desk = { take: async () => [], agenda: (d) => { draw = d; return () => {}; } }, about = { id: 'focus:1', from: 0, last: 9, apps: [], about: 'Meridian deck', left: '', why: [], own: '', back: '', running: '', locked: '', done: '' };
+  join({ ...phone, focus: { leave: async () => ({ see: 'yes', over: 'yes' }), set: async (f) => { heard.push(f && f.id); if (broken) throw new Error('no'); } } }, desk);
+  draw({ entries: [], over: ['1'], focus: about }); await settle(); broken = true; draw({ entries: [], over: ['2'] }); await settle(); draw({ entries: [], over: ['3'] }); await settle();
+  assert.deepEqual(heard, ['focus:1', null, null]); assert.deepEqual(set.map((a) => a.over[0]), ['1', '2', '3']); assert.ok(set.every((a) => !('focus' in a)), 'what somebody works on stands in one place of the phone');
+});
+
 test('only what was switched on is read, and the phone is asked only for what was switched on just now', async () => {
   const done: string[] = [], base = webPhone('h'), steps: Fact = { id: 'steps@1', at: 1, source: 'steps', kind: 'days', body: { from: 0, to: 1, days: [] } }, given: Fact[][] = [];
   const phone: Phone = { ...base, sources: { leave: base.sources.leave, ask: async (n) => { done.push(`ask ${n}`); return base.sources.leave(); }, follow: async (n) => { done.push(`follow ${n}`); }, read: async (n) => { done.push(`read ${n}`); return { facts: n.includes('steps') ? [steps] : [], refused: [] }; } } };

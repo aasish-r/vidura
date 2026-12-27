@@ -9,6 +9,8 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
+  ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],
   ['a position is looked up after a no', 'src/phone.ts', "if (may !== 'yes') return 'no';\n  const spot", 'const spot', 'a no to the phone costs the place alone'],
   ['the phone asks for the place before anybody said why', 'src/screens/say/turn.tsx', 'if (await mayBeSeen()) await look();', 'if (true) await look();', 'why comes before the phone'],

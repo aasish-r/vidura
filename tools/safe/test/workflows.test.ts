@@ -14,6 +14,7 @@ test('every workflow keeps the rules', () => {
   assert.deepEqual(files.flatMap((f) => faults(path.basename(f), readFileSync(path.join(root, f), 'utf8'))), []);
 });
 
+test('the hourly tidying leaves every branch that is kept, also when all of it is in main', () => { const spared = /case "\$name" in ([^)]*)\) continue/.exec(read('tidy.yml'))?.[1].split('|') ?? []; for (const b of ['kept/*', 'main']) assert.ok(spared.includes(b), b); });
 test('a folder is no branch', () => assert.deepEqual(faults('check.yml', read('check.yml').replace('npm run types', 'npm run types && ls build/outputs apps/build/x ./build/y')), []));
 
 const CHECKOUT = /uses: actions\/checkout@\S+ # \S+/;
@@ -23,9 +24,9 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['an action by a branch', 'check.yml', CHECKOUT, 'uses: actions/checkout@main', /not named by its full commit/],
   ['an action by half a commit', 'check.yml', CHECKOUT, 'uses: actions/checkout@fbc6f39', /not named by its full commit/],
   ['an image by its name', 'check.yml', CHECKOUT, 'uses: docker://node:24', /not named by its full commit/],
-  ['a run on main that the next push cuts off', 'check.yml', /cancel-in-progress: "[^"]+"/, 'cancel-in-progress: true', /cut off on main/],
+  ['a run on main that the next push cuts off', 'codeql.yml', /cancel-in-progress: "[^"]+"/, 'cancel-in-progress: true', /cut off on main/],
   ['a branch that will be gone', 'web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", /names the branch build\/first/],
-  ['a branch that will be gone, in a push', 'check.yml', 'branches: [main]', 'branches: [main, step9]', /names the branch step9/],
+  ['a branch that will be gone, in a push', 'codeql.yml', 'branches: [main]', 'branches: [main, step9]', /names the branch step9/],
   ['a branch that will be gone, in a command', 'check.yml', 'npm run types', 'npm run types && git merge-base origin/next HEAD', /names the branch next/],
   ['a branch that will be gone, in a choice', 'check.yml', 'npm run types', 'case "$B" in build/first|build/ui) npm run types ;; esac', /names the branch build\/ui/],
   ['a commit without a version', 'check.yml', / # v[\d.]+/, '', /does not say its version/],
@@ -62,8 +63,7 @@ for (const [what, file, from, to, found] of SPOILED) test(`it is found: ${what}`
   assert.match(faults(file, spoiled).join('\n'), found);
 });
 
-/** What a workflow does when somebody pushes to main, and nobody asked for anything. */
-test('each of the six kinds can be asked for by hand, for a commit that the lead names', () => { for (const f of KINDS) assert.match(read(f).split(/^on:$/m)[1].split(/^\w/m)[0], /^ {2}workflow_dispatch:/m, f); });
+test('each of the six kinds starts when it is asked for, for a commit that the lead names, and never at a push', () => { for (const f of KINDS) { const on = read(f).split(/^on:$/m)[1].split(/^\w/m)[0]; assert.match(on, /^ {2}workflow_dispatch:/m, f); assert.doesNotMatch(on, /^ {2}push:/m, f); } });
 test('every run on main first looks whether its commit was tested already, and each says which file it is', () => {
   for (const f of KINDS) { const y = read(f); assert.match(y, new RegExp(`uses: \\./\\.github/workflows/seen\\.yml\\n    with: \\{ file: ${f.replace('.', '\\.')} \\}`), f);
     const jobs = y.split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m).slice(1).filter((j) => !j.startsWith('  seen:')); assert.ok(jobs.length > 1);

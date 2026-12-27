@@ -72,7 +72,7 @@ The way that was built for bank mail and rests now: the whole page goes to Googl
 
 ## Which hours are taken
 
-[#143](https://github.com/aasish-r/vidura/issues/143) shows a plan before and after a new yes, so it needs the hours that are gone, day by day. An event is a happening like any other, so the plan sees it without a second list: the phone reads 90 days ahead, `strip` in `answers/rows.ts` gives the taken and the free part of a day, and a choice that is weighed names the clash. An event for a whole day, such as a birthday, takes no hours, because nobody can tell a birthday from a day off by its title. In a browser the same 90 days are asked for.
+[#143](https://github.com/aasish-r/vidura/issues/143) shows a plan before and after a new yes, so it needs the hours that are gone, day by day. An event is a happening like any other, so the plan sees it without a second list: the phone reads 90 days ahead, `strip` in `answers/rows.ts` gives the taken and the free part of a day, and a choice that is weighed names the clash. An event for a whole day, such as a birthday, takes no hours, because nobody can tell a birthday from a day off by its title. In a browser the same 90 days are asked for, and the last four weeks for the page of time (#186).
 
 ## Phone and browser together
 

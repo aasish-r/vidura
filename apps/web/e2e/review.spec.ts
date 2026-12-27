@@ -109,7 +109,8 @@ for (const [kind, a, b] of KINDS) test(`nothing opened on one page of a kind sta
     const one = all.nth(i), words = `${await one.getAttribute('aria-label') ?? ''}${await one.innerText()}`;
     if (skip.test(words) && words !== 'Forget it') continue;
     const at = page.url(); await one.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(80);
-    if (page.url() !== at) { await page.goBack(); await filled(page); }
+    // Not with "back": the week before and the week after stand in the place of this one, and "back" would leave Vidura.
+    if (page.url() !== at) await goes(page, a);
   }
   await goes(page, b); await page.waitForTimeout(200);
   expect(await shape(page)).toEqual(want);

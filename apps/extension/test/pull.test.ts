@@ -7,7 +7,7 @@ import { FIVE, puller } from '../src/pull.ts';
 const MIN = 60_000, T0 = Date.UTC(2026, 11, 14, 10);
 const disk = () => { const at = new Map<string, unknown>(); const store: Store = { get: async (...n) => Object.fromEntries(n.filter((k) => at.has(k)).map((k) => [k, structuredClone(at.get(k))])), all: async () => Object.fromEntries(at), put: async (o) => { for (const [k, v] of Object.entries(o)) at.set(k, structuredClone(v)); }, drop: async (n) => { for (const k of n) at.delete(k); } }; return { at, store }; };
 const app = (id: string, name: string) => ({ id, name, ask: 'What pulled you here?', open: `Open ${name} for 5 min`, free: `Open ${name}` });
-export const FOCUS = { id: 'focus:deck', from: T0, until: T0 + 90 * MIN, last: T0 + 90 * MIN, apps: [app('app:com.twitter.android', 'X'), app('app:web:chess.example', 'chess.example')], about: 'Meridian deck', left: '{n} minutes to go', why: [{ key: 'stuck', label: 'I got stuck' }, { key: 'need', label: 'I need it for this', needs: true as const }], own: 'Or in your own words', back: 'Back to the deck', running: '', locked: '', done: '' };
+export const FOCUS = { id: 'focus:deck', from: T0, until: T0 + 90 * MIN, last: T0 + 90 * MIN, apps: [app('com.twitter.android', 'X'), app('web:chess.example', 'chess.example')], about: 'Meridian deck', left: '{n} minutes to go', why: [{ key: 'stuck', label: 'I got stuck' }, { key: 'need', label: 'I need it for this', needs: true as const }], own: 'Or in your own words', back: 'Back to the deck', running: '', locked: '', done: '' };
 const rig = async (focus: unknown = FOCUS) => { let t = T0; const d = disk(), p = puller(d.store, () => t); if (focus) assert.ok(await p.set(focus)); return { p, d, pass(ms: number) { t += ms; }, asks: async (site: string) => !!await p.wants(site) }; };
 
 test('it asks only during a focus, and nothing one second after its end', async () => {
@@ -22,7 +22,7 @@ test('five minutes are five minutes, "I need it for this" holds until the end, a
 });
 test('each question is handed over once, with their own words as written, and one without an answer says so', async () => {
   const r = await rig(), a = (await r.p.question('x.com', 1))!; assert.equal((await r.p.question('x.com', 1))!.id, a.id, 'the page was loaded again'); assert.deepEqual(await r.p.settled([1]), [], 'it stands there still'); await r.p.answered({ id: a.id, own: '  Waiting for Neha 🙃 ', way: 'open' }); r.pass(MIN); await r.p.question('chess.example', 2);
-  const all = await r.p.settled([]); assert.deepEqual(all, [{ id: a.id, at: T0, focus: 'focus:deck', app: 'app:com.twitter.android', own: 'Waiting for Neha 🙃', way: 'open' }, { id: `focus:deck:${T0 + MIN}`, at: T0 + MIN, focus: 'focus:deck', app: 'app:web:chess.example' }]);
+  const all = await r.p.settled([]); assert.deepEqual(all, [{ id: a.id, at: T0, focus: 'focus:deck', app: 'com.twitter.android', own: 'Waiting for Neha 🙃', way: 'open' }, { id: `focus:deck:${T0 + MIN}`, at: T0 + MIN, focus: 'focus:deck', app: 'web:chess.example' }]);
   await r.p.took([all[0].id]); assert.equal((await r.p.settled([])).length, 1); r.pass(15 * 24 * 60 * MIN); assert.deepEqual(await r.p.settled([]), [], 'after fourteen days it goes');
 });
 test('a focus of a strange shape is none', async () => { const r = await rig(null); for (const x of [undefined, 'x', {}, { ...FOCUS, last: 'soon' }, { ...FOCUS, apps: [{ id: 1 }] }, { ...FOCUS, about: 'a'.repeat(301) }, { ...FOCUS, why: undefined }]) assert.equal(await r.p.set(x), false); assert.equal(await r.asks('x.com'), false); });

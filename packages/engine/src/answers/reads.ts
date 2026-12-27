@@ -1,5 +1,5 @@
 // What Vidura may read beside what is said: the calendar, health, mail, the screen and files. Apart from the page You (you.ts), because the phone asks for it at every opening.
-import { type Happening, isThing, livedOn, type Thing } from '@vidura/core';
+import { type Happening, isThing, type Thing } from '@vidura/core';
 import { L } from '../lines.ts';
 import { spokenAt } from '../format.ts';
 import { inCalendar } from './rows.ts';

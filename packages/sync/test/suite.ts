@@ -389,6 +389,15 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const other = await begun(w); w.is(await open(other, code), { no: 'code' }); w.is(await open(other), { opens: [], decided: true }); w.later(2 * 86_400_000); w.is(await open(other, code), { no: 'code' });
     const old = await w.invite(1, ['medicines']); w.later(86_400_000); w.is(await open(other, old), { no: 'code' }); const fresh = await w.invite(30, ['medicines']), h = await holder(), made = await create(h), born = await w.call('begin', { code: fresh, ring: [made.op], sealed: [] }); w.is(born.vault?.length, 32); w.is(await open(other, fresh), { no: 'code' });
   }],
+  ['a person makes eight vaults to share, one more with each month, and what is shared makes none, asks no model and counts as nobody else\'s', async (w) => {
+    const l = await begun(w), more = async (x: Life) => x.call('shelf', {}), first = await more(l); w.is(first.code?.length, 10); for (let i = 1; i < 8; i++) w.is((await more(l)).no, undefined); w.is(await more(l), { no: 'full' }); w.later(32 * 86_400_000); l.phone.as = (await l.signIn(l.phone.h)).as; w.is((await more(l)).no, undefined); w.is(await more(l), { no: 'full' });
+    w.later(32 * 86_400_000); l.phone.as = (await l.signIn(l.phone.h)).as; const { code } = await more(l), h = await holder(), g = await create(h), s = new Life(w); s.vault = (await w.call('begin', { code: code!, ring: [g.op], sealed: [] })).vault!; s.ring = g.state; s.key = g.key; s.phone = { h, me: g.me, as: (await s.signIn(h)).as, dev: 0, n: 0 };
+    w.is(await more(s), { no: 'bad' }); w.is(await s.call('tickets', { kind: 'read' }), { no: 'full' }); w.is(await w.call('begin', { code: code!, ring: [(await create(await holder())).op], sealed: [] }), { no: 'code' }, 'good for one');
+    // Eight people with their devices come on one day, and that is more than a person's own vault lets in.
+    await s.letIn('passkey'); for (let i = 0; i < 14; i++) w.is((await s.letIn('device')).got, {});
+    // A code of this kind changes nothing in a vault that is there, and one that nobody used ends after a day.
+    w.later(32 * 86_400_000); l.phone.as = (await l.signIn(l.phone.h)).as; const other = (await more(l)).code!; w.is(await l.call('opens', { code: other }), { no: 'code' }); w.later(86_400_000); w.is(await w.call('begin', { code: other, ring: [(await create(await holder())).op], sealed: [] }), { no: 'code' });
+  }],
   ['forgetting takes everything, and the same invite opens nothing new', async (w) => {
     const l = await begun(w), name = rand(16), key = await l.letIn('passkey'); await l.call('push', { items: [l.box()] }); w.is([key.got, await l.call('paperPut', { id: 'coming', name, note: rand(72) })], [{}, {}]); w.is(await l.call('erase', { sure: true }), {});
     w.is(await l.call('pull', { after: 0, max: 0 }), { status: 401 }); w.is(await l.call('erase', { sure: true }), { status: 401 }); w.is((await l.signIn(l.phone.h)).got, { no: 'gone' }); w.is(await w.call('find', { name }), { no: 'unknown' }); w.is(await w.call('begin', { code: l.code, ring: [l.first], sealed: [] }), { no: 'code' });

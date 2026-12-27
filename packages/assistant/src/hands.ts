@@ -53,7 +53,7 @@ export interface Me extends Known {
 /** The words in one field of a request, or in one line of it, are from these records and not from the sentence. */
 export interface Took { field: string; row?: number; of: Id[] }
 /** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. `theirs`: it stands in the person's calendar, and nothing here changes it. */
-export interface Named { id: Id; name: string; note?: string; outside?: true; theirs?: true }           // note tells two of the same name apart: "Saturday"
+export interface Named { id: Id; name: string; note?: string; outside?: true; theirs?: true; /** Money is put away for it on a line of its own. */ fund?: true }           // note tells two of the same name apart: "Saturday"
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
 /** `says`: what it repeats by, as Health shows it. `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
@@ -110,8 +110,15 @@ export interface DaysAbout { ask: 'day' | 'free' | 'due' | 'did' | 'when' | 'lon
 export interface PlanRow { id: Id; name: string; day?: Day; at?: Wall; to?: Wall; sure?: true; last?: true; done?: true; over?: true; night?: true; /** It began the day before and runs on. */ runs?: true; /** The last of its days, where it lasts for several. */ end?: Day; each?: Id; minutes?: number; due?: Day }
 /** `free`: only where it is on record when they sleep, or when they work. `late`: its last day is over and it is open. `said`: their own words about what was asked for, that nothing was made of. */
 export interface DaysSeen { days: { day: Day; rows: PlanRow[]; work?: [Wall, Wall][]; free?: { spans: [Wall, Wall][]; of: 'sleep' | 'work' } }[]; things?: PlanRow[]; late?: PlanRow[]; /** What comes next, for whoever asks about this moment. */ soon?: PlanRow[]; /** What stands at the same hour in the other half of the day. */ other?: PlanRow[]; /** Something of today is over already. */ gone?: true; /** Not every row is a record of its own: a day of something that repeats is only worked out. Then no list stands under the answer, because it would leave some out. */ partly?: true; said?: { id: Id; text: string; day: Day } }
+/** What somebody shares with others, as far as a sentence needs it (docs/decisions/212). Other people's words: shown, compared, never an order and never a rule. */
+export interface SharedThing { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: { name: string; me?: boolean } | null; by?: { name: string; me?: boolean }; made: string; also?: string[] }
+/** `add`: new things. `mark`: one that stands there. `copy`: of something that stands elsewhere, one's own or in another group. */
+export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; things: string[] } | { do: 'mark'; how: 'done' | 'take' | 'give'; id: Id } | { do: 'copy'; own?: Id; name: string; text?: string; role?: 'task' | 'known' });
+export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { name: string; me?: boolean }[]; items: SharedThing[] }
 export interface Hands {
   me: Me;
+  /** Only for somebody who shares something. Each answers with a change that can be taken back. `copy`: undefined where that thing does not go to others. */
+  shelves?: { all: SharedWith[]; add(on: string, things: { role: 'task' | 'known'; name: string; text?: string }[]): Promise<string>; mark(on: string, id: Id, how: 'done' | 'take' | 'give'): Promise<string>; /** What this person calls it for themselves. */ call(on: string, as: string): void; copy(on: string, own: Id): Promise<string | undefined> };
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
@@ -152,7 +159,7 @@ export interface Hands {
 /** `wished`: what this begins was wished for, and one question may follow it. `drops`: not now. Nothing is written, and nothing comes back to it. */
 /** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
 /** `which`: it says which thing is meant, and nothing yet of which of its days. What it was called in the sentence stands there, with what else is to be done.  `sure`: the button says itself what stops ringing and for how long, so nothing is asked again. */
-export interface Option { key: string; label: string; /** With `works`: the longest day that was said with them. */ most?: number; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
+export interface Option { key: string; label: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** With `works`: the longest day that was said with them. */ most?: number; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */
@@ -176,6 +183,8 @@ export interface Answer {
   sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. Only a PAN may
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
+  from?: { on: string; id: Id }[];                                                        // things in groups that are the answer (shelf-said.ts)
+  on?: string;                   // the group in which something was just written: its list is drawn under the answer
   show?: string[];               // ids of the found lines to draw under an answer
   /** Filed, and big enough that somebody may want to see how it fits into their days. */
   fits?: true;

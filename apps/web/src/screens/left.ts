@@ -3,6 +3,7 @@
 import type { Place, PlaceName } from '../routes.ts';
 
 export const LEFT = [
+  'groups', 'group', 'groupInvite', 'groupOut', 'join',
 ] as const satisfies readonly PlaceName[];
 export type Left = (typeof LEFT)[number];
 

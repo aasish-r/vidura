@@ -62,8 +62,11 @@ describe('coming and going', () => {
     expect(await call('erase', { sure: true }, a.token)).toEqual({}); expect((await sums())[0].left).toBe(1);
     vi.setSystemTime(JUNE + 40 * DAY); await come('forum'); expect((await sums()).map((m) => [m.month, m.cameInAll, m.leftInAll])).toEqual([['2037-06', 3, 1], ['2037-07', 4, 1]]);
   });
-  test('leaves our own checks out of everything', async () => {
+  test('leaves our own checks out of everything, and what people share as well', async () => {
     const c = await come('check'); await call('tickets', { kind: 'words' }, c.token); await call('erase', { sure: true }, c.token); expect(await steps()).toEqual([]); expect(await sums()).toEqual([]);
+    const l = await newLife(), before = await steps(), { code } = await call('shelf', {}, l.phone.token), h = await holder(), g = await create(h), { vault } = await call('begin', { code: code!, ring: [g.op], sealed: [] }), { token } = await session(vault!, h); expect(await steps()).toEqual(before);
+    expect(await call('erase', { sure: true }, token)).toEqual({}); vi.setSystemTime(JUNE + 40 * DAY); await come('forum'); expect((await sums()).map((m) => [m.month, m.cameInAll, m.leftInAll])).toEqual([['2037-06', 1, 0], ['2037-07', 2, 0]]);
+    expect((await raw('invites', encode({ count: 1, days: 1, how: 'shelf' }), { headers: { 'x-owner': E.OWNER_KEY } })).status).toBe(200); expect(await invited('shelf').catch(() => 'refused')).toBe('refused');
   });
   test('an invite opens only what there is to open, and only by the key of the owner', async () => {
     const ask = async (opens: unknown, key = E.OWNER_KEY) => { const r = await raw('invites', encode({ count: 1, days: 1, opens }), { headers: { 'x-owner': key } }); return r.status === 200 ? decode(new Uint8Array(await r.arrayBuffer())) as { no?: string; codes?: string[] } : r.status; };

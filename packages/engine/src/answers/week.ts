@@ -70,7 +70,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
     const top = Math.floor(Math.min(300, ...awake.map((b) => b.at)) / 60) * 60, bottom = Math.max(1440, ...awake.map((b) => b.end)), clock = (m: number) => c.f.clock(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
     const daily = dailyHours(c, mon, sun), sleeps = (b: Block) => b.kind.startsWith('sleep'), quiet = (b: Block, all: Block[]) => { const at = daily.get(b.name.trim().toLowerCase()); return !!at && !sleeps(b) && b.at === +at.slice(0, 2) * 60 + +at.slice(3) && !all.some((o) => o !== b && !sleeps(o) && o.at < b.at + b.minutes && b.at < o.at + o.minutes); };
     const hours = []; for (let m = Math.ceil(top / 180) * 180; m < bottom; m += 180) hours.push({ at: m - top, label: clock(m).slice(0, 2) });
-    const shorts = days.filter((d) => d <= c.today).flatMap((d) => { const h = nightBefore(c, d); return h && isShort(c, h) ? [d] : []; }), loose = noDay(c.s, c.w.me, c.today);
+    const shorts = days.filter((d) => d <= c.today).flatMap((d) => { const h = nightBefore(c, d); return h && isShort(c, h) ? [d] : []; }), loose = sun < c.today ? [] : noDay(c.s, c.w.me, c.today);   // a week that is over has no room for them
     const now = minuteOf(c.now, c.today) - top;
     return {
       title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}`, ...(shorts.length ? { line: P.weekShort(shorts.map((d) => weekday(addDays(d, -1)))) } : {}),

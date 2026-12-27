@@ -80,7 +80,7 @@ test('exact commands never fire on a sentence that only looks like one', () => {
   // The few that are surely something to do, each with all that is read of it. Any other one of them that is read is a mistake.
   const sure: Record<string, [string, string]> = { 'Remind me to buy 3 mangoes': ['buy 3 mangoes', ''], 'Call home next week': ['Call home', 'next-week'], 'Buy a cake in two weeks': ['Buy a cake', '2026-12-31'], 'Pay Kiran on the 5th': ['Pay Kiran', '2027-01-05'] };
   const open = ['Review: Q4 plan', 'Passport form', 'Call Amma', 'Guitar practice', 'Gym'];
-  for (const l of [...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt'), ...evals('assistant/traps-3.txt')]) { const r = read(l, { open, today, last: byDay }); if (r) { assert.equal(r.tier, 'pattern', l); assert.deepEqual(r.acts.map((x) => [x.do, x.what, x.day, x.time, x.until, x.amount]), [['task', sure[l]?.[0], sure[l]?.[1], '', '', '']], l); } }
+  for (const l of [...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt'), ...evals('assistant/traps-3.txt')]) { const r = read(l, { open, today, last: byDay }); if (r) { assert.equal(r.tier, 'pattern', l); if (l === 'Slept 6 hours') { assert.deepEqual(r.acts.map((x) => [x.do, x.what, x.day, x.time, x.until, x.amount]), [['log', 'slept', 'today', '', '', '6 hours']], 'it says what it is: a night of six hours'); continue; } assert.deepEqual(r.acts.map((x) => [x.do, x.what, x.day, x.time, x.until, x.amount]), [['task', sure[l]?.[0], sure[l]?.[1], '', '', '']], l); } }
 });
 test('simple shapes are read without a model, and several of them only when each is sure', () => {
   const open = ['Review: Q4 plan', 'Passport form'], first = (s: string) => read(s, { open })?.acts[0];

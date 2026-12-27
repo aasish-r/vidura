@@ -25,6 +25,10 @@ type Next = Rec | { id: Id; gone: true };
 /** `now` and `rest`: a correction reached the one, and not the others that were said in the same sentence. */
 export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; cannot?: number[]; now?: string; rest?: string[]; /** A correction said what stands there already. */ same?: true; /** The bank had told of this payment before: the sum that it has, and no second entry. */ told?: { n: number; unit: string } }
 
+/** A cycle to follow, by its bare name: not a bicycle ride, not a notice period. */
+const CYCLE = /^(?:(?:my|mera|meri|menstrual|monthly)\s+)*(?:cycles?|periods?)$/i;
+/** The first day of one, and only that. One that is late, over or hurts is a note. */
+const DAY_ONE = /^(?:(?:my|the)\s+)?periods?\s+(?:(?:has|have|just)\s+)*(?:start(?:s|ed)?|began|begun|came)(?:\s+today)?$|^(?:i\s+)?(?:got|started)\s+my\s+periods?(?:\s+today)?$/i;
 const PARTS: Record<NonNullable<When['part']>, Window> = { morning: { from: '07:00', to: '12:00' }, afternoon: { from: '12:00', to: '17:00' }, evening: { from: '17:00', to: '21:00' }, night: { from: '20:00', to: '23:00' } };
 /** What everyday words for spending mean. A shop's name is looked up first, by what it was last time. */
 const SPOKEN: [RegExp, string][] = [
@@ -473,6 +477,8 @@ class Filing {
     return [...this.d.things()].find((t) => t.role === 'person' && t.id !== me && at(t.name))?.id ?? (of && fold(of) !== fold(this.d.thing(me)?.name ?? '') ? true : undefined);
   }
   private measure(x: Deed): Thing {
+    // A cycle is drawn by its first days and never counted. The one on record, from the phone or from before, is that one.
+    if (!x.measure && CYCLE.test(x.what.trim()) && !this.another(x)) { const has = this.d.thing('cycle'); return has?.line?.unit === 'cycle' && has.state !== 'dropped' ? has : this.thing('line', 'Cycle', { ...(has ? {} : { id: 'cycle' }), line: { unit: 'cycle', shape: 'level', kind: 'body' }, page: 'body' }); }
     const w = x.what.toLowerCase(), u = x.measure?.unit, line = (unit: string, shape: 'level' | 'sum' | 'mean' | 'max', page: 'body' | 'time') => ({ line: { unit, shape, kind: page }, page });
     const as = u === 'g' || /\b(weight|wazan)\b/.test(w) ? line('g', 'level', 'body') : /\b(sleep|neend)\b/.test(w) ? line('min', 'mean', 'body') : /\bsteps?\b/.test(w) ? line('count', 'mean', 'body') : u === 'm' || /\b(run|running|walk|walking|cycling|\d+ ?k)\b/.test(w) ? line('m', 'max', 'body') : u === 'min' || /\b(hours?|time|work|screen|reading|practice)\b/.test(w) ? line('min', 'mean', 'time') : line('count', 'sum', 'body');
     const of = this.another(x), id = !of && /\b(sleep|neend)\b/.test(w) && !this.d.get('sleep') ? { id: 'sleep' } : {}, about = typeof of === 'string' ? { about: of } : {}; return this.thing('line', upper(x.what.replace(/^(my|mera|meri)\s+/i, '')), { ...as, ...id, ...about });
@@ -488,10 +494,15 @@ class Filing {
     const p = pick(this.c.s, x.what, all); if ('one' in p) return p.one;
     return unit === 'm' && /\b(ran|run|running|jog(ged)?|dauda|daudi)\b/.test(w) && all.length === 1 ? all[0] : undefined;
   }
+  /** The line of a cycle, for a first day that somebody told. Undefined when that day stands on it already: said twice it is one. */
+  private cycle(day: Day): Thing | undefined {
+    const t = this.d.thing('cycle'); if (t?.line?.unit !== 'cycle' || t.state === 'dropped') return this.make('cycle', 'Cycle', 'cycle', 'level');
+    return this.c.s.touching(t.id).some((h) => h.state === 'done' && h.when.day === day) ? undefined : t;
+  }
   private make(id: Id, name: string, unit: string, shape: 'level' | 'mean'): Thing { const free = this.d.get(id) ? this.own('line') : id, t = this.thing('line', name, { id: free, page: 'body', line: { unit, shape, kind: 'body' } }); this.put(t); return t; }
   private log(x: Deed): void {
     if (this.holds(x)) return;
-    const { c } = this, w = x.when, day = this.lived(x), of = this.another(x), about = typeof of === 'string' ? { about: of } : {}, line = this.lineFor(x, of), n = x.measure?.n ?? (line?.line?.unit === 'min' ? this.minutes(w) : line && !x.measure ? 1 : undefined), effects: Effect[] = line && n !== undefined ? [{ thing: line.id, kind: 'reads', n, unit: line.line!.unit }] : [];
+    const { c } = this, w = x.when, day = this.lived(x), of = this.another(x), about = typeof of === 'string' ? { about: of } : {}, line = !of && !x.measure && DAY_ONE.test((x.gloss || x.what).trim()) ? this.cycle(day) : this.lineFor(x, of), n = x.measure?.n ?? (line?.line?.unit === 'min' ? this.minutes(w) : line && !x.measure ? 1 : undefined), effects: Effect[] = line && n !== undefined ? [{ thing: line.id, kind: 'reads', n, unit: line.line!.unit }] : [];
     const long = this.minutes(w) ?? (x.measure?.unit === 'min' ? x.measure.n : undefined);
     if (goesBy(line?.id, 'sleep') && n !== undefined) {                              // a night belongs to the day it ends on, and one night has one record
       const start = w.at ? wall(w.at >= '12:00' ? addDays(day, -1) : day, w.at) : undefined, old = c.s.touching('sleep').find((h) => h.when.day === day && h.state === 'done');

@@ -46,6 +46,7 @@ const half = process.argv[2], plays = ([n]) => !half || /with Google/.test(n) ==
 /** Kavya makes a group and lets Nikhil in, who is a script with a phone of his own. The next day his row stands with her. */
 const group = () => stage('kavya', async (go, say) => {
   const tap = async (want, words) => { let r; for (let i = 0; i < 4; i++) { r = await say('tap', words); if (r.ok) return want.test(r.text) ? r.text : go(want, 'wait', '2'); await say('scroll', 'down'); } assert.fail(`kavya cannot tap ${words}: ${r.text}\n${(await say('look')).text}`); };
+  await say('press', 'Back');   // on a phone an answer covers the four words
   await tap(/Your groups/, 'You and Vidura'); await tap(/Make a group/, 'Your groups'); await tap(/What it is called/, 'Make a group'); await tap(/cursor/, 'What it is called'); await go(/./, 'type', 'Flat 3B'); await tap(/cursor/, 'What the others call you'); await go(/./, 'type', 'Kavya'); await tap(/Invite somebody/, 'Make it');
   await tap(/Send the link/, 'Invite somebody'); assert.ok(!(await say('give')).ok, 'there is no link yet'); await tap(/whom to send it to/, 'Send the link'); const r = await go(/six digits: (\d{3} \d{3})/, 'give'), digits = /six digits: (\d{3}) (\d{3})/.exec(r); await go(new RegExp(`${digits[1]}\\s*${digits[2]}|${[...`${digits[1]}${digits[2]}`].join('\\s*')}`), 'look');
   await tap(/Flat 3B/, 'Yes, the same'); await go(/Bulbs/i, 'wait', '8'); await say('later', '1d'); await say('other!'); await go(/./, 'wait', '5'); await tap(/Shared/, 'Tasks'); await tap(/Garbage bags/i, 'Shared');

@@ -1,6 +1,8 @@
 // What the real reader made of sentences with tablets on 26 December (evals/round), and what has to come of it (#164): every tablet that somebody wants rings, or it is asked about.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Act } from '@vidura/assistant';
+import { pillsApart } from '../../assistant/src/pills-apart.ts';
 import { createEngine } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
@@ -33,4 +35,11 @@ test('whose it is may come last, and "to me" hides no tablet', async () => {
 test('what is no pair of tablets stays one: food beside it, an errand, and "one each"', async () => {
   const task = { do: 'task', time: '08:00', repeat: 'daily' }; for (const [words, what] of [['Take Telma and water at 8 am every day', 'Take Telma and water'], ['Take Telma and one each of the vitamins at 8 am', 'Take Telma and one each']] as const) assert.ok(!(await said(words, [{ ...task, what }])).rings.some((x) => /^(?:water|one each)/i.test(x)), words);
   const b = await said('Buy Telma and Dolo tomorrow at 8 am', [{ do: 'task', what: 'Buy Telma and Dolo', time: '08:00', day: 'tomorrow' }]); assert.ok(!b.rings.some((x) => /^(?:Telma|Dolo) 08/.test(x)), b.rings.join());
+});
+test('the reading itself: only tablets are taken apart, what is measured stays counted, and tonight goes', () => {
+  const act = (a: object) => ({ ...BLANK, ...a }) as Act, on = [{ id: 'm', name: 'Metformin', at: '08:00' }] as never, of = (said: string, ...acts: object[]) => pillsApart(acts.map(act), said, on, ['Amma', 'Kiran']).map((a) => [a.do, a.what, a.day].filter(Boolean).join(' '));
+  assert.deepEqual(of('Take Telma and water at 8', { do: 'task', what: 'Take Telma and water', time: '08:00' }), ['task Take Telma and water']); assert.deepEqual(of('Take Telma and call Kiran at 8', { do: 'task', what: 'Take Telma and call Kiran', time: '08:00' }), ['task Take Telma and call Kiran']);
+  assert.deepEqual(of('Take Telma, Xyzol and 2 Dolo at 8', { do: 'task', what: 'Take Telma, Xyzol and 2 Dolo', time: '08:00' }), ['task Take Telma', 'task Take Xyzol', 'task Take 2 Dolo']); assert.deepEqual(of('Take Telma and Dolo at 8 and 9, one each', { do: 'task', what: 'Take Telma and Dolo', time: '08:00' }), ['task Take Telma and Dolo']);
+  for (const what of ['BP', 'blood sugar', 'weight', 'glucose', 'SpO2', 'pulse']) assert.deepEqual(of(`Count my ${what} at 8, I take Metformin`, { do: 'track', what, time: '08:00' }), [`track ${what}`]); assert.deepEqual(of('Telma at 9 instead of Metformin', { do: 'track', what: 'Telma', time: '21:00' }), ['task Take Telma']); assert.deepEqual(of('Keep count of Telma, not Metformin', { do: 'track', what: 'Telma' }), ['track Telma'], 'without an hour it is counted');
+  assert.deepEqual(of('Dolo at 9 every day but not tonight', { do: 'task', what: 'Take Dolo', time: '21:00', repeat: 'daily' }, { do: 'drop', what: 'Dolo', day: 'today' }), ['task Take Dolo tomorrow']); assert.deepEqual(of('Metformin at 9 every day but not tonight', { do: 'task', what: 'Take Metformin', time: '21:00', repeat: 'daily' }, { do: 'drop', what: 'Metformin', day: 'today' }), ['task Take Metformin', 'drop Metformin today'], 'one on record is left out tonight as before');
 });

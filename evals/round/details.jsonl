@@ -1,0 +1,15 @@
+{"id":"a1","text":"I walk Tass at half past six every morning","keeps":["06:30|half past six"]}
+{"id":"a2","text":"Sleeping till noon","keeps":["12:00|noon"]}
+{"id":"a3","text":"Up six times in the night","keeps":["6|six"]}
+{"id":"a4","text":"60k from Kamau, half paid","keeps":["60000|60k|30000|30k","half|30000|30k"]}
+{"id":"a5","text":"Buy 6 eggs and 2 breads","keeps":["6","2"]}
+{"id":"a6","text":"Meeting with Asha from 3 to 5 pm on Friday","keeps":["15:00","17:00|5 pm"]}
+{"id":"a7","text":"Book the hall for 25 guests on 9 January","keeps":["25","2027-01-09|9 January"]}
+{"id":"a8","text":"I owe Kiran 500, will pay 200 on Friday","keeps":["500","200"]}
+{"id":"a9","text":"Ran 5 km in 32 minutes","keeps":["5","32"]}
+{"id":"a10","text":"harpal se 5 hazaar liye the, do hazaar abhi baaki hai","keeps":["5000|5 hazaar","2000|do hazaar"]}
+{"id":"b1","text":"anoche cené con Julio","past":"2026-12-27"}
+{"id":"b2","text":"had dinner with Asha last night","past":"2026-12-27"}
+{"id":"b3","text":"kal raat Asha ke saath khana khaya","past":"2026-12-27"}
+{"id":"b4","text":"ontem à noite jantei com Divya","past":"2026-12-27"}
+{"id":"b5","text":"paid 400 for dinner last night","past":"2026-12-27"}

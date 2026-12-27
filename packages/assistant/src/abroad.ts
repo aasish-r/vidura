@@ -73,6 +73,7 @@ leaveIt: ['Dejarlo', 'Deixar', 'Laisser', 'Lassen', 'Lascia stare'], keepIt: ['C
   eachDayUntil: ['{time}, cada día hasta {day}', '{time}, todos os dias até {day}', "{time}, tous les jours jusqu'à {day}", '{time}, jeden Tag bis {day}', '{time}, ogni giorno fino a {day}'],
   eachWeekFrom: ['{time}, cada semana desde {day}', '{time}, toda semana a partir de {day}', '{time}, chaque semaine à partir de {day}', '{time}, jede Woche ab {day}', '{time}, ogni settimana da {day}'],
   notAllChecked: ['No pude comprobar si lo he entendido todo.', 'Não consegui verificar se entendi tudo.', "Je n'ai pas pu vérifier si j'ai tout compris.", 'Ich konnte nicht prüfen, ob ich alles verstanden habe.', 'Non ho potuto verificare se ho capito tutto.'],
+  detailLeft: ['He dejado fuera «{words}». Tus palabras están guardadas.', 'Deixei de fora “{words}”. As suas palavras estão guardadas.', "J'ai laissé de côté « {words} ». Vos mots sont gardés.", 'Nicht übernommen: „{words}“. Deine Worte sind aufgehoben.', 'Ho lasciato fuori «{words}». Le tue parole sono conservate.'],
   notUnderstood: ['No he entendido «{words}».', 'Não entendi “{words}”.', "Je n'ai pas compris « {words} ».", 'Das habe ich nicht verstanden: „{words}“.', 'Non ho capito «{words}».'],
   eachDayAt: ['{time}, cada día', '{time}, todos os dias', '{time}, tous les jours', '{time}, jeden Tag', '{time}, ogni giorno'],
   whenFor: ['¿Para cuándo es?', 'Para quando é?', "C'est pour quand ?", 'Für wann ist das?', 'Per quando è?'],

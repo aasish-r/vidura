@@ -117,6 +117,21 @@ export function lastDay(r: Reading, said: string, today: Day): Reading {
   }); return { ...r, acts };
 }
 
+/** Last night, in the seven languages, and not "about last night" or "last night's dishes", which are still to be dealt with. "Kal raat" is also tomorrow's, so it counts only for what is told as done. */
+const NIGHT = /(?<!(?<!\p{L})(?:about|from|since|like|sobre|desde|de|d|von|uber|seit|di|da) )(?<!\p{L})(?:last (?:night|evening)|yesterday (?:night|evening)|anoche|ayer (?:por|a|en) la noche|ontem (?:a|de) noite|noite passada|hier soir|la nuit derniere|gestern (?:abend|nacht)|letzte nacht|ieri (?:sera|notte)|la notte scorsa)(?!\p{L}|['’]s)/u, KAL_RAAT = /(?<!\p{L})(?:kal|beeti) raat(?!\p{L})(?! k[aei](?!\p{L}))/u;
+/** Sleep belongs to the morning on which one wakes up, and is drawn there. */
+const SLEPT = /(?<!\p{L})(?:sle(?:pt|ep\p{L}*)|nap\p{L}*|awake|woke\p{L}*|insomnia|dorm\p{L}*|duerm\p{L}*|sueno|sono|sommeil|geschlafen|schlaf\p{L}*|sonno|so(?:ya|yi|ye|i)|neend)(?!\p{L})/u;
+const OTHER_DAY = /(?<!\p{L})(?:today|tonight|tomorrow|this (?:morning|evening|afternoon)|aaj|hoy|esta noche|manana|hoje|amanha|aujourd|ce soir|demain|heute|morgen|oggi|stasera|domani)(?!\p{L})/u;
+/** "Anoche cené con Julio" was read as tonight, and stood among what is still to come (#182, A3). The evening before is yesterday; an hour after midnight is of today. `now`: at 00:50 the evening before may still be today's, so nothing is changed. */
+export function lastNight(r: Reading, said: string, today: Day, now: string): Reading {
+  const s = flat(said); if (now.slice(0, 10) !== today || !(NIGHT.test(s) || KAL_RAAT.test(s))) return r;
+  const each = clauses(said).map(flat).filter((c) => c.trim()), mine = (a: Act): string[] => { const own = each.filter((c) => (a.amount && c.includes(flat(a.amount))) || wordsOf(a).some((w) => new RegExp(`(?<![\\p{L}\\p{M}])${w}(?![\\p{L}\\p{M}])`, 'u').test(c))); return own.length && r.acts.length > 1 ? own : r.acts.length === 1 ? [s] : []; };
+  return { ...r, acts: r.acts.map((a) => {
+    const c = mine(a).join(' , '), told = PAST.has(a.do); if (!(told ? NIGHT.test(c) || KAL_RAAT.test(c) : a.do === 'event' && !a.repeat && NIGHT.test(c)) || OTHER_DAY.test(c) || SLEPT.test(c)) return a;
+    if ((a.day && a.day !== 'today') || (a.time && a.time < '05:00')) return a; return { ...a, do: a.do === 'event' ? 'log' as const : a.do, day: 'yesterday' };
+  }) };
+}
+
 // ---- A part is not the whole
 
 const COUNT = new Map(['one two three four five six seven eight nine ten eleven twelve', 'uno dos tres cuatro cinco seis siete ocho nueve diez', 'uma duas - quatro - - sete oito nove dez', 'um dois', 'une deux trois quatre cinq - sept huit neuf dix', 'eins zwei drei vier funf sechs sieben acht neun zehn', '- due tre quattro cinque sei sette otto - dieci', 'ek do teen char paanch chhe saat aath nau das', '- - - chaar panch cheh']

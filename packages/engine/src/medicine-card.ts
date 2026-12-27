@@ -142,7 +142,9 @@ function spans(c: Ctx, rows: CardRow[], id: (kind: string) => Id, from: Id): Nex
   const singly = back && alike && begin === c.today; if (singly) {
     const { put, gone } = pairs(rec.of.filter((t) => today.some((h) => h.thing === t.id)), one.now.times), open = (t: Thing) => today.filter((h) => h.thing === t.id && h.state === 'planned');
     for (const [t, at] of put) if (!t) { if (wall(c.today, at) > c.now) recs.push(hour(one, at, c.today, rec.line, c.today)); } else for (const h of open(t)) if (h.when.start !== wall(h.when.day, at) && wall(h.when.day, at) > c.now) recs.push(...moved(c, h.id, h.when.day, at));
-    for (const t of gone) for (const h of open(t)) if (h.when.start! > c.now) recs.push({ ...h, state: 'skipped' }); if (until === c.today) return recs;
+    for (const t of gone) for (const h of open(t)) if (h.when.start! > c.now) recs.push({ ...h, state: 'skipped' });
+    // Nothing to write is "it stands so already" only where it does: an hour of today that is over is not moved, and is not said to stand.
+    if (until === c.today) return recs.length || one.now.times.every((at) => today.some((h) => h.when.start === wall(c.today, at))) ? recs : null;
   }
   // One of today that has rung or is marked stays what it was: the change begins tomorrow.
   const a = singly || today.some((h) => h.state !== 'planned' || (h.when.start ?? '') <= c.now) ? addDays(begin, 1) : begin; if (until && until < a) return null;
@@ -170,7 +172,7 @@ export function fileCard(c: Ctx, rows: CardRow[], from: Id, home: string): Next[
   if (!rows.length || rows.some((r) => lacks(c, r).length || (r.how !== 'set' && !r.of))) return undefined;
   const id = idsFrom(c, from), out: Next[] = [], more = rows.filter((r) => !same(c, r)); if (!more.length) return [];
   for (const of of new Set(more.flatMap((r) => (r.how === 'change' ? r.of! : [])))) { const all = more.filter((r) => r.of === of), recs = spans(c, all, id, from); if (recs === null) return undefined; if (recs) { out.push(...recs); more.splice(0, more.length, ...more.filter((r) => !all.includes(r))); } }
-  if (!more.length) return out.length ? out : undefined; const rest = simply(c, more, from, home), all = onRecord(c);
+  if (!more.length) return out; const rest = simply(c, more, from, home), all = onRecord(c);
   return rest && [...out, ...rest, ...more.flatMap((r) => (r.how === 'change' || r.how === 'end' ? single(c, all.find((x) => x.line === r.of)?.of ?? [], r.how === 'end' && r.now.until && r.now.until !== r.before?.until ? addDays(r.now.until, 1) : c.today) : []))];
 }
 /** The rows that hold from now on. */

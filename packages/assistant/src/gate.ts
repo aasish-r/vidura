@@ -43,7 +43,9 @@ function refusal(all: Part[]): Refused {
   const against = all.filter((p) => p.no && !p.aside); if (against.some(bareNo)) return 'all'; if (!against.some((p) => p.drug)) return 'none';
   const free = all.filter((p) => !p.no && p.drug); if (!free.length) return 'all';
   // Said after it, or set against it with "but", the no is about its own medicine alone.
-  return free.every((f) => f.but || all.indexOf(f) < all.findIndex((p) => p.no && !p.aside)) ? { only: free.map((f) => f.x).join(', ') } : { which: all.filter((p) => p.drug).map((p) => p.x) };
+  // Two or more that are wanted, each with its own hour and name: each is offered, and all of them. As one name with two hours, a third was lost without a word (#164).
+  const timed = all.filter((p) => !p.no && !p.aside && hoursSaid(p.x).length); if (timed.length > 1 && free.length > 1 && timed.every((p) => p.drug || /^\p{Lu}\p{L}{3}/u.test(p.x))) return { which: timed.map((p) => p.x) };
+  return free.every((f) => f.but || all.indexOf(f) < all.findIndex((p) => p.no && !p.aside)) ? { only: all.filter((p, i) => free.includes(p) || (free.includes(all[i - 1]) && /^(?:at |um )?\d/.test(p.x))).map((f) => f.x).join(', ') } : { which: all.filter((p) => p.drug).map((p) => p.x) };
 }
 
 const COUNT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], SPAN = String.raw`(\d{1,3}|${COUNT.join('|')}) (days?|nights?|mornings?|evenings?|weeks?|din|raat|raaton|hafte|hafton|días?|dias?|noches|noites|semanas?|jours?|nuits|semaines?|tagen?|nächte|wochen?|giorni|notti|settimane)`, LONG = new RegExp(String.raw`(?<!\p{L})(?:(?:for|over|por|durante|pendant|für|per)(?: the| os| los| les| die| i)?(?: next| próximos| prochains| nächsten| prossimi)? |(?:the )?next )${SPAN}(?!\p{L})(?! (?:a|per|in a) )|(?<!\p{L})(?<!(?:every|each|har) )${SPAN} (?:tak|ke liye|long)(?!\p{L})`, 'iu'),
@@ -111,8 +113,10 @@ export function takenApart(said: string, today: Day, medicines: Medicine[] = [],
 const KEPT = /(?<!\p{L})(?:(?:(?:i|we|you|he|she|\p{Lu}\p{L}+) )?(?:must|should|can) never|(?:(?:i|we|you|he|she) )?(?:must not|mustn['’]?t|cannot|can['’]?t)|do not|don['’]?t|never)(?: ever)?(?: let (?:me|him|her|(?:my )?\p{L}+))? (?:stop|skip|miss|quit)(?: (?:taking|take))?(?!\p{L})(?: giving(?=\s))?|(?<!\p{L})(?:(?:it|this|that)(?:['’]s| is) )?not optional\s*[:,;–-]?/iu;
 /** "Never give Amma Ecosprin without food at 8 am": the no is about the food, and the hour stands. It is asked with the condition named, and is neither refused nor filed (#159). */
 const ON_TERMS = /(?<!\p{L})(?<no>do not|don['’]?t|never|(?:must|should) (?:not|never)|mustn['’]?t|shouldn['’]?t)(?: ever)? (?<verb>give|take|swallow)(?<mid>(?: (?!or(?!\p{L}))[^\s,;.]+)+?) (?<terms>(?:without|before|after|with|on) (?:(?:an?|any|the|his|her|my|your) )?(?:food|meals?|eating|breakfast|lunch|dinner|milk|water|alcohol|tea|coffee|juice|empty stomach))(?!\p{L}| or(?!\p{L}))(?<tail>.*)$/iu;
+/** "Start Metformin tomorrow at 8 pm": from then on, and not once. */
+const BEGUN = /^(?:start|begin)(?: (taking|giving|with))? (?!from |on |at |it |again)((?:(?!(?<!\p{L})(?:again|tomorrow|from)(?!\p{L})).)+?)(?: (?:on )?(tomorrow|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?!\p{L})|(?= (?:at )?\d))/iu;
 function apart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
-  let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
+  let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')).replace(BEGUN, (_, how: string | undefined, what: string, day: string | undefined) => `${/giv/i.test(how ?? '') ? 'Give' : 'Take'} ${what}${day ? ` from ${day}` : ''}`), step: number | undefined, last: number | undefined, once: Day | undefined;
   if (hoursSaid(rest).length === 1 && !medicines.some((m) => m.at && namedIn(rest, [m]).length)) {
     rest = owned(rest.replace(KEPT, (x) => (/optional/i.test(x) ? ' ' : new RegExp(`[,;]|${AND}`, 'iu').test(rest) ? x : /giving$/i.test(x) ? 'give' : ' '))).replace(/\s+/g, ' ').trim();
     const on = ON_TERMS.exec(rest), x = on?.groups; if (on && x) { const g = apart(`${rest.slice(0, on.index)}${x.verb}${x.mid}${x.tail.replace(/^[\s,;]*(?:(?:but|and) )?(?:give|take) (?:it|them)(?= )/iu, '')}`, today, medicines, names); return { ...g, over: [`${x.no} … ${x.terms}`, g.over].filter(Boolean).join(', ') }; }

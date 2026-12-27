@@ -19,6 +19,6 @@ const TERMS = [
   'The law where you live may give you rights that no terms can take away. These do not try to.',
 ];
 test('the terms are the eleven that the owner said yes to, and no draft any more', () => {
-  const list = page.split('<ol>')[1].split('</ol>')[0]; assert.deepEqual([...list.matchAll(/<li>(.*?)<\/li>/gs)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()), TERMS);
+  const list = page.split('<ol>')[1].split('</ol>')[0]; assert.deepEqual([...list.matchAll(/<li>(.*?)<\/li>/gs)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()), TERMS); assert.match(words, /These terms stand since 27 December 2026\./, 'the day of the newest yes');
   assert.doesNotMatch(words, /draft|not approved/i); assert.match(words, /Do not rely on it alone\./); assert.match(words, /not ready for medicines/); assert.doesNotMatch(words, /[$€£₹]|price|free of charge|subscription|anonymous|never leaves/i); assert.doesNotMatch(page, /<script|style=/i);
 });

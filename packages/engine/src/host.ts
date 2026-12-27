@@ -503,7 +503,7 @@ export function createEngine(given: Options): Host {
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.
         if (joining || vault || hasPlace()) { try { all = await (vault ?? await joined()).account.erase(open) && all; } catch (e) { if (e instanceof (await import('@vidura/sync')).Shut) { refresh(); return { ok: false, need: 'finger' }; } if (!OUTSIDE.has((e as Error).message)) return { ok: false, line: L.notReached }; } keys?.end(); vault?.end(); vault = undefined; joining = undefined; inviteHeld = undefined; }
         // What is shared stays with the others. This person goes from it, as far as somebody answers.
-        if (shelves) { for (const x of shelves.all()) if (!x.over) await shelves.leave(x.id).catch(() => {}); shelves.end(); shelves = undefined; sharing = undefined; }
+        await shelves?.quit(); shelves = sharing = undefined;
         const line = L.allForgotten(o.place?.().kind ?? 'web', all); nothingHeld(); if (o.wipe) { if (await o.wipe(line) === false) return { ok: false, line: L.notEmptied }; } else { life = { store: new Store(tag(), o.clock) }; ruled(); refresh(); } return { ok: true, line }; }
       // Records from before Google go when somebody continues with Google (issue 171): the owner's word. THE ONE PLACE WHERE A MISTAKE LOSES SOMEBODY'S RECORDS WITHOUT A QUESTION, so it asks the ring and nothing else.
       // Whoever has records that Google opens came in by Google's key or added it, so the ring on this device names that key, for ever. And the server is asked for what is newer. If it cannot be, nothing goes.
@@ -513,7 +513,7 @@ export function createEngine(given: Options): Host {
         if (account.hadGoogle) return { ok: false };
         // Where a lock from before holds the copy on the server, only that lock may take it away. Then it stays there, locked, and this device lets go of it.
         if (there) try { await account.erase(); } catch (e) { if (!(e instanceof sync.Shut)) return { ok: false, line: L.notReached }; }
-        shelves?.end(); shelves = undefined; sharing = undefined; keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld(); return await o.wipe('') === false ? { ok: false, line: L.notEmptied } : { ok: true };
+        shelves?.end(); shelves = sharing = undefined; keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld(); return await o.wipe('') === false ? { ok: false, line: L.notEmptied } : { ok: true };
       }
       // This device alone empties itself. Nothing is asked of the server but a last round, and the records live on wherever else they are.
       case 'leaveHere': {

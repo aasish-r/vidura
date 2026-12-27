@@ -45,18 +45,18 @@ type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { t
 /** Every place and its screen. It does not compile if a place in the contract has no screen and is not in the list of what is left. */
 /** The pages about groups come when one of them is opened. While the switch is off none is, and an address that names one opens the day. */
 type OfGroups = typeof import('./screens/groups/groups.tsx');
-function later<K extends 'GroupsScreen' | 'GroupScreen' | 'GroupInviteScreen' | 'GroupOutScreen' | 'JoinScreen'>(name: K): OfGroups[K] {
-  return ((x: object) => {
-    const [all, came] = useState<OfGroups>(), [failed, fails] = useState(false); useEffect(() => { let here = true; import('./screens/groups/groups.tsx').then((m) => { if (here) came(() => m); }, () => { if (here) fails(true); }); return () => { here = false; }; }, []);
-    const Here = all?.[name] as FunctionComponent<object> | undefined; return Here ? <Here {...x} /> : <Page ready={failed}><BackBar />{failed && <p class="gutter second">{COPY.groups.notHere}</p>}</Page>;
-  }) as OfGroups[K];
+function later<P extends object>(which: (m: OfGroups) => FunctionComponent<P>): FunctionComponent<P> {
+  return (x: P) => {
+    const [Here, came] = useState<FunctionComponent<P>>(), [failed, fails] = useState(false); useEffect(() => { let here = true; import('./screens/groups/groups.tsx').then((m) => { if (here) came(() => which(m)); }, () => { if (here) fails(true); }); return () => { here = false; }; }, []);
+    return Here ? <Here {...x} /> : <Page ready={failed}><BackBar />{failed && <p class="gutter second">{COPY.groups.notHere}</p>}</Page>;
+  };
 }
 const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
   notes: NotesScreen, note: NoteScreen, you: YouScreen, known: KnownScreen, card: CardScreen, fact: FactScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
   sealed: SealedScreen, recovery: RecoveryScreen, devices: DevicesScreen, device: DeviceScreen, link: LinkScreen, enter: EnterScreen,
-  groups: later('GroupsScreen'), group: later('GroupScreen'), groupInvite: later('GroupInviteScreen'), groupOut: later('GroupOutScreen'), join: later('JoinScreen'),
+  groups: later((m) => m.GroupsScreen), group: later((m) => m.GroupScreen), groupInvite: later((m) => m.GroupInviteScreen), groupOut: later((m) => m.GroupOutScreen), join: later((m) => m.JoinScreen),
   track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
 };
 

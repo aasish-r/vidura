@@ -1,10 +1,10 @@
 // The code that another phone reads with its camera, at level L. The link for a second device is under 100 bytes and always fits version 5. The link of a group carries two names, in any script,
 // and takes the smallest of the versions up to 9 that holds it.
 // Written out here because the libraries for it are many times larger than the few cases we need. Its test reads it back with someone else's reader.
-interface Version { size: number; blocks: number; data: number; check: number; /** The middles of the small targets. */ at: number[]; /** From version 7 on the code says which it is, twice. */ says?: number }
+interface Version { size: number; blocks: number; data: number; mends: number; /** The middles of the small targets. */ at: number[]; /** From version 7 on the code says which it is, twice. */ says?: number }
 const VERSIONS: Version[] = [
-  { size: 37, blocks: 1, data: 108, check: 26, at: [6, 30] }, { size: 41, blocks: 2, data: 68, check: 18, at: [6, 34] },
-  { size: 45, blocks: 2, data: 78, check: 20, at: [6, 22, 38], says: 0x07c94 }, { size: 49, blocks: 2, data: 97, check: 24, at: [6, 24, 42], says: 0x085bc }, { size: 53, blocks: 2, data: 116, check: 30, at: [6, 26, 46], says: 0x09a99 },
+  { size: 37, blocks: 1, data: 108, mends: 26, at: [6, 30] }, { size: 41, blocks: 2, data: 68, mends: 18, at: [6, 34] },
+  { size: 45, blocks: 2, data: 78, mends: 20, at: [6, 22, 38], says: 0x07c94 }, { size: 49, blocks: 2, data: 97, mends: 24, at: [6, 24, 42], says: 0x085bc }, { size: 53, blocks: 2, data: 116, mends: 30, at: [6, 26, 46], says: 0x09a99 },
 ];
 /** As many bytes as fit into the largest. A longer link has no code, and is only sent. */
 export const MOST = 230;
@@ -34,7 +34,7 @@ export function squares(words: string): boolean[][] {
   for (let i = 0; bits.length < DATA * 8; i++) put(i % 2 ? 0x11 : 0xec, 8);
   const words8 = Uint8Array.from({ length: DATA }, (_, i) => parseInt(bits.slice(i * 8, i * 8 + 8).join(''), 2));
   // Where there are two blocks they lie in each other: the first byte of each, then the second of each.
-  const parts = Array.from({ length: blocks }, (_, b) => words8.slice(b * data, (b + 1) * data)), ends = parts.map((p) => checked(p, data, v.check));
+  const parts = Array.from({ length: blocks }, (_, b) => words8.slice(b * data, (b + 1) * data)), ends = parts.map((p) => checked(p, data, v.mends));
   const all = [parts, ends].flatMap((ps) => Array.from({ length: ps[0].length }, (_, i) => ps.map((p) => p[i])).flat());
 
   const dark = Array.from({ length: SIZE }, () => Array<boolean>(SIZE).fill(false)), fixed = dark.map((r) => r.slice());

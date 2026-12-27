@@ -35,9 +35,12 @@ const book = (root: string): string => path.resolve(root, out(root, 'git', 'rev-
 export function read(root: string): Line[] { try { const all: unknown = JSON.parse(readFileSync(book(root), 'utf8')); return Array.isArray(all) ? all as Line[] : []; } catch { return []; } }
 const write = (root: string, l: Line): void => { writeFileSync(book(root), JSON.stringify([...read(root).slice(-400), l], null, 1)); };
 
-/** How many of each list stand on what has changed. A list that cannot say is an error, and not none. */
+/** How many of a list stand on what has changed since `from`. A list that cannot say is an error, and not none. */
+function count(root: string, list: List, from: string, all: boolean): number {
+  const said = out(root, 'node', list.script, ...(list.place ? [list.place] : []), '--since', from, ...(all ? [] : ['--careful']), '--count')?.split('\n').at(-1) ?? ''; if (!/^\d+$/.test(said)) throw new Error(`${list.script} does not say how many planted faults stand on what has changed`); return +said;
+}
 function near(root: string, main: string, all: boolean): { list: List; n: number }[] {
-  return LISTS.map((list) => { const said = out(root, 'node', list.script, ...(list.place ? [list.place] : []), '--since', main, ...(all ? [] : ['--careful']), '--count')?.split('\n').at(-1) ?? ''; if (!/^\d+$/.test(said)) throw new Error(`${list.script} does not say how many planted faults stand on what has changed`); return { list, n: +said }; }).filter((x) => x.n > 0);
+  return LISTS.map((list) => ({ list, n: count(root, list, main, all) })).filter((x) => x.n > 0);
 }
 /** Did GitHub play the whole list on this commit, and was it green? No answer is no. */
 export function onGitHub(repo: string, file: string, commit: string): boolean {
@@ -49,7 +52,9 @@ export interface Missing { list: List; n: number; red: boolean }
 export function missing(root: string, repo: string, commit: string, main: string, all = false): Missing[] {
   const c = changed(root, main); if (!c) throw new Error('It is not known what this branch has changed'); if (!touchesApp(c.files)) return [];
   const lines = read(root), older = (a: string, b: string) => spawnSync('git', ['merge-base', '--is-ancestor', a, b], { cwd: root }).status === 0;
-  return near(root, main, all).filter(({ list }) => !green(lines, list.name, commit, main, older, all) && !onGitHub(repo, list.run, commit)).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
+  // Green a few commits ago is green still when nothing has come near a planted fault of that list since (PL1, 27 December: `main` moved every few minutes, and the same 308 were played again and again).
+  const still = (list: List): boolean => lines.some((l) => l.green && l.list === list.name && !(all && l.careful) && l.commit !== commit && older(l.commit, commit) && older(l.base, main) && count(root, list, l.commit, all) === 0);
+  return near(root, main, all).filter(({ list }) => !green(lines, list.name, commit, main, older, all) && !still(list) && !onGitHub(repo, list.run, commit)).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
 }
 export const repoOf = (root: string): string | undefined => process.env.BOARD ?? /[:/]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(out(root, 'git', 'remote', 'get-url', 'origin') ?? '')?.[1];
 

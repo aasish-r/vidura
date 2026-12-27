@@ -2613,8 +2613,8 @@ const windows = (file, guard, broken) => { const mine = turn.then(() => new Prom
 const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(Number.isInteger(share) && Number.isInteger(of) && share >= 0 && share < of)) throw new Error(`no such share: ${process.env.SHARE}`);
 let list = BREAKS;
 if (since) {
-  const { careful, changed, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
-  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]).filter((b) => !process.argv.includes('--careful') || [b[1], testOf(b[4])].some(careful)); if (process.argv.at(-1) === '--count') { console.log(list.length); process.exit(0); } console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
+  const { careful, changed, close, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
+  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]).filter(process.argv.includes('--careful') ? ((is) => (b) => [b[1], testOf(b[4])].some(careful) && is(b))(close(c, root, (b) => [b[1], testOf(b[4])], (b) => b[2])) : () => true); if (process.argv.at(-1) === '--count') { console.log(list.length); process.exit(0); } console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
 }
 const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 // Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.

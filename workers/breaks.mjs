@@ -57,7 +57,7 @@ if (only === '--lines') {
 }
 /** The files in which a test of this name stands. */
 const filesOf = (test) => globSync(['workers/*/test/**/*.ts', 'packages/sync/test/suite.ts'], { cwd: root }).filter((f) => readFileSync(path.join(root, f), 'utf8').includes(test));
-for (const [what, file, from, to, test, place] of pick(root, BREAKS, (b) => [b[1], ...filesOf(b[4])]) ?? BREAKS.filter((b) => b[0].includes(only))) {
+for (const [what, file, from, to, test, place] of pick(root, BREAKS, (b) => [b[1], ...filesOf(b[4])], (b) => b[2]) ?? BREAKS.filter((b) => b[0].includes(only))) {
   const at = path.join(root, file), whole = readFileSync(at, 'utf8');
   if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }
   let r; try { const before = run(test, place); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(test, place); } finally { writeFileSync(at, whole); }

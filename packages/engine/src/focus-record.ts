@@ -3,7 +3,8 @@ import { deepOf, type Effect, endFocus, FOCUS_MOST, type Happening, type Id, ins
 import type { FocusAct } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { upper } from './format.ts';
-import { aroundWhen, focusName, MORE, NO_NAME } from './focus-now.ts';
+import { aroundWhen, focusName, focusOffer, LEFT, MORE, NO_NAME } from './focus-now.ts';
+import { triedRecs } from './focus-weeks.ts';
 import type { Ctx } from './views/types.ts';
 
 const at = (c: Ctx, w: Wall): number => instant(w, c.w.zone), openNow = (c: Ctx): Running[] => openFocus(c.s, c.w.now, c.w.zone);
@@ -38,6 +39,9 @@ export function focusRecs(c: Ctx, x: FocusAct, id: () => Id): Did | undefined {
 }
 /** The buttons of the card. */
 export function focusTapped(c: Ctx, x: Extract<Command, { do: 'focus' }>): Done {
+  if (x.how === 'try' || x.how === 'notNow') { const { recs, line } = triedRecs(c, x.id, x.how === 'try'); if (!recs.length) return { ok: false }; return { ok: true, change: c.s.commit(c.w.me, recs).at, ...(line ? { line } : {}) }; }
+  if (x.how === 'leave') { c.s.commit(c.w.me, [{ ...(c.s.find(LEFT) ?? { id: LEFT, role: 'service' as const, name: 'focus', by: c.w.me, via: 'worked' as const, made: c.now }), text: x.id }]); return { ok: true }; }
+  if (x.how === 'start') { const o = focusOffer(c); if (o?.id !== x.id) return { ok: false }; const recs = focusRecs(c, { do: 'begin', name: o.name, ...(o.thing ? { thing: o.thing } : {}), from: c.now as Wall, until: wallAt(o.until, c.w.zone) }, c.id)?.recs ?? [], ch = recs.length ? c.s.commit(c.w.me, recs) : undefined; return ch ? { ok: true, change: ch.at } : { ok: false }; }
   const r = openNow(c).find((q) => q.h.id === x.id); if (!r) return { ok: false }; const w = (n: number) => wallAt(n, c.w.zone), id = r.h.id;
   const recs = x.how === 'still' ? stillOn(c, id) : focusRecs(c, x.how === 'more' ? { do: 'until', id, until: w((r.until ?? c.w.now) + MORE) } : { do: 'end', id, at: x.how === 'stopped' ? w(aroundWhen(c, r)) : w(c.w.now) }, c.id)?.recs ?? [], ch = recs.length ? c.s.commit(c.w.me, recs) : undefined; return ch?.ops.length ? { ok: true, change: ch.at } : { ok: false };
 }

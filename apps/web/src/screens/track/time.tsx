@@ -81,11 +81,24 @@ function Ask({ t }: { t: TimeOf }) {
     </>
   );
 }
+/** The last two weeks of focus: how long, how often something pulled, why, and one thing to try. */
+function Focus({ f }: { f: NonNullable<TimeOf['focus']> }) {
+  const refused = useRefused(), did = useSignal<{ line?: string; change?: string } | undefined>(undefined), say = async (how: 'try' | 'notNow') => { const d = refused.told(await run({ do: 'focus', id: f.try!.id, how })); if (d.ok && d.line) did.value = { line: d.line, change: d.change }; };
+  return (
+    <>
+      <section class="card focus-weeks"><div class="card-head"><h2>{f.title}</h2></div><dl><div><dd>{f.hours}</dd><dt>{f.focused}</dt></div>{f.times && <div><dd>{f.times}</dd><dt>{f.pulled}</dt></div>}</dl></section>
+      {f.why && <section class="card time-card"><div class="card-head"><h2>{f.why.title}</h2></div>{f.why.line && <Voice>{f.why.line}</Voice>}<Bars bars={f.why.bars} /></section>}
+      {f.try && <section class="card gap-card"><h2>{f.try.title}</h2><p class="second">{f.try.text}</p><Pair><Button small look="main" onClick={() => void say('try')}>{f.try.yes}</Button><Button small look="text" onClick={() => void say('notNow')}>{f.try.no}</Button></Pair>{refused.line}</section>}
+      {did.value && <section class="card gap-card"><p>{did.value.line}</p>{did.value.change && <Undo change={did.value.change} />}</section>}
+    </>
+  );
+}
 function TimeParts({ t }: { t: TimeOf }) {
   const how = rowState('screen'), shut = !how || how.is === 'ask' || how.is === 'no', refused = useRefused();
   const connect = async () => { const d = refused.told(await run({ do: 'connect', source: 'screen', on: true })); if (d.ok) await askPhone('screen'); };
   return (
     <>
+      {t.focus && <Focus f={t.focus} />}
       {t.phone && <section class="card gap-card"><p>{t.phone.line}</p>{t.phone.ask && shut && <Pair><Button small look="main" onClick={() => void connect()}>{T.connect}</Button></Pair>}{refused.line}</section>}
       {t.pick?.first ? <Apps pick={t.pick} /> : <Took t={t} />}
       <Week w={t.week} line={!t.phone} />

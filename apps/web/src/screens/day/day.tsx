@@ -72,11 +72,17 @@ const answerHour = async (turn: string, key: string, notice?: true) => { const d
 const FocusCard = ({ f }: { f: NonNullable<Day['focus']> }) => { const refused = useRefused(), press = (how: 'done' | 'more' | 'still' | 'stopped') => void run({ do: 'focus', id: f.id, how }).then(refused.told); return (
   <section class="card focus-card" aria-labelledby="on-now">
     <p class="kind">{f.label}</p><h2 id="on-now" dir="auto">{f.name}</h2><p class="second">{f.text}</p>
+    {f.try && <p class="second">{f.try}</p>}
     {f.share !== undefined && <div class="bar" aria-hidden="true"><b style={{ width: `${Math.round(f.share * 100)}%` }} /></div>}
     {f.asks ? <><Voice>{f.asks.text}</Voice><Pair><Button small onClick={() => press('still')}>{f.asks.still}</Button><Button small onClick={() => press('stopped')}>{f.asks.stopped}</Button></Pair><p class="second">{f.asks.note}</p></>
       : <Pair><Button small onClick={() => press('done')}>{f.done}</Button>{f.more && <Button small look="text" onClick={() => press('more')}>{f.more}</Button>}</Pair>}
     {refused.line}
   </section>
+); };
+
+/** At the hour of a task. It goes away by itself, and nothing starts without a tap. */
+const FocusOffer = ({ o }: { o: NonNullable<Day['begin']> }) => { const refused = useRefused(), press = (how: 'start' | 'leave') => void run({ do: 'focus', id: o.id, how }).then(refused.told); return (
+  <section class="card focus-card" aria-label={o.text}><Voice>{o.text}</Voice><Pair><Button small onClick={() => press('start')}>{o.yes}</Button><Button small look="text" onClick={() => press('leave')}>{o.no}</Button></Pair>{refused.line}</section>
 ); };
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
@@ -87,7 +93,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
       {head && <DayHead v={v} />}
       {v.doubts?.map((d) => <section key={d.id} class="card stack doubt" aria-label={d.line}><Voice>{d.line}</Voice><p class="second">{d.at}. {d.note}</p><To place={d.go} class="button firm small">{d.show}</To></section>)}
       {v.asks && <Asks asks={v.asks} />}
-      {v.focus && <FocusCard f={v.focus} />}
+      {v.focus && <FocusCard f={v.focus} />}{v.begin && !v.asks && !v.doubts && <FocusOffer o={v.begin} />}
       {head && v.isToday && !v.doubts && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}

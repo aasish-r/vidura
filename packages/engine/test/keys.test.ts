@@ -30,7 +30,7 @@ class Finger {
 const NOON = Date.UTC(2026, 11, 17, 11, 12);
 class Town {
   time = NOON; server = new MemoryServer(() => this.time); sent: string[] = []; constructor() { this.server.tickets = () => ['one', 'two']; } asked: unknown[] = []; told: [string, string][] = []; answer: () => unknown = () => ({ out: { acts: [], unsure: 'none' } });
-  device(name: string, o: { off?: number; web?: boolean; phone?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet>; wipe?: (line: string) => Promise<boolean>; own?: 'finger' | 'face' | 'computer' } = {}) {
+  device(name: string, o: { off?: number; web?: boolean; phone?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet>; wipe?: (line: string) => Promise<boolean>; own?: 'finger' | 'face' | 'computer' | 'google' } = {}) {
     const d: { cut: boolean; no?: string; lines: number } = { cut: false, lines: 0 }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet(o.web ?? true);
     const real = this.server.transport((_, b) => { this.sent.push(Buffer.from(b).toString('latin1')); if (d.cut) throw new Offline('cut'); });
     // `no`: a call that the server does not take, as one does that is older than the page.
@@ -50,7 +50,7 @@ const notes = async (x: Dev) => (await x.e.once('notes', {})).items.map((n) => n
 const paperKey = async (x: Dev): Promise<string> => { const { paper } = await ok(x, { step: 'paper' }); await ok(x, { step: 'wrote' }); return paper!; };
 const lockIt = async (x: Dev, f: Finger) => ok(x, { step: 'passkey', made: f.touch((await ok(x, { step: 'ask' })).ask!) }), touch = async (x: Dev, f: Finger) => ok(x, { step: 'finger', with: f.touch((await ok(x, { step: 'ask' })).ask!) });
 const touchPaper = async (x: Dev, paper: string) => ok(x, { step: 'finger', paper });
-async function begun(o: { web?: boolean; own?: 'finger' | 'face' | 'computer'; wipe?: (line: string) => Promise<boolean> } = {}) { const t = new Town(), a = t.device('Chrome on Linux', o); await write(a, 'Said before the invite'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); return { t, a, f: new Finger() }; }
+async function begun(o: { web?: boolean; own?: 'finger' | 'face' | 'computer' | 'google'; wipe?: (line: string) => Promise<boolean> } = {}) { const t = new Town(), a = t.device('Chrome on Linux', o); await write(a, 'Said before the invite'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); return { t, a, f: new Finger() }; }
 
 test('an invite makes a place for what was said before it; without a connection it is kept, also over a restart, and used later', async () => {
   const t = new Town(), a = t.device('Chrome'), code = t.server.invite(); assert.deepEqual([(await status(a)).sync, (await status(a)).copy], ['none', 'These records are on this device only.']);
@@ -670,5 +670,21 @@ test('the word for one’s own lock follows the device in the hand, in every ans
   for (const [kind, word] of [['finger', 'your fingerprint'], ['face', 'your face or fingerprint'], ['computer', 'this computer’s lock']] as const) {
     const { a, f } = await begun({ own: kind }); await a.e.say('Buy milk'); assert.ok((await offer(a, { finger: true }))!.line.startsWith(`Lock this with ${word}, the way you `)); assert.ok((await step(a, { step: 'link', secret: b64(rand(32)) })).line!.includes(word)); assert.ok((await lockIt(a, f)).line!.startsWith(`Locked with ${word}`)); assert.ok((await a.e.once('sealed', {})).note.toLowerCase().includes(word));
     assert.deepEqual((await a.e.once('devices', {})).ways.map((w) => w.name), ['Your device’s lock'], 'in the list it is the same everywhere');
+  }
+});
+test('where Google is the one way in, no page and no bell speaks of a fingerprint, a lock or a key on paper, and none is offered (issue 171)', async () => {
+  const words = async (x: Dev) => { const ds = await x.e.once('devices', {}); return JSON.stringify([await x.e.once('you', {}), await x.e.once('bell', {}), await x.e.once('sealed', {}), { ...ds, ways: [] }, await Promise.all(ds.devices.map((d) => x.e.once('device', { id: d.id }))), await status(x)]).replace(/"(?:is|lock)":"\w+"|"\w+":/g, ''); };          // the words, and not the names of the fields
+  const OLD = /on paper|recovery|fingerprint|passkey|device’s lock|last eight|other two ways/i;
+  // The same person with the ways from before is the control: there every one of these words stands.
+  for (const own of ['google', 'finger'] as const) {
+    const { t, a, f } = await begun({ own }); await a.e.say('Buy milk'); const first = await words(a), offers = [(await offer(a, { finger: true }))?.key, (await offer(a, {}))?.key];
+    await ok(a, { step: 'passkey', made: f.touch((await ok(a, { step: 'ask' })).ask!), ...(own === 'google' ? { google: true as const } : {}) }); assert.equal((await a.e.once('devices', {})).google, own === 'google');
+    const b = t.device('Pixel 9', { own }); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(a, b, a); const then = await words(a);
+    // A key on paper that was made before and never confirmed asks nobody any more.
+    const n = await begun({ own }); await ok(n.a, { step: 'paper' }); n.t.time += DAYS; await round(n.a); const bell = await n.a.e.once('bell', {}); assert.ok((await n.a.e.once('recovery', {})).eight, 'the key does wait for a word');
+    assert.equal(bell.tasks.some((x) => x.id === 'eight'), own !== 'google'); assert.equal((await status(n.a)).bell, own === 'google' ? 1 : 2, 'that a key was made is news all the same: it may have been somebody else'); n.a.e.stop();
+    if (own === 'google') { assert.doesNotMatch(first, OLD); assert.doesNotMatch(then, OLD); assert.deepEqual(offers, [undefined, undefined]); assert.match(then, /Pixel 9 came in/); assert.match(then, /Your Google account can open your records/); assert.match(then, /Sign it out of your Google account as well/); }
+    else { assert.match(first, OLD); assert.match(then, OLD); assert.deepEqual(offers, ['lock', 'keep']); }
+    a.e.stop(); b.e.stop();
   }
 });

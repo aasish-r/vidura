@@ -95,7 +95,7 @@ const nameOf = (p: { name: string; me?: boolean } | null | undefined, v: Voice):
 
 /** It goes to exactly this group. Whoever comes here knows which: it was named, there is no other, or they have just tapped it. */
 export async function shared(x: Shares, h: Hands, v: Voice, base: Answer): Promise<Answer> {
-  const on = h.shelves?.all.find((s) => s.id === x.on && !s.over), done = (line: string, change?: string): Answer => ({ ...base, state: 'done', line, ...(change ? { change } : {}) }); if (!on) return done(sayShelf('wentAway', {}, v));
+  const on = h.shelves?.all.find((s) => s.id === x.on && !s.over), done = (line: string, change?: string): Answer => ({ ...base, state: 'done', line, ...(change ? { change, on: x.on } : {}) }); if (!on) return done(sayShelf('wentAway', {}, v));
   if (x.do === 'mark') { const thing = on.items.find((t) => t.id === x.id); return thing ? done(sayShelf(x.how === 'done' ? 'done' : x.how === 'take' ? 'yours' : 'free', { thing: thing.name, shelf: on.name }, v), await h.shelves!.mark(on.id, x.id, x.how)) : done(sayShelf('notFound', {}, v)); }
   if (x.do === 'copy') {
     const line = sayShelf('copied', { things: x.name, shelf: on.name }, v); if (x.own) { const change = await h.shelves!.copy(on.id, x.own); return change ? done(line, change) : done(sayShelf('notThere', {}, v)); }
@@ -131,6 +131,7 @@ export async function shelfTurn(text: string, h: Hands, v: Voice, base: Answer):
     // It stands in exactly one group, and nowhere among their own things: there it is. "I'll take it" can only be about something shared.
     return which(d.of.map(({ on, thing }) => ({ on, shares: { on: on.id, do: 'mark', how: d.how, id: thing.id } })), d.of.length === 1 && (!mine.length || d.how !== 'done'), d.how === 'done' ? mine.slice(0, 1).map((o) => ({ do: 'done', id: o.id, what: o.name, when: {} })) : []);
   }
-  const mine = await own(d.words, h), lines = d.of.slice(0, 4).map(({ on, thing: t }) => { const words = [t.name, t.text, ...t.also ?? []].filter(Boolean).join('. '), said = sayShelf('heard', { shelf: on.name, who: nameOf(t.by, v), when: h.f.day(t.made.slice(0, 10), { from: h.me.today }), words }, v); return t.role !== 'task' || t.done ? said : `${said}. ${t.holder ? sayShelf('has', { who: nameOf(t.holder, v) }, v) : sayShelf('nobody', {}, v)}`; });
-  return done([...(mine.length ? [sayShelf('yoursToo', { things: list(mine.slice(0, 3).map((f) => f.name), all_(v)) }, v)] : []), ...lines].join('\n'));
+  const mine = await own(d.words, h), found = d.of.slice(0, 4), t = found.length === 1 ? found[0].thing : undefined, whose = t?.role === 'task' && !t.done ? ` ${t.holder ? sayShelf('has', { who: nameOf(t.holder, v) }, v) : sayShelf('nobody', {}, v)}` : '';
+  const line = `${sayShelf('heard', { shelf: list([...new Set(shelves.all.filter((g) => found.some((x) => x.on === g)).map((g) => g.name))], all_(v)) }, v)}${whose}`;
+  return { ...done([...(mine.length ? [sayShelf('yoursToo', { things: list(mine.slice(0, 3).map((f) => f.name), all_(v)) }, v)] : []), line].join('\n')), from: found.map(({ on, thing }) => ({ on: on.id, id: thing.id })) };
 }

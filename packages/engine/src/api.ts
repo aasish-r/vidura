@@ -6,10 +6,12 @@ import type { Clock, Day, Id } from '@vidura/core';
 import type { Views } from './views/index.ts';
 import type { Offer } from './views/first.ts';
 import type { Drawing } from './views/track.ts';
+import type { GroupBack, GroupFrom, GroupStep } from './views/groups.ts';
 
 export type { Device, Offer } from './views/first.ts';
 export type { Drawing } from './views/track.ts';
 export type { KeyBack, KeyStep, Touched } from './keys.ts';
+export type { GroupBack, GroupFace, GroupFrom, GroupPerson, GroupPoint, GroupRow, GroupStep } from './views/groups.ts';
 
 export type { Views } from './views/index.ts';
 export type ViewName = keyof Views;
@@ -28,7 +30,8 @@ export type Go =
   | { to: 'track' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'health' }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
   | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' }
-  | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
+  | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' }
+  | { to: 'groups' } | { to: 'group'; id: string } | { to: 'groupInvite'; id: string } | { to: 'groupOut'; id: string; who: string } | { to: 'join' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
 
 /** One row that stands for a record, wherever it is listed. */
 export interface Row {
@@ -79,7 +82,9 @@ export interface Turn {
   leaving?: 'forget';             // the way out. The page shows the buttons for `forgetEverything`, which is asked here and nowhere else
   used?: { count: number; go: Go };                                     // "What I used"
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
-  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } };
+  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } } | { view: 'group'; in: { id: string } };
+  /** The answer is from what people share: whose words, and from which group. Drawn under the line. */
+  from?: GroupFrom[];
   /** Filed, and its days can be looked at. Send `choose` with the key `fit`. */
   fits?: Text;
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
@@ -116,6 +121,10 @@ export type Command =
   | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
+  /** Something in a group (views/groups.ts). `edit` takes `set`. What was forgotten there is gone for everybody, and has no Undo. */
+  | { do: 'shared'; group: string; id: string; how: 'done' | 'open' | 'take' | 'give' | 'forget' | 'edit'; set?: { name?: string; text?: string } }
+  | { do: 'groupName'; group: string; as: string }               // my own name for it, which the others never hear. Empty takes it away
+  | { do: 'letGo'; group: string }                               // a group that is over goes from this device and from my own records
   | { do: 'forget'; id: Id }                                     // for good, on every device
   | { do: 'answer'; id: Id; key: string }                        // a question in the bell
   | { do: 'always'; id: Id; on: boolean }                        // on the card that goes with every answer
@@ -185,6 +194,8 @@ export interface Engine extends Desk {
   run(c: Command): Promise<Done>;
   /** Everything about keys. Never through a view or a command: a page keeps what those give back. */
   keys(s: KeyStep): Promise<KeyBack>;
+  /** Who comes into a group and who goes. As `keys`: a link and digits are for the eyes once. */
+  groups(s: GroupStep): Promise<GroupBack>;
   /** `here`: the screen it was said on, so "move it to Friday" knows what "it" is.
    *  `id`: made by the screen and used as the turn's id. The same id twice is one sentence, so a screen may send again after a crash. */
   say(text: string, here?: Go, onStep?: (t: Turn) => void, id?: Id): Promise<Turn>;

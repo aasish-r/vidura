@@ -14,10 +14,11 @@ const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[]
   track: [], goal: ['id'], line: ['id'], health: [],
   notes: ['filter'], note: ['id'], bell: [],
   you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [], devices: [], device: ['id'], link: [], enter: [],
+  groups: [], group: ['id'], groupInvite: ['id'], groupOut: ['id', 'who'], join: [],
 };
 /** `care` says where a sentence was spoken. It is an answer's page, so it has no address of its own.
  *  Fields that a place cannot do without. An address that lacks one leads to today. */
-const NEEDED = new Set(['day', 'id', 'answer']);
+const NEEDED = new Set(['day', 'id', 'answer', 'who']);
 const LEFT_OUT = '-';
 
 export function address(place: Place): string {

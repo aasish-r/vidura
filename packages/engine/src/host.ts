@@ -40,6 +40,7 @@ import type { Vault, VaultSetup } from './vault.ts';
 import { deviceName, whoCame } from './told.ts';
 import type { Open } from '@vidura/sync';
 import type { Shelves } from './shelf.ts';
+import type { GroupBack, GroupStep } from './views/groups.ts';
 import { ON as SHELVES } from './shelves-on.ts';
 import type { Ctx, Place } from './views/types.ts';
 
@@ -258,6 +259,7 @@ export function createEngine(given: Options): Host {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
     const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store), ...(leave ? { ring: leave } : {}), ...(where ? { where } : {}) }, ...(o.sql && indexed ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
     const { is, ends } = medicines(c.today); if (is !== 'open') { c.medicines = is; if (ends) c.ends = ends; }
+    if (o.shelves ?? SHELVES) c.groups = { all: () => shelves?.all() ?? [], coming: () => !shelves && shares(), ...(about ? { from: (refs: { on: string; id: string }[]) => about!.groupsFrom(c, refs) } : {}) };
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
@@ -364,14 +366,15 @@ export function createEngine(given: Options): Host {
     if (!hasVault()) return true; const { account } = await joined(); return lockHere() === 'none' || account.sealedGone || !!(open?.proof ?? open?.opener);
   };
   // ---- what is shared: opened after the first day stands there, and only where there is something
-  let shelves: Shelves | undefined, sharing: Promise<Shelves> | undefined; const mayShare = () => (o.shelves ?? SHELVES) && !!o.sql && !!o.joins && hasVault() && !over && !adrift;
-  const theShelves = (): Promise<Shelves> => sharing ??= Promise.all([import('./shelf.ts'), joined()]).then(async ([m]) => {
+  let shelves: Shelves | undefined, sharing: Promise<Shelves> | undefined, about: typeof import('./groups.ts') | undefined, coming: ReturnType<typeof import('./groups.ts').stepsOf> | undefined; const mayShare = () => (o.shelves ?? SHELVES) && !!o.sql && !!o.joins && hasVault() && !over && !adrift;
+  const theShelves = (): Promise<Shelves> => sharing ??= Promise.all([import('./shelf.ts'), import('./groups.ts'), joined()]).then(async ([m, g]) => { about = g;
     const { joins } = o, s = m.shelvesOf({ sql: o.sql!, transport: async () => (typeof joins!.transport === 'function' ? joins!.transport() : joins!.transport), host: joins!.host, clock: o.clock, random: o.random, zone: o.zone, async code() { const r = await (await joined()).account.call('shelf', {}); if (!('no' in r)) return r.code; if (r.no === 'full') return undefined; throw new Error(r.no); }, ...(joins!.clockwork ? { clockwork: joins!.clockwork } : {}), ...(joins!.wait ? { wait: joins!.wait } : {}),
       ctx: () => ctx(), own: () => life.store, change(work) { change(() => { work(life.store); }); }, refresh: () => { refresh(); }, holders: () => { const all = vault?.heard() ? vault.account.holders : [], mine = all.find((h) => h.me); return mine && { me: mine.id, all: all.map((h) => h.id) }; } });
     await s.start(); if (over) { s.stop(); return s; } const asks = async () => { if (!await unlock(vault?.account.take())) throw new m.NotShared('finger'); };
     shelves = { ...s, async make(...a) { await asks(); return s.make(...a); }, async join(...a) { await asks(); return s.join(...a); }, async takeOut(...a) { await asks(); return s.takeOut(...a); }, async invite(...a) { await asks(); return s.invite(...a); } }; refresh(); return shelves;
   }).catch((e: unknown) => { sharing = undefined; throw e; });
   const shares = (): boolean => mayShare() && ((kept<unknown[]>(o.sql!, 'shelves') ?? []).length > 0 || life.store.things('service').some((t) => t.id.startsWith('shelf:')));
+  const theGroups = async () => { about ??= await import('./groups.ts'); coming ??= about.stepsOf({ shelves: async () => (mayShare() ? theShelves() : undefined), ctx, mistake }); return { about, steps: coming }; };
   const openShelves = (): void => { if (shelves) { shelves.wake(); return; } if (!sharing && shares()) void theShelves().catch(() => { /* with the next look */ }); };
   /** The rules for tablets wait while somebody is answered: a sentence that needs them fetches them itself. */
   let warmed: (() => Promise<void>) | undefined;
@@ -482,6 +485,7 @@ export function createEngine(given: Options): Host {
         keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld();
         return await o.wipe(L.keys.leftHere) === false ? { ok: false, line: L.notEmptied } : { ok: true, line: L.keys.leftHere };
       }
+      case 'shared': case 'groupName': case 'letGo': return (await theGroups()).about.groupDone(mayShare() ? await theShelves() : undefined, cmd, mistake);
       case 'holdBack': { counts.stop(); return { ok: true, line: L.counts.held }; }
       case 'tell': {
         const { never, shown, wants, fetch } = (await read()).telling, text = plain(cmd.words); if (wants(ctx(), text)) await (o.fetches ?? fetch)().catch(() => { throw new NotRead('the table did not come'); }); const no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
@@ -575,11 +579,12 @@ export function createEngine(given: Options): Host {
       // Three times, with a pause for a disk that is only busy. After that no undo and no forgetting would work here, and nobody would know why.
       for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
     },
-    async wake() { void ahead(); await wake(); if (!over) { readWaiting(true); countNow(); openShelves(); } }, async shelves() { return mayShare() ? theShelves() : undefined; }, stop() { over = true; shelves?.stop(); clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
+    async wake() { void ahead(); await wake(); if (!over) { readWaiting(true); countNow(); openShelves(); } }, async shelves() { return mayShare() ? theShelves() : undefined; }, stop() { over = true; void coming?.end(); shelves?.stop(); clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
+    async groups(s: GroupStep): Promise<GroupBack> { const p = theGroups().then(({ steps }) => steps.step(s)).catch((): GroupBack => ({ ok: false, line: L.keys.failed })); if (s.step !== 'came' && s.step !== 'join' && s.step !== 'same') said.add(p); try { return await p; } finally { said.delete(p); } },      // the others wait for another person, and nothing here waits for them
     get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); refresh(); readWaiting(); countNow(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch(view, input, draw, failed) {
       used++;

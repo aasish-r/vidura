@@ -21,7 +21,7 @@ export interface ShelfItem { id: Id; role: 'task' | 'note' | 'known'; name: stri
 /** `called`: what this person calls it for themselves. The others never hear of it. */
 export interface Shelf { id: string; name: string; called?: string; over?: 'left' | 'out'; people: ShelfPerson[]; items: ShelfItem[]; waiting: number }
 /** What a link says before anybody says yes. It was written by whoever sent it, and proves nothing. */
-export interface Offer { from: string; shelf: string }
+export interface Offer { from: string; shelf: string; /** How much stood there when it was sent. */ things?: number }
 export interface Meeting { digits: string; yes(): Promise<void>; no(): Promise<void> }
 /** Why something was not done. `code`: the server took no invite. `full`: this person has made as many as there may be for now. `many`: eight people are there. `long`: longer than others would be shown. `over`: nothing goes there any more. `finger`: the lock did not open. */
 export class NotShared extends Error { override name = 'NotShared'; readonly why: 'code' | 'full' | 'many' | 'long' | 'over' | 'link' | 'none' | 'finger'; constructor(why: NotShared['why']) { super(why); this.why = why; } }
@@ -46,11 +46,11 @@ const words = (s: unknown): string => { const x = typeof s === 'string' ? s.repl
 const own = (id: string): Id => `shelf:${id}`, WHO = 'who:', DEV = 'dev:', DOOR = 'door', NAME = 'shelf';
 
 /** The link that is sent. All of it stands behind the `#`, so no server gets it. */
-export const linkOf = (base: string, secret: Uint8Array, offer: Offer): string => `${base}/with#${b64(new Uint8Array(secret))}.${b64(new TextEncoder().encode(JSON.stringify([line(offer.from, 80), line(offer.shelf, 80)])))}`;
+export const linkOf = (base: string, secret: Uint8Array, offer: Offer): string => `${base}/with#${b64(new Uint8Array(secret))}.${b64(new TextEncoder().encode(JSON.stringify([line(offer.from, 80), line(offer.shelf, 80), offer.things ?? 0])))}`;
 export function readLink(link: string): { secret: Uint8Array; offer: Offer } | undefined {
   try {
-    const [secret, said] = link.slice(link.indexOf('#') + 1).split('.'), key = unb64(secret), [from, shelf] = JSON.parse(new TextDecoder().decode(unb64(said))) as unknown[];
-    return key.length === 32 ? { secret: key, offer: { from: line(from, 80), shelf: line(shelf, 80) } } : undefined;
+    const [secret, said] = link.slice(link.indexOf('#') + 1).split('.'), key = unb64(secret), [from, shelf, things] = JSON.parse(new TextDecoder().decode(unb64(said))) as unknown[];
+    return key.length === 32 ? { secret: key, offer: { from: line(from, 80), shelf: line(shelf, 80), ...(Number.isSafeInteger(things) && (things as number) >= 0 && (things as number) < 100_000 ? { things: things as number } : {}) } } : undefined;
   } catch { return undefined; }
 }
 
@@ -95,7 +95,7 @@ export function shelvesOf(o: Around) {
     if (one.at) return one.at.view; const s = one.life.store, all = people(one), mine = mineOf(one.sid!);
     const items = [...s.things()].filter(live).map((t): ShelfItem => {
       const text = words(t.text), also = [...s.versions(t.id, 'name'), ...s.versions(t.id, 'text')].map((v) => words(v.v)).filter(Boolean), by = writer(one, all, t.id);
-      return { id: t.id, role: t.role as ShelfItem['role'], name: line(t.name, LONGEST_NAME), ...(text ? { text } : {}), done: t.state === 'done', ...(t.holder === undefined ? {} : { holder: all.find((p) => p.id === t.holder) ?? null }), ...(by ? { by } : {}), made: line(t.made, 16), ...(typeof t.due?.day === 'string' ? { day: line(t.due.day, 10) } : {}), ...(also.length ? { also } : {}) };
+      return { id: t.id, role: t.role as ShelfItem['role'], name: line(t.name, LONGEST_NAME) || '…', ...(text ? { text } : {}), done: t.state === 'done', ...(t.holder === undefined ? {} : { holder: all.find((p) => p.id === t.holder) ?? null }), ...(by ? { by } : {}), made: line(t.made, 16), ...(typeof t.due?.day === 'string' ? { day: line(t.due.day, 10) } : {}), ...(also.length ? { also } : {}) };
     }).sort((a, b) => (a.made + a.id < b.made + b.id ? -1 : 1));
     const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.called ? { called: mine.called } : {}), ...(mine?.over ? { over: mine.over } : {}), people: all, items, waiting: one.vault.account.vault ? one.vault.unsent() : 0 }; one.at = { view: v, for: v.id }; return v;
   }
@@ -175,14 +175,14 @@ export function shelvesOf(o: Around) {
     /** Lets one person in. `link` is to be shown or sent at once; `meeting` comes when somebody has opened it, and then both see the same digits. */
     async invite(sid: string, base: string, stop?: AbortSignal): Promise<{ link: string; meeting: Promise<Meeting> }> {
       const { one, who } = ready(sid); if (people(one).length >= MOST_PEOPLE) throw new NotShared('many'); const secret = newLinkSecret();
-      return { link: linkOf(base, secret, { from: one.life.store.find(who)?.name ?? '', shelf: view(one).name }), meeting: one.vault.account.linkOther(secret, stop).then((m) => ({ digits: m.digits, async yes() { await turn(() => m.letIn()); await one.vault.go(); }, no: () => m.refuse() })) };
+      return { link: linkOf(base, secret, { from: one.life.store.find(who)?.name ?? '', shelf: view(one).name, things: view(one).items.length }), meeting: one.vault.account.linkOther(secret, stop).then((m) => ({ digits: m.digits, async yes() { await turn(() => m.letIn()); await one.vault.go(); }, no: () => m.refuse() })) };
     },
     /** The other side of it. `yes` waits until they have been let in, and answers with the shelf. */
-    async join(link: string, name: string, stop?: AbortSignal): Promise<{ digits: string; yes(): Promise<string> }> {
+    async join(link: string, name: string, stop?: AbortSignal): Promise<{ digits: string; yes(): Promise<string>; no(): void }> {
       const read = readLink(link); if (!read) throw new NotShared('link'); const n = next(); put([...list(), { n, as: name }]); const one = await begin(n);
       try {
         const m = await one.vault.account.linkHere(read.secret as Uint8Array<ArrayBuffer>, stop);
-        return { digits: m.digits, async yes() { try { await m.come(); } catch (e) { drop(n); throw e; } const sid = sidOf(one); settled(one, sid); await one.vault.go(); note(sid, { name: line(one.life.store.find(NAME)?.name ?? read.offer.shelf, 80) }); person(one, sid, name); await one.vault.go(); return sid; } };
+        return { digits: m.digits, no() { if (open.has(n) && !one.vault.account.vault) drop(n); }, async yes() { try { await m.come(); } catch (e) { drop(n); throw e; } const sid = sidOf(one); settled(one, sid); await one.vault.go(); note(sid, { name: line(one.life.store.find(NAME)?.name ?? read.offer.shelf, 80) }); person(one, sid, name); await one.vault.go(); return sid; } };
       } catch (e) { drop(n); throw e; }
     },
     /** Something new, or a copy of something of one's own: only what stands in `SHARED` is taken, whatever else is handed in. */
@@ -192,7 +192,8 @@ export function shelvesOf(o: Around) {
     },
     /** `take`: I do it. `give`: nobody has it. */
     mark(sid: string, id: Id, how: 'done' | 'open' | 'take' | 'give'): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t)) throw new NotShared('none'); return token(sid, change(one, (s) => s.commit(who, [{ ...t, ...(how === 'done' || how === 'open' ? { state: how } : { holder: how === 'take' ? who : null }) }]))); },
-    edit(sid: string, id: Id, set: { name?: string; text?: string }): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t)) throw new NotShared('none'); if ((set.name?.length ?? 0) > LONGEST_NAME || (set.text?.length ?? 0) > LONGEST_TEXT) throw new NotShared('long'); return token(sid, change(one, (s) => s.commit(who, [{ ...t, ...set }]))); },
+    edit(sid: string, id: Id, set: { name?: string; text?: string }): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t)) throw new NotShared('none'); if ((set.name?.length ?? 0) > LONGEST_NAME || (set.text?.length ?? 0) > LONGEST_TEXT) throw new NotShared('long');
+      return token(sid, change(one, (s) => { let c = s.commit(who, [{ ...t, ...set }]); for (const f of ['name', 'text'] as const) if (set[f] !== undefined && s.versions(id, f).length) c = s.settle(who, id, f, set[f]); return c; })); },      // of two that were written apart the one they chose stands, also when it is the one on top
     /** Off the shelf for everybody. What somebody has read they have read. */
     forget(sid: string, id: Id): void { const { one, who } = ready(sid); if (!live(one.life.store.find(id))) throw new NotShared('none'); change(one, (s) => s.forget([id], who)); },
     /** The change that `add`, `mark` or `edit` answered with. */

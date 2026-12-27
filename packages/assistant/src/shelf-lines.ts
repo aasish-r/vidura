@@ -8,8 +8,8 @@ export const SHELF_LINES = {
   yours: { en: 'You have {thing}. {shelf} can see that.', hi: '{thing} aapke paas. {shelf} ko dikhega.' },
   free: { en: 'Nobody has {thing} now.', hi: '{thing} ab kisi ke paas nahi.' },
   done: { en: '{thing} is done, for {shelf} too.', hi: '{thing} ho gaya, {shelf} ke liye bhi.' },
-  /** The group first: whoever asks has to see at once where it is from. */
-  heard: { en: 'From {shelf}. {who}, {when}: {words}', hi: '{shelf} se. {who}, {when}: {words}' },
+  /** The group first: whoever asks has to see at once where it is from. The words stand below it, with who wrote them (`from` in the turn), and are not kept among one's own. */
+  heard: { en: 'This is from {shelf}.', hi: 'Yeh {shelf} se hai.' },
   copied: { en: 'A copy of {things} is with {shelf} now. The other one stays where it is.', hi: '{things} ki copy ab {shelf} ke saath hai. Doosri wahin rahegi.' },
   called: { en: 'I know {shelf} as “{name}” too. Only you do.', hi: '{shelf} ko “{name}” bhi kahenge. Yeh sirf aapko pata hai.' },
   yoursToo: { en: 'Yours alone: {things}', hi: 'Sirf aapka: {things}' },

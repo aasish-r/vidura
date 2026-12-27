@@ -13,6 +13,7 @@ export const NAMES: Record<PlaceName, string> = {
   tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', health: 'Medicines',
   notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', known: 'What Vidura knows', card: 'Always with Vidura', fact: 'Known',
   used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key', devices: 'Your devices', device: 'Device', link: 'A second device', enter: 'I have used Vidura before',
+  groups: 'Your groups', group: 'Group', groupInvite: 'Invite', groupOut: 'Group', join: 'A group',
 };
 
 export const COPY = {

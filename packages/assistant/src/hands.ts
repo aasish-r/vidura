@@ -179,6 +179,8 @@ export interface Answer {
   sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. Only a PAN may
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
+  from?: { on: string; id: Id }[];                                                        // things in groups that are the answer (shelf-said.ts)
+  on?: string;                   // the group in which something was just written: its list is drawn under the answer
   show?: string[];               // ids of the found lines to draw under an answer
   /** Filed, and big enough that somebody may want to see how it fits into their days. */
   fits?: true;

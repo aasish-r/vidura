@@ -119,17 +119,17 @@ One laptop core, the engine alone, own time, five groups of 300 things each, bes
 | The first sentence | 55 ms | 80 |
 | Each after it | 50 ms | 52 |
 | A sentence about a group | | 42 |
-| Files that every opening fetches | 1,633 KB | 1,633 KB |
+| Files that every opening fetches | 1,633 KB | 1,636 KB |
 
 So the first page waits for nothing. Behind it each group is some 11 ms more, most of it reading its keys, one group after the other with room between them. **That is more than a tenth of the work of an opening.** A slow phone may need six times as long, which nobody has measured.
 
 ## News while the app is closed
 
-Today the phone's look in the background has no network and no way to the records: they lie in the web view under a key of its own. The smallest thing that would help: the app leaves the phone, for each group, the token that only reads and the number of the newest box. A few times a day the phone asks each group's vault for the number of its newest box (`pull` with nothing to fetch: the server has that already). When it is higher, one quiet notice: "Something new in a group." It says neither which group nor what, because the phone cannot open it.
+Not built. It is the next piece after this one (the owner, 27 December): the phone looks at its groups now and then, **rings only when somebody asks me by name**, and a locked screen says "Something new in Flat 402" and never what. **What the first piece leaves room for:** the phone needs two steps, and each asks for a little more. *To say that something is new* it needs, for each group, the token that only reads, the number of the newest box it has seen, and the group's name, all put into the phone's own keystore by the open app. No key of the group is among them. The vault answers that question today (`pull` with nothing to fetch). *To ring for one name* it has to know what a line says, and the server must not. So it needs the group's present key as well, for reading alone, and it gets a new one only when the app is open, because the key changes when somebody is taken out. Until then it knows that something is new and rings for nobody. A line that is meant for one person gets a field of its own, `asked`, with that person's id in this group (`who:…`). It is not `holder`: being asked is no yes, and the thing stays "no one yet" until they take it. An app of today keeps a field it does not know when it ticks or changes the line, and shows the line without it.
 
-- **New:** a small client in Kotlin, a place for these tokens in the Keystore, a notice and its switch, and an end to it when somebody leaves.
-- **What it would show the server:** that this phone asks for these vaults together, also at night. Somebody holding a token could fetch locked boxes and open none.
-- **Not with it:** the words in the notice. For that the phone would need the groups' keys outside the web view, and that is another decision.
+- **New then:** a small client in Kotlin, the place in the keystore, a notice with its switch, and an end to all of it when somebody leaves or is taken out.
+- **What it shows the server:** that this phone asks, also at night, and for which vaults together.
+- **To decide then:** whether a group's key may lie outside the web view.
 
 ## Weighed
 

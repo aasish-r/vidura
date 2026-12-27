@@ -13,6 +13,8 @@ export interface Reply {
   change?: string;
   deeds?: Deed[];
   question?: Asks;   // rings: see `Answer` in the assistant
+  /** It came with a tap on the question. Between two devices such a word holds against an Undo that was made before it (twins.ts). */
+  tapped?: true;
   hour?: true;                   // it asked for the hour of a medicine, and that is over: what rang about it is taken off the screen
   pending?: Pending;
   medicines?: CardRow[];         // the card of a medicine, as it was drawn (medicine-card.ts). It is open while the state is `asking`

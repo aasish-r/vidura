@@ -7,9 +7,10 @@ import { nodeSql } from './node-sql.ts';
 
 export const BASE = 'https://app.example'; const running: Host[] = []; after(() => { for (const e of running) e.stop(); });
 export class Town {
+  /** What the place it runs in does to empty itself. */ wipe?: () => Promise<boolean>;
   time = Date.parse('2026-12-28T09:00:00+05:30'); server = new MemoryServer(() => this.time); asked: string[] = []; wire: Uint8Array[] = [];
   open(sql = nodeSql(), seeds: Record<string, Uint8Array> = {}, on: boolean | 'as it is' = true, model = false) {
-    const lock = { is: 'yes' as 'yes' | 'no' }, e = createEngine({ clock: () => this.time, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, place: () => ({ kind: 'phone' }), ...(on === 'as it is' ? {} : { shelves: on }), ...(model ? { relay: (async (job: string, input: unknown) => { this.asked.push(`${job} ${JSON.stringify(input)}`); return { ok: false, why: 'late' }; }) as never } : {}),
+    const lock = { is: 'yes' as 'yes' | 'no' }, e = createEngine({ clock: () => this.time, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, place: () => ({ kind: 'phone' }), ...(on === 'as it is' ? {} : { shelves: on }), ...(this.wipe ? { wipe: this.wipe } : {}), ...(model ? { relay: (async (job: string, input: unknown) => { this.asked.push(`${job} ${JSON.stringify(input)}`); return { ok: false, why: 'late' }; }) as never } : {}),
       joins: { base: BASE, host: 'app.example', name: 'Pixel', seeds: { load: async (w: string) => (seeds[w] ?? null) as never, save: async (w: string, s: Uint8Array) => { seeds[w] = s; }, prove: async () => lock.is }, transport: this.server.transport((_c, bytes, late) => { if (!late) this.wire.push(bytes); }), wait: async (ms: number) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, post: async () => { throw new Error('no'); }, send: async () => ({}) } } as never);
     running.push(e); return { e, sql, seeds, lock };
   }

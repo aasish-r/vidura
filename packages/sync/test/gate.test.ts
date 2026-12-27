@@ -54,10 +54,17 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'keyBehind', 'hollow', 'early', 'asNew', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'opensAny', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'keyBehind', 'hollow', 'early', 'asNew', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'opensAny', 'hadGoogle', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');
+});
+
+test('asking whether a lock opens any records lets nobody in, and leaves nothing behind', async () => {
+  const s = await scene(true, false), store = new MemoryStore(), seeds = new Browser(), empty = await s.t.open(seeds, store), ring = s.a.holders.map((h) => h.id).sort(), kept = { ...seeds.kept }, wrote: unknown[] = [], write = store.write.bind(store);
+  store.write = (w) => { wrote.push(w); write(w); }; assert.equal(await empty.opensAny(s.key), true); assert.equal(empty.vault, null); assert.deepEqual(wrote, []); assert.deepEqual(seeds.kept, kept);
+  await s.a.refresh(); assert.deepEqual(s.a.holders.map((h) => h.id).sort(), ring);
+  const strange = new Key(); strange.vault = s.key.vault; assert.equal(await empty.opensAny(strange), false, 'a lock that is in no ring');
 });
 
 const SHUT: [name: string, web: boolean, shut: (s: Scene) => unknown][] = [

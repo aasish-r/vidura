@@ -44,8 +44,8 @@ export function hand(files: Iterable<File>) {
   handed.value = [...all.map(({ file, id }) => ({ id, name: file.name })), ...handed.value.filter((h) => !h.done || h.done.asks)];
   for (const { file, id } of all) before = before.then(async () => set(id, await take(file, here)));
 }
-export async function settle(h: Handed, a: Asks, option: string): Promise<Done> {
-  const d = await run({ do: 'paper', paper: a.paper, key: a.key, option }).catch(() => refused(COPY.notHanded));
+export async function settle(h: Handed, a: Asks, option: string, key = a.key): Promise<Done> {
+  const d = await run({ do: 'paper', paper: a.paper, key, option }).catch(() => refused(COPY.notHanded));
   if (!d.need) set(h.id, d);                                         // while the lock is shut the question stays
   return d;
 }

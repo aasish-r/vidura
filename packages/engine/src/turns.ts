@@ -13,7 +13,8 @@ import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { moment } from './answers/futures.ts';
 import { causes, doubtOf, pickIn, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, pieceMoves, stillSaid, toSave } from './commands.ts';
-import { file, legsFor, paidOut } from './deeds.ts';
+import { file, legsFor, paidOut, sumIn } from './deeds.ts';
+import { isWork } from './work.ts';
 import { idsFrom } from './made-of.ts';
 import { lookOn } from './look-open.ts';
 import { upper, weekday } from './format.ts';
@@ -445,9 +446,9 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c), ...(c.medicines ? { noMedicines: true as const } : {}),
     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
-    plans: things.filter((t) => (t.role === 'goal' || t.role === 'project') && t.state !== 'done' && t.state !== 'dropped' && !t.sealed).map((t) => ({ id: t.id, name: t.name })),
+    plans: things.filter((t) => (t.role === 'goal' || t.role === 'project' || isWork(t)) && t.state !== 'done' && t.state !== 'dropped' && !t.sealed).map((t) => ({ id: t.id, name: t.name })),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
-    ...(reminds.length ? { reminds } : {}), ...(last ? { last: { ...last, text: it && isThing(it) && it.role === 'note' ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(it && isThing(it) && it.role === 'note' && paidOut(c, it) ? { sum: true as const } : {}), ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.tap ? { tap: asked.tap } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(here?.to === 'turn' && lookOn(c, here.id) ? { looks: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
+    ...(reminds.length ? { reminds } : {}), ...(last ? { last: { ...last, text: it && isThing(it) && it.role === 'note' ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(it && isThing(it) && it.role === 'note' && paidOut(c, it) ? { sum: true as const } : {}), ...(it && isThing(it) && it.role === 'note' && sumIn(c, it) ? { in: sumIn(c, it) } : {}), ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.tap ? { tap: asked.tap } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(here?.to === 'turn' && lookOn(c, here.id) ? { looks: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
     ...(o.weighs?.() === false ? { unweighed: true as const } : {}),
   };
 }

@@ -16,7 +16,7 @@ import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
-import { answers, onItsWay, putAway, show } from '../../say/say.ts';
+import { answers, bar, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { ForAdults, WentWrong } from '../you/makers.tsx';
@@ -232,8 +232,8 @@ function Follow({ id }: { id: string }) {
   // The records say "reading" until the whole answer is written, while its first figures are on the page already. So that state,
   // and a sentence the engine does not know yet, never take the place of what is shown.
   useEffect(() => { if ((v?.said || v?.doubt) && v.state !== 'reading') show(v); }, [v]);
-  // Nothing is there any more, or nothing that may be opened again: the page is the day, and its address is gone from the way back.
-  useEffect(() => { if (v && !v.said && !v.doubt && !answers.value.has(id)) void onItsWay(id).then((yes) => { const at = place.value; if (!yes && !answers.value.has(id) && at.to === 'turn' && at.id === id) go({ to: 'today' }, { replace: true }); }); }, [v]);
+  // Nothing is there any more, or nothing that may be opened again: the page is the day, and its address is gone from the way back. Whoever has the bar in hand by then keeps it: after a reload their words are back in it before the engine is there.
+  useEffect(() => { if (v && !v.said && !v.doubt && !answers.value.has(id)) void onItsWay(id).then((yes) => { const at = place.value; if (!yes && !answers.value.has(id) && at.to === 'turn' && at.id === id) go({ to: 'today' }, { replace: true, stay: bar.held() }); }); }, [v]);
   return null;
 }
 

@@ -2,6 +2,7 @@ import { addDays, dayNo, type Day, doseName, type Happening, isDose, isMoney, is
 import type { Row } from '../api.ts';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
+import { paidOn } from './paid.ts';
 import { spoken, upper } from '../format.ts';
 import { stillTested } from '../tested.ts';
 import { L, to } from '../lines.ts';
@@ -39,7 +40,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
 
   task(c, { id }) {
     const t = c.s.find(id); if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open
-    const done = isDone(c, t), h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
+    const done = isDone(c, t), h = nextDay(c, t), paid = paidOn(c, id), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
     const notes: { text: string; tone?: 'attention' }[] = [];
     if (!done && due === c.today) notes.push({ text: L.lastDayToday, tone: 'attention' });
     if (!done && !h && !t.rule && due !== c.today) notes.push({ text: L.noDayYet });
@@ -52,6 +53,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(done && t.rule ? [{ label: 'Done', value: 'Today' }] : []),                       // before what it repeats by, because "You said it yesterday" under the card is about that
       ...(t.rule ? [{ label: t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
       ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
+      ...(paid ? [{ label: 'Spent', value: paid.sum }] : []),
       ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
       ...(parent && parent.role !== 'side' ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
       ...(done && !t.rule ? [{ label: 'Done', value: upper(spoken(c.f, t.closed ? livedOn(c.w, t.closed) : c.today, c.today)) }] : []),
@@ -66,7 +68,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const buttons: TaskViews['task']['out']['buttons'] = ended ? [] : dose ? (t.holder && !own(c, t)) ? [] : [...(!due1 ? [] : [due1.state === 'done' ? { key: 'reopen' as const, label: 'Open it again', of: due1.id } : { key: 'done' as const, label: due1.when.start ? L.takenAt(c.f.clock(due1.when.start), due1.when.start.slice(0, 10) < c.now.slice(0, 10)) : 'Taken', of: due1.id }]), ...(soon ? [{ key: 'early' as const, label: L.already, of: soon.id }] : [])] : done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
       ...(t.role !== 'rhythm' || (begun && turnNow(c, t, true)) ? [{ key: 'done' as const, label: pays ? L.paid : 'Done' }] : []), ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
     return {
-      title: t.name, ...(dose ? { dose: true as const } : {}), ...stillTested(dose && c.medicines !== 'still'), done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && ends(t) && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
+      title: t.name, ...(paid ? { given: paid.rows } : {}), ...(dose ? { dose: true as const } : {}), ...stillTested(dose && c.medicines !== 'still'), done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && ends(t) && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
       ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),
       thread: thread(c.s, id).map((x) => ({ who: x.by === c.w.me ? 'You' : c.s.find(x.by)?.name ?? 'Vidura', when: x.when.day === c.today && x.when.start ? c.f.clock(x.when.start) : c.f.day(x.when.day, { from: c.today }), text: x.text ?? '' })),
     };

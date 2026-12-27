@@ -92,7 +92,9 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
         // The phone's own reader leaves "last Friday" in the name, and files it for today. A day that nobody here reads keeps the whole sentence as it was said.
         const names = wordsIn([one, ...among ?? []]), of = !a.day || a.day === 'today' ? dayIn(a.what, names) : undefined; if (of?.odd) return note(said.trim());
         const at = of?.day ? { ...a, what: of.what, day: of.day } : FULL.split('|').some((w) => names.includes(fold(w)) && (!a.day || a.day.replace(/^(?:last|next)-/, '').startsWith(w.slice(0, 3)))) && !WHEN.test(hidden(said, names)) && !names.some((w) => FULL.split('|').some((x) => fold(x) === w) && (said.match(/[\p{L}\p{N}]+/gu) ?? []).filter((x) => fold(x) === w).length > 1) ? { ...a, day: 'today' } : a;
-        return [{ ...at, ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
+        // Its words with the letters they were said in: the phone's own reader makes them small, and "the meridian website" is no name.
+        const from = said.toLowerCase().indexOf(at.what.toLowerCase()), what = at.what && from >= 0 ? said.slice(from, from + at.what.length) : at.what;
+        return [{ ...at, what, ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
       }
       return note(rest ? said.trim() : own1([a.do === 'spend' ? '' : a.do, a.what, a.amount].filter(Boolean).join(' ')));
     }

@@ -80,7 +80,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
 /** An offer is remembered as the days it was seen. Two are enough, and one for the tile: it does not come back. */
 const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
-export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
+export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 /** The days that the same sentence left out: "every Monday, except Mon 28 Dec". They are read from what stands on record. */
 function except(c: Ctx, r: Thing): string {
@@ -123,16 +123,11 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
     if (device.finger && !c.place.ways?.some((w) => w.stays)) { if (open(c, 'lock')) return { key: 'lock', line: say('askLock', lockWords(c.place.own), plain), button: L.offer.lock }; }
     else if (open(c, 'keep')) return { key: 'keep', line: say(device.home ? 'askKeep' : 'askPaper', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   } else if (device.home && !copied(c) && open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
-  if (!phone) return typed(c, made);
+  if (!phone) return undefined;
   if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
   if (made.some((r) => !isThing(r) && r.effects.some((e) => goesBy(e.thing, 'sleep') || goesBy(e.thing, 'steps'))) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
   if (device.tile && open(c, 'tile')) return { key: 'tile', line: say('askTile', {}, plain), button: L.offer.add };
-  return typed(c, made);
-}
-/** Three payments typed by hand, from the fifth day on. */
-function typed(c: Ctx, made: Rec[]): Offer | undefined {
-  if (!made.some((r) => !isThing(r) && spent(r)) || !since(c, 4) || c.s.things('file').length || !open(c, 'statement')) return undefined;
-  const n = c.s.between(addDays(c.today, -14), c.today).filter((h) => h.act === 'do' && h.via === 'said' && spent(h)).length; return n >= 3 ? { key: 'statement', line: say('askStatement', { n: inWords(n) }, plain), button: L.offer.giveOne, go: { to: 'reads' } } : undefined;
+  return undefined;
 }
 /** Sunday evening: what has no day may be placed. */
 function onDay(c: Ctx): Offer | undefined {

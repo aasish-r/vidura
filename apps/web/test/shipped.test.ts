@@ -16,7 +16,11 @@ test('a package that is new in the build stops it', async () => {
 });
 test('packages that only a worker uses are on the list too', () => {
   const list = readFileSync(LIST, 'utf8');
-  for (const name of ['pdfjs-dist', '@noble/ciphers', 'hpke']) assert.match(list, new RegExp(`^${name} \\d`, 'm'));
+  for (const name of ['@noble/ciphers', 'hpke']) assert.match(list, new RegExp(`^${name} \\d`, 'm'));
+});
+test('nothing that could read a file is delivered: a PDF is kept and not read (#142)', async () => {
+  assert.doesNotMatch(readFileSync(LIST, 'utf8'), /pdf|ocr|tesseract/i);
+  const out = await built(), files = (Array.isArray(out) ? out : [out]).flatMap((o) => ('output' in o ? o.output.map((f) => f.fileName) : [])); assert.ok(files.length > 20); assert.deepEqual(files.filter((f) => /pdf|paper-rules|bank-papers/i.test(f)), []);
 });
 test('new, changed and gone are each said', () => {
   assert.deepEqual(compare('# a note\na 1.0.0\n', ['a 1.0.0']), []);

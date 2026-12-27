@@ -22,6 +22,12 @@ export interface Part { head?: Head; body: Bytes }
 /** The most that a box, and a part of a snapshot, may hold once it is unpacked, in bytes. A box has little more than one change at its largest (CHANGE_MAX), and a part one record more than its
  *  share of a long life. 200 MB of nothing squeeze to 194 KB, so it is counted while it unpacks and never after. */
 export const UNPACKED = { box: 4_000_000, part: 32_000_000 } as const;
+/** The most changes in a box. Ours has never put more than this into one, in no version: a first link after three years makes some 1,400, and 256 KB of the smallest changes there are make 2,500. */
+export const CHANGES = 5_000;
+/** The most single values in a box or a part, whatever they are and whatever their name is. The lists below at their longest and all the changes come to 205,000. Four million bytes hold as many values, and each of them weighs far more than its byte. */
+export const VALUES = 300_000;
+/** What a change and what a number weigh beside their bytes, about, once they are open. */
+const EACH = { change: 200, number: 30 } as const;
 /** What was locked opened, and is not what a device writes. Whoever wrote it has a fault or is no app of ours. It counts as empty, and because the bytes alone decide, it does so on every device. */
 export class Unfit extends Error { override name = 'Unfit'; }
 
@@ -38,10 +44,10 @@ async function wrap(v: unknown): Promise<Bytes> {
   const z = await through(encode(v), new CompressionStream('deflate-raw')), out = new Uint8Array(z.length + 1);
   out[0] = FORMAT; out.set(z, 1); return out;
 }
-async function unwrap(b: Bytes, most: number): Promise<unknown> {
+async function unwrap(b: Bytes, most: number, weighs?: (n: number) => void): Promise<unknown> {
   if (b[0] > FORMAT) throw new TooNew('written by a newer Vidura');
   if (b[0] < 1) throw new Unfit('no format');              // a lower one is from an app before this, and is read. Whoever raises FORMAT must still know how each lower one is made
-  try { return decode(await through(b.subarray(1), new DecompressionStream('deflate-raw'), most)); } catch (e) { throw e instanceof Unfit ? e : new Unfit('not packed as ours'); }
+  try { const all = await through(b.subarray(1), new DecompressionStream('deflate-raw'), most); weighs?.(all.length); return decode(all, VALUES); } catch (e) { throw e instanceof Unfit ? e : new Unfit('not packed as ours'); }
 }
 
 // ---- the shape ----
@@ -56,9 +62,14 @@ const like = (v: unknown, must: Record<string, Check>, may: Record<string, Check
   return Object.entries(must).every(([k, c]) => Object.hasOwn(o, k) && c(o[k])) && Object.entries(may).every(([k, c]) => !Object.hasOwn(o, k) || o[k] === undefined || c(o[k]));
 };
 const read: Check = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, n]) => /^(0|[1-9]\d{0,6})$/.test(k) && dev(+k) && whole(n));
-const BOX = { changes: some(bytes, Infinity) }, MORE = { forgets: flag, fold: (v: unknown) => like(v, { upto: whole, face }, { lost, pool: some(dev) }), wants: lost, lacksMore: whole, has: lost };
+const BOX = { changes: some(bytes, CHANGES) }, MORE = { forgets: flag, fold: (v: unknown) => like(v, { upto: whole, face }, { lost, pool: some(dev) }), wants: lost, lacksMore: whole, has: lost };
 export const boxOut = (b: Box): Promise<Bytes> => wrap(b);
 /** Throws `TooNew` for what a later version wrote, and `Unfit` for what nobody of ours did. */
-export async function boxIn(b: Bytes): Promise<Box> { const v = await unwrap(b, UNPACKED.box); if (!like(v, BOX, MORE)) throw new Unfit('no box'); return v as Box; }
+/** Only what this version knows is held on to. `weighs` hears how much that is, also of what is no box. */
+export async function boxIn(b: Bytes, weighs?: (n: number) => void): Promise<Box> {
+  const v = await unwrap(b, UNPACKED.box, weighs); if (!like(v, BOX, MORE)) throw new Unfit('no box'); const { changes, forgets, fold, wants, lacksMore, has } = v as Box;
+  weighs?.(EACH.change * changes.length + EACH.number * (3 * ((wants?.length ?? 0) + (has?.length ?? 0) + (fold?.lost?.length ?? 0) + (fold?.pool?.length ?? 0))));
+  return { changes, ...(forgets === undefined ? {} : { forgets }), ...(fold ? { fold } : {}), ...(wants ? { wants } : {}), ...(lacksMore === undefined ? {} : { lacksMore }), ...(has ? { has } : {}) };
+}
 export const partOut = (p: Part): Promise<Bytes> => wrap(p);
 export async function partIn(b: Bytes): Promise<Part> { const v = await unwrap(b, UNPACKED.part); if (!like(v, { body: bytes }, { head: (h) => like(h, { face, read }, { lost, pool: some(dev) }) })) throw new Unfit('no part'); return v as Part; }

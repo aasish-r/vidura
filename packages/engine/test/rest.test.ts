@@ -49,6 +49,6 @@ test('what an answer used: the count under it is the list behind it, with word f
   const line = rows.find((r) => e.store.get(r.id))!; await e.run({ do: 'wrong', answer: t.id, id: line.id, how: 'not-for-this' }); assert.equal((await e.once('used', { answer: t.id })).groups.flatMap((g) => g.rows).find((r) => r.id === line.id)!.note, 'You said: not for this');
 });
 test('on a laptop nothing says "this phone", and what only a phone can read says so', async () => {
-  const e = demoEngine(); for (const v of ['you', 'leaves', 'recovery', 'sealed'] as const) assert.ok(!/this phone/i.test(canon(await e.once(v, {}))), v); assert.deepEqual((await e.once('reads', {})).rows.filter((r) => r.can).map((r) => r.source), ['files']);
+  const e = demoEngine(); for (const v of ['you', 'leaves', 'recovery', 'sealed'] as const) assert.ok(!/this phone/i.test(canon(await e.once(v, {}))), v); assert.deepEqual((await e.once('reads', {})).rows.filter((r) => r.can).map((r) => r.source), []);
   const p = demoEngine({ place: () => ({ kind: 'phone', paper: true }) }); assert.ok((await p.once('reads', {})).rows.every((r) => r.can)); assert.equal((await p.once('recovery', {})).state, 'kept'); assert.match(canon(await p.once('leaves', {})), /this phone/);
 });

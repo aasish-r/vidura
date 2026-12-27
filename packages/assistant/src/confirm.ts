@@ -9,6 +9,7 @@ import { aroundNow, dayAs } from './tongues.ts';
 import { inSentence } from './phrase.ts';
 import { TODO } from './shapes.ts';
 import { onDays, rhythmText } from './rhythm.ts';
+import { strange } from './medicine.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
@@ -78,14 +79,22 @@ export function butNot(d: Deed, h: Speaker, v: Voice): string {
 }
 /** What was moved, done, cancelled or forgotten is not "kept": of up to four things each is said by itself (proposal 068). */
 const changed = (deeds: Deed[]): boolean => deeds.length > 1 && deeds.length < 5 && deeds.some((d) => ['move', 'done', 'drop', 'forget'].includes(d.do)) && !deeds.some((d) => d.heard);
+/** A medicine, or a name that nobody can place and that comes again: "Zorvex, 08:00, daily" may be a tablet that no list knows. */
+export const mayRing = (d: Deed): boolean => !!d.dose || ((d.do === 'task' || d.do === 'event') && !!d.repeat && strange(d.what.trim().toLowerCase().replace(/ \d.*$/, ''), []));
+/** "Two things, both kept." did not say that both ring from now on: one of the two was a tablet that somebody had just left off (#159). So beside a medicine every thing is named, with its hour and its day.
+ *  Past four the medicines are, each of them, and the rest is a number. */
+function each(deeds: Deed[], h: Speaker, v: Voice): string | undefined {
+  if (deeds.length < 2 || !deeds.some(mayRing)) return undefined;
+  const pills = deeds.filter(mayRing), rest = deeds.length - pills.length, all = deeds.length < 5 || rest < 2 ? deeds : pills, part = deeds.find((d) => d.part && d.money && d.who?.name && d.do === 'spend'), quiet = plainVoice(v);
+  return [...new Set(all.map(({ heard: _, ...d }) => done([d], h, quiet))), ...(part ? [say('partTheirs', { amount: h.f.money(part.money!.minor, part.money!.currency), who: cap(part.who!.name) }, quiet)] : []), ...(all === deeds ? [] : [say('andMore', { n: count(rest, v.other ?? v.lang).toLowerCase() }, quiet)]), ...(deeds.some((d) => d.heard) ? [say('heardSeveral', { n: count(deeds.length, v.other ?? v.lang) }, quiet)] : [])].join(' ');
+}
 function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   if (changed(deeds)) return [...deeds.map((d) => done([d], h, plainVoice(v))), ...(untold === undefined ? [] : [notTold(untold, v)])].join(' ');
+  const named = each(deeds, h, v); if (named) return untold === undefined ? named : `${named} ${notTold(untold, v)}`;
   // Two sentences at the most, so with several things at once this one goes before the one about a day that is missing: that stands in the list.
   if (untold !== undefined && deeds.length) return `${deeds.length === 1 ? done(deeds, h, v) : say(deeds.length === 2 ? 'both' : 'several', { n: count(deeds.length, v.other ?? v.lang) }, v)} ${notTold(untold, v)}`;
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
-    // Two medicines are not only "kept": it is said when each of them rings.
-    if (deeds.length < 5 && deeds.every((d) => d.dose && (d.when.at || d.turn) && !d.heard)) return deeds.map((d) => done([d], h, plainVoice(v))).join(' ');
     const n = count(deeds.length, v.other ?? v.lang);
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);

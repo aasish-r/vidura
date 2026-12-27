@@ -15,8 +15,6 @@ import type { KeyBack, KeyStep, Status, Touched } from '../src/api.ts';
 import { STEPS } from '../src/keys.ts';
 import { deviceName } from '../src/told.ts';
 import { nodeSql, type NodeSql, whole } from './node-sql.ts';
-import { accountPdf } from '../../money/test/make/index.ts';
-import { month } from '../../money/test/make/month.ts';
 import { forgetAll } from './twice.ts';
 
 type Seeds = Joins['seeds'];
@@ -37,7 +35,7 @@ class Town {
     const transport: typeof real = { ...real, call: ((c, b, as) => (c === d.no ? Promise.resolve({ no: 'bad' }) : real.call(c, b, as))) as typeof real.call, ...(real.listen ? { listen: (...a: Parameters<NonNullable<typeof real.listen>>) => { d.lines++; return real.listen!(...a); } } : {}) };
     const joins: Joins & { transport: typeof transport } = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async (ms) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time + (o.off ?? 0), random: () => 0.5, after: () => 0, cancel: () => {} },
       post: async (body) => { if (d.cut) throw new Error('cut'); this.asked.push(body); return this.answer(); }, send: async (to, body) => { if (d.cut) throw new Error('cut'); this.told.push([to, body]); return { ok: true }; } };
-    const e = createEngine({ clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, papers: { thread: () => 'here' }, ...(o.wipe ? { wipe: o.wipe } : {}), ...(o.phone || o.own ? { place: () => ({ kind: o.phone ? 'phone' as const : 'web' as const, ...(o.own ? { own: o.own } : {}) }) } : {}) });
+    const e = createEngine({ clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.wipe ? { wipe: o.wipe } : {}), ...(o.phone || o.own ? { place: () => ({ kind: o.phone ? 'phone' as const : 'web' as const, ...(o.own ? { own: o.own } : {}) }) } : {}) });
     return { e, d, sql, seeds, joins };
   }
 }
@@ -201,25 +199,6 @@ test('what was sealed can be forgotten, and the same kind sealed again: on this 
 });
 test('the devices are not among the things Vidura knows about a person', async () => {
   const { a } = await begun(); for (const about of [undefined, 'people', 'you', 'before', 'money', 'body', 'home']) assert.doesNotMatch(JSON.stringify(await a.e.once('known', about ? { about } : {})), /Chrome on Linux|holder:/); assert.doesNotMatch(JSON.stringify(await a.e.once('find', { words: 'Chrome' })), /holder:/);
-});
-test('a locked statement opens with what is sealed, after a touch; the password goes nowhere', async () => {
-  const { t, a, f } = await begun(); await lockIt(a, f); for (const [kind, value] of [['name', 'Meera Sample'], ['born', '1991-03-07']] as const) { await touch(a, f); assert.ok((await a.e.run({ do: 'seal', kind, value })).ok); }
-  const bytes = accountPdf(month(true).account, 'lined', { lock: { with: 'aes-128', password: 'MEER0703' } }), hand = (b = bytes) => a.e.run({ do: 'file', name: 'december.pdf', type: 'application/pdf', bytes: b });
-  const d = await hand(); assert.deepEqual([d.asks?.key, d.asks?.finger, d.asks?.options.map((o) => o.key)], ['finger', true, ['open', 'keep']]);
-  assert.equal((await a.e.run({ do: 'paper', paper: d.asks!.paper, key: 'finger', option: 'open' })).asks?.key, 'finger', 'without a touch it asks again'); await touch(a, f); let r = await a.e.run({ do: 'paper', paper: d.asks!.paper, key: 'finger', option: 'open' });
-  for (let i = 0; r.asks && i < 5; i++) r = await a.e.run({ do: 'paper', paper: r.asks.paper, key: r.asks.key, option: r.asks.options[0].key }); assert.ok(r.change, r.line); await round(a);
-  const all = JSON.stringify([whole(a.e.store), a.sql.all('SELECT * FROM kept')]); for (const x of ['MEER0703', '1991-03-07']) { assert.ok(!all.includes(x)); assert.ok(!t.sent.some((y) => y.includes(x))); }
-  const kept = await hand(accountPdf(month(true).account, 'lined', { lock: { with: 'aes-128', password: 'OTHER999' } })), left = kept.asks ? await a.e.run({ do: 'paper', paper: kept.asks.paper, key: 'finger', option: 'keep' }) : kept; assert.match(left.line!, /locked, so I have only kept it/);
-});
-
-test('a locked statement that was shared waits in the bell for the touch: it is asked once, "Leave it" keeps the file, and with the touch it is filed', async () => {
-  const { t, a, f } = await begun(); await lockIt(a, f); for (const [kind, value] of [['name', 'Meera Sample'], ['born', '1991-03-07']] as const) { await touch(a, f); assert.ok((await a.e.run({ do: 'seal', kind, value })).ok); }
-  const bytes = accountPdf(month(true).account, 'lined', { lock: { with: 'aes-128', password: 'MEER0703' } }), card = async () => (await a.e.once('bell', {})).questions.filter((q) => q.asks), files = () => a.e.store.things('file').length;
-  let n = 0; const share = async () => { const id = `p${++n}`; assert.deepEqual(await a.e.take([{ id, at: t.time, source: 'share', kind: 'file', body: { name: 'december.pdf', type: 'application/pdf', size: bytes.length } }], async () => bytes as Uint8Array<ArrayBuffer>), [id]); await a.e.idle(); };
-  await share(); await share(); let [q, ...more] = await card(); assert.deepEqual([more.length, q.title, q.asks!.finger, q.asks!.options.map((o) => o.key)], [0, 'A statement is here.', true, ['open', 'keep']]); const both = files(); assert.equal(both, 2);
-  const left = await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'finger', option: 'keep' }); assert.match(left.line!, /locked, so I have only kept it/); assert.deepEqual([(await card()).length, files()], [0, both], 'left as it is, and not thrown away');
-  await share(); [q] = await card(); await touch(a, f); let r = await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'finger', option: 'open' }); assert.notEqual(r.asks?.key, 'shall', 'she opened it herself'); for (let i = 0; r.asks && i < 5; i++) r = await a.e.run({ do: 'paper', paper: r.asks.paper, key: r.asks.key, option: r.asks.options[0].key });
-  assert.ok(r.change, r.line); assert.match(r.line!, /entries/); assert.deepEqual(await card(), []);
 });
 test('a sentence the device cannot read goes to the relay only after the yes, with a ticket and nothing that says who asks', async () => {
   const { t, a } = await begun(); const x = await a.e.say('zephyr quilt marmalade ponder'); assert.equal(t.asked.length, 0); assert.equal((await status(a)).model, 'ask'); assert.equal(x.state, 'kept');
@@ -488,11 +467,6 @@ test('one that knew of the other takes its place and is no question; two that ch
   a.d.cut = true; b.d.cut = true; await sealPan(a, paper, ONE, true); await sealPan(b, paper, 'ABCPE5555F', true); a.d.cut = false; b.d.cut = false; await round(a, b, a); const keys = (await panRow(a)).apart!.map((x) => x.key); assert.equal(keys.length, 2);
   a.d.cut = true; b.d.cut = true; for (const [x, key] of [[a, keys[0]], [b, keys[1]]] as const) { await touchPaper(x, paper); await ok(x, { step: 'keep', kind: 'pan', key }); } a.d.cut = false; b.d.cut = false; await round(a, b, a);
   a.e.stop(); await a.e.idle(); const again = t.device('Chrome on Linux', { sql: a.sql, seeds: a.seeds }); await round(again, b); for (const x of [again, b]) assert.equal((await panRow(x)).apart!.length, 2, 'neither choice is dropped without a word'); assert.deepEqual((await seePan(again, paper)).values!.map((v) => v.value).sort(), [ONE, 'ABCPE5555F']);
-});
-test('a statement is opened with either of two that were sealed apart', async () => {
-  const { a, b, paper } = await apart(); for (const [x, value] of [[a, '1991-03-07'], [b, '1991-03-08']] as const) { await touchPaper(x, paper); assert.ok((await x.e.run({ do: 'seal', kind: 'born', value })).ok); } a.d.cut = false; b.d.cut = false; await round(a, b, a);
-  const bytes = accountPdf(month(true).account, 'lined', { lock: { with: 'aes-128', password: 'MEER0703' } }), d = await a.e.run({ do: 'file', name: 'december.pdf', type: 'application/pdf', bytes }); assert.equal(d.asks?.finger, true); await touchPaper(a, paper);
-  let r = await a.e.run({ do: 'paper', paper: d.asks!.paper, key: 'finger', option: 'open' }); for (let i = 0; r.asks && i < 5; i++) r = await a.e.run({ do: 'paper', paper: r.asks.paper, key: r.asks.key, option: r.asks.options[0].key }); assert.ok(r.change, r.line); assert.match(r.line!, /entries/, 'it was read, and not only kept');
 });
 test('nothing opens what was sealed before: the page says so, a new lock begins only with the lock, the old ones stay, and there is room for new ones', async () => {
   const { t, a, b, paper } = await two(); await sealPan(a, paper, ONE); await round(a, b); assert.equal((await a.e.once('sealed', {})).gone, undefined);

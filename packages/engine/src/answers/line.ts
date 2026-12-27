@@ -8,12 +8,12 @@ import { stillTested } from '../tested.ts';
 import type { Card, Drawing, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { waiting } from './bell.ts';
-import { uncoveredText } from './covered.ts';
 import { weekOf } from './day.ts';
 import { type Dated, daysRead, draw, held, long, ofDay, type Stretch, shortDate, sixMonths } from './drawing.ts';
 import { labLine, reportPage } from './lab.ts';
 import { isLabLine } from './lab-records.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, taskRow } from './rows.ts';
+import { paidFor } from './paid.ts';
 import { standingText } from './standing.ts';
 import { courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 
@@ -94,13 +94,6 @@ function givingOf(c: Ctx, funds: Thing[]): { id: string; text: string; button?: 
   return undefined;
 }
 
-/** What was told for a plan: one sum for each currency, never added up, and below it what it went to, the newest first (packages/core/src/resting.ts). */
-function paidFor(c: Ctx, id: Id): Row[] {
-  const of = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && isMoney(e.unit))).sort((a, b) => (`${b.when.day}${b.id}` < `${a.when.day}${a.id}` ? -1 : 1)), by = new Map<string, { n: number; times: number }>();
-  const own = (h: Happening) => h.effects.find((e) => e.thing === id && e.kind === 'serves' && isMoney(e.unit))!; for (const h of of) { const e = own(h), was = by.get(e.unit!) ?? { n: 0, times: 0 }; by.set(e.unit!, { n: was.n + e.n!, times: was.times + 1 }); }
-  return [...[...by].map(([u, x]) => ({ id: `money:${u}`, name: P.moneySpent, right: `${c.f.money(x.n, u)}, ${c.f.count(x.times, 'entry', 'entries')}` })), ...of.slice(0, 30).map((h) => ({ id: h.id, name: h.text || P.moneySpent, right: `${c.f.money(own(h).n!, own(h).unit!)}, ${c.f.day(h.when.day, { from: c.today })}`, go: { to: 'line' as const, id: h.id } }))];
-}
-
 /** What one entry moved: the sum of it, whichever way it went. */
 const movedBy = (h: Happening): { n: number; unit: string } | undefined => { const e = h.effects.find((x) => x.kind === 'serves' && isMoney(x.unit)) ?? h.effects.find((x) => x.kind === 'moves' && isMoney(x.unit) && x.n! > 0); return e && { n: Math.abs(e.n!), unit: e.unit! }; };
 const entryName = (c: Ctx, h: Happening): string => nameOf(c.s, h) || c.s.find(h.effects.find((e) => e.kind === 'moves' && e.n! > 0)?.thing)?.name || P.moneySpent;
@@ -109,6 +102,11 @@ function entryPage(c: Ctx, h: Rec | undefined): TrackViews['line']['out'] | unde
   if (!h || isThing(h) || h.gone || h.act !== 'do') return undefined; const m = movedBy(h); if (!m) return undefined;
   const plan = c.s.find(h.effects.find((e) => e.kind === 'serves' && isMoney(e.unit))?.thing), who = c.s.find(h.about)?.name;
   return { title: entryName(c, h), text: [c.f.money(m.n, m.unit), who, c.f.day(h.when.day, { long: true, from: c.today })].filter(Boolean).join(', '), list: [], ...(plan && goTo(c, plan) ? { parent: { name: plan.name, go: goTo(c, plan)! } } : {}), forget: { id: h.id, ask: P.forgetFact } };
+}
+/** A file that is kept: when it came, what was said with it, and two things to do with it. Nothing is read out of it (#142). */
+function filePage(c: Ctx, t: Thing): TrackViews['line']['out'] {
+  const words = (t.from ?? []).flatMap((x) => { const h = c.s.get(x.id); return h && !isThing(h) && h.act === 'said' && h.text ? [h.text] : []; }), note = c.s.find(t.parent);
+  return { title: t.name, text: [t.made ? P.keptOn(c.f.day(livedOn(c.w, t.made), { long: true, from: c.today })) : '', ...words.map((w) => P.youSaidWith(w)), P.notRead].filter(Boolean).join(' '), list: [], ...(note && goTo(c, note) ? { parent: { name: note.name, go: goTo(c, note)! } } : {}), open: { id: t.id, name: P.openFile }, forget: { id: t.id, ask: P.forgetFile } };
 }
 /** The payments of an account or of what somebody owes, the newest first: each leads to its own page. */
 const entriesOn = (c: Ctx, t: Thing): Row[] => [...c.s.touching(t.id)].filter((h) => h.act === 'do' && h.state === 'done' && h.effects.some((e) => e.thing === t.id && e.kind === 'moves')).sort((a, b) => (a.when.day < b.when.day ? 1 : a.when.day > b.when.day ? -1 : a.id < b.id ? 1 : -1)).slice(0, 60).map((h) => ({ id: h.id, name: entryName(c, h), note: c.f.day(h.when.day, { from: c.today }), right: c.f.money(movedBy(h)?.n ?? 0, movedBy(h)?.unit ?? t.line!.unit), go: { to: 'line', id: h.id } }));
@@ -127,10 +125,10 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'health'> = {
 
   line(c, { id }) {
     const own = entryPage(c, c.s.get(id)); if (own) return own;
-    const t = c.s.find(id), report = t?.role === 'file' ? reportPage(c, t) : undefined; if (report) return report; if (t?.line && isLabLine(t)) return labLine(c, t); if (!t?.line) return { title: '', text: P.noneYet, list: [] };
+    const t = c.s.find(id), report = t?.role === 'file' ? reportPage(c, t) ?? filePage(c, t) : undefined; if (report) return report; if (t?.line && isLabLine(t)) return labLine(c, t); if (!t?.line) return { title: '', text: P.noneYet, list: [] };
     const up = c.s.find(t.parent), over = stretchOf(c, t);
     const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, few = !held(t) && readings(c, t) < 3, drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : few ? undefined : draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 });
-    const step = stepOf(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), note = t.line.unit === 'dose' && c.medicines === 'still' && c.s.things('rhythm').some((r) => r.state !== 'dropped' && !!r.rule && r.serves === t.id) ? L.medicines.here : held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
+    const step = stepOf(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), note = t.line.unit === 'dose' && c.medicines === 'still' && c.s.things('rhythm').some((r) => r.state !== 'dropped' && !!r.rule && r.serves === t.id) ? L.medicines.here : '';
     // Up to the clock's own date: at 00:40 the dose of 00:30 is due, though the day is still yesterday's.
     const dose = t.line.unit === 'dose', mineToo = (r: Thing | Happening) => isDose(c.s, r) && sameDose(doseName(c.s, r), t.name), doses = dose && c.medicines !== 'still' ? c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && mineToo(h) && (h.when.day <= c.today || (h.when.start ?? '9') <= c.now)) : [];
     const next = dose && !doses.some((h) => h.state === 'planned' && (h.when.start ?? '') <= c.now) ? c.s.things('rhythm').filter((x) => x.state !== 'dropped' && mineToo(x) && (x.holder === undefined || x.holder === c.w.me)).flatMap((x) => earlyDose(c, x) ?? []).sort((x, y) => (x.when.start! < y.when.start! ? -1 : 1))[0] : undefined;

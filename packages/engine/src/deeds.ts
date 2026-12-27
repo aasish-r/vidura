@@ -551,6 +551,8 @@ class Filing {
 }
 /** Was this note made of money that went out, and of nothing else? The sentence it came from knows. */
 export const paidOut = (c: Ctx, t: Thing): boolean => !!t.from?.some((f) => { const h = c.s.get(f.id); return !!h && !isThing(h) && !!replyOf(h)?.deeds?.some((d) => d.do === 'note' && d.out); });
+/** The currency of a sum in the words of a note, where they name one: a figure that puts it right is of the same. */
+export const sumIn = (c: Ctx, t: Thing): string | undefined => { const all = [...new Set(amountsIn(t.text ?? t.name, '???').map((a) => a.currency))].filter((x) => x !== '???'); return paidOut(c, t) && all.length === 1 ? all[0] : undefined; };
 /** The one part of their words that names this and has one figure: "300 for tea" of "500 for cab and 300 for tea". */
 const inPart = (text: string, what: string): string | undefined => { const w = terms(what), of = text.split(/(?:[,;\n]| and | aur | y | et | und | plus )+/iu).filter((p) => (p.match(FIGURE) ?? []).length === 1 && terms(p).some((x) => w.includes(x))); return of.length === 1 ? of[0] : undefined; };
 /** Their own words with the figures taken out: what must be there again when a sum in them is put right. */

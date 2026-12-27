@@ -1,10 +1,10 @@
 // What Track promises, and handing over a file, in a real browser.
 import { Buffer } from 'node:buffer';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { demoEngine } from '@vidura/engine/demo';
 import { test as base, expect, leaveApp, type Locator, type Page } from './errors.ts';
 import { medicinesOpen } from './opens.ts';
-import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
 import { site } from './site.ts';
@@ -13,12 +13,13 @@ import { ISSUES, stands } from './track.ts';
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 const small = (look: Look) => test.skip(look !== 'light' && look !== 'laptop', 'behaviour does not change with the look');
-const pdf = (more: Partial<ReturnType<typeof month>['account']> = {}) => Buffer.from(accountPdf({ ...month().account, ...more }));
+/** A PDF with the figures of a bank in it as plain text: whoever read it would find them. */
+const pdf = Buffer.from('%PDF-1.4\n4 0 obj<</Length 60>>stream\nBT (05/12/2026 QUIKMART 1,250.00 Dr 48,750.00) Tj ET\nendstream endobj\n%%EOF');
 /** The files a person would pick in the window that the button opens. */
 const choose = async (page: Page, ...files: { name: string; mimeType: string; buffer: Buffer }[]) => {
   await bar(page).click();
   const window = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Hand over a statement or a picture' }).click();
+  await page.getByRole('button', { name: 'Keep a PDF or a picture' }).click();
   await (await window).setFiles(files);
 };
 const drop = (page: Page, name: string, type: string) => page.evaluate(({ name, type }) => {
@@ -183,38 +184,28 @@ test('where there is nothing yet, no figure is shown, and an example only fills 
   await expect(page).toHaveURL(/#\/track$/);
 });
 
-test('a statement that is chosen is read here, said, and undone', async ({ page, look }, info) => {
+test('a statement that is chosen is kept and not read: no question, no entry; it is found, opened as it came, and forgotten (#142)', async ({ page, look }, info) => {
   small(look);
-  await page.goto('/#/track');
-  await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() });
-  const one = page.locator('.handed-one');
-  await expect(one).toContainText('All are new.', { timeout: 20_000 });
-  await expect(one).toContainText(`${month().account.txs.length} entries.`);
-  await page.screenshot({ path: `pictures/${info.project.name}/Handed.png` });
-  await one.getByRole('button', { name: 'Undo' }).click();
-  await expect(one.getByRole('button', { name: 'Undo' })).toHaveCount(0);
-  await one.getByRole('button', { name: 'Close' }).click();
-  await expect(one).toHaveCount(0);
-});
-
-test('the reader of PDFs is fetched when a PDF is handed over, and not before', async ({ page, look }) => {
-  small(look);
-  // Counted by a site of its own: what a thread fetches is not reported by every browser. The guard on the engine's size (tools/size.ts) leaves the reader out of what every opening pays, and this is why it may.
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), reader = () => s.asked.filter((f) => /assets\/(?:pdf|paper-rules)-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')).sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
+  // Counted by a site of its own: what a thread fetches is not reported by every browser.
+  const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
-    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
-    await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toBeVisible(); await page.goto(`${s.at}/#/notes`); await expect(page.getByRole('main')).toContainText('Paid 240 for lunch'); await expect.poll(rules, 'an opening has fetched what it fetches after the first day').toBeGreaterThan(0); await page.waitForTimeout(3000);
-    expect(reader(), 'nobody has handed over a PDF').toEqual([]);
-    await page.goto(`${s.at}/#/track`);
-    await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() }); await expect(page.getByRole('list', { name: 'Handed over' }), 'it has been read').toContainText('18 entries', { timeout: 20_000 });
-    expect(reader()).toEqual(['paper-rules', 'pdf', 'pdf-thread']);
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.locator('.turn, main').first()).toBeVisible(); await page.goto(`${s.at}/#/track`);
+    await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf }); const one = page.locator('.handed-one');
+    await expect(one).toContainText('I have kept december.pdf. I keep files and do not read them.'); await expect(one.getByRole('button', { name: 'Undo' })).toBeVisible(); await expect(page.locator('.handed .question')).toHaveCount(0);
+    await page.screenshot({ path: `pictures/${info.project.name}/Handed.png` });
+    await one.getByRole('button', { name: 'Close' }).click(); await expect(one).toHaveCount(0);
+    await say(page, 'What did I say about december?'); await page.getByRole('main').getByRole('link').filter({ hasText: 'december.pdf' }).first().click();
+    await expect(page.locator('.title')).toContainText('december.pdf'); await expect(page.getByRole('main')).toContainText('Vidura keeps files and does not read them.'); await expect(page.getByRole('main')).not.toContainText(/QUIKMART|48,750/);
+    await page.screenshot({ path: `pictures/${info.project.name}/KeptFile.png` });
+    const [came] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Open the file' }).click()]); expect(came.suggestedFilename()).toBe('december.pdf'); expect(readFileSync(await came.path()).equals(pdf)).toBe(true);
+    await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click(); await expect(page).not.toHaveURL(/#\/line\//);
+    expect(s.asked.filter((f) => /pdf|paper-rules/i.test(f)), 'nothing that could read it was fetched').toEqual([]);
   } finally { await s.close(); }
 });
 
 test('the gate for medicines is fetched when a medicine is spoken of, and not before', async ({ page, look }) => {
   small(look);
-  // As for the reader above: tools/size.ts leaves it out of what every opening pays, and this is why it may.
+  // Counted by a site of its own: what a thread fetches is not reported by every browser. tools/size.ts leaves it out of what every opening pays, and this is why it may.
   const s = await site(path.resolve(import.meta.dirname, '../dist')), gate = () => [...new Set(s.asked.filter((f) => /assets\/(?:gate|days-said|dose-said)-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')))].sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
   try {
     await medicinesOpen(page); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
@@ -317,19 +308,26 @@ test('when what is said about medicines and rings in five languages cannot be fe
   } finally { await s.close(); }
 });
 
-test('a paper that leaves a question open asks, and nothing is kept from "Leave it"', async ({ page, look }, info) => {
+test('from an empty app: work is taken on and kept, money is said for it twice, its page shows both, and one is forgotten there (#142)', async ({ page, look }, info) => {
   small(look);
-  await page.goto('/#/track');
-  // One byte is wrong, so its own checksum does not hold.
-  await choose(page, { name: 'damaged.pdf', mimeType: 'application/pdf', buffer: ((b) => { b[b.lastIndexOf('\nendstream') - 1] ^= 1; return b; })(pdf()) });
-  const card = page.locator('.handed .question');
-  await expect(card).toContainText('This file is damaged', { timeout: 20_000 });
-  await page.screenshot({ path: `pictures/${info.project.name}/HandedAsk.png` });
-  await page.evaluate(() => { location.hash = '#/tasks'; });               // a question stays while the person looks elsewhere
-  await expect(card).toBeVisible();
-  await card.getByRole('button', { name: 'Leave it' }).click();
-  await expect(page.locator('.handed-one')).toContainText('Then I have kept nothing from it.');
-  await expect(page.locator('.handed-one').getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  const n = new Date(Date.now() + 20 * 86_400_000).getUTCDate(), day = `${n}${['st', 'nd', 'rd'][[1, 21, 31].includes(n) ? 0 : [2, 22].includes(n) ? 1 : [3, 23].includes(n) ? 2 : 3] ?? 'th'}`;
+  await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill(`Take on the Meridian website, 14 hours, due the ${day}`); await page.keyboard.press('Enter'); await page.getByRole('button', { name: 'Keep this plan' }).click(); await expect(page.getByRole('main')).toContainText('Kept.');
+  await say(page, 'Spent 200 euros on the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('€200 for Meridian website'); await say(page, 'Spent 40 euros on fonts for the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('€40 for Meridian website');
+  await page.goto('/#/tasks/work'); await page.getByRole('main').getByRole('link', { name: /Meridian website/ }).first().click(); const paid = page.locator('.listed').getByRole('listitem'); await expect(paid).toHaveCount(2); await expect(page.getByRole('main')).toContainText('€240');
+  await page.screenshot({ path: `pictures/${info.project.name}/WorkMoney.png` });
+  await paid.filter({ hasText: 'Fonts' }).getByRole('link').click(); await expect(page.locator('.title')).toContainText('€40'); await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click();
+  await expect(paid).toHaveCount(1); await expect(page.getByRole('main')).toContainText('€200'); await expect(page.getByRole('main')).not.toContainText('€240');
+});
+
+test('a file is kept in a moment, and the line about it stays when the sheet has closed over the page, and goes on another page', async ({ page, look }) => {
+  small(look);
+  // The step back with which the sheet closes comes after the file is kept, as it often does in Safari. Here it always does.
+  await page.addInitScript(() => { const back = history.back.bind(history); history.back = () => { setTimeout(back, 500); }; });
+  for (let i = 0; i < 3; i++) {
+    await page.goto('/#/track'); await expect(page.getByRole('main')).toBeVisible(); await choose(page, { name: `paper ${i}.pdf`, mimeType: 'application/pdf', buffer: pdf }); const one = page.locator('.handed-one').filter({ hasText: `paper ${i}.pdf` });
+    await expect(one).toContainText('I have kept'); await expect(page.locator('.say.open')).toHaveCount(0); await page.waitForTimeout(300); await expect(one, 'nobody has gone anywhere').toContainText('I have kept');
+    await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(one).toHaveCount(0);
+  }
 });
 
 test('a picture that is dropped is kept, and another kind of file is refused, and the page stays', async ({ page, look }) => {

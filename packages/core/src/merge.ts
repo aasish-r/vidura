@@ -2,7 +2,7 @@
 // `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
 import { canon, deviceOf, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
 import { isThing, type Id, type Rec } from './schema.ts';
-import { fitsChange, fitsPart } from './shape.ts';
+import { crowded, fitsChange, fitsPart } from './shape.ts';
 import { addDays } from './time.ts';
 
 type Bytes = Uint8Array;
@@ -42,6 +42,8 @@ export function packChange(c: Change): Bytes {
   for (const { id, ...op } of c.ops) { if (ops.at(-1)?.[0] !== id) ops.push([id, []]); const plain = op.v !== undefined && Object.entries(op).every(([k, v]) => k === 'f' || k === 'v' || v === undefined); ops.at(-1)![1].push(plain ? [op.f, op.v] : op); }
   return text.encode(JSON.stringify({ ...c, ops } satisfies Packed));
 }
+/** Would the others take this for no change? Then it must not be written here. */
+export const tooLarge = (c: Change): boolean => crowded(c.ops) || packChange(c).length > LARGEST;
 const parsed = (b: Bytes): unknown => { try { return JSON.parse(read.decode(b)); } catch { return undefined; } };
 /** What another device sent, or undefined when it is no change. */
 export function readChange(b: Bytes): Change | undefined { if (b.length > LARGEST) return undefined; const c = parsed(b); return fitsChange(c) ? opened(c as Packed) : undefined; }

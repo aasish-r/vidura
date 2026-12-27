@@ -6,11 +6,11 @@ import { understand, understandShort } from './prompts/understand.ts';
 import { look, recall, weigh } from './prompts/speak.ts';
 import { careful, sort } from './prompts/careful.ts';
 import { KINDS } from './careful.ts';
-import { file_entry, guess, match_thing, read_paper, widen_search } from './prompts/small.ts';
+import { file_entry, guess, match_thing, widen_search } from './prompts/small.ts';
 
 export { jobs, LIMITS, wrong as check } from './jobs.ts';
 
-const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, look, sort, careful, recall, read_paper, file_entry, guess };
+const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, look, sort, careful, recall, file_entry, guess };
 
 const text = (description: string) => ({ type: 'string', description }), one = (values: readonly string[], description = '') => ({ type: 'string', enum: [...values], ...(description ? { description } : {}) });
 const list = (items: object, description = '') => ({ type: 'array', items, ...(description ? { description } : {}) });
@@ -52,7 +52,6 @@ const SCHEMA: Record<JobName, object> = {
     show: list({ type: 'string' }, 'Ids of the lines and sums that support the answer, oldest first.'),
     enough: one(['yes', 'partly', 'no']),
   }),
-  read_paper: shape({ is: one(['paid', 'received', 'returned', 'due', 'none']), shop: text('As printed.'), amount: text('As printed, with its currency.'), date: text('As printed.'), what: text('A few words.') }),
   file_entry: shape({ pick: text('The id of one kind, or empty.') }),
   guess: shape({ pick: text('The id of one answer.') }),
 };

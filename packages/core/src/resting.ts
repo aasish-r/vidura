@@ -15,7 +15,3 @@ export const MAIL_RESTS = true;
 /** Health: the page of the body, the health record, reports of labs, the curve of a weight, what Health Connect tells, and "I want to track my health". A number that is said of a body may be a line of one's own, without a page and without a word about it.
  *  To bring it back: this constant, and the six rights to health data in the manifest of `apps/android`. */
 export const HEALTH_RESTS = true;
-/** The reading of files, of every kind: a PDF, a statement, a photo of a paper or of a calendar, by the phone or by a model. Vidura keeps files and reads none (the owner, said twice that day).
- *  A file is kept under the words that were said with it, found by them, opened and downloaded. pdf.js is neither loaded nor delivered. Asked what is in one, Vidura says that it keeps files and does not read them, and opens it.
- *  To bring it back: this constant, pdf.js in the build of `apps/web`, and money, which statements write to. */
-export const PAPERS_REST = true;

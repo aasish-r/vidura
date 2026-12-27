@@ -16,6 +16,7 @@ concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.o
 jobs:
   # A commit that its team has tested whole is not tested again when it comes to main.
   seen:
+    if: github.event_name == 'push'
     permissions: { contents: read, actions: read }
     uses: ./.github/workflows/seen.yml
     with: { file: web.yml }
@@ -96,7 +97,7 @@ jobs:
   # The first machine was too slow to judge a figure over its limit. So another one measures, at once and with the same limits, and its word counts: too slow as well is red.
   speed-again:
     needs: speed
-    if: needs.speed.outputs.slow == 'yes'
+    if: ${{ !cancelled() && needs.speed.outputs.slow == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -114,7 +115,7 @@ jobs:
   # Before going online, and something was over its limit on a fair machine: two more machines measure, and the middle of the three counts (decision 073).
   speed-more:
     needs: speed
-    if: needs.speed.outputs.over == 'yes'
+    if: ${{ !cancelled() && needs.speed.outputs.over == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy: { fail-fast: false, matrix: { machine: [2, 3] } }

@@ -67,11 +67,12 @@ test('every run on main first looks whether its commit was tested already, and e
   for (const f of KINDS) { const y = read(f); assert.match(y, new RegExp(`uses: \\./\\.github/workflows/seen\\.yml\\n    with: \\{ file: ${f.replace('.', '\\.')} \\}`), f);
     const jobs = y.split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m).slice(1).filter((j) => !j.startsWith('  seen:')); assert.ok(jobs.length > 1);
     // A job that waits for nothing has to ask, or it would run all the same.
-    for (const j of jobs) if (!/^ {4}needs: /m.test(j)) assert.match(j, /^ {4}if: \$\{\{ inputs\.others \}\}$/m, `${f}: ${j.slice(0, 40)}`); else if (/^ {4}needs: \[?seen/m.test(j)) assert.match(j, /needs\.seen\.outputs\.green != 'yes'/, `${f}: ${j.slice(0, 40)}`); }
+    for (const j of jobs) if (!/^ {4}needs: /m.test(j)) assert.match(j, /^ {4}if: \$\{\{ inputs\.others \}\}$/m, `${f}: ${j.slice(0, 40)}`); else { assert.match(j, /^ {4}if: \$\{\{ !cancelled\(\) && needs\./m, `${f}: ${j.slice(0, 40)} is passed over in silence when "seen" is`); assert.match(j, /^ {4}needs: \[?seen/m.test(j) ? /needs\.seen\.outputs\.green != 'yes'/ : /needs\.\w+\.(result == 'success'|outputs\.\w+ == 'yes')/, `${f}: ${j.slice(0, 40)}`); } }
 });
 test("Safari's engine, Firefox and the Mac run only when somebody asks", () => {
   for (const f of KINDS) for (const job of read(f).split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m)) for (const l of job.split('\n').map((x) => x.replace(/(^|\s)#.*$/, ''))) {
-    if (/webkit|firefox|runs-on: macos/i.test(l) && !/^ {4}if: \$\{\{ inputs\.others \}\}$/m.test(job)) assert.match(l, /inputs\.(safari|others)|\$\{SAFARI:\+/, `${f}: ${l.trim()}`);
+    // What stands behind the switch is taken away. What is left runs always.
+    const always = l.replace(/inputs\.(?:safari|others) && '[^']*'/g, '').replace(/\$\{SAFARI:\+[^}]*\}/g, ''); if (!/^ {4}if: \$\{\{ inputs\.others \}\}$/m.test(job)) assert.doesNotMatch(always, /webkit|firefox|runs-on: macos/i, `${f}: ${l.trim()}`);
   }
   assert.match(read('web.yml'), /safari: \{[^\n]*default: false/); assert.match(read('engine.yml'), /others: \{[^\n]*default: false/);
 });

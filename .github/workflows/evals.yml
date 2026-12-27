@@ -10,6 +10,7 @@ concurrency: { group: 'evals-${{ github.ref }}', cancel-in-progress: "${{ github
 jobs:
   # A commit that its team has tested whole is not tested again when it comes to main.
   seen:
+    if: github.event_name == 'push'
     permissions: { contents: read, actions: read }
     uses: ./.github/workflows/seen.yml
     with: { file: evals.yml }

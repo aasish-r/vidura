@@ -119,6 +119,7 @@ test('a loan taken back leaves nobody owing for what came back of it', async () 
 });
 test('"Paid Kiran 1500" lowers what is owed to Kiran, also when nobody said that it is paid back', async () => {
   const x = start(); await x.say('I owe Kiran 4000', borrow('4000')); const t = await x.say('Paid Kiran 1500', A('spend', { who: 'Kiran', sum: '1500' })); assert.equal(t.state, 'done'); assert.equal(x.of('owed:kiran'), -2500);
+  const bare = start(); await bare.say('I owe Kiran 4000', borrow('4000')); await bare.say('Paid Kiran 1500', A('spend', { what: 'Kiran', sum: '1500' })); assert.equal(bare.of('owed:kiran'), -2500, 'a person on record, given as what it was for, is a person');
 });
 test('a rent that was paid before its day is not due once more, and the next one is', async () => {
   const rent = (more: Partial<Told> = {}) => A('spend', { what: 'rent', sum: '22000', ...more }), monthly = rent({ day: '2026-12-20', on: [20], every: 'month' });

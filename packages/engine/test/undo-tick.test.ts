@@ -93,6 +93,10 @@ test('a sentence that was only kept since, or another day: it names the last thi
     if (key === 'undo') await l.e.run({ do: 'choose', turn: t.id, key }); assert.equal(spent(), key === 'undo' ? 0 : 1);
   }
 });
+test('while it is still asked whether a secret is in what was said last, "undo" names the older thing and asks', async () => {
+  const l = life(), spent = () => [...l.e.store.haps()].filter((h) => h.act !== 'said' && h.effects.length).length; await l.e.say('Lunch 400'); const held = await l.e.say('the locker code is with Asha'); assert.ok(held.doubt); const t = await l.e.say('undo');
+  assert.equal(t.state, 'asking', t.line); assert.match(t.question!.text, /^The last thing that was changed is Lunch/); assert.equal(spent(), 1);
+});
 test('a question in between does not make it ask', async () => { const { e, ai } = life(); await e.say('Lunch 400'); await ai.say(e, 'and what is next for me', [{ do: 'plan_now' }]); await ai.say(e, 'what did I spend', [{ do: 'ask_records', kind: 'spent' }]); assert.equal((await e.say('undo')).line, 'Back as it was: Lunch.'); });
 test('after an answer that says something and changed nothing, "undo" names the older thing and asks, and takes it only with a yes', async () => {
   for (const kind of ['other', 'medical'] as const) {

@@ -12,6 +12,10 @@ test('the day that was meant is the day that is looked at, and the answer names 
   const l = await life('09:10', BP, THYROID); await l.say('taken', [took('BP tablet')]); l.to(`${WED}T10:00`);
   assert.equal(await ask(l, 'BP tablet', TUE), 'BP tablet, yesterday, Tue 22 Dec, 09:00: marked at 09:10.'.replace('yesterday, Tue 22 Dec', 'Tue 22')); assert.equal(await ask(l, 'BP tablet', WED), `BP tablet, today, 09:00: nothing is marked. ${CANNOT}`); assert.equal(await ask(l, 'Thyroid tablet', TUE), `Thyroid tablet, Tue 22, 06:00: nothing is marked. ${CANNOT}`); assert.match(await ask(l, 'BP tablet', '2026-12-21'), /Mon 21, 09:00: nothing is marked/);
 });
+test('of several days each is told by itself, up to now, and never the first of them for all', async () => {
+  const l = await life(`2026-12-21T09:10`, BP); await l.say('taken', [took('BP tablet')]); l.to(`${WED}T10:00`);
+  assert.equal(await ask(l, 'BP tablet', '2026-12-21', { until: '2026-12-27' }), `BP tablet, Mon 21, 09:00: marked at 09:10. BP tablet, Tue 22, 09:00: nothing is marked. BP tablet, today, 09:00: nothing is marked. ${CANNOT}`);
+});
 test('two a day: the hour stands beside the day, and the mark of the one is never said of the other', async () => {
   const l = await life('08:11', { do: 'med_set', name: 'Metformin', times: ['08:00', '20:00'] }); await l.say('taken', [took('Metformin')]); l.to('21:00'); assert.equal(await ask(l, 'Metformin', TUE), `Metformin, today, 08:00: marked at 08:11. Metformin, today, 20:00: nothing is marked. ${CANNOT}`);
 });

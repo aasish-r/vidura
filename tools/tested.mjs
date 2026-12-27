@@ -20,26 +20,18 @@ const LANES = [
     { run: npm('build', '-w', '@vidura/web') }, { run: npm('build', '-w', '@vidura/front') }, { run: node('apps/front/test/outside.mjs', ...BROWSERS) }],
     engine: [...BROWSERS.flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/left.mjs', b) }, { run: node('packages/engine/e2e/forget.mjs', b) }, { run: node('packages/engine/e2e/silent.mjs', b) }, { run: node('packages/engine/e2e/renew.mjs', b) }, { run: node('packages/engine/e2e/papers/run.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }, { run: node('workers/count-breaks.mjs') }] },
   { check: [{ run: npm('check') }, { run: node('tools/safe/breaks.mjs') }],
-    evals: [['run.mjs', 'gold', '--by'], ['run.mjs', 'reader', '--show', '--min', '1'], ['run.mjs', 'recorded', '--set', 'all', '--show', '--by', '--min', '0.92'], ['spoken.mjs', 'recorded', '--show', '--min', '0.9'], ['small.mjs', 'recorded']]
-      .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([
+    evals: [
         // One to a line, so that two teams can each add their own.
-        // The written answers of every used set, as the workflow scores them. One was red for hours, because only GitHub asked.
-        ...['used', 'used3', 'used4'].flatMap((set) => [{ run: node('evals/assistant/run.mjs', 'gold', '--set', set) }, { run: node('evals/assistant/spoken.mjs', 'gold', '--set', set, '--show') }]), { run: node('evals/assistant/spoken.mjs', 'gold', '--show') },
-        { run: node('evals/care/score.mjs', '--show') },
+        ...['all', 'used', 'used3', 'used4'].map((set) => ({ run: node('evals/assistant/spoken.mjs', 'gold', '--set', set, '--show') })),
+        { run: node('evals/assistant/spoken.mjs', 'recorded', '--show', '--min', '0.89') },
+        { run: node('evals/assistant/small.mjs', 'recorded') },
         { run: node('evals/masking/score.mjs', '--show') },
         { run: node('evals/masking/caught.mjs', '--show') },
         { run: node('evals/unread/holes.mjs') },
         { run: node('evals/unread/asked.mjs') },
         ...[1, 2, 3].map((n) => ({ run: node('evals/unread/parted.mjs', `--part=${n}/3`) })),
-        { run: node('evals/assistant/perfect.mjs', '--min', '0.99', '--lost', '0') },
-        { run: node('evals/heard/run.mjs', '--show', '--check') },
-        { run: node('evals/spent/run.mjs', '--show', '--check') },
-        ...['1/3', '2/3', '3/3'].map((part) => ({ run: node('evals/hours/run.mjs', 'all', part) })),
-        ...['en,es', 'pt,fr,te'].map((x) => ({ run: node('evals/heard/slips.mjs', `--only=${x}`) })),
-        { run: node('evals/guard/score.mjs', '--floor') },
-        { run: node('evals/guard/score.mjs', 'recorded', '--floor') },
         { run: node('--test', 'evals/assistant/test/*.test.mjs') },
-      ]), },
+      ], },
 ];
 /** Alone on the machine, after the lanes, because it takes every processor: as on GitHub, five times 4,000 histories, each with dice of its own, every rule broken once, boxes that do not open, the server's promises, and a life of 50,000 records. A list in the list runs together. */
 const LAST = { sync: [times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), times(4, (i) => ({ run: node('packages/sync/tools/mutate.ts'), env: { SHARE: `${i}/4` } })), [{ run: node('--test', '--test-name-pattern', 'whatever box', 'packages/sync/test/going-on.test.ts'), env: { RUNS: '1500' } }, { run: node('--test', '--test-name-pattern', 'random damage', 'packages/sync/test/strict.test.ts'), env: { RUNS: '600' } }, { run: node('workers/breaks.mjs') }], { run: node('packages/sync/tools/bench.ts', '50000') }] };

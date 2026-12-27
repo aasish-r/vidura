@@ -278,7 +278,8 @@ export function turnsOf(o: Told): Turns {
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     const before = askedBy(o.ctx(at), id);
-    let r: Reply; try { const a = await wholly(id, () => road().then((m) => m.oneRoad(text, hands))); r = replyFor(id, a, kept, why.last); r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
+    // What is said while the care page is open stands in no list either, whatever it is read as (hush.ts).
+    let r: Reply; try { const a = await wholly(id, () => road().then((m) => m.oneRoad(text, hands))); r = replyFor(id, a, kept, why.last); if (hands.me.inCare && r.state !== 'care') r.hush = true; r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     for (const x of lent) began.delete(x); lent.clear();
     closed(id); return draw(id);

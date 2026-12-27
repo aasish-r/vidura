@@ -6,7 +6,7 @@ import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.
 import { decimals, parseMeasure } from './amounts.ts';
 import { keepable, secrets } from './care.ts';
 import { confirm, plainVoice, ringsSay } from './confirm.ts';
-import type { Answer, Asks, FocusSaid, Hands, OnRoad, Option, Took, Why } from './hands.ts';
+import type { Answer, Asks, FocusSaid, Hands, Named, OnRoad, Option, Took, Why } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { medicineAct, type MedicineAct } from './medicine-act.ts';
@@ -119,9 +119,10 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   asks.push(...m.open.map(({ part, own, bill }): Asks => ({ text: say(part.who ? 'partOf' : 'partOfBare', { who: part.who?.name ?? '', amount: h.f.money(part.money!.minor, part.money!.currency), all: h.f.money(bill.money!.minor, bill.money!.currency), what: bill.what }, quiet).replace(/ for (?=\?)/, ''), options: [{ key: 'part', label: 'A part of it', deeds: [part] }, { key: 'apart', label: 'On its own', deeds: [own] }] })));
   if (asks.length) { const [{ ...first }, ...next] = asks; return { ...a, state: 'asking', question: { ...first, ...(next.length ? { next } : {}) } }; }
   if (gone) {
-    const f = gone.id ? on.is.get(gone.id) : undefined, one = f ? [{ id: f.ids[0], name: f.name }] : await h.find(gone.what ?? '', 'known'); if (!one.length) return { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') };
+    // Two of the same name are told apart by whom each is about, or by its day: two buttons never look the same (issue 136, row 40).
+    const f = gone.id ? on.is.get(gone.id) : undefined, of = gone.who ?? gone.whose, one: Named[] = f ? [{ id: f.ids[0], name: f.name }] : await h.find([gone.what ?? '', of ? on.is.get(of)?.name ?? of : ''].filter(Boolean).join(' '), 'known'), called = (x: Named) => [x.name, x.note].filter(Boolean).join(', '); if (!one.length) return { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') };
     // What is forgotten does not come back, so it is asked, whoever understood it.
-    return { ...a, state: 'asking', question: { text: one.length === 1 ? say('forgetThis', { thing: one[0].name }, quiet) : say('whichMeant', {}, quiet), options: [...one.slice(0, 4).map((o, i): Option => ({ key: `f${i + 1}`, label: one.length === 1 ? 'Forget it' : o.name, deeds: [{ do: 'forget', id: o.id, what: '', when: {} }] })), { key: 'leave', label: 'Leave it', stands: true }] } };
+    return { ...a, state: 'asking', question: { text: one.length === 1 ? say('forgetThis', { thing: called(one[0]) }, quiet) : say('whichMeant', {}, quiet), options: [...one.slice(0, 4).map((o, i): Option => ({ key: `f${i + 1}`, label: one.length === 1 ? 'Forget it' : called(o), deeds: [{ do: 'forget', id: o.id, what: '', when: {} }] })), { key: 'leave', label: 'Leave it', stands: true }] } };
   }
   const run = got.acts.filter((x) => FOCUS[x.do]); if (run.length && h.focus) {
     const f = await h.focus(run.map((x) => focusIn(x, on))), x = f.other && run.find((y) => on.is.get(y.id ?? '')?.ids[0] === f.other), over = x ? on.is.get(x.id!) : undefined;

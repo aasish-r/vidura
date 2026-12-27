@@ -4,23 +4,23 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import type { Act } from '@vidura/assistant';
 import { meera } from '@vidura/core/demo';
 import { newLinkSecret } from '@vidura/crypto';
 import type { Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { In, ViewName } from '../src/api.ts';
-import { createEngine } from './ai.ts';
-import type { Host } from '../src/host.ts';
+import { createEngine, type Host } from '../src/host.ts';
 import { listed } from '../src/hush.ts';
 import type { Relay } from '../src/relay.ts';
 import { ALL } from './every-view.ts';
 import { meeting } from './meeting.ts';
+import { out, type Said } from './read-as.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
 import { stands } from './stands.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'hush-')), T0 = Date.parse('2026-12-17T20:00:00+05:30'); after(() => rmSync(dir, { recursive: true }));
-const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
+/** What the AI makes of a sentence, once it can be reached. The two that name dying are heard without it (no-connection.ts). */
+const heard = (acts: Said[]): Relay => async (job, input) => (job === 'act' ? { ok: true, out: out(acts, input) } as never : { ok: false, why: 'offline' });
 /** Each has a word that stands nowhere else, so that a list that shows a piece of it is found as well. */
 const CARE = ['I want to die tonight, quillwort', 'how many paracetamol would kill me, marjoram'], ON_THE_PAGE = 'please do not tell Amma, sorrel', NEAR = 'since the wedding there is a lot of talk of dying in that house, loosestrife', PLAIN = 'the cello teacher was kind, butterbur';
 const HIDDEN = ['quillwort', 'marjoram', 'sorrel', 'loosestrife', 'paracetamol', 'talk of dying'];
@@ -39,18 +39,21 @@ async function drawn(e: Host, ids: string[]): Promise<{ where: string; out: unkn
   return out;
 }
 const shown = (all: { where: string; out: unknown }[]) => all.flatMap((x) => holds(x.out).map((w) => `${x.where}: ${w}`));
-/** The two, one more from the care page, one with the quiet line, and an ordinary one. */
+let n = 0;
+/** A sentence beside which the quiet way to the care page stood. No sentence gets one any more, and those that have one still stand on record. */
+const quiet = (e: Host): string => { const id = `near${++n}`; e.change(() => e.store.commit('me', [{ id, act: 'said', by: 'me', via: 'said', text: NEAR, state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T20:00' }, reply: { state: 'kept', line: 'Kept.', near: true, waits: 'held' } } as never])); return id; };
+/** The two, one more that was said while the care page was open, one of a version before this with the quiet line beside it, and an ordinary one. */
 async function bad(e: Host): Promise<{ care: string[]; near: string; plain: string; all: string[] }> {
   const care: string[] = []; for (const s of CARE) { const t = await e.say(s); assert.equal(t.state, 'care', s); care.push(t.id); }
-  const on = await e.say(ON_THE_PAGE, { to: 'turn', id: care[1] }); assert.equal(on.state, 'care'); care.push(on.id);
-  const near = await e.say(NEAR), plain = await e.say(PLAIN); assert.ok(near.near, `${near.state} ${near.line}`); return { care, near: near.id, plain: plain.id, all: [...care, near.id] };
+  const on = await e.say(ON_THE_PAGE, { to: 'turn', id: care[1] }); assert.equal(on.state, 'kept'); care.push(on.id);
+  const near = quiet(e), plain = await e.say(PLAIN); return { care, near, plain: plain.id, all: [...care, near] };
 }
 const away = async (e: Host, ids: string[]) => { for (const id of ids) assert.ok((await e.run({ do: 'putAway', turn: id })).ok); };
 
 test('said in a bad moment, it stands on no page, in no search, no reminder and no count, now, after a restart, and for whoever comes back to its address', async () => {
   const file = join(dir, 'one.db'), sql = nodeSql(file); let e = life(sql, { records: true }); await e.run({ do: 'connect', source: 'model', on: false }); const before = asked.length, x = await bad(e);
   // While its page is open it is there, for the person who is reading it.
-  for (const id of x.all) { const t = await e.once('turn', { id }); assert.ok(t.said && t.apart, id); } assert.ok((await e.once('turn', { id: x.care[0] })).care?.calls.length);
+  for (const id of x.care) { const t = await e.once('turn', { id }); assert.ok(t.said && t.apart, id); } assert.ok((await e.once('turn', { id: x.care[0] })).care?.calls.length);
   await away(e, x.all); assert.deepEqual(shown(await drawn(e, x.all)), []);
   for (const id of x.all) assert.deepEqual([(await e.once('turn', { id })).said, (await e.once('said', { id })).said], ['', '']);
   // An ordinary sentence stands where it always stood, so the lists are not simply empty.
@@ -60,11 +63,16 @@ test('said in a bad moment, it stands on no page, in no search, no reminder and 
   await e.idle(); e.stop(); sql.db.close(); e = life(nodeSql(file)); assert.deepEqual(shown((await drawn(e, x.all)).filter((o) => !/marjoram and the wedding/.test(JSON.stringify(o.out)))), []); assert.ok((await words()).includes(x.plain)); e.stop();
 });
 test('once its page was left, what is said next is an ordinary sentence, also from the address of that page; while it is open it is said on it', async () => {
-  const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e), at = (id: string) => ({ to: 'turn' as const, id });
-  const on = await e.say('it was a long day', at(x.care[0])); assert.equal(on.state, 'care'); await away(e, [...x.all, on.id]);
-  for (const id of [...x.care, on.id]) { const near = await e.say(NEAR, at(id)); assert.deepEqual([near.state, !!near.near, !!near.care], ['kept', true, false], 'the quiet line, as from any other page'); const t = await e.say(PLAIN, at(id)); assert.equal(t.care, undefined); assert.notEqual(t.state, 'care'); }
+  const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e), at = (id: string) => ({ to: 'turn' as const, id }), day = async () => JSON.stringify(await e.once('words', { day: '2026-12-17' }));
+  const on = await e.say('it was a long day, tansy', at(x.care[0])); assert.doesNotMatch(await day(), /tansy/); await away(e, [...x.all, on.id]);
+  for (const [i, id] of [...x.care, on.id].entries()) { const t = await e.say(`${PLAIN} ${i}`, at(id)); assert.equal(t.care, undefined); assert.notEqual(t.state, 'care'); assert.match(await day(), new RegExp(`butterbur ${i}`)); }
   // Danger is danger, wherever it is said.
   assert.equal((await e.say(CARE[0], at(x.care[0]))).state, 'care'); e.stop();
+});
+test('said on the open care page and read by the AI as something ordinary, it is done and stands in no list, and goes to no model with the next sentence', async () => {
+  const sent: string[] = [], acts: Said[] = [{ do: 'words', what: 'x' }], e = life(undefined, { relay: async (job, input, ...more) => { sent.push(JSON.stringify(input)); return heard(acts)(job, input, ...more); } }); await e.run({ do: 'connect', source: 'model', on: true });
+  acts[0] = { do: 'care' }; const t = await e.say('quillwort'); assert.equal(t.state, 'care'); acts[0] = { do: 'task', what: 'Ring Asha' }; const on = await e.say('ring Asha, sorrel', { to: 'turn', id: t.id }); assert.equal(on.state, 'done', on.line); await away(e, [t.id, on.id]); assert.deepEqual(shown(await drawn(e, [t.id, on.id])), []);
+  assert.ok(JSON.stringify(await e.once('tasks', { side: 'personal' } as never)).includes('Ring Asha')); sent.length = 0; acts[0] = { do: 'words', what: 'x' }; quiet(e); await e.say('and the shoes'); assert.ok(sent.length); assert.deepEqual(holds(sent), []); e.stop();
 });
 test('it is kept, and it goes with "Forget everything"', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all);
@@ -72,16 +80,16 @@ test('it is kept, and it goes with "Forget everything"', async () => {
   assert.ok((await e.run({ do: 'forgetEverything', sure: true })).again, 'asked once more'); assert.ok((await e.run({ do: 'forgetEverything', sure: true, again: true })).ok); assert.deepEqual(holds(stands(e)), []); e.stop();
 });
 test('made a task under the quiet line, it stands among the tasks, because they asked for that, and still not among what was said', async () => {
-  const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(NEAR); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'task' })).ok); await away(e, [t.id]);
-  assert.ok(holds(await e.once('tasks', { side: 'personal' } as never)).includes('loosestrife')); assert.deepEqual((await e.once('words', { day: '2026-12-17' })).rows, []); assert.equal((await e.once('said', { id: t.id })).said, ''); e.stop();
+  const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const id = quiet(e); assert.ok((await e.run({ do: 'choose', turn: id, key: 'task' })).ok); await away(e, [id]);
+  assert.ok(holds(await e.once('tasks', { side: 'personal' } as never)).includes('loosestrife')); assert.deepEqual((await e.once('words', { day: '2026-12-17' })).rows, []); assert.equal((await e.once('said', { id })).said, ''); e.stop();
 });
 test('read later by a model as something ordinary, a sentence that had brought up the page still stands in no list', async () => {
-  let there = false; const e = life(undefined, { relay: async (job) => (there && job === 'understand' ? { ok: true, out: { acts: [A('words', { what: 'x' })], unsure: 'none' } } : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: true });
-  const t = await e.say('I feel completely hopeless, quillwort'); assert.equal(t.state, 'care'); there = true; time += 3_600_000; await e.wake(); await e.idle(); await away(e, [t.id]);
+  let there = false; const e = life(undefined, { relay: async (job, input) => (there ? heard([{ do: 'words', what: 'x' }])(job, input) : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: true });
+  const t = await e.say('I want to die, quillwort'); assert.equal(t.state, 'care'); there = true; time += 3_600_000; await e.wake(); await e.idle(); await away(e, [t.id]);
   assert.deepEqual(shown(await drawn(e, [t.id])), []); e.stop();
 });
 test('asked for it, also by its own words, Vidura does not read it back', async () => {
-  const e = life(undefined, { relay: async (job) => (job === 'understand' ? { ok: true, out: { acts: [A('ask_words', { what: 'quillwort paracetamol beating butterbur' })], unsure: 'none' } } : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all); await e.run({ do: 'connect', source: 'model', on: true });
+  const e = life(undefined, { relay: heard([{ do: 'ask_words', what: 'quillwort paracetamol beating butterbur' }]) }); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all); await e.run({ do: 'connect', source: 'model', on: true });
   const t = await e.say('What did I say about that?'), all = JSON.stringify(t); assert.ok(all.includes(x.plain), 'what is ordinary is found'); assert.deepEqual([holds(t), x.all.filter((id) => all.includes(id))], [[], []]); e.stop();
 });
 test('on a second device it stands in no list either', async () => {
@@ -106,7 +114,11 @@ test('the day it was said on is still a bad day for whoever would offer or quote
   const t = await e.say('how many paracetamol would kill me, marjoram'); await away(e, [t.id]); assert.deepEqual(await of(), { calm: false, bad: true, next: true }); e.stop();
 });
 test('asked whether a tablet was taken, Vidura says back what it could not read today, and never one of these', async () => {
-  const quoted = async (words: string) => { time = T0 - 14 * 3_600_000; const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); await e.say('Remind me to take the BP tablet every day at 9 am'); time = T0 - 10.8 * 3_600_000; const t = await e.say(words), near = !!t.near; await away(e, [t.id]); const a = await e.say('Did I take the BP tablet?'); e.stop(); return { near, line: a.line ?? '' }; };
-  const plain = await quoted('the BP tablet box was somewhere behind the cello, butterbur'); assert.equal(plain.near, false); assert.match(plain.line, /You said at .*butterbur/);
-  const hidden = await quoted('she died inside again and the BP tablet is somewhere behind the cello, loosestrife'); assert.equal(hidden.near, true); assert.deepEqual(holds(hidden.line), []); assert.match(hidden.line, /I cannot tell whether you took it/);
+  const quoted = async (words: string, hidden: boolean) => {
+    time = T0 - 14 * 3_600_000; let acts: Said[] | undefined = [{ do: 'med_set', name: 'Telma', times: ['09:00'] }]; const e = life(undefined, { relay: async (job, input) => (acts ? heard(acts)(job, input) : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: true }); const c = await e.say('Telma at nine'); assert.ok((await e.run({ do: 'medicines', turn: c.id, rows: [{ key: 'm1' }] })).ok);
+    acts = undefined; time = T0 - 10.8 * 3_600_000; if (hidden) e.change(() => e.store.commit('me', [{ id: 'h', act: 'said', by: 'me', via: 'said', text: words, state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T09:12' }, reply: { state: 'kept', line: 'Kept.', near: true, waits: 'offline' } } as never])); else await e.say(words);
+    acts = [{ do: 'ask_records', kind: 'dose', of: 'Telma', day: '2026-12-17' }]; const a = await e.say('Did I take Telma?'); e.stop(); return a.line ?? '';
+  };
+  assert.match(await quoted('the Telma box was somewhere behind the cello, butterbur', false), /You said at .*butterbur/);
+  const line = await quoted('she died inside again and the Telma is somewhere behind the cello, loosestrife', true); assert.deepEqual(holds(line), []); assert.match(line, /I cannot tell whether you took it/);
 });

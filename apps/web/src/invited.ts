@@ -4,6 +4,7 @@ import { effect, signal } from '@preact/signals';
 import { arrived } from './arrival.ts';
 import { keep, read } from './keep.ts';
 import { firstPage } from './first-page.ts';
+import { onlyGoogle } from './google-on.ts';
 import { place } from './router.ts';
 import { address } from './routes.ts';
 
@@ -13,10 +14,13 @@ export const askingInvite = signal(false);
 
 export function startInvite(use: (code: string) => unknown): void {
   const code = arrived.invite;
+  if (onlyGoogle) { if (code) { delete arrived.invite; invited.value = code; void keep('invite', code); } else void inviteCode(); return; }
   if (!firstPage()) { if (code) void use(code); return; }
   if (code) { delete arrived.invite; invited.value = code; askingInvite.value = true; void keep('invite', code); }
   else void read<string>('invite').then((was) => { invited.value ??= was; });
   let at = address(place.value); effect(() => { const now = address(place.value); if (now !== at) { at = now; askingInvite.value = false; } });
 }
+/** The code this device was opened with, if it was not used yet. With Google as the way in it waits for that. */
+export const inviteCode = async (): Promise<string | undefined> => { invited.value ??= await read<string>('invite'); return invited.value; };
 /** It is used, or nobody can use it any more. */
 export const inviteDone = (): void => { invited.value = undefined; void keep('invite', undefined); };

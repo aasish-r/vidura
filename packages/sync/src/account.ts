@@ -702,6 +702,11 @@ export class Account {
     await this.#enter(a.vault, await passkeyHolder(a.prf, 'vault'), await passkeyHolder(a.prf, 'sealed'));
     return true;
   }
+  /** Does this lock open any records? It signs in with it, and nobody comes in. false: nothing any more. */
+  async opensAny(p: Passkeys): Promise<boolean> {
+    const a = await p.get(PRF_INPUT); if (!a?.prf) return false; const as = await this.#session(await passkeyHolder(a.prf, 'vault'), a.vault);
+    if (!('no' in as)) return true; if (as.no === 'unknown' || as.no === 'gone') return false; throw new Refused(as.no);
+  }
   /** Open the vault on this device with the paper key as typed. false: mistyped, or no longer in use. */
   async enterWithPaper(typed: string): Promise<boolean> {
     const secret = parseRecovery(typed);

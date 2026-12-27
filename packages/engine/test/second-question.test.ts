@@ -65,6 +65,8 @@ test('the question that rings comes first, whatever was said first', async () =>
 });
 test('what was paid makes no errand of the tablet beside it, and what is bought stays one', async () => {
   for (const said of ['Take Metformin every day at 8 pm. I paid the plumber 600', 'I paid the plumber 600 and take Metformin every day at 8 pm']) { const e = await life([pill('Metformin', '20:00'), { do: 'spend', what: 'Plumber', amount: '600' }].sort((a, b) => said.indexOf(a.what!) - said.indexOf(b.what!)) as Some[]); await e.say(said); await e.idle(); assert.ok(e.store.things('rhythm').some((x) => /metformin/i.test(x.name) && x.give === 'skip'), said); }
+  // Without "every day" too: the tablet is asked about or rings, and is no errand of today.
+  for (const said of ['I paid the plumber 600 and take Metformin at 8 pm', 'Take Metformin at 8 pm. I paid the plumber 600']) { const e = await life([{ do: 'task', what: 'take Metformin', time: '20:00' }, { do: 'spend', what: 'Plumber', amount: '600' }].sort((a, b) => said.toLowerCase().indexOf(a.what!.toLowerCase()) - said.toLowerCase().indexOf(b.what!.toLowerCase())) as Some[]); await e.say(said); await e.idle(); assert.ok(e.store.things('rhythm').some((x) => /metformin/i.test(x.name) && x.give === 'skip'), said); }
   const e = await life([{ do: 'task', what: 'Buy Metformin', day: '2026-12-24' as Act['day'] }, { do: 'spend', what: 'Plumber', amount: '600' }]); await e.say('Buy Metformin tomorrow and I paid the plumber 600'); await e.idle(); assert.ok(!e.store.things('rhythm').some((x) => /metformin/i.test(x.name)));
 });
 test('an answer goes to the question that was put last, and not to one from before', async () => {

@@ -1,8 +1,5 @@
 // One step for the whole person. The state is worked out from the step and its days; only the step itself is stored.
-import type { Day, Thing } from './schema.ts';
-import type { Store } from './store.ts';
-import { history, path } from './lines.ts';
-import { addDays, dayNo } from './time.ts';
+import type { Day } from './schema.ts';
 
 export type Verdict =
   | { is: 'watch'; days: number }                                  // too soon to say
@@ -26,14 +23,4 @@ export function judge(days: StepDay[], before: (number | null)[], since: (number
   const b = median(before.filter((x) => x !== null)), s = median(since.filter((x) => x !== null));
   if (b === null || s === null || since.filter((x) => x !== null).length < RULES.minSeen) return { is: 'watch', days: RULES.minSeen };
   return (up ? s - b : b - s) >= Math.abs(b) * RULES.minGain ? { is: 'keep', before: b, since: s } : { is: 'other' };
-}
-
-/** Which line gets the one step: the one with a target and the least room, that has enough days to learn from and is not resting. */
-export function choose(s: Store, now: Day): Thing | undefined {
-  const steps = s.things('rhythm').filter((t) => s.find(t.serves)?.line);
-  if (steps.some((t) => t.state === 'open')) return undefined;                                       // one at a time, for the whole person
-  const rest = new Set(steps.filter((t) => t.state === 'dropped' && t.rule?.until && dayNo(now) - dayNo(t.rule.until) < RULES.rest).map((t) => t.serves));
-  return s.things('line').filter((t) => t.target && t.line?.kind !== 'fund' && !t.with && !rest.has(t.id))
-    .map((t) => ({ t, p: path(s, t, now), n: history(s, t, 'day', addDays(now, -27), now).filter((x) => x.v !== null).length }))
-    .filter((x) => x.p && x.n >= 10 && x.p.room < 7).sort((a, b) => a.p!.room - b.p!.room || (a.t.id < b.t.id ? -1 : 1))[0]?.t;
 }

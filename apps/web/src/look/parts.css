@@ -144,6 +144,11 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 
 .list-row { min-height: 48px; }
 .list-row .row-in { padding-block: 10px; }
+/* Devices that came in on one day: one line, and the list opens under it, a little in. */
+.came-in details { width: 100%; }
+.came-in summary { list-style: none; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.came-in summary::-webkit-details-marker { display: none; }
+.came-in .rows { padding-inline-start: 16px; }
 .list-row .lead { flex: none; white-space: nowrap; min-width: 44px; font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .list-row .name .note { margin-top: 2px; }
 .in-card .list-row .row-in { padding-block: 11px; }

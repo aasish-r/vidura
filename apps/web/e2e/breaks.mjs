@@ -315,6 +315,7 @@ const BREAKS = [
   ['a day from before the records came is shown once more', 'src/engine.ts', 'whole = true; last.clear();', 'whole = true;', 'whose records come a moment later', 'world'],
   ['a link opens nothing for somebody who is in already', 'src/invited.ts', 'if (onlyGoogle && !away) {', 'if (false) {', 'for somebody who is signed in already', 'world'],
   ['the word of a link is lost on the way in with Google', 'src/google-flow.ts', 'await hold(k); /* a code', 'await hold(k); here.done(); /* a code', 'keeps its word for whoever comes in', 'world'],
+  ['a button that can only fail stands there for the rest of the day', 'src/google-way.ts', 'return left > 0 && left <= DAY;', 'return false;', 'enough devices came in for one day', 'world'],
   ['the button comes back for a moment after a sign-in that worked', 'src/app.tsx', 'if (onlyGoogle && (cameBack.value ?', 'if (onlyGoogle && !status.value && (cameBack.value ?', 'on a slow phone nothing after Google', 'world'],
   ['another account gets a key for records that Google opens', 'src/google-flow.ts', 'if (now!.google) return', 'if (false) return', 'no other folder gets a key for them', 'world'],
   ['a second key goes into a folder that opens other records', 'src/google-flow.ts', "return d.ok ? { ok: false, line: G.others, other: true } : said(d);", 'break;', 'gets no second key beside them', 'world'],

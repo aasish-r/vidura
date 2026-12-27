@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { create, holder } from '@vidura/crypto';
 import { decode, encode } from '@vidura/sync/cbor';
 import { stepOf, stepsFrom } from '@vidura/server';
+import { forAll } from '../src/env.ts';
 import { People } from '../src/people.ts';
 import { E, type Life, call, door, inside, newLife, raw, session } from './client.ts';
 
@@ -73,8 +74,10 @@ describe('coming and going', () => {
     for (const bad of ['medicines', ['everything'], ['medicines', 7], [['medicines']]]) expect(await ask(bad)).toEqual({ no: 'bad' }); expect(await ask(['medicines'], 'x'.repeat(40))).toBe(404); expect((await ask(['medicines']) as { codes: string[] }).codes).toHaveLength(1);
   });
   test('nobody has decided on a vault from before the switch, and that is no "no"; a new one is decided from its first day', async () => {
-    const l = await newLife(); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: [], decided: true }); await inside(l.phone.token, (_, s) => { s.storage.kv.delete('opens'); }); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: [], decided: false });
-    const r = await raw('invites', encode({ count: 1, days: 1, opens: ['choices'] }), { headers: { 'x-owner': E.OWNER_KEY } }), [code] = (decode(new Uint8Array(await r.arrayBuffer())) as { codes: string[] }).codes; expect(await call('opens', { code }, l.phone.token)).toEqual({ opens: ['choices'], decided: true });
+    const l = await newLife(); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: ['choices'], decided: true }); await inside(l.phone.token, (_, s) => { s.storage.kv.delete('opens'); }); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: ['choices'], decided: false });
+    const r = await raw('invites', encode({ count: 1, days: 1, opens: ['medicines'] }), { headers: { 'x-owner': E.OWNER_KEY } }), [code] = (decode(new Uint8Array(await r.arrayBuffer())) as { codes: string[] }).codes; expect(await call('opens', { code }, l.phone.token)).toEqual({ opens: ['medicines', 'choices'], decided: true });
+    // What is open for everybody is written nowhere in a vault, so it closes when the setting goes. And medicines are never among it, whatever stands there.
+    await inside(l.phone.token, (_, s) => { expect(s.storage.kv.get('opens')).toEqual(['medicines']); }); expect(E.OPEN_FOR_ALL).toBe('choices'); expect(forAll({ ...E, OPEN_FOR_ALL: 'medicines choices everything' } as never)).toEqual(['choices']); expect(forAll({ ...E, OPEN_FOR_ALL: undefined } as never)).toEqual([]);
   });
   test('takes only a plain word for a batch', async () => {
     for (const how of ['Asha', 'a b', 'x'.repeat(21), 7]) expect(decode(new Uint8Array(await (await raw('invites', encode({ count: 1, days: 1, how }), { headers: { 'x-owner': E.OWNER_KEY } })).arrayBuffer()))).toEqual({ no: 'bad' });

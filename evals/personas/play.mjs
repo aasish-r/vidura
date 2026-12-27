@@ -9,12 +9,14 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { BEFORE, formOf, kept, QUESTIONS, sitDown } from './interview.mjs';
-import { dayOfWeek, happens, later, nextDay, PEOPLE, SECOND, SPEAKS } from './people.mjs';
+import { dayOfWeek, happens, later, nextDay, PEOPLE, READS, SECOND, SPEAKS } from './people.mjs';
 import { undecided, write } from './table.mjs';
 import { evening, WANTS } from './wants.mjs';
 
 const [mode, ...args] = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), here = import.meta.dirname, live = mode === 'live';
 const names = opt('who', '').split(',').filter(Boolean), days = Number(opt('days', '1')), most = Number(opt('max-tokens', live ? '0' : '40000')), until = Date.now() + Number(opt('minutes', '24')) * 60_000;
+// A week that nobody can judge afterwards is not begun, and nothing is spent on it.
+if (!READS) { console.log('play.mjs rests: it judges each evening by what was filed, and the stage cannot look at that for now. See README.md. One person, played by an agent, goes on: stage.mjs.'); process.exit(1); }
 if (!['live', 'pretend'].includes(mode) || !names.length || names.some((n) => !Object.hasOwn(PEOPLE, n)) || !(days >= 1 && days <= 7) || !(most > 0) || (live && (!args.includes('--yes-spend') || !process.env.ANTHROPIC_API_KEY))) { console.error('See the first lines of play.mjs.'); process.exit(2); }
 const PLAYER = 'claude-haiku-5-5', STEPS = 45, SENTENCES = 10;        // in one day. A person who says more has said enough to learn from
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });

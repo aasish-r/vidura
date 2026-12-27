@@ -1,6 +1,6 @@
 # The stage for the eight personas
 
-**Cannot be played for now.** The stage read what was filed through "Give me everything", and that left the app on 25 December 2026. No other way to all records is made for a tool. `WITHOUT_RECORDS=1` opens it all the same, for whoever only wants to see the pages; what it says of the records is then empty. The last version on which it plays is on the branch `kept/money-mail-health-emergency-help`.
+**It plays again, and it does not look at the records.** It read what was filed through "Give me everything", and that left the app on 25 December 2026. The lead settled on 27 December: no tool that reads all records; what the person sees on the page is what counts. So **the machine's own look is missing**: that something was filed wrongly is only found where the person sees it. `READS` in `people.mjs` says so, the checks that need it rest there, and `play.mjs` (the whole week with the real model, and its three parts afterwards) refuses to begin. What would have rung is still kept.
 
 An agent plays one of the [eight invented people](../../docs/personas/README.md) for a week. It sees a picture of the screen, hears what a screen reader says, and has a phone or a laptop to tap, type and wait with. It never sees the code, an address or the name of a part.
 
@@ -19,6 +19,10 @@ node evals/personas/stage.mjs close kabir     # when the agent has stopped
 3. Close the stage. It says "Forget everything" in the app, looks whether the app says that it is gone, stops the world, deletes the room, and writes `evals/personas/out/<when>-kabir-simulated/`: `README.md` with the notes and each minute, `diary.jsonl`, and the pictures. That folder is not in the repository.
 
 `--laptop` puts them at a computer. Several can play at once: each has ports of its own. On four processors, two at a time.
+
+**Google is the way in, as online.** The Google here is invented: a plain page with one account in the person's name and "Cancel", and a hidden folder that every device of theirs shares. Nothing reaches the real one, and the real page looks different, so what somebody says about Google's own page is no finding. `--before` opens the stage with the ways from before, which are switched off online. Medicines are closed, as for every new vault ([190](../../docs/decisions/190-one-switch-in-the-vault.md)).
+
+For one day only, add to what the agent is told: *"You play only the first day of the week in `me.md`: when that day is over, write `notes.md` and stop with `./phone done`."*
 
 ## The clock
 
@@ -78,7 +82,9 @@ From then on they can put one down and take up the other, point a phone's camera
 
 **What is made up here:** the fingerprint is the test browser's own, and it always works. "The same account" is the same made-up keeper at another address. The iPhone is this browser with another name and size, and no Safari. The computer has no passkey and offers none from a phone nearby, as a real one might.
 
-`node evals/personas/rehearse-second.mjs` goes through all of it by a script, and is part of `npm run tested -- world`.
+With Google the same account brings everything back in two taps, and nobody needs the first device. The ways in this table and what the machine counts were made for the ways from before.
+
+`node evals/personas/rehearse-second.mjs` goes through both by a script (`google` or `before` for one half), and is part of `npm run tested -- world`.
 
 **The AI service.** Shanta and Kabir refuse it. In the files of Grace, Rosa and Thiago (`WILLING`) stands that they use such a thing already and have nothing against it, so that somebody meets the real one. They are not told to say yes. The machine's side shows what went to the model, already masked by the device, what came back, and how long it took. A pretended run goes red when no question reaches the model.
 

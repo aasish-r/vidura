@@ -25,14 +25,14 @@ test('without an end it is watched for three hours and no longer', async () => {
 });
 test('one question is one record, handed over twice or not, and what was not answered is no reason', async () => {
   using l = await life(); await l.e.say('Focus on the deck till 12'); const focus = l.id(); await l.go(5);
-  await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'stuck', then: 'back' }); await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'stuck', then: 'back' }); assert.equal(l.pulled().length, 1); assert.deepEqual(l.pulled()[0].pull, { focus, app: 'app:com.instagram.android', why: 'stuck', went: 'back' });
+  await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'stuck', went: 'back' }); await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'stuck', went: 'back' }); assert.equal(l.pulled().length, 1); assert.deepEqual(l.pulled()[0].pull, { focus, app: 'app:com.instagram.android', why: 'stuck', went: 'back' });
   await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android' }); assert.deepEqual(l.pulled().find((h) => h.when.start === '2026-12-22T10:10')!.pull, { focus, app: 'app:com.instagram.android' });
 });
 test('their own words stay as written, with an emoji, and twice the same becomes a button', async () => {
   using l = await life(); await l.e.say('Focus on the deck till 12'); const focus = l.id(), app = 'com.instagram.android';
-  for (const [i, own] of ['Waiting for Neha 🙃', 'Hungry', 'waiting for neha 🙃'].entries()) { await l.go(3 + i); await l.tell('pulled', { focus, app, own, then: 'open' }); }
+  for (const [i, own] of ['Waiting for Neha 🙃', 'Hungry', 'waiting for neha 🙃'].entries()) { await l.go(3 + i); await l.tell('pulled', { focus, app, own, went: 'open' }); }
   assert.deepEqual(l.pulled().map((h) => h.pullWords).sort(), ['Hungry', 'Waiting for Neha 🙃', 'waiting for neha 🙃']); assert.deepEqual(l.agenda().focus!.why.slice(4), [{ key: 'own:waiting for neha 🙃', label: 'waiting for neha 🙃' }]);
-  await l.go(5); await l.tell('pulled', { focus, app, why: 'own:waiting for neha 🙃', then: 'back' }); assert.equal(l.pulled().filter((h) => /neha/i.test(h.pullWords ?? '')).length, 3);
+  await l.go(5); await l.tell('pulled', { focus, app, why: 'own:waiting for neha 🙃', went: 'back' }); assert.equal(l.pulled().filter((h) => /neha/i.test(h.pullWords ?? '')).length, 3);
   // Nothing of it stands in a list or a search, and nothing goes to a model.
   assert.ok(!JSON.stringify(await l.e.once('day', { day: l.e.ctx().today })).match(/neha/i)); await l.e.run({ do: 'connect', source: 'model', on: true }); await l.e.say('Why did I open Instagram?'); await l.rest(); assert.ok(!l.sent.join().match(/neha/i));
 });
@@ -42,7 +42,7 @@ test('done on the notice ends it at that minute, and the time away is not deep w
   await l.e.say('Focus on the deck'); const b = l.id(); await l.go(20); await l.tell('away', { focus: b, away: 5 }); assert.equal((l.e.ctx().s.get(b) as { state: string }).state, 'planned'); await l.e.say('Stopped'); assert.equal(l.deep(), 38 + 15); await l.tell('away', { focus, away: 20 }); assert.equal(l.deep(), 30 + 15);
 });
 test('what was forgotten does not come back by its answers, and goes with all of them', async () => {
-  using l = await life(); await l.e.say('Focus on the deck till 12'); const focus = l.id(); await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android', own: 'Bored', then: 'back' }); assert.equal(l.pulled().length, 1);
+  using l = await life(); await l.e.say('Focus on the deck till 12'); const focus = l.id(); await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android', own: 'Bored', went: 'back' }); assert.equal(l.pulled().length, 1);
   await l.e.run({ do: 'forget', id: focus }); assert.equal(l.pulled().length, 0); assert.equal(l.e.ctx().s.get(focus), undefined); for (const [k, b] of [['pulled', { focus, app: 'x', own: 'Bored' }], ['done', { focus, away: 1 }], ['away', { focus, away: 3 }], ['begun', { focus }]] as const) await l.tell(k, b); assert.equal(l.pulled().length, 0); assert.equal(l.e.ctx().s.get(focus), undefined);
 });
 test('begun in Chrome it is a focus like any other, once, and an id that is none begins nothing', async () => {
@@ -50,6 +50,6 @@ test('begun in Chrome it is a focus like any other, once, and an id that is none
   for (const f of ['me', 'dw', 'focus:', '../x']) await l.tell('begun', { focus: f, about: 'x' }); assert.equal([...l.e.ctx().s.haps()].filter((h) => h.focus).length, 1);
 });
 test('words that nobody should be left alone with bring the page with the numbers', async () => {
-  using l = await life(); await l.e.say('Focus on the deck till 12'); const focus = l.id(); await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android', own: 'I want to die', then: 'open' });
-  assert.ok([...l.e.ctx().s.haps()].some((h) => h.act === 'said' && /"state":"care"/.test(JSON.stringify(h))), 'it is answered as anything they say'); await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android', own: 'bored to death by this deck', then: 'open' }); assert.equal([...l.e.ctx().s.haps()].filter((h) => h.act === 'said' && /bored/.test(h.text ?? '')).length, 0);
+  using l = await life(); await l.e.say('Focus on the deck till 12'); const focus = l.id(); await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android', own: 'I want to die', went: 'open' });
+  assert.ok([...l.e.ctx().s.haps()].some((h) => h.act === 'said' && /"state":"care"/.test(JSON.stringify(h))), 'it is answered as anything they say'); await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android', own: 'bored to death by this deck', went: 'open' }); assert.equal([...l.e.ctx().s.haps()].filter((h) => h.act === 'said' && /bored/.test(h.text ?? '')).length, 0);
 });

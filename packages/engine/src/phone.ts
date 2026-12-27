@@ -17,7 +17,7 @@ export type What =
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
   // During a focus (#191): what pulled somebody into an app, if they said so, and "I am done" on the notice.
-  | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; then?: 'back' | 'open' } }
+  | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; went?: 'back' | 'open' } }
   | { source: 'focus'; kind: 'done'; body: { focus: string; away?: number } }
   | { source: 'focus'; kind: 'away'; body: { focus: string; away: number } }
   // Begun in the extension, where no page of ours was open. `focus`: "focus:" and letters by chance.

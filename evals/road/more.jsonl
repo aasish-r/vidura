@@ -20,6 +20,14 @@
 {"id":"m20","text":"Up six times in the night","keeps":"6|six"}
 {"id":"m21","text":"Ran 5 km in 32 minutes","keeps":"32"}
 {"id":"m22","text":"Lunch with Asha and 3 others on 5 January at half past one","keeps":"3 others|3"}
+{"id":"m23","text":"On 3 December I was up five times in the night.","want":"log","keeps":"5|five","day":"2026-12-03","goals":[{"name":"Nights I'm up","note":"they keep a count or a measure of it"}],"id_":"G2"}
+{"id":"m24","text":"Last Thursday I was up six times in the night.","want":"log","keeps":"6|six","day":"2026-12-24","goals":[{"name":"Nights I'm up","note":"they keep a count or a measure of it"}],"id_":"G2"}
+{"id":"m25","text":"Can I say yes to forty costumes?","want":"choice","open":[{"name":"40 costumes for a school","note":"2027-01-23"}],"id_":"T1"}
+{"id":"m26","text":"zorvex at 9 every night","want":"med_set"}
+{"id":"m27","text":"Every morning at 8 the green drops","want":"med_set"}
+{"id":"m28","text":"pick up the tablets from the chemist","want":"task","not":["med_set"]}
+{"id":"m29","text":"Water the plants every day at 7","want":"task|event","not":["med_set"]}
+{"id":"m30","text":"Protein shake after the gym at 6 every day","not":["care","cannot"]}
 {"id":"t1","text":"I walked Tass for two hours yesterday","want":"log","takes":120,"not":["task","note"]}
 {"id":"t2","text":"worked six hours on friday","want":"log","takes":360,"kind":"work"}
 {"id":"t3","text":"was at the kiln from 9 till 1, orders to finish","want":"log","takes":240}

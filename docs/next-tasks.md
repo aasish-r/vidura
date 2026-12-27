@@ -42,8 +42,8 @@ For whoever goes on building without having been there. Every task is small enou
 
 **E. Smaller ones**
 - [x] E1. "About 7 h left" on a project (#144). (PL1, 3)
-- [ ] E2. "Take out" for a bank statement (#186). (V1, 5)
-- [ ] E3. The mail of banks brings in the past for Money (#186). (V1, 4)
+- [x] E2. "Take out" for a bank statement (#186). (V1, 5)
+- [x] E3. The mail of banks brings in the past for Money (#186). (V1, 4)
 - [ ] E4. The limits of size go back down after A7. (PL1, 4)
 - [ ] E5. Old branches whose work is in `main` are deleted.
 

@@ -5,7 +5,7 @@ import type { CalendarEvent, Fact } from './index.ts';
 export const LEAVE = 'https://www.googleapis.com/auth/calendar.events.owned.readonly';
 /** The one address that is asked. The policy of the page names it, whole. */
 export const EVENTS = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-export const DAYS = 90, MOST = 2000;
+export const DAYS = 90, MOST = 2000, PAST = 28;   // the last four weeks are for the page of time (#186)
 const PER_PAGE = 500, PAGES = 8, DAY = /^\d{4}-\d\d-\d\d$/, HOUR = /^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/, ID = /^[\w-]{1,200}$/;
 
 /** What is asked for, and nothing beside it. `maxAttendees=1`: of the guests Google sends the person's own entry alone.
@@ -31,14 +31,14 @@ export function event(x: unknown): CalendarEvent | undefined {
 }
 
 export interface Answer { status: number; body?: unknown }
-/** The next ninety days. `no`: none at all, with the number of Google's answer, when one page did not come: half a calendar would take away what stands in the other half. */
+/** The last four weeks and the next ninety days. `no`: none at all, with the number of Google's answer, when one page did not come: half a calendar would take away what stands in the other half. */
 export async function readGoogle(ask: (query: string) => Promise<Answer>, now: number, today: number): Promise<Fact | { no: number }> {
-  const to = today + DAYS * 864e5, events = new Map<string, CalendarEvent>(); let page: string | undefined, cut = false;
+  const from = today - PAST * 864e5, to = today + DAYS * 864e5, events = new Map<string, CalendarEvent>(); let page: string | undefined, cut = false;
   for (let i = 0; ; i++) {
-    const r = await ask(asked(today, to, page)), b = loose(r.body); if (r.status !== 200 || (b.items !== undefined && !Array.isArray(b.items))) return { no: r.status === 200 ? 0 : r.status };
+    const r = await ask(asked(from, to, page)), b = loose(r.body); if (r.status !== 200 || (b.items !== undefined && !Array.isArray(b.items))) return { no: r.status === 200 ? 0 : r.status };
     for (const x of (b.items as unknown[] | undefined) ?? []) { const e = event(x); if (e) { if (events.size >= MOST) { cut = true; break; } events.set(e.id, e); } }
     if (b.nextPageToken === undefined) break; if (typeof b.nextPageToken !== 'string' || !b.nextPageToken || b.nextPageToken === page) return { no: 0 };
     page = b.nextPageToken; if (cut || i + 1 >= PAGES) { cut = true; break; }
   }
-  return { id: `google@${now}`, at: now, source: 'calendar', kind: 'events', body: { from: today, to, events: [...events.values()], by: 'google', ...(cut ? { cut: true as const } : {}) } };
+  return { id: `google@${now}`, at: now, source: 'calendar', kind: 'events', body: { from, to, events: [...events.values()], by: 'google', ...(cut ? { cut: true as const } : {}) } };
 }

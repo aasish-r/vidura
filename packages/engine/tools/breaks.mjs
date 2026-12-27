@@ -1964,6 +1964,10 @@ const BREAKS = [
   ["an hour nobody asked about is written", "packages/engine/src/time-told.ts", "if (!x.day || n <= 0 || x.day >= c.today || x.day < addDays(c.today, -SEVEN)) return nothing;", "", "week-time", "no question was about"],
   ["the hours of an app are kept to the minute", "packages/engine/src/apps-read.ts", "if (n < 5) return [];", "", "apps", "are to five minutes"],
   ["a day without data is a bar of nought", "packages/engine/src/answers/time-page.ts", "all.read.includes(d) ? appTime(c, d, d).takes.minutes : undefined", "appTime(c, d, d).takes.minutes", "apps", "the page begins with our guesses"],
+  ["taking out takes what they changed too", "packages/engine/src/past.ts", "if (FIELDS.some((f) => theirs(c, h.id, f))) { left.add(h.id); continue; }", "", "past", "what they said or changed stays"],
+  ["the source stays on after it was taken out", "packages/engine/src/past.ts", "next.push({ ...on, state: 'dropped' } as Thing);", "", "past", "leaves the records as they were"],
+  ["the past is asked for again after a no", "packages/engine/src/answers/track.ts", "&& c.s.find('offer:health')?.state !== 'done'", "", "past", "asks once"],
+  ["thirty days are a tick on six months", "packages/engine/src/answers/track.ts", "? thirtyDays(c.today) : sixMonths(c.today); };", "? sixMonths(c.today) : sixMonths(c.today); };", "past", "drawn over thirty days"],
   ["an invitation nobody answered was lived", "packages/engine/src/answers/week-time.ts", "&& !unanswered(h) &&", "&&", "week-time", "one that nobody has answered"],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   // The voice: what may leave, and what may be said

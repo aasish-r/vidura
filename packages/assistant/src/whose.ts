@@ -20,8 +20,9 @@ const isOne = (w: string, names: string[]): boolean => names.some((n) => fold(n)
 export function owned(raw: string, names: string[] = []): string {
   const said = apostrophes(raw, names);
   const s = said.trim().replace(/[.!]+$/, ''), as = (list: RegExp[], verb: string): string | undefined => { for (const x of list) { const m = x.exec(s.replace(/^(?:Give|Gave|Remind|Please|Yaad|I)(?= )/, (w) => w.toLowerCase())); if (m && !namesOne(m[2]) && !saysMedicine(m[2]) && (saysMedicine(m[3]) || namesOne(m[3])) && ownerOf(m[3]) === undefined && !/^(?:I|You|We|He|She|They|It|Who|Doctor|Every|Each|Nobody|Everybody)$/.test(m[2])) return `${m[1]}${verb}${m[2][0].toUpperCase()}${m[2].slice(1)}'s ${m[3]}`; } return undefined; };
+  // A row of spaces is begun at its first one only: tried from each of them, a page of nothing else took a third of a second.
   // "Zorvex at 9 pm every day, the tablet is for Amma": whose it is comes last, and stands in front from here on (#164).
-  const last = /^(.+?)[,;.]?\s+(?:and |aur )?(?:(?:the|this|that) (?:tablet|pill|capsule|medicine|syrup)|it|this one)(?: is|['’]s) for (?:my |our )?(\p{L}[\p{L}\p{M}]*)$/iu.exec(s), of = last && isOne(last[2], names) ? last[2] : undefined;
+  const last = /^(.+?)[,;.]?(?<!\s)\s+(?:and |aur )?(?:(?:the|this|that) (?:tablet|pill|capsule|medicine|syrup)|it|this one)(?: is|['’]s) for (?:my |our )?(\p{L}[\p{L}\p{M}]*)$/iu.exec(s), of = last && isOne(last[2], names) ? last[2] : undefined;
   if (last && of && !/^(?:me|myself)$/i.test(of) && ownerOf(last[1]) === undefined && (saysMedicine(s) || namesOne(last[1]))) return `${of[0].toUpperCase()}${of.slice(1)}'s ${last[1].replace(/^(?:please |remind me to |to )*(?:take |give )?/i, '')}`;
   // "Telma for Amma at 8", "Telma for Amma, both at 8 am every day" (its part of a sentence about two): the owner stands in front.
   const whom = (w: string): string | undefined => (/^(?:me|myself)$/i.test(w) ? '' : isOne(w, names) ? `${w[0].toUpperCase()}${w.slice(1)}'s ` : undefined), drug = (x: string) => namesOne(x) || saysMedicine(x);

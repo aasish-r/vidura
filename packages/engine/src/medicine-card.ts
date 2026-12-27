@@ -48,6 +48,11 @@ function ruleOf(x: Stands, at: Clock): Rule {
   return { freq: 'day', ...(x.every ? { every: x.every.n } : {}), ...base };
 }
 
+/** Every second week or every ten days, said when an hour of today is over: it is counted from the next day that it can ring on, and the card shows that day. Counted from today, the card and what rings would be days apart, and "Right" was refused. */
+function begins(c: Ctx, how: CardRow['how'], x: Stands, was?: Stands): Stands {
+  if (!((x.every?.n ?? 1) > 1) || x.from > c.today || x.times.every((t) => wall(c.today, t) > c.now) || !(how === 'set' || (how === 'change' && was && canon([[...was.on].sort(), was.every ?? null]) !== canon([[...x.on].sort(), x.every ?? null])))) return x;
+  const from = days(x.every!.unit === 'day' && !x.on.length ? { freq: 'day', from: c.today } : { freq: 'week', on: x.on.length ? x.on : [dow(c.today)], from: c.today }, addDays(c.today, 1), addDays(c.today, 7))[0]; return x.every!.unit === 'month' || !from ? x : { ...x, from };
+}
 /** The rows for what a model understood. A sign that is on no record makes no change to anything: it is a new one, and its name is asked for. `taken` and `left` are no matter for a card. */
 export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
   const all = onRecord(c), whoOf = (a: MedicineAct) => (a.who ? [...c.s.things('person')].find((p) => p.id === a.who || sameDose(p.name, a.who!)) : undefined); return acts.filter((a) => a.how !== 'taken' && a.how !== 'left').map((x) => partly(x, all)).map((a, i): CardRow => {
@@ -57,7 +62,7 @@ export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
     const who = a.who ? { who: person?.id ?? '' as const, whoName: person?.name ?? a.who } : { who: was?.who ?? '' as const, whoName: was?.whoName ?? '' }, days = a.on || a.every ? { on: a.on ?? [], every: a.every } : { on: was?.on ?? [], every: was?.every }, from = a.from ?? (was && was.from > c.today ? was.from : c.today), until = a.until ?? (how === 'change' ? was?.until : undefined);
     const now: Stands = { name: a.name ?? was?.name ?? '', dose: a.dose ?? was?.dose ?? '', ...who, ...(a.needed || (was?.needed && !a.times) ? { needed: true as const } : {}), times: a.needed ? [] : known && a.times ? [...new Set([...was!.times, ...a.times])].sort() : a.times ?? was?.times ?? [], on: days.on, ...(days.every ? { every: days.every } : {}), from, ...(until ? { until } : {}) };
     // An end says its last day. Without one it ends now.
-    const row = { key: `m${i + 1}`, how, now: how === 'end' || how === 'pause' ? { ...was!, ...(how === 'end' && a.until ? { until: a.until } : {}) } : now, ...(rec ? { of: rec.line, before: was } : {}), ...(how === 'pause' ? { pause: { first: a.from ?? c.today, ...(a.until ? { last: a.until } : {}), ...(a.times && was && was.times.some((t) => !a.times!.includes(t)) ? { at: sorted([...new Set([...was.times, ...was.next?.times ?? []])]).filter((t) => a.times!.includes(t)) } : {}) } } : {}) };
+    const row = { key: `m${i + 1}`, how, now: how === 'end' || how === 'pause' ? { ...was!, ...(how === 'end' && a.until ? { until: a.until } : {}) } : begins(c, how, now, was), ...(rec ? { of: rec.line, before: was } : {}), ...(how === 'pause' ? { pause: { first: a.from ?? c.today, ...(a.until ? { last: a.until } : {}), ...(a.times && was && was.times.some((t) => !a.times!.includes(t)) ? { at: sorted([...new Set([...was.times, ...was.next?.times ?? []])]).filter((t) => a.times!.includes(t)) } : {}) } } : {}) };
     return { ...row, unsure: [...unsure], ...(a.unplaced ? { unplaced: a.unplaced } : {}), ...(a.ask ? { ask: a.ask } : {}), lacks: lacks(c, row) };
   });
 }
@@ -82,7 +87,7 @@ export function setOn(c: Ctx, row: CardRow, p: Put): CardRow {
   const n = { ...row.now }; if (p.name !== undefined) n.name = p.name.trim().slice(0, 80); if (p.dose !== undefined) n.dose = p.dose.trim().slice(0, 40);
   if (p.who !== undefined) { const t = p.who ? c.s.find(p.who) : undefined; n.who = t?.id ?? ''; n.whoName = t?.name ?? ''; } if (p.times) n.times = [...new Set(p.times.filter(isClock))].sort(); if (n.times.length) delete n.needed; if (p.on) n.on = [...new Set(p.on.filter((d) => Number.isInteger(d) && d >= 0 && d < 7))].sort(); if (n.on.length === 7) n.on = [];
   if (p.every !== undefined) { if (p.every) n.every = p.every; else delete n.every; } if (isDay(p.from)) n.from = p.from; if (p.until === null) delete n.until; else if (isDay(p.until)) n.until = p.until;
-  const pause = row.pause ? { first: isDay(p.from) ? p.from : row.pause.first, ...(p.until === null ? {} : isDay(p.until) ? { last: p.until } : row.pause.last ? { last: row.pause.last } : {}), ...(row.pause.at ? { at: row.pause.at } : {}) } : undefined, next = { ...row, now: n, ...(pause ? { pause } : {}) }; return { ...next, unsure: [], lacks: lacks(c, next) };
+  const pause = row.pause ? { first: isDay(p.from) ? p.from : row.pause.first, ...(p.until === null ? {} : isDay(p.until) ? { last: p.until } : row.pause.last ? { last: row.pause.last } : {}), ...(row.pause.at ? { at: row.pause.at } : {}) } : undefined, next = { ...row, now: begins(c, row.how, n, row.before), ...(pause ? { pause } : {}) }; return { ...next, unsure: [], lacks: lacks(c, next) };
 }
 
 const often = (x: Stands): Pick<Deed, 'repeat' | 'days'> => {

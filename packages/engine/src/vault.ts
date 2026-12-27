@@ -84,7 +84,7 @@ const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'sy
 class Ended extends Error { override name = 'Ended'; }
 /** There is no server to listen to any more: it would only be asked again and again. */
 const GONE = new Set<State>(['removed', 'forgotten']);
-const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), now = wallAt(c.w.now, c.w.zone); return `${w.slice(0, 10) === now.slice(0, 10) ? '' : `${spokenAt(c.f, w, now)}, `}${c.f.clock(w)}`; };
+const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone); return `${w.slice(0, 10) === c.now.slice(0, 10) ? '' : `${spokenAt(c.f, w, c.now)}, `}${c.f.clock(w)}`; };
 
 export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   /** While a change of ours is being written, sync's rows wait here to go with it. */

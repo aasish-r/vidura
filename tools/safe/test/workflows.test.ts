@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { KINDS } from '../../team/six.ts';
 import { faults } from '../workflows.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../.github');
@@ -62,7 +63,7 @@ for (const [what, file, from, to, found] of SPOILED) test(`it is found: ${what}`
 });
 
 /** What a workflow does when somebody pushes to main, and nobody asked for anything. */
-const KINDS = ['check.yml', 'web.yml', 'engine.yml', 'android.yml', 'sync.yml', 'evals.yml'];
+test('each of the six kinds can be asked for by hand, for a commit that the lead names', () => { for (const f of KINDS) assert.match(read(f).split(/^on:$/m)[1].split(/^\w/m)[0], /^ {2}workflow_dispatch:/m, f); });
 test('every run on main first looks whether its commit was tested already, and each says which file it is', () => {
   for (const f of KINDS) { const y = read(f); assert.match(y, new RegExp(`uses: \\./\\.github/workflows/seen\\.yml\\n    with: \\{ file: ${f.replace('.', '\\.')} \\}`), f);
     const jobs = y.split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m).slice(1).filter((j) => !j.startsWith('  seen:')); assert.ok(jobs.length > 1);

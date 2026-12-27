@@ -338,7 +338,8 @@ export class Account {
   /** Hear about new boxes while the app is open. When the line breaks it is opened again, after longer and longer gaps. */
   listen(heard: (head: number, ring?: number) => void): () => void {
     let hush = () => {}, over = false, misses = 0;
-    const later = () => { void (this.#s.wait ?? pause)(Math.min(300_000, 2000 * 2 ** misses++)).then(start); };
+    // A line that ends is opened again. If the next one is refused as well, without a word, this device may have been taken out: that is asked once, by a look at everything, or the page would go on as if it were in.
+    const later = () => { if (misses === 1) heard(0, Infinity); void (this.#s.wait ?? pause)(Math.min(300_000, 2000 * 2 ** misses++)).then(start); };
     const start = () => {
       if (over || !this.#s.transport.listen) return;
       if (!this.#token) { later(); return; }              // the next call signs in

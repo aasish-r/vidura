@@ -1,5 +1,5 @@
 // One tablet in the place of another, one strength and not the other, and a pause (#164, rows 3, 7 and 9). The new one was lost or offered with no hour, or both rang.
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { inPlace } from '../../assistant/src/whose.ts'; import { createEngine } from '../src/host.ts';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { inPlace } from '../../assistant/src/in-place.ts'; import { createEngine } from '../src/host.ts';
 
 type A = Record<string, string>; const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, daily = (what: string, time: string): A => ({ do: 'task', what, time, repeat: 'daily' });
 /** `acts`: what a model reads. None: the phone is alone. */

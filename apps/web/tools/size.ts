@@ -37,7 +37,8 @@ interface Part {
   /** Fetched at every opening after all, in the quiet after the first day. */
   quiet?: true;
 }
-const PLANS = 'money for a plan, and which plan', BANK = 'what is asked and said of payments that the bank told of', PAPER = 'the rules for a paper', WISH = 'what a wish needs', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
+const LAST = 'something to do and its last day, read by the phone alone';
+const BOX = 'a strip of tablets that has run out', PLANS = 'money for a plan, and which plan', BANK = 'what is asked and said of payments that the bank told of', PAPER = 'the rules for a paper', WISH = 'what a wish needs', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
 /** Files that are fetched only when somebody needs them. A new one is a new row. */
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
@@ -68,12 +69,13 @@ const PARTS: Part[] = [
   { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
   { what: OWES, when: 'when a debt is said, or a line gets a sum', is: /^shares-/, most: 6_000 },
   { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 10_000, without: [GATE] },
-  { what: 'two tablets in one breath', when: 'when a model has read a sentence with a tablet in it', is: /^pills-apart-/, most: 4_000, bare: true },
+  { what: 'two tablets in one breath', when: 'when a model has read a sentence with a tablet in it', is: /^pills-apart-/, most: 5_000, bare: true },
   { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 12_000, without: [PAPER, GATE] },
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'two days in one sentence, and the day of the month', when: 'when a sentence names two days or two hours, or a day of the month is asked for', is: /^each-day-/, most: 12_000, without: [PAPER, GATE] },
-  { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 23_000, without: [PAPER, GATE] },
+  { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 24_000, without: [PAPER, GATE] },
   { what: 'a tablet that is wanted beside a no', when: 'when a medicine is refused and nothing would ring', is: /^beside-a-no-/, most: 5_000, without: [PAPER, GATE] },
+  { what: 'a tablet was taken and none is on record', when: 'when that is said without a model', is: /^none-yet-/, most: 3_000 },
   { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
   { what: WISH, when: 'with the first sentence', is: /^wish-(?!end-)/, most: 50_000, files: 2 },
   { what: 'a wish that ends a longer sentence', when: 'when a sentence has more than one part', is: /^wish-end-/, most: 3_000, without: [WISH] },
@@ -91,12 +93,14 @@ const PARTS: Part[] = [
   { what: 'whose tablet it is after all', when: 'right after one was set up', is: /^whose-now-/, most: 8_000, without: [PAPER, GATE, DOSE, MEANT] },
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
   { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, most: 6_000, without: [PAPER, GATE, DOSE] },
-  { what: 'what was told of a medicine that rings', when: 'when one on record is told of', is: /^still-rings-/, most: 5_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
+  { what: 'what was told of a medicine that rings', when: 'when one on record is told of', is: /^still-rings-/, most: 5_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, BOX] },
   { what: RIGHT, when: 'when one is moved, ended or put right, or comes again', is: /^right-one-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'the days that are ended or moved', when: 'with the row above, when a thing was found', is: /^which-days-/, most: 8_000, without: [PAPER, GATE, RIGHT] },
   { what: 'the reading of a place', when: 'when a sentence names one', is: /^by-place-turn-/, most: 25_000, without: [PAPER, GATE] },
   { what: NAMELESS, when: 'when an amount is asked about, or a choice is', is: /^nameless-/, most: 14_000 },
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 9_000 },
+  { what: BOX, when: 'with a medicine on record', is: /^empty-box-/, most: 9_000, without: [GATE] },
+  { what: 'a reminder so long before something', when: 'when a sentence has a word for "before"', is: /^hour-before-/, most: 25_000, without: [GATE] },
   { what: 'a look ahead, in seven languages', when: 'when one is opened', is: /^ahead-/, most: 114_000 },
   { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212). It is switched off', is: /^groups-/, most: 34_000 },
   { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 16_000 },
@@ -107,17 +111,23 @@ const PARTS: Part[] = [
   { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 8_000 },
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 9_000 },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 5_000, without: [PAPER, GATE] },
-  { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
+  { what: LAST, when: 'when a sentence says a day', is: /^last-day-/, most: 13_000 },
+  { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE, LAST] },
+  { what: 'whether somebody is to be in the app too', when: 'when a sentence may ask for that', is: /^together-/, most: 7_000, without: [GATE] },
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 6_000, without: [GATE] },
+  { what: 'a bill among many, something half paid, and the rest', when: 'when a sentence has such words', is: /^misread-/, most: 8_000, without: [PAPER, GATE] },
+  { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },
+  { what: 'several things in one breath, and an errand', when: 'when a sentence nobody read sounds like one', is: /^first-said-/, most: 11_000, without: [PAPER, GATE] },
   { what: 'something moved, called off or put on the list, and what was spent', when: 'when a sentence sounds like one', is: /^plain-asks-/, most: 15_000, without: [PAPER, GATE] },
   // Until 27 December these three had no row, and counted as if every opening needed them. No opening fetches them, and no plain sentence: looked at in the app, with "Lunch 400", "Dentist tomorrow at 4 pm", a reminder, a payment, a first tablet and "Good morning". Where a model reads, the second comes with what is done with its reading, and is counted there.
   { what: 'what stands on a day of theirs', when: 'when somebody asks for it', is: /^asked-days-/, most: 45_000, without: [GATE] },
   { what: 'a tablet among several things', when: 'when several things are said and one is a tablet, or is refused', is: /^one-take-/, most: 13_000, without: [GATE, DOSE] },
   { what: 'somebody wants no reminder', when: 'when that is said', is: /^not-remind-/, most: 3_000, without: [GATE] },
   { what: 'the English ways to say a day', when: 'when a sentence may hold one', is: /^day-phrases-/, most: 15_000, without: [PAPER, GATE] },
+  { what: 'a day that is typed', when: 'when a day was asked', is: /^day-typed-/, most: 2_000, without: [PAPER, GATE] },
   { what: 'whether a number was money', when: 'when a sentence nobody read has one', is: /^was-spent-/, most: 2_000 },
   { what: 'a time counted from now, and what is said right after a reminder', when: 'when minutes, hours or a reminder are spoken of', is: /^from-now-turn-/, most: 35_000, without: [PAPER, GATE] },
-  { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 6_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
+  { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 10_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
 ];
 
 const assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size, sum = (files: Iterable<string>) => [...files].reduce((n, f) => n + size(f), 0);

@@ -200,6 +200,9 @@ test('where there is nothing yet, no figure is shown, and an example only fills 
   await page.goto('/#/track');
   const examples = page.locator('.examples button');
   await expect(examples).toHaveCount(3);
+  // Two of six people took them for records about themselves (#182): they stand under words that say what they are, in quotation marks, and are no row.
+  await expect(page.getByRole('list', { name: 'You could say' }).getByRole('button')).toHaveCount(3); await expect(page.getByRole('heading', { name: 'You could say' })).toBeVisible();
+  await expect(page.locator('.examples q')).toHaveCount(3); await expect(page.locator('.examples :is(.row, .rows)')).toHaveCount(0); expect(await examples.allInnerTexts()).not.toContainEqual(expect.stringMatching(/\d/));
   expect(await page.getByRole('main').innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/);
   const words = await examples.first().innerText();
   await examples.first().click();
@@ -390,7 +393,8 @@ test('a picture that is chosen is kept: it is found, opened as it came, and forg
     await say(page, 'What did I say about receipt?'); await page.getByRole('main').getByRole('link').filter({ hasText: 'receipt.png' }).first().click();
     await expect(page.locator('.title')).toContainText('receipt.png');
     await page.screenshot({ path: `pictures/${info.project.name}/KeptFile.png` });
-    const [came] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Open the file' }).click()]); expect(came.suggestedFilename()).toBe('receipt.png'); expect(readFileSync(await came.path()).equals(PNG)).toBe(true);
+    await page.getByRole('button', { name: 'Open the file', exact: true }).click(); await expect.poll(() => page.getByRole('img', { name: 'receipt.png' }).evaluate((x: HTMLImageElement) => x.naturalWidth)).toBeGreaterThan(0);
+    const [came] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save: receipt.png', exact: true }).click()]); expect(came.suggestedFilename()).toBe('receipt.png'); expect(readFileSync(await came.path()).equals(PNG)).toBe(true);
     await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click(); await expect(page).not.toHaveURL(/#\/line\//);
   } finally { await s.close(); }
 });

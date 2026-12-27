@@ -63,9 +63,9 @@ test('a stop at the very moment the other phone answers counts: the same number 
     if (side === 'came') await step({ step: 'invite', id: 'x', base: BASE }); const waits = step(side === 'came' ? { step: 'came' } : { step: 'join', link, from: 'Arjun' }); await new Promise((r) => { setImmediate(r); }); await step({ step: 'stop' }); resolve(undefined); const b = await waits; assert.deepEqual([b.ok, b.digits], [false, undefined], side); assert.equal((await step({ step: 'same' })).ok, false); assert.deepEqual([let_in, no], [0, 1], `${side}: and the other phone hears it`);
   }
 });
-test('whoever begins anew with Google goes from their groups first, and what they added stays with the others', async () => {
+test('whoever forgets everything goes from their groups first, and what they added stays with the others', async () => {
   const t = new Town(); let wiped = 0; t.wipe = async () => { wiped++; return true; }; const meera = await t.person(), arjun = await t.person(), id = ok(await meera.e.groups({ step: 'make', name: 'Flat 402', from: 'Meera' })).id!; await lets(meera.e, arjun.e, id, 'Arjun'); await t.say(arjun, 'Add milk to the flat list'); await t.round(meera, arjun);
-  const d = await arjun.e.run({ do: 'clearOld', sure: true } as never); assert.ok(d.ok, JSON.stringify(d)); assert.equal(wiped, 1); await t.round(meera); const g = await page(meera, id); assert.deepEqual([g.face.who, g.rows.map((r) => [r.name, r.note.split(',')[0]])], ['only you so far', [['Milk', 'Arjun']]]);
+  assert.ok((await arjun.e.run({ do: 'forgetEverything', sure: true })).again); const d = await arjun.e.run({ do: 'forgetEverything', sure: true, again: true }); assert.ok(d.ok, JSON.stringify(d)); assert.equal(wiped, 1); await t.round(meera); const g = await page(meera, id); assert.deepEqual([g.face.who, g.rows.map((r) => [r.name, r.note.split(',')[0]])], ['only you so far', [['Milk', 'Arjun']]]);
 });
 test('with the switch off nothing leads to a page, and no step does anything', async () => {
   const t = new Town(), d = t.open(undefined, undefined, 'as it is'); for (const v of ['groups', 'shared'] as const) assert.deepEqual(await d.e.once(v, {}), { off: true }); for (const v of ['group', 'groupInvite'] as const) assert.deepEqual(await d.e.once(v, { id: 'x' }), { off: true }); assert.deepEqual(await d.e.once('groupOut', { id: 'x', who: 'y' }), { off: true });
@@ -80,4 +80,9 @@ test('what another app made up breaks no page: a day that is none does not get i
   const { t, meera, arjun, sid, hers } = await family(), them = (await arjun.e.shelves())!, tiles = { id: 'bad', role: 'task', name: 'Tiles', state: 'open', made: '2026-12-28T09:00', by: 'x', via: 'said' }, write = (more: object) => { try { them.raw(sid, [{ ...tiles, ...more } as never]); } catch { /* it is not taken */ } };
   for (const [i, bad] of [{ made: 'never' }, { made: '2026-99-99T77:00' }, { due: { day: 'soon' } }, { due: { day: '2026-02-31' } }, { text: 9 }].entries()) write({ id: `bad${i}`, ...bad }); write({ id: 'odd', holder: 'nobody we know' }); write({ id: 'none', name: '\u202e' });
   await t.round(meera, arjun); assert.deepEqual(hers.all()[0].items.map((i) => i.name).sort(), ['Tiles', '…']); const out = JSON.stringify([await page(meera, sid), await meera.e.once('shared', {}), await meera.e.once('groups', {}), await t.say(meera, 'Who has the tiles?')]); assert.doesNotMatch(out, /undefined|NaN|Invalid|\[object|\u202e|"name":""/);
+});
+test('somebody who was taken out is told on the page that stands open, also when that page was drawn just before', async () => {
+  const { t, arjun, sid, hers } = await family(), who = hers.all()[0].people.find((p) => p.name === 'Arjun')!.id, seen: (string | undefined)[] = [];
+  const stop = arjun.e.watch('group', { id: sid }, (g) => { seen.push((g as Partial<On<'group'>>).face?.over); }); await hers.takeOut(sid, who); await t.round(arjun); for (let i = 0; i < 100 && !seen.at(-1); i++) await new Promise((r) => { setTimeout(r, 20); }); stop();
+  assert.equal(seen[0], undefined); assert.match(seen.at(-1) ?? '', /^Nothing new comes here any more/);
 });

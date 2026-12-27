@@ -70,7 +70,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; /** For tests. 1: e
   if (joining) s.halfway = new Set(joining.over);
   return {
     joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
-    receive(changes, from) { const odd: number[] = []; for (const [i, b] of changes.entries()) { const c = readChange(b); if (c && (!from || deviceOf(c.at) === from[i])) s.receive(c); else odd.push(i); } return odd; },
+    receive(changes, from) { const odd: number[] = [], all: Change[] = []; for (const [i, b] of changes.entries()) { const c = readChange(b); if (c && (!from || deviceOf(c.at) === from[i])) all.push(c); else odd.push(i); } s.receiveAll(all); return odd; },
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
       // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.

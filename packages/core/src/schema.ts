@@ -124,6 +124,8 @@ export interface Happening extends Base {
   /** A place that may bring its hour forward, and never puts it off: `when.start` stands behind it and rings by itself, so an older version that does not know this
    *  field rings by the hour. Not looked at by `sound`: a place that cannot be read may cost the place and never the reminder. Read it with `byPlace` in places.ts. */
   byPlace?: ByPlace;
+  /** These were hours of their work, as the model said when it read the sentence (docs/decisions/219). Absent: nobody said. An older version counts them as told and no more. */
+  job?: true;
   /** A day of the phone's apps (docs/decisions/219): which one was open when, to five minutes. The sums are the effects; this is only for drawing the day. An older version draws none. */
   spells?: { thing: Id; at: Clock; minutes: number }[];
   /** A stretch that somebody gives to one thing, from the minute they began it (focus.ts, docs/decisions/222). Planned while it runs, done with its real minutes once it is over. Before that it counts nothing, here and in an older version. */

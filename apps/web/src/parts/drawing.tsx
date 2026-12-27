@@ -130,7 +130,7 @@ export function Lanes({ of, groups, children }: { of: Drawing; groups?: { name?:
   const named = groups?.some((g) => g.name);
   return (
     <div class="lanes">
-      <div class="lane-scale" aria-hidden="true"><Months d={of} now={<><span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></>} /></div>
+      <div class={/^\d+ /.test(of.months[0]?.text ?? '') ? 'lane-scale by-week' : 'lane-scale'} aria-hidden="true"><Months d={of} now={<><span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></>} /></div>
       <section class={named ? 'lane-row grouped' : 'lane-row'} aria-label={COPY.lines}>
         {named && groups?.map((g) => <h2 key={g.name} class="lane-group" style={{ gridColumn: `span ${g.span}` }}>{g.go ? <To place={g.go}>{g.name}</To> : g.name}</h2>)}
         {children}

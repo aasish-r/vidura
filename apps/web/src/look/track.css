@@ -18,6 +18,7 @@
 .lanes { --lane-tall: 420px; display: flex; gap: 0; padding: 0 16px; }
 .track-goals .lanes { --lane-tall: 490px; }
 .lane-scale { flex: none; width: 36px; display: flex; flex-direction: column; justify-content: flex-end; font: var(--type-chart); color: var(--ink-2); }
+.lane-scale.by-week { white-space: nowrap; }
 .lane-scale > div { position: relative; height: var(--lane-tall); border-block: 8px solid transparent; }
 .lane-scale span { position: absolute; }
 .lane-scale .is-now, .now-text { color: var(--plan); font-weight: 600; transform: translateY(calc(-100% - 2px)); }
@@ -109,6 +110,8 @@
 .lines-card { padding: 10px 14px 12px; }
 .lines-card .lanes { --lane-tall: 300px; padding: 0; }
 .lines-card .lane-scale { width: 30px; }
+.lines-card .lane-scale.by-week { width: 44px; }
+.laptop .lines-card .lane-scale.by-week { width: 56px; }
 .lines-card .lane-box, .lines-card .no-data { background: var(--canvas); }
 .time-card .card-head, .counted .card-head { margin-top: -4px; }
 .counted > .second, .counted .card-head .second, .spark-card .second { font: var(--type-meta); }
@@ -246,6 +249,11 @@
 .gap-card .pair .button { flex: 0 1 auto; padding-inline: 20px; }
 .when-card li:not(.when-free) .bar b { background: var(--attention-fill); }
 .when-card .when-free .bar b { background: var(--share-3); }
+
+/* ---- The past that was brought in ---- */
+.came-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 2px 16px; }
+.take-out { min-height: 48px; font: var(--type-second); font-weight: 600; color: var(--plan); }
+.gap-card > .second { margin-top: 4px; }
 
 /* ---- "What would you like to keep an eye on?" ---- */
 .begin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: clamp(24px, 8dvh, 72px) 20px 0; }

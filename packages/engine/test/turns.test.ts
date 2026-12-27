@@ -23,17 +23,16 @@ const from = (e: Host, id: string) => e.store.witnessedBy(id), things = (e: Host
 const flow = (h: Happening | undefined) => h?.effects.map((x) => [x.thing, x.n]);
 
 const filed: [string, Act[], (e: Host, t: Turn) => void][] = [
-  ['Lunch with the team, 450', [A('spend', { what: 'lunch with the team', amount: '450', day: 'today' })], (e, t) => { const [h] = haps(e, t.id); assert.deepEqual(flow(h), [['account', -45_000], ['food', 45_000]]); assert.equal(h.when.day, '2026-12-17'); }],
-  ['Zara 1200 yesterday', [A('spend', { what: 'Zara', amount: '1200', day: 'yesterday' })], (e, t) => { const [h] = haps(e, t.id); assert.deepEqual([h.when.day, h.effects[1].thing], ['2026-12-16', 'shopping']); }],
-  ['Paid 700 for frobnication', [A('spend', { what: 'frobnication', amount: '700', day: 'today' })], (e, t) => assert.equal(e.store.thing(haps(e, t.id)[0].effects[1].thing).name, 'Not sorted yet')],
-  ['Got 5000 from a refund', [A('receive', { what: 'refund', amount: '5000', day: 'today' })], (e, t) => assert.equal(haps(e, t.id)[0].effects.find((x) => x.thing === 'account')!.n, 500_000)],
-  ['Lent Divya 2000', [A('lend', { who: 'P1', amount: '2000', day: 'today' })], (e, t) => assert.deepEqual(flow(haps(e, t.id)[0]), [['account', -200_000], ['owed:divya', 200_000]])],
+  // Money that belongs to no plan is a note, in the words it was said in (#142).
+  ['Lunch with the team, 450', [A('spend', { what: 'lunch with the team', amount: '450', day: 'today' })], (e, t) => { assert.equal(haps(e, t.id).length, 0); assert.deepEqual(things(e, t.id).map((x) => [x.role, x.text]), [['note', 'Lunch with the team, 450']]); }],
+  ['Lent Divya 2000', [A('lend', { who: 'P1', amount: '2000', day: 'today' })], (e, t) => assert.deepEqual(things(e, t.id).map((x) => [x.role, x.text]), [['note', 'Lent Divya 2000']])],
+  ['Spent 1200 on the Goa trip yesterday', [A('spend', { what: 'Goa trip', amount: '1200', day: 'yesterday' })], (e, t) => { const [h] = haps(e, t.id); assert.equal(h.when.day, '2026-12-16'); assert.deepEqual(h.effects.filter((x) => x.kind === 'serves').map((x) => [x.thing, x.n, x.unit]), [['goa', 120_000, 'INR']]); }],
   ['I have to call the bank', [A('task', { what: 'call the bank' })], (e, t) => { const [x] = things(e, t.id); assert.deepEqual([x.role, x.parent, x.state, x.name, x.guessed], ['task', 'personal', 'open', 'Call the bank', ['minutes']]); assert.equal(haps(e, t.id).length, 0); }],
   ['Call the bank on Tuesday at 11', [A('task', { what: 'call the bank', day: 'tue', time: '11:00' })], (e, t) => assert.equal(haps(e, t.id)[0].when.start, '2026-12-22T11:00')],
   ['Buy a cake next week', [A('task', { what: 'buy a cake', day: 'next-week' })], (e, t) => { const [x] = things(e, t.id); assert.deepEqual([x.due, x.needs], [{ day: '2026-12-27' }, { notBefore: '2026-12-21T00:00' }]); }],
-  ['Dentist on Tuesday at four and paid Kiran 500 for cake', [A('event', { what: 'Dentist', day: 'tue', time: '16:00' }), A('spend', { what: 'cake', who: 'P1', amount: '500', day: 'today' })], (e, t) => { assert.equal(haps(e, t.id).length, 2); assert.equal(haps(e, t.id).find((h) => h.text === 'Cake')!.about, 'kiran'); assert.equal(haps(e, t.id).find((h) => h.text === 'Dentist')!.give, 'fixed'); }],
+  ['Dentist on Tuesday at four and paid Kiran 500 for cake', [A('event', { what: 'Dentist', day: 'tue', time: '16:00' }), A('spend', { what: 'cake', who: 'P1', amount: '500', day: 'today' })], (e, t) => { assert.equal(haps(e, t.id).find((h) => h.text === 'Dentist')!.give, 'fixed'); assert.equal(haps(e, t.id).length, 1); assert.match(things(e, t.id).find((x) => x.role === 'note')!.text!, /cake.*500/i); }],
   ['Call home every Sunday at nine', [A('event', { what: 'call home', day: 'sun', time: '21:00', repeat: 'weekly' })], (e, t) => { assert.deepEqual(things(e, t.id)[0].rule, { freq: 'week', on: [0], from: '2026-12-20', at: '21:00', minutes: 60 }); assert.ok(e.store.between('2026-12-27', '2026-12-27').some((h) => h.thing === things(e, t.id)[0].id)); }],
-  ['Hostel is 22,000 on the 1st', [A('spend', { what: 'hostel', amount: '22,000', day: '2027-01-01', repeat: 'monthly' })], (e, t) => { const r = things(e, t.id).find((x) => x.role === 'rhythm')!; assert.deepEqual([r.rule!.monthDay, r.does!.map((x) => x.n)], [1, [-2_200_000, 2_200_000]]); }],
+  ['Hostel is 22,000 on the 1st', [A('spend', { what: 'hostel', amount: '22,000', day: '2027-01-01', repeat: 'monthly' })], (e, t) => { const r = things(e, t.id).find((x) => x.role === 'rhythm')!; assert.deepEqual([r.name, r.rule!.monthDay, r.does], ['Hostel, ₹22,000', 1, undefined]); }],
   ['Tuition every Tuesday at 5 pm until 31 March', [A('event', { what: 'tuition', day: 'tue', time: '17:00', until: '2027-03-31', repeat: 'weekly' })], (e, t) => { const [x] = things(e, t.id); assert.equal(x.rule!.until, '2027-03-31'); assert.equal(e.store.between('2026-12-17', '2027-12-31').filter((h) => h.thing === x.id).length, 15); assert.match(t.line!, /^Tuition, every week, from Tue 22, until Wed 31 Mar, at 17:00\.$/); }],
   ['Exercises every day till the 20th', [A('task', { what: 'exercises', day: 'today', until: '2027-01-20', repeat: 'daily' })], (e, t) => { assert.equal(things(e, t.id)[0].rule!.until, '2027-01-20'); assert.match(t.line!, /^Exercises, every day, .*until Wed 20 Jan\.$/); }],
   ['EMI of 12,000 every month until March 2028', [A('spend', { what: 'EMI', amount: '12,000', day: 'today', until: '2028-03-31', repeat: 'monthly' })], (e, t) => assert.equal(things(e, t.id).find((x) => x.role === 'rhythm')!.rule!.until, '2028-03-31')],
@@ -43,7 +42,7 @@ const filed: [string, Act[], (e: Host, t: Turn) => void][] = [
   ['Slept 11 to 6', [A('log', { what: 'slept', day: 'today', time: '23:00', until: '06:00' })], (e) => { const n = e.store.touching('sleep').filter((h) => h.when.day === '2026-12-17' && h.state === 'done'); assert.equal(n.length, 1, 'one night, one record'); assert.deepEqual([n[0].when.start, n[0].effects[0].n], ['2026-12-16T23:00', 420]); }],
   ['Weight 63.9', [A('log', { what: 'weight', amount: '63.9 kg', day: 'today' })], (e, t) => assert.deepEqual(haps(e, t.id)[0].effects, [{ thing: 'weight', kind: 'reads', n: 63_900, unit: 'g' }])],
   ['Count my headaches', [A('track', { what: 'headaches' })], (e, t) => assert.deepEqual(things(e, t.id)[0].line, { unit: 'count', shape: 'sum', kind: 'body' })],
-  ['Save 60,000 for a trip by March', [A('goal', { what: 'trip', amount: '60,000', day: '2027-03' })], (e, t) => { const l = things(e, t.id).find((x) => x.role === 'line')!; assert.deepEqual([l.target?.value, l.target?.by, e.store.thing(l.parent!).role], [6_000_000, '2027-03-31', 'goal']); }],
+  ['Save 60,000 for a trip by March', [A('goal', { what: 'trip', amount: '60,000', day: '2027-03' })], (e, t) => { const all = things(e, t.id).filter((x) => x.id !== 'personal'), g = all.find((x) => x.role === 'goal')!; assert.deepEqual([g.name, g.due], ['Trip, 60,000', { day: '2027-03-31' }]); assert.ok(!all.some((x) => x.role === 'line'), 'and no fund'); }],
   ['Remember that Asha is vegetarian', [A('remember', { what: 'Asha is vegetarian', who: 'P1' })], (e, t) => assert.deepEqual([things(e, t.id)[0].role, things(e, t.id)[0].about], ['known', 'asha'])],
   ['Note: the blue tiles, not the green', [A('note', { what: 'the blue tiles, not the green' })], (e, t) => assert.equal(things(e, t.id)[0].role, 'note')],
   ['Call me Meera', [], (e) => assert.equal(e.store.thing('address').text, 'Meera')],
@@ -58,25 +57,16 @@ test('the rent that is on record already is not filed a second time', async () =
   const e = demoEngine({ relay: reads(A('spend', { what: 'rent', amount: '22,000', day: '2027-01-01', repeat: 'monthly' })) }), was = life(e.store), t = await e.say('Rent is 22,000 on the 1st'); assert.match(t.line!, /^Rent is on record already: ₹22,000/); assert.equal(life(e.store), was);
 });
 test('words that are only words are kept word for word, and make nothing', async () => { const e = demoEngine({ relay: reads(A('words', { what: 'Good film. Tired, but glad I went.' })) }), was = life(e.store), t = await e.say('Good film. Tired, but glad I went.'); assert.deepEqual([t.became, t.change], [[], undefined]); assert.equal(life(e.store), was); assert.ok((await e.once('words', { day: '2026-12-17' })).rows.some((r) => r.name === 'Good film. Tired, but glad I went.')); });
-test('a loan comes back: what is owed goes to nothing, and it is not income', async () => {
-  let acts = [A('lend', { who: 'P1', amount: '2000', day: 'today' })]; const e = demoEngine({ relay: async (job) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' } }); await e.say('Lent Divya 2000'); const line = e.store.thing('owed:divya'); assert.equal(balance(e.store, line, '2026-12-17'), 200_000);
-  acts = [A('receive', { who: 'P1', amount: '2000', day: 'today' })]; await e.say('Divya gave me 2000 back'); assert.equal(balance(e.store, line, '2026-12-17'), 0); sound(e.store);
-});
-test('a new life: the first sentences make what they need, and an account with no figure has no balance', async () => {
-  const e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: reads(A('spend', { what: 'dinner', amount: '600', day: 'today' }), A('task', { what: 'passport' })) }); await yes(e); const t = await e.say('Paid 600 for dinner, and passport'); assert.equal(t.state, 'done', t.line); sound(e.store);
-  const acct = [...e.store.things()].find((x) => x.line?.kind === 'account')!; assert.equal(balance(e.store, acct, '2026-12-17'), null); assert.equal((await e.once('tasks', { side: 'personal' })).counts.personal, 1); assert.match((await e.once('track', { page: 'money' })).line!, /₹600, food, today/);
-});
 
-test('twenty euros abroad: a line of its own, and the total at home does not move', async () => { const e = demoEngine({ relay: reads(A('spend', { what: 'coffee', amount: '€20', day: 'today' })) }), was = (await e.once('track', { page: 'money' })).groups[0].cards[0].value, t = await e.say('Coffee €20'); assert.deepEqual(flow(haps(e, t.id)[0])!.map((x) => x[1]), [-2_000, 2_000]); assert.equal((await e.once('track', { page: 'money' })).groups[0].cards[0].value, was); sound(e.store); });
 
 // ---- the same id is one sentence
 test('the same id twice is one sentence, at the same time and later', async () => {
-  let asked = 0; const relay: Relay = async (job, input) => { asked++; await new Promise((r) => setTimeout(r, 5)); return reads(A('spend', { what: 'dinner', amount: '600', day: 'today' }))(job, input); }, e = demoEngine({ relay });
-  const [a, b] = await Promise.all([e.say('Dinner 600, was it', undefined, undefined, 'one'), e.say('Dinner 600, was it', undefined, undefined, 'one')]), c = await e.say('Dinner 600, was it', undefined, undefined, 'one'); assert.deepEqual([b, c], [a, a]); assert.equal(asked, 1); assert.equal(haps(e, 'one').length, 1);
+  let asked = 0; const relay: Relay = async (job, input) => { asked++; await new Promise((r) => setTimeout(r, 5)); return reads(A('spend', { what: 'Goa trip', amount: '600', day: 'today' }))(job, input); }, e = demoEngine({ relay });
+  const [a, b] = await Promise.all([e.say('Goa trip 600, was it', undefined, undefined, 'one'), e.say('Goa trip 600, was it', undefined, undefined, 'one')]), c = await e.say('Goa trip 600, was it', undefined, undefined, 'one'); assert.deepEqual([b, c], [a, a]); assert.equal(asked, 1); assert.equal(haps(e, 'one').length, 1);
   await assert.rejects(e.say('x', undefined, undefined, 'electricity'), /taken/);
 });
 test('stopped at any statement: the words are never lost, the entry is never made twice, and the answer comes', async () => {
-  const text = 'Dinner was 600 I think', acts = reads(A('spend', { what: 'dinner', amount: '600', day: 'today' })), opts = (sql: ReturnType<typeof nodeSql>): Options => ({ sql, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: acts }); let stops = 0, kept = 0;
+  const text = 'Dinner was with Asha I think', acts = reads(A('event', { what: 'dinner with Asha', day: 'today' })), opts = (sql: ReturnType<typeof nodeSql>): Options => ({ sql, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: acts }); let stops = 0, kept = 0;
   for (let at = 0; ; at++) {
     const sql = nodeSql(), one = createEngine(opts(sql)); await one.idle(); await yes(one); let n = 0, dead = false;
     // From this statement on the disk takes nothing more, as if the phone had died there.
@@ -90,14 +80,14 @@ test('stopped at any statement: the words are never lost, the entry is never mad
 // ---- without a model
 test('offline: a simple thing is filed as heard, the rest is kept and waits on the day; back online they are read, in order, and the clock is the one they were said at', async () => {
   let way: Relay = none, at = NOW * 60_000; const e = demoEngine({ relay: (j, i) => way(j, i), clock: () => at });
-  const a = await e.say('Dinner 600'), b = await e.say('The thing with the landlord tomorrow, you know'); assert.deepEqual([a.state, a.provisional, b.state], ['done', true, 'kept']); assert.match(a.line!, /As heard/);
+  const a = await e.say('Dinner today at 9 pm'), b = await e.say('The thing with the landlord tomorrow, you know'); assert.deepEqual([a.state, a.provisional, b.state], ['done', true, 'kept']); assert.match(a.line!, /As heard/);
   assert.deepEqual((await e.once('day', { day: '2026-12-17' })).waiting?.map((w) => w.id), [b.id], 'what was filed as heard has its rows in the day, and is not listed as waiting'); let waiting = 0; e.status((s) => { waiting = s.waiting; }); await new Promise((r) => setTimeout(r)); assert.equal(waiting, 2);
-  way = async (job, input) => job !== 'understand' ? { ok: false, why: 'late' } : { ok: true, out: { unsure: 'none', acts: (input as { said: string }).said.startsWith('Dinner') ? [A('spend', { what: 'Dinner at Toit', amount: '600' })] : [A('event', { what: 'landlord', day: 'tomorrow' })] } };
+  way = async (job, input) => job !== 'understand' ? { ok: false, why: 'late' } : { ok: true, out: { unsure: 'none', acts: (input as { said: string }).said.startsWith('Dinner') ? [A('event', { what: 'Dinner at Toit', day: 'today' })] : [A('event', { what: 'landlord', day: 'tomorrow' })] } };
   at += 26 * 3_600_000; e.tick(); await e.idle(); assert.deepEqual(haps(e, a.id).map((h) => h.when.day), ['2026-12-17'], 'with no day named, it is the day it was said'); assert.equal((await e.once('turn', { id: a.id })).provisional, undefined);
   assert.equal(haps(e, b.id)[0].when.day, '2026-12-18', 'tomorrow is the day after it was said'); assert.equal((await e.once('day', { day: '2026-12-17' })).waiting, undefined); assert.equal(waiting, 0); sound(e.store);
 });
 test('back online and read differently: the first filing is taken back, in the same change', async () => {
-  let way: Relay = none, at = NOW * 60_000; const e = demoEngine({ relay: (j, i) => way(j, i), clock: () => at }), a = await e.say('Milk 60'); assert.equal(haps(e, a.id)[0].effects.length, 2);
+  let way: Relay = none, at = NOW * 60_000; const e = demoEngine({ relay: (j, i) => way(j, i), clock: () => at }), a = await e.say('Milk 60'); assert.equal(things(e, a.id)[0].role, 'note');
   way = reads(A('task', { what: 'milk' })); at += 600_000; e.tick(); await e.idle(); const t = await e.once('turn', { id: a.id }); assert.match(t.line!, /read this again and changed it/); assert.equal(haps(e, a.id).length, 0); assert.equal(things(e, a.id)[0].role, 'task'); sound(e.store);
 });
 test('while nothing can be read, the way to the model is not asked every minute', async () => { let asked = 0, at = NOW * 60_000; const e = demoEngine({ clock: () => at, relay: async () => { asked++; return { ok: false, why: 'offline' }; } }); await e.say('The thing with the landlord, you know'); asked = 0; for (let i = 0; i < 180; i++) { at += 60_000; e.tick(); await e.idle(); } assert.ok(asked >= 5 && asked <= 10, String(asked)); });
@@ -120,8 +110,8 @@ test('the day changed between the question and the choice: it is drawn again and
 });
 test('staying in writes nothing but the answer', async () => { const e = demoEngine({ relay: film }), was = life(e.store), t = await e.say('Should I go to the film with Asha tonight at 7:30? 600'); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'no' })).ok); assert.equal(life(e.store), was); assert.equal((await e.once('turn', { id: t.id })).state, 'done'); });
 test('a question back: the option that is tapped is filed, and a figure alone completes the last sentence', async () => {
-  const e = demoEngine({ relay: async (job) => job === 'understand' ? { ok: true, out: { acts: [A('spend', { what: 'the plumber', day: 'today' })], unsure: 'amount' } } : { ok: false, why: 'late' } }), t = await e.say('Paid the plumber'); assert.equal(t.state, 'asking'); assert.match(t.question!.text, /How much/);
-  const b = await e.say('850'); assert.equal(b.state, 'done', b.line); assert.equal(haps(e, b.id)[0].effects[1].n, 85_000); assert.match(haps(e, b.id)[0].text!, /plumber/i);
+  const e = demoEngine({ relay: async (job) => job === 'understand' ? { ok: true, out: { acts: [A('spend', { what: 'the Goa trip', day: 'today' })], unsure: 'amount' } } : { ok: false, why: 'late' } }), t = await e.say('Paid for the Goa trip'); assert.equal(t.state, 'asking'); assert.match(t.question!.text, /How much/);
+  const b = await e.say('850'); assert.equal(b.state, 'done', b.line); assert.deepEqual(haps(e, b.id)[0].effects.filter((x) => x.kind === 'serves').map((x) => [x.thing, x.n]), [['goa', 85_000]]);
 });
 
 // ---- what must not happen
@@ -154,32 +144,17 @@ test('words that brought up the care page are kept, and never quoted, found or s
 test('did I take it? Not marked is said as not marked, and a mark says when', async () => {
   const at = Date.UTC(2026, 11, 20, 6), e = demoEngine({ at, relay: reads(A('ask_records', { what: 'vitamin', day: 'today' })) }); assert.match((await e.say('Did I take the vitamin?')).line!, /not marked\. I cannot tell/); await e.run({ do: 'tick', id: 'vitaminday@2026-12-20', done: true }); assert.match((await e.say('Did I take the vitamin today?')).line!, /, today: marked at 11:30\.$/);
 });
-test('a figure in an answer is the figure on the page', async () => {
-  const e = demoEngine({ relay: reads(A('ask_records', { what: 'food' })) }), t = await e.say('How much did I spend on food this month?'), bar = (await e.once('track', { page: 'money' })).groups[0].cards[0].bars!.find((b) => b.label === 'Food')!.text; assert.equal(t.lists![0].rows[0].right, bar);
-});
 test('"plan my week" and its page count the same things', async () => { const e = demoEngine(), t = await e.say('Plan my week'), p = await e.once('planned', { change: t.change! }), n = /^(\w+) placed/.exec(t.line!)![1]; assert.equal(/^(\w+) placed/.exec(p.line)![1], n); assert.equal(/(\w+) (does|did) not fit/.exec(p.line)?.[1], /(\w+) (does|did) not fit/.exec(t.line!)?.[1]); });
 test('an error inside a turn keeps the words, says so, and says nothing about why', async () => { const e = demoEngine({ relay: async () => { throw new Error('secret detail'); } }), t = await e.say('The thing with the landlord, you know'); assert.equal(t.state, 'kept'); assert.match(t.line!, /did not work\. Your words are kept/); assert.doesNotMatch(JSON.stringify([...e.store.recs.values()]), /secret detail/); });
 test('"done" is never in the future, whatever day the model gives', async () => {
   for (const [act, words] of [['log', 'Ran 5 km'], ['done', 'Watered the plants'], ['lend', 'Lent someone 200']] as const) { const e = demoEngine({ relay: reads(A(act, { what: words, day: 'tomorrow', ...(act === 'lend' ? { amount: '200' } : {}) })) }), before = new Set(e.store.recs.keys()); const t = await e.say(words); await e.idle(); assert.notEqual(t.state, 'kept'); sound(e.store); for (const r of e.store.recs.values()) if (!before.has(r.id) && !isThing(r) && r.state === 'done') assert.ok(r.when.day <= '2026-12-17', `${words}: ${r.when.day}`); }
 });
-test('two people called Kiran: who owes it is asked and never picked; one of that name is simply that one; and no third Kiran is made', async () => {
-  const people = (e: Host, ...names: string[]) => e.store.commit('meera', names.map((name) => ({ id: name.toLowerCase().replace(' ', '-'), role: 'person' as const, name, by: 'meera', via: 'said' as const }))), all = (e: Host) => [...e.store.things()].filter((x) => x.role === 'person' && /^zoya/i.test(x.name)).length, said = reads(A('lend', { who: 'Zoya', amount: '350', day: 'today' }));
-  const one = demoEngine({ relay: said }); people(one, 'Zoya Shah'); await one.say('zoya owes me 350'); assert.equal(balance(one.store, one.store.thing('owed:zoya-shah'), '2026-12-17'), 35_000); assert.equal(all(one), 1);
-  const two = demoEngine({ relay: said }); people(two, 'Zoya Shah', 'Zoya Rao'); const t = await two.say('zoya owes me 350'); assert.equal(t.state, 'asking'); assert.deepEqual(t.question!.options.map((x) => x.label), ['Zoya Shah', 'Zoya Rao']); assert.ok(![...two.store.recs.keys()].some((k) => k.startsWith('owed:zoya')));
-  await two.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.equal(balance(two.store, two.store.thing('owed:zoya-rao'), '2026-12-17'), 35_000); assert.equal(all(two), 2); sound(two.store);
-  const lunch = demoEngine({ relay: reads(A('event', { what: 'Lunch with Zoya', who: 'Zoya', day: 'tomorrow', time: '13:00' })) }); people(lunch, 'Zoya Shah', 'Zoya Rao'); assert.equal((await lunch.say('Lunch with Zoya tomorrow at one')).state, 'done'); assert.equal(all(lunch), 2);
-});
-test('a word that nothing calls a person makes nobody new and stays in the text; somebody called, paid or owing is still put on record', async () => {
+test('a word that nothing calls a person makes nobody new and stays in the text; somebody called is still put on record', async () => {
   const people = (e: Host) => [...e.store.things()].filter((x) => x.role === 'person').map((x) => x.name), has = (e: Host, n: string) => people(e).includes(n);
   const say = async (said: string, ...acts: Act[]) => { const e = demoEngine({ relay: reads(...acts) }), n = people(e).length, t = await e.say(said); assert.notEqual(t.state, 'kept', said); sound(e.store); return { e, t, n: people(e).length - n }; };
   const a = await say('Order the Kelvin tomorrow', A('task', { what: 'order', who: 'Kelvin', day: 'tomorrow' })); assert.equal(a.n, 0); assert.equal(things(a.e, a.t.id)[0].name, 'Order, Kelvin'); assert.equal(things(a.e, a.t.id)[0].about, undefined);
-  const b = await say('Kelvin cake 500', A('spend', { what: 'Kelvin cake', who: 'Kelvin', amount: '500', day: 'today' })); assert.equal(b.n, 0); assert.equal(haps(b.e, b.t.id)[0].text, 'Kelvin cake');
+  const b = await say('Kelvin cake 500', A('spend', { what: 'Kelvin cake', who: 'Kelvin', amount: '500', day: 'today' })); assert.equal(b.n, 0); assert.equal(things(b.e, b.t.id)[0].text, 'Kelvin cake 500');
   const c = await say('Call Zoya tomorrow', A('task', { what: 'call Zoya', who: 'Zoya', day: 'tomorrow' })); assert.equal(c.n, 1); assert.ok(has(c.e, 'Zoya')); assert.equal(things(c.e, c.t.id).find((x) => x.role === 'task')!.name, 'Call Zoya');
-  const d = await say('Zoya, 300, still owing', A('lend', { who: 'Zoya', amount: '300', day: 'today' })); assert.equal(d.n, 1);
-});
-test('a sum with a slip in it is asked for, and the one that was meant is one tap away', async () => {
-  const e = demoEngine({ relay: reads(A('spend', { what: 'rent', amount: '2300', day: 'today' })) }), t = await e.say('paid two thousand three hundrd for rent'); assert.equal(t.state, 'asking'); assert.deepEqual(haps(e, t.id).filter((h) => h.effects.length), []); assert.deepEqual(t.question!.options.map((o) => o.label), ['₹2,300']);
-  await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const [h] = haps(e, t.id).filter((x) => x.effects.length); assert.equal(flow(h)?.[0][1], -230_000); sound(e.store);
 });
 test('a choice that names nothing is asked about, and the answer is read with it, with or without a connection', async () => {
   const seen: string[] = [], relay: Relay = async (job, i) => { seen.push(`${job} ${(i as { said?: string }).said}`); return reads(A('choice', { what: '3 crocin at once' }))(job, i); }, e = demoEngine({ relay });

@@ -29,7 +29,7 @@ if (broken !== undefined) {
   });
   const near = pick(fileURLToPath(root), MUTANTS, (x) => [x.file, SUITES[x.tests]]), only = near ? '' : process.argv[2] ?? '', [share, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), missed: string[] = []; let run = 0;
   for (const [i, x] of MUTANTS.entries()) {
-    if (near ? !near.includes(x) : !`${x.rule} ${x.file}`.includes(only) || i % of !== share) continue;
+    if (near ? !near.includes(x) || near.indexOf(x) % of !== share : !`${x.rule} ${x.file}`.includes(only) || i % of !== share) continue;
     const times = readFileSync(new URL(x.file, root), 'utf8').split(x.find).length - 1;
     if (times !== 1) { missed.push(`"${x.rule}": its line stands ${times} times in ${x.file}`); console.log(`? ${x.rule}`); continue; }
     const r = await tried(i, SUITES[x.tests]);

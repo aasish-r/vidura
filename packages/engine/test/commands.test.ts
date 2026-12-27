@@ -42,7 +42,7 @@ test('an undo names what it took back, and says how many more there were', async
   const of = async (cmd: Command) => { const e = demoEngine(); return (await e.run({ do: 'undo', change: (await e.run(cmd)).change! })).what; };
   assert.equal(await of({ do: 'tick', id: 'electricity', done: true }), 'Pay the electricity bill');
   assert.match((await of({ do: 'place', ids: 'all', from: '2026-12-21', to: '2026-12-27' }))!, /^Book the flights and [2-9] more$/);
-  const e = demoEngine(), t = await e.say('Lunch 400'); assert.equal((await e.run({ do: 'undo', change: t.change! })).what, 'Lunch', 'not the sentence as well');
+  const e = demoEngine(), t = await e.say('Lunch 400'); assert.equal((await e.run({ do: 'undo', change: t.change! })).what, 'Lunch 400', 'not the sentence as well');
 });
 
 test('what cannot be done is refused whole, and writes nothing', async () => {

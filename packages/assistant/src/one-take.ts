@@ -5,8 +5,8 @@ import type { Deed } from './acts.ts';
 import type { Own } from './own-words.ts';
 import { hoursSaid, saysNo } from './dose-alone.ts';
 import { KIN, ownerOf } from './alike.ts';
-import { doseIn, saysMedicine, namedIn, namesOne, strange } from './medicine.ts';
-import { namesOf } from './turn.ts';
+import { doseIn, saysMedicine, namedIn, namesOne, strange, timesADay } from './medicine.ts';
+import { daysWords, namesOf } from './turn.ts';
 
 /** What stands before the first name: "Take", "I have to take my", "Remind Amma to take", "Give Amma", which stands here as "Amma's" (whose.ts). */
 const VERB = /(?<!\p{L})(?:take|taking|swallow|pop|tomar|tomarme|tomo|toma|(?:dar(?:le)?|dale) a (?:mi )?\p{L}+|give (?:(?:my|our) )?\p{L}+(?:['’]s)?|(?<=^|[,;.]\s*)\p{L}+['’]s)(?:\s+(?:my|the|mi|el|la))?\s*$/iu;
@@ -86,6 +86,26 @@ const OFTEN = /(?<!\p{L})(?:every|each|daily|everyday|on|for|until|till|(?:once|
 /** "Both except Sunday": it says that the condition is meant for each. */
 const ALL = /(?<!\p{L})(?:both(?: of them)?|all of them|each of them)\s+/giu;
 const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these|those|only|unless|until|till|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?))(?!\p{L})/iu;
+/** "Take Folic acid at 8 pm for 10 days and Methotrexate at 9 pm until 5 January": each says its own days and nothing stands behind them for all, and one of them holds what a look at both together cannot keep apart, an end or "three times a day". Then each is looked at alone, as behind one "take" (#114). */
+export async function eachAlone(secondLook: typeof import('./dose-said.ts').secondLook, said: string, acts: Act[], own: Act[], h: Hands, each: Own | undefined): Promise<Own | undefined> {
+  if (!each || each.shared || !await free(said, acts, own, h, each)) return each;
+  // Of two with one hour between them the hour is meant for both (#116), so only "three times a day" is asked for hours of its own.
+  const at = own.map((a) => acts.indexOf(a)), often = own.some((a, k) => !a.time && !!timesADay(each[at[k]]!)); if (own.some((a) => a.time) && own.some((a, k) => !a.time && !timesADay(each[at[k]]!) && !hoursSaid(each[at[k]]!).length)) return each;
+  const alone = often || (await Promise.all(own.map((a, k) => secondLook(each[at[k]]!, [a], [a], h, undefined, bare(a.what))))).some((x) => x); return alone ? Object.assign([...each], { last: each.last, tail: '', shared: at }) : each;
+}
+/** Two medicines of one's own, each with its own words, and nothing in the sentence that takes days from the other one, ends it, or may stand for both. A closed form, because a reader found what an open one lets through: an end that is lost, my tablet under Amma's name, and "avoid Telma" that rings. What does not fit stays with the question about the whole sentence. */
+export const free = async (said: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<boolean> => {
+  const names = own.map((a) => bare(a.what)), somebody = [...namesOf(h.me).filter((x) => x.trim()).map(quoted), KIN].join('|'), odd = (x: string) => { const [first, ...rest] = x.split(/\s+/); return NOT_NOW.test(x) || (!namesOne(first) && namesOne(rest.join(' '))); };
+  if (new Set(names.map((x) => x.toLowerCase())).size !== 2 || each.tail || names.some(odd) || LINKED.test(said) || OTHERS.test(said) || ownerOf(said) !== undefined || new RegExp(String.raw`(?<!\p{L})(?:${somebody})(?!\p{L})`, 'iu').test(said)) return false;
+  return (await Promise.all(own.map(async (a) => { const x = each[acts.indexOf(a)]; return !!x && !(EXCEPT.test(x) && FOR.test(x)) && await daysWords(a, said, each, acts.indexOf(a), h) !== said; }))).every((x) => x);
+};
+/** One begins where the other ends, or a beginning is said that may be both's. */
+const LINKED = /(?<!\p{L})(?:from|starting|starts?|beginning|begins?|then|after that|afterwards|phir|instead|se|desde|luego)(?!\p{L})/iu;
+/** Somebody else takes it, whoever that is. */
+const OTHERS = /(?<!\p{L})(?:takes|needs|give|gives|(?:remind|tell|ask) (?!me(?!\p{L}))\p{L}+)(?!\p{L})/iu;
+/** Not to be taken now, said with a word that is no plain no. */
+const NOT_NOW = /^(?:avoid|pause|hold|withhold|suspend|leave|finish|end|quit|stop|skip|drop|cancel|reduce|refuse|miss|pausa|evita\p{L}*)(?!\p{L})/iu;
+const EXCEPT = /(?<!\p{L})(?:except|excluding|but|other than|apart from)(?!\p{L})/iu, FOR = /(?<!\p{L})for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?)(?!\p{L})/iu;
 /** Several medicines behind one "take", each with the condition that is meant for all of them (one-take.ts): each is looked at alone, and each has its own question. Asked about together, two are one record with both names, or the second is lost (#151). */
 export async function looks(secondLook: typeof import('./dose-said.ts').secondLook, whole: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<{ of: Act[]; deeds: Deed[]; a: Answer }[]> {
   const shared = own.filter((a) => each.shared?.includes(acts.indexOf(a))), rest = own.filter((a) => !shared.includes(a)), got: { of: Act[]; deeds: Deed[]; a: Answer }[] = [];

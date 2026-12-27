@@ -24,6 +24,8 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
   if (!isThing(r)) {
     if (r.act === 'said') return { to: 'said', id: r.id };
     const t = c.s.find(r.thing), line = r.effects.map((e) => c.s.find(e.thing)).find((x) => x?.role === 'line' && x.page);
+    // Money leads to the plan it was for, and any other payment to its own page: the account it left holds many (#142).
+    if (r.act === 'do' && r.effects.some((e) => isMoney(e.unit))) { const plan = c.s.find(r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit))?.thing); return (t && goTo(c, t)) ?? (plan ? goTo(c, plan) : undefined) ?? { to: 'line', id: r.id }; }
     return goTo(c, t) ?? (line ? { to: 'line', id: line.id } : undefined);
   }
   switch (r.role) {
@@ -32,6 +34,7 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
     case 'goal': case 'project': return { to: 'goal', id: r.id };
     case 'line': return { to: 'line', id: r.id };
     case 'note': return { to: 'note', id: r.id };
+    case 'file': { const n = c.s.find(r.parent); return n?.role === 'note' ? { to: 'note', id: n.id } : { to: 'line', id: r.id }; }
     case 'known': return { to: 'fact', id: r.id };
     case 'question': return { to: 'bell' };
     case 'person': return { to: 'known', about: r.id };

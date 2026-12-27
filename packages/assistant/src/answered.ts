@@ -9,10 +9,11 @@ import { onlyEnglish, say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
+import { sumAsked } from './rests.ts';
 import type { Send } from './speak.ts';
 import { grief, tender } from './tender.ts';
 import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
-import { owned } from './whose.ts';
+import { firstNames, owned } from './whose.ts';
 
 /** English, Hindi, and the five in the order of CLAIMED. They stand here and not with the others, because only this answer needs them. No native speaker has read them. */
 const YET = {
@@ -61,14 +62,20 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   const nothingOf = (x: string) => (x.trim().split(/\s+/).length < 4 && x.trim() !== said.trim() ? say('foundNothing', { words: x.trim() }, quiet) : say('notTold', {}, quiet));
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
   const meds = h.me.medicines ?? [], rules = meds.length || saysMedicine(said) || namesOne(said) ? await doseRules() : undefined; if (meds.length && !rules) return { ...a, state: 'kept', line: say('failed', {}, quiet), again: true };
-  const tells = !!rules?.asksTook(said) && (rules.askedOf(owned(said), meds).length > 0 || q.some((x) => saysMedicine(`${x.what} ${usual(said, meds)}`))), dosing = tells ? rules!.daysAsked(usual(said, meds), h.me.today, h.me.now) : undefined, w = q[0].when;
-  const mine = tells ? [] : namedIn(owned(said), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); if (l.plan) seen.plan ??= l.plan; if (l.noSuch) seen.noSuch = true; if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) seen.must ??= l.must; };
+  const tells = !!rules?.asksTook(said) && (rules.askedOf(owned(said, firstNames(h.me)), meds).length > 0 || q.some((x) => saysMedicine(`${x.what} ${usual(said, meds)}`))), dosing = tells ? rules!.daysAsked(usual(said, meds), h.me.today, h.me.now) : undefined, w = q[0].when;
+  const mine = tells ? [] : namedIn(owned(said, firstNames(h.me)), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); if (l.plan) seen.plan ??= l.plan; if (l.noSuch) seen.noSuch = true; if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) seen.must ??= l.must; };
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it, and no yes and no no stands in it: only what is on record, with its name, its day and its hour (decision 151).
   if (dosing) {
     const last = !h.me.doseDay && rules!.asksWhen(said, dosing), days = h.me.doseDay ? [h.me.doseDay] : dosing.days.length ? dosing.days : [w.day ?? h.me.today];
     // Which day it is about is in their words. A week, or a day that nobody understood, is asked, and never answered with today (#77 h).
     if (!h.me.doseDay && !last && (dosing.odd || (!dosing.days.length && (w.week || w.month || w.untilDay || (w.day && w.day > h.me.today))))) return { ...a, state: 'asking', question: rules!.whichDay(dosing, h, v) };
     const l = await h.look({ ...q[0], took: { days, ...(last ? { last: true as const } : {}) } }); if (l.dose) return { ...a, state: 'done', line: rules!.doseAnswer(l.dose, said, { ...dosing, days }, h, v) };
+  }
+  // Money that is asked for: what was told for a plan, or the notes, and never a total (rests.ts).
+  const asks = q.length ? sumAsked(q[0], said, h.me) : undefined; if (asks) {
+    const of = asks.plan ? [asks.plan] : asks.among ?? [], l = await h.look({ ...q[0], spent: of }), show = l.found.map((f) => f.id);
+    if (of.length) return { ...a, state: 'done', show, line: of.map((p) => { const own = l.sums.filter((s) => s.of?.includes(p.id)); return own.length ? say('planSoFar', { plan: p.name, sums: own.map((s) => s.value).join(', ') }, quiet) : say('planNothing', { plan: p.name }, quiet); }).concat(l.sums.length ? say('onlyTold', {}, quiet) : []).join(' ') };
+    return { ...a, state: 'done', show, line: `${say('notCounted', {}, quiet)} ${say(show.length ? 'notesOfIt' : 'noNoteOfIt', {}, quiet)}` };
   }
   for (const x of q) await look(x);
   // Whole days are told whole, by code: a model that words them could leave out the dentist (#153).

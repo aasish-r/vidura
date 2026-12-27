@@ -8,9 +8,25 @@ import { pick } from './changed.ts';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['a share of the orders that failed is passed over', 'tools/safe/lives.ts', 'return all.every(Boolean) ? 0 : 1;', 'return all.some(Boolean) ? 0 : 1;', 'tools/safe/test/lives.test.ts', 'each share is played once'],
+  ['a line of code behind two slashes is not seen', 'tools/safe/slashes.ts', "if (/[;}]$/.test(tail) &&", 'if (false &&', 'tools/safe/test/slashes.test.ts', 'code behind a remark'],
+  ['an entry of a list behind two slashes is not seen', 'tools/safe/slashes.ts', 'if (/^[[{(].*,$/.test(tail) &&', 'if (false &&', 'tools/safe/test/slashes.test.ts', 'code behind a remark'],
+  ['two versions are compared, and both are the same one', 'tools/safe/borrowed.ts', "=== path.join(realpathSync(folder), 'packages', name) ?", '!== folder ?', 'tools/safe/test/borrowed.test.ts', 'borrowed packages'],
+  ['a test goes by the clock on the wall and nobody says so', 'tools/safe/clocks.ts', 'CLOCK.test(text', 'false && CLOCK.test(text', 'tools/safe/test/clocks.test.ts', 'a clock without a reason'],
+  ['a clock with its reason above it is refused all the same', 'tools/safe/clocks.ts', " && !REASON.test(all[i - 1] ?? '')", '', 'tools/safe/test/clocks.test.ts', 'a clock with a reason'],
+  ['a short piece is measured by one step of the clock', 'tools/safe/own-time.ts', 'while (used < long)', 'while (!n)', 'tools/safe/test/clocks.test.ts', 'shorter than a step'],
+  ['the time of the slow first calls is counted in', 'tools/safe/own-time.ts', 'Math.min(best, used / n)', 'used / n + (best === Infinity ? 0 : best)', 'tools/safe/test/clocks.test.ts', 'quickest round'],
+  ['a life that failed is counted as a good one', 'tools/safe/lives.ts', "return n('fail') || (code && n('tests')) ? 'failed' :", 'return', 'tools/safe/test/lives.test.ts', 'no good lives'],
+  ['dice that were never thrown make a green run', 'tools/safe/lives.ts', 'return bad || !n.size ? 1 : 0;', 'return 0;', 'tools/safe/test/lives.test.ts', 'makes the run red'],
   ['a join goes in with planted faults nobody has played', 'tools/team/push.ts', 'if (open.length) stop(4,', 'if (open.length > 99) stop(4,', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
   ['green for another commit is green for this one', 'tools/team/faults.ts', '&& l.commit === commit && older(', '&& older(', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
-  ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok }', 'list: list.name, green: true }', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],
+  ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok,', 'list: list.name, green: true,', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],
+  ['the careful ones alone are written down as all', 'tools/team/faults.ts', '!(all && l.careful) && ', '', 'tools/team/test/faults.test.ts', 'the careful ones alone are not all'],
+  ['the faults about medicines hold no push', 'tools/safe/changed.ts', 'strict dose doses', 'strict', 'tools/team/test/faults.test.ts', 'danger, medicines, keys'],
+  ['every planted fault holds a push again', 'tools/team/faults.ts', "...(all ? [] : ['--careful']), '--count')", "'--count')", 'tools/team/test/faults.test.ts', 'about something else holds no push'],
+  ['main stays untested without a word where the last commit skips the runs', 'tools/team/push.ts', ".test(said)) for (const w of", ".test('')) for (const w of", 'tools/team/test/faults.test.ts', 'what GitHub passes over'],
+  ['a commit that was green on its branch is played again on main', '.github/workflows/web.yml', "!cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'speed')", "!inputs.only || inputs.only == 'all' || inputs.only == 'speed'", 'tools/safe/test/workflows.test.ts', 'first looks whether'],
+  ["Safari's engine runs though nobody asked", '.github/workflows/engine.yml', String.raw`|| '[\"chromium\"]')`, String.raw`|| '[\"chromium\",\"webkit\"]')`, 'tools/safe/test/workflows.test.ts', 'only when somebody asks'],
   ['a list that ended early counts as played', 'tools/team/faults.ts', 'code === 0 && played >= n', 'code === 0', 'tools/team/test/faults.test.ts', 'a list that ends early'],
   ['a list that cannot count has no faults', 'tools/team/faults.ts', "throw new Error(`${list.script} does not say", "return { list, n: 0 }; if (!list) throw new Error(`${list.script} does not say", 'tools/team/test/faults.test.ts', 'one that cannot count stops the push'],
   ['a part of a run on GitHub counts as the whole', 'tools/team/faults.ts', " && !/, only /.test(r.display_title)", '', 'tools/team/test/faults.test.ts', 'a whole green run on GitHub'],
@@ -39,7 +55,7 @@ const BREAKS = [
   ['a secret is taken from any branch', '.github/workflows/look.yml', '    environment: reading\n', '', 'tools/safe/test/workflows.test.ts'],
   ['install scripts run', '.npmrc', 'ignore-scripts=true', 'ignore-scripts=false', 'tools/safe/test/packages.test.ts'],
   ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
-  ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
+  ['a package ships that nobody listed', 'apps/web/shipped.txt', /^hpke .*\n/m, '', 'apps/web/test/shipped.test.ts'],
   ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
   ['every page may speak to Google', 'apps/front/build.ts', '[rule(\'/*\', HEADERS)', '[rule(\'/*\', { ...HEADERS, \'Content-Security-Policy\': AT_GOOGLE })', 'apps/front/test/front.test.ts'],
   ['at /g the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
@@ -50,6 +66,7 @@ const BREAKS = [
   ['a line of the message is taken for the place', 'workers/shared/src/log.ts', 'from = head.length + message.length', 'from = stack.indexOf("\\n")', 'workers/shared/test/log.unit.test.ts'],
   ['a line is searched however long it is', 'workers/shared/src/log.ts', /\{1,80\}\\\.\(\?:ts\|js\|mjs\)([\s\S]*?)from \+ 300/, (_, between) => `+\\.(?:ts|js|mjs)${between}stack.length`, 'workers/shared/test/log.unit.test.ts'],
   ['the phone app makes requests past the rules of its page', 'apps/android/app/src/main/assets/capacitor.config.json', '"CapacitorHttp": { "disabled": true }', '"CapacitorHttp": {}', 'apps/android/test/guard.test.ts'],
+  ['in a test nobody looks for what a sentence costs us', 'tools/safe/sums.ts', '(ABOUT_US.test(q) ? q : "\'\'")', '"\'\'"', 'tools/safe/test/sums.test.ts', 'a word about us is found there too'],
   ['a page says what a sentence costs us', 'docs/testing.md', '# Where a test runs', '# Where a test runs\n\nA sentence costs $77.', 'tools/safe/test/sums.test.ts'],
   ['a version goes online before its new address is there', 'workers/online.ts', 'if (said !== ours) throw', 'if (said !== said) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['what is added to a file on the way is not noticed', 'workers/live.ts', 'if (!here.equals(there)) throw', 'if (!there.length) throw', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
@@ -90,8 +107,8 @@ if (process.argv[2] === '--lines') {
   }
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
 }
-// --since origin/main: only those near what has changed.
-const mine = pick(root, BREAKS, (b) => [b[1], b[4]]) ?? BREAKS;
+// --since origin/main: only those near what has changed. Words of a fault's name: only those.
+const words = process.argv[2] ?? '', mine = pick(root, BREAKS, (b) => [b[1], b[4]]) ?? BREAKS.filter((b) => b[0].includes(words)); if (!mine.length) { say(`No fault has "${words}" in its name, so nothing is proven`); process.exit(1); }
 for (const test of new Set(mine.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
 let missed = 0;
 for (const [what, file, from, to, test, name] of mine) {

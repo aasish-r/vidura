@@ -126,13 +126,6 @@ export const committed = (s: Store, line: Id, a: Day, b: Day) => s.between(a, b)
 /** HaveOwe. */
 export const haveOwe = (s: Store, now: Day) => { const v = s.things().filter((t) => ['account', 'fund', 'loan'].includes(t.line?.kind ?? '') && !t.with).map((t) => ({ t, v: balance(s, t, now) })).filter((x): x is { t: Thing; v: number } => x.v !== null); return { have: v.filter((x) => x.v > 0), owe: v.filter((x) => x.v < 0) }; };
 
-/** Time: every minute of the stretch goes to exactly one kind; what is left was not seen. A minute claimed twice goes to the earlier kind in `order`. */
-export function ledger(s: Store, a: Day, b: Day, zone: string, kindOf: (h: Happening) => string | undefined, order: string[]) {
-  const A = instant(wall(a, '00:00'), zone), B = instant(wall(addDays(b, 1), '00:00'), zone), took = new Uint8Array(B - A), out: Record<string, number> = {};
-  const done = s.between(addDays(a, -7), addDays(b, 2)).filter((h) => h.state === 'done' && h.act === 'do').map((h) => ({ h, kind: kindOf(h) }));             // a night belongs to the day it ends on, and nothing that is done lasts longer than a week
-  for (const [i, k] of order.entries()) { for (const { h, kind } of done) { if (kind !== k) continue; const x = span(h.when, zone); if (x) for (let t = Math.max(x[0], A); t < Math.min(x[1], B); t++) if (!took[t - A]) took[t - A] = i + 1; } out[k] = 0; }
-  let unseen = 0; for (const q of took) if (q) out[order[q - 1]]++; else unseen++; return { ...out, unseen, total: B - A } as Record<string, number>;
-}
 /** Bell: questions still open, and tasks due before their next free chance that have no day. */
 export const bell = (s: Store, me: Id, d: Day) => [...s.things('question').filter((t) => t.state === 'open' && (!t.with || t.by !== me)), ...noDay(s, me, d).filter((t) => t.due && t.due.day <= addDays(d, 4))];
 /** Said: a sentence and what it became: every record whose `from` is that sentence, and every change it caused. */

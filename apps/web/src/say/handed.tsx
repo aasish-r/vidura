@@ -1,13 +1,11 @@
-// What came of a file that was handed over: one line with its Undo, or the one question it left open.
+// What came of a file that was handed over: one line with its Undo.
 import { COPY } from '../copy.ts';
-import { Paper } from '../parts/paper.tsx';
 import { Button, Undo } from '../parts/words.tsx';
-import { type Handed, handed, held, putAway, settle } from './hand.ts';
+import { type Handed, handed, held, putAway } from './hand.ts';
 
 function One({ h }: { h: Handed }) {
   const d = h.done;
-  if (!d) return <li class="handed-one"><p>{COPY.readingFile(h.name)}</p></li>;
-  if (d.asks) return <li><Paper title={h.name} asks={d.asks} onAnswer={(option) => settle(h, d.asks!, option)} /></li>;
+  if (!d) return <li class="handed-one"><p>{COPY.keepingFile(h.name)}</p></li>;
   return <li class="handed-one"><p><span class="second">{h.name}</span>{d.line}</p>{d.change && <Undo change={d.change} />}<Button look="text" small onClick={() => putAway(h.id)}>{COPY.close}</Button></li>;
 }
 export const HandedList = () => (

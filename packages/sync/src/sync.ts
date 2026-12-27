@@ -3,7 +3,7 @@
 import { NewerKey, RingError, TooNew, equal } from '@vidura/crypto';
 import { type Account, Forgotten, Refused } from './account.ts';
 import { decode, encode } from './cbor.ts';
-import { type Box, type Fold, type Head, type Lost, NAMED, type Part, Unfit, boxIn, boxOut, partIn, partOut } from './format.ts';
+import { type Box, CHANGES, type Fold, type Head, type Lost, NAMED, type Part, Unfit, boxIn, boxOut, partIn, partOut } from './format.ts';
 import { type Merge, tagOf } from './merge.ts';
 import { LIMITS, type Row, type Snap, type Why, isNo } from './protocol.ts';
 import type { Sent, Store, Write } from './store.ts';
@@ -93,7 +93,9 @@ const nameOf = ([dev, n]: Lost): string => `${dev}:${n}`, PART = 'part', among =
 const LISTS = new WeakMap<Lost[], Set<string>>();
 /** It lacks part of a snapshot, and nothing has been put together yet. Such a device writes nothing down for the others. */
 const holed = (m: Meta): boolean => !!m.missing?.snap && !m.missing.pool, inside = (some: number[] | undefined, all: number[] | undefined): boolean => (some ?? []).every((d) => !!all?.includes(d));
-const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
+const BOX_TEXT = 256_000, MARGIN = 5_000;
+/** So much of what others sent is held open at a time. A box of a few KB can hold 4 MB, and one answer some thousand boxes. The rest of the answer waits its turn, and what is taken in is written down before it. */
+export const TOGETHER = 8_000_000;
 
 /** What Sync needs of an account: its number, the key, and a way to the server. */
 export type Access = Pick<Account, 'dev' | 'others' | 'vault' | 'lock' | 'call' | 'follow' | 'refresh' | 'renew'> & Partial<Pick<Account, 'finish'>>;
@@ -226,7 +228,7 @@ export class Sync {
   /** Everything written since the last box goes into a new one: about two seconds of work, or as much as fits. */
   async #box(): Promise<void> {
     for (;;) {
-      const all = this.#store.pending(AT_ONCE), { mark, forgets, wants, missing, has } = this.#meta, changes: Uint8Array[] = [];
+      const all = this.#store.pending(CHANGES), { mark, forgets, wants, missing, has } = this.#meta, changes: Uint8Array[] = [];
       if (!all.length && !mark && !wants && !this.#says()) return;
       // One change may be nearly as long as a box, so what has gathered before it goes alone.
       for (let size = 0; changes.length < all.length && size < BOX_TEXT && (!size || size + all[changes.length].length <= CHANGE_MAX);) { size += all[changes.length].length; changes.push(all[changes.length]); }
@@ -236,7 +238,7 @@ export class Sync {
     }
   }
   async #seal(n: number, b: Box) { const plain = await boxOut(b); return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }
-  async #open(n: number, dev: number, box: Uint8Array): Promise<Box> { return boxIn(this.#account.lock.open({ at: 'box', dev, n }, box)); }
+  async #open(n: number, dev: number, box: Uint8Array, weighs?: (n: number) => void): Promise<Box> { return boxIn(this.#account.lock.open({ at: 'box', dev, n }, box), weighs); }
 
   async push(): Promise<void> {
     await this.settle(); await this.#box();
@@ -279,7 +281,7 @@ export class Sync {
       this.#clock(r.now); await this.#account.follow(r.ring);
       const { skip } = this.#meta; if (skip && 'seq' in skip && skip.to === undefined) this.#save({ skip: { ...skip, to: r.head } });
       if (r.snap) { if (r.snap.upto <= cursor) throw new Fault('withheld'); await this.#join(r.snap); continue; }
-      if (r.rows.length) await this.#take(r.rows);
+      for (let rows = r.rows; rows.length;) rows = await this.#take(rows);
       if (this.#meta.cursor >= r.head) return r.head;
       if (!r.rows.length) throw new Fault('withheld');
     }
@@ -294,14 +296,16 @@ export class Sync {
     }
   }
 
-  async #take(rows: Row[]): Promise<void> {
-    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, lost = new Set<number>(), mine = new Set<number>(), odd = new Set<number>(); let copied = false, /** How far the server's own snapshot goes, and whether it was asked: once for all of these boxes. */ there = this.#meta.folded, asked = false;
+  /** Gives back what is left of them, when they are too much to be held at once. */
+  async #take(rows: Row[]): Promise<Row[]> {
+    let held = 0; const weighs = (n: number) => { held += n; }, opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, lost = new Set<number>(), mine = new Set<number>(), odd = new Set<number>(); let copied = false, /** How far the server's own snapshot goes, and whether it was asked: once for all of these boxes. */ there = this.#meta.folded, asked = false;
     for (const r of rows) {
+      if (held > TOGETHER) break;
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;
       // A box under my number that I did not make: this device is a copy, or an old backup of one.
       if (r.dev === this.#meta.dev && (sent ? !equal(sent.box, r.box) : r.n > this.#meta.n)) { copied = true; break; }
       try {
-        const { fold, lacksMore, ...box } = await this.#newer(() => this.#open(r.n, r.dev, r.box));
+        const { fold, lacksMore, ...box } = await this.#newer(() => this.#open(r.n, r.dev, r.box, weighs));
         // A device that says it folded is held to it. Were it believed, one that never did could keep everybody else from it, and what was forgotten would lie on the server for good.
         // The same for one that says which snapshot it could not read.
         if (!asked && Math.max(fold?.upto ?? 0, lacksMore ?? 0) > there) { asked = true; const now = await this.#account.call('pull', { after: 0, max: 1 }); if (!isNo(now)) there = now.snap?.upto ?? 0; }
@@ -364,6 +368,7 @@ export class Sync {
     if (m.skip && 'seq' in m.skip && m.cursor >= (m.skip.to ?? m.skip.seq)) m.skip = null;
     if (opened.length) this.#save(m, done ? { done } : {});
     if (copied) { await this.#account.renew(); await this.settle(); }
+    return held > TOGETHER && !copied && opened.length && this.#meta.cursor === rows[opened.length - 1].seq ? rows.slice(opened.length) : [];
   }
   /** Read the log again from its start, where somebody has written down what was missing here. Not more often than now and then: it is the whole copy each time, and another device's word is enough for it. */
   #fromTheStart(m: Meta): boolean {

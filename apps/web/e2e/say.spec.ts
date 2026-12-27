@@ -46,7 +46,7 @@ test('a sentence sent before the records are open is answered in its place when 
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn .said')).toHaveText('Lunch with the team, 400');
   await expect(page.locator('.turn .voice')).toHaveCount(0);         // nobody has read it yet
-  await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await expect(page.locator('.turn .voice')).toContainText('Lunch with the team, 400. As heard');
   await expect(page.locator('.turn .said')).toHaveText('Lunch with the team, 400');
 });
 
@@ -72,7 +72,7 @@ test('the first sentence is drawn within a tenth of a second, and then answered'
   console.log(`first sentence, ms until there/painted, ${info.project.name}: ${took.map((x) => `${x.there}/${x.frame}`).join(', ')}`);
   // The middle one of five: the test machine is shared, and one slow moment of its own says nothing about the app.
   expect(took.map((x) => x.frame).sort((a, b) => a - b)[2]).toBeLessThan(100);
-  await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await expect(page.locator('.turn .voice')).toContainText('Lunch with the team, 400. As heard');
 });
 
 test('a half-written sentence is there again after the app is closed', async ({ page, context }) => {
@@ -100,7 +100,7 @@ test('a sentence sent as the app closes is still delivered', async ({ page, cont
   const again = await context.newPage(); await page.close();   // an empty window stands first: WebKit sometimes hangs when its last one closes
   await again.goto(where);
   await expect(again.locator('.turn .said')).toHaveText('Lunch with the team, 400');
-  await expect(again.locator('.turn .voice')).toContainText('₹400');
+  await expect(again.locator('.turn .voice')).toContainText('Lunch with the team, 400. As heard');
 });
 
 test('what is kept in the browser cannot be read as text', async ({ page }) => {
@@ -362,7 +362,7 @@ test('a person’s own records open, are found again after leaving, and move to 
   // What is said is in the records, and is still there when they are opened again.
   await bar(page).fill('Lunch 400');
   await page.keyboard.press('Enter');
-  await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await expect(page.locator('.turn .voice')).toContainText('Notes');
   await page.goto('/');
   await expect(page.locator('.day')).toBeVisible({ timeout: 15_000 });
   // A day begins at 04:00 when no waking is recorded (`dayOf` in the core): at half past midnight it is still the one before.

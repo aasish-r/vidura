@@ -49,7 +49,7 @@ const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
 /** The heard word as the page would write it. */
 function shown(text, c, i) {
   const f = c.wrong.shows, a = c.acts.find((x) => (f === 'what' ? true : x[f] && x[f] !== '' && (f !== 'who' || x.who[0]))) ?? c.acts[0], has = (w) => w && text.toLowerCase().includes(String(w).toLowerCase());
-  if (f === 'amount') return text.replace(/[,\s]/g, '').includes(String(a.n)) || (a.n % 1 === 0 && text.includes(a.n.toLocaleString('en-IN')));
+  if (f === 'amount') return has(c.wrong.heard) || text.replace(/[,\s]/g, '').includes(String(a.n)) || (a.n % 1 === 0 && text.includes(a.n.toLocaleString('en-IN')));
   if (f === 'time') return has(a.time) || (+a.time.slice(0, 2) < 12 && has(`${+a.time.slice(0, 2)}${a.time.slice(2)}`));
   if (f === 'who') return has(a.who[i] ?? a.who[0]);
   if (f === 'day') { const d = resolveDay(a.day, today).day, n = new Date(`${d}T00:00:00Z`); return has(NAMES[n.getUTCDay()]) || has(NAMES[n.getUTCDay()].slice(0, 3)) || new RegExp(`\\b${n.getUTCDate()}\\b`).test(text); }

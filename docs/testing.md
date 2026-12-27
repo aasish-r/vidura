@@ -4,8 +4,8 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 | Where | What |
 | --- | --- |
-| The team's machine, before a push | `npm run check`, the evaluation sets, the engine in Chromium and WebKit, the world tests, breaks, syncing the long way (`RUNS`, all shares) |
-| GitHub, by itself, on `main` | everything, once, after work was joined |
+| The team's machine, before a push | `npm run check`, the evaluation sets, the engine in Chromium, the world tests, breaks, syncing the long way (`RUNS`, all shares) |
+| GitHub, by itself, on `main` | everything that what was joined touches, once. Not again where the same commit was green as a whole on its branch (`seen.yml`) |
 | GitHub, when somebody asks: `gh workflow run <file> --ref <branch>` | what a team's machine cannot do: the Android emulator, macOS, the measured speeds, pictures the lead has to see |
 | GitHub, always | the code scan, and pull requests from outside |
 
@@ -13,20 +13,28 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **`check` plays the evaluation sets too, when a file they hang on has changed** (`tools/safe/sets.ts`, about a minute more on four processors, and half a minute when one is red). The list is the one in `.github/workflows/evals.yml`. A set that your branch turned red stops the push and names the sentences. One that was red on `main` already, or whose answers are only stale, is a line. The hours and the parted sentences take minutes each and stay with GitHub.
 
-**One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not ten. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
+**We build for Android and Chrome** (the owner, 27 December). Safari's engine, Firefox, the Mac and the simulated iPhone start only when somebody asks: `-F safari=true` for `web.yml`, `-F others=true` for `engine.yml`, and `SAFARI=1` for `npm run tested`. A red there holds nothing up.
+
+**On a branch ask for the check and for the kind you touched, never for all six.** They run on `main`.
+
+**`[skip ci]` in the last commit of a push to `main` makes GitHub start nothing.** `tools/team/push` then starts by itself what the push has touched, and leaves out what was green already for that commit. Whoever pushes in another way has to do it by hand.
+
+**One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not all. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
 
 **Before every run you ask GitHub for: `npm run quick`,** under half a minute. It looks at types, lint, the lines of the planted faults and every size limit. Has what a model is told changed, it also counts the saved answers that no longer fit, a line and not a red, and takes half a minute longer. On 23 December four runs of `check` between 04:51 and 05:02 were red by one of these, and with three of them the web and engine runs of the same commit had been asked for too, while everybody else waited.
 
 **What is already inside the step being joined is not asked for again by its team:** the run on the joined commit judges it. A team asks for the one part that judges what it is mending (`-f only=...`).
 
-**`tools/team/faults`** plays every planted fault that stands on what a branch has touched, from all seven lists, in a copy of the commit, and writes down what was green. Each list does it by itself too: `--since origin/main`, and with `--count` it only says how many. What is green already for this commit is not played again. The list of the Android app is played on GitHub only: `gh workflow run android.yml --ref <your branch>`.
+**`tools/team/faults`** plays the planted faults that stand on what a branch has touched and are about danger, medicines, keys or what leaves the device, from all seven lists, in a copy of the commit, and writes down what was green. Which files those are says `careful` in `tools/safe/changed.ts`; the name of a fault's file or of its test decides. Only these hold a push. `--all` plays the others too; without it they play on `main`. Each list does it by itself too: `--since origin/main`, and with `--count` it only says how many. What is green already for this commit is not played again. The list of the Android app is played on GitHub only: `gh workflow run android.yml --ref <your branch>`.
 
-**`npm run lines`** says in some seconds whether every planted fault still finds its line and its test, whether every test that a decision names is there, whether two decisions have one number, and whether something is built that no part of the app calls (`tools/safe/called.ts`), and whether a branch carries unfinished work that the owner took out (`tools/safe/kept.ts`). It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
+**`npm run lines`** says in some seconds whether every planted fault still finds its line and its test, whether every test that a decision names is there, whether two decisions have one number, and whether something is built that no part of the app calls (`tools/safe/called.ts`), whether code stands behind `//` where it never runs (`tools/safe/slashes.ts`), and whether a branch carries unfinished work that the owner took out (`tools/safe/kept.ts`). It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
 
 ## A limit of time counts the test's own time
 
-- **Work is measured with `process.cpuUsage()` and not with `performance.now()`.** The clock on the wall also counts what the machine does for others. On 25 December the same page took 314 ms on a quiet machine and 1,748 on a busy one, over its limit of 1,500; its own time was 405 and 320. `own` in `packages/assistant/test/long.test.ts` shows how.
-- Where something *waits*, for a phone or a server, the wall is right, and the limit has to be generous.
+- **Work is measured with `own` or `each` from `tools/safe/own-time.ts`, and not with `performance.now()`.** `npm run lines` names a test that reads a clock by itself. The clock on the wall also counts what the machine does for others. On 25 December the same page took 314 ms on a quiet machine and 1,748 on a busy one, over its limit of 1,500; its own time was 405 and 320.
+- **The process's own clock moves in steps, of 4 ms on our machines.** What is shorter is repeated: `each`. On 26 December `leans.test.ts` read 3 and 12 ms for work that takes 4 and 12, and was red in one run of ten on a quiet machine, the same night in which it had been moved to that clock.
+- **Two sizes are compared four times apart, and what is over is asked again.** Twice the size takes up to three times as long in honest work and four times in bad work. Four times the size takes 4 to 9 times as long, and 16 or more.
+- Where something *waits*, for a phone or a server, the wall is right, and the limit has to be generous. `// waits:` and for what, on the line or above it, says so.
 
 ## A wait has an end, and says what it saw
 
@@ -41,11 +49,11 @@ What counts is the tree, not the commit. A team that closes has the newest `main
 
     Tested-tree: <git rev-parse HEAD^{tree}> check evals engine world breaks sync
 
-**`npm run tested` does it:** it runs all of that, each part in a copy of the tree of its own, side by side on more than four processors and one lane after the other on fewer, and writes the line in a commit when everything was green. `npm run tested -- check world` runs a part, and the line names that part only. It never pushes. `pictures` is in it too: all pages in both browsers, without the lead's look at them.
+**`npm run tested` does it:** it runs all of that, each part in a copy of the tree of its own, side by side on more than four processors and one lane after the other on fewer, and writes the line in a commit when everything was green. `npm run tested -- check world` runs a part, and the line names that part only. It never pushes. `pictures` is in it too: all pages in Chromium, without the lead's look at them.
 
 **The emulator** starts in a step of its own (`apps/android/phone.sh`): Android says "booted" once and then drops its connection for a moment, and a command sent just then ended the whole start. When "The phone starts" is red, nothing of ours has run: start the job again. When "Everything that is tried on the phone" is red, it is ours. Two phones share the checks (`HALF`), and each check is in the half where it stands in `device.ts`. A new one below the line `half = SECOND` may use nothing that a check above it has left behind.
 
-**The Mac** is `macos-26-intel`, a standard machine, free for public repositories. On 22 December the arm64 ones came for 8 of 20 jobs, and GitHub gave the others up after a quarter of an hour. The Intel one came for 7 of 7 within seconds to a few minutes (the last of six at once waited until another was free) and was green each time; it works 8 to 18 minutes. `macos-15-intel` comes as quickly, but its simulated iPhone did not open our page. `engine.yml`, started by hand on a team's branch, asks for the Mac only when the branch changed what lies between the engine and the browser's files since it left `main` (the list is in the workflow). After a push to `main` it runs when that part was changed, and before anything goes online it is a must. To have it anyway: `-f mac=true`. **When GitHub ends its Intel Macs:** back to `macos-latest`, and only then a way to ask again by itself when none came.
+**The Mac** is `macos-26-intel`, a standard machine, free for public repositories. On 22 December the arm64 ones came for 8 of 20 jobs, and GitHub gave the others up after a quarter of an hour. The Intel one came for 7 of 7 within seconds to a few minutes (the last of six at once waited until another was free) and was green each time; it works 8 to 18 minutes. `macos-15-intel` comes as quickly, but its simulated iPhone did not open our page. It runs only when somebody asks: `engine.yml` with `-F others=true`. **When GitHub ends its Intel Macs:** back to `macos-latest`, and only then a way to ask again by itself when none came.
 
 **The iPhone app** (`ios.yml`) is built and tried in a simulated iPhone on that same Mac, and is started by hand only: `gh api -X POST repos/aasish-r/vidura/actions/workflows/ios.yml/dispatches -f ref=<branch>`. No push starts it, so it takes no Mac from another team. The app itself is on its way (#139).
 

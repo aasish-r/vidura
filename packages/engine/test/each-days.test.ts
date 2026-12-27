@@ -213,3 +213,38 @@ test('on the phone alone a course and "three times a day" are asked, and never c
 test('"every day" beside "every day except Sunday": the exception is the other one\'s', async () => {
   const t = await tell('Take Pan every day at 8 pm and Pan D every day except Sunday at 8 pm', [M('Pan', 'daily'), M('Pan D', 'daily')], [...medicine('Pan', '07:00'), ...medicine('Pan D', '07:00')]); await t.yes(); assert.equal(t.of(exact('Pan')), 'daily', t.asked.join(' / ')); assert.equal(t.of(exact('Pan D')), '1,2,3,4,5,6');
 });
+
+// #114, point 1: on the phone alone, two medicines with an end, several hours or "three times a day" of their own were one record with both names.
+const names = (e: Awaited<ReturnType<typeof tell>>['e']) => e.store.things('rhythm').map((x) => x.name).sort(), last = (a: Awaited<ReturnType<typeof tell>>, name: RegExp) => a.e.store.between('2026-12-23', '2027-02-20').filter((x) => x.thing && name.test(a.e.store.find(x.thing)?.name ?? '') && x.state === 'planned').map((x) => x.when.start?.slice(0, 10)).sort().at(-1);
+test('two courses in one sentence are asked by name, and each ends on its own day', async () => {
+  for (const [one, other] of [['Folic acid', 'Methotrexate'], ['Vitamin D', 'Vitamin B12']]) for (const model of [false, true]) {
+    const said = `Take ${one} every day at 8 pm for 10 days and ${other} every day at 9 pm until 5 January`, a = model ? await read(said, M(one, 'daily'), M(other, 'daily', { time: '21:00' })) : await alone(said, []);
+    assert.equal(a.of(new RegExp(one)), 'nothing', 'unasked nothing rings for ever'); await a.yes(); assert.equal(a.asked.length, 2, said); assert.match(a.asked[0], new RegExp(`^${one}, every day, until Fri 1 Jan, at 20:00`)); assert.match(a.asked[1], new RegExp(`^${other}, every day, until Tue 5 Jan, at 21:00`));
+    assert.deepEqual([names(a.e), last(a, new RegExp(one)), last(a, new RegExp(other)), a.at(new RegExp(one)), a.at(new RegExp(other))], [[one, other].sort(), '2027-01-01', '2027-01-05', '20:00', '21:00'], said);
+  }
+  // Neither says "every day", and both are counted from today.
+  const b = await alone('Take Folic acid at 8 pm for 10 days and Methotrexate at 9 pm for 5 days', []); await b.yes(); assert.deepEqual([names(b.e), last(b, /Folic/), last(b, /Metho/)], [['Folic acid', 'Methotrexate'], '2027-01-01', '2026-12-27']);
+});
+test('"three times a day" beside another medicine is asked for its hours, and takes none of the other one', async () => {
+  for (const [said, one, other, days] of [['Take Metformin three times a day and Methotrexate on Sundays at 8 pm', 'Metformin', 'Methotrexate', '0'], ['Take Folic acid every day at 8 pm and the BP tablet three times a day', 'BP tablet', 'Folic acid', 'daily'], ['Take Metformin twice a day and Telma every day at 9 pm', 'Metformin', 'Telma', 'daily']]) {
+    const a = await alone(said, []), q = (await a.turn()).question!; assert.match(q.text, new RegExp(`At what times, for ${one}\\?`), said); await a.e.run({ do: 'choose', turn: (await a.turn()).id, key: q.options.at(-1)!.key }); await a.yes(); assert.deepEqual([a.of(new RegExp(one)), a.of(new RegExp(other))], ['nothing', days], said);
+  }
+});
+test('two hours a day beside a weekly medicine stay every day\'s, and the weekly one is asked', async () => {
+  const a = await alone('Take Metformin every day at 8 am and 8 pm and Methotrexate every Sunday at 9 pm', []); assert.equal(a.of(/Metformin/), 'daily'); assert.equal(a.of(/Methotrexate/), 'nothing'); await a.yes(); assert.equal(a.of(/Methotrexate/), '0'); assert.equal(a.at(/Methotrexate/), '21:00'); assert.match(a.at(/Metformin/), /08:00/); assert.match(a.at(/Metformin/), /20:00/);
+});
+test('a medicine that says no hour never gets the one beside it unasked, and an end that may be meant for both is asked about', async () => {
+  const lost = await alone('Take Folic acid after breakfast and the BP tablet at 9 pm', []); assert.match((await lost.turn()).question!.text, /Folic acid/); assert.equal(lost.at(/Folic/), '');
+  for (const said of ['Take Folic acid twice a day and Methotrexate every day', "Take Amma's Telma every day and Thyronorm every Sunday at 9 pm", "Take Amma's Telma every day and Methotrexate every day at 7 am and 9 pm", 'Take Metformin every day at 8 pm and Telma every day at 9 pm for 10 days', 'Take Metformin every day at 8 pm for 10 days and Telma every day at 9 pm', "Take Amma's Telma for 5 days and the BP tablet every day at 9 pm until 5 January"]) {
+    const a = await alone(said, []); assert.ok((await a.turn()).question, said); assert.deepEqual(names(a.e), [], said);
+  }
+});
+test('what an independent reader found: no end is lost, no tablet goes under another name, and none that is to be avoided rings', async () => {
+  for (const said of ['Take Metformin at 8 am for 10 days and Telma at 9 pm until 5 January', 'Take Metformin at 8 am until 5 January and Telma at 9 pm for 10 days', "Amma's Metformin three times a day and my Metformin daily at 9 pm", "Amma's Metformin three times a day and Telma daily at 9 pm", 'Amma takes Metformin three times a day and Telma once a day at 9 pm', 'Give Zoya Metformin three times a day and Telma daily at 9 pm', 'Metformin three times a day and avoid Telma daily at 9 pm', 'Metformin three times a day and pause Telma daily at 9 pm', 'Metformin three times a day and boycott Telma daily at 9 pm']) {
+    const a = await alone(said, []); assert.deepEqual(names(a.e), [], said); assert.ok((await a.turn()).question, said);
+  }
+  // One begins after the other, or both on the day that is said first: no end is counted from today.
+  for (const said of ['Take Metformin at 8 am for 10 days, then Telma at 8 am for 5 days', 'From Monday take Metformin at 8 am for 10 days and Telma at 9 pm for 5 days', 'Take Metformin at 8 am for 10 days and avoid Telma at 9 pm for 5 days']) { const q = (await (await alone(said, [])).turn()).question!; assert.ok(!q.options.some((o) => o.key === 'yes' || /^Yes/.test(o.label)), said); }
+  // With a reader the same: a tablet beside Amma's is not mine without a question.
+  for (const who of ['Amma', 'Zoya']) { const a = await read(`Remind ${who} to take Metformin three times a day and Telma at 9 pm every day`, M('Metformin', 'daily', { time: '' }), M('Telma', 'daily', { time: '21:00' })); assert.deepEqual(names(a.e), [], who); assert.ok((await a.turn()).question, who); }
+});

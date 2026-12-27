@@ -27,14 +27,18 @@ const asksOne = (q: Asks, me: Me): boolean => (!!q.pending && 'deed' in q.pendin
 export const touches = (o: Option, me: Me): boolean => !!o.deeds?.some((d) => dosing(d, me)) || !!o.doseDay || o.tablet === 'medicine' || (!!o.pending && 'deed' in o.pending && dosing(o.pending.deed, me)) || (o.pending?.need === 'wish' && o.pending.pick === 'medicine');
 
 type Words = readonly [en: string, hi: string, es: string, pt: string, fr: string, de: string, it: string];
+/** The same words as `wishNoRecord` in wish-lines.ts. They stand here too, or the whole of that file would come along. A test holds the two together. */
+export const NO_RECORD: Words = ['I keep no health record.', 'Yahan sehat ka record nahi rakha jata.', 'No llevo un historial de salud.', 'Não guardo um histórico de saúde.', 'Je ne tiens pas de dossier de santé.', 'Ich führe keine Gesundheitsakte.', 'Non tengo una cartella della salute.'];
 const LATER: Words = ['I am not ready for medicines yet. Please keep the alarm you have for them.', 'Dawaiyon ke liye main abhi taiyar nahi hoon. Unke liye apna alarm chalu rakhiye.', 'Aún no estoy a punto para las medicinas. Deja puesta la alarma que ya tienes para ellas.', 'Ainda não sirvo para medicamentos. Mantenha o alarme que você já tem para eles.', "Je ne suis pas encore au point pour les médicaments. Gardez l'alarme que vous avez déjà pour eux.", 'Für Medikamente bin ich noch nicht so weit. Lass bitte den Wecker an, den du dafür hast.', 'Per le medicine non sono ancora a punto. Tieni la sveglia che hai già per quelle.'];
 const IN_NOTES: Words = ['Your words are in Notes.', 'Aapki baat Notes mein hai.', 'Tus palabras están en Notas.', 'As suas palavras estão em Notas.', 'Vos mots sont dans les notes.', 'Deine Worte stehen in den Notizen.', 'Le tue parole sono nelle note.'];
 const inTheirs = (w: Words, v: Voice): string => w[claimed(v.other) ? 2 + CLAIMED.indexOf(v.other) : v.lang === 'hi' ? 1 : 0];
 /** `kept`: the words lie in Notes. A question is only answered. */
 export const notReadyLine = (kept: boolean, v: Voice): string => `${inTheirs(LATER, v)}${kept ? ` ${inTheirs(IN_NOTES, v)}` : ''}`;
 /** What an answer may still ask. A way to begin with a medicine is not offered, and no question about one is asked: undefined says that there is nothing left of it. */
-export function without(a: Answer, me: Me): Answer | undefined {
+export function without(a: Answer, me: Me, v: Voice): Answer | undefined {
   const { question: q } = a; if (!q || a.care) return a; const wish = q.pending?.need === 'wish' ? { ...q, options: q.options.filter((o) => !(o.pending?.need === 'wish' && o.pending.pick === 'medicine')) } : q;
+  // A wish about health, and a medicine was the only way to begin: that no record is kept is said, and nothing is asked (#142).
+  if (q.pending?.need === 'wish' && q.pending.kind === 'health' && !q.pending.pick && wish.options.every((o) => o.drops)) return { ...a, state: 'done', question: undefined, line: inTheirs(NO_RECORD, v) };
   return asksOne(wish, me) || (wish.pending?.need === 'wish' && wish.pending.pick === 'medicine') ? undefined : { ...a, question: wish };
 }
 
@@ -50,8 +54,8 @@ export async function notReady(said: string, h: Hands, keep: string, way: Way, a
 /** The last word on a sentence. It has gone the whole way before that, past everything that looks for danger and past the model, and `commit` has filed no medicine of it. */
 export async function lastWord(a: Answer, said: string, h: Hands, way: Way, settled: boolean): Promise<Answer> {
   // The care page never comes here: `turn.ts` lets it go before this file is asked for, so danger waits for no file.
-  if (a.state === 'stopped' || a.question?.options.some((o) => o.care || o.todays)) return a;
-  const v = plainVoice(voiceFor(h.me.address, said)), behind = (x: Answer): Answer => (x.beside ? x : { ...told(x, true, v), state: x.question || x.near ? x.state : 'done' }), left = without(a, h.me);
+  const v = plainVoice(voiceFor(h.me.address, said)); if (a.state === 'stopped' || a.question?.options.some((o) => o.care || o.todays)) return a.question?.pending?.need === 'wish' ? without(a, h.me, v) ?? a : a;
+  const behind = (x: Answer): Answer => (x.beside ? x : { ...told(x, true, v), state: x.question || x.near ? x.state : 'done' }), left = without(a, h.me, v);
   const about = !settled && !h.me.noting && !way.lists(said.trim()) && (speaksOfOne(said, h.me) || a.deeds.some((d) => /^(?:note|words|task|event)$/.test(d.do) && speaksOfOne(d.what, h.me))); if (left && !about) return left;
   // Something else of it was filed, or it was declined for a reason of its own: that stays, and the line stands behind it.
   if (a.change || settled) return behind({ ...a, question: left?.question }); const b = await notReady(said, h, a.keep, way, a); return !left?.question && a.line && (way.wants(said, h.me) || guard(said, h.me.people)) ? { ...b, line: `${a.line} ${b.line}` } : b;

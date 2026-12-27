@@ -10,7 +10,7 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 │ engine (in a worker)  packages/engine         │     │ vault worker   workers/vault │
 │    ├ core        planning, futures, undo      │ ──► │   one object per person,     │
 │    ├ assistant   masking, checking, wording   │     │   locked boxes only          │
-│    ├ money       statements, mail, currency   │     │ relay worker   workers/relay │
+│    ├ money       a payment for a plan         │     │ relay worker   workers/relay │
 │    ├ sync        boxes, merging, snapshots    │ ──► │   job table and model access,│
 │    ├ crypto      envelope, keyring            │     │   no idea whose request it is│
 │    └ encrypted SQLite                         │     └──────────────────────────────┘
@@ -24,13 +24,13 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 | --- | --- | --- |
 | `core` | nothing | the clock, random numbers, the network. They are passed in |
 | `crypto` | `hpke`, `@noble/*`, `@panva/hpke-noble` | `core` |
-| `money` | `core`, `pdfjs-dist` (in the thread that reads a paper) | the network |
+| `money` | `core` | the network |
 | `assistant` | `core` | the network. It builds a request and reads an answer; the engine sends it |
 | `sync` | `crypto` | `core`. It moves sealed parcels, and does not know what is in them. Its tests run against the real `core` |
 | `engine` | `core`, `crypto`, `money`, `assistant`, `sync` | the page: no `document`, no `window` |
 | `phone` | nothing | what a fact means. It hands facts over and rings what the core wrote |
-| `apps/web` | `engine`, `phone`, `preact`, `@preact/signals`, and two things only: `@vidura/money/pdf-thread` (the thread that reads a paper, which the bundler must see) and a type from `assistant`, for the example life. A screen asks through the engine's types and its client. The rest of `engine` is for the files that start it: the worker, the relay's address, the database and the example life | any other package |
-| `apps/android` | `phone` (its readers, for work with no screen). Its tests also use `@vidura/money/fixtures` | rules about a person's life, in Kotlin |
+| `apps/web` | `engine`, `phone`, `preact`, `@preact/signals`, and one thing only: a type from `assistant`, for the example life. A screen asks through the engine's types and its client. The rest of `engine` is for the files that start it: the worker, the relay's address, the database and the example life | any other package |
+| `apps/android` | `phone` (its readers, for work with no screen) | rules about a person's life, in Kotlin |
 | `tools/safe` | nothing | anything that ships. It holds the rules for workflows and packages, and `npm run check` tries them |
 | `workers/relay` | `@vidura/server`, `@vidura/assistant/jobs` (the job table), `@vidura/assistant/relay`, `@vidura/assistant/counting` (the public list of what a device may say about use, and no records), `@anthropic-ai/sdk` | `core`, `engine`, the rest of `assistant` |
 | `workers/vault` | `@vidura/server`, `@vidura/crypto/server` (checking signatures), `@vidura/sync/protocol`, `@vidura/sync/cbor` and `@vidura/sync/server` (the messages, and what to store) | `core`, `engine`, the rest of `sync` and `crypto` |
@@ -82,7 +82,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 ## Scope of the first release
 
-**In:** the rows Day, Say, Tasks, Track, Money, Body, Notes, You, Known, and the first minute; the laptop layout; statements; calendar and health on Android; the exit "Forget everything"; the care screen; dark theme; 200% text; offline.
+**In:** the rows Day, Say, Tasks, Track, Money, Body, Notes, You, Known, and the first minute; the laptop layout; files that are kept and not read; calendar and health on Android; the exit "Forget everything"; the care screen; dark theme; 200% text; offline.
 
 **Taken out for now, by the owner on 25 December 2026:** "Give me everything", all records as a file. Whoever asks for it hears that it is not possible yet. The code is kept on the branch `kept/money-mail-health-emergency-help`.
 

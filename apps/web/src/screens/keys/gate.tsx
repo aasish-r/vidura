@@ -1,4 +1,4 @@
-// The lock, for whatever needs it: a sealed fact, a way in taken out, a locked statement. In a browser the passkey is asked first, straight
+// The lock, for whatever needs it: a sealed fact, a way in taken out. In a browser the passkey is asked first, straight
 // from the tap, and the key on paper is there when that did not work. The phone asks for the finger by itself.
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';

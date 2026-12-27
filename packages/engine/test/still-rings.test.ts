@@ -34,6 +34,10 @@ test('the box is empty and not the course over: nobody is asked whether the medi
   for (const s of ['Metformin is finished in the box, order more', 'Metformin khatam ho gayi, aur mangao', 'The strip is over, buy Metformin', 'Metformin is finished, buy another strip']) for (const read of [true, false]) { const l = await life(read, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.doesNotMatch(l.q(t)?.text ?? '', /for good|hamesha/, `${read} ${s}: ${l.q(t)?.text}`); assert.deepEqual(l.rings(), ['Metformin', 'Telma']); }
   for (const s of ['The doctor stopped Metformin, order Glycomet', 'The course of Metformin is finished, throw the box away']) { const l = await life(true, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.match(l.q(t)?.text ?? '', /for good/, s); }
 });
+test('a name with an "and" or a point inside is one name, also where its box is empty', async () => {
+  for (const [name, s] of [['Calcium and D3', 'Calcium and D3 is finished in the box, order more'], ['Telma 2.5', 'Telma 2.5 is finished, order more']]) for (const as of [{ do: 'drop', what: name }, { do: 'task', what: `order ${name}` }]) for (const times of [1, 2]) { const l = await life(true, `${name}|08:00`); let t = await l.say(s, as); if (times === 2) t = await l.say(s, as); assert.equal(l.q(t), undefined, s); assert.match(t.line!, /^Order (?:more )?/, s); assert.deepEqual(l.rings(), [name]); }
+  const l = await life(true, 'Calcium and D3|08:00'); await l.say('I stopped Calcium and D3', { do: 'drop', what: 'Calcium and D3' }); assert.deepEqual(l.e.store.between('2026-12-20', '2026-12-25').filter((h) => h.act === 'do' && h.state === 'planned'), [], 'what was stopped stops');
+});
 test('whose it is counts: what is told of the one of Amma says nothing of mine', async () => {
   const l = await life(true, 'Telma|22:00', ...AMMA), s = "The doctor stopped Amma's Telma", t = await l.say(s, { do: 'remember', what: s }); assert.match(l.q(t)?.text ?? t.line!, /Amma's Telma/); await l.tap(t, 'good'); assert.deepEqual(l.rings(), ["Amma's Metformin", 'Telma']);
   const m = await life(true, 'Telma|22:00', ...AMMA), mine = 'My Telma gives me a rash', x = await m.say(mine, { do: 'remember', what: mine }); assert.match(x.line!, /Telma rings at 22:00/); assert.doesNotMatch(x.line!, /Amma/);
@@ -55,8 +59,8 @@ test('several things are said as they were done, and what is not on the list is 
   let l = await set(); assert.equal((await l.say('Cancel the dentist and the gym', drop('dentist'), drop('gym'))).line, 'Dentist is off. Gym is off.');
   l = await set(); assert.equal((await l.say('Cancel the dentist, the gym and the film', drop('dentist'), drop('gym'), drop('film'))).line, 'Dentist is off. Gym is off. Film is off.');
   l = await set(); assert.equal((await l.say('Cancel the dentist and the opera', drop('dentist'), drop('opera'))).line, 'Dentist is off. I found nothing open called opera. Your words are kept.');
-  l = await set(); assert.match((await l.say('Lunch 400 and cancel the opera', { do: 'spend', what: 'Lunch', amount: '400' }, drop('opera'))).line!, /^₹400.*I found nothing open called opera\./);
-  l = await set(); assert.match((await l.say('Lunch 400 and tea 20', { do: 'spend', what: 'Lunch', amount: '400' }, { do: 'spend', what: 'Tea', amount: '20' })).line!, /^Two things, both kept/);
+  l = await set(); assert.match((await l.say('Lunch 400 and cancel the opera', { do: 'spend', what: 'Lunch', amount: '400' }, drop('opera'))).line!, /^Kept as a note: “Lunch 400”\. I found nothing open called opera\./);
+  l = await set(); assert.match((await l.say('Lunch 400 and tea 20', { do: 'spend', what: 'Lunch', amount: '400' }, { do: 'spend', what: 'Tea', amount: '20' })).line!, /^Kept as a note: “Lunch 400 and tea 20”\.$/);
 });
 const LIST = (l: Life): string[] => l.e.store.things('task').filter((x) => x.state !== 'dropped').map((x) => x.name);
 /** The box is empty, in every language that we read. */

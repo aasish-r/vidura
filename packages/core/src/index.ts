@@ -3,7 +3,7 @@ export * from './schema.ts';
 export * from './store.ts';
 export { sentField, isSent, type Taken } from './taken.ts';
 export * from './merge.ts';
-export { goodName } from './shape.ts';
+export { goodName, WRITES } from './shape.ts';
 export * from './time.ts';
 export * from './places.ts';
 export * from './repeat.ts';

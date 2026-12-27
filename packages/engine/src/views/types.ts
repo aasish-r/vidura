@@ -17,7 +17,7 @@ export interface Place { kind: 'web' | 'phone'; /** May it ring? Said by the pag
   /** A device that came in with a key on paper which is not confirmed yet: is it the person's own? */ came?: { id: string; line: string };
   /** Who came and who went, the newest first, for two weeks after this device heard of it. `fresh`: heard today or yesterday, so the bell counts it. */ told?: { id: string; name: string; note: string; right: string; go?: Go; fresh?: true }[]; /** A key on paper that waits its three days. */ asked?: { line: string; here: boolean; ready: boolean } }
 /** What a view may look at. It reads and never writes. `today` is the day being lived, `now` the wall clock. `address` is "madam", "sir", a name, or empty. No `sql`: everything is in memory. */
-export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; address: string; /** Where they live, as far as the clock and the language can tell: IN. Empty when they cannot. */ country: string; today: string; now: string; /** Shared papers with a question open. */ papers?(): { id: string; title: string; asks: Asks }[]; /** A new id for a new record. For commands; a view has no use for one. */ id(): string;
+export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; address: string; /** Where they live, as far as the clock and the language can tell: IN. Empty when they cannot. */ country: string; today: string; now: string; /** A new id for a new record. For commands; a view has no use for one. */ id(): string;
   /** Where and when something was written: the device by its name, and the moment ready to draw. */
   wrote?(at: string): { where: string; when: string };
   /** This device has a place in a vault, so a locked copy goes there. */

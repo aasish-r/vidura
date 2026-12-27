@@ -75,8 +75,40 @@ test('when they do not load, the words stand in the bar again and nothing of the
     s.breaks(/assets\/india-/); await madam(page, s.at); await bar(page).fill('रिक्शा एक हजार दोनशे'); await page.keyboard.press('Enter');
     await expect(page.locator('.turn .voice', { hasText: 'I could not read that yet. Your words are in the bar again.' })).toBeVisible(); await expect(bar(page)).toHaveValue('रिक्शा एक हजार दोनशे');
     s.mend(); await page.reload(); await expect(bar(page)).toHaveValue('रिक्शा एक हजार दोनशे'); await bar(page).click(); await page.keyboard.press('Enter');
-    // Now it is read whole: one sum, and a question about it.
-    await expect(page.getByRole('button', { name: /₹1,200/ })).toBeVisible(); await expect(bar(page)).toHaveValue('');
+    // Now it is taken in whole, in the words it was said in.
+    await expect(page.locator('.turn .said')).toHaveText('रिक्शा एक हजार दोनशे'); await expect(page.locator('.turn .voice', { hasText: 'I could not read that yet' })).toHaveCount(0); await expect(bar(page)).toHaveValue('');
+  } finally { await s.close(); }
+});
+// ---- The page of a sentence that was not read is gone after a reload, and the day takes its place by itself. The words are in the bar before that, and somebody may have the bar in hand already.
+/** Reloaded, the words in the bar, the bar in hand, and the engine not there yet. `go` lets it come, and then the page changes. */
+async function inHand(page: Page, s: Awaited<ReturnType<typeof site>>) {
+  s.breaks(/assets\/reading-/); await madam(page, s.at); await bar(page).fill('Buy a ladder by Friday'); await page.keyboard.press('Enter');
+  await expect(page.locator('.turn .voice', { hasText: 'I could not read that yet' })).toBeVisible(); await expect(bar(page)).toHaveValue('Buy a ladder by Friday'); await expect(page).toHaveURL(/#\/turn\//);
+  s.mend(); await page.route('**/*', (r) => r.continue()); const go = s.hold(/assets\/worker-/);      // whoever may answer for the net keeps no files, so the thread is asked for again
+  await page.reload(); await expect(bar(page)).toHaveValue('Buy a ladder by Friday'); await bar(page).click(); await expect(bar(page)).toBeFocused(); await expect(page).toHaveURL(/#\/turn\//); return go;
+}
+/** The page changes at once and the browser's history follows a moment later. These keys come between the two. */
+const between = (page: Page, keys: string[]) => page.evaluate((all) => { const back = history.back.bind(history); history.back = () => { back(); history.back = back; queueMicrotask(() => { (window as { struck?: string }).struck = location.hash; for (const key of all) document.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode: key === 'Enter' ? 13 : 27, bubbles: true, cancelable: true })); }); }; }, keys);
+const struck = async (page: Page) => expect(await page.evaluate(() => (window as { struck?: string }).struck), 'it came before the history had followed').toMatch(/^#\/turn\//);
+test('a page that goes by itself does not take the bar out of somebody\'s hand: they write on, and Enter sends it', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    const go = await inHand(page, s); await page.keyboard.press('End'); go(); await expect(page).toHaveURL(/#\/$/); await expect(bar(page)).toBeFocused(); await page.keyboard.type(' at 5 pm'); await expect(bar(page)).toHaveValue('Buy a ladder by Friday at 5 pm');
+    await page.keyboard.press('Enter'); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday at 5 pm'); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(bar(page)).toHaveValue('');
+  } finally { await s.close(); }
+});
+test('Enter in the very moment in which the page goes: the sentence is sent once, and its own page stands there', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    const go = await inHand(page, s);
+    await between(page, ['Enter']);
+    go(); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await struck(page); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(bar(page)).toHaveValue(''); await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/#\/turn\//); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await page.reload(); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(1);
+  } finally { await s.close(); }
+});
+test('the bar let go of in that very moment: the day stands there, nothing is left on the way back, and the words can still be sent', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    const go = await inHand(page, s); await between(page, ['Escape']); go(); await expect(page).toHaveURL(/#\/$/); await struck(page); await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/#\/$/); await expect(bar(page)).not.toBeFocused(); await expect(bar(page)).toHaveValue('Buy a ladder by Friday');
+    await bar(page).click(); await page.keyboard.press('Enter'); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await expect(page).toHaveURL(/#\/turn\//); await page.goBack(); await expect(page).toHaveURL(/#\/$/); await expect(page.locator('.day')).toBeVisible();
   } finally { await s.close(); }
 });
 /** The engine's thread starts before the page's own script is there (src/early.ts), so that a slow page does not hold up the records. */

@@ -6,9 +6,12 @@
 // The newest of these lines counts. Whom the hold is for pushes with `--for '#151'`. `--look` only says how it stands.
 // Whoever writes one looks at once whether it was understood: `tools/team/push --look`. When the board or the newest such line cannot be read, nothing is pushed. It never forces, and it pushes nothing that does not hold the newest `main`.
 //
-// Before that it asks for the planted faults on everything the branch has touched, everybody's: green for exactly this commit, from `tools/team/faults` or from GitHub. A branch of tests, tools or words alone passes.
+// Before that it asks for the planted faults about danger, medicines, keys and what leaves the device, where the branch has touched them: green for exactly this commit, from `tools/team/faults` or from GitHub. All others play on `main`.
+// GitHub starts nothing for a push whose last commit says [skip ci]. Then this starts what the push has touched, so that `main` is never untested without a word.
 import { spawnSync } from 'node:child_process';
-import { type Missing, missing, repoOf } from './faults.ts';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { type Missing, missing, onGitHub, repoOf } from './faults.ts';
 
 export interface Post { body: string; created_at: string; user: { login: string } }
 export interface Hold { until: number; why: string }
@@ -26,6 +29,16 @@ export function holdAt(posts: Post[], owner: string, now: number): Hold | undefi
 }
 /** Is the hold for whoever says this word? A whole word of its reason, so that #15 does not open what is held for #151. */
 export const mine = (hold: Hold, word: string | undefined): boolean => !!word?.trim() && !Number.isNaN(hold.until) && hold.why.toLowerCase().split(/[\s,;:()]+/).includes(word.trim().toLowerCase());
+
+/** The workflows that a push to `main` with these files starts, by GitHub's own lists: `paths` in each file, or every push where there is none. Those that a person cannot start by hand are left out. */
+export function startsOn(files: string[], workflows: { name: string; text: string }[]): string[] {
+  return workflows.filter(({ text }) => {
+    const on = text.split(/^permissions:/m)[0], push = /^ {2}push:.*(?:\n {4}.*)*/m.exec(on)?.[0]; if (!push || !/branches: *\[ *main *\]/.test(push) || !/^ {2}workflow_dispatch:/m.test(on)) return false;
+    const paths = /paths: *\[([^\]]*)\]/.exec(push)?.[1].split(',').map((p) => p.trim().replace(/^['"]|['"]$/g, '')); return !paths || files.some((f) => paths.some((p) => path.matchesGlob(f, p)));
+  }).map((w) => w.name);
+}
+/** The six kinds that say whether `main` is green. Housekeeping starts itself again. */
+const KINDS = ['check.yml', 'web.yml', 'engine.yml', 'android.yml', 'sync.yml', 'evals.yml'];
 
 const stop = (code: number, ...lines: string[]): never => { process.stdout.write(`${lines.join('\n')}\n`); process.exit(code); };
 const run = (cmd: string, ...args: string[]) => { const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 28 }); return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? r.error?.message ?? '').trim() }; };
@@ -54,7 +67,10 @@ if (import.meta.main) {
   const sha = run('git', 'rev-parse', 'HEAD').out, now = Date.now(), hold = holdAt(board(repo, now), repo.split('/')[0], now);      // read last, right before the push
   if (look) stop(hold ? 1 : 0, hold ? stands(hold) : 'main is free');
   if (hold && !mine(hold, word)) stop(1, stands(hold), 'Nothing was pushed. A hold ends by itself. If the hold is for you, say so: tools/team/push --for <a word of it>');
+  const top = run('git', 'rev-parse', '--show-toplevel').out, files = run('git', 'diff', '--name-only', 'FETCH_HEAD', sha).out.split('\n').filter(Boolean), said = run('git', 'log', '-1', '--format=%B', sha).out;
   const p = run('git', 'push', 'origin', `${sha}:refs/heads/main`); if (!p.ok) stop(3, 'The push was refused. Somebody was quicker, or it is not allowed here. Nothing was pushed.', p.err);
   if (run('git', 'status', '--porcelain', '--untracked-files=no').out) process.stdout.write('Changes that are in no commit stayed here.\n');
+  const place = path.join(top, '.github/workflows'), all = existsSync(place) ? readdirSync(place).filter((f) => KINDS.includes(f)).map((name) => ({ name, text: readFileSync(path.join(place, name), 'utf8') })) : [];
+  if (/\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]/i.test(said)) for (const w of startsOn(files, all)) process.stdout.write(onGitHub(repo, w, sha) ? `${w}: green already for this commit\n` : run('gh', 'api', '-X', 'POST', `repos/${repo}/actions/workflows/${w}/dispatches`, '-f', 'ref=main').ok ? `${w}: started on main\n` : `${w} could NOT be started on main. Start it by hand\n`);
   stop(0, `${sha.slice(0, 9)} is on main.`);
 }

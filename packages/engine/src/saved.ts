@@ -36,6 +36,8 @@ export const RULES = 1;
 const NOW_BY = `${RULES}.${FORMAT}`;
 
 /** A later Vidura wrote these records. This one must not touch them. */
+/** More than one change can hold. */
+export class TooLong extends Error {}
 export class Newer extends Error { override name = 'Newer'; }
 
 export function prepare(sql: Sql): void {

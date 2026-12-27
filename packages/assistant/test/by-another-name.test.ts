@@ -6,6 +6,7 @@ import { byAnotherName } from '../src/by-another-name.ts';
 import { leaks } from '../src/mask.ts';
 import { blank, sealed } from '../src/sealed.ts';
 import { me } from './phone.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 const ROW = 'river winter above candle orbit velvet tunnel maple harbor pencil quilt lantern', T = 'tiger';
 /** One of each kind of name in each language. The words behind it come by dice. */
@@ -43,7 +44,7 @@ test('twelve plain words in a row are asked about without any name, and eleven a
   assert.deepEqual(sealed(all.slice(1).join(' ')), []); assert.deepEqual(sealed(`${all.slice(0, 6).join(' ')} and the ${all.slice(6).join(' ')}`), []);
 });
 test('a page full of such names is read in the time of its length, and nothing on it goes out', () => {
-  const least = (f: () => unknown) => Math.min(...Array.from({ length: 3 }, () => { const from = process.cpuUsage(); f(); const u = process.cpuUsage(from); return (u.user + u.system) / 1000; }));
+  const least = (f: () => unknown) => Math.min(...Array.from({ length: 3 }, () => { const from = own(); f(); return own() - from; }));
   for (const p of ['secret word tiger ', 'my seed is ', 'tiger secret word. ', 'word 1 is river, ', 'atm pin 12:45 ', 'secret word.\n', 'river\n']) { const page = (n: number) => p.repeat(Math.ceil(n / p.length)); const far = () => { const one = least(() => sealed(page(6_000))), four = least(() => sealed(page(24_000))); return four > 60 && four > 9 * one; }; let off = far(); for (let i = 0; i < 4 && off; i++) off = far(); assert.ok(!off, JSON.stringify(p)); }
   const left = blank('tiger secret word. '.repeat(100)); assert.ok(!left.includes('tiger'), left.slice(0, 200));
 });

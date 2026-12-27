@@ -12,7 +12,7 @@ const later = (): Rec[] => [{ id: 'file:1', role: 'file', name: 'Lab report', pa
 test('what a later version wrote about a report is shown as it stands on the paper, and is kept whole', async () => {
   assert.equal(FORMAT, 2); const s = new Store('later', () => NOW); s.commit('me', later()); const e = createEngine({ records: s, sql: nodeSql(), clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' });
   const tsh = await e.once('line', { id: 'lab:tsh' }); assert.equal(tsh.text, '4.25 µIU/mL, Sat 19. The lab’s own range that day: 0.55 to 4.78.'); assert.deepEqual(tsh.values!.map((v) => v.right), ['4.25 µIU/mL', '5.1 µIU/mL']); assert.ok(tsh.drawing!.band);
-  const report = await e.once('line', { id: 'file:1' }); assert.deepEqual(report.values!.map((v) => [v.name, v.right]).sort(), [['CRP', '<0.3 mg/L'], ['TSH', '4.25 µIU/mL'], ['TSH', '5.1 µIU/mL']]); assert.equal((await e.once('track', { page: 'body' })).labs!.cards[0].value, '4.25 µIU/mL'); assert.deepEqual((await e.once('bell', {})).questions, []);
+  const report = await e.once('line', { id: 'file:1' }); assert.deepEqual(report.values!.map((v) => [v.name, v.right]).sort(), [['CRP', '<0.3 mg/L'], ['TSH', '4.25 µIU/mL'], ['TSH', '5.1 µIU/mL']]); assert.deepEqual((await e.once('bell', {})).questions, []);
   await e.run({ do: 'write', text: 'Said meanwhile' }); assert.equal([...e.store.haps()].filter((h) => h.lab).length, 3); assert.equal(onDisk(e.ctx().sql!), whole(e.store)); assert.doesNotMatch(JSON.stringify(await e.once('week', { day: '2026-12-19' })), /4250000|42,50,000/);
 });
 test('nothing that this version writes by itself is marked', async () => {

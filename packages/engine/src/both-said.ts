@@ -2,6 +2,7 @@
 // whoever sees both can tell. The one with the lower id stays, on every device, so two of them that do it at once never take off both. The marks of the other go over to it.
 // It is said once, in the bell, with a way back. In any doubt there are two again, as before: a tablet that rings twice is better than one that is silent.
 import { addDays, canon, type Change, type Day, days, deviceOf, doseName, type Effect, EVENED, fold, type Happening, type Id, isDose, isThing, occ, occurrence, type Rec, type Rule, type Stamp, type Thing, timeOf, isUndone, overUndos } from '@vidura/core';
+import { toldTwice } from './one-dose.ts';
 import { paysOf } from './pays.ts';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -227,7 +228,7 @@ export function saidOnBoth(c: Ctx): (() => void) | undefined {
   const no = new Set(list.filter((q) => q.question!.answer === 'two').map(loserOf)), by = new Map<string, Thing[]>();
   for (const t of c.s.things('rhythm')) if (live(t) && !(t.rule!.until && t.rule!.until < c.today)) { const k = `${t.rule!.freq} ${t.rule!.at ?? ''} ${fold(t.name.trim())}`, had = by.get(k); if (had) had.push(t); else by.set(k, [t]); }
   for (const ts of by.values()) if (ts.length > 1) { ts.sort((a, b) => (a.id < b.id ? -1 : 1)); for (const [i, a] of ts.entries()) for (const b of ts.slice(i + 1)) if (!no.has(b.id) && same(c, a, b)) return () => { one(c, a, b); }; }
-  return strayed(c);
+  return strayed(c) ?? toldTwice(c);
 }
 function one(c: Ctx, a: Thing, b: Thing): void {
   // From its first day on, and it was written down when it was said first: today's dose, which only the earlier one has, still rings.

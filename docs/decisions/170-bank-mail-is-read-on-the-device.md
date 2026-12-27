@@ -12,6 +12,8 @@
 4. **What it writes:** one reading is one change. An account nobody has confirmed is asked about first. What a payment app tells never makes an entry; it is one more witness to the bank's.
 5. **What is kept:** the entry, the id of the mail and one sentence, in the records. On the device also the ids of the mails looked at.
 
+6. **How far back:** the first reading takes the last 90 days, so that nobody waits for it. The rest of a year is read only when somebody asks for it, on Money or under "What Vidura reads" ([issue 186](https://github.com/aasish-r/vidura/issues/186)). It goes in stretches of 90 days, the newest first. Each is filed as one change when it is read, so a break loses nothing, and the next time goes on from there. Of the past only payments count: a bill from last spring is no news. While more than 500 payments wait for an answer about their account, it stops. Afterwards one line on Money says from when to when, with "Take out"; what the person changed stays. The phone's app does not go back further than 90 days yet.
+
 **No mail goes to a model.** The research (R5) planned that for wordings nobody has seen. The rules read by meaning and not by a form for each bank, so for now an unknown wording is unread.
 
 ## Weighed
@@ -45,6 +47,7 @@ Held by: `packages/money/test/mail.test.ts` "money goes the way the sentence say
 Held by: `packages/money/test/mail.test.ts` "small print is set aside only where it speaks in general"
 Held by: `packages/money/test/mail.test.ts` "only the signature Google checked is believed"
 Held by: `packages/engine/test/bank-mail.test.ts` "one reading is one change that one undo takes back"
+Held by: `packages/engine/test/bank-mail.test.ts` "the past year comes only when it is asked for"
 Held by: `apps/android/test/mail.test.ts` "the leave goes to Google"
 Held by: `apps/front/test/front.test.ts` "switched on, one address may"
 

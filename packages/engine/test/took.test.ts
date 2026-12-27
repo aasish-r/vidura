@@ -29,3 +29,22 @@ test('an answer about nothing changes nothing', async () => {
 test('opened again, it takes its hours along with the tick', async () => {
   using l = life(); l.task('k', 'Home page text'); await l.tick('k'); await l.took('k', 240); await l.tick('k', false); assert.equal((await l.page()).given.length, 0);
 });
+/** An earlier one of theirs that is over, with its hours: each task ticked off and answered, as a person does it. */
+const over = async (l: ReturnType<typeof life>, id: string, name: string, took: number[], role = 'project') => {
+  l.write({ id, role, name }); for (const [i, n] of took.entries()) { l.wait(5); l.write({ id: `${id}${i}`, role: 'task', name: `Part ${i + 1}`, parent: id }); await l.tick(`${id}${i}`); await l.took(`${id}${i}`, n); } l.wait(5); await l.tick(id);
+};
+test('what is likely left goes by the last two of its kind that are over, and names them', async () => {
+  using l = life(); await over(l, 'old', 'Website for Kiran', [60]); await over(l, 'har', 'Harbour website', [240, 240, 240, 240, 120, 60]); await over(l, 'oli', 'Olive website', [240, 240, 240, 120]); await over(l, 'dinner', 'Birthday dinner', [60]);
+  l.task('a', 'First sketch'); await l.tick('a'); await l.took('a', 240); l.task('b', 'Home page text'); l.wait(5); await l.tick('b'); await l.took('b', 240); l.task('d', 'Pictures'); l.wait(5); await l.tick('d'); await l.took('d', 60);
+  const v = await l.page(); assert.deepEqual(v.hours, { done: '9h done', left: 'about 7h left', share: 9 / 16, by: 'Olive website took 14h and Harbour website took 19h, so I went by 16h.' }); assert.equal(v.line, '9 hours have gone in. About 7 hours are left.');
+  l.write({ id: 'account', role: 'line', name: 'Account', line: { unit: 'INR', shape: 'level', kind: 'account' } }, { id: 'shop', role: 'line', name: 'Shopping', line: { unit: 'INR', shape: 'sum', kind: 'spend' } }); l.write({ id: 'p', act: 'do', text: 'Pictures from a shop', state: 'done', when: { day: '2026-12-22' }, effects: [{ thing: 'account', kind: 'moves', n: -20_000, unit: 'INR' }, { thing: 'shop', kind: 'moves', n: 20_000, unit: 'INR' }, { thing: 'web', kind: 'serves', n: 20_000, unit: 'INR' }] }); assert.equal((await l.page()).line, '9 hours and ₹200 have gone in. About 7 hours are left.');
+});
+test('one earlier one is enough, a goal is one too, and it is said for what is short in half hours', async () => {
+  using l = life(); await over(l, 'g', 'Website for Asha', [120, 60], 'goal'); l.task('a', 'First sketch'); await l.tick('a'); await l.took('a', 60); const v = await l.page(); assert.equal(v.hours!.by, 'Website for Asha took 3h, so I went by that.'); assert.equal(v.hours!.left, 'about 2h left'); assert.equal(v.line, '1 hour has gone in. About 2 hours are left.');
+});
+test('nothing is said where nothing is known: no earlier one, no hours yet, one that was not told whole, and past what they took', async () => {
+  using l = life(); const hours = async () => (await l.page()).hours; await over(l, 'din', 'Birthday dinner', [240]); l.task('a', 'First sketch'); await l.tick('a'); await l.took('a', 120); assert.equal(await hours(), undefined, 'nothing of its kind');
+  await over(l, 'har', 'Harbour website', [240, 0]); assert.equal(await hours(), undefined, 'one part was skipped, so nobody knows how long it took'); l.write({ id: 'open', role: 'project', name: 'Olive website' }, { id: 'o1', role: 'task', name: 'Text', parent: 'open' }); l.wait(5); await l.tick('o1'); await l.took('o1', 240); assert.equal(await hours(), undefined, 'one that is not over took nobody knows how long');
+  await l.tick('open'); assert.equal((await hours())!.left, 'about 2h left'); l.task('b', 'Home page text'); l.wait(5); await l.tick('b'); await l.took('b', 120); assert.equal(await hours(), undefined, 'past it, nobody knows');
+  l.write({ id: 'new', role: 'project', name: 'Kiran website' }); assert.equal((await l.e.once('goal', { id: 'new' })).hours, undefined, 'nothing has gone in yet'); assert.equal((await l.e.once('goal', { id: 'open' })).hours, undefined, 'it is over');
+});

@@ -28,6 +28,6 @@
 
 **What would change our mind.** An English sentence that somebody finds turned away. A first language to be added again: then that language gets its voice back, and the rule leaves it out.
 
-Everything as it was stands on `kept/many-languages`.
+Everything as it was is `kept/many-languages` in the index of the branch `kept/for-later`.
 
 Held by: `packages/engine/test/english-only.test.ts` "and makes nothing, whatever the reader makes of it"; `packages/engine/test/english-only.test.ts` "the ring stays"; `packages/engine/test/english-only.test.ts` "gets the page in their own language"; `packages/engine/test/english-only.test.ts` "noticed by the reader, and an ordinary sentence opens no page"; `packages/engine/test/english-only.test.ts` "without a yes to the AI nothing goes out"; `packages/assistant/test/other-tongue.test.ts` "no sentence of our sets that is marked as English"; `packages/assistant/test/other-tongue.test.ts` "stays English, as somebody wrote it"

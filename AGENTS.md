@@ -36,9 +36,9 @@ The owner wants a flat team with high agency (27 December 2026). Measured that d
 - **Join small and early, switched off if it is not ready.** At least once a day. Nobody holds `main` for a version.
 - **Need something from another team? Write to that team by name,** or mend it yourself and tell them. Do not go through the lead.
 - **In doubt, choose what can be undone, do it, and say so in one line.** Silence means yes. Whoever disagrees says why, or takes it back.
-- **Finished or blocked? Take the next thing** from the open issues or from `STATUS.md` on `status/stopped-2026-12-26`: put your name on it on issue 1 and begin. Do not end your turn to ask what comes next.
+- **Finished or blocked? Take the next thing** from the open issues or from `docs/next-tasks.md`: put your name on it on issue 1 and begin. Do not end your turn to ask what comes next.
 - **Something here slows you down? Change it:** this file, a tool, a test, who does what. One commit, one line on issue 1 with what it saves. The best ideas have come from the teams.
-- **Only these are asked first:** what goes online or on the owner's phone (the lead), new screens (the owner sees a drawing), spending beyond an agreed cap, letting in anybody new, deleting a `kept/` branch or somebody's records, and whatever sends more off the device than before.
+- **Only these are asked first:** what goes online or on the owner's phone (the lead), new screens (the owner sees a drawing), spending beyond an agreed cap, letting in anybody new, deleting `kept/for-later` or somebody's records, and whatever sends more off the device than before.
 
 ## Product rules that settle most arguments
 

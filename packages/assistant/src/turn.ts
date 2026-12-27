@@ -198,7 +198,6 @@ export async function answered(said: string, h: Hands): Promise<Answer> {
   if (!weighs && !h.me.noting && !h.me.whole && BEFOREHAND.test(text)) { const led = await (await import('./hour-before.ts')).leading(text, h, v, keep); if (led) return led; }
   const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me), ...await lastDayFor(text) });
   // "Add milk to our list": for somebody who shares something, and read by the phone alone.
-  if (h.shelves?.all.length && !weighs && !h.me.noting && isRequest(text)) { const a = await (await import('./shelf-said.ts')).shelfTurn(text, h, v, nothing(keep)); if (a) return a; }
   // "What was going on in early November?": worked out from the records here, and nobody else is asked (#187).
   if (h.differs && !weighs && !h.me.noting && text.length < 100 && WEEK_ASKED.test(text)) { const x = await (await import('./week-asked.ts').catch(() => undefined))?.weekAsked(text, h); if (x) return { ...nothing(keep), state: 'done', ...x }; }
   // "What do I have today?" The device knows, and nobody else is asked (#153). A name that is not on record goes its usual way.

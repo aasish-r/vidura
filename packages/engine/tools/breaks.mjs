@@ -948,7 +948,7 @@ const BREAKS = [
   ['whoever stopped can still say that the digits are the same', 'packages/engine/src/groups.ts', 'if (now !== mine) { void Promise.resolve(m.no()).catch(() => {}); return { ok: false, line: G.stopped }; }', 'now = mine;', 'groups', 'at the very moment'],
   ['a tap takes a thing from somebody', 'packages/engine/src/groups.ts', '(mine || !t.holder)', 'true', 'groups', 'from an empty app'],
   ['choosing the line that stands on top settles nothing', 'packages/engine/src/shelf.ts', 's.versions(id, f).length) c = s.settle', 'false) c = s.settle', 'groups', 'settles it for all'],
-  ['whoever begins anew stays in their groups for ever', 'packages/engine/src/host.ts', 'await groups?.out(); keys?.end(); v.end();', 'keys?.end(); v.end();', 'groups', 'begins anew with Google'],
+  ['whoever forgets everything stays in their groups for ever', 'packages/engine/src/host.ts', '        await groups?.out();\n', '', 'groups', 'forgets everything goes from their groups'],
   ['a group that is over still takes things by a tap', 'packages/engine/src/groups.ts', 'open && !g.over &&', 'open &&', 'groups', 'who comes and who goes'],
   ['nobody is asked for the lock before a shelf is opened to somebody', 'packages/engine/src/shelf-hands.ts', 'async invite(...a) { await asks(); return s.invite(...a); }', 'async invite(...a) { return s.invite(...a); }', 'shelf-say', 'only behind the lock'],
   ['"undo" after something shared takes back something of one\'s own', 'packages/engine/src/turns.ts', 'shared.startsWith(\'shelf:\')', 'shared.startsWith(\'none:\')', 'shelf-say', 'taken back'],

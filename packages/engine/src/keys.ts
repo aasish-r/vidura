@@ -61,7 +61,7 @@ export interface KeyBack {
   /** This Vidura is too old for the server, or for what another device wrote. Only a newer one can go on. */
   outdated?: true;
   /** `first`: open the lock with `finger` before a passkey is made, or it would be made for nothing. */
-  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true };
+  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true; /** There is, or was, a key at Google for these records. */ google?: true };
   paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
   /** Two or more were sealed apart. `value` is missing where nothing opens one any more. */
   values?: { key: string; value?: string }[];
@@ -151,7 +151,7 @@ export function keysOf(o: KeysOf) {
     const touched = s.step === 'link' && s.secret === waiting?.secret ? waiting.by : undefined; if (s.step !== 'ask') waiting = undefined;
     const v = await o.vault(), { account } = v;
     switch (s.step) {
-      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}) } };
+      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}), ...(account.vault && account.hadGoogle ? { google: true as const } : {}) } };
       case 'finger': {
         const by = s.with ?? s.paper; if (!by) return { ok: false };
         if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: K.mistyped };

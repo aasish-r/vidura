@@ -251,7 +251,8 @@
 .when-card .when-free .bar b { background: var(--share-3); }
 
 /* ---- The past that was brought in ---- */
-.came-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 2px 16px; }
+.came-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; padding: 2px 16px; }
+.came-card .second { font: var(--type-meta); }
 .take-out { min-height: 48px; font: var(--type-second); font-weight: 600; color: var(--plan); }
 .gap-card > .second { margin-top: 4px; }
 

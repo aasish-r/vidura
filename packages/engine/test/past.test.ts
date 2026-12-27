@@ -14,7 +14,7 @@ const body = (e: Host) => e.once('track', { page: 'body' }), bring = async (e: H
 const face = (e: Host) => JSON.stringify([...e.store.recs.values()].filter((r) => !r.gone && !r.id.startsWith('reads:') && !r.id.startsWith('offer:')).sort((a, b) => (a.id < b.id ? -1 : 1)));
 
 test('on a phone an empty Body asks once whether its last thirty days are to come, and a browser does not ask', async () => {
-  const e = life(), v = await body(e); assert.equal(v.line, 'Your phone already knows your last thirty days.'); assert.equal(v.past!.ask!.title, 'Bring in the last 30 days?'); assert.equal((await body(life('web'))).past, undefined);
+  const e = life(), v = await body(e); assert.equal(v.line, 'Your phone already knows your last thirty days.'); assert.equal(v.past!.ask!.title, 'Bring in the last 30 days?'); assert.match(v.groups[0].cards[0].drawing!.months[0].text, /^\d+ Nov$/, 'its lanes wait with the weeks they are to hold'); assert.equal((await body(life('web'))).past, undefined);
   await e.run({ do: 'offered', key: 'health', how: 'no' }); assert.equal((await body(e)).past, undefined, 'and after "Not now" it does not come back');
 });
 test('what came is drawn over thirty days, and one line says from where and from when to when', async () => {

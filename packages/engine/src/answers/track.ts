@@ -189,7 +189,7 @@ const signOf = (c: Ctx): string => c.f.money(100, c.unit ?? spending(c.s, c.toda
 /** On Body a figure that is read comes before an average, and an average before a count. */
 const ORDER = (t: Thing): number => (t.line!.unit === 'cycle' ? 4 : t.line!.shape === 'sum' ? 0 : t.line!.shape === 'level' ? 1 : t.line!.unit === 'min' ? 2 : 3);
 /** Thirty days that a phone has just brought are drawn over thirty days, until anything on Body is older than that. */
-const bodyOver = (c: Ctx): Stretch => { const old = addDays(c.today, -31); return pastSpan(c, 'health') && !linesOn(c, 'body').some((t) => (daysRead(c, t)[0] ?? c.today) < old) ? thirtyDays(c.today) : sixMonths(c.today); };
+const bodyOver = (c: Ctx): Stretch => { const old = addDays(c.today, -31); return (pastSpan(c, 'health') || bodyPast(c).past?.ask) && !linesOn(c, 'body').some((t) => (daysRead(c, t)[0] ?? c.today) < old) ? thirtyDays(c.today) : sixMonths(c.today); };
 /** The question whether the phone's last thirty days are to be brought in, once, or the line that says where they came from. */
 function bodyPast(c: Ctx): { past?: Past } {
   const span = pastSpan(c, 'health'); if (span) return { past: { of: 'health', line: P.past.health(span.from, span.to), out: P.past.out } };

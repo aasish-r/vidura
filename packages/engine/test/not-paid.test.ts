@@ -1,4 +1,5 @@
 // "Who has not paid me?" names whoever owes them, with a model and without one, and never whom they owe (#182).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

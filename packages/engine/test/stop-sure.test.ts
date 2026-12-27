@@ -1,4 +1,5 @@
 // A medicine is stopped at once only when the sentence is nothing but the stop, its name and words that change nothing. Every other word, and every day that is not today, asks, and it rings until there is an answer (the LEAD's rule of 23 December).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

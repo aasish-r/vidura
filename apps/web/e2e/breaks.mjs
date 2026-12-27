@@ -9,6 +9,8 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['the question takes the place of a tab that is open already', '../extension/src/browser.ts', 'await c.tabs.create({ url: where(t.url!, { beside: String(t.id) }), index: t.index + 1, windowId: w.id, active: true });', 'await c.tabs.update(t.id, { url: where(t.url!, { beside: String(t.id) }) });', 'what stands in it is there afterwards'],
+  ['a question without an answer keeps the site shut', '../extension/src/ask.ts', 'await on(); })();', '})();', 'it stands in nobody'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],
@@ -28,6 +30,7 @@ const BREAKS = [
   ['with Google as the way in the bar stands beside the one button', 'src/app.tsx', 'if (onlyGoogle && status.value?.start && status.value.sync === \'none\') return', 'if (false) return', 'one button, the page about privacy, and nothing else to press'],
   ['with Google as the way in another address opens the app to somebody who is not in', 'src/app.tsx', 'if (onlyGoogle && status.value?.start && status.value.sync', 'if (onlyGoogle && first && status.value?.sync', 'the same page at every address'],
   ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', '...(onlyGoogle ? SHUT : [])', '', 'no address opens a way from before'],
+  ['the days of one week stand under the name of another', 'src/screens/week/week.tsx', 'what?.old && stood.current', 'false && stood.current', 'while the next week is on its way'],
   ['a week further lets go of the arrow that was pressed', 'src/screens/week/week.tsx', '{ still: true, replace: true }', '{ replace: true }', 'back to any past week and forward again'],
   ['each week that is passed is a step of the back button', 'src/screens/week/week.tsx', '{ still: true, replace: true }', '{ still: true }', 'back to any past week and forward again'],
   ['Google is asked before it is said what will be read', 'src/parts/calendar-line.tsx', 'Asks.value = m.GoogleAsks;', 'void read(); void m;', 'on the week itself, on a phone'],

@@ -8,9 +8,11 @@ const test = base.extend<object, { look: Look }>({ look: ['light', { option: tru
 const WEEK = '2026-11-09', row = (id: string, name: string, value: string, usual?: string) => ({ id, name, value, ...(usual ? { usual: `usually ${usual}` } : {}) });
 const THREE = [row('sleep', 'Sleep', '5h 50m', '7h 05m'), row('spending', 'Spending', '₹11,900', '₹7,900'), row('apps', 'Took your time', '14h 20m', '9h 50m')];
 /** As drawn. What the engine says for such a week is held by packages/engine/test/different.test.ts. */
-const DRAWN = { line: 'Short nights, more spending and more time in apps fell into one week.', rows: THREE, words: [{ id: 'said1', intro: 'You wrote on Wednesday:', text: 'Kiran wants the draft by Friday.', go: { to: 'said', id: 'said1' } }], foot: 'They fell together. Why, only you know.' };
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n, i) => { const day = `2026-11-${String(9 + i).padStart(2, '0')}`, end = [16.6, 17.8, 17.8, 18.4, 15.6, 0, 0][i]; return { day, name: `${n} ${9 + i}`, said: `${n}: as drawn.`, go: { to: 'day', day },
+  parts: [[0.4, [6, 6.4, 6.4, 6.2, 7, 7, 8.2][i], 'sleep'], ...(end ? [[8.9, end, 'usual']] : []), ...(i > 3 ? [[[0, 0, 0, 0, 19, 11, 12][i], [0, 0, 0, 0, 20.8, 13, 15][i], 'told']] : []), [[21.5, 22, 22.5, 22, 21.5, 14, 20][i], [23.9, 23.9, 23.9, 23.9, 23.9, 15.9, 21.9][i], 'takes']].map(([a, b, is]) => ({ from: +a / 24, to: +b / 24, is })) }; });
+const DRAWN = { days: DAYS, line: 'Short nights, more spending and more time in apps fell into one week.', rows: THREE, words: [{ id: 'said1', intro: 'You wrote on Wednesday:', text: 'Kiran wants the draft by Friday.', go: { to: 'said', id: 'said1' } }], foot: 'They fell together. Why, only you know.' };
 const MANY = { ...DRAWN, rows: [...THREE, row('guitar', 'Practising the guitar in the evening', '1h 05m a day', '25m a day'), row('steps', 'Steps', 'no data', '8,100 a day')], words: [...DRAWN.words, { id: 'said2', intro: 'You wrote on Friday:', text: 'The long run felt easy for the first time, and then it rained all the way home from the lake.', go: { to: 'said', id: 'said2' } }] };
-const FEW = { line: 'The week had shorter nights than usual.', rows: [THREE[0], row('spending', 'Spending', '₹11,900')], words: [] };
+const FEW = { days: DAYS, line: 'The week had shorter nights than usual.', rows: [THREE[0], row('spending', 'Spending', '₹11,900')], words: [] };
 const card = (page: Page) => page.locator('.card.different'), week = (page: Page, look: string, day = WEEK) => page.goto(look === 'laptop' ? `/?demo#/day/${day}` : `/?demo#/week/${day}`);
 /** Nothing is cut, and nothing goes over the side. */
 const fits = async (page: Page) => { expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(await card(page).evaluate((c) => [...c.querySelectorAll('*')].filter((e) => !e.closest('.hidden') && e.getBoundingClientRect().right > c.getBoundingClientRect().right - 8).map((e) => e.textContent))).toEqual([]); };
@@ -20,6 +22,20 @@ for (const [name, out, rows] of [['many', MANY, 5], ['drawn', DRAWN, 3], ['few',
   await expect(card(page).locator('tbody tr')).toHaveCount(rows); await expect(page.locator('main .week-head .voice')).toHaveText(out.line); await fits(page);
   await expect(card(page).locator('.together')).toHaveCount('foot' in out ? 1 : 0); await expect(card(page)).not.toContainText(/because/i);
   expect(await card(page).evaluate((c) => c.getBoundingClientRect().top >= document.querySelector('.week-days')!.getBoundingClientRect().bottom), 'under the days').toBe(true);
+});
+test('on a phone a week that is over is seven strips with their gaps, each opens its day; this week stays the timetable', async ({ page, look }) => {
+  test.skip(look === 'laptop', 'there the days stand beside the chosen one'); const strips = page.locator('.past-days .seven-days li'); await page.goto('/?demo#/week/2026-12-17'); await expect(page.locator('.week-days')).toBeVisible(); await expect(strips).toHaveCount(0);
+  await page.getByRole('button', { name: 'The week before' }).click(); await expect(strips).toHaveCount(7); await expect(page.locator('.timetable')).toHaveCount(0); await expect(strips.first()).toContainText(/Monday: .*sleep/); await expect(page.locator('.past-days .is-sleep').first()).toBeVisible();
+  for (const b of await strips.evaluateAll((all) => all.map((x) => x.getBoundingClientRect().height))) expect(b).toBeGreaterThanOrEqual(44);
+  await strips.nth(2).click();   // on the strip as well as on the name
+  await expect(page).toHaveURL(/#\/day\/2026-12-09$/);
+});
+test('while the next week is on its way the one before stands whole, and no days stand under another week’s name', async ({ page, look }) => {
+  test.skip(look === 'laptop'); await page.addInitScript(() => { const post = Worker.prototype.postMessage as (this: Worker, m: unknown, ...r: unknown[]) => void; Worker.prototype.postMessage = function (this: Worker, m: { view?: string }, ...r: unknown[]) { if (m?.view === 'different') setTimeout(() => { post.call(this, m, ...r); }, 400); else post.call(this, m, ...r); }; });
+  await page.goto('/?demo#/week/2026-12-07'); await expect(page.locator('.past-days')).toBeVisible();
+  await page.evaluate(() => { const seen: string[] = []; Object.assign(globalThis, { seen }); const look = () => { const n = `${document.querySelector('.week-head h1')?.textContent} | ${document.querySelector('.past-days li span')?.textContent}`; if (seen.at(-1) !== n) seen.push(n); requestAnimationFrame(look); }; look(); });
+  await page.getByRole('button', { name: 'The week before' }).click(); await expect(page.locator('main .week-head h1')).toHaveText('Week of 30 November');
+  expect(await page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)).toEqual(['Week of 7 December | Mon 7', 'Week of 30 November | Mon 30']);
 });
 test('back to any past week and forward again, with the arrows; the arrow keeps the focus', async ({ page, look }) => {
   if (look !== 'laptop') await page.goto('/?demo'); await week(page, look, '2026-12-17'); const title = page.locator('main .week-head h1'), back = page.getByRole('button', { name: 'The week before' }), on = page.getByRole('button', { name: 'The week after' });

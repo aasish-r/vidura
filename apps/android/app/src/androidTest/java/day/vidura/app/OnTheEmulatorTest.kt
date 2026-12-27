@@ -273,15 +273,19 @@ class OnTheEmulatorTest {
         try {
             News.set(ctx, JSONArray().put(group)); for (w in listOf("title", "token", "key", "who")) assertFalse(w, String(file.readBytes(), Charsets.ISO_8859_1).contains(group.getString(w)))
             News.now(ctx, ask(made.getInt("first"))); assertEquals("something was added: nobody is rung", 0, said().size)
-            shell("locksettings set-pin 1470"); shell("input keyevent 223"); Thread.sleep(3_000); assertTrue("the phone is locked", ctx.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked)
-            News.now(ctx, ask(rows.size)); until { said().isNotEmpty() }; val one = said().single(); assertEquals(android.app.Notification.VISIBILITY_PRIVATE, one.visibility)
+            shell("locksettings set-pin 1470"); shell("input keyevent 223"); Thread.sleep(3_000); assertTrue("the phone is locked", keyguard().isDeviceLocked)
+            News.now(ctx, ask(rows.size)); assertEquals("the locked phone looked at all", 2, asked); until { said().isNotEmpty() }; val one = said().single(); assertEquals(android.app.Notification.VISIBILITY_PRIVATE, one.visibility)
             assertEquals("Something new in The family", one.publicVersion.extras.getString("android.title")); assertEquals("a locked screen is told no more", null, one.publicVersion.extras.getString("android.text"))
             val at = one.`when`; News.now(ctx, ask(rows.size)); Thread.sleep(500); assertEquals("asked once, rung once", at, said().single().`when`); assertEquals(3, asked)
             News.front = true; News.now(ctx, ask(rows.size)); assertEquals("the app is open and shows it itself", 3, asked); News.front = false
             News.now(ctx) { _, _ -> throw Look.Shut() }; until { said().isEmpty() }; News.now(ctx, ask(rows.size)); assertEquals("whoever is out is not looked for", 3, asked)
             News.set(ctx, JSONArray().put(group)); News.set(ctx, JSONArray()); assertFalse("nothing is left of it", file.exists() || Locks.there(Locks.Name.NEWS))
-        } finally { News.front = false; News.set(ctx, JSONArray()); shell("locksettings clear --old 1470"); shell("input keyevent 224"); shell("wm dismiss-keyguard") }
+        } finally { News.front = false; News.set(ctx, JSONArray()); shell("locksettings clear --old 1470"); openAgain() }
+        assertFalse("the phone is open again, or the tests after this one find the lock in front", keyguard().isKeyguardLocked)
     }
+    private fun keyguard() = ctx.getSystemService(android.app.KeyguardManager::class.java)
+    /** The PIN is gone at once, and the lock screen a little later: on a slow emulator it stood there until the end, and three tests of another class never saw the app. */
+    private fun openAgain() { for (i in 1..30) { shell("input keyevent 224"); shell("wm dismiss-keyguard"); Thread.sleep(500); if (!keyguard().isKeyguardLocked) return } }
     private fun until(ok: () -> Boolean) { for (i in 1..100) { if (ok()) return; Thread.sleep(100) }; throw AssertionError("not within ten seconds") }
 
     @Test fun whatIsNotAllowedIsLeftOut() {

@@ -21,7 +21,7 @@ if (!given) process.stdout.write(`Pictures and notes go to ${folder}\n`);
 
 // ---- lines ----
 
-let failed = 0;
+let failed = 0, tried = 0;
 /** HALF=1 or 2: two phones side by side in CI, each with half of the checks. One is in the half where it stands in this file, so none can be in neither. */
 const HALF = process.env.HALF, FIRST = '1', SECOND = '2'; let half = FIRST;
 if (HALF && HALF !== FIRST && HALF !== SECOND) { process.stderr.write(`there is no half called ${HALF}\n`); process.exit(2); }
@@ -32,7 +32,7 @@ async function othersBox() { const box = trySh('dumpsys window windows').match(/
 async function check(name: string, work: () => Promise<string | undefined>) {
   if (process.env.ONLY && !process.env.ONLY.split('|').some((x) => name.includes(x))) return;
   if (HALF && HALF !== half) return;
-  if (!byHand) await othersBox();
+  tried++; if (!byHand) await othersBox();
   try { line(`pass  ${name}${((d) => (d ? `: ${d}` : ''))(await work())}`); } catch (e) { failed++; line(`fail  ${name}: ${(e as Error).message.split('\n')[0]}`); await picture(`failed-${name.replaceAll(/\W+/g, '-')}`); }
 }
 function must(ok: unknown, why: string): asserts ok { if (!ok) throw new Error(why); }
@@ -689,5 +689,7 @@ await check('Forget everything leaves nothing behind', async () => {
 });
 
 input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
+// Words that stand in no name once ended in "all passed", and nothing had been tried (27 December).
+if (!tried) { failed++; line(`fail  nothing was tried: no check here is called "${process.env.ONLY ?? ''}". The Kotlin tests have AGAIN`); }
 line(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

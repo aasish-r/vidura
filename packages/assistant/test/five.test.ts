@@ -1,4 +1,5 @@
 // The sentences in the five languages beside English and Hindi: what is about danger or a secret comes with every opening, and so does what a medicine or a ring cannot do without. The rest is fetched when one of the five is spoken.
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { ABROAD, CLAIMED, hasFive, sentence, setFive, STANDS_FOR } from '../src/abroad.ts';

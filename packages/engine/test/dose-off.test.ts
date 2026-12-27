@@ -1,5 +1,6 @@
 // A medicine that is stopped or left out at another time than now (board, 7983456026). "Stop Metformin from February" ended it today, "No Metformin next week" left out tonight's, and "from 5 January to 7 January" left out one dose.
 // The rule: it is said back with the first and the last day, and nothing ends before the yes. No native speaker has read the sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

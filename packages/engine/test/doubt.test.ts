@@ -1,4 +1,5 @@
 // "Is there a secret in this?" What nobody but the person can know is asked once, and until the answer nothing of it is anywhere but on this device, under its lock.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

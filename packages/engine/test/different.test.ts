@@ -23,6 +23,11 @@ const life = (recs: Rec[], o: { sent?: unknown[] } = {}): Host => { const e = cr
 /** With the rules about a person's words, which a sentence brings along. */
 const card = async (recs: Rec[], day: Day = WEEK) => { const e = life(recs); await e.say('Hello'); await e.idle(); return e.once('different', { day }); };
 
+const bare = ({ days: _, ...v }: Awaited<ReturnType<typeof card>>) => v;
+test('the days of a week that is over stand there as strips of their hours, also where nothing stood out, and what nobody knows is empty', async () => {
+  const v = await card([...LINES, { ...did('call', addDays(WEEK, 2), []), when: { day: addDays(WEEK, 2), start: `${addDays(WEEK, 2)}T12:00`, minutes: 360 }, via: 'said' } as Rec]);
+  assert.deepEqual(v.days!.map((d) => [d.name, d.go, d.parts.map((p) => [p.from, p.to, p.is])]), days(WEEK).map((d, i) => [`${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]} ${9 + i}`, { to: 'day', day: d }, i === 2 ? [[0.5, 0.75, 'told']] : []])); assert.deepEqual(v.rows, []);
+});
 test('the week beside its usual, the most unusual first, and what fell together', async () => {
   const v = await card([...LINES, APP, ...usual(), ...HARD]);
   assert.deepEqual(v.rows.map((r) => [r.name, r.value, r.usual]).sort(), [['Sleep', '5h 50m', 'usually 7h 05m'], ['Spending', '₹11,900', 'usually ₹7,900'], ['Took your time', '14h 20m', 'usually 9h 50m']]);
@@ -34,7 +39,7 @@ test('it never says why: no "because", no odds, no advice, in any week', async (
 test('a line that hardly moved is left out, and a week like the others has no card', async () => {
   const v = await card([...LINES, APP, ...usual(), ...days(WEEK).map((d) => night(d, 350)), paid(WEEK, 8_000)]); assert.deepEqual(v.rows.map((r) => r.name), ['Sleep', 'Took your time']); assert.equal(v.rows[1].value, 'no data', 'nobody read the phone that week, and that is no zero');
   assert.equal(v.line, 'The week had shorter nights than usual.'); assert.equal(v.foot, undefined, 'one thing alone does not fall together');
-  assert.deepEqual(await card([...LINES, ...usual(), ...days(WEEK).map((d) => night(d, 430)), paid(WEEK, 8_000)]), { rows: [], words: [] });
+  assert.deepEqual(bare(await card([...LINES, ...usual(), ...days(WEEK).map((d) => night(d, 430)), paid(WEEK, 8_000)])), { rows: [], words: [] });
 });
 test('the usual is empty with fewer than four weeks behind it, and nothing is called unusual without one', async () => {
   const few = usual(3); assert.deepEqual((await card([...LINES, APP, ...few, ...HARD])).rows, []);
@@ -66,7 +71,7 @@ test('up to two of their own sentences, word for word with the day; never one ab
   const dark = await card([...told, said('a', w(0), 'The rain did not stop.'), said('x', w(3), 'I want to die')]); assert.deepEqual([dark.words, dark.line, dark.foot], [[], undefined, undefined], 'a hard week gets its figures and no word more'); assert.equal(dark.rows.length, 3);
 });
 test('until the rules about their words are here it waits, and says so', async () => {
-  const e = life([...LINES, ...usual(), ...HARD]); const v = await e.once('different', { day: WEEK }); if (!e.ctx().telling) assert.deepEqual(v, { rows: [], words: [], waits: true });
+  const e = life([...LINES, ...usual(), ...HARD]); const v = await e.once('different', { day: WEEK }); if (!e.ctx().telling) assert.deepEqual([bare(v), v.days?.length], [{ rows: [], words: [], waits: true }, 7]);
 });
 test('a week that is not over has none', async () => { for (const d of ['2026-12-14', '2026-12-17', '2026-12-28']) assert.deepEqual(await card([...LINES, ...usual(), ...HARD], d), { rows: [], words: [] }); });
 test('how far: nothing under a tenth of the usual, and what moves a lot anyway has to move more', () => {

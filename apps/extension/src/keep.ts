@@ -1,4 +1,6 @@
 // What lies on this computer until Vidura has fetched it, and what a page may ask. Nothing is counted before somebody taps Connect in Vidura, and it belongs to the records they had open then.
+import type { Pulled } from './pull.ts';
+import { focusing, puller } from './pull.ts';
 import { AWAY, type Look, type Open, put, step, type Stretch } from './count.ts';
 
 export interface Store { get(...names: string[]): Promise<Record<string, unknown>>; all(): Promise<Record<string, unknown>>; put(o: object): Promise<void>; drop(names: string[]): Promise<void> }
@@ -8,8 +10,8 @@ export type Word = 'takes' | 'useful' | 'none';
 interface Whose { who: string; computer: string; off?: true }
 /** What the small window needs of the records: the person's words for sites that were counted here, and the hours of work of today. */
 export interface Told { words: Record<string, Word>; work: [from: number, to: number][] }
-export type Asks = { v: 1; who: string } & ({ ask: 'there' } | { ask: 'begin' } | { ask: 'stop' } | { ask: 'days'; until: number } | { ask: 'forget'; until: number } | ({ ask: 'tell' } & Told));
-export type Says = { v: 1; is: 'ask' | 'on'; computer?: string; all?: Stretch[]; /** Before this nobody counted, so nothing is known. */ since?: number; /** Every site that lies here, also those of today. */ sites?: string[] };
+export type Asks = { v: 1; who: string } & ({ ask: 'there' } | { ask: 'begin' } | { ask: 'stop' } | { ask: 'days'; until: number } | { ask: 'forget'; until: number } | ({ ask: 'tell' } & Told) | { ask: 'focus'; focus: unknown } | { ask: 'pulls' } | { ask: 'took'; ids: string[] });
+export type Says = { v: 1; is: 'ask' | 'on'; computer?: string; all?: Stretch[]; /** Before this nobody counted, so nothing is known. */ since?: number; /** Every site that lies here, also those of today. */ sites?: string[]; /** What pulled them, during a focus. */ pulls?: Pulled[] };
 export interface Seen { on: boolean; all: Stretch[]; told: Told; paused?: number }
 
 const slot = (t: number): string => `d:${new Date(t).toISOString().slice(0, 10)}`, isDay = (k: string) => k.startsWith('d:'), starts = (k: string) => Date.parse(`${k.slice(2)}T00:00:00Z`);
@@ -17,18 +19,21 @@ const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinit
 /** Only what is understood whole. Everything else is no question. */
 function asks(q: unknown): Asks | undefined {
   if (!dict(q) || q.v !== 1 || typeof q.who !== 'string' || !/^[\w-]{16,64}$/.test(q.who)) return undefined; const who = q.who;
-  if (q.ask === 'there' || q.ask === 'begin' || q.ask === 'stop') return { v: 1, who, ask: q.ask };
+  if (q.ask === 'there' || q.ask === 'begin' || q.ask === 'stop' || q.ask === 'pulls') return { v: 1, who, ask: q.ask };
   if ((q.ask === 'days' || q.ask === 'forget') && num(q.until)) return { v: 1, who, ask: q.ask, until: q.until };
+  if (q.ask === 'focus' && (q.focus === null || focusing(q.focus))) return { v: 1, who, ask: 'focus', focus: q.focus };
+  if (q.ask === 'took' && Array.isArray(q.ids) && q.ids.every((x) => typeof x === 'string')) return { v: 1, who, ask: 'took', ids: q.ids as string[] };
   if (q.ask !== 'tell' || !dict(q.words) || !Array.isArray(q.work)) return undefined;
   const words = Object.fromEntries(Object.entries(q.words).filter(([s, w]) => s.length <= 80 && ['takes', 'useful', 'none'].includes(w as string)).slice(0, 5000)) as Told['words'];
   return { v: 1, who, ask: 'tell', words, work: q.work.filter((x): x is [number, number] => Array.isArray(x) && x.length === 2 && x.every(num)).slice(0, 20) };
 }
 
-export function keeper(store: Store, look: (away: number) => Promise<Look>, clock: () => number, id: () => string) {
+export function keeper(store: Store, look: (away: number) => Promise<Look>, clock: () => number, id: () => string, asking: () => Promise<number[]> = async () => []) {
   let line: Promise<unknown> = Promise.resolve();
   /** One after the other: two things that happen in one moment would else write over each other. */
   const inLine = <T>(work: () => Promise<T>): Promise<T> => { const mine = line.then(work); line = mine.catch(() => {}); return mine; };
   const one = async <T>(name: string): Promise<T | undefined> => (await store.get(name))[name] as T | undefined;
+  const pull = puller(store, clock);
   const none: Look = { there: false, sound: false, shut: true };
   /** Looks, and writes down at once what changed: this script may be gone a moment later. */
   const now = async (cut = false, beat = false): Promise<void> => {
@@ -42,6 +47,8 @@ export function keeper(store: Store, look: (away: number) => Promise<Look>, cloc
   /** Everything goes but whose it was. */
   const clear = async (whose: Whose): Promise<void> => { await store.drop(Object.keys(await store.all()).filter((k) => k !== 'whose')); await store.put({ whose, since: clock() }); };
   return {
+    /** For the page before a site, in the same queue. */
+    pull: <T>(work: (p: typeof pull) => Promise<T>): Promise<T> => inLine(() => work(pull)),
     now: (beat = false): Promise<void> => inLine(() => now(false, beat)),
     /** To a page. Undefined to whoever asks something else. */
     answer: (q: unknown): Promise<Says | undefined> => inLine(async () => {
@@ -55,6 +62,9 @@ export function keeper(store: Store, look: (away: number) => Promise<Look>, cloc
       if (a.ask === 'stop') { await clear({ ...whose, off: true }); return { v: 1, is: 'ask' }; }
       if (a.ask === 'there') return { v: 1, is: 'on' };
       if (a.ask === 'tell') { await store.put({ told: { words: a.words, work: a.work } }); return { v: 1, is: 'on' }; }
+      if (a.ask === 'focus') { await pull.set(a.focus); return { v: 1, is: 'on' }; }
+      if (a.ask === 'pulls') return { v: 1, is: 'on', pulls: await pull.settled(await asking()) };
+      if (a.ask === 'took') { await pull.took(a.ids); return { v: 1, is: 'on' }; }
       const until = Math.min(a.until, clock()); await now(((await one<Open>('open'))?.from ?? until) < until);      // one that has gone on since before then is cut here
       const all = await lies(), since = Math.max(await one<number>('since') ?? 0, clock() - DAYS * DAY);
       if (a.ask === 'days') { const flat = all.flatMap(([, x]) => x), open = await one<Open>('open'); return { v: 1, is: 'on', computer: whose.computer, since, all: flat.filter((x) => x[1] < until), sites: [...new Set([...flat.map((x) => x[0]), ...(open ? [open.site] : [])])] }; }

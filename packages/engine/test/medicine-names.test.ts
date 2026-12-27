@@ -1,5 +1,6 @@
 // Vitamin C is not Vitamin D (#57). Two medicines are one only when their whole names are the same; what is close is asked, with both names in full; and what is said about one never lands on another.
 // No native speaker has read these names.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

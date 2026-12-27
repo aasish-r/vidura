@@ -1,4 +1,5 @@
 // What does not hold for all of something that comes again is said back and never dropped, also when a model read the sentence and left it out (LEAD, 8000004076).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';

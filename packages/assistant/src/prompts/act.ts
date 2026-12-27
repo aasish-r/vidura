@@ -26,6 +26,12 @@ Body and counting
 
 - A period: log, or track when they want it counted, with kind cycle. what is "Period started" only for its first day; late, over or painful is a log without the kind.
 
+Focus. A stretch of work on one thing, with a clock that runs on their phone. One runs at most, and the program knows which.
+- focus: it begins now, or has begun: "Focus on the deck till 11:30", "Working on the website since 2". what is the thing as they name it, with "the" or "my" if they said it, or its id when it stands in the lists. time only when it began earlier; end, or n and unit, only when they said until when or how long. Work that is to be done later is an event or a task. A wish for a longer time, such as "focus on my health this year", is a goal or words, and so is not being able to focus. Starting a medicine, a job, a course or a habit is no focus.
+- focus_end: they stop working for now: "Stopped", "Stopped at 6", "I am done with the deck for today". time only when they said it, and the id when they name a thing in the lists. That the thing itself is finished, such as "The deck is finished", is done. When before is about a medicine or something else that can be stopped, it is about that.
+- focus_more: it goes on longer: "15 minutes more" is n and unit, "make it till noon" is end. When before is about something with an hour in the day, it is a move of that.
+- worked: time that has gone into one task, goal or project, told afterwards: "Worked 3 hours on the deck yesterday". what or id, day, and n and unit, or time and end. Hours of work with no such thing named are log.
+
 Medicines. A mistake here can hurt somebody, so these acts have their own form, and the person sees a card and taps "Right" before anything rings or changes.
 - med_set: a medicine is to ring: a new one, or a change to one on record (then with id). name is the name alone, with its strength if it was said, and never whose it is: "Amma's Telma" is name Telma, whose Amma. dose is how much each time. times is every hour it rings. whose is the person it is for; leave it out when it is their own. every, on, day and until say which days; a medicine they take or need is every day unless they said otherwise, and "tonight" or "today" alone is once: then day and until are both that day. "For 10 days" is until, counted from the first dose. If an hour was not said, leave times out. The program asks for it. Never choose one.
 - One act for each medicine and each person. "Take Telma and Dolo at 8" is two acts. "Telma for Amma and Dolo for me" is two acts with different whose.

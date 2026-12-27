@@ -5,19 +5,23 @@ import type { Engine } from '@vidura/engine';
 import { type Answer, EVENTS, LEAVE, readGoogle } from '@vidura/phone/google';
 import { arrived } from './arrival.ts';
 import { COPY } from './copy.ts';
-import { client, given, mayTry } from './google-on.ts';
-import { go } from './router.ts';
+import { client, given, mayTry, passing, SAID } from './google-on.ts';
+import { go, place } from './router.ts';
+import { address, type Place, placeAt } from './routes.ts';
 
-const ASKED = 'google-asked', CAME = 'google-came', OLD = 600_000, LONGEST = 900_000, M = COPY.google;
+const ASKED = 'google-asked', CAME = SAID, OLD = 600_000, LONGEST = 900_000, M = COPY.google;
 type How = 'read' | 'stop';
-interface Asked { how: How; state: string; at: number }
+/** `from`: the page it was asked on, and the one to come back to: the day or the week. From anywhere else it is "What Vidura reads". */
+interface Asked { how: How; state: string; at: number; from?: string }
+const home = (from: unknown): Place => { const p = typeof from === 'string' ? placeAt(from) : undefined; return p && (p.to === 'today' || p.to === 'day' || p.to === 'week') ? p : { to: 'reads' }; };
+let to: Place = { to: 'reads' };
 /** What is said when the app is back. `there`: the leave still stands at Google, with the way to its page. */
 export interface Came { line: string; there?: true }
 const fresh = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 
 /** Off to Google. `stop`: only to give the leave back, and Google shows no page for that. */
 export function toGoogle(how: How): void {
-  const state = fresh(); sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now() } satisfies Asked));          // without it no answer would be believed, so where nothing can be kept nobody is sent away
+  const state = fresh(); sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now(), from: address(place.value) } satisfies Asked));          // without it no answer would be believed, so where nothing can be kept nobody is sent away
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: client, redirect_uri: `${location.origin}/calendar`, response_type: 'token', scope: LEAVE, state, ...(how === 'stop' ? { prompt: 'none' } : {}) })}`);
 }
 
@@ -27,27 +31,25 @@ function answer(): { how: How; leave?: string; line?: string } {
   let asked: Asked | undefined; try { asked = JSON.parse(sessionStorage.getItem(ASKED) ?? 'null') as Asked ?? undefined; sessionStorage.removeItem(ASKED); } catch { /* then nobody asked */ }
   const g = new URLSearchParams(said), one = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''), age = asked ? Date.now() - asked.at : NaN;
   if (!client || !asked?.state || one('state') !== asked.state || !(age >= 0 && age <= OLD)) return { how: 'read', line: M.notAsked };
-  const { how } = asked; if (g.has('error')) return { how, line: g.get('error') === 'access_denied' ? M.refused : M.failed() };
+  const { how } = asked; to = home(asked.from); if (g.has('error')) return { how, line: g.get('error') === 'access_denied' ? M.refused : M.failed() };
   // The leave is the one that was asked for: no less, no more and no other.
   if (one('scope') !== LEAVE || one('token_type').toLowerCase() !== 'bearer' || !one('access_token')) return { how, line: M.otherLeave };
   return { how, leave: one('access_token') };
 }
 
 /** The end of it: what came of it is said by an app that was loaded afresh and can no longer speak to Google. */
-function afresh(x?: Came): void { try { if (x) sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', '/#/reads'); location.reload(); }
+function afresh(x?: Came): void { try { if (x) sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', `/${address(to)}`); location.reload(); }
 /** Once, for the row. */
-export function cameBack(): Came | undefined { if (passing) return undefined; try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); const m = s ? JSON.parse(s) as Record<string, unknown> : {}; return typeof m.line === 'string' ? { line: m.line, ...(m.there ? { there: true as const } : {}) } : undefined; } catch { return undefined; } }
+export function cameBack(): Came | undefined { if (passing.value) return undefined; try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); const m = s ? JSON.parse(s) as Record<string, unknown> : {}; return typeof m.line === 'string' ? { line: m.line, ...(m.there ? { there: true as const } : {}) } : undefined; } catch { return undefined; } }
 
-let back: ReturnType<typeof answer> | undefined, passing = false;
-/** This page came back from Google and is about to be loaded afresh. It offers nothing, and what is to be said is for the page after it. */
-export const isPassing = (): boolean => passing;
+let back: ReturnType<typeof answer> | undefined;
 /** `first`: what the page was fetching already. A load that is cut off is a mistake nobody caught, in Safari. */
 export async function turnedAway(first: Promise<unknown>): Promise<void> {
-  passing = true; if (arrived.google === 'try') { delete arrived.google; if (given) mayTry(); await first.catch(() => {}); afresh(given ? { line: M.mayTry } : undefined); await new Promise(() => {}); }
+  passing.value = true; if (arrived.google === 'try') { delete arrived.google; if (given) mayTry(); await first.catch(() => {}); afresh(given ? { line: M.mayTry } : undefined); await new Promise(() => {}); }
   back = answer(); if (back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { there: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
-  const how = back?.how; let leave = back?.leave; back = undefined; if (!leave) return; go({ to: 'reads' }, { replace: true });
+  const how = back?.how; let leave = back?.leave; back = undefined; if (!leave) return; go(to, { replace: true });
   // Whatever becomes of it, this page does not keep its wider right, nor the leave.
   const late = setTimeout(() => { leave = undefined; afresh({ line: M.late, there: true }); }, LONGEST);
   const ask = async (query: string): Promise<Answer> => {

@@ -273,7 +273,11 @@ await check('A reminder opens the app when it is pressed', async () => {
   await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); await setAgenda([], ['open']); return undefined;
 });
 /** The person's own day, with the reader in the cloud switched off: what is said here is read on the phone. */
-async function ownDay() { await start(); await page("location.href = '/'"); await wait(1500); await connect(); await drawn(); await told({ k: 'run', c: { do: 'connect', source: 'model', on: false } }); }
+/** The example has a bar as well. So it is said before the page is left that the ways from before are wanted, and the page is only looked at once it is another one: a slow phone still showed the example, and the first page came behind it (33bdf960). */
+async function ownDay() {
+  await start(); const was = await page<number>('performance.timeOrigin'); await page("localStorage.setItem('ways-before', 'yes'); setTimeout(() => { location.href = '/'; }, 50); 1"); await wait(1500);
+  await until("the person's own page", 30, async () => { await connect(); return await page<number>('performance.timeOrigin') !== was; }); await drawn(); await told({ k: 'run', c: { do: 'connect', source: 'model', on: false } });
+}
 /** Medicines are open only for whom the server says, and this phone has none: until the app ends, or `ownDay` comes again, it plays that there never was one. After that they are closed, and what stands on record has to ring all the same. */
 async function openMedicines() {
   // Behind `ownDay`, which opens a new line to the page: what a page is given beforehand goes with the old one.

@@ -312,6 +312,7 @@ test('forget everything: here, on the server, and the way back in with it', asyn
 });
 
 test('a picture handed over in one browser is opened in another, and forgotten in both; the server has it locked', { tag: '@anywhere' }, async ({ context }) => {
+  await context.addInitScript(() => { try { localStorage.setItem('files', 'try'); } catch { /* the empty page before ours */ } });      // the switch is off for everybody else (191)
   const page = await context.newPage(), other = await context.newPage(); await begun(page); const key = await paperKey(page); await other.goto(at(TWO, '#/enter')); await typeKey(other, key); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW);
   // Larger than one part, so that it goes in two, and a picture all the same: what stands behind the end of a PNG is not looked at.
   const png = Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0DAQGvZt8wAAAAAElFTkSuQmCC', 'base64'), Buffer.from('zephyr quilt marmalade '.repeat(60_000))]);

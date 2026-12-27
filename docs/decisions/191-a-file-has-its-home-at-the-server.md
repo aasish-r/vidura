@@ -1,6 +1,6 @@
 # 191 · A file has its home at the server, locked
 
-25 December 2026 · team V3 · issue 127, part 1 · the code is in `packages/engine/src/files.ts`. Held by: `packages/engine/test/files.test.ts` "goes out by itself, locked, and opens on the other device"; `packages/engine/test/files.test.ts` "never leaves the device that has it"; `packages/engine/test/files.test.ts` "while the other sends"; `packages/engine/test/files.test.ts` "it goes everywhere"; `apps/web/test/privacy.test.ts` "what our server learns of a file".
+25 December 2026 · team V3 · issue 127, part 1 · the code is in `packages/engine/src/files.ts`. Held by: `packages/engine/test/files.test.ts` "goes out by itself, locked, and opens on the other device"; `packages/engine/test/files.test.ts` "never leaves the device that has it"; `packages/engine/test/files.test.ts` "while the other sends"; `packages/engine/test/files.test.ts` "it goes everywhere"; `apps/web/test/privacy.test.ts` "the page says where a file lies".
 
 **The question.** The bytes of a file lay on the one device where it was handed over. A second device knew its name and had nothing to open, and a lost phone took the file with it. The way to the bucket ([087](087-files-in-a-bucket.md)) was built, and nothing called it.
 
@@ -18,6 +18,10 @@
 - **Undo** leaves the file where it is for as long as the Undo can be undone itself, 30 days. Then it goes at the server and on every device.
 - **No room** is said under the file, and it stays here. It is tried again each hour. A vault that only one device can open holds 5 MB, and that has a sentence of its own.
 - **A picture is shown on the page, a PDF in a tab of its own, and nothing else is opened.** A file somebody was sent may hold a program, and in a tab from here it would run as ours. Such a file is saved.
+
+**The switch, off.** Joined on 27 December 2026 with `FILES_GO` in `apps/web/src/files-go.ts` off: nothing goes out, no page speaks of a cloud, and the page about privacy says as before that a file stays where it is. What a device with the switch on had sent opens and is forgotten everywhere. `localStorage.files = 'try'` turns it on in one browser. **To turn it on for everybody** the owner says yes, and the page about privacy gets these two sentences, or `privacy.test.ts` is red:
+- in place of "A file you hand over stays on the device you gave it to. ...": "Vidura keeps a file you hand over, and does not read it. If you have joined with an invite, it is locked on the device you gave it to and then kept on our server, so that all your devices can open it. Without an invite it stays on that one device."
+- under "Our server can see": "how many files you keep there, how large they are, roughly, and when they came. It cannot see their names or what is in them"
 
 **Security**
 - *New to read:* whoever runs the service sees that a vault has a file, its rough size and when it came. The page about privacy says so, and goes online together with this.

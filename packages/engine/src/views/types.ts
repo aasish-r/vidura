@@ -28,7 +28,7 @@ export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; a
   /** Sentences that wait for the answer to "Is there a secret in this?". */
   doubts?(): Open[];
   /** The rules about a person's words, once they are there. Before that nobody is asked anything that rests on them. */
-  telling?: Telling; /** Where the bytes of a file lie. Absent: there is no server to have them, as in the example. */ fileAt?(t: Thing): FileState;
+  telling?: Telling; /** Where the bytes of a file lie. Absent: there is no server to have them, as in the example. */ fileAt?(t: Thing): FileState | undefined;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */
   counts?: { state: 'ask' | 'yes' | 'elsewhere' | 'no'; next?: { m: Message; truth?: boolean; day: string }; went: { m: Message; truth?: boolean; day: string }[] };
   model?: 'ask' | 'yes' | 'no' }                                          // whether words may go to a model. Absent: there is no way to one from here

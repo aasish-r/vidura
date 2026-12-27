@@ -124,7 +124,8 @@ const records = (view: string, input: object = {}) => core({ k: 'once', view, in
 /** Anything the page itself may ask of the core, asked in the page's place. The steps of an answer that is still being found are passed over. */
 async function core(ask: { k: 'once' | 'run' | 'say' | 'agenda' | 'keys' } & Record<string, unknown>, seconds = 30): Promise<string> {
   const worker = await engine();
-  return page<string>(`new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); if (m.k === 'step') return; self.postMessage = real; ok(JSON.stringify(m)); };
+  // Held by name: a promise that only the debugging door waits for is thrown away with the next tidying of the memory.
+  return page<string>(`self.asked = new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); if (m.k === 'step') return; self.postMessage = real; ok(JSON.stringify(m)); };
     self.dispatchEvent(new MessageEvent('message', { data: { ...${JSON.stringify(ask)}, n } })); })`, seconds, worker);
 }
 /** The same, and what came of it. */
@@ -354,22 +355,25 @@ await check('A PDF that was shared is kept and not read, and asks nothing, also 
 // The way to our own server on this computer. The phone has no internet meanwhile, so nothing of this can reach the real one, and the app is the one that people get.
 const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); };
 if (!byHand) await check('A picture from another device opens on this phone, a paper from this phone opens there, and forgotten on one it is gone from both and from the server (#127)', async () => {
-  const [host] = site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts, s = await ourServer(host), fine = async (p: Promise<{ ok: boolean; line?: string }>) => { const got = await p; must(got.ok, got.line ?? 'refused'); }, meet = async () => { await s.other.wake(); };
+  const [host] = site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts, s = await ourServer(host), fine = async (p: Promise<{ ok: boolean; line?: string }>) => { const got = await p; must(got.ok, got.line ?? 'refused'); }, meet = async () => { await s.other.wake(); }; let at = 'the other device begins';
+  /** Our server answers this page. A page that was opened anew has to be told so again. */
+  const through = () => send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] });
   try {
     await fine(s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); await fine(s.other.keys({ step: 'wrote' }));
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0DAQGvZt8wAAAAAElFTkSuQmCC', 'base64'); await fine(s.other.run({ do: 'file', name: 'ladder.png', type: 'image/png', bytes: new Uint8Array(png), here: { to: 'notes' } }));
     await until('the picture at the server', 30, async () => { await meet(); return await s.ask<number>('files') === 1; });
-    internet(false); answers = s.answer; await ownDay(); await send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] }); await fine(told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
-    await page("location.hash = '#/notes'"); await until('the note on the phone', 60, () => page<boolean>("!!document.querySelector('.note-row a')")); await page("document.querySelector('.note-row a').click()");
+    internet(false); answers = s.answer; at = 'the switch'; await start(); await page("localStorage.setItem('files', 'try')"); await ownDay(); await through(); at = 'the key on paper'; await fine(told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    at = 'the picture'; await page("location.hash = '#/notes'"); await until('the note on the phone', 60, () => page<boolean>("!!document.querySelector('.note-row a')")); await page("document.querySelector('.note-row a').click()");
     await until('it says where the file lies', 60, () => page<boolean>("/Kept encrypted, on all your devices/.test(document.querySelector('.file-open')?.textContent ?? '')")); await tap('.file-open .file-name');
     await until('the picture is drawn', 60, () => page<boolean>("document.querySelector('.file-open img')?.naturalWidth === 2")); await picture('08-file-from-another-device');
-    const paper = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); share('vidura-try-cloud.pdf', paper); const there = () => s.other.store.things('file').find((f) => f.name === 'vidura-try-cloud.pdf');
+    at = 'the paper'; const paper = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); share('vidura-try-cloud.pdf', paper); await connect(); await through(); const there = () => s.other.store.things('file').find((f) => f.name === 'vidura-try-cloud.pdf');
     await until('the paper at the server', 90, async () => { await meet(); return there()?.cloud && await s.ask<number>('files') === 3; }); sh('rm /sdcard/Download/vidura-try-cloud.pdf');
     const got = await s.other.run({ do: 'open', id: there()!.id }); must(got.file && Buffer.from(got.file.bytes).equals(paper), got.line ?? 'it is not the same paper');
     // Forgotten there, and then here.
+    at = 'the forgetting';
     await fine(s.other.run({ do: 'forget', id: s.other.store.things('note').find((n) => n.name === 'ladder')!.id })); await page("location.hash = '#/notes'"); await until('the note is gone here too', 60, async () => { await meet(); return page<boolean>("!document.querySelector('.note-row a')"); });
     await fine(told({ k: 'run', c: { do: 'forget', id: there()!.id } })); await until('nothing is left at the server', 60, async () => { await meet(); return !there() && await s.ask<number>('files') === 0; }); return undefined;
-  } finally { answers = undefined; s.end(); stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }      // this phone belongs to nobody again
+  } catch (e) { await picture(`cloud-${at.replaceAll(' ', '-')}`); throw new Error(`${at}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }      // this phone belongs to nobody again
 });
 
 // ---- hearing: what the phone says of itself ----

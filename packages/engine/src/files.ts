@@ -29,6 +29,8 @@ export interface FilesSetup {
   change<T>(work: () => T, more?: () => Statement[]): T;
   mistake(e: unknown): void; refresh(): void;
   room?: number;
+  /** Files go to the server. Without it nothing new does, and nothing is taken from this device for it. What lies there already is opened, forgotten and named as ever. */
+  go: boolean;
 }
 export type Files = ReturnType<typeof filesOf>;
 
@@ -89,7 +91,7 @@ export function filesOf(o: FilesSetup) {
   }
   async function all(): Promise<void> {
     const v = ready(); if (!v || o.clock() < rest) return;
-    try { look(); await clear(v); look(); for (let t = next(); t && ready(); t = next()) { if (!await send(v, t)) return; look(); } if (ready()) await thin(v); }
+    try { look(); await clear(v); if (!o.go) return; look(); for (let t = next(); t && ready(); t = next()) { if (!await send(v, t)) return; look(); } if (ready()) await thin(v); }
     catch (e) { rest = o.clock() + 600_000; o.mistake(e); }
   }
   return {
@@ -102,8 +104,8 @@ export function filesOf(o: FilesSetup) {
     clear(): void { rows.clear(); here.clear(); o.mem.clear(); stale = true; once = false; },
     /** Every file that lies at the server, or partly, has a row here before anybody can forget it. */
     known(): void { look(); const more: Statement[] = []; for (const t of o.ctx().s.things('file')) if (t.cloud && !rows.has(t.id)) more.push(note(t.id, { used: o.clock() })); if (more.length) write(more); },
-    state(t: Thing): FileState {
-      look(); if (t.cloud) return 'kept'; if (!here.has(t.id)) return 'elsewhere'; if (!o.hasVault()) return 'only'; const v = o.vault();
+    state(t: Thing): FileState | undefined {
+      look(); if (t.cloud) return 'kept'; if (!o.go) return undefined; if (!here.has(t.id)) return 'elsewhere'; if (!o.hasVault()) return 'only'; const v = o.vault();
       return rows.get(t.id)?.full ? v?.account.alone ? 'lone' : 'full' : v?.heard() ? 'going' : 'waiting';
     },
     /** Bytes that nothing else has. */

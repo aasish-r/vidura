@@ -23,6 +23,8 @@ export interface Start { locale: string; zone: string; key?: Uint8Array;
   own?: OwnLock;
   /** Which version of the app this is. */
   made?: string;
+  /** Files that are handed over go to the server, locked. */
+  files?: true;
   /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
   sqlite?: true }
 export type Ask =

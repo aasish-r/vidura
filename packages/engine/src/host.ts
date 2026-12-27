@@ -93,6 +93,8 @@ export interface Options {
   joins?: Joins;
   /** What this device keeps of files that lie at the server as well, in bytes. For tests: files.ts says what it is. */
   room?: number;
+  /** Files that are handed over go to the server, locked (files.ts). Left out: they stay where they are. */
+  files?: boolean;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
 export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'];
@@ -221,7 +223,7 @@ export function createEngine(given: Options): Host {
   const stored = (id: Id, bytes: Uint8Array): Statement[] => { if (!o.sql) files.set(id, bytes); depot.changed(); return [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, bytes] }]; };
 
   /** Where the bytes of files lie: here, at the server, or both (files.ts). */
-  const depot: Files = filesOf({ ...(o.sql ? { sql: o.sql } : {}), ctx: () => bare(), clock: o.clock, vault: () => vault, hasVault: () => hasVault(), over: () => over || !!adrift, mem: files, ...(o.room === undefined ? {} : { room: o.room }), change: (work, more) => change(work, more), mistake: (e) => { mistake(e); }, refresh: () => { refresh(); } });
+  const depot: Files = filesOf({ ...(o.sql ? { sql: o.sql } : {}), ctx: () => bare(), clock: o.clock, vault: () => vault, hasVault: () => hasVault(), over: () => over || !!adrift, mem: files, go: !!o.files, ...(o.room === undefined ? {} : { room: o.room }), change: (work, more) => change(work, more), mistake: (e) => { mistake(e); }, refresh: () => { refresh(); } });
   /** Files go after the records and beside them, and nobody waits for one. */
   const filesGo = (): void => { if (over || adrift || !vault) return; try { depot.known(); } catch (e) { mistake(e); return; } void depot.work(); };
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');

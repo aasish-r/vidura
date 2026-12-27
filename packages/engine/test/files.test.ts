@@ -22,10 +22,10 @@ class Town {
   now = Date.UTC(2026, 11, 17, 6); server = new MemoryServer(() => this.now); m = meeting(); calls: string[] = [];
   /** Asked before a call goes out, by the name of the device. Throwing `Offline` cuts it. */
   before: (who: string, call: string) => void | Promise<void> = () => {};
-  async device(name: string, o: { sql?: NodeSql; seeds?: Seeds; room?: number } = {}) {
+  async device(name: string, o: { sql?: NodeSql; seeds?: Seeds; room?: number; files?: boolean } = {}) {
     const real = this.server.transport((call, _, done) => { this.m.heard(call, done); }), sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet();
     const transport = { ...real, call: (async (c: string, b: never, as: never) => { await this.before(name, c); if (c.startsWith('file')) this.calls.push(`${name} ${c}`); return real.call(c as 'filePut', b, as); }) as unknown as typeof real.call };
-    const e = createEngine({ clock: () => ++this.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, ...(o.room === undefined ? {} : { room: o.room }) }); open.push(e);
+    const e = createEngine({ clock: () => ++this.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, files: o.files ?? true, ...(o.room === undefined ? {} : { room: o.room }) }); open.push(e);
     const v = await e.vault({ seeds, host: 'app.example', transport, wait: this.m.waits(), clockwork: { now: () => this.now, random: () => 0.5, after: () => 0, cancel: () => {} } }); return { name, e, v, sql, seeds };
   }
   parts(id: string) { const f = [...this.server.spaces.values()][0]?.files.get(Buffer.from(fileName(id)).toString('base64url')); return f && [...f.boxes.keys()].length; }
@@ -35,7 +35,7 @@ type Dev = Awaited<ReturnType<Town['device']>>;
 /** Until nothing moves any more: rounds, and what the files do beside them. */
 const quiet = async (...ds: Dev[]) => { for (let i = 0; i < 4; i++) for (const d of ds) { await d.v.go().catch(() => {}); await d.e.idle(); await pause(8); } };
 const until = async (what: () => unknown, why: string, ...ds: Dev[]) => { for (let i = 0; i < 60; i++) { if (await what()) return; town!.now += 5000; await quiet(...ds); } assert.fail(why); }; let town: Town | undefined;
-async function pair(o: { room?: number } = {}) {
+async function pair(o: { room?: number; files?: boolean } = {}) {
   const t = new Town(), a = await t.device('a', o), b = await t.device('b', o); await a.v.account.begin(t.server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown();
   const secret = newLinkSecret(), [old, fresh] = await Promise.all([a.v.account.linkOther(secret), b.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); await quiet(a, b); return { t, a, b };
 }
@@ -108,4 +108,9 @@ test('a part is missing where somebody opens it: that is said, and a device that
     const { t, a, b } = await pair(), bytes = page(2.2 * PART), { id } = await hand(a, bytes); await until(() => cloud(b, id), 'there', a, b); spoil([...[...t.server.spaces.values()][0].files.values()][0].boxes as Map<number, Uint8Array> as never);
     assert.equal((await take(b, id)).line, L.files.broken); assert.equal(has(b, id), false); await until(() => cloud(b, id), 'nobody sends it', b, a); alike((await take(b, id)).file?.bytes, bytes);
   }
+});
+test('with the switch off no file goes out, and nothing is said of a cloud; what another device had sent opens here all the same, and is forgotten there', async () => {
+  const { t, a, b } = await pair({ files: false }), { id } = await hand(a, page(2000)); for (let i = 0; i < 3; i++) { t.now += 600_000; await quiet(a, b); } assert.deepEqual([t.files, t.calls], [0, []]); assert.deepEqual([await where(a, id), await where(b, id)], [undefined, undefined]); alike((await take(a, id)).file?.bytes, page(2000));
+  a.e.stop(); const on = await t.device('a', { sql: a.sql, seeds: a.seeds }); await until(() => cloud(b, id), 'the one with the switch on sends it', on, b); assert.equal(await where(b, id), L.files.kept); alike((await take(b, id)).file?.bytes, page(2000));
+  await b.e.run({ do: 'forget', id: b.e.store.find(id)!.parent! }); await until(() => !t.files, 'it stays there', b);
 });

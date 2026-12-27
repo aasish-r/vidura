@@ -102,7 +102,9 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine asks on its own card.
   const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
   if (has('undo') && got.acts.length === 1) { const u = await h.undo(); return { ...b, state: 'done', line: u.is === 'doubt' ? say('whichMeant', {}, quiet) : ('line' in u ? u.line : undefined) ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.is === 'done' && u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)) }; }
-  const m = made(got, on, said, h, v), gone = has('forget');
+  // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.
+  const name = (x: string): string => on.is.get(x)?.name ?? x, others = h.shelves ? await (await import('./shelf-said.ts')).toGroups(got, said, input.said ?? '', name, () => made(got, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return others.answer;
+  if (others) got.acts = others.acts; const m = made(got, on, said, h, v), gone = has('forget'); if (others) m.lines.push(others.aside);
   if (m.doubt) m.deeds.push({ do: 'words', what: keep, when: {} });
   // Beside the card of a medicine there is no room for a second question. A share is then a part of its bill, as nearly always, and it is said and can be undone.
   if (m.cards.length) m.deeds.push(...m.open.splice(0).map((x) => x.part));

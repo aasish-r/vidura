@@ -47,7 +47,7 @@ function Money({ v }: { v: Track }) {
   return (
     <>
       <AllLanes groups={lines} />
-      {v.past && <div class="cards"><Past p={v.past} hand={handOver} /></div>}
+      {/* Both always stand here: what "Take out" came to, and its Undo, are said when nothing is left to take out. */}<div class="cards"><Past p={v.past} hand={handOver} /><Past p={v.mailed} /></div>
       {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
     </>
@@ -141,6 +141,8 @@ function Giving({ g }: { g?: Out<'goal'>['giving'] }) {
     </section>
   );
 }
+/** The hours that have gone in, beside what is likely left, and what that goes by (#144). */
+const HoursLeft = ({ h }: { h?: Out<'goal'>['hours'] }) => h ? <section class="card hours-left" aria-label={COPY.hoursSoFar}><div><span style={{ flexGrow: h.share }}>{h.done}</span><span style={{ flexGrow: 1 - h.share }}>{h.left}</span></div><p class="second">{h.by}</p></section> : null;
 /** "About how long did it take?" One tap or Skip, and what was answered stands here with its Undo. */
 function Took({ q }: { q?: Out<'goal'>['took'] }) {
   const did = useSignal<Done | undefined>(undefined), refused = useRefused();
@@ -157,6 +159,7 @@ export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
         <>
           <Title>{v.title}</Title>
           {v.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
+          <HoursLeft h={v.hours} />
           {v.yet?.cards && <div class="cards"><section class="card goal-card empty"><p class="second">{v.yet.cards}</p></section></div>}
           <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} named={v.cards.length === 1 && k.name === v.title} />))}</div>
           <Giving key={at.id} g={v.giving} />

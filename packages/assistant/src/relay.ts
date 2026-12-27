@@ -3,7 +3,7 @@
 import { type Input, type Job, type JobName, jobs, written } from './jobs.ts';
 import { UNSURE, VERBS } from './acts.ts';
 import { act } from './prompts/act.ts';
-import { DOES, EVERY, KINDS as CANNOTS } from './acting.ts';
+import { DOES, EVERY, HOWS, KINDS as CANNOTS } from './acting.ts';
 import { understand, understandShort } from './prompts/understand.ts';
 import { look, recall, weigh } from './prompts/speak.ts';
 import { careful, sort } from './prompts/careful.ts';
@@ -43,6 +43,7 @@ const SCHEMA: Record<JobName, object> = {
         do: one(DOES), medicine: one(['no', 'yes', 'unsure'], 'Is it about a medicine that is to be taken or given?'), what: text('Short, in the person\'s own words.'), who: text('An id such as P1, or a name.'), sum: text('Digits and + - * / ( ) only.'), currency: text('Three letters, only when it is another one than theirs.'), n: { type: 'number' }, unit: text('kg, h, km, times and so on.'),
         day: text('YYYY-MM-DD'), until: text('YYYY-MM-DD, the last day.'), time: text('HH:MM'), end: text('HH:MM'), every: one(EVERY), each: { type: 'integer' }, on: list({ type: 'integer' }), id: text('An id from the lists.'),
         name: text('Of a medicine.'), dose: text('Of a medicine, each time.'), times: list({ type: 'string' }, 'Of a medicine, HH:MM each.'), whose: text('Of a medicine: an id or a name. Left out when it is their own.'), needed: { type: 'boolean', description: 'Of a medicine: only when it is needed, so it never rings.' }, remind: { type: 'integer', description: 'Minutes before it to be reminded, only when that was said.' }, kind: one(CANNOTS),
+        shared: { type: 'object', additionalProperties: false, required: ['how'], description: 'Only for what is about others: see "What is for others".', properties: { how: one(HOWS), with: text('Whom, as the sentence calls them.'), asks: text('The one person who is asked.'), things: list({ type: 'string' }, 'The bare things.') } },
       } }),
       sure: { type: 'boolean' }, hard: { type: 'boolean', description: 'True on a bad day, or when something painful is told.' }, ask: text('One question to the person.'), options: list({ type: 'string' }, 'What can be tapped as an answer.'),
     },

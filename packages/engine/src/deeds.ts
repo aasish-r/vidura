@@ -521,7 +521,9 @@ class Filing {
     const plan = c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && !!c.s.find(h.thing) && !isDose(c.s, h) && (!of || (c.s.find(h.thing)?.about ?? h.about) === of)), near = pick(c.s, x.what, plan.map((h) => ({ ...c.s.find(h.thing)!, id: h.id })));
     const was = 'one' in near ? plan.find((h) => h.id === near.one.id) : undefined, start = w.at ? { start: this.at(day, w.at) } : {};
     if (was) { this.change([{ ...was, state: 'done', effects: [...was.effects, ...effects], ...(x.job ? { job: true as const } : {}), when: { ...was.when, ...start, ...(long ? { minutes: long } : {}), ...(!w.at && was.when.start && was.when.start > c.now ? { start: undefined } : {}) } }]); return; }
-    this.put(this.hap({ text: x.left ? `${upper(x.dose || x.what)}, left out` : upper(x.dose || x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', ...about, effects, ...(x.job ? { job: true as const } : {}), when: { day, ...start, ...(long ? { minutes: long } : {}) } }));
+    // Told once more on a day that has one already, and without an hour: the minute it is told is its own. So one without any had heard of no other, also when two devices meet (one-dose.ts).
+    const more = x.dose !== undefined && !x.left && !w.at && day === c.today && c.s.between(day, day).some((h) => h.act === 'do' && h.state === 'done' && (isDose(c.s, h) ? sameDose(doseName(c.s, h), x.dose!) : !h.thing && !h.effects.length && sameDose(h.text ?? '', x.dose!))) ? { start: c.now } : {};
+    this.put(this.hap({ text: x.left ? `${upper(x.dose || x.what)}, left out` : upper(x.dose || x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', ...about, effects, ...(x.job ? { job: true as const } : {}), when: { day, ...start, ...more, ...(long ? { minutes: long } : {}) } }));
   }
   /** What an account or a fund of theirs holds, when the words name it and nothing else: a balance, of the day it was said. */
   private holds(x: Deed): boolean {

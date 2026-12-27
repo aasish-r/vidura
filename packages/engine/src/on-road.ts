@@ -31,5 +31,7 @@ function told(c: Ctx, h: Happening): string[] {
   // What came from a calendar, a mail or a statement is not told on, also not as the answer to a question about it.
   const read = (r.show ?? []).some((x) => c.s.get(x)?.via === 'read') || c.s.between(addDays(c.today, -7), addDays(c.today, 60)).some((x) => x.via === 'read' && (x.text?.length ?? 0) > 3 && (r.line ?? '').includes(x.text!));
   if (read) return [`They said: ${h.text}. Vidura answered from their calendar or papers`];
+  // What a group is called, who is in it and what stands there does not go along: only what this person said themselves.
+  if (r.from?.length || (typeof r.change === 'string' && r.change.startsWith('shelf:')) || r.question?.options.some((x) => 'shares' in x)) return [`They said: ${h.text}. Vidura ${r.question ? 'asked something, and nothing of it is written down yet' : 'did it'}`];
   return [`They said: ${h.text}${r.change && !c.s.undone(r.change as never) ? '' : r.state === 'asking' ? '. Nothing of it is written down yet' : ''}. Vidura ${r.question ? `asked: ${r.question.text}` : `answered: ${r.line ?? 'done'}`}`];
 }

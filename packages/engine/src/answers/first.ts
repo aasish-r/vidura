@@ -80,7 +80,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
 /** An offer is remembered as the days it was seen. Two are enough, and one for the tile: it does not come back. */
 const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
-export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
+export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'statement', 'mail', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 /** The days that the same sentence left out: "every Monday, except Mon 28 Dec". They are read from what stands on record. */
 function except(c: Ctx, r: Thing): string {

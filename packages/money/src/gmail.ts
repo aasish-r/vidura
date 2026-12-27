@@ -23,6 +23,8 @@ export interface ReadBox {
   wrote?: Record<string, { name: string; n: number }>;
   /** ended: the leave has gone. later: Google had enough for now, or the line broke. What was read until then counts. */
   end: 'all' | 'later' | 'ended';
+  /** There were more mails than one reading takes. The same question again goes on with them. */
+  more?: true;
 }
 export type Step = { ask: string[]; wait?: number } | { done: ReadBox };
 
@@ -34,10 +36,10 @@ const SECRET = /\b(?:otp|one[- ]?time|passcode|password|passwort|contraseña|mot
 const HEADERS = ['Authentication-Results', 'DKIM-Signature', 'From', 'To', 'Subject'];
 const id = /^[\w-]{1,64}$/;
 
-/** `after`: seconds, for what is new since. Left out: the last 90 days. `have`: ids that were seen before. */
-export function gmailReader(o: { after?: number; have?: Iterable<string>; most?: number } = {}) {
+/** `after`: seconds, for what is new since. Left out: the last 90 days. `before`: seconds, for a stretch of the past. `have`: ids that were seen before. */
+export function gmailReader(o: { after?: number; before?: number; have?: Iterable<string>; most?: number } = {}) {
   const most = o.most ?? MOST; let more = false;
-  const have = new Set(o.have), since = o.after === undefined ? 'newer_than:90d' : `after:${Math.floor(o.after)}`;
+  const have = new Set(o.have), since = o.after === undefined ? 'newer_than:90d' : `after:${Math.floor(o.after)}${o.before === undefined ? '' : ` before:${Math.ceil(o.before)}`}`;
   const wrote: NonNullable<ReadBox['wrote']> = {}, out: ReadBox = { facts: [], seen: [], opened: 0, others: 0, wrote, end: 'all' };
   const lists: string[] = []; for (let i = 0; i < DOMAINS.length; i += NAMES) lists.push(`messages?${query({ q: `from:(${DOMAINS.slice(i, i + NAMES).join(' OR ')}) ${since} -subject:(otp OR password OR "one time" OR "verification code")`, maxResults: '500', fields: 'messages/id,nextPageToken' })}`);
   type Job = { path: string; is: 'me' | 'list' | 'top' | 'mail'; id?: string; tries: number };
@@ -45,7 +47,7 @@ export function gmailReader(o: { after?: number; have?: Iterable<string>; most?:
   const next = (pause?: number): Step => {
     if (out.end !== 'all') return { done: out };
     // Whole mails first: a stop then leaves the fewest that were looked at and not read.
-    wait.sort((a, b) => ORDER[a.is] - ORDER[b.is]); now = wait.splice(0, AT_ONCE); return now.length ? { ask: now.map((j) => j.path), ...(pause ? { wait: pause } : {}) } : { done: more ? { ...out, end: 'later' } : out };
+    wait.sort((a, b) => ORDER[a.is] - ORDER[b.is]); now = wait.splice(0, AT_ONCE); return now.length ? { ask: now.map((j) => j.path), ...(pause ? { wait: pause } : {}) } : { done: more ? { ...out, end: 'later', more: true } : out };
   };
   const took = (j: Job, body: unknown): void => {
     const b = (body ?? {}) as Record<string, unknown>;

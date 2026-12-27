@@ -7,7 +7,7 @@ const b64 = (s: string) => Buffer.from(s).toString('base64url');
 export const idOf = (m: Mail) => m.id.replace(/^mail:/, '');
 export const headerOf = (m: Mail, name: string) => m.headers.find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1] ?? '';
 
-export function playGmail(box: Box, o: { page?: number; trouble?: (path: string, nth: number) => Asked | undefined } = {}) {
+export function playGmail(box: Box, o: { page?: number; trouble?: (path: string, nth: number) => Asked | undefined; /** The hour it is. Without it "the last 90 days" are all days. */ now?: number } = {}) {
   const asked: string[] = [], opened = new Set<string>(); let gone = false;
   return {
     asked, opened, revoke() { gone = true; },
@@ -17,9 +17,9 @@ export function playGmail(box: Box, o: { page?: number; trouble?: (path: string,
       if (what === 'profile') return { status: 200, body: { emailAddress: box.me } };
       if (what !== 'messages') return { status: 404 };
       if (!id) {
-        const query = q.get('q') ?? '', names = /from:\(([^)]*)\)/.exec(query)![1].split(' OR '), after = Number(/after:(\d+)/.exec(query)?.[1] ?? 0) * 1000, size = o.page ?? Number(q.get('maxResults')), from = Number(q.get('pageToken') ?? 0);
+        const query = q.get('q') ?? '', names = /from:\(([^)]*)\)/.exec(query)![1].split(' OR '), after = o.now !== undefined && query.includes('newer_than:90d') ? o.now - 90 * 86_400_000 : Number(/after:(\d+)/.exec(query)?.[1] ?? 0) * 1000, before = Number(/before:(\d+)/.exec(query)?.[1] ?? Infinity) * 1000, size = o.page ?? Number(q.get('maxResults')), from = Number(q.get('pageToken') ?? 0);
         // Gmail looks for these names in the From that a mail shows, which anybody can write.
-        const all = box.mails.filter((m) => names.some((n) => headerOf(m, 'From').toLowerCase().includes(n)) && (m.at ?? Number.MAX_SAFE_INTEGER) > after && !/\b(?:otp|password)\b/i.test(headerOf(m, 'Subject')));
+        const all = box.mails.filter((m) => names.some((n) => headerOf(m, 'From').toLowerCase().includes(n)) && (m.at ?? Number.MAX_SAFE_INTEGER) > after && (before === Infinity || (m.at ?? Number.MAX_SAFE_INTEGER) < before) && !/\b(?:otp|password)\b/i.test(headerOf(m, 'Subject')));
         return { status: 200, body: { ...(all.length ? { messages: all.slice(from, from + size).map((m) => ({ id: idOf(m) })) } : {}), ...(from + size < all.length ? { nextPageToken: String(from + size) } : {}) } };
       }
       const m = box.mails.find((x) => idOf(x) === id); if (!m) return { status: 404 };

@@ -24,7 +24,7 @@ function door(acts, c) {
     let r; try { r = await send(job, input); } catch { r = { ok: false, why: 'late' }; } if (!r.ok && r.why !== 'refused') d.missed = true; const got = r.ok ? { ok: true, out: r.out } : { ok: false, why: r.why }; read.push({ job, r: structuredClone(got) }); return got;
   } }; return d;
 }
-const engine = (now, relay) => createEngine({ rules: true, clock: () => now(), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, place: () => ({ kind: 'phone' }) });
+const engine = (now, relay) => createEngine({ clock: () => now(), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, place: () => ({ kind: 'phone' }) });
 const local = (at) => new Date(at + 19_800_000).toISOString().slice(0, 16), agenda = (e) => new Promise((y) => { const stop = e.agenda((a) => queueMicrotask(() => { stop(); y(a.entries); })); });
 
 const TABLETS = /telma|xyzol|zorvex|azithro/i, NOT = /\b(?:not|never|no|stop\w*|don't|kein\w*|nahi|nunca)\b/i;

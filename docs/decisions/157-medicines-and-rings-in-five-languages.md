@@ -1,6 +1,6 @@
 # 157. What is said about medicines and rings in five languages is fetched, with a reserve
 
-Held by: no test, because it is over since 27 December 2026. The app speaks English only (#183, #192), and the files this is about are gone. It stands here for whoever brings a language back; the old code is on `kept/many-languages`.
+Held by: no test, because it is over since 27 December 2026. The app speaks English only (#183, #192), and the files this is about are gone. It stands here for whoever brings a language back; the old code is `kept/many-languages` in the index of the branch `kept/for-later`.
 
 **Choice.** The third row of proposal 035, as 066 asks for it again. Of the lines about medicines and rings in Spanish, Portuguese, French, German and Italian, 42 went from every opening to `rings-in-five.ts`. It is fetched together with `five.ts`, when one of the five is spoken.
 

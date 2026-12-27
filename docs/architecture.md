@@ -84,7 +84,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 **In:** the rows Day, Say, Tasks, Track, Money, Body, Notes, You, Known, and the first minute; the laptop layout; statements; calendar and health on Android; the exit "Forget everything"; the care screen; dark theme; 200% text; offline.
 
-**Taken out for now, by the owner on 25 December 2026:** "Give me everything", all records as a file. Whoever asks for it hears that it is not possible yet. The code is kept on the branch `kept/money-mail-health-emergency-help`.
+**Taken out for now, by the owner on 25 December 2026:** "Give me everything", all records as a file. Whoever asks for it hears that it is not possible yet. The code is kept in `kept/money-mail-health-emergency-help`, a row in the index of the branch `kept/for-later`.
 
 **Built behind a switch, off:** mail reading, until the owner has a Google project.
 

@@ -1,6 +1,6 @@
 # 222. A focus is a clock that runs, and what pulled is a reading
 
-27 December 2026, PL1, for #191 and #144. The owner said yes to both. Drawing: `pictures/focus`.
+27 December 2026, PL1, for #191 and #144. The owner said yes to both. Drawing: `pictures/focus` on the branch `kept/for-later`.
 
 ## The choice
 

@@ -498,7 +498,7 @@ export function createEngine(given: Options): Host {
         const t = life.store.find(cmd.id), was = forgets, bytes = t?.role === 'file' && t.file ? await depot.open(cmd.id) : undefined; if (typeof bytes === 'string') return { ok: false, line: bytes }; const paper = await paperwork().catch(() => undefined); if (was !== forgets) return { ok: false }; if (!paper || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return paper.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
-      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); return cmd.read ? m.take(cmd.read as MailRead) : { ok: m.on(), since: m.since() }; }
+      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); if (cmd.read) return m.take(cmd.read as MailRead); const since = cmd.older ? m.older() : m.since(); return { ok: m.on(), ...(since ? { since } : {}) }; }
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
         if (cmd.key === BOTH) return change(() => answerBoth(ctx(), cmd.paper, cmd.option));
         if (cmd.key === REPEATS) { const { answerRepeat } = await bankTold(); return change(() => answerRepeat(ctx(), cmd.paper, cmd.option)); }
@@ -571,7 +571,7 @@ export function createEngine(given: Options): Host {
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       // Fetched with the hours of work: nobody needs them for the first day.
       case 'limits': { const m = await import('./hours-record.ts'), { do: _, ...most } = cmd, wrong = m.limitWrong(ctx(), most); return wrong ? { ok: false, line: wrong === 'no' ? L.dayHas24 : L.usualIsLonger(m.usualDay(ctx())) } : change(() => { const c = ctx(), recs = m.limitRecs(c, most); if (!recs.length) return { ok: true }; return { ok: true, change: c.s.commit(c.w.me, recs).at }; }); }
-      case 'takeOut': { const { takenOut } = await import('./past.ts').catch(() => { throw new NotRead('what was brought in could not be looked up'); }); return change(() => { const c = ctx(), ch = c.s.commit(me, takenOut(c, cmd.of)); return ch.ops.length ? { ok: true, change: ch.at, line: L.takenOut } : { ok: false }; }); }
+      case 'takeOut': { const { of } = cmd; if (of === 'mail') { if (!o.mail) return { ok: false }; const d = (await theMail()).takeOut(); return d.change ? d : { ok: false }; } const m: { takenOut(c: Ctx, of: string): Parameters<Store['commit']>[1]; OUT?: string } = await (of === 'statement' ? import('./paper-out.ts') : import('./past.ts')).catch(() => { throw new NotRead('what was brought in could not be looked up'); }); return change(() => { const c = ctx(), ch = c.s.commit(me, m.takenOut(c, of)); return ch.ops.length ? { ok: true, change: ch.at, line: m.OUT ?? L.takenOut } : { ok: false }; }); }
       case 'gap': case 'appWord': case 'appsRight': { const { timeTold } = await import('./answers/time-page.ts').catch(() => { throw new NotRead('the page of time did not come'); }); return change(() => timeTold(ctx(), cmd)); }
       case 'took': { const { tookTold } = await import('./took-told.ts').catch(() => { throw new NotRead('the question did not come'); }); return change(() => tookTold(ctx(), cmd)); }
       case 'focus': { const { focusTapped } = await import('./focus-record.ts').catch(() => { throw new NotRead('the focus did not come'); }); return change(() => focusTapped(ctx(), cmd)); }

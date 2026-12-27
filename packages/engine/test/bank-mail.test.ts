@@ -114,3 +114,44 @@ test('a bank is hers only by her own account or a fact that speaks of a bank: so
   assert.equal(await silent(fact('My salary comes to my Axis account')), 'I found no mail from Axis.'); assert.equal(await silent(account('SBI Card')), 'I found no mail from SBI Card.', 'the card, and not the bank');
   assert.equal(await silent(fact('Arjun has an account at Axis', { about: 'arjun' })), undefined); assert.equal(await silent(fact('the axis of the wheel is bent')), undefined); assert.equal(await silent(account('SBI old', { state: 'dropped' })), undefined);
 });
+
+// ---- the past year for Money (#186)
+const DAY = 86_400, SEC = NOW / 1000, old = (n: string, shop: string, days: number, ends = '4321') => { const d = new Date(NOW - days * DAY * 1000); return { ...card(n, shop, `${d.getUTCDate()} ${d.toLocaleString('en', { month: 'short', timeZone: 'UTC' })}, ${d.getUTCFullYear()}`, ends), at: NOW - days * DAY * 1000 }; };
+/** What the page does when somebody wants the past year: stretch after stretch, until there is none. */
+const year = async (e: Host, mails: Mails, o: { most?: number; breaks?: number } = {}) => {
+  const asked: { after?: number; before?: number }[] = []; let d: Done = { ok: false }, n = 0; do {
+    const { since } = await e.run({ do: 'mail', older: true }); if (!since) break; asked.push({ after: since.after, before: since.before }); const g = playGmail({ me: ME, mails }), got = (await readBox(gmailReader({ ...since, ...(o.most ? { most: o.most } : {}) }), (p) => g.ask(p), async () => {}))!;
+    d = await e.run({ do: 'mail', read: { ...got, ...(n++ === o.breaks ? { facts: [], seen: [], more: undefined, end: 'later' as const } : {}), from: NOW, back: since.after! } });
+  } while (d.more); return { d, asked };
+};
+const money = async (e: Host) => { const { past, mailed } = await e.once('track', { page: 'money' }); return { past, mailed }; };
+const all = (e: Host) => spending(e.store, '2025-12-01', '2026-12-31').total ?? 0;
+test('the past year comes only when it is asked for, stretch by stretch, the newest first, and every mail once', async () => {
+  const e = engine(), box = [old('10.00', 'NOW SAMPLE', 3), ...[70, 85, 100, 175, 250, 340, 364].map((d, i) => old(`${i + 1}00.00`, `OLD SAMPLE ${'ABCDEFG'[i]}`, d)), old('9000.00', 'TOO OLD SAMPLE', 380)]; assert.equal((await e.run({ do: 'mail', older: true })).since, undefined, 'not before a yes'); await on(e); const was = all(e);
+  const near = box.filter((m) => m.at > NOW - 90 * DAY * 1000); await reads(e, near); const first = all(e) - was; assert.equal(first, 1_000 + 10_000 + 20_000); assert.ok((await row(e))!.older); assert.equal((await money(e)).mailed!.ask!.title, 'Bring in the past months?');
+  const { d, asked } = await year(e, box); assert.equal(all(e) - was, 1_000 + 100 * 100 * (1 + 2 + 3 + 4 + 5 + 6 + 7)); assert.equal(d.line, '5 entries from your mail.', 'said once, for all of it'); assert.ok(asked.length >= 4); asked.forEach((a, i) => { assert.ok(a.before! - a.after! <= 90 * DAY); if (i) assert.equal(a.before, asked[i - 1].after, 'no day between them'); }); assert.ok(Math.abs(asked.at(-1)!.after! - (SEC - 365 * DAY)) <= 1);
+  assert.equal((await e.run({ do: 'mail', older: true })).since, undefined); assert.equal((await row(e))!.older, undefined); const { mailed } = await money(e); assert.equal(mailed!.ask, undefined); assert.match(mailed!.line!, /^From your bank’s mail, .* to 14 Dec/);
+  assert.equal(onDisk(e.ctx().sql!), whole(e.store)); assert.equal((await e.run({ do: 'mail' })).since!.after, SEC - DAY, 'what is new is still asked for from the last reading on');
+});
+test('a stretch with more mails than one reading takes is read to its end, and one that breaks goes on where it was', async () => {
+  const many = Array.from({ length: 25 }, (_, i) => old(`${i + 1}.00`, `SHOP SAMPLE ${String.fromCharCode(65 + i)}`, 120)), box = [old('10.00', 'NOW SAMPLE', 3), ...many, old('500.00', 'OLD SAMPLE', 300)], e = engine(); await on(e); await reads(e, [box[0]]); const was = all(e);
+  const one = await year(e, box, { most: 10, breaks: 1 }); assert.match(one.d.line!, /I have not read the whole year yet/); assert.ok((await row(e))!.older); const part = all(e) - was; assert.ok(part > 0 && part < 32_500 + 50_000);
+  const two = await year(e, box, { most: 10 }); assert.equal(all(e) - was, 32_500 + 50_000); assert.equal(two.asked[0].before, one.asked.at(-1)!.before); assert.doesNotMatch(two.d.line!, /not read the whole year/); assert.equal((await row(e))!.older, undefined);
+});
+test('an account nobody knows holds up the past before anything of it is thrown away, and after the answer all of it counts', async () => {
+  const box = [old('10.00', 'NOW SAMPLE', 3), ...Array.from({ length: 700 }, (_, i) => old('1.00', `SHOP ${i % 40} SAMPLE`, 81 + Math.floor(i / 9), '8765')).map((m, i) => ({ ...m, text: m.text!.replace('20:10:00', `${10 + Math.floor(i / 60)}:${String(i % 60).padStart(2, '0')}:00`) })), old('500.00', 'OLD SAMPLE', 300)], e = engine(); await on(e); await reads(e, [box[0]]); const was = all(e);
+  const one = await year(e, box); assert.match(one.d.line!, /not read the whole year.*One account I do not know yet/); assert.equal(all(e), was); assert.ok((await row(e))!.older); let y = await pick(e, (await bell(e))[0], 'mine'); while (y.asks) y = await pick(e, y, 'new'); assert.equal(all(e) - was, 70_000);
+  await year(e, box); assert.equal(all(e) - was, 120_000);
+});
+test('a bill or a notice from last spring is no news: only what was paid comes from the past, and nothing is ahead because of it', async () => {
+  const due = mail('sbicard', 'Your card ending 4321. Total Amount Due: Rs. 12,300.00 Payment Due Date: 05 Jun 2026'), e = engine(); await on(e); await reads(e, [old('10.00', 'NOW SAMPLE', 3)]); const planned = () => [...e.store.haps()].filter((h) => h.state === 'planned').length, n = planned(), tasks = e.store.things('task').length;
+  const { d } = await year(e, [{ ...due, at: NOW - 200 * DAY * 1000 }, old('20.00', 'OLD SAMPLE', 200)]); assert.equal(d.line, '1 entry from your mail.', 'and it is not called unread'); assert.deepEqual([planned(), e.store.things('task').length], [n, tasks]);
+});
+test('Money says what the mail brought, with a way out that leaves what they changed or a statement told, and one Undo', async () => {
+  const e = engine(); assert.equal((await money(e)).mailed, undefined); await on(e); const was = all(e); await reads(e, [card('50.00', 'A SAMPLE'), card('70.00', 'B SAMPLE')]); const h = [...e.store.haps()].find((x) => x.from?.some((s) => s.words?.includes('B SAMPLE')))!; assert.ok((await e.run({ do: 'edit', id: h.id, set: { text: 'Books for Kiran' } })).ok);
+  const m = (await money(e)).mailed!; assert.deepEqual([m.of, m.line, m.out], ['mail', 'From your bank’s mail, 16 Dec', 'Take out']); const full = all(e), d = await e.run({ do: 'takeOut', of: 'mail' }); assert.ok(d.change); assert.equal(all(e) - was, 7_000, 'theirs stays'); assert.equal(e.store.get(h.id)!.from?.length ?? 0, 0); assert.equal((await money(e)).mailed, undefined); assert.ok((await row(e))!.on, 'new mail is still read');
+  assert.equal((await e.run({ do: 'takeOut', of: 'mail' })).ok, false); await e.run({ do: 'undo', change: d.change! }); assert.equal(all(e), full); await e.run({ do: 'offered', key: 'mail', how: 'no' }); assert.equal((await money(e)).mailed!.ask, undefined); assert.ok((await row(e))!.older, 'it can still be asked for where the mail is');
+});
+test('an empty Money page names the mail as the second way only where mail can be read and is not', async () => {
+  const bare = (more: Partial<Options>) => engine(undefined, { records: undefined, sql: undefined, ...more }); assert.equal((await money(bare({ mail: undefined }))).past!.ask!.mail, undefined); const e = bare({}); assert.equal((await money(e)).past!.ask!.mail, 'Read my bank’s mail'); await on(e); assert.equal((await money(e)).past!.ask!.mail, undefined);
+});

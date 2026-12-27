@@ -194,18 +194,17 @@ export function theSame(r: Reading, said: string, last: string | undefined, usua
 }
 /** "No I did the smoke detectors Sunday", right after "done, smoke detector batteries, today": it mends what was just said, and names it. */
 const NO_FIRST = /^(?:no+|nope|nahi\p{L}?|nah|nee|nein|non|n[aã]o|nej|nie|hay[ıi]r|нет|ні|لا|いや|いいえ|不|아니)(?![\p{L}'’])[\s,.]*(?!\S*(?:thanks|thank|gracias|merci|danke|grazie|obrigad))/iu;
-/** "No he tomado Telma", "Non ho preso": here the no belongs to the verb and puts nothing right. A tablet was called "No he tomado Telma" from then on, and its ring too (#164). */
-const NO_VERB = /^(?:no|non|n[aã]o)\s+(?:(?:me|mi|la|lo|las|los|le|li|a|o|ne|l['’])\s*)*(?:he|has|ha|hemos|han|ho|hai|abbiamo|hanno|tenho|tinha|hab[ií]a|tom[\p{L}]+|prend\p{L}*|pres[oie]|bebi|tiene|tengo|estoy|est[aá]|sono|puedo|posso|quiero|voglio|quero)(?!\p{L})/iu;
 /** What says how often in the seven languages, beside the words of time that which.ts knows. No native speaker has read them. */
 const EACH = /^(?:each|weeks?|months?|weekdays?|weekends?|weekly|monthly|har|roz|rozana|din|hafte|mahine|हर|रोज़?|दिन|cada|tod[oa]s|los|las|os|as|dias?|semanas?|mes|meses|manhas?|tardes?|noches?|noites?|chaque|tous|les|jours?|semaines?|mois|matins?|soirs?|jede[nrsm]?|tage?|taglich|wochen?|monate?|abends?|morgens?|ogni|tutti|tutte|giorn[oi]|settiman[ae]|mes[ei]|matt?in[ao]|ser[ae])$/;
 const ofTime = (w: string): boolean => { const x = unmarked(w); return timeOnly(x) || EACH.test(x) || NAMES.some(([, re]) => new RegExp(`^(?:${re})$`).test(x)); };
 export function mends(r: Reading, said: string, last: string | undefined): Reading {
-  if (!last || !NO_FIRST.test(said.trim()) || NO_VERB.test(said.trim())) return r; const before = stem(last), named = said.trim().replace(NO_FIRST, '').match(/[\p{L}\p{M}]+/gu)?.filter((w) => stem(w).some((x) => before.includes(x))) ?? []; if (!named.length) return r;
+  if (!last || !NO_FIRST.test(said.trim())) return r; const before = stem(last), named = said.trim().replace(NO_FIRST, '').match(/[\p{L}\p{M}]+/gu)?.filter((w) => stem(w).some((x) => before.includes(x))) ?? []; if (!named.length) return r;
   // "Every day at 20:00", then "No, every day at 23:30": the words that both share are a time and no name. A medicine was called "Every day" from then on. "Metformin every day" is Metformin, and a day care stays one.
   let n = named.length; while (n && ofTime(named[n - 1])) n--; if (!n) return r;
   // Only from "every" on: the night of "Panadol Night" and of a book club on Friday night are their own.
   const every = named.findIndex((w, i) => i >= n && (everySaid(w) || (/^(?:today|tonight|tomorrow)$/i.test(w) && !/^(?:for|of)$/i.test(named[i - 1] ?? '')))); if (every > 0) named.length = every;
   const about = (a: Act) => stem(a.what).some((x) => before.includes(x)), it = (a: Act) => !a.what.trim() || /^(?:it|that|this|the last one)$/i.test(a.what.trim());
+  // "No he tomado Telma", with the no in the name as well: it belongs to the verb. A tablet was called that from then on, and its ring too (#164).
   return { ...r, acts: r.acts.map((a) => ((a.do === 'done' || a.do === 'log') && about(a) && !NO_FIRST.test(a.what.trim()) ? { ...a, do: 'correct' as const } : a.do === 'correct' && it(a) ? { ...a, what: named.join(' ') } : a)) };
 }
 

@@ -13,7 +13,7 @@ const HAS = [re(`${START}give ${WHO} ${THEIR}(.+)$`), re(`${START}${WHO} (?:has 
 export const firstNames = (me: { people?: { name: string }[]; medicines?: { name: string }[] }): string[] => [...new Set([...(me.people ?? []).map((p) => p.name.split(' ')[0]), ...(me.medicines ?? []).map((m) => whoseIs(m.name) ?? '')])].filter((x) => x.length > 2);
 /** The sentence with the apostrophe that was left out, and "kiran ki" as "Kiran's" where Kiran is on record. */
 export const apostrophes = (raw: string, names: string[] = []): string => names.reduce((s, n) => s.replace(/(?<![\p{L}\p{M}])(\p{L}[\p{L}\p{M}]*) (?:k[aei]|की|का|के)(?=\s)/giu, (all, w: string, at: number) => (fold(w) === fold(n) && ownerOf(all) === undefined && ((rest) => saysMedicine(rest) || namesOne(rest))(s.slice(at + all.length)) ? `${n}'s` : all)), marked(raw, names));
-const NAME = "([\\p{L}][\\p{L}\\p{M}'-]*(?: [A-Z\\d][\\p{L}\\d]*)?(?: (?:tablet|pill|capsule))?)", FOR = '(?: is)? for (?:my )?(\\p{L}[\\p{L}\\p{M}]*)', FOR_TWO = re(`^(?:[Tt]ake |[Gg]ive )?${NAME}${FOR}(?: and |, | aur )${NAME}${FOR},? (?:both|each) (.+)$`), FOR_ONE = re(`^(?:[Tt]ake |[Gg]ive )?${NAME}${FOR},? (?:both )?((?:at |every |daily|\\d).+)$`);
+const NAME = "([\\p{L}][\\p{L}\\p{M}'-]*(?: [A-Z\\d][\\p{L}\\d]*)?(?: (?:tablet|pill|capsule))?)", FOR = '(?: is)? for (?:my )?(\\p{L}[\\p{L}\\p{M}]*)', FOR_ONE = re(`^(?:[Tt]ake |[Gg]ive )?${NAME}${FOR},? (?:both )?((?:at |every |daily|\\d).+)$`);
 /** Somebody on record, or a word for a relative. "For BP" is nobody. */
 const isOne = (w: string, names: string[]): boolean => names.some((n) => fold(n) === fold(w)) || new RegExp(`^(?:${KIN})$`, 'iu').test(w);
 /** The sentence with the owner in front of the medicine, or as it was. */
@@ -23,9 +23,8 @@ export function owned(raw: string, names: string[] = []): string {
   // "Zorvex at 9 pm every day, the tablet is for Amma": whose it is comes last, and stands in front from here on (#164).
   const last = /^(.+?)[,;.]?\s+(?:and |aur )?(?:(?:the|this|that) (?:tablet|pill|capsule|medicine|syrup)|it|this one)(?: is|['’]s) for (?:my |our )?(\p{L}[\p{L}\p{M}]*)$/iu.exec(s), of = last && isOne(last[2], names) ? last[2] : undefined;
   if (last && of && !/^(?:me|myself)$/i.test(of) && ownerOf(last[1]) === undefined && (saysMedicine(s) || namesOne(last[1]))) return `${of[0].toUpperCase()}${of.slice(1)}'s ${last[1].replace(/^(?:please |remind me to |to )*(?:take |give )?/i, '')}`;
-  // "Telma for Amma at 8", "Telma for Amma and Zorvex for me, both at 8 am every day": each gets its owner in front, and what is said of both.
+  // "Telma for Amma at 8", "Telma for Amma, both at 8 am every day" (its part of a sentence about two): the owner stands in front.
   const whom = (w: string): string | undefined => (/^(?:me|myself)$/i.test(w) ? '' : isOne(w, names) ? `${w[0].toUpperCase()}${w.slice(1)}'s ` : undefined), drug = (x: string) => namesOne(x) || saysMedicine(x);
-  const two = FOR_TWO.exec(s), a = two && whom(two[2]), b = two && whom(two[4]); if (two && a !== undefined && b !== undefined && a !== b && (drug(two[1]) || drug(two[3]))) return `${a}${two[1]} ${two[5]} and ${b}${two[3]} ${two[5]}`;
   const one = FOR_ONE.exec(s), who = one && whom(one[2]); if (one && who && drug(one[1]) && ownerOf(one[1]) === undefined) return `${who}${one[1]} ${one[3]}`;
   return as(TOOK, 'took ') ?? as(HAS, '') ?? said;
 }

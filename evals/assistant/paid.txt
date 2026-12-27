@@ -1,3 +1,1 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-../round/score.mjs --part medicines --times 3 --show --max-dollars 1
-../round/score.mjs --part doses --times 3 --show --max-dollars 1

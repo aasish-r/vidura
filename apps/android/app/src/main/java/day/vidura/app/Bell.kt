@@ -50,6 +50,19 @@ object Bell {
         write(ctx, rings.shown(due))
     }
 
+    /** For `Places`, which has to know what still waits. */
+    internal fun rings(ctx: Context) = read(ctx)
+
+    /** A place calls these before their hour. They take the place of the ring of that hour, so nothing rings twice. */
+    @Synchronized
+    fun early(ctx: Context, calls: List<Early>) {
+        val now = System.currentTimeMillis(); val rings = read(ctx); val due = rings.early(calls, now)
+        if (due.isEmpty() || !notes(ctx).areNotificationsEnabled()) return
+        channels(ctx)
+        for (r in due) notes(ctx).notify(r.key, TAG_ID, notification(ctx, r, now))
+        write(ctx, rings.shown(due).also { arm(ctx, it, now) })
+    }
+
     /** A button was pressed. The answer goes to the inbox first; if that fails the ring stays where it is, to be pressed again. */
     @Synchronized
     fun answer(ctx: Context, entry: String, key: String, button: String, closes: Boolean) {
@@ -87,9 +100,9 @@ object Bell {
         NotificationChannel("rest", ctx.getString(R.string.channel_rest), NotificationManager.IMPORTANCE_DEFAULT),
     ))
 
-    private fun notification(ctx: Context, r: Ring): Notification {
+    private fun notification(ctx: Context, r: Ring, at: Long = r.at): Notification {
         fun base(says: Ring.Words, buttons: List<Pair<Ring.Button, String>>) = Notification.Builder(ctx, channel(r)).setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.now))
-            .setContentTitle(says.title).setWhen(r.at).setShowWhen(true)
+            .setContentTitle(says.title).setWhen(at).setShowWhen(true)
             .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(Opening.reminder(ctx, r))
             .apply { says.text?.let { setContentText(it).setStyle(Notification.BigTextStyle().bigText(it)) }; for ((b, label) in buttons) addAction(action(ctx, r, b, label)) }
         val locked = base(r.says(toLocked = true), r.buttons(toLocked = true)).build()
@@ -115,5 +128,7 @@ class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
         else Bell.ring(ctx)
+        // The hours are set. What a place has to say comes after them, and cannot hold them up. Before the first unlock it has nothing to say.
+        runCatching { Places.wake(ctx, anew = intent.action != Bell.PRESS && intent.action != Bell.RING, restarted = intent.action == Intent.ACTION_BOOT_COMPLETED) }
     }
 }

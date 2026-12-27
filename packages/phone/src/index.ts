@@ -24,6 +24,8 @@ export interface Phone {
   readonly passkeys: Passkeys;
   readonly inbox: Inbox;
   readonly reminders: Reminders;
+  /** Being told of a place while the app is closed. Left out where that cannot be: then the hour of a reminder counts. */
+  readonly places?: Places;
   readonly sources: Sources;
   readonly speech: Speech;
   /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
@@ -141,6 +143,15 @@ export interface Reminders {
   set(agenda: Agenda): Promise<void>;
   /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
   reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
+}
+/** Where somebody is, for "remind me when I get home". The circles themselves go out with the agenda. */
+export interface Places {
+  /** yes: all the time and precisely. Anything less notices nothing while the app is closed, and is no yes. */
+  leave(): Promise<Leave>;
+  /** The phone's own questions, after our reason was read: here, and then all the time. */
+  ask(): Promise<Leave>;
+  /** Where the phone is at this moment, in hundred-thousandths of a degree. null: it does not know, or not surely enough. Never to be shown, logged or sent. */
+  now(): Promise<{ lat: number; lon: number } | null>;
 }
 /** `url`: at the browser's maker. `key`, `auth`: what a text is locked with, so that only this browser opens it. */
 export interface Reached { url: string; key: Bytes; auth: Bytes }

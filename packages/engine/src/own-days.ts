@@ -2,7 +2,7 @@
 import { addDays, day as pageDay, type Day, fold, giveOf, goesBy, type Happening, type Id, instant, isDose, isNight, isTask, isThing, pageOf, span, terms, type Thing, unanswered, type Wall, wall, wallAt } from '@vidura/core';
 import type { DaysAbout, DaysSeen, PlanRow } from '@vidura/assistant';
 import { inPassing, isSleep } from './answers/day.ts';
-import { dayRow, standsAt } from './answers/rows.ts';
+import { dayRow, inCalendar, standsAt } from './answers/rows.ts';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -11,7 +11,7 @@ const mine = (c: Ctx, t: Thing | undefined): boolean => t?.holder === undefined 
 /** One thing, with the hour at which it stands on the page. An hour long is what we take where nobody said how long. */
 function row(c: Ctx, h: Happening): PlanRow {
   const t = c.s.find(h.thing), dose = isDose(c.s, h), end = h.when.start && h.when.minutes && !dose ? wallAt(span(h.when, c.w.zone)![1], c.w.zone) : undefined, at = (h.state === 'done' ? h.when.start : standsAt(c, h) ?? h.when.start) as Wall | undefined, gone = h.state === 'planned' && (at ? (end ?? at) <= c.now : h.when.day < c.today);
-  return { id: h.id, day: h.when.day, name: dayRow(c, h).name, ...(at ? { at } : {}), ...(end ? { to: end } : {}), ...(h.via === 'read' || h.when.minutes !== 60 ? { sure: true as const } : {}), ...(h.state === 'done' ? { done: true as const } : {}), ...(gone ? { over: true as const } : {}), ...(t?.role === 'rhythm' ? { each: t.id } : {}), ...(t?.role === 'task' && t.due?.day === h.when.day ? { last: true as const } : {}) };
+  return { id: h.id, day: h.when.day, name: dayRow(c, h).name, ...(inCalendar(h) ? { theirs: true as const } : {}), ...(at ? { at } : {}), ...(end ? { to: end } : {}), ...(h.via === 'read' || h.when.minutes !== 60 ? { sure: true as const } : {}), ...(h.state === 'done' ? { done: true as const } : {}), ...(gone ? { over: true as const } : {}), ...(t?.role === 'rhythm' ? { each: t.id } : {}), ...(t?.role === 'task' && t.due?.day === h.when.day ? { last: true as const } : {}) };
 }
 /** Everything of that day: what has an hour, what has none, and what has its last day. Hours of work and the night are the frame of a day and nothing in it.
  *  What is planned after midnight stands on the page of the evening before, and is told on both: there with these words, and by the calendar on its own day. */
@@ -60,7 +60,7 @@ const inOrder = (rs: PlanRow[]): PlanRow[] => rs.sort((a, b) => `${a.day ?? '9'}
 const isDoseThing = (c: Ctx, t: Thing): boolean => !!t.serves && c.s.find(t.serves)?.line?.unit === 'dose';
 /** A thing with the next day on which it stands, or with the last one where that is gone and nobody marked it. */
 function ofThing(c: Ctx, t: Thing, seen: Happening[]): PlanRow {
-  const base: PlanRow = { id: t.id, name: t.name, ...(t.minutes && !(t as { guessed?: unknown }).guessed ? { minutes: t.minutes } : {}) }; if (t.state === 'done') return { ...base, done: true, ...(t.closed ? { day: t.closed.slice(0, 10) as Day } : {}) };
+  const base: PlanRow = { id: t.id, name: t.name, ...(t.role === 'rhythm' ? { each: t.id } : {}), ...(t.minutes && !(t as { guessed?: unknown }).guessed ? { minutes: t.minutes } : {}) }; if (t.state === 'done') return { ...base, done: true, ...(t.closed ? { day: t.closed.slice(0, 10) as Day } : {}) };
   const own = inOrder(seen.filter((h) => h.thing === t.id && h.state === 'planned').map((h) => row(c, h))), r = own.find((x) => !x.over) ?? own.at(-1), at = r ? { day: r.day!, ...(r.at ? { at: r.at } : {}), ...(r.over ? { over: true as const } : {}) } : undefined;
   // A last day is what was promised, and the hours that were kept for it are when they mean to do it. Both are said.
   if (t.due && t.role === 'task' && (!at || !at.at)) return { ...base, day: t.due.day, last: true }; return at ? { ...base, ...at, ...(t.due && t.role === 'task' ? { due: t.due.day } : {}) } : base;

@@ -6,7 +6,10 @@ import { P } from '../further-lines.ts';
 import type { Card } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { draw, long } from './drawing.ts';
-import { isLabLine, type Value, valuesOf, valuesOn } from './lab-records.ts';
+import { isLabLine, isValue, type Value, valuesOf } from './lab-records.ts';
+
+/** Everything that was ever read of a line, the newest first. */
+export const valuesOn = (c: Ctx, line: Id): Value[] => (c.s.touching(line).filter((h) => isValue(h) && h.state === 'done') as Value[]).sort((a, b) => (a.when.day < b.when.day ? 1 : a.when.day > b.when.day ? -1 : a.id < b.id ? 1 : -1));
 
 /** Labs write "13.0 - 17.0". Said, it is "13.0 to 17.0". */
 export const plainRange = (s: string): string => s.replace(/^([\d.,]+)\s*[-–—−]\s*([\d.,]+)$/, '$1 to $2').replace(/^<\s*(?=\d)/, 'below ').replace(/^>\s*(?=\d)/, 'above ');
@@ -53,3 +56,4 @@ export function labCards(c: Ctx, lines: Thing[]): { cards: Card[]; row?: Row } |
 }
 /** What the health record says beside a paper that was read. */
 export const paperNote = (c: Ctx, paper: Thing): string | undefined => { const all = valuesOf(c, paper.id); return all.length ? `${long(c, all[0].when.day)}, ${P.lab.values(all.length)}` : undefined; };
+export * as pages from './lab.ts';

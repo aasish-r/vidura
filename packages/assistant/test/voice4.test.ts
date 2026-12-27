@@ -5,6 +5,8 @@ import type { Fact } from '@vidura/core';
 import { ABROAD as HERE, CLAIMED } from '../src/abroad.ts';
 import { COSTS_ABROAD } from '../src/costs-abroad.ts';
 import { FIVE } from '../src/five.ts';
+import { LAB_WORDS } from '../src/lab-words.ts';
+import { LABS } from '../src/labs-in-five.ts';
 import { RINGS } from '../src/rings-in-five.ts';
 import { act, type Verb } from '../src/acts.ts';
 import { parseAmount } from '../src/amounts.ts';
@@ -24,7 +26,7 @@ import { turn } from '../src/turn.ts';
 import { Engine, me, reading, LINES } from './phone.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...RINGS, ...FIVE, ...CHOICE_FIVE };
+const ABROAD = { ...HERE, ...RINGS, ...FIVE, ...LABS, ...CHOICE_FIVE };
 
 const run = (said: string, e: Engine, who = {}) => turn(said, e.hands('turn-1', who));
 const today = '2026-12-17', people = (...names: string[]) => ({ places: [], people: names.map((name, i) => ({ id: `p${i}`, name })) });
@@ -84,7 +86,7 @@ test('every line that a turn can say, and every cost, is there in each language 
   const fs = await import('node:fs'), said = new Set(['turn', 'answered', 'speak', 'costs', 'confirm'].flatMap((f) => [...fs.readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8').matchAll(/\bsay\(([^)]*?)['"](\w+)['"](?: : ['"](\w+)['"])?/g)].flatMap((m) => [m[2], m[3]]).filter((k): k is string => Boolean(k) && k in LINES)));
   assert.ok(said.size > 70); for (const k of said) assert.ok(TURN.includes(k as LineKey), `${k} is missing in abroad.ts`); for (const k of Object.keys(COSTS)) assert.ok(k in COSTS_ABROAD, k);
   const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
-  for (const [k, row, en] of [...Object.entries(ABROAD).map(([k, r]) => [k, r, LINES[k as LineKey].en] as const), ...Object.entries(COSTS_ABROAD).map(([k, r]) => [k, r, COSTS[k as keyof typeof COSTS].en] as const)]) { assert.equal(row.length, CLAIMED.length, k); for (const s of row) { assert.ok(s.trim(), k); assert.doesNotMatch(/^untold(Bare)?$/.test(k) ? s.replace(';', ',') : s, /[!;—–]|\p{Extended_Pictographic}/u, k); if (k !== 'rereadChanged') assert.equal(slots(s), slots(en), `${k}: ${s}`); } }
+  for (const [k, row, en] of [...Object.entries(ABROAD).map(([k, r]) => [k, r, (k in LAB_WORDS ? LAB_WORDS[k as keyof typeof LAB_WORDS] : LINES[k as LineKey]).en] as const), ...Object.entries(COSTS_ABROAD).map(([k, r]) => [k, r, COSTS[k as keyof typeof COSTS].en] as const)]) { assert.equal(row.length, CLAIMED.length, k); for (const s of row) { assert.ok(s.trim(), k); assert.doesNotMatch(/^untold(Bare)?$/.test(k) ? s.replace(';', ',') : s, /[!;—–]|\p{Extended_Pictographic}/u, k); if (k !== 'rereadChanged') assert.equal(slots(s), slots(en), `${k}: ${s}`); } }
 });
 test('a fixed line comes in the language of the question, and a language we only read is named', async () => {
   assert.equal(say('kept', {}, voiceFor('', 'ayer pagué la luz con mi hermana')), 'Guardado.'); assert.equal(say('kept', {}, voiceFor('', 'gestern habe ich mit der Bahn bezahlt')), 'Ist aufgehoben.');

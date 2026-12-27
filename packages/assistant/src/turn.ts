@@ -173,6 +173,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     if (l) missed = m.notOnRecord(q, l, h, v);
   }
   if (!weighs && !h.me.noting && !asks(text) && asked?.need === 'wish') { const a = await (await onWish())?.wishAnswered(text, asked, here, h, v, keep); if (a) return a; }
+  // How they have been, and the values of a lab: no model reads either (felt.ts, and the engine's lab-said.ts). A question about what a value means has its own answer further down.
+  const body = h.body && !weighs && !h.me.noting && !wants(text, h.me) ? await h.body(text) : undefined; if (body) return { ...nothing(keep), ...body };
   // "I want to track my health" begins something, the same with a model and without one. It is no entry, and nobody is shown a list of examples for it.
   // "Help me" alone weighs, and "Help me organise my life" does not: without those two words, is there anything heavy left in any part of it?
   if (!(weighs && heavy(text.replace(/\bhelp me\b/gi, 'please'), h.me.medicines?.map((m) => m.name))) && !h.me.noting && here?.tier !== 'command') { const w = await beginsWith(text, here ?? undefined, v, keep); if (w) return heardFirst(text, h, v, keep, w); }

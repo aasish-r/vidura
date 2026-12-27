@@ -106,6 +106,7 @@ test('nobody is asked in a bad time, or where there is no way out', async () => 
 });
 test('the answers come from the records of the last four weeks, and none of them is about a tablet', async () => {
   const p = person({ relay: async () => ({ ok: false, why: 'offline' }) }), now = () => truths(p.e.ctx(), 'web'), day = () => p.e.ctx().today, done = async (words: string) => { const t = await p.e.say(words); await p.go(1); assert.ok((await p.e.run({ do: 'tick', id: t.became[0].id, done: true })).ok); };
+  await p.e.run({ do: 'file', name: 'r.pdf', type: 'application/pdf', bytes: new Uint8Array([37]) }); for (const t of p.e.store.things('file')) p.e.change(() => p.e.store.commit('me', [{ ...t, page: 'body' }])); assert.equal(now().statement, false, 'a lab\'s report is no statement');
   assert.deepEqual(now(), { relied: false, unprompted: false, tasks: false, ring: false, choices: false, money: false, statement: false, goals: false, body: false }, 'too few sentences to say how many were taken back');
   await p.e.say('Paid 600 for dinner'); assert.equal(now().money, false, 'one day'); await p.go(1); await p.e.say('Paid 80 for tea'); assert.equal(now().money, true); await done('Buy milk'); assert.equal(now().tasks, true); assert.equal(now().relied, false);
   await p.go(7); await done('Buy bread'); await p.go(7); await done('Buy rice'); assert.deepEqual([now().relied, now().unprompted], [true, true]); await p.go(40); assert.deepEqual([now().relied, now().tasks, now().money], [false, false, false], day());

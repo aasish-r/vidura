@@ -63,6 +63,10 @@ class NearTest {
         val p = home(); p.sign(true, START); val moved = p.near.circles.map { it.copy(lat = it.lat + 5000) }; assertEquals(true, p.near.seen.values.single().inside)
         val near = p.near.copy(handles = mapOf(moved.single().id to "h")).replaced(moved, p.near.early, p.rings, START + min); assertTrue(near.seen.isEmpty() && near.handles.isEmpty())
     }
+    @Test fun `who was out when Google's service took no circle is still out, and coming home rings`() {
+        val p = home(); p.sign(true, START); p.sign(false, START + 10 * min); p.look(START + 15 * min); p.near = Near.of(p.near.restarted().refused().json()); assertTrue(p.near.handles.isEmpty())
+        p.look(START + 20 * min); p.sign(true, START + 30 * min); p.look(START + 32 * min); assertEquals(listOf("place"), p.rang.map { it[2] })
+    }
     @Test fun `without its places an agenda leaves nothing behind`() {
         val p = home(); p.sign(true, START); val near = p.near.copy(handles = mapOf("x" to "y")).replaced(emptyList(), emptyList(), p.rings, START + min)
         assertEquals(Near(), near); assertNull(near.next(p.rings, START + min))

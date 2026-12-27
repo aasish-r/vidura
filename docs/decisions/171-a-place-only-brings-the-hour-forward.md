@@ -61,6 +61,8 @@ The lead and the security reviewer agree to both open points, on these condition
 - **A place is looked up only after the full leave.** With a no, or only "while using the app", no position is asked for at all.
 - **One position, for "I am there now", comes from the phone itself** and not from Google's package. If it is off by more than 100 metres, or takes longer than 20 seconds, it is not taken, and the page says so.
 - **A circle ends by itself** when the last ring that needs it could no longer be shown, also if Vidura is never opened again.
+- **Google's service may refuse a circle:** in the first minutes after a restart, and for as long as its location accuracy is switched off. It is tried again every five minutes, and who was out is still out.
+- **Measured on an emulator, Android 17:** whoever was there already was told 36 seconds after the circle stood. A phone that lies still is looked at every five minutes, so coming home takes two minutes on purpose and up to five more.
 - **A ring by the place has no "Still when I am back".** They are back.
 - **Switched off** until it was walked with a real phone: `PLACES` in `apps/web/src/phone.ts`. Until then the page tells the core nothing of places, and nobody is asked.
 - **Not built yet:** the home Wi-Fi (point 7 above). Until then a dinner in the same house rings by the hour. The core understands the sign already, and the phone does not send it.

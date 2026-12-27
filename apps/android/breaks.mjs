@@ -28,6 +28,7 @@ const BREAKS = [
   ['back from an errand is back from dinner', 'Near.kt', 'it.on == on && now >= it.from &&', 'it.on == on &&'],
   ['a circle stays after its reminder is done', 'Near.kt', 'return circles.filter { c -> early.any { it.circle == c.id && it.entry in open } }', 'return circles'],
   ['what was known of a place outlives its circle', 'Near.kt', 'copy(seen = seen.filterKeys(on::contains), handles', 'copy(seen = seen, handles'],
+  ['who was out is forgotten when no circle is taken', 'Near.kt', 'restarted().copy(handles = emptyMap())', 'blind()'],
   ['a place that moved keeps who was seen there', 'Near.kt', 'circles.filterTo(HashSet()) { it in this.circles }', 'circles'],
   ['a place rings what has rung already', 'Rings.kt', 'fun open(now: Long) = waiting().filter', 'fun open(now: Long) = entries.filter'],
   ['a ring by the place asks to be told by the place again', 'Rings.kt', 'buttons = r.buttons.filter { b -> entries.none { it.after == "${r.key}/${b.key}" } }', 'buttons = r.buttons'],

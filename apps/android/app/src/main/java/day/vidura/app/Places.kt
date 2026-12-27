@@ -75,9 +75,9 @@ object Places {
         act(ctx, Near.Step(near, call), now, anew = false)
     }
 
-    /** Location was switched off, and Android has dropped every circle. Nothing is known any more. They are set again the next time anything wakes us. */
+    /** Location was switched off, and Android has dropped every circle, or Google's service took none. They are set again the next time anything wakes us. */
     @Synchronized
-    fun lost(ctx: Context) { if (opened(ctx) && file(ctx).exists()) file(ctx).writeWhole(Locks.lock(Locks.Name.NEAR, read(ctx).blind().json().toByteArray())) }
+    fun lost(ctx: Context) { if (opened(ctx) && file(ctx).exists()) file(ctx).writeWhole(Locks.lock(Locks.Name.NEAR, read(ctx).refused().json().toByteArray())) }
 
     private fun act(ctx: Context, step: Near.Step, now: Long, anew: Boolean): Task<*>? {
         if (step.call.isNotEmpty()) Bell.early(ctx, step.call)
@@ -100,7 +100,7 @@ object Places {
             Geofence.Builder().setRequestId(next.handles.getValue(c.id)).setCircularRegion(c.lat / DEGREE, c.lon / DEGREE, c.metres.toFloat()).setExpirationDuration(until - now)
                 .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT).setNotificationResponsiveness(SOON).build()
         }).build(), told(ctx)).addOnCompleteListener { done ->
-            // Refused: Google's service says so while it starts, and for as long as its location accuracy is switched off. Then no circle stands, and it is tried again in a quarter of an hour, or earlier when anything else wakes us.
+            // Refused: Google's service says so while it starts, and for as long as its location accuracy is switched off. Then no circle stands, and it is tried again in five minutes, or earlier when anything else wakes us.
             if (!done.isSuccessful) { lost(ctx); arm(ctx, System.currentTimeMillis() + AGAIN) }
             if (BuildConfig.DEBUG) Kept.of(ctx).edit().putString("circles", (done.exception as? ApiException)?.statusCode?.toString() ?: if (done.isSuccessful) "set" else "failed").apply()   // for device.ts: a number of Google's and nothing beside it
         }
@@ -115,7 +115,7 @@ object Places {
 
     const val DEGREE = 100_000.0
     private const val SOON = 30_000
-    private const val AGAIN = 15 * 60_000L
+    private const val AGAIN = 5 * 60_000L
     const val CROSSED = "day.vidura.app.CROSSED"
     const val LOOK = "day.vidura.app.LOOK"
 }

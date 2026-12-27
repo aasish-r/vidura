@@ -86,6 +86,8 @@ data class Near(
     }
     /** The phone was off. Somebody may have come and gone meanwhile, so what was half settled is not. */
     fun restarted() = copy(seen = seen.mapValues { it.value.copy(turning = null) })
+    /** Android has no circle of ours any more, or takes none just now, as in the first minutes after a restart. Who was out is still out: when the circle stands again, coming in counts. */
+    fun refused() = restarted().copy(handles = emptyMap())
     /** The leave is gone. Nothing is known any more, and the hours stand. */
     fun blind() = copy(seen = emptyMap(), handles = emptyMap())
 

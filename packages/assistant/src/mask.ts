@@ -91,11 +91,13 @@ const TITLE = /^(dr|mr|mrs|ms|miss|shri|smt|prof|professor|sir)$/i, AFTER = /^(u
 const PERSON_NEXT = /^(with|w|met|meet|call|called|told|tell|ask|asked|from|visit|thank|paid|owe|named|lend|lent|send|sent|give|gave)$/i;
 /** What only a person does, gets or is called: "bina ne", "lena ko 500", "asha owes me". */
 const PERSON_DOES = /^(?:ne|ko|says|said|told|tells|wants|wanted|asked|asks|called|calls|came|comes|owes|paid|wrote|thinks|keeps|has|had|got|gave|gives|sent|took|takes|will|can|does|lent|borrowed|signed)$/i;
+/** What is said of a person, and now and then of a thing: "kiran aayi thi". */
+const PERSON_IS = /^(?:(?:aa?y|ga?y|bol|rah)[aie]|th[ai]|bimaa?r)$/i, STATE = /^(?:ill|sick|unwell|here|home|away|angry|upset|crying|pregnant|married|sad|tired|hurt|dead|coming)$/i;
 /** What is glued to the end of a name: "Kiran'll", and in Hindi typed in a hurry "kiranko". */
 const TAIL = /['’]\p{Ll}+$/u, HINDI_TAIL = /(?:ko|ka|ki|ke|ne|se|ji|la|bhai|didi)$/i;
 const STOP = list('the my our your his her their this that it me him them us you a an some any is any was be are not no i we and or but aur ek kal aaj later again back when if tomorrow today tonight now in at on for to of about ya every saying');
-/** A number of four figures or more that says neither what it is a sum of nor what it measures. "Met 1240 people", "rs 1200", a year and an hour do. */
-const UNKNOWN = /(?<![\p{L}\d.,:/₹$€£-]|(?<!\p{L})(?:rs\.?|inr) ?)(?!20[23]\d(?!\d))\d{4,7}(?!\d|[.,:/-]\d|\p{L}| ?(?:₹|%|€|(?:rs|rupees?|inr|euros?|dollars?|pounds|bucks|k|lakhs?|crores?|thousand|steps|people|words|pages|kcal|calories|kms?|kg|g|ml|m|miles|metres|sq|mins?|minutes|hours?|days)(?!\p{L})))/giu;
+/** A number of three figures or more that says neither what it is a sum of nor what it measures. "Met 1240 people", "rs 1200", "sugar 142", a year and an hour do. */
+const UNKNOWN = /(?<![\p{L}\d.,:/₹$€£-]|(?<!\p{L})(?:rs\.?|inr|bp|sugar|pulse|weight|class|room|flat) ?)(?!20[23]\d(?!\d))\d{3,7}(?!\d|[.,:/-]\d|\p{L}| ?(?:₹|%|€|(?:rs|rupees?|inr|euros?|dollars?|pounds|bucks|k|lakhs?|crores?|thousand|steps|people|words|pages|kcal|calories|kms?|kg|g|ml|m|miles|metres|sq|mins?|minutes|hours?|days)(?!\p{L})))/giu;
 
 export class Mask {
   private back = new Map<string, string>();
@@ -118,9 +120,9 @@ export class Mask {
     this.back.set(key, t); this.made.set(t, { text: own ?? (known as string | undefined) ?? text, ...(p ? { id: p.id, is: p.is } : {}) }); return t;
   }
 
-  /** It is read in its plain form (plain.ts), and each thing that is hidden comes back as it was typed. What may be a secret does not come back: it stays here. */
+  /** It is read in its plain form (plain.ts), and each thing that is hidden comes back as it was typed. A PIN or a password in a record of theirs does not come back: it stays here. */
   hide(words: string): string {
-    const text = blank(words, this.known.cleared), plain = plainForm(text), before = new Set(this.made.keys()), out = this.hidden(plain.text);
+    const text = blank(words, this.known.cleared, ['code', 'lock', 'password']), plain = plainForm(text), before = new Set(this.made.keys()), out = this.hidden(plain.text);
     if (plain.text !== text) for (const [t, m] of this.made) { const i = before.has(t) || m.text === t ? -1 : plain.text.indexOf(m.text); if (i >= 0) m.text = plain.typed(i, i + m.text.length); }
     return out;
   }
@@ -142,8 +144,10 @@ export class Mask {
     for (const p of this.known.people) for (const n of [p.name, ...(p.also ?? [])]) if (/\s/.test(n)) out = out.replace(whole(n), (m) => hold(this.token('P', m, p))).replace(whole(`${n}s`), (m) => `${hold(this.token('P', m.slice(0, -1), p))}'s`);
     // "pay Kiran5000": a name we are sure of, with a number straight after it.
     out = out.replace(/(?<![\p{L}\p{N}'’]\p{M}*)\p{L}[\p{L}\p{M}]+(?=\p{Nd})/gu, (m) => { const p = this.find(m), low = bare(m); return p || begins(this.known, m).length || (GIVEN.has(low) && !ALSO_WORDS.has(low) && !everyday(low)) ? hold(this.token('P', m, p)) : m; });
+    // "Blue#moon42 on the box": it looks like a password, and nothing says so.
+    out = out.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]*[!#$%^*=+_][^\s"“”()\uE000\uE001{}.,;:?]*/gu, (m, at: number) => (typed(m) ? this.number(m, `typed|${text}|${at}`, hold) : m));
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
-    const sent = this.names(out, held).replace(UNKNOWN, (m, at: number) => this.number(m, `${text}|${at}`, hold)).replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]*[!#$%^*=+_][^\s"“”()\uE000\uE001{}.,;:?]*/gu, (m, at: number) => (typed(m) ? this.number(m, `typed|${text}|${at}`, hold) : m)).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
+    const sent = this.names(out, held).replace(UNKNOWN, (m, at: number) => this.number(m, `${text}|${at}`, hold)).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
     return sent;
   }
@@ -194,8 +198,8 @@ export class Mask {
       else if (TITLE.test(word) && joins && next) kind = '';                                                                         // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
       else if (!PLURAL_TOO.has(low) && this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
-      else if (GIVEN.has(low) && !both && !COMMON.has(low)) { kind = 'P'; doubt = !sure; }
-      else if (both && !COMMON.has(low) && (inside || does || money || (!starts && PERSON_NEXT.test(prev)))) { kind = 'P'; doubt = money && !does && !inside; }
+      else if (GIVEN.has(low) && !both && (!COMMON.has(low) || (low === 'ganesh' && (money || sure)))) { kind = 'P'; doubt = !sure; }
+      else if (both && !COMMON.has(low) && (inside || does || money || (joins && (PERSON_IS.test(next) || (/^(?:is|was)$/i.test(next) && STATE.test(w[i + 2]?.[0] ?? '')))) || (!starts && PERSON_NEXT.test(prev)))) { kind = 'P'; doubt = !does && !inside && !PERSON_NEXT.test(prev); }
       else if (low === 'may' && word === 'May' && does) kind = 'P';
       else if (named && touching(gap) && capital(word) && !keep && !SHOP.has(low)) kind = 'N';                                       // the name after a name
       else if (!keep && inside && /^(?:\p{Lu}['’])?\p{Lu}[\p{Ll}\p{M}]+$/u.test(word)) kind = 'N';                                   // a capital where none is needed: some name

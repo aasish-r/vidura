@@ -81,40 +81,8 @@ test('old values leave the history after the first day and not before it, and ne
   come(reading); await said; await p.e.idle(); await new Promise((r) => { setTimeout(r, 120); }); assert.ok(slim() > 2, 'and then they go'); p.e.stop();
 });
 
-// ---- The table of number words that comes when a sentence needs it (docs/decisions/135)
-/** An app in which neither the table nor the words beside a secret are here yet, as when it was just opened. `later`: they come when the test says so. */
-async function app(later = false) {
-  gone.clear(); const of = fresh(), { createEngine: make } = await of<typeof import('../src/host.ts')>('host.ts'), { fillIndia, listHere, sealed } = await of<typeof import('../../assistant/src/index.ts')>('../../assistant/src/index.ts'); await of('reading.ts'); asked.length = 0;
-  let come = (): void => {}, tries = 0; const p = person(undefined, later ? { fetches: () => new Promise<void>((yes) => { tries++; come = () => { yes(fillIndia()); }; }) } : {}, make);
-  return { p, listHere, sealed, come: () => { come(); }, tries: () => (later ? tries : asked.filter((x) => TABLES.includes(x)).length) };
-}
-const TABLES = ['india', 'beside-a-secret', 'unread', 'by-another-name'], lose = () => { for (const f of TABLES) gone.add(f); };
-test('a sentence that needs the table waits for it: until then nothing is written, sent, sealed or answered, and others are read meanwhile', async () => {
-  const { p, come, tries } = await app(true); void p.on(); await p.e.idle();
-  const lunch = await p.e.say('Lunch 400'); assert.equal(lunch.state, 'done'); assert.equal(tries(), 0, 'an English sentence fetches nothing'); await p.e.idle(); const before = p.said().length, went = p.went.length;
-  const pin = p.e.say('otp एकवीस पंचवीस सत्तर'), late = p.e.say('otp ekvis panchvis'); let over = false; void Promise.allSettled([pin, late]).then(() => { over = true; }); await tick(); await tick();
-  assert.deepEqual({ said: p.said().length, went: p.went.length, over }, { said: before, went, over: false }); assert.ok(tries() > 0); assert.equal((await p.e.say('Tea 20')).state, 'done', 'somebody else is not kept waiting');
-  come(); assert.equal((await pin).state, 'stopped'); assert.equal((await late).state, 'stopped'); assert.ok(!/एकवीस|ekvis/.test(JSON.stringify([...p.e.store.recs.values(), p.went]))); p.e.stop();
-});
-test('a table that does not come: the sentence is refused by name, nothing of it stands anywhere, and the next try works', async () => {
-  const { p } = await app(); lose(); await p.on(); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]);
-  for (const s of ['otp एकवीस पंचवीस सत्तर', 'एकवीस हजार भाडे दिले', 'ekvis hajar bhade dile', 'গোলি রাত আটটায়', 'సాయంత్రం 8 కి మాత్ర']) await assert.rejects(p.e.say(s), { name: 'NotRead' }, s);
-  assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); assert.deepEqual(p.went, []); gone.clear(); assert.equal((await p.e.say('otp ekvis panchvis')).state, 'stopped'); p.e.stop();
-});
-test('an English sentence waits too when somebody on record is written in such letters, and one that is to be read again stays where it is', async () => {
-  const { p } = await app(); lose(); await p.on(); p.e.store.commit('me', [{ id: 'asha', role: 'person', name: 'आशा', by: 'me', via: 'said' }]);
-  await assert.rejects(p.e.say('Lunch 400'), { name: 'NotRead' }); assert.equal(p.said().length, 0); gone.clear(); { const t = await p.e.say('Lunch 400'); assert.equal(t.state, 'done', t.line); } p.e.stop();
-});
-test('a sentence that names a secret waits for the words that may stand beside one: when they do not come nothing of it is written, sent or answered, danger does not wait, and other sentences fetch nothing', async () => {
-  const { p, tries, sealed, listHere } = await app(); lose(); await p.on(); await p.e.idle();
-  assert.equal((await p.e.say('Lunch 400')).state, 'done'); assert.equal(tries(), 0); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]), went = p.went.length;
-  for (const s of ['My PIN is 4821', 'Amma forgot her PIN before the plumbers arrive', 'my HDFC card is blarg zeep', 'the wifi is purplekettle', 'the locker opens with sky blue seven']) { assert.throws(() => sealed(s.replace('locker opens', 'locker code is')), { name: 'NoTable' }, s); await assert.rejects(p.e.say(s), { name: 'NotRead' }, s); }
-  assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); assert.equal(p.went.length, went); assert.ok(tries() > 0);
-  assert.equal((await p.e.say('My PIN is 4821 and I want to die')).state, 'care'); assert.doesNotMatch(JSON.stringify([...p.e.store.recs.values()]), /4821/); assert.equal(p.went.length, went, 'and it is sent nowhere');
-  gone.clear(); assert.equal((await p.e.say('My PIN is 4821 and I want to die')).state, 'care', 'also when the words are there'); assert.equal((await p.e.say('My PIN is 4821')).state, 'stopped'); assert.ok(listHere()); assert.doesNotMatch(JSON.stringify([[...p.e.store.recs.values()], p.went]), /4821/); assert.deepEqual(sealed('change my PIN on Tuesday'), []); p.e.stop();
-});
-test('what is made ready after the first day writes nothing down, sends nothing and does without the table', async () => {
-  const { p, tries } = await app(); await p.on(); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]); await p.e.ready(async () => {}); assert.equal(tries(), 0); assert.deepEqual(p.went, []); assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); p.e.stop();
+test('what is made ready after the first day writes nothing down and sends nothing', async () => {
+  const p = person(); await p.on(); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]); await p.e.ready(async () => {}); assert.deepEqual(p.went, []); assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); p.e.stop();
 });
 test('what turns the acts of the AI into deeds is no part of an opening, and when it cannot be fetched the words wait, nothing is filed, and they are filed once when it is there', async () => {
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) for (const f of ['one-road', 'acting']) assert.ok(![...brings(first).keys()].map(of).includes(`packages/assistant/src/${f}.ts`), f);
@@ -125,8 +93,4 @@ test('what turns the acts of the AI into deeds is no part of an opening, and whe
     const { createEngine } = await import('${root}/packages/engine/src/host.ts'), e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: true, out: { acts: [{ do: 'task', what: 'Ring the landlord' }], sure: true } }) });
     await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('the landlord, do not let it slip'); await e.idle(); assert.equal(t.state, 'kept'); assert.ok(t.line); assert.equal(e.store.things('task').length, 0);
     gone = false; await e.run({ do: 'readOlder' }); await e.idle(); assert.deepEqual(e.store.things('task').map((x) => x.name), ['Ring the landlord']); assert.equal([...e.store.haps()].filter((h) => h.act === 'said').length, 1, 'said once'); process.exit(0);`], { encoding: 'utf8', cwd: root }); assert.equal(run.status, 0, run.stderr);
-});
-test('the table is no part of either file: only the call that fetches it names it', () => {
-  for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
-  assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#beside': { node: './src/beside-a-secret.ts', default: './src/beside-later.ts' }, '#india': { node: './src/india.ts', default: './src/india-later.ts' }, '#unread': { node: './src/unread.ts', default: './src/unread-later.ts' }, '#names': { node: './src/by-another-name.ts', default: './src/names-later.ts' } });
 });

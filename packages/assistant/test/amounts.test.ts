@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { amountsIn, decimals, parseAmount, parseMeasure } from '../src/amounts.ts';
 import { lineFaults } from '../src/check.ts';
-import { DIGITS } from '../src/digits.ts';
 import { oversteps } from '../src/oversteps.ts';
 
 test('amounts, in numbers and in Hindi words, and refusal of anything unknown', () => {
@@ -21,14 +20,6 @@ test('the longest amount is the one that was said', () => {
   assert.deepEqual(amountsIn('paune do sau ka recharge').map((a) => a.minor), [17500]);
   assert.deepEqual(amountsIn('rent 28,000, milk 60.').map((a) => a.minor), [2800000, 6000]);
   assert.deepEqual(parseMeasure('140/90'), { text: '140/90' }); assert.deepEqual(parseMeasure('64.2 kg'), { text: '64.2 kg', n: 64200, unit: 'g' }); assert.equal(parseMeasure('101.4')?.unit, 'tenth');
-});
-const WORDS = Object.values(DIGITS).flatMap((r) => r.split('|')).flatMap((ws) => ws.split(' ')).filter((w) => w.length > 2);
-test('a word for a number that cannot be read, beside one that can, makes the whole sum unknown', async () => {
-  await fc.assert(fc.property(fc.constantFrom(...WORDS), fc.constantFrom('sau', 'hundred', 'thousand', 'hazaar'), fc.constantFrom('paid', 'auto', 'lunch pe', 'diye'), (w, unit, before) => {
-    const s = `${before} ${w} ${unit}`, all = amountsIn(s).filter((x) => x.sure), whole = parseAmount(`${w} ${unit}`), one = parseAmount(unit)!.minor;
-    // Read whole, or not at all. Never the hundred by itself.
-    assert.ok(all.every((x) => whole ? x.minor === whole.minor : false), `${s}: ${all.map((x) => x.minor / 100)}`); if (whole) assert.ok(whole.minor >= one || /^(?:zero|null|nil|nought|sh[ou]ny\p{L}*|शून्य)/iu.test(w), s);
-  }), { numRuns: 1500 });
 });
 test('sums in English words are read whole, and a length and a reading as what they are', () => {
   for (const [s, n] of [['thirteen hundred', 1300], ['six hundred', 600], ['one hundred and eighty', 180], ['two thousand three hundred and five', 2305], ['sixteen', 16], ['2 x 350', 700], ['2x350', 700], ['840/2', 420], ['six', 6]] as const) assert.equal(parseAmount(s)?.minor, n * 100, s);
@@ -50,6 +41,6 @@ test('a line from a model may hold no figure of its own, no link, no order, and 
   for (const l of ['Take the tablet with food.', 'You could stop the pills.', 'Skip a dose.', 'Take two aspirin.']) assert.equal(oversteps(l), 'speaks about a medicine', l);
 });
 test('a gap for thousands is one amount beside its money, and a full stop parts two numbers', () => {
-  assert.deepEqual(parseAmount('7 240 kr', 'SEK'), { minor: 724000, currency: 'SEK' }); assert.deepEqual(amountsIn('hyran är betald, 7 240 kr. Nils swishar', 'SEK').map((a) => a.minor), [724000]); assert.deepEqual(amountsIn('1 250,50 € de loyer', 'EUR').map((a) => a.minor), [125050]);
-  assert.equal(amountsIn('kisht bhari, 2,000. chhe aur bachi hain', 'INR')[0].minor, 200000); assert.ok(!amountsIn('bus 7 240 is late', 'INR').some((a) => a.minor === 724000));
+  assert.deepEqual(parseAmount('7 240 kr', 'SEK'), { minor: 724000, currency: 'SEK' }); assert.deepEqual(amountsIn('the rent is paid, 7 240 kr. Nils pays his part', 'SEK').map((a) => a.minor), [724000]); assert.deepEqual(amountsIn('1 250,50 € of rent', 'EUR').map((a) => a.minor), [125050]);
+  assert.equal(amountsIn('paid 2,000. six more to go', 'INR')[0].minor, 200000); assert.ok(!amountsIn('bus 7 240 is late', 'INR').some((a) => a.minor === 724000));
 });

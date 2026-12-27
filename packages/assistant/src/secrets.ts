@@ -36,7 +36,7 @@ export const spelled = (text: string): { at: number; to: number; digits: string;
 
 const GAP = `${FILLER}*[\\s.,:–—_/|·•*~-]{0,3}`, S = `${FILLER}*[ .–—_/|·•*~-]{0,3}`, row = (from: number, to: number, s = S) => `\\d(?:${s}\\d){${from - 1},${to - 1}}(?!\\d)${FILLER}*`;
 const CARDS = [re(`(?<!\\d)${row(13, 19)}`, 'gu'), /(?<!\d)(?=(\d{4}([ .-]{1,3})\d{4}\2\d{4}\2\d{4}(?!\d)|\d{4}[ .-]\d{6}[ .-]\d{4,5}(?!\d)|\d{13,19}(?!\d)))\d+/g];
-const NUMBER_OF = re(`(?<!\\p{L})(?:upi|utr|rrn|imps|neft|ref(?:erence)?|txn|transaction|order|awb|tracking|invoice|bill|ticket|booking|consumer|policy|folio|acc(?:oun)?t|a/c|parcel|shipment|meter|pnr|loan|customer|membership|registration|application|complaint)(?: ?(?:no|number|id|ref))?\\.?(?: is)?[ :#/-]*$`);
+const NUMBER_OF = re(`(?<!\\p{L})(?:upi|utr|rrn|imps|neft|ref(?:erence)?|txn|transaction|order|awb|tracking|invoice|bill|ticket|booking|consumer|policy|folio|acc(?:oun)?t|a/c|parcel|consignment|shipment|meter|pnr|loan|customer|membership|registration|application|complaint)(?: ?(?:no|number|id|ref))?\\.?(?: is)?[ :#/-]*$`);
 const SHAPES: [SealedKind, RegExp][] = [
   ['tax', /(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])/g], ['tax', re(`${word('ssn|social security')}[^\\d\\n]{0,25}(${row(9, 9)})`, 'giu')], ['gst', /(?<![A-Z\d])\d{2}[ -]?[A-Z]{5}[ -]?\d{4}[ -]?[A-Z][ -]?[A-Z\d][ -]?Z[ -]?[A-Z\d](?![A-Z\d])/gi],
   // The fourth letter of a PAN says whose it is, and only ten are given out. "Rents 1200 a month" has the shape as well, so with gaps in it it is written large, or its word stands in front.
@@ -46,13 +46,13 @@ const SHAPES: [SealedKind, RegExp][] = [
 ];
 function byShape(text: string): Hit[] {
   const out: Hit[] = [], put = (kind: SealedKind, m: RegExpMatchArray, doubt = false) => { const s = m[1] ?? m[0], at = m.index! + (m[1] ? `${m[0]}${text.slice(m.index! + m[0].length, m.index! + 80)}`.indexOf(s) : 0); out.push({ kind, at, to: at + s.length, doubt }); }, before = (m: RegExpMatchArray) => text.slice(Math.max(0, m.index! - 30), m.index), digits = (m: RegExpMatchArray) => (m[1] ?? m[0]).replace(/\D/g, '');
-  // Two figures here and two there may be a list of weights: with a right check digit that is a doubt. So is a number that is said to be one of an order.
-  for (const c of CARDS) for (const m of text.matchAll(c)) if (luhn(digits(m))) put('card', m, NUMBER_OF.test(before(m)) || (/(?<!\d)\d{2}(?!\d)/.test(m[1] ?? m[0]) && /\D\d\d\D+\d\d\D/.test(m[1] ?? m[0])));
+  // Two figures here and two there may be a list of weights: with a right check digit that is a doubt. So is a number that is said to be one of an order, and one of a card with a slip in it.
+  for (const c of CARDS) for (const m of text.matchAll(c)) if (luhn(digits(m)) || (digits(m).length === 16 && CARD.test(before(m)))) put('card', m, !luhn(digits(m)) || NUMBER_OF.test(before(m)) || (/(?<!\d)\d{2}(?!\d)/.test(m[1] ?? m[0]) && /\D\d\d\D+\d\d\D/.test(m[1] ?? m[0])));
   // Without its word a right check digit is a doubt: one in ten of all numbers has one. A mobile number with 91 in front has twelve figures too, and so has a payment, which says so.
-  for (const m of text.matchAll(re(`(?<!\\d[ .-]?)${row(12, 12)}(?![ .-]?\\d)`, 'gu'))) { const said = AADHAAR.test(text), n = digits(m); if (said || (verhoeff(n) && /^[2-9]/.test(n) && !/^91[6-9]/.test(n) && /^\d{4}(\D*)\d{4}\1\d{4}\D*$/.test(m[0]) && !NUMBER_OF.test(before(m)))) put('aadhaar', m, !said); }
+  for (const m of text.matchAll(re(`(?<!\\d[ .-]?)${row(12, 12)}(?![ .-]?\\d)`, 'gu'))) { const said = AADHAAR.test(text), n = digits(m); if (said || (verhoeff(n) && /^[2-9]/.test(n) && !/^91[6-9]/.test(n) && /^(?:\d{4}(\D*)\d{4}\1\d{4}|\d(?:\D+\d){11})\D*$/.test(m[0]) && !NUMBER_OF.test(before(m)))) put('aadhaar', m, !said); }
   for (const [kind, shape] of SHAPES) for (const m of text.matchAll(shape)) put(kind, m); return out;
 }
-const AADHAAR = re(word('a+dh?aa?r|uidai'));
+const AADHAAR = re(word('a+dh?aa?r|uidai')), CARD = re(`${word('cards?|visa|amex|rupay|mastercard')}(?: (?:no\\.?|number|is))*[ :#-]*$`);
 
 // ---- What says so by its name
 
@@ -84,9 +84,10 @@ const bare = (s: string) => s.replace(/^["'“‘(]+|["'”’).,;:?]+$/gu, ''),
 /** "The wifi password. It is ...", and a name that ends its line with the thing alone on the next one: as if ":" stood between them. The next line of a list is something else: "change the wifi password", "buy milk". */
 function flowing(text: string): string {
   const out = text.replace(GOES_ON, (m, a: string) => pad(`${a}:`, m.length, ' ')), lines = out.split('\n'), two = lines.filter((l) => l.trim()).length === 2; if (lines.length < 2) return out;
-  return lines.reduce((all, line, i) => {
-    const last = lines[i - 1] ?? '', name = [...last.slice(-60).matchAll(NAMED)].at(-1), next = line.replace(START, '').trim(); if (!name || !/^[ :=.–-]*$/.test(last.slice(-60).slice(name.index + name[0].length)) || DOES.test(last) || !(two || /^\d[\d .–-]*$/.test(next) || (typed(next) && !/\s/.test(next)))) return i ? `${all}\n${line}` : line;
-    return `${all}:${' '.repeat(line.length - line.replace(START, '').length)}${line.replace(START, '')}`; }, '');
+  return lines.map((line, i) => {
+    const last = (lines[i - 1] ?? '').slice(-60), next = line.replace(START, ''), said = next.trim(), name = last && said ? [...last.matchAll(NAMED)].at(-1) : undefined, joins = name && /^[ :=.–-]*$/.test(last.slice(name.index + name[0].length)) && !DOES.test(lines[i - 1]) && (two || /^\d[\d .–-]*$/.test(said) || (typed(said) && !/\s/.test(said)));
+    return joins ? `:${' '.repeat(line.length - next.length)}${next}` : `${i ? '\n' : ''}${line}`;
+  }).join('');
 }
 const START = re(`^\\s*${LISTED}`), GOES_ON = re(`(${word(NAMES)}[^\\n.,;]{0,12})[.,;!]?\\s{0,4}${LISTED}(?:(?:the new one|it) (?:is|was|has been)|it['’]?s|changed to|(?:i )?set it to)\\s`, 'giu');
 
@@ -117,7 +118,7 @@ type Put = (at: number, to: number, doubt?: boolean) => boolean;
 function number(n: Name, before: string, rest: string, line: string, put: Put): boolean {
   const all = (at: number, digits: string, doubt: boolean): boolean => {
     const size = digits.replace(/\D/g, '').length; if (size < n.least) return false; put(at, at + digits.length, doubt || digits.includes(':'));
-    for (const m of line.slice(at + digits.length).matchAll(/(?<![\d.,])\d{3,8}(?![\d]|[.,]\d)/g)) if (m[0].length === size) put(at + digits.length + m.index, at + digits.length + m.index + size, doubt); return true;          // "4471, no, 4417"
+    for (const m of line.slice(at + digits.length, at + 90).matchAll(/(?<![\d.,])\d{3,8}(?![\d]|[.,]\d)/g)) if (m[0].length === size) put(at + digits.length + m.index, at + digits.length + m.index + size, doubt); return true;          // "4471, no, 4417"
   }, behind = (m: RegExpExecArray | null, doubt = false) => { const x = m?.groups!.hour ?? m?.groups!.n; return !!x && all(n.to + m![0].length - x.length, x, doubt); };
   if ((!n.told && behind(BEHIND.exec(rest))) || behind((n.is === 'hold' ? HELD : TOLD).exec(rest)) || (!n.told && n.kind !== 'password' && behind(LOOSE.exec(rest), true))) return true;
   const m = n.is === 'net' || n.is === 'soft' || n.is === 'pin' && n.told ? null : (n.is === 'hold' ? OF : BEFORE).exec(before), told = !!m && TELLING.test(m.groups!.gap); return !!m && (told || !n.told || n.is === 'hold') && all(n.at - before.length + m.index, m.groups!.n, !told);
@@ -143,7 +144,7 @@ function words(n: Name, before: string, rest: string, put: Put): void {
 const SIGNS_IN = re(word('(?:log|sign)(?:ging|ing)? ?in|verif\\p{L}*|otp|new device')), HELD = re(`^(?: (?:at|in|on|of|to|for|up) [^.,;!?\\n]{1,30}?)?${TELL}\\s*(?!\\d*00(?!\\d))${NUMBER}`), BANKS = re(word(BANK)), LOCKS = re(word(LOCK)), ONLY_SMALL = re(`^${FILL}$`), TELLING = re(`${TELL}|[–-]`), TOLD_ALONE = re(`${TELL}\\s*$`), OF = re(`^\\s*(?<n>\\d(?:${S}\\d){3,5})(?<gap> (?:is )?for (?:the|my|our) (?:\\p{L}+ )?)$`), ALL_ONE = re(word('one word|no (?:spaces?|caps|capitals)|(?:all )?(?:lower ?case|small letters)|with a capital'));
 const SAYS_IT = re(`^(?:\\s+(?:for|of|to|on|at|up)(?: [^\\s:=,.;!?]+){1,5}?)?\\s*(?:[:=]|–|-(?=\\s)|(?:is|are|hai)(?!\\p{L}))\\s*(?:now\\s+)?|^[^.,;!?]{0,40}?(?<!\\p{L})(?:changed|set|reset|updated) to\\s+`), IS_THE = /(?:^|[.,;]\s+)([^\s.,;]+(?: [^\s.,;]+){0,3}?) (?:(is|hai|as|[–-]) (?:(?:the|my|our|mera|\p{L}+['’]s) (?:\p{L}+ ){0,2})?|(?:\p{L}+ ){0,2})$/iu;
 /** Said with no name at all: figures one by one, as nobody says a sum, and the 12 or 24 words of a wallet alone in a line. */
-const ONE_BY_ONE = re(`(?<![\\d.,:/-]\\s?)\\d(?:${FILLER}*[ -]\\d){3,7}(?!${FILLER}*[ -]?\\d|[.,:/]\\d)${UNIT}`, 'giu');
+const ONE_BY_ONE = re(`(?<![\\d.,:/-]${FILLER}*\\s?)${COUNTS}(?!(?:[12][^\\p{L}\\d]+)+(?![\\p{L}\\d]*\\d))\\d(?:${FILLER}*[ -]\\d){3,7}(?!${FILLER}*[ -]?\\d|[.,:/]\\d)${UNIT}`, 'giu');
 function nameless(line: string, from: number): Hit[] {
   const w = line.trim().split(/\s+/), all: Hit[] = [...line.matchAll(ONE_BY_ONE)].map((m) => ({ kind: 'code', at: from + m.index, to: from + m.index + m[0].length, doubt: true }));
   if ((w.length === 12 || w.length === 24) && w.every((x) => /^[a-z]{3,8}$/i.test(x) && !ordinary(x))) all.push({ kind: 'password', at: from + line.indexOf(w[0]), to: from + line.trimEnd().length, doubt: true }); return all;
@@ -157,7 +158,7 @@ const OURS = /(?<![\p{L}\d])(?:P|N|L|X|T|M|G|F|R|S|W|PLACE|LINK|EMAIL|UPI|IFSC|V
 /** What is secret in it, in the order in which it stands there. */
 export function sealed(text: string): SealedHit[] {
   const plain = plainForm(text, true), seen = inFigures(ascii(plain.text).replace(OURS, (m) => '\uE002'.repeat(m.length))), all = byShape(seen); let at = 0;
-  for (const line of flowing(seen).split('\n')) { all.push(...byName(line, at), ...nameless(line, at)); at += line.length + 1; }
+  for (const line of flowing(seen).split('\n')) { if (line.trim()) all.push(...byName(line, at), ...nameless(line, at)); at += line.length + 1; }
   if (SEED.test(seen)) for (const m of seen.matchAll(WALLET)) all.push({ kind: 'password', at: m.index, to: m.index + m[0].length });
   // Two that lie over each other are one, and certain if one of them is.
   const out: Hit[] = []; for (const h of all.sort((a, b) => a.at - b.at || b.to - a.to)) { const last = out.at(-1); if (!last || h.at >= last.to) { out.push({ ...h }); continue; } if (last.doubt && !h.doubt) { last.kind = h.kind; last.doubt = false; } last.to = Math.max(last.to, h.to); }
@@ -172,7 +173,7 @@ export function secret(text: string, cleared?: string): SealedHit[] { const hit 
 /** A part of a sentence, and whether it is what may be the secret. */
 export interface Mark { text: string; is?: true }
 function marked(text: string, words: string[]): Mark[] {
-  const at = words.flatMap((w) => { const all: [number, number][] = []; for (let i = text.indexOf(w); w && i >= 0; i = text.indexOf(w, i + w.length)) all.push([i, i + w.length]); return all; }).sort((a, b) => a[0] - b[0]), out: Mark[] = []; let from = 0;
+  const at = [...new Set(words)].flatMap((w) => { const all: [number, number][] = []; for (let i = text.indexOf(w); w && i >= 0; i = text.indexOf(w, i + w.length)) all.push([i, i + w.length]); return all; }).sort((a, b) => a[0] - b[0]), out: Mark[] = []; let from = 0;
   for (const [a, b] of at) { if (b <= from) continue; if (a > from) out.push({ text: text.slice(from, a) }); out.push({ text: text.slice(Math.max(a, from), b), is: true }); from = b; } if (from < text.length) out.push({ text: text.slice(from) }); return out;
 }
 /** The sentence with the words in question marked, where nothing in it is certain. Nothing, where there is no secret or no doubt. */
@@ -180,7 +181,7 @@ export function inDoubt(text: string): Mark[] | undefined { const hit = sealed(t
 /** The words that a waiting question is about, said again by themselves while it waits: "blarg zeep". They wait too. */
 export function saidAgain(text: string, waiting: readonly Mark[][]): Mark[] | undefined { const asked = new Set(waiting.flat().filter((m) => m.is).flatMap((m) => wordsIn(m.text)).filter((w) => w.length > 2 && !ordinary(w))), again = (text.match(/[\p{L}\p{M}\p{N}\p{Cf}]+/gu) ?? []).filter((w) => wordsIn(w).some((x) => asked.has(x))); return again.length ? marked(text, again) : undefined; }
 const HOLE = '•••';
-/** The sentence as it may be kept: the secret is gone, the rest is theirs. What is left is read once more, and where it still holds one nothing of it is kept. */
-export function blank(text: string, cleared?: string): string { let out = text; for (let i = 0; i < 4; i++) { const hit = secret(out, cleared); if (!hit.length) return out; out = hit.sort((a, b) => b.text.length - a.text.length).reduce((t, h) => t.replaceAll(h.text, HOLE), out); } return HOLE; }
+/** The sentence as it may be kept: the secret is gone, the rest is theirs. What is left is read once more, and where it still holds one nothing of it is kept. `of`: only of these kinds. */
+export function blank(text: string, cleared?: string, of?: SealedKind[]): string { let out = text; for (let i = 0; i < 4; i++) { const hit = secret(out, cleared).filter((h) => !of || of.includes(h.kind)); if (!hit.length) return out; out = hit.sort((a, b) => b.text.length - a.text.length).reduce((t, h) => t.replaceAll(h.text, HOLE), out); } return HOLE; }
 /** Does nothing of a secret stand in what is on record now? Looked at again, and not remembered from the writing. */
 export const keptNone = (said: string, stored: readonly string[]): boolean => { const hit = sealed(said).map((h) => plainForm(h.text).text.toLowerCase()); return stored.every((s) => !sealed(s).length && !hit.some((h) => plainForm(s).text.toLowerCase().includes(h))); };

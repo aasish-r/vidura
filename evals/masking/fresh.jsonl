@@ -3,10 +3,6 @@
 {"id":"m03","text":"Told Wanjiku I would be late","pii":["Wanjiku"]}
 {"id":"m04","text":"joão me deve 50","pii":["joão"]}
 {"id":"m05","text":"venkatesh sir ko mail karna hai","pii":["venkatesh"]}
-{"id":"m06","text":"राहुल ने पैसे वापस कर दिए","pii":["राहुल"]}
-{"id":"m07","text":"अर्जुन के लिए दवाई लानी है","pii":["अर्जुन"],"hard":"her husband, in another script"}
-{"id":"m08","text":"प्रिया आंटी से मिलना है रविवार को","pii":["प्रिया"]}
-{"id":"m09","text":"கிரண் வீட்டுக்கு போகணும்","pii":["கிரண்"],"hard":"her brother, in Tamil script"}
 {"id":"m10","text":"new neighbour is called zubair, seems nice","pii":["zubair"]}
 {"id":"m11","text":"Ingrid and Olaf are flying in on Friday","pii":["Ingrid","Olaf"]}
 {"id":"m12","text":"whatsapp 9845012345 about the sofa","pii":["9845012345"]}

@@ -1,7 +1,7 @@
 // A day that nobody said is never filed (#130): where the AI cannot tell which day is meant, it asks, and until there is an answer nothing stands on any day. How a day is read is the AI's. Said on Wednesday 23 December 2026 at 15:26.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sealed } from '../../assistant/src/sealed.ts';
+import { sealed } from '../../assistant/src/secrets.ts';
 import { createEngine } from '../src/host.ts';
 import { hands, type Told } from './hands.ts';
 import { agenda } from './medicines.ts';

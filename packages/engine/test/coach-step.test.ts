@@ -40,6 +40,9 @@ test('switched off for whoever has a vault, also with the word of the server, un
 test('a line that is ahead, a reading of the body and a line without an aim are left alone', async () => {
   for (const o of [{ target: 112 }, { line: { line: { unit: 'kg', shape: 'level', kind: 'body' } } }, { line: { target: undefined } }]) { const l = await life(o as never); assert.deepEqual((await l.bell()).tasks, [], JSON.stringify(o)); assert.equal((await l.line()).offer, undefined); }
 });
+test('a payment and a tablet that hang on a line are no step in play, and hold back no offer', async () => {
+  const l = await life(), base = { by: 'me', via: 'said', made: '2026-12-01T09:00', state: 'open' }; l.e.store.commit('me', [{ ...base, id: 'bills', role: 'line', name: 'Bills', line: { unit: 'INR', shape: 'sum', kind: 'spend' } }, { ...base, id: 'rent', role: 'rhythm', name: 'Rent', serves: 'bills', rule: { freq: 'month', monthDay: 1, from: '2027-01-01' } }] as never); await l.tick(); assert.equal((await l.bell()).tasks.length, 1);
+});
 test('taken on, it is the one step in play, the offer is gone, and Undo brings it back', async () => {
   const l = await life(), idea = (await l.line()).offer!.ideas[1], d = await l.answer('step:deep', idea.key); assert.equal(d.ok, true); assert.deepEqual(steps(l).map((s) => [s.name, s.state, s.rule!.from]), [['Begin Deep work by 09:30', 'open', '2026-12-28']]);
   assert.deepEqual((await l.bell()).tasks, []); const v = await l.line(); assert.equal(v.offer, undefined); assert.equal(v.step!.text, 'Begin Deep work by 09:30.'); assert.equal((await l.answer('step:deep', 'take:Something nobody offered')).ok, false);

@@ -9,7 +9,7 @@ import { addDays, dayNo } from './time.ts';
 /** A reading of the body is counted and never coached (philosophy, health). A medicine, a cycle and a balance are nothing to try harder at either. */
 export const coached = (t: Thing): boolean => !!t.target && !!t.line && !t.with && t.state !== 'dropped' && t.line.kind !== 'fund' && t.line.kind !== 'account' && t.line.kind !== 'loan' && t.line.shape !== 'level' && t.line.unit !== 'dose' && t.line.unit !== 'cycle';
 export function chooseLine(s: Store, now: Day): Thing | undefined {
-  const steps = s.things('rhythm').filter((t) => s.find(t.serves)?.line);
+  const steps = s.things('rhythm').filter((t) => t.by === 'vidura' && s.find(t.serves)?.line);                  // a rent or a tablet hangs on a line too, and is no step
   if (steps.some((t) => t.state === 'open')) return undefined;                                       // one at a time, for the whole person
   const rest = new Set(steps.filter((t) => t.state === 'dropped' && t.rule?.until && dayNo(now) - dayNo(t.rule.until) < RULES.rest).map((t) => t.serves));
   return s.things('line').filter((t) => coached(t) && !rest.has(t.id))

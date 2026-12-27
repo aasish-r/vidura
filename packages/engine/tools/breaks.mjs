@@ -531,6 +531,7 @@ const BREAKS = [
   ['the words of a note go along with the next sentence', 'packages/engine/src/turns.ts', "it.role === 'note' ? 'Noted.'", "it.role === 'person' ? 'Noted.'", 'yes', 'a no ends what waited before it'],
   ['the coach looks at every goal right after the opening', 'packages/engine/src/host.ts', 'paced = false; const t = setTimeout(', 'paced = true; const t = setTimeout(', 'coach-step', 'right after an opening'],
   ['the coach is open for whoever has the word, although it is switched off', 'packages/engine/src/host.ts', "(COACH && isOpen('choices', said0()))", "isOpen('choices', said0())", 'coach-step', 'switched off for whoever has a vault'],
+  ['a rent is taken for a step in play', 'packages/core/src/coach-next.ts', "t.by === 'vidura' && ", '', 'coach-step', 'hold back no offer'],
   ['a reading of the body gets a step', 'packages/core/src/coach-next.ts', 't.line.shape !== \'level\' &&', '', 'coach-step', 'are left alone'],
   ['the coach speaks to whoever does not have it open', 'packages/engine/src/host.ts', 'if (!mayCoach()) { coached = \'\'; if (coach) { coach = undefined; refresh(); } return; }', '', 'coach-step', 'does not have it open'],
   ['a step is taken on by whoever does not have it open', 'packages/engine/src/host.ts', '{ if (!mayCoach()) return { ok: false };', '{', 'coach-step', 'does not have it open'],

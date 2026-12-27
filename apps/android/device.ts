@@ -297,7 +297,8 @@ if (!byHand) await check('Groups: a link opens the app where one joins, with the
   sh(`cmd package set-app-links --package ${APP} 2 ${host}`);
   const sees = async () => page<string>("location.pathname + location.hash + ' ' + document.querySelector('main, body').innerText.slice(0, 200).replace(/\\s+/g, ' ')").catch(() => 'nothing that answers'), comes = async (what: string, ask: () => Promise<boolean>) => { try { await until(what, 45, async () => { await connect(); return ask(); }); } catch (e) { throw new Error(`${(e as Error).message}. The page shows: ${await sees()}`); } };
   const opens = async (group: string) => { const said = sh(`am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://${host}/with#${b64(new Uint8Array(32).fill(7))}.${b64(JSON.stringify(['Meera', group, 2]))}'`); must(said.includes(APP), `Android opens something else: ${said.replace(/\s+/g, ' ').slice(0, 300)}`); await comes(`the way into ${group}`, () => page<boolean>(`document.querySelector('h1')?.textContent === ${JSON.stringify(`Meera wants to share ${group} with you`)}`)); };
-  await ownDay(); await page("localStorage.setItem('groups', 'try')");
+  // Whoever has said nothing yet is greeted first, and told to open the link once more. This is somebody with records.
+  await ownDay(); await told({ k: 'say', text: 'Buy milk' }); await page("localStorage.setItem('groups', 'try')");
   try {
     await end(); await opens('Flat 402'); await picture('07-group-link'); must(!(await page<string>('location.href + JSON.stringify(history.state) + JSON.stringify({ ...localStorage })')).includes(b64(new Uint8Array(32).fill(7)).slice(0, 20)), 'the secret of the link stands in the address, or is kept'); await opens('Parents');
     // What `Opening.news` puts into the notice. That a notice is pressed and brings the app is the check before this one, and that this one is shown at all is `aClosedPhoneSaysThatOneWasAskedByName`.

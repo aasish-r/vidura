@@ -39,7 +39,7 @@ function watchFiles(asked: <T>(p: Promise<T>) => Promise<T>): void {
 }
 async function run(start: Start): Promise<void> {
   const zoneHere = () => new Intl.DateTimeFormat().resolvedOptions().timeZone, began = zoneHere(), zoneNow = () => { const z = zoneHere(); return z && z !== began ? z : start.zone; };   // the page's own zone until this phone's changes
-  const { papers } = start, life = { ...(papers ? { papers: { thread: () => ({ at: papers }) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), ...(start.shelves ? { shelves: true } : {}), zone: start.zone, zoneNow, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
+  const { papers } = start, life = { ...(papers ? { papers: { thread: () => ({ at: papers }) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), ...(start.shelves ? { shelves: true } : {}), ...(start.labs ? { labs: start.labs } : {}), zone: start.zone, zoneNow, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
   everyMinute(() => host?.tick());
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };

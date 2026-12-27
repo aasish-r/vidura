@@ -1,0 +1,2 @@
+# The certificate of the test key that signs every build on GitHub, SHA-1. The two Android clients at Google carry the same one (#171).
+D0:C1:F7:A6:44:A9:71:39:C5:C3:CA:C0:DE:CE:19:96:55:91:30:EC

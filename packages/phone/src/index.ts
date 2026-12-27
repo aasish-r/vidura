@@ -22,6 +22,8 @@ export interface Phone {
   /** Left out in a browser. What a browser keeps, and where, is the engine's work (packages/engine/src/browser.ts). */
   readonly keys?: Keys;
   readonly passkeys: Passkeys;
+  /** Left out in a browser: there the whole page goes to Google and comes back. */
+  readonly google?: Drawer;
   readonly inbox: Inbox;
   readonly reminders: Reminders;
   readonly sources: Sources;
@@ -71,6 +73,20 @@ export interface Passkeys {
   create(vault: Bytes, input: PrfInput): Promise<PasskeyAnswer>;
   /** null: the person cancelled, or has none. `coming`: somebody comes in, and nobody knows yet at which address of ours their passkey was made. */
   get(input: PrfInput, coming?: boolean): Promise<PasskeyAnswer | null>;
+}
+
+/** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208). What stands in our file is for the caller to know.
+ *  Everything but `ask` throws with a `code`: 'offline', 'leave' (ask again), 'gone', or 'failed'. A folder that could not be read is never an empty one. */
+export interface Drawer {
+  /** Google's own sheet, or nothing at all when they said yes before. no: closed or refused. cannot: no Google on this phone, or Google does not know this app. `code` is Google's number for it. */
+  ask(): Promise<{ is: 'yes' | 'no' | 'offline' | 'cannot'; code?: number }>;
+  /** Our files in there, the oldest first. */
+  list(): Promise<string[]>;
+  read(id: string): Promise<string>;
+  /** A new file beside any other, with JSON in it. Answers with its id. */
+  write(text: string): Promise<string>;
+  /** Also fine when it is gone already. */
+  remove(id: string): Promise<void>;
 }
 
 // ---- facts in ----

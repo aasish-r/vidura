@@ -3,8 +3,8 @@ import { useSignal } from '@preact/signals';
 import type { Asks, Go, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
-import { run, useView } from '../../engine.ts';
-import { client } from '../../google-on.ts';
+import { run, status, useView } from '../../engine.ts';
+import { client, onlyGoogle } from '../../google-on.ts';
 import { byPhone, client as mailClient, elsewhere } from '../../mail-on.ts';
 import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
@@ -18,17 +18,22 @@ import { firstPage } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { KeptInvite } from '../first/invite.tsx';
+import { GoogleButton } from '../keys/google.tsx';
 import { Group } from './known.tsx';
 import { Speaks } from './speaks.tsx';
 import { Counted, TellMakers, WentWrong } from './makers.tsx';
 
+/** Records from before Google was the way in (issue 171). It goes once they open with the account. */
+function NotYet() {
+  const v = useView('devices', {}); return v && !v.google && !status.value?.stopped ? <section class="gutter group not-yet"><p class="second">{COPY.keys.google.still}</p><GoogleButton small /></section> : null;
+}
 export function YouScreen() {
   const v = useView('you', {});
   return (
     <Page ready={!!v}>
       <BackBar />
       {v && <Title note={v.address}>{v.name}</Title>}
-      {v && <KeptInvite />}
+      {v && <KeptInvite />}{v && onlyGoogle && <NotYet />}
       {v?.groups.map((g) => <Group key={g.title} title={g.title} rows={g.rows} />)}
       {v && (
         <section class="gutter group">

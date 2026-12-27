@@ -17,7 +17,7 @@ export function onRoad(c: Ctx, home: { currency: string; hours?: string }, last:
   // What has a day comes first, the nearest half year, and each thing stands once: with its next day. Room is left for what has none.
   const open: { id: Id; name: string; note?: string }[] = []; for (const h of planned) { if (open.length === 26) break; const id = h.thing && c.s.find(h.thing) ? h.thing : h.id; if (seen.has(id)) continue; seen.add(id); open.push({ id, name: named(h), note: `${h.when.day}${h.when.start ? ` ${h.when.start.slice(11, 16)}` : ''}${c.s.find(h.thing)?.rule ? ', comes again' : ''}` }); }
   for (const t of things.filter((x) => (x.role === 'task' || (x.role === 'rhythm' && x.give !== 'hold' && x.serves !== 'sleep' && !isDose(c.s, x))) && !seen.has(x.id)).sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1))) open.push({ id: t.id, name: t.name, ...(t.due?.day ? { note: `by ${t.due.day}` } : {}) });
-  sign('P', people.map((p) => ({ ids: [p.id], name: p.name }))); sign('M', meds.map((m) => ({ ids: m.of.map((t) => t.id), name: m.called }))); sign('T', open.map((t) => ({ ids: [t.id], name: t.name }))); sign('G', goals.map((g) => { const f = fund(g); return { ids: [f?.id ?? g.id], name: g.name, ...(f ? { goal: true as const } : {}) }; }).concat(lines.map((t) => ({ ids: [t.id], name: t.name }))));
+  sign('P', people.map((p) => ({ ids: [p.id], name: p.name }))); sign('M', meds.map((m) => ({ ids: m.of.map((t) => t.id), name: m.called }))); sign('T', open.map((t) => ({ ids: [t.id], name: t.name }))); sign('G', goals.map((g) => { const f = fund(g); return { ids: f ? [f.id, g.id] : [g.id], name: g.name, ...(f ? { goal: true as const } : {}) }; }).concat(lines.map((t) => ({ ids: [t.id], name: t.name }))));
   const doses = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && !!h.slot && isDose(c.s, h)), now = c.now.slice(0, 16);
   return { is, before: last.flatMap((h) => [h.id, ...causedBy(c, h.id).flatMap((x) => x.ops.map((o) => o.id))]), on: {
     now, currency: home.currency, ...(home.hours ? { hours: home.hours } : {}), people: people.map((p) => ({ name: p.name, ...(p.text ? { is: p.text } : {}) })),
@@ -25,9 +25,9 @@ export function onRoad(c: Ctx, home: { currency: string; hours?: string }, last:
     open: open.map(({ name, note }) => ({ name, ...(note ? { note } : {}) })), goals: goals.map((g) => ({ name: g.name, ...(fund(g) ? { note: 'money is put aside for it' } : {}) })).concat(lines.map((t) => ({ name: t.name, note: 'they keep a count or a measure of it' }))), before: last.flatMap((h) => told(c, h)),
   } };
 }
-/** One turn of the last half hour in a line. What came of a bad day, or was a note, says only that there was one. */
+/** One turn of the last half hour in a line. What came of a bad day, or was a note or put one right, says only that there was one. */
 function told(c: Ctx, h: Happening): string[] {
-  const r = replyOf(h); if (!h.text || !h.when.start || !r || r.state === 'care' || r.state === 'reading' || instant(c.now, c.w.zone) - instant(h.when.start, c.w.zone) > FRESH) return []; if (r.deeds?.some((d) => d.do === 'note' || d.do === 'words')) return ['They wrote a note.'];
+  const r = replyOf(h); if (!h.text || !h.when.start || !r || r.state === 'care' || r.state === 'reading' || instant(c.now, c.w.zone) - instant(h.when.start, c.w.zone) > FRESH) return []; if (r.deeds?.some((d) => d.do === 'note' || d.do === 'words' || c.s.find(d.id)?.role === 'note')) return ['They wrote a note.'];
   // What came from a calendar, a mail or a statement is not told on, also not as the answer to a question about it.
   const read = (r.show ?? []).some((x) => c.s.get(x)?.via === 'read') || c.s.between(addDays(c.today, -7), addDays(c.today, 60)).some((x) => x.via === 'read' && (x.text?.length ?? 0) > 3 && (r.line ?? '').includes(x.text!));
   if (read) return [`They said: ${h.text}. Vidura answered from their calendar or papers`];

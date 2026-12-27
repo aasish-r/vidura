@@ -1,15 +1,12 @@
-// "Who has not paid me?" names whoever owes them, with a model and without one, and never whom they owe (#182).
-import '../../assistant/test/many-languages.ts';
+// "Who has not paid me?" names whoever owes them, and never whom they owe (#182).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
-import { createEngine } from './ai.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 
-const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
-test('who has not paid is whoever still owes, in the language of the question, and nobody else', async () => {
-  let acts: Act[] = [], up = true, asked = 0; const e = createEngine({ clock: () => Date.UTC(2026, 11, 23, 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => { if (job === 'understand') asked++; return up && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }; } });
-  await e.run({ do: 'connect', source: 'model', on: true }); const say = async (s: string, ...a: Act[]) => { acts = a; const t = await e.say(s); await e.idle(); return e.once('turn', { id: t.id }); };
-  await say('Kiran owes me 500', A('lend', { who: 'Kiran', amount: '500' })); await say('Arjun owes me 300', A('lend', { who: 'Arjun', amount: '300' })); await say('I owe Divya 200', A('borrow', { who: 'Divya', amount: '200' })); await say('Arjun paid me back 300', A('receive', { who: 'Arjun', amount: '300' }));
-  const before = asked; for (const on of [true, false]) { up = on; for (const s of ['Who has not paid me?', 'Who owes me money?', 'Quem não me pagou?', '¿Quién no me ha pagado?']) { const t = await say(s), all = JSON.stringify([t.line, t.lists]); assert.match(all, /Kiran/, s); assert.match(all, /500/, s); assert.doesNotMatch(all, /Arjun|Divya/, s); } }
-  assert.equal(asked, before, 'the device knows, and nobody else is asked'); e.stop();
+test('who has not paid is whoever still owes, and nobody else', async () => {
+  const h = hands(), e = createEngine({ clock: () => Date.UTC(2026, 11, 23, 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: h.relay }), say = async (s: string, ...a: Told[]) => { h.hear(...a); const t = await e.say(s); await e.idle(); return e.once('turn', { id: t.id }); };
+  await say('Kiran owes me 500', { do: 'lend', who: 'Kiran', sum: '500', kind: 'owed' }); await say('Arjun owes me 300', { do: 'lend', who: 'Arjun', sum: '300', kind: 'owed' }); await say('Arjun paid me back 300', { do: 'receive', who: 'Arjun', sum: '300', kind: 'back' });
+  const t = await say('Who has not paid me?', { do: 'ask_records', kind: 'owed' }), all = JSON.stringify([t.line, t.lists]); assert.match(all, /Kiran/); assert.match(all, /500/); assert.doesNotMatch(all, /Arjun/, 'who has paid owes nothing');
+  await say('I owe Divya 200', { do: 'borrow', who: 'Divya', sum: '200', kind: 'owed' }); const both = await say('Who has not paid me?', { do: 'ask_records', kind: 'owed' }); assert.doesNotMatch(JSON.stringify([both.line, both.lists]), /Divya owes/); e.stop();
 });

@@ -4,21 +4,24 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createEngine } from './ai.ts';
+import { createEngine } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
+import { DINNER, HOME, OFFICE, type Placed, PLANTS, remind } from './by-place.ts';
 import { MadeUpPhone, MIN } from './made-up-phone.ts';
 
 const FILE = join(import.meta.dirname, '../../../apps/android/app/src/test/resources/near.json'), at = (s: string) => Date.parse(`2026-12-23T${s}:00+05:30`);
 const dice = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-/** What the core hands to a phone for this sentence, with the place known. A place in the middle of a sea. */
-async function agendaOf(said: string, seed: number): Promise<Agenda> {
+/** The ids are those of the file; a place that was learned gets one of its own, made from the first. */
+type Case = [Placed, task: string, place: string];
+const SAID: Case[] = [[DINNER, '3rigc17v9af3m8ao', '6kaia7v4geuhu8ap'], [HOME, 'td2d2kpqg605sv4e', 'ahlja63ovcd8jttb'], [OFFICE, '4dvm60t30dmhq59r', 'plotocfuurll48av'], [PLANTS, 'aroo145vmc58o25a', 'r0dfnn9iue85nvme']];
+/** What the core hands to a phone for this reminder, with the place known. A place in the middle of a sea. */
+async function agendaOf([r0, task, place]: Case, seed: number): Promise<Agenda> {
   const r = dice(seed); let now = at('16:00'); const e = createEngine({ clock: () => (now += 1), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(r() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
-  await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'placing', where: 'yes' }); await e.run({ do: 'connect', source: 'model', on: false }); await e.say(said);
+  await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'placing', where: 'yes' }); await remind(e, r0, { task, place });
   await e.run({ do: 'placeIs', id: [...e.store.things('place')][0].id, spot: { lat: 1_234_567, lon: -2_345_678 } }); await e.idle(); e.tick();
   return new Promise((y) => { const stop = e.agenda((a) => { queueMicrotask(() => { stop(); y(a); }); }); });
 }
 type Step = [at: number, what: 'in' | 'out' | 'restart' | 'blind' | 'open' | 'still' | 'done' | 'look'];
-const SAID = ['Remind me to call Asha when I get back to my room after dinner', 'Remind me to call Asha when I get home', 'When I leave the office, remind me to buy milk', 'Remind me to water the plants when I am home after 8'];
 
 async function made() {
   const agendas = await Promise.all(SAID.map((s, i) => agendaOf(s, 7 + i))), days = [];

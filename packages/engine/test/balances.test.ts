@@ -1,17 +1,16 @@
 // A balance is a reading and its date. An entry of today never makes an old reading a balance of today, on any page and in any answer.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
 import { type Rec, Store } from '@vidura/core';
 import { demoEngine } from '../src/demo.ts';
-import { createEngine } from './ai.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { hands, type Told } from './hands.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 
-const A = (d: Act['do'], more: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
-const reads = (...acts: Act[]): Relay => async (job) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' };
+const reads = (...acts: Told[]): Relay => { const h = hands(); h.hear(...acts); return h.relay; }, coat = (sum: string) => reads({ do: 'choice', what: 'A coat', sum, kind: 'buy', in: 0 });
 /** A life with one account: read on `day`, and paid from since on the days of `spent`. */
-function life(day: string | undefined, spent: string[] = ['2026-12-17'], relay: Relay = reads(A('choice', { what: 'a coat', amount: '20000', day: 'today' }))): Host {
+function life(day: string | undefined, spent: string[] = ['2026-12-17'], relay: Relay = coat('20000')): Host {
   const e = createEngine({ clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(Math.random() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN', relay }), base = { by: 'me', via: 'said' as const }, me = e.ctx().w.me;
   const recs: Rec[] = [{ id: 'account', role: 'line', name: 'Salary account', ...base, line: { unit: 'INR', shape: 'level', kind: 'account' } }, { id: 'food', role: 'line', name: 'Food', ...base, line: { unit: 'INR', shape: 'sum', kind: 'spend' } }, { id: 'reads:model', role: 'service', name: 'model', ...base, state: 'open' },
     { id: 'pay', role: 'rhythm', name: 'Salary', ...base, rule: { freq: 'month', monthDay: 31, from: '2026-12-31' }, does: [{ thing: 'outside', kind: 'moves', n: -8_500_000, unit: 'INR' }, { thing: 'account', kind: 'moves', n: 8_500_000, unit: 'INR' }] }, { id: 'outside', role: 'line', name: 'Pay', ...base, line: { unit: 'INR', shape: 'sum', kind: 'income' } },
@@ -36,23 +35,21 @@ test('a choice that costs money: whether it is there is said from a fresh balanc
   const old = await cards(life('2026-08-31')); assert.equal(old.futures![0].next, 'The last balance I have is of 31 August, so I do not know whether the money is there.'); assert.equal(old.futures![1].next, undefined);
   assert.equal((await cards(life(undefined))).futures![0].next, 'I know no balance, so I do not know whether the money is there.'); assert.equal((await cards(life('2026-12-15'))).futures![0].next, undefined);
   // An old balance neither says that the account runs dry nor names the day the money is there.
-  const poor = reads(A('choice', { what: 'a coat', amount: '60000', day: 'today' })), dry = await cards(life('2026-08-31', ['2026-12-17'], poor), '60,000'); assert.ok(!dry.futures![0].costs.some((x) => /short/.test(x.text)), JSON.stringify(dry.futures![0].costs)); assert.equal(dry.another, undefined);
+  const poor = coat('60000'), dry = await cards(life('2026-08-31', ['2026-12-17'], poor), '60,000'); assert.ok(!dry.futures![0].costs.some((x) => /short/.test(x.text)), JSON.stringify(dry.futures![0].costs)); assert.equal(dry.another, undefined);
   const known = await cards(life('2026-12-15', ['2026-12-17'], poor), '60,000'); assert.match(JSON.stringify(known.futures![0].costs), /Salary account/); assert.equal(known.another, true);
 });
 test('an answer names the day of a balance and of a reading, and never says "today" for either', async () => {
-  const ask = reads(A('ask_records', { what: 'salary account' })), t = await life('2026-08-31', ['2026-12-17'], ask).say('How much is in the salary account?'); assert.deepEqual(t.lists![0].rows.map((r) => [r.name, r.right]), [['Salary account, counted from the balance of 31 August', '₹49,600']]);
-  const w = await demoEngine({ relay: reads(A('ask_records', { what: 'weight' })) }).say('What is my weight?'); assert.deepEqual(w.lists![0].rows.map((r) => [r.name, r.right]), [['Weight, read on Mon 14', '64.1 kg']]);
+  const ask = reads({ do: 'ask_records', what: 'Salary account', kind: 'figure' }), t = await life('2026-08-31', ['2026-12-17'], ask).say('How much is in the salary account?'); assert.deepEqual(t.lists![0].rows.map((r) => [r.name, r.right]), [['Salary account, counted from the balance of 31 August', '₹49,600']]);
+  const w = await demoEngine({ relay: reads({ do: 'ask_records', what: 'Weight', kind: 'figure' }) }).say('What is my weight?'); assert.deepEqual(w.lists![0].rows.map((r) => [r.name, r.right]), [['Weight, read on Mon 14', '64.1 kg']]);
 });
 test('a loan and a kept card say how old the balance behind them is', async () => {
   const e = life('2026-08-31'); e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'bike', role: 'line', name: 'Bike loan', by: 'me', via: 'said', page: 'money', line: { unit: 'INR', shape: 'level', kind: 'loan' } }, { id: 'bike1', act: 'reading', by: 'me', via: 'said', state: 'done', when: { day: '2026-08-31' }, effects: [{ thing: 'bike', kind: 'reads', n: -5_000_000, unit: 'INR' }] }, { id: 'keep', role: 'card', name: 'Salary account', by: 'me', via: 'said', page: 'money', ask: { of: 'level', thing: 'account', per: 'week' } }]));
   const cards = (await e.once('track', { page: 'money' })).groups.flatMap((g) => g.cards), of = (id: string) => cards.find((k) => k.id === id); assert.deepEqual([of('bike')?.value, of('bike')?.note], ['₹50K left', 'as of 31 August']); assert.deepEqual([of('keep')?.value, of('keep')?.note], ['₹49,600', 'counted from the balance of 31 August']);
 });
 test('an investment is not picked, and what it would cost is still shown', async () => {
-  const ask = async (text: string, what: string, amount: string, acts = [A('choice', { what, amount, day: 'tomorrow' })]) => { const sent: string[] = [], e = life('2026-12-15', ['2026-12-17'], async (job) => { sent.push(job); return job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }; }), t = await e.say(text); return { t, sent, e }; };
-  for (const acts of [undefined, [A('cannot', { what: 'invest' })]]) {
-    const { t, sent } = await ask('Should I put 60,000 in Tarang tomorrow?', 'Tarang', '60,000', acts); assert.equal(t.state, 'choosing'); assert.equal(t.line, 'I do not pick investments. I can show what an amount would do to your goals.'); assert.match(JSON.stringify(t.futures![0].costs), /short/); assert.deepEqual(sent, ['understand'], 'no model words it as a choice');
-  }
-  const { t } = await ask('Should I buy the headphones from Tarang tomorrow for 2,000?', 'headphones', '2,000'); assert.equal(t.state, 'choosing'); assert.ok(!/invest/.test(JSON.stringify(t.line)));
+  const h = hands(), e = life('2026-12-15', ['2026-12-17'], h.relay); h.hear({ do: 'cannot', kind: 'invest' }, { do: 'choice', what: 'Tarang', sum: '60000', kind: 'buy', in: 1 });
+  const t = await e.say('Should I put 60,000 in Tarang tomorrow?'); assert.equal(t.state, 'choosing'); assert.equal(t.line, 'I do not pick investments. I can show what an amount would do to your goals.'); assert.match(JSON.stringify(t.futures![0].costs), /short/); assert.deepEqual(h.sent.map((x) => x.job), ['act'], 'no model words it as a choice');
+  h.hear({ do: 'choice', what: 'Headphones', sum: '2000', kind: 'buy', in: 1 }); const other = await e.say('Should I buy the headphones from Tarang tomorrow for 2,000?'); assert.equal(other.state, 'choosing'); assert.ok(!/invest/.test(JSON.stringify(other.line)));
 });
 test('a payment that cannot be read and names the account: nothing is called free', async () => {
   const e = life('2026-12-14', []), me = e.ctx().w.me; assert.ok((await have(e)).free, 'with everything read there is a free sum');

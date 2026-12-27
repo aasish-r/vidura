@@ -66,7 +66,7 @@ test('three payments typed by hand in the first days: a statement could do that,
   assert.equal((await p.e.once('offer', { turn: t.id, device: {} })).offer?.line, 'You have typed four payments. A statement from your bank could do that.');
 });
 test('from the third day on, sleep that was said brings the offer of the health hub, and before it does not', async () => {
-  const night = A('log', { what: 'slept', day: 'today', time: '23:00', until: '06:00' }), p = person(WED, PHONE); await p.yes();
+  const night = A('log', { what: 'slept', day: 'today', amount: '7 h' }), p = person(WED, PHONE); await p.yes();
   assert.equal(await p.offer((await p.says('Slept 11 to 6', night)).id), undefined); p.to('2026-12-18T09:00'); assert.equal(await p.offer((await p.says('Slept 11 to 6', night)).id), 'health');
 });
 test('a first question whether a day can be taken off is answered with what a full week allows', async () => {

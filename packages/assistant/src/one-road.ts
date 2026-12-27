@@ -15,6 +15,8 @@ import { dangerAlone } from './no-connection.ts';
 import { given } from './road.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
 
+/** The button on the page about them (further-lines.ts). */
+export const ALL_GONE = 'Forget everything';
 const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', } as const;
 const MONEY = new Set<Done['do']>(['spend', 'receive', 'lend', 'borrow']), ASKS = new Set<Done['do']>(['choice', 'ask_records', 'ask_words', 'ask_known']);
 /** What stands in the acts beside the deeds. `lost`: nothing on record is meant for sure, so nothing was changed. */
@@ -89,11 +91,13 @@ function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | und
 /** `answers`: what they tapped or said in reply to a question of ours, about `said`. */
 export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] }): Promise<Answer> {
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = keepable(said, h.me.cleared), base = nothing(keep); if (!said) return base;
+  // The one button that ends everything sends its own name, letter for letter. It opens that page also where no AI can be reached, and nothing goes by being said.
+  if (said === ALL_GONE) return { ...base, state: 'done', opens: 'forgetEverything' };
   // What is under the lock never leaves, and it is said so.
   // Nothing of it goes to the AI, so here too the short list hears danger, and the page comes before the lock.
   if (secrets(said).length && said !== h.me.cleared) return dangerAlone(said) ? care(keep, h, v) : secretStop(said, h, v, keep);
-  // A note is a note as it stands, and no model reads it.
-  if (h.me.noting) return written([{ do: 'note', what: said, when: {} }], h, quiet, base);
+  // A note is a note as it stands, and no model reads it. Danger in it opens the page all the same.
+  if (h.me.noting) return dangerAlone(said) ? care(keep, h, v) : written([{ do: 'note', what: said, when: {} }], h, quiet, base);
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
   const on = await h.road?.(); if (!on) return { ...base, line: say('failed', {}, quiet) };
   const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown } = given({ ...on.on, ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
@@ -106,7 +110,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine asks on its own card.
   const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
-  if (has('undo') && got.acts.length === 1) { const u = await h.undo(); return { ...b, state: 'done', line: u.is === 'doubt' ? say('whichMeant', {}, quiet) : ('line' in u ? u.line : undefined) ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.is === 'done' && u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)) }; }
+  if (has('undo') && got.acts.length === 1) return { ...b, ...await takenBack(h, v) };
   const m = made(got, on, said, h, v), gone = has('forget');
   if (m.doubt) m.deeds.push({ do: 'words', what: keep, when: {} });
   // Beside the card of a medicine there is no room for a second question. A share is then a part of its bill, as nearly always, and it is said and can be undone.
@@ -157,12 +161,17 @@ async function againPaid(m: { deeds: Deed[] }, h: Hands, v: Voice): Promise<{ ke
 }
 /** "Make it a task", under a sentence that no AI will read: the words stand on the list as they are. Nobody reads a day or an hour out of them. */
 export async function asItStands(said: string, h: Hands): Promise<Answer> { const v: Voice = { address: h.me.address, lang: 'en' }; return written([{ do: 'task', what: keepable(said, h.me.cleared), when: {} }], h, v, nothing(keepable(said, h.me.cleared))); }
+/** The last thing, or exactly this one after a tap. Where something else was said since, the older thing is named first, and nothing goes back before the yes. */
+async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer, 'line' | 'state' | 'question'>> {
+  const u = await h.undo(yes), quiet = plainVoice(v); if (u.is === 'doubt') return { state: 'asking', question: { text: say('undoThis', { thing: u.what, day: u.day === h.me.today ? h.f.clock(u.clock) : `${h.f.day(u.day, { from: h.me.today })}, ${h.f.clock(u.clock)}` }, quiet), options: [{ key: 'undo', label: say('takeItBack', {}, v), undo: u.change }, { key: 'leave', label: say('leaveIt', {}, v), stands: true }] } };
+  return { state: 'done', line: u.is === 'forgotten' ? say('undoForgotten', {}, quiet) : u.line ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)) };
+}
 /** A button was tapped. It does what stands on it and nothing is read again. */
 export async function tapped(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   const v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), base = nothing(keepable(said, h.me.cleared));
   if (o.stands || o.drops) return { ...base, state: 'done', line: say('noted', {}, quiet) };
   if (o.unread) return { ...base, line: without(o.unread, h, v), again: true };
-  if (o.undo) { const u = await h.undo(o.undo); return { ...base, state: 'done', line: ('line' in u ? u.line : undefined) ?? say(u.is === 'done' ? 'undone' : 'nothingToUndo', {}, quiet) }; }
+  if (o.undo) return { ...base, ...await takenBack(h, v, o.undo) };
   if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, base);
   if (o.deeds?.length) {
     // Where medicines are not open to somebody, a button of an earlier day sets none either.

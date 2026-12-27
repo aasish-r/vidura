@@ -13,7 +13,7 @@ const BREAKS = [
   ['the page that opens a try at Google keeps the right to speak to Google', 'src/google.ts', 'afresh(given ? { line: M.mayTry } : undefined); await', 'location.hash = \'#/reads\'; await', 'offered only in a browser that was opened for it'],
   ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
   ['with Google as the way in the bar stands beside the one button', 'src/app.tsx', 'if (onlyGoogle && (status.value?.old || (first && status.value?.sync === \'none\'))) return', 'if (false) return', 'one button, the page about privacy, and nothing else to press'],
-  ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', 'if (SHUT.includes(place.value.to))', 'if (false)', 'no address opens a way from before'],
+  ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', '...(onlyGoogle ? SHUT : [])', '', 'no address opens a way from before'],
   ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
   ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
   ['a wider leave than the one asked for is taken', 'src/google.ts', 'one(\'scope\') !== LEAVE', '!one(\'scope\').includes(LEAVE)', 'another leave than the one'],
@@ -84,7 +84,7 @@ const BREAKS = [
   // the frame of every page
   ['a fact names the window', 'src/screens/you/known.tsx', "<Page ready={!!v}>\n      <BackBar />\n      {v && (", "<Page ready={!!v} date={v?.text}>\n      <BackBar />\n      {v && (", 'only ever called by fixed words'],
   ['the day beside it names the window', 'src/parts/frame.tsx', "if (!own || own.closest('.day-side')) return;", 'if (!own) return;', 'called after the right side', 'chromium-laptop'],
-  ['a form stays open under the next record', 'src/app.tsx', "'id' in at ? `${at.to} ${at.id}` : at.to);", 'at.to);', 'closes with its note'],
+  ['a form stays open under the next record', 'src/app.tsx', "'beside the week' : 'id' in at ?", "'beside the week' : false ?", 'closes with its note'],
   ['turning the phone begins the page again', 'src/app.tsx', '<main key="main">', "<main key={laptop ? 'wide' : 'main'}>", 'stays when the phone is turned'],
   ['back forgets which link was opened', 'src/router.ts', 'if (!how.replace) links.set(', 'if (how.replace) links.set(', 'finds the link that was opened'],
   ['a day left at its top opens at now', 'src/router.ts', 'came.y ?? opening', 'came.y || opening', 'found at its top'],

@@ -18,8 +18,8 @@ import { copyText } from '../../save.ts';
 import { offer as put } from '../../say/say-bar.tsx';
 import '../../look/groups.css';
 import { useLock } from '../keys/gate.tsx';
+import { G } from './words.ts';
 
-const G = COPY.groups;
 type On<T> = Exclude<T, { off: true } | { gone: string }>;
 const isOn = <T extends object>(v: T | undefined): v is On<T> => !!v && !('off' in v && v.off) && !('gone' in v && v.gone);
 const goneOf = (v: object | undefined): string | undefined => (v && 'gone' in v ? v.gone as string | undefined : undefined);
@@ -111,7 +111,7 @@ export function GroupsScreen() {
     <Page ready={!!v}>
       <BackBar />
       {isOn(v) && <>
-        <Title note={v.line}>{G.title}</Title>
+        <Title note={v.line}>{COPY.groups.title}</Title>
         {v.rows.length > 0 && <section class="gutter"><Rows>{v.rows.map((g) => <li key={g.id} class="row list-row group-row"><To place={{ to: 'group', id: g.id }} class="row-in"><Faces of={g} /><span class="name" dir="auto">{g.name}<span class="note">{g.over ?? g.who}</span></span><Chevron /></To></li>)}</Rows></section>}
         {v.make && !making.value && <div class="gutter-card stack"><Button ref={place.button} onClick={() => { making.value = true; place.opened(); }}>{v.make}</Button></div>}
         {making.value && <Card label={v.make}>
@@ -257,7 +257,7 @@ export function SharedTasks({ v }: { v: On<Out<'shared'>> }) {
       <DidLine did={did.value} />
       <div class="gutter groups shared-groups">{v.groups.map((g) => <section key={g.face.id}><div class="group-head"><h2 dir="auto"><To place={{ to: 'group', id: g.face.id }}>{g.face.name}</To></h2><Letters of={g.face} /></div><List rows={g.rows} short onDid={(d) => { did.value = d; }} /></section>)}</div>
       <FootNote>{v.foot}</FootNote>
-      <div class="gutter"><To place={{ to: 'groups' }} class="used">{G.title}</To></div>
+      <div class="gutter"><To place={{ to: 'groups' }} class="used">{COPY.groups.title}</To></div>
     </>
   );
 }

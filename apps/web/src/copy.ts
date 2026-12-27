@@ -110,16 +110,8 @@ export const COPY = {
     forgetting: 'Everything is being forgotten.',
     held: 'Another window of this browser still holds your records. Close it, and the rest goes too.',
   },
-  groups: {
-    title: 'Your groups', none: 'None', nameOf: 'What it is called', from: 'What the others call you', makeIt: 'Make it', haveLink: 'I have a link', link: 'The link', linkHow: 'Put in the link that somebody sent you. Nothing happens before you say yes.',
-    nothing: 'Nothing stands here yet. You can say, for example', example: (g: string) => `Add milk to the ${g} list`, people: 'Who is in it', you: 'you', takeOut: 'Take out', doneOf: (n: number) => `Done: ${n}`,
-    edit: 'Change it', what: 'What', more: 'More about it', keep: 'Keep it so', twice: 'Written in two ways while two of you were apart. “Change it” settles which one stays.',
-    isDone: (x: string) => `Done: ${x}`, openAgain: (x: string) => `Open again: ${x}`, took: (x: string) => `You have it: ${x}`, gave: (x: string) => `Nobody has it now: ${x}`, changed: (x: string) => `Changed: ${x}`, forgot: (x: string) => `Forgotten: ${x}`,
-    forgetAsk: 'Forget it for everybody in the group? Nothing brings it back. What somebody has read, they have read.',
-    callIt: 'Call it something else, for yourself', onlyYou: 'Only you see that name. Leave it empty to take it away.', called: (x: string) => `You call it “${x}”`,
-    code: 'A code for the other phone’s camera', copied: 'Copied. Send it to one person.', making: 'One moment. The link is being made.', another: 'Invite somebody else', waitsOther: 'Waiting for the other phone.', looks: 'Looking for the other phone.', notHere: 'This page did not come. A connection may be all it needs.',
-    first: 'Then open the link to the group once more.',
-  },
+  /** The rest comes with their pages: screens/groups/words.ts. */
+  groups: { title: 'Your groups', none: 'None', notHere: 'This page did not come. A connection may be all it needs.', first: 'Then open the link to the group once more.' },
   keys: {
     moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',
     sealed: { typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', over: 'Put it in its place', keep: 'Leave it as it is', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed', apart: 'Sealed on two devices that had not heard of each other. Both are kept until you say which one is right.', both: 'Show both', right: 'This one is right', dead: 'Nothing opens this one any more', afresh: 'Begin afresh',

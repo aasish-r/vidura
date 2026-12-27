@@ -13,6 +13,8 @@ const BREAKS = [
   ['what people share gets model calls of its own', VAULT, "if (this.opened().includes(SHELF)) throw new Refused('full');", '', 'a person makes eight vaults to share'],
   ['an invite for something shared is counted as a person', VAULT, 'SHELF, [SHELF]); return { code };', "'', [SHELF]); return { code };", 'leaves our own checks out'],
   ['a vault from before anybody decided is told no', VAULT, 'decided: !!kept };', 'decided: true };', 'nobody has decided on'],
+  ['a slip in the settings opens medicines for everybody', 'workers/vault/src/env.ts', " && w !== 'medicines');", ');', 'nobody has decided on'],
+  ['what is open for everybody is not told', VAULT, '...forAll(this.env)', '', 'nobody has decided on'],
   ['a code opens a part of the app for as many vaults as try it', DOOR, 'return what.length && !what.includes(SHELF) && await this.redeem(code, ring) ? what : null;', 'return what.length ? what : null;', 'what the owner opens'],
   ['an ordinary invite is used up by a vault that exists', DOOR, 'return what.length && !what.includes(SHELF) && await this.redeem(code, ring) ? what', 'return await this.redeem(code, ring) && what.length ? what', 'what the owner opens'],
   ['an invite opens whatever is asked for', GATE, ' || !Array.isArray(opens) || !opens.every((w) => (OPENS as readonly unknown[]).includes(w))', '', 'an invite opens only what there is to open'],

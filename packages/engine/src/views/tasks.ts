@@ -14,8 +14,8 @@ export interface TaskViews {
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
   bell: { in: Record<string, never>; out: { notice?: { text: Text; go?: Go; /** Told until it has been read: the tap that says so, with `choose`. */ tap?: { turn: string; key: string; label: Text } }; line: Line; tasks: Row[];
-    /** Who can open the records changed: one row for each who came or went, for two weeks. */
-    told?: { rows: Row[]; foot: Text };
+    /** Who can open the records changed: one row for each who came or went, for two weeks. Devices that came in on one day are one row, with the list behind it. */
+    told?: { rows: (Row & { rows?: Row[] })[]; foot: Text };
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
     questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text; note?: Text;            // note: why it is asked, although it need not be, or again
       asks?: Asks;                                                 // a paper that waits: `title` says which, `asks` what is not known. No futures. Answered with the command `paper`

@@ -51,11 +51,15 @@ function folder(leave: string): Folder {
 /** What stands on the page while this goes on, in place of every other. `say`: a line, and one button that goes on. */
 export type Now = { is: 'busy' } | { is: 'say'; line: string; /** Another account may do it: the same way once more. */ other?: How };
 export const now = signal<Now | undefined>(undefined);
+const LATER = 'google-later', DAY = 864e5;
+/** The server counts days as they are in UTC. Until the next one the first page says so in place of a button that could only fail (issue 193). Somebody who gets in after all, with another account, has no more use for it. */
+function enough(x: Came): void { try { if (x.later) localStorage.setItem(LATER, String((Math.floor(Date.now() / DAY) + 1) * DAY)); else if (x.ok) localStorage.removeItem(LATER); } catch { /* then the button is there, and says it again */ } }
+export const enoughToday = (): boolean => { try { const left = Number(localStorage.getItem(LATER)) - Date.now(); return left > 0 && left <= DAY; } catch { return false; } };
 /** The end of it: the app is loaded afresh and can no longer speak to Google. What came of it is said then. */
-function afresh(x: Came, to: string, how?: How): void { try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line, ...(x.comes ? { comes: true } : {}), ...(x.other && how ? { other: how } : {}) })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
+function afresh(x: Came, to: string, how?: How): void { enough(x); try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line, ...(x.comes ? { comes: true } : {}), ...(x.other && how ? { other: how } : {}) })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
 /** Said once, by the page after that one. */
 export function saidThen(): void {
-  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown; other?: How; comes?: true }; if (typeof x.line !== 'string' || !x.line) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) { cameBack.value = x.line; comes.value = !!x.comes; } else now.value = { is: 'say', line: x.line, ...(x.other ? { other: x.other } : {}) }; } catch { /* nothing was kept */ }
+  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown; other?: How; comes?: true }; if (typeof x.line !== 'string' || !x.line || x.line === G.enough) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) { cameBack.value = x.line; comes.value = !!x.comes; } else now.value = { is: 'say', line: x.line, ...(x.other ? { other: x.other } : {}) }; } catch { /* nothing was kept */ }
 }
 
 let back: ReturnType<typeof answer> | undefined;

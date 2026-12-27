@@ -17,7 +17,7 @@ export interface Place { kind: 'web' | 'phone'; /** May it ring? Said by the pag
   /** Begun with an early version: no new device can come in. */ early?: true;
   /** A key on paper was made here and never confirmed: is it at hand? */ eight?: true;
   /** A device that came in with a key on paper which is not confirmed yet: is it the person's own? */ came?: { id: string; line: string };
-  /** Who came and who went, the newest first, for two weeks after this device heard of it. `fresh`: heard today or yesterday, so the bell counts it. */ told?: { id: string; name: string; note: string; right: string; go?: Go; fresh?: true }[]; /** A key on paper that waits its three days. */ asked?: { line: string; here: boolean; ready: boolean } }
+  /** Who came and who went, the newest first, for two weeks after this device heard of it. `fresh`: heard today or yesterday, so the bell counts it. */ told?: { id: string; name: string; note: string; right: string; go?: Go; fresh?: true; /** Devices that came in on one day are one line, and these are they. */ rows?: { id: string; name: string; note: string; right: string; go?: Go }[] }[]; /** A key on paper that waits its three days. */ asked?: { line: string; here: boolean; ready: boolean } }
 type LineOut = import('./track.ts').TrackViews['line']['out'];
 /** Made in coach-view.ts. `line`: the one line for which a step is offered now. */
 export interface Coach {

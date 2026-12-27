@@ -6,6 +6,8 @@ Held by: `packages/engine/test/opens.test.ts` "no answer, or an old one, means c
 
 **The choice.** One switch, `packages/engine/src/opens.ts`. The server keeps a short list of words for each vault, today `medicines` and `choices`, and a device asks for it with one signed call, `opens`. `isOpen(word)` is the only question anybody in the app asks. A word is a yes for 30 days after the server last said it; every contact renews it. The owner of the service gives the words with a code (`workers/invite.ts`, last argument). A new vault gets it with its invite; a vault that exists gets it by opening such a link once on one of its devices.
 
+**Since 27 December 2026 help with choices is open for everybody who is in** (the lead, issue 193), by a setting of the server, `OPEN_FOR_ALL`, whatever an invite says. The server adds the word to its answer and writes it into no vault, so taking the setting back closes it again. It does not count as a decision about a vault: `decided` stays as it was, because a medicine from before hangs on that. `medicines` never stands in that setting, and the server ignores it there.
+
 For help with choices that is all: a yes, or closed. A medicine needs more, because one that is on record may be relied on:
 
 | What the device knows | A new medicine | One on record already |

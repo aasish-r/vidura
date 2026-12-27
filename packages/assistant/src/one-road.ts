@@ -6,7 +6,7 @@ import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.
 import { decimals, parseMeasure } from './amounts.ts';
 import { listHere } from './beside.ts';
 import { keepable, secrets } from './care.ts';
-import { confirm, plainVoice, ringsSay } from './confirm.ts';
+import { confirm, notTold, partLine, plainVoice, ringsSay } from './confirm.ts';
 import type { Answer, Asks, FocusSaid, Hands, OnRoad, Option, Took, Why } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
@@ -179,7 +179,9 @@ async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?
   const a: Answer = { ...base, state: 'done', deeds, change: done.change }; if (deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week')) return { ...a, opens: 'planned', line: done.placed ? say('placed', { n: `${done.placed}` }, v) : say('nothingToPlace', {}, v) };
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];
-  return { ...a, line: [confirm(deeds, h, v, done.untold), done.told ? say('bankHasIt', { amount: h.f.money(done.told.n, done.told.unit) }, quiet) : '', done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, quiet) : ''].filter(Boolean).join(' ') };
+  // What was put right reached the one and not what else was said with it, and of work in pieces one piece was moved: both are said as they are.
+  if (done.rest?.length) return { ...a, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, quiet) };
+  return { ...a, line: [done.part && deeds.length === 1 ? [partLine(done.part, h, v), ...(done.untold === undefined ? [] : [notTold(done.untold, v)])].join(' ') : confirm(deeds, h, v, done.untold), done.told ? say('bankHasIt', { amount: h.f.money(done.told.n, done.told.unit) }, quiet) : '', done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, quiet) : ''].filter(Boolean).join(' ') };
 }
 /** What is still open between them, once somebody has paid back. */
 function open(x: { who: string; left: number; unit: string; mine?: true }, h: Hands, v: Voice): string { const amount = h.f.money(Math.abs(x.left), x.unit), theirs = x.left > 0 !== !!x.mine; return x.left === 0 ? say('nothingOpen', { who: x.who }, v) : say(x.left < 0 ? (theirs ? 'owedToYou' : 'youOwe') : theirs ? 'stillOwes' : 'youStillOwe', { who: x.who, amount }, v); }

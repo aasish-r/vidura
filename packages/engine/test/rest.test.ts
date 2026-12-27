@@ -5,9 +5,9 @@ import { canon, type Rec, Store } from '@vidura/core';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine } from './ai.ts';
 import type { Host } from '../src/host.ts';
-import type { Relay } from '../src/relay.ts';
 import { nodeSql } from './node-sql.ts';
 import { ALL } from './every-view.ts';
+import { hands } from './hands.ts';
 
 const empty = (): Host => createEngine({ clock: () => Date.UTC(2026, 11, 17, 11, 12), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
 const put = (e: Host, ...r: Rec[]) => e.change(() => e.store.commit('meera', r));
@@ -53,12 +53,12 @@ test('what is known: each line on one shelf, the card with its limit, and where 
   const f = await e.once('fact', { id: 'garden' }); assert.deepEqual([f.about, f.from.text, f.since, f.replaces[0].name], ['Amma', 'Your note “Amma\'s balcony”', '3 May 2026', 'She has a small garden.']);
 });
 test('what an answer used: the count under it is the list behind it, with word for word what left', async () => {
-  const relay: Relay = async (job) => job === 'understand' ? { ok: true, out: { unsure: 'none', acts: [{ do: 'choice', what: 'the film', gloss: '', who: 'P1', amount: '600', day: 'today', time: '19:30', until: '', repeat: '' }] } } : { ok: true, out: { lead: 'W1', costs_yes: ['F1'], costs_no: ['F5'], quote: 'S1', line: 'It fits.' } }, e = demoEngine({ relay }), t = await e.say('Should I go to the film with Asha tonight at 7:30? 600'), u = await e.once('used', { answer: t.id }), rows = u.groups.flatMap((g) => g.rows);
+  const h = hands((job) => ({ ok: true, out: job === 'sort' ? { kind: 'other' } : { lead: 'W1', costs_yes: ['F1'], costs_no: ['F5'], quote: 'S1', line: 'It fits.' } })), relay = h.relay; h.hear({ do: 'choice', what: 'The film', who: 'Asha', sum: '600', in: 0, time: '19:30', kind: 'go' }); const e = demoEngine({ relay }), t = await e.say('Should I go to the film with Asha tonight at 7:30? 600'), u = await e.once('used', { answer: t.id }), rows = u.groups.flatMap((g) => g.rows);
   assert.equal(t.used!.count, u.card.length + rows.length); assert.ok(u.card.length === 9 && rows.length > 3); assert.ok(u.request!.length > 50); assert.ok(!u.request!.includes('Asha'), 'a stand-in went, and not her name'); assert.deepEqual((await e.once('leaves', {})).log.map((r) => r.id), [t.id]);
   const line = rows.find((r) => e.store.get(r.id))!; await e.run({ do: 'wrong', answer: t.id, id: line.id, how: 'not-for-this' }); assert.equal((await e.once('used', { answer: t.id })).groups.flatMap((g) => g.rows).find((r) => r.id === line.id)!.note, 'You said: not for this');
 });
 test('a card kept from an answer stands on its page, and is worked out again', async () => {
-  const relay: Relay = async (job) => job === 'understand' ? { ok: true, out: { unsure: 'none', acts: [{ do: 'ask_records', what: 'food', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }] } } : { ok: false, why: 'late' }, e = demoEngine({ relay }), t = await e.say('How much did I spend on food this month?'); await e.run({ do: 'pin', answer: t.id, page: 'money' });
+  const h = hands(), { relay } = h; h.hear({ do: 'ask_records', what: 'Food', kind: 'spent' }); const e = demoEngine({ relay }), t = await e.say('How much did I spend on food this month?'); await e.run({ do: 'pin', answer: t.id, page: 'money' });
   const kept = async () => (await e.once('track', { page: 'money' })).groups.at(-1)!; assert.deepEqual([(await kept()).name, (await kept()).cards[0].value], ['Kept by you', '₹9,400 in Dec']); await e.run({ do: 'edit', id: 'lunch', set: { amount: 50_000 } }); assert.equal((await kept()).cards[0].value, '₹9,500 in Dec');
 });
 test('on a laptop nothing says "this phone", and what only a phone can read says so', async () => {

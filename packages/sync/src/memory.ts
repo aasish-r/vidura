@@ -44,6 +44,8 @@ export class MemoryServer {
   perMinute: Partial<Record<keyof typeof PER_MINUTE, number>> = {};
   #minutes = new Map<string, { at: number; n: number }>(); #addresses = 0;
   constructor(now: () => number = Date.now) { this.now = now; }
+  /** What is open for everybody, as OPEN_FOR_ALL at the real one. */
+  forAll: string[] = [];
   invite(days = 30, opens?: string[]): string { const c = newInviteCode(); this.codes.set(b64(inviteCodeHash(c)), { until: this.now() + days * 86_400_000, ring: null, ...(opens ? { opens } : {}) }); return c; }
 
   /** `sent` sees the bytes of every request, and may throw to play a dead network before or after the server has acted. Each transport has an address of its own. */
@@ -264,9 +266,9 @@ export class MemoryServer {
       }
       case 'shelf': { const next = makesShelf(s.shelves, s.opens ?? [], now); if (!next) return refuse(s.opens?.includes(SHELF) ? 'bad' : 'full'); this.#spend(s, 'writes', 1); s.shelves = next; return { code: this.invite(1, [SHELF]) }; }
       case 'opens': {
-        const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; if (!code) return { opens: s.opens ?? [], decided: !!s.opens };
+        const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; const withAll = (own: string[]) => [...new Set([...own, ...this.forAll])]; if (!code) return { opens: withAll(s.opens ?? []), decided: !!s.opens };
         this.#spend(s, 'writes', 1); if (!used?.opens?.length || used.opens.includes(SHELF) || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
-        this.codes.set(key, { ...used, until: used.ring ? used.until : now + TIMES.spentCode, ring: name }); s.opens = [...new Set([...s.opens ?? [], ...used.opens])]; return { opens: s.opens, decided: true };
+        this.codes.set(key, { ...used, until: used.ring ? used.until : now + TIMES.spentCode, ring: name }); s.opens = [...new Set([...s.opens ?? [], ...used.opens])]; return { opens: withAll(s.opens), decided: true };
       }
       case 'erase':
         if (!mayErase(ring(), member.id)) refuse('bad');

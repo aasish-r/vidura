@@ -4,7 +4,6 @@
 # Waits for its half in the app
 packages/core/src/focus.ts runningFocus: the record of a focus came first, so that the phone and Chrome could begin (#191). The phone and the two weeks on Time call it next
 packages/sync/src/sync.ts Sync.sendFile: a whole file at once, for the tests. The app sends part by part with sendPart, so that it goes on after a stop (191)
-packages/assistant/src/background.ts fileEntry: no model is asked which kind an entry is, #128
 packages/core/src/futures.ts agreed: sharing with somebody else is not in the app yet, #128
 packages/core/src/store.ts Store.wire: sharing with somebody else is not in the app yet, #128
 packages/crypto/src/shared.ts rotate: sharing with somebody else is not in the app yet, #128
@@ -27,18 +26,12 @@ packages/crypto/src/holders.ts lockSeed: the engine locks a browser's seeds by i
 packages/crypto/src/holders.ts openSeed: the engine opens a browser's seeds by itself (browser.ts)
 packages/crypto/src/holders.ts databaseKey: the engine makes the key of the records on a device by itself
 packages/money/src/money.ts convert: no page turns one currency into another, and a sum keeps its own
-packages/assistant/src/jobs.ts LIMITS: the vault counts by its own list
 
 # There for tests and evaluations, and meant so
 packages/core/src/screens.ts ledger: the hours of a week are drawn day by day in the engine since #185; its own test holds the days on which clocks change
-packages/assistant/src/beside.ts setList: takes the words beside a secret away, for tests
-packages/assistant/src/lines-unsaid.ts UNSAID: sentences that nothing says yet; only the tests read them, so no phone fetches them
-packages/assistant/src/later.ts stillWaiting: lets a test see what is still to come
 packages/engine/src/answers/index.ts setFurther: takes the later pages away, for tests
 packages/engine/src/answers/lab-here.ts setLabs: takes the pages of a lab away, for tests
 packages/engine/src/keys.ts STEPS: the gate's test tries every step that is in it
-packages/assistant/src/amounts.ts cutsIn: counts needless questions, evals/heard/slips.mjs
-packages/assistant/src/relay.ts worst: the paid evaluations keep their cap by it
 packages/core/src/meera.ts world: the example life, as tests and evaluations begin it
 packages/crypto/src/bytes.ts hex: writes the published test vectors
 packages/crypto/src/server.ts newChallenge: for the tests' server; the vault makes its own (challenge.ts)

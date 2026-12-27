@@ -51,7 +51,6 @@ export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J][
 /** How long an app waits for an answer, whatever the relay's own limit is. It is in every app that is out there, so it leaves room for a slower model than today's. The relay says `late` by itself when its limit is up. */
 export const WAITS: Record<Kind, number> = { read: 16_000, words: 24_000, paper: 30_000 };
 
-
 /** Is this input what the job takes? Null when it is; otherwise what is wrong, without repeating any of it. `version`: the app is older than this relay. `early`: it is newer, and
  *  the relay will be along. A name we do not know is a newer app's too, so one that was given up keeps its name in the list below: an older app that asks for it is told that it is old. */
 const GIVEN_UP = new Set(['understand', 'match_thing', 'file_entry', 'guess']);

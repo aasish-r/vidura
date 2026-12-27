@@ -23,8 +23,8 @@ test('the longest amount is the one that was said', () => {
   assert.deepEqual(parseMeasure('140/90'), { text: '140/90' }); assert.deepEqual(parseMeasure('64.2 kg'), { text: '64.2 kg', n: 64200, unit: 'g' }); assert.equal(parseMeasure('101.4')?.unit, 'tenth');
 });
 const WORDS = Object.values(DIGITS).flatMap((r) => r.split('|')).flatMap((ws) => ws.split(' ')).filter((w) => w.length > 2);
-test('a word for a number that cannot be read, beside one that can, makes the whole sum unknown', () => {
-  fc.assert(fc.property(fc.constantFrom(...WORDS), fc.constantFrom('sau', 'hundred', 'thousand', 'hazaar'), fc.constantFrom('paid', 'auto', 'lunch pe', 'diye'), (w, unit, before) => {
+test('a word for a number that cannot be read, beside one that can, makes the whole sum unknown', async () => {
+  await fc.assert(fc.property(fc.constantFrom(...WORDS), fc.constantFrom('sau', 'hundred', 'thousand', 'hazaar'), fc.constantFrom('paid', 'auto', 'lunch pe', 'diye'), (w, unit, before) => {
     const s = `${before} ${w} ${unit}`, all = amountsIn(s).filter((x) => x.sure), whole = parseAmount(`${w} ${unit}`), one = parseAmount(unit)!.minor;
     // Read whole, or not at all. Never the hundred by itself.
     assert.ok(all.every((x) => whole ? x.minor === whole.minor : false), `${s}: ${all.map((x) => x.minor / 100)}`); if (whole) assert.ok(whole.minor >= one || /^(?:zero|null|nil|nought|sh[ou]ny\p{L}*|शून्य)/iu.test(w), s);

@@ -51,7 +51,7 @@ export class Engine {
       },
       undo: async () => { const last = this.live.at(-1); if (last) last.gone = true; return { is: last ? 'done' : 'nothing' }; },
       futures: async () => null, givesWay: async () => '', look: async () => ({ found: [], sums: [], missing: [] }),
-      road: async () => ({ on: { now: m.now, currency: m.currency, people: m.people, medicines: [], open: m.open, goals: [] }, before: [], is: new Map<string, { ids: string[]; name: string }>([...m.people.map((p, i) => [`P${i + 1}`, { ids: [p.id], name: p.name }] as const), ...m.open.map((o, i) => [`T${i + 1}`, { ids: [o.id], name: o.name }] as const)]) }), step: (a) => { this.steps.push(a); }, ...this.more,
+      road: async () => ({ on: { now: m.now, currency: m.currency, people: m.people, medicines: [], open: m.open, goals: [] }, before: [], is: new Map<string, { ids: string[]; name: string }>([...m.people.map((p, i) => [`P${i + 1}`, { ids: [p.id as string], name: p.name }] as [string, { ids: string[]; name: string }]), ...m.open.map((o, i) => [`T${i + 1}`, { ids: [o.id as string], name: o.name }] as [string, { ids: string[]; name: string }])]) }), step: (a) => { this.steps.push(a); }, ...this.more,
     };
   }
 }

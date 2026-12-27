@@ -319,19 +319,12 @@ export class Mask {
   /** The same for a name in the letters of India beside one that is on record in Latin ones: "करण" is not Kiran, and not somebody nobody knows either. They differ in one vowel only. */
   private almost = (word: string) => INDIC.test(word) && this.known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => { const a = sound(word), b = sound(n); return !INDIC.test(n) && bare(n).length > 4 && a.length === b.length && [...a].filter((c, i) => c !== b[i]).length === 1 && a.replace(/[aeiou]/g, '') === b.replace(/[aeiou]/g, ''); }));
 
-  /** One line for each stand-in the reader may need to understand: "P1: husband". */
-  legend(): string { return [...this.made].filter(([t]) => /^[PN]\d/.test(t)).map(([t, m]) => `${t}: ${(!this.doubts.has(t) && m.is && this.hide(m.is)) || (t[0] === 'P' ? 'a person' : 'a name')}${this.doubts.has(t) ? ', or an everyday word of theirs' : ''}`).join('; ') || 'none'; }
-  /** Whose words stand in the legend: those of the people whose records say who they are. */
-  whose(): Id[] { return [...this.made.values()].flatMap((m) => (m.is && m.id ? [m.id] : [])); }
   /** Put the words back. `bad` names stand-ins this phone never made: an answer that holds one is thrown away. */
   show(text: string): { text: string; bad: string[] } {
     const bad: string[] = []; for (const [w, typed] of [...this.worded].sort(([a], [b]) => b.length - a.length)) text = text.replaceAll(w, () => typed);   // the longest first: one may begin with another. Their words are no pattern: "$$" stays two
     const out = text.replace(TOKEN, (t, _k, _n, at: number) => { const before = text[at - 1] ?? ''; if (/[A-Za-z_]/.test(before) && !this.joined.has(before + t)) return t; const m = this.made.get(t); if (!m) bad.push(t); return m?.text ?? t; }); return { text: out, bad };
   }
   who(token: string): { name: string; id?: Id } | undefined { const m = this.made.get(token.match(TOKEN)?.[0] ?? ''); return m && { name: m.text, ...(m.id ? { id: m.id } : {}) }; }
-  get size(): number { return this.made.size; }
-  /** What went out as a number of some kind, and as it was typed. */
-  get marks(): { kind: string; text: string }[] { return [...this.made].filter(([t, m]) => /^(?:NUMBER|ACCOUNT|IFSC|REF)\d/.test(t) && m.text !== t).map(([t, m]) => ({ kind: t.replace(/\d+$/, ''), text: m.text })); }
   /** Somebody hidden here has died, by what their own record says they are: "late wife". */
   get mourned(): boolean { return [...this.made.values()].some((m) => gone(m.is)); }
 }

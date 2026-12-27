@@ -136,8 +136,8 @@ test('a name or a number typed without a space is hidden, and comes back', () =>
   const m = new Mask(me); m.hide('dinner with Kiran'); assert.deepEqual(m.show('STEP1 is done'), { text: 'STEP1 is done', bad: [] }); assert.deepEqual(m.show('P9 called').bad, ['P9']);
 });
 test('a person written in another script is the same person, and a near miss is not', () => {
-  const m = new Mask(me), t = m.hide('आशा और Asha से मिली'); assert.doesNotMatch(t, /आशा|Asha/); assert.equal(m.legend(), 'P1: close friend');
-  const n = new Mask(me); assert.doesNotMatch(n.hide('dinner with Kirann'), /Kirann/); assert.doesNotMatch(n.legend(), /brother/); assert.deepEqual(new Mask(me).show('P9 called').bad, ['P9']);
+  const m = new Mask(me), t = m.hide('आशा और Asha से मिली'); assert.doesNotMatch(t, /आशा|Asha/); assert.equal(m.who('P1')?.id, 'p1');
+  const n = new Mask(me); assert.doesNotMatch(n.hide('dinner with Kirann'), /Kirann/); assert.equal(n.who('P1')?.id, undefined); assert.deepEqual(new Mask(me).show('P9 called').bad, ['P9']);
 });
 test('one person is one stand-in, however the name is typed, and comes back as the record has it', () => {
   const k = { people: [{ id: 'a', name: 'Meher' }, { id: 'b', name: 'Suresh Nair' }, { id: 'c', name: 'Zubin', also: ['Zub'] }], places: ['Alibag'] };

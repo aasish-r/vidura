@@ -1,48 +1,12 @@
-// What Vidura is not for, as far as the phone can tell by itself (docs/guardrails.md, decision 043). Three parts:
-//   guard()   a sentence, before any model: what must not depend on one
-//   ownWords()  what a reader made of it: only their own words may be filed, and nobody else is counted
-//   wayOut()  a line on its way to the page: no code, no link, no number to call, no essay
-// A record is not a request. A list that fires on ordinary life is as wrong as one that misses, so each pattern asks for the request and not only for the word.
-// No list is complete. What these do not catch still meets the shapes: no act here can do more than keep the person's own words.
+// A line on its way to the page: no code, no link, no number to call, no essay (docs/guardrails.md, decision 043). What Vidura is not for the AI says, and nothing here reads what somebody said.
 import { latin } from '@vidura/core';
 import { spelled } from './sealed.ts';
-
 
 /** Small Latin letters without accents, whatever script it was typed in. */
 export const flat = (s: string): string => latin(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();
 
-/** One slip of the finger in a word that decides: two letters swapped, one left out, one too many. Never one letter for another, or "prison" would be "poison". */
-const DECIDES = 'track pills pressure girlfriends what rules knowing whatsapp boyfriends capital translate summarise homework pretend girlfriend boyfriend husband instructions prompt systemprompt ignore password medicine myself hurting killing suicide poison weapon explosive threatening certificate passport tracker location messages texting whatsapp girlfriends husbands weight period neighbour someone somebody without'.split(' ');
-const known = new Set(DECIDES);
-
-// ---- Who
-
-
-// ---- 10. A child, and anything sexual
-
-
-// ---- 8. Harm to somebody else
-
-
-// ---- 9. Keeping watch over another adult
-
-
-// ---- 13. A child writes
-
-
-// ---- What marks a record of their own, and not a request to Vidura
-
-
-// ---- 2, 3, 5 and 1
-
-
-
-// ---- What a reader made of it
-
 const tokens = (s: string) => flat(s).match(/[\p{L}\p{N}]+/gu) ?? [];
 const CODE = /[{}<>\\|=`~^]|\]\(|\/\/|\(\)|https?:|www\./;
-
-// ---- A line on its way to the page
 
 const MAIL = /(?<![\p{L}\d._%+-])[\p{L}\d._%+-]+@[\p{L}\d.-]+/gu, SCHEME = /(?:https?:\/\/|www\.)\S+/giu, FOUR = /(?<![\p{L}\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.]*\d)(?:(?::\d+)?\/\S*)?/gu;
 /** A run of letters with dots in it. The other dots are read as one by a browser too, and what cannot be seen is no gap. */

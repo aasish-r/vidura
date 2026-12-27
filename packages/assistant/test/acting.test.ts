@@ -7,10 +7,10 @@ import { medicineAct } from '../src/medicine-act.ts';
 
 const IDS = new Set(['T1', 'M1', 'P1']), of = (...acts: object[]) => heard({ acts, sure: true }, IDS)!;
 
-test('a sum is worked out of figures, four signs and brackets, and nothing else is one', () => {
+test('a sum is worked out of figures, four signs and brackets, and nothing else is one', async () => {
   for (const [s, n] of [['600', 600], ['2*350', 700], ['840/2', 420], ['(1200+300)/3', 500], ['1,20,000', 120000], ['12.5 * 2', 25], ['100-(20+30)', 50], ['--5', 5]] as const) assert.equal(worked(s), n, s);
   for (const s of ['', 'abc', '2x3', '1+', '(2', '2)', '0', '5-9', '1/0', 'process.exit()', '1;2', '5 6', '9'.repeat(61), '1e5', '..']) assert.equal(worked(s), undefined, s);
-  fc.assert(fc.property(fc.string({ maxLength: 40, unit: fc.constantFrom(...'0123456789+-*/(). ,') }), (s) => { const n = worked(s); assert.ok(n === undefined || (Number.isFinite(n) && n > 0), s); }), { numRuns: 2000 });
+  await fc.assert(fc.property(fc.string({ maxLength: 40, unit: fc.constantFrom(...'0123456789+-*/(). ,') }), (s) => { const n = worked(s); assert.ok(n === undefined || (Number.isFinite(n) && n > 0), s); }), { numRuns: 2000 });
 });
 test('an act of the right form is taken, what is empty in it is left out, and one of a wrong form is named with its field', () => {
   assert.deepEqual(of({ do: 'spend', what: 'milk', sum: '60', who: '', day: null, on: [] }).got.acts, [{ do: 'spend', what: 'milk', sum: '60' }]);

@@ -24,14 +24,14 @@ test('no name on record leaves, in no spelling of small and large, their own and
 });
 test('a telephone, a mail, a link and a long number go under a sign, in groups too, and come back as they were typed', () => {
   for (const [s, gone] of [['call 98450 12345', '98450'], ['call 98450\u200b12345', '12345'], ['call ９８４５０１２３４５', '９８'], ['mail zed@evil.example', 'zed@'], ['see https://a.example/50100-2345-6789 now', '2345'], ['the account is 5010 0234 5678 90, keep it', '0234'], ['acct 50100-2345-6789', '2345'], ['note 0001 2345 6789 01', '2345'], ['folio 1234.5678.9012', '5678'], ['house fund 1,20,00,000', '1,20'], ['खाता ५०१००२३४५६७८', '५०']] as const) {
-    const { all, input, shown } = sent(s); assert.ok(!all.includes(gone), all); assert.match(input.said!, /X\d/, s); assert.equal(shown(input.said).normalize('NFKC'), s.normalize('NFKC').replace('\u200b', ''), s);
+    const { all, input, shown } = sent(s); assert.ok(!all.includes(gone), all); assert.match(input.said!, /X\d/, s); assert.equal(shown(input.said!).normalize('NFKC'), s.normalize('NFKC').replace('\u200b', ''), s);
   }
   // A number inside an address has a sign of its own first. No sign is ever shown.
   const { input, shown } = sent('Flat 402, call 98450 12345'); assert.equal(shown(input.said), 'Flat 402, call 98450 12345');
 });
 test('a day, an hour and a sum of every day go as they are: the reader has to know them', () => { for (const s of ['due 2026-12-17 10:30', 'on 17/12/2026 at 10:30', 'milk 1200, bread 1500, 1800 for rice', 'rent 28,000 and 1,20,000', 'BP 120/80', 'meter 1234']) assert.equal(sent(s).input.said, s); });
-test('whatever long number, in whatever groups: no four figures of it in a row are left', () => {
-  fc.assert(fc.property(fc.array(fc.stringMatching(/^\d{4}$/), { minLength: 3, maxLength: 5 }), fc.constantFrom(' ', '-', '.', '\u00a0', ''), fc.constantFrom('it is ', 'account ', 'the shed: ', ''), (groups, gap, before) => { const s = `${before}${groups.join(gap)}`, { input, shown } = sent(s); assert.doesNotMatch(input.said!, /\d{4}/, `${s} -> ${input.said}`); assert.equal(shown(input.said).replace(/\s/g, ' '), s.replace(/\s/g, ' ')); }), { numRuns: 1000 });
+test('whatever long number, in whatever groups: no four figures of it in a row are left', async () => {
+  await fc.assert(fc.property(fc.array(fc.stringMatching(/^\d{4}$/), { minLength: 3, maxLength: 5 }), fc.constantFrom(' ', '-', '.', '\u00a0', ''), fc.constantFrom('it is ', 'account ', 'the shed: ', ''), (groups, gap, before) => { const s = `${before}${groups.join(gap)}`, { input, shown } = sent(s); assert.doesNotMatch(input.said!, /\d{4}/, `${s} -> ${input.said}`); assert.equal(shown(input.said!).replace(/\s/g, ' '), s.replace(/\s/g, ' ')); }), { numRuns: 1000 });
 });
 test('of a long page the beginning goes, and a number that stands where it is cut is not left half open', () => {
   for (const n of [1180, 1190, 1195, 1198, 3990, 3995]) { const { input } = sent(`${'word '.repeat(n / 5)}98450 12345 and more ${'word '.repeat(4000)}`); assert.ok(input.said!.length <= 1200); assert.doesNotMatch(input.said!, /\d{3}/, String(n)); }

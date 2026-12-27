@@ -6,7 +6,7 @@ import { act, type Act } from './acts.ts';
 import { parseAmount } from './amounts.ts';
 import { clocked } from './clock.ts';
 import { isRequest } from './door.ts';
-import { byDay } from './last-day.ts';
+import type { byDay } from './last-day.ts';
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const HOUR = String.raw`((?:(?:half past |quarter (?:past|to) )?(?:\d{1,2}(?::[0-5]\d)?|${NUMBERS.join('|')})(?: thirty)?)(?: ?[ap]\.?m\.?)?|noon)`;
@@ -100,7 +100,8 @@ export const medicineIn = (what: string): string | undefined => what.match(new R
 const SYMPTOMS = '(?:migraines|headaches|backaches|cramps|dizzy spells|nosebleeds|panic attacks|hot flushes|palpitations)';
 
 /** One simple sentence, or null. `today` turns "by March" into a month of a year. */
-export const shape = (raw: string, today?: Day): Act | null => byDay(raw, today) ?? plainly(raw, today);
+/** `last`: the rules for something to do and its last day, once they are there (`lastDayFor` in reader.ts). */
+export const shape = (raw: string, today?: Day, last?: typeof byDay): Act | null => last?.(raw, today) ?? plainly(raw, today);
 function plainly(raw: string, today?: Day): Act | null {
   if (!isRequest(raw)) return null;
   const t = (/^(?:make a |take a )?note:/i.test(raw.trim()) ? raw : clocked(raw)).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^please /i, ''); let m: RegExpMatchArray | null;

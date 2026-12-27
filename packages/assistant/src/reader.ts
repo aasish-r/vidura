@@ -9,6 +9,7 @@ import { parseAmount } from './amounts.ts';
 import { OWN_CARD } from './numbers.ts';
 import { clocked } from './clock.ts';
 import { byAnother, known, spentOn, toSomebody } from './spent.ts';
+import { dayOf, monthOf } from './day-names.ts';
 import { isRequest } from './door.ts';
 import { dosesAlone } from './dose-alone.ts';
 import type { Medicine } from './hands.ts';
@@ -108,9 +109,14 @@ function task(rest: string, today?: Day): Act | null {
 const only = (what: string, open: string[]): boolean => {
   const w = what.split(/\W+/).filter((x) => x.length > 2).map(fold); return w.length > 0 && open.filter((o) => { const all = o.split(/\W+/).map(fold); return w.every((x) => all.includes(x)); }).length === 1;
 };
-function pattern(raw: string, open: string[], today?: Day): Act | null {
+/** A word that a last day may be said with. Only then its rules are fetched; without one they would find nothing. */
+const DATED = /\d|day|week|month|year|eod|tonight|tomorrow|tmr?w|aaj|kal|parso|haft|mahin|din/i;
+export type LastDay = typeof import('./last-day.ts').byDay;
+/** What `read` needs for "Finish the report by Thursday" (last-day.ts). */
+export const lastDayFor = async (text: string): Promise<{ last?: LastDay }> => text.length <= 160 && (DATED.test(text) || text.split(/\s+/).some((w) => dayOf(w) || monthOf(w))) ? { last: (await import('./last-day.ts')).byDay } : {};
+function pattern(raw: string, open: string[], today?: Day, last?: LastDay): Act | null {
   const t = clocked(raw).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
-  const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return hanging(simple);
+  const simple = shape(raw, today, last); if (simple && !/\?/.test(raw)) return hanging(simple);
   // "I took it", "I skipped my tablet": the whole sentence, and nothing beside it. What it was taken or left out of is for the records to say.
   if (is(/^(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take) (?:(it|them)|(?:the|my) (tablets?|pills?|medicines?|capsules?|insulin))(?: (?:now|just now|already|today))?$/)) return act('log', { what: m![1] ? 'it' : m![2], day: 'today' });
   if (HARD.test(t) || (TOTAL.test(t) && (t.match(/\d[\d,.]*/g) ?? []).length > 1)) return null;
@@ -178,7 +184,7 @@ function sumsIn(raw: string, names: string[], open: string[], today?: Day): Read
 export const readsAlone = (raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): boolean => isRequest(raw) && !advice(raw) && read(raw, o) !== null;
 
 /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
-export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day; medicines?: Medicine[]; names?: string[] } = {}): Read | null {
+export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day; medicines?: Medicine[]; names?: string[]; last?: LastDay } = {}): Read | null {
   if (!isRequest(raw)) return null;
   const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ ?[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
   if (asksWhatICan(s)) return command(act('help'), { opens: 'could' });
@@ -190,10 +196,10 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
   const taken = dosesAlone(raw, o.medicines, o.names), drug: Read | undefined = taken && { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) }; if (drug?.doses?.some((d) => d.hours.length)) return drug;
   // Everyday words for money that went. Only what the patterns leave.
-  const plain = hanging(pattern(fromHour(paidWith(raw)), open, o.today)), whole = (plain && PAYER.test(plain.what) && (o.names ?? []).some((n) => n.toLowerCase() === plain.what.replace(PAYER, '').toLowerCase()) ? null : plain) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+  const plain = hanging(pattern(fromHour(paidWith(raw)), open, o.today, o.last)), whole = (plain && PAYER.test(plain.what) && (o.names ?? []).some((n) => n.toLowerCase() === plain.what.replace(PAYER, '').toLowerCase()) ? null : plain) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
   const sums = sumsIn(raw, o.names ?? [], open, o.today); if (sums) return sums;
   if (drug) return drug;
   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
   const parts = raw.split(JOINED).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;
-  const all = parts.map((x) => hanging(pattern(fromHour(paidWith(x)), open, o.today))); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
+  const all = parts.map((x) => hanging(pattern(fromHour(paidWith(x)), open, o.today, o.last))); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
 }

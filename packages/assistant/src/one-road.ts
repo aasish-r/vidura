@@ -22,11 +22,11 @@ const MONEY = new Set<Done['do']>(['spend', 'receive', 'lend', 'borrow']), ASKS 
 /** What stands in the acts beside the deeds. `lost`: nothing on record is meant for sure, so nothing was changed. */
 interface Made { deeds: Deed[]; cards: MedicineAct[]; queries: Query[]; medicine: string[]; lines: string[]; lost: boolean; doubt: boolean; /** What came or is owed beside a payment, and the model did not say whether it is a part of it. It is asked, and the rest is filed meanwhile. */ open: { part: Deed; own: Deed; bill: Deed }[] }
 
-const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days'> => {
-  const n = a.each ?? 1; if (!a.every && !a.on?.length && n === 1) return {};
-  if (a.every === 'month' || a.every === 'year') return { repeat: 'monthly', days: { months: n * (a.every === 'year' ? 12 : 1), ...(a.on?.length === 1 ? { monthDay: a.on[0] } : {}) } };
-  if (a.every === 'week' || a.on?.length) { const on = (a.on ?? []).filter((d) => d < 7); return { repeat: 'weekly', ...(on.length || n > 1 ? { days: { ...(on.length ? { on } : {}), ...(n > 1 ? { weeks: n } : {}) } } : {}) }; }   // without a day of the week it is the one of its first day, and never every day
-  return { repeat: 'daily', ...(n > 1 ? { days: { every: n } } : {}) };
+const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days' | 'anyDay'> => {
+  const n = a.each ?? 1, any = a.sum && !a.day && !a.on?.length ? { anyDay: true as const } : {}; if (!a.every && !a.on?.length && n === 1) return {};   // a payment without a day that was said keeps the one it has on record
+  if (a.every === 'month' || a.every === 'year') return { ...any, repeat: 'monthly', days: { months: n * (a.every === 'year' ? 12 : 1), ...(a.on?.length === 1 ? { monthDay: a.on[0] } : {}) } };
+  if (a.every === 'week' || a.on?.length) { const on = (a.on ?? []).filter((d) => d < 7); return { ...any, repeat: 'weekly', ...(on.length || n > 1 ? { days: { ...(on.length ? { on } : {}), ...(n > 1 ? { weeks: n } : {}) } } : {}) }; }   // without a day of the week it is the one of its first day, and never every day
+  return { ...any, repeat: 'daily', ...(n > 1 ? { days: { every: n } } : {}) };
 };
 /** Nobody whom the model names beside a title is lost from it. */
 const titled = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${what}, ${who.name}` : what);

@@ -113,7 +113,7 @@ test('a medicine answers as if nothing had been read ahead, also when a model fi
   assert.match(now.question!.text, /ek ghanta pehle” samajh nahi aaya/); assert.ok(![...e.store.haps(), ...e.store.things()].some((x) => x.ahead) && !JSON.stringify([...e.store.haps()]).includes('"ahead"'), 'nothing of it, also not behind a button');
 });
 test('two hours, another day and what is done before something else: named and asked, and no hour is made up', async () => {
-  for (const said of ['Dentist on Friday at 5 pm and gym on Saturday at 7 am, remind me an hour before', 'Move the dentist to Saturday at 11 and remind me an hour before', 'Remind me to call Asha an hour before the dentist on Friday at 5 pm']) { const { e } = life(phone); await e.run({ do: 'ringing', ring: 'yes' }); const t = await e.say(said); assert.match(t.question!.text, /^I did not understand “/, said); assert.equal(t.state, 'asking'); assert.ok([...e.store.haps()].every((x) => x.act === 'said'), said); }
+  for (const said of ['Dentist on Friday at 5 pm and gym on Saturday at 7 am, remind me an hour before', 'Remind me to call Asha an hour before the dentist on Friday at 5 pm']) { const { e } = life(phone); await e.run({ do: 'ringing', ring: 'yes' }); const t = await e.say(said); assert.match(t.question!.text, /^I did not understand “/, said); assert.equal(t.state, 'asking'); assert.ok([...e.store.haps()].every((x) => x.act === 'said'), said); }
 });
 // ---- what a second tester found, who had not seen the rules
 const kept = (e: ReturnType<typeof life>['e']) => [...e.store.haps()].filter((h) => h.act !== 'said'), ready = async () => { const { e } = life(phone); await e.run({ do: 'ringing', ring: 'yes' }); return e; };
@@ -144,4 +144,11 @@ test('a reminder before something is promised only when the phone holds it alrea
   for (const [day, line] of [['12 January', /I will remind you at 16:00\.$/], ['14 January', /The reminder is for 16:00\.$/], ['25 March', /The reminder is for 16:00\.$/]] as const) {
     const e = await ready(), t = await e.say(`Dentist on ${day} at 5 pm, remind me an hour before`), at = await rung(e); assert.match(t.line!, line, day); assert.equal(at.length, /I will remind/.test(t.line!) ? 1 : 0, `${day}: what is promised is on the agenda`);
   }
+});
+test('a move with a reminder in it does both, to the thing that is there, and makes nothing up where there is none', async () => {
+  for (const [said, ahead] of [['Move the dentist to Saturday at 11 and remind me an hour before', 60], ['Move the dentist to Saturday at 11 and remind me an hour or two before', undefined]] as const) {
+    const e = await ready(); await e.say('Dentist on Friday at 5 pm'); const t = await e.say(said); assert.deepEqual(kept(e).map((h) => [h.when.start, h.ahead]), [['2026-12-26T11:00', ahead]], said);
+    assert.deepEqual((await rung(e)).map((x) => ist(x.at)), ahead ? ['12-26 10:00'] : [], said); if (!ahead) assert.match(t.question!.text, /^I did not understand “and remind me an hour or two before”/);
+  }
+  const e = await ready(), t = await e.say('Move the dentist to Saturday at 11 and remind me an hour before'); assert.deepEqual([kept(e), await rung(e)], [[], []]); assert.match(t.line!, /^Nothing called “dentist” is planned/);
 });

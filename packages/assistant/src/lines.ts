@@ -4,7 +4,7 @@
 // {, address}    ", madam", or nothing. {, address,} the same in the middle of a sentence. {Address} opens one
 // A line with no address slot never carries one: bad news, health, money trouble, a mistake of ours, care, the lock screen.
 //
-// Spanish, Portuguese, French, German and Italian are in abroad.ts, rings-in-five.ts and five.ts. A new line that a turn can say needs a row in one of them, and a test asks for it.
+// All of them are English (#183, #192). Only what the help page says stands in other languages too: `care` here with its Hindi, and abroad.ts.
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
 import { claimed, sentence } from './abroad.ts';

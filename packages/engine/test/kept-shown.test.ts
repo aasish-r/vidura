@@ -5,7 +5,7 @@ import { createEngine } from '../src/host.ts';
 
 async function life(acts: { do: string; what?: string }[] = []) {
   let now = Date.parse('2026-12-23T10:00:00+05:30');
-  const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts.map((x) => ({ what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x })), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts.map((x) => ({ what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x })), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   await e.run({ do: 'connect', source: 'model', on: true });
   const turn = (id: string) => e.once('turn', { id }), say = async (words: string) => { const t = await e.say(words); await e.idle(); return turn(t.id); };
   return { e, say, turn };
@@ -30,6 +30,6 @@ test('beside a heavy word less is said, and "never mind" is no entry', async () 
   await l.say('Remind me at 5'); const no = await l.say('never mind'); assert.deepEqual(no.became, []);
 });
 test('what waits to be read says that it waits, and shows no row', async () => {
-  const e = createEngine({ clock: () => Date.parse('2026-12-23T10:00:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => ({ ok: false, why: 'late' }) } as never);
+  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-23T10:00:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => ({ ok: false, why: 'late' }) } as never);
   await e.run({ do: 'connect', source: 'model', on: true }); const s = await e.say('The baby slept well and I feel human again'); await e.idle(); const t = await e.once('turn', { id: s.id }); assert.match(t.line!, /I will read it again/); assert.deepEqual(t.became, []);
 });

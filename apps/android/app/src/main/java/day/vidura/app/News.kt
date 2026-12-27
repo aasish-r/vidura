@@ -4,8 +4,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import androidx.javascriptengine.JavaScriptIsolate
-import androidx.javascriptengine.JavaScriptSandbox
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -81,19 +79,12 @@ object News {
     }
 
     /** Android's small engine, started only when a group has something new, and gone afterwards. Without it nothing is said, and the app shows it when it opens. */
-    private class Engine(private val ctx: Context) : AutoCloseable {
-        private var box: JavaScriptSandbox? = null; private var js: JavaScriptIsolate? = null
-        private fun run(name: String, said: JSONObject): JSONArray? {
-            if (js == null) {
-                if (!JavaScriptSandbox.isSupported()) return null
-                box = JavaScriptSandbox.createConnectedInstanceAsync(ctx).get(30, TimeUnit.SECONDS); js = box!!.createIsolate()
-                js!!.evaluateJavaScriptAsync(ctx.assets.open("news.js").use { String(it.readBytes()) }).get(30, TimeUnit.SECONDS)
-            }
-            return JSONArray("[" + js!!.evaluateJavaScriptAsync("$name(${JSONObject.quote(said.toString())})").get(30, TimeUnit.SECONDS) + "]")
-        }
+    private class Engine(ctx: Context) : AutoCloseable {
+        private val small = Small(ctx, "news.js")
+        private fun run(name: String, said: JSONObject): JSONArray? = small.run(name, said)
         fun open(of: JSONObject, rows: JSONArray): List<String>? = run("openBoxes", JSONObject().put("of", of).put("rows", rows))?.getJSONArray(0)?.strings()
         fun asked(who: String, boxes: List<String>, was: List<String>): List<String>? = run("askedIn", JSONObject().put("who", who).put("boxes", JSONArray(boxes)).put("was", JSONArray(was)))?.getJSONObject(0)?.getJSONArray("asked")?.strings()
-        override fun close() { js?.close(); box?.close() }
+        override fun close() = small.close()
     }
 }
 

@@ -13,7 +13,7 @@ const CLOCKS = [{ now: '2026-12-18T00:18', was: 'today', day: '2026-12-17' }, { 
 const act = (verb: Act['do'], more: Partial<Act> = {}): Act => ({ do: verb, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
 function life(from: string) {
   const l = { time: at(from), reads: act('note') as Act };
-  const e = createEngine({ clock: () => l.time, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: ZONE, locale: 'en-IN', relay: async (job) => job === 'understand' ? { ok: true, out: { acts: [l.reads], unsure: 'none' } } : { ok: false, why: 'late' } });
+  const e = createEngine({ rules: true, clock: () => l.time, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: ZONE, locale: 'en-IN', relay: async (job) => job === 'understand' ? { ok: true, out: { acts: [l.reads], unsure: 'none' } } : { ok: false, why: 'late' } });
   return { e, set: (w: string) => { l.time = at(w); }, back: (minutes: number) => { l.time -= minutes * 60_000; }, say: (text: string, a: Act) => { l.reads = a; return e.say(text); } };
 }
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

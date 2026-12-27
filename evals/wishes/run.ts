@@ -6,7 +6,7 @@ type Wish = { lang: string; kind: string; said: string }; type Other = { lang: s
 const { wishes, others } = JSON.parse(readFileSync(new URL('./set.json', import.meta.url), 'utf8')) as { wishes: Wish[]; others: Other[] }, ai = process.argv[2] ?? 'no';
 interface Got { state: string; line: string; asks: string; options: string[]; made: number }
 async function first(said: string): Promise<Got> {
-  let now = Date.parse('2026-12-21T04:30:00Z'); const e = createEngine({ clock: () => (now += 1000), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: false, why: 'late' }) } as never) as any;
+  let now = Date.parse('2026-12-21T04:30:00Z'); const e = createEngine({ rules: true, clock: () => (now += 1000), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: false, why: 'late' }) } as never) as any;
   if (ai === 'no') await e.run({ do: 'connect', source: 'model', on: false }); const n = [...e.store.recs.values()].filter((r: any) => r.role).length; const t = await e.say(said); await e.idle();
   const got = { state: t.state, line: t.line ?? '', asks: t.question?.text ?? '', options: (t.question?.options ?? []).map((o: any) => o.label), made: [...e.store.recs.values()].filter((r: any) => r.role).length - n }; e.stop(); return got;
 }

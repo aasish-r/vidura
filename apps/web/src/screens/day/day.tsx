@@ -10,7 +10,7 @@ import { Page, TopBar, wide } from '../../parts/frame.tsx';
 import { CalendarOffer, CalendarRead } from '../../parts/calendar-line.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
-import { MakeTask, NoRing } from '../../parts/leave.tsx';
+import { MakeTask, MayGo, NoRing } from '../../parts/leave.tsx';
 import { PickTime } from '../../parts/pick-time.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
@@ -83,6 +83,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
     <>
       {head && <DayHead v={v} />}
       {v.doubts?.map((d) => <section key={d.id} class="card stack doubt" aria-label={d.line}><Voice>{d.line}</Voice><p class="second">{d.at}. {d.note}</p><To place={d.go} class="button firm small">{d.show}</To></section>)}
+      {v.agree && <MayGo words={v.agree} />}
       {v.asks && <Asks asks={v.asks} />}
       {(v.focus || (v.begin && !v.asks && !v.doubts)) && <FocusLater focus={v.focus} begin={v.focus ? undefined : v.begin} />}
       {head && v.isToday && !v.doubts && <OfferCard />}

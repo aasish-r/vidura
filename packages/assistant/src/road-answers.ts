@@ -5,11 +5,15 @@ import { plainVoice } from './confirm.ts';
 import type { Answer, DaysAbout, DoseSeen, Hands, Looked } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
+import type { OnRecord } from './road.ts';
 import { forWords, fresh, neverLine, speak } from './turn.ts';
 
 /** `asked`: the question as it was typed. `medicine`: the names on record that it is about; empty: any of theirs. */
-export async function answersTo(all: Query[], asked: string, medicine: string[], h: Hands, v: Voice, a: Answer): Promise<Answer> {
+export async function answersTo(all: Query[], asked: string, medicine: string[], listed: OnRecord['medicines'], h: Hands, v: Voice, a: Answer): Promise<Answer> {
   const quiet = plainVoice(v), mask = new Mask(h.me), send = forWords(h, a.sent), done: Answer = { ...a, state: 'done' }, [q] = all;
+  // What stands on the list is told whole, with whose it is, and nobody words it.
+  if (q.about === 'medicines') { const name = q.who?.name.toLowerCase(), mine = listed.filter((m) => (medicine.length ? medicine.some((n) => n.includes(m.name.split(',')[0])) : !name || m.whose?.toLowerCase() === name)); return { ...done, line: mine.length ? say('myMedicines', { list: mine.map((m) => `${m.whose ? `${m.whose}: ` : ''}${[m.name, m.times.map((t) => h.f.clock(t)).join(' and '), m.days ?? 'every day', m.until ? `until ${h.f.day(m.until, { from: h.me.today })}` : ''].filter(Boolean).join(', ')}`).join('; ') }, quiet) : name ? say('noSuch', { thing: `medicine for ${q.who!.name}` }, quiet) : say('noMedicines', {}, quiet) }; }
+  if (q.about === 'stock') return { ...done, line: say('noStock', {}, quiet) };
   if (q.about === 'dose') {
     const last = q.when.day ? undefined : { last: true as const }, day = q.when.day ?? h.me.today, l = await h.look({ ...q, took: { days: [day], ...last } }); if (l.dose) return { ...done, line: doses(l.dose, medicine, day, h, quiet) };
   }

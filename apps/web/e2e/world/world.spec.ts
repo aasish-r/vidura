@@ -39,17 +39,19 @@ async function withFinger(context: BrowserContext): Promise<Page> {
 /** What the page itself says. The same words stand once more in the line that is only heard. */
 const says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
-const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); };   // an answer, or the question back
+/** An answer, or the question back. Only the AI reads what is said (#192), so whoever is asked for a yes gives it, but for the tests that ask what happens before one. */
+const tell = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); };
+const say = async (page: Page, words: string) => { await tell(page, words); const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await page.waitForTimeout(300); if (await yes.isVisible()) { await yes.click(); await expect(yes).toBeHidden(SLOW); } };
 const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
 const copied = (page: Page) => expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
 /** Is it among the tasks? */
 const hasTask = async (page: Page, name: string, how: { timeout?: number } = SLOW) => { await goes(page, '#/tasks/personal'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(how); };
 
 /** A new person at door one, with an invite, one thing said, and its first locked copy made. */
-async function begun(page: Page) {
+async function begun(page: Page, said = say) {
   await page.goto(at(ONE, `i#${await world<string>('invite')}`));
   await expect.poll(() => page.url()).toBe(at(ONE, ''));                    // the invite is out of the address at once
-  await say(page, 'Remind me to water the plants');
+  await said(page, 'Remind me to water the plants');
   await goes(page, '#/devices');
   await copied(page);
 }
@@ -230,33 +232,33 @@ test('two tabs of one browser: the vault goes with the records to the tab in fro
 const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); };
 const HARD = 'zephyr quilt marmalade ponder', heard = () => world<string[]>('heard');
 test('a sentence that the device cannot read goes to the model only after a yes, and nothing with it says who asks', async ({ context }) => {
-  const page = await context.newPage(); await begun(page); await say(page, HARD); await expect(says(page, 'I wrote that down under Notes. I do not understand it without help.')).toBeVisible(); await page.waitForTimeout(1500); expect(await heard()).toEqual([]);
+  const page = await context.newPage(); await begun(page, tell); await tell(page, HARD); await expect(says(page, 'I wrote that down under Notes. I do not understand it without help.')).toBeVisible(); await page.waitForTimeout(1500); expect(await heard()).toEqual([]);
   await sayYes(page); await hasTask(page, 'Oil the gate'); const all = await heard(); expect(all.length).toBeGreaterThan(0); expect(all[0]).toContain('zephyr'); expect(all[0]).not.toMatch(/Bearer|"user_id"|metadata/); await onlyLocked('zephyr');
 });
 /** The words that "What I used" shows for the sentence at the top of the list of what left. */
 const wentWith = async (page: Page) => { await goes(page, '#/leaves'); await page.locator('section, main').getByRole('link', { name: HARD }).first().click(); const all = page.locator('details.sent'); await expect(all).toBeVisible(SLOW); await all.locator('summary').click(); return all.locator('pre').innerText(); };
 test('the window is closed while the model reads: what went is written down there, and in the tab that is opened next @anywhere', async ({ context }) => {
-  const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await copied(page); await sayYes(page); await world('mode', 'hangs'); await goes(page, '#/');
+  const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await tell(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await copied(page); await sayYes(page); await world('mode', 'hangs'); await goes(page, '#/');
   await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(HARD); await page.keyboard.press('Enter'); await expect.poll(async () => (await heard()).length, SLOW).toBeGreaterThan(0); await page.close(); await world('limits', '{"LIMIT_READ":"0"}');      // so nothing goes a second time, and only the first can be in the list
   const next = await context.newPage(); await next.goto(at(ONE)); expect(await wentWith(next)).toContain(`said: ${HARD}`); expect(JSON.stringify(await heard())).toContain(`said: ${HARD}`);
 });
 test('said without a connection: it is not in the list of what left until it has left @anywhere', async ({ context }) => {
-  const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await copied(page); await sayYes(page); await context.setOffline(true); await goes(page, '#/');
-  await say(page, HARD); await expect(says(page, 'Kept on this device. I will read it when there is a connection.')).toBeVisible(SLOW); await goes(page, '#/leaves'); await expect(button(page, 'Stop sending my words')).toBeVisible(); await page.waitForTimeout(500); await expect(page.getByRole('link', { name: HARD })).toHaveCount(0); expect(await heard()).toEqual([]);
+  const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await tell(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await copied(page); await sayYes(page); await context.setOffline(true); await goes(page, '#/');
+  await say(page, HARD); await expect(says(page, 'I keep your words and read them when I can ask the AI.')).toBeVisible(SLOW); await goes(page, '#/leaves'); await expect(button(page, 'Stop sending my words')).toBeVisible(); await page.waitForTimeout(500); await expect(page.getByRole('link', { name: HARD })).toHaveCount(0); expect(await heard()).toEqual([]);
   await context.setOffline(false); await expect(page.getByRole('link', { name: HARD }).first()).toBeVisible({ timeout: 110_000 }); expect(await wentWith(page)).toContain(`said: ${HARD}`); expect(await heard()).not.toEqual([]);
 });
 test('a server that cannot be reached, a busy model and a used-up day are each said in their own words, and what was kept is read later', async ({ context }) => {
-  const page = await context.newPage(); await begun(page); await sayYes(page); await world('cut', `${ONE}`); await say(page, HARD); await expect(says(page, 'Kept on this device. I could not reach the server that reads, and I try again.')).toBeVisible(SLOW); expect(await heard()).toEqual([]);
+  const page = await context.newPage(); await begun(page, tell); await sayYes(page); await world('cut', `${ONE}`); await tell(page, HARD); await expect(says(page, 'Kept on this device. I could not reach the server that reads, and I try again.')).toBeVisible(SLOW); expect(await heard()).toEqual([]);
   await world('mend', `${ONE}`); await hasTask(page, 'Oil the gate', { timeout: 110_000 });
-  await world('limits', '{"LIMIT_READ":"0"}'); await page.goto(at(TWO, `i#${await world<string>('invite')}`)); await goes(page, '#/devices'); await copied(page); await sayYes(page); await say(page, HARD); await expect(says(page, /^Kept\. I will read it after \d/)).toBeVisible(SLOW); await world('limits', '{"LIMIT_READ":"150"}');
+  await world('limits', '{"LIMIT_READ":"0"}'); await page.goto(at(TWO, `i#${await world<string>('invite')}`)); await goes(page, '#/devices'); await copied(page); await sayYes(page); await tell(page, HARD); await expect(says(page, /^Kept\. I will read it after \d/)).toBeVisible(SLOW); await world('limits', '{"LIMIT_READ":"150"}');
 });
 test('before there is a key for the model: everything but its answers works and that is what stands there, and once a key is set the words are read with nothing else done', async ({ context }) => {
   await world('key', 'no'); const page = await context.newPage(); await begun(page); await say(page, 'Remind me to call the bank'); await hasTask(page, 'Call the bank'); const paper = await paperKey(page), other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await typeKey(other, paper); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW); await hasTask(other, 'Call the bank'); await other.close();      // it would read the words too
-  await sayYes(page); await say(page, HARD); await expect(says(page, 'Kept. I am working from this device alone for now.')).toBeVisible(SLOW); expect(await heard()).toEqual([]);
+  await sayYes(page); await tell(page, HARD); await expect(says(page, 'Kept. I am working from this device alone for now.')).toBeVisible(SLOW); expect(await heard()).toEqual([]);
   await world('key', 'yes'); await hasTask(page, 'Oil the gate', { timeout: 150_000 }); expect(await heard()).not.toEqual([]);
 });
 test('for the minutes in which the page is newer than the servers, or older: what is said is kept, the words are true, and it goes on by itself', async ({ context }) => {
-  const page = await context.newPage(), copy = page.locator('.title p'); await begun(page); await sayYes(page);
+  const page = await context.newPage(), copy = page.locator('.title p'); await begun(page, tell); await sayYes(page);
   await world('apart', '1'); await say(page, HARD); await expect(says(page, 'Kept. I am working from this device alone for now.')).toBeVisible(SLOW); const no = page.waitForResponse((r) => r.url().endsWith('/v1/push')), again = page.waitForResponse(async (r) => r.url().endsWith('/v1/push') && r !== await no); await say(page, 'Remind me to call the bank'); await goes(page, '#/devices'); await again;      // refused twice, so what stands there now is what a person reads
   await expect(copy).toHaveText(/^Waiting to be copied: .*Last locked copy: /, SLOW); await expect(copy).not.toHaveText(/connection|newer|update|stopped/i); expect(await heard()).toEqual([]);
   await world('apart', '0'); await hasTask(page, 'Call the bank'); await goes(page, '#/devices'); await expect(copy).toHaveText(/^Last locked copy: /, { timeout: 60_000 }); await hasTask(page, 'Oil the gate', { timeout: 150_000 });

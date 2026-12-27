@@ -13,7 +13,7 @@ import { nodeSql } from './node-sql.ts';
 const A = (d: Act['do'], more: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
 const NOW = Date.parse('2026-12-17T11:12:00Z');
 function engine(records?: Store): { e: Host; say: (text: string, ...acts: Act[]) => ReturnType<Host['say']> } {
-  let acts: Act[] = []; const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(records ? { records } : {}), relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
+  let acts: Act[] = []; const e = createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(records ? { records } : {}), relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
   if (!records) e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'reads:model', role: 'service', name: 'model', by: 'me', via: 'said', state: 'open' }])); return { e, say: (text, ...a) => { acts = a; return e.say(text); } };
 }
 type Life = ReturnType<typeof engine>;

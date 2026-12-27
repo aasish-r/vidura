@@ -8,7 +8,7 @@ import type { Agenda } from '../src/phone.ts';
 
 const START = '2026-12-23T14:00', at = (wall: string) => Date.parse(`${wall}:00+05:30`), wall = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(0, 16);
 async function said(text: string, press?: string) {
-  let now = at(START); const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
+  let now = at(START); const e = createEngine({ rules: true, clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
   await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(text); await e.idle(); if (press) { await e.run({ do: 'choose', turn: t.id, key: press }); await e.idle(); }
   const filed = [...e.store.things('rhythm'), ...e.store.things('task')].length > 0 || [...e.store.haps()].some((h) => h.act === 'do');
   /** All that rings within three days of this moment, by its hour. */

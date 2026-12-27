@@ -5,7 +5,7 @@ import { createEngine } from '../src/host.ts';
 
 /** Tuesday 22 December, with a goal: 60,000 for a trip by March. */
 async function life(model = false, told = ['Save 60000 for a trip by March']) {
-  let t = Date.parse('2026-12-22T08:43:00+05:30'), asked = 0; const e = createEngine({ clock: () => (t += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async () => { asked++; return { ok: false, why: 'late' }; }) as never });
+  let t = Date.parse('2026-12-22T08:43:00+05:30'), asked = 0; const e = createEngine({ rules: true, clock: () => (t += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async () => { asked++; return { ok: false, why: 'late' }; }) as never });
   await e.run({ do: 'connect', source: 'model', on: false }); for (const s of told) assert.equal((await e.say(s)).state, 'done', s); if (model) await e.run({ do: 'connect', source: 'model', on: true });
   return { e, asked: () => asked, trip: async () => (await e.once('track', { page: 'goals' })).groups.flatMap((g) => g.cards).find((k) => k.name === 'Trip')!, moved: () => { const s = e.ctx().s, f = [...s.things('line')].find((x) => x.name === 'Trip')!; return [...s.haps()].filter((h) => h.effects.some((x) => x.thing === f.id)).length; }, spent: async () => (await e.once('track', { page: 'money' })).groups.flatMap((g) => g.cards).find((k) => k.name === 'Spending')!, [Symbol.dispose]: () => e.stop() };
 }

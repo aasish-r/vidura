@@ -64,7 +64,7 @@ test('a loan comes back: what is owed goes to nothing, and it is not income', as
   acts = [A('receive', { who: 'P1', amount: '2000', day: 'today' })]; await e.say('Divya gave me 2000 back'); assert.equal(balance(e.store, line, '2026-12-17'), 0); sound(e.store);
 });
 test('a new life: the first sentences make what they need, and an account with no figure has no balance', async () => {
-  const e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: reads(A('spend', { what: 'dinner', amount: '600', day: 'today' }), A('task', { what: 'passport' })) }); await yes(e); const t = await e.say('Paid 600 for dinner, and passport'); assert.equal(t.state, 'done', t.line); sound(e.store);
+  const e = createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: reads(A('spend', { what: 'dinner', amount: '600', day: 'today' }), A('task', { what: 'passport' })) }); await yes(e); const t = await e.say('Paid 600 for dinner, and passport'); assert.equal(t.state, 'done', t.line); sound(e.store);
   const acct = [...e.store.things()].find((x) => x.line?.kind === 'account')!; assert.equal(balance(e.store, acct, '2026-12-17'), null); assert.equal((await e.once('tasks', { side: 'personal' })).counts.personal, 1); assert.match((await e.once('track', { page: 'money' })).line!, /₹600, food, today/);
 });
 
@@ -79,10 +79,10 @@ test('the same id twice is one sentence, at the same time and later', async () =
 test('stopped at any statement: the words are never lost, the entry is never made twice, and the answer comes', async () => {
   const text = 'Dinner was 600 I think', acts = reads(A('spend', { what: 'dinner', amount: '600', day: 'today' })), opts = (sql: ReturnType<typeof nodeSql>): Options => ({ sql, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: acts }); let stops = 0, kept = 0;
   for (let at = 0; ; at++) {
-    const sql = nodeSql(), one = createEngine(opts(sql)); await one.idle(); await yes(one); let n = 0, dead = false;
+    const sql = nodeSql(), one = createEngine({ rules: true, ...opts(sql) }); await one.idle(); await yes(one); let n = 0, dead = false;
     // From this statement on the disk takes nothing more, as if the phone had died there.
     sql.step = () => { if (dead || n++ === at) { dead = true; throw new Error('power'); } }; const t = await one.say(text, undefined, undefined, 'one').catch(() => undefined); sql.step = undefined; if (!dead) { assert.equal(t?.state, 'done'); break; }
-    stops++; const two = createEngine(opts(sql)); await two.idle(); if (two.store.get('one')) kept++;
+    stops++; const two = createEngine({ rules: true, ...opts(sql) }); await two.idle(); if (two.store.get('one')) kept++;
     const r = await two.say(text, undefined, undefined, 'one'); assert.equal(r.state, 'done', `stopped at ${at}`); assert.equal(haps(two, 'one').length, 1, `stopped at ${at}`); assert.ok(r.change); assert.equal(onDisk(sql), whole(two.store)); sound(two.store);
   }
   assert.ok(stops > 15, String(stops)); assert.ok(kept > 10, String(kept));

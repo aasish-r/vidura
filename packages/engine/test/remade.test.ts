@@ -33,7 +33,7 @@ const ALL6 = NAMES.map((_, i) => `zk${i}`), whole = (sql: NodeSql, clock = NOW) 
 
 test('after an update every search finds everything at once, and the index is made again after the first page', async () => {
   const sql = old(); assert.equal(indexed(sql, fold('Kiran')).filter((x) => x.startsWith('zk')).length, 1); assert.equal(current(sql), false);
-  const e = createEngine({ ...o, sql }); assert.deepEqual(await found(e, 'kiran'), ALL6, 'while it is not made'); await wait(600); assert.equal(current(sql), false, 'no page was drawn, so nothing was begun');
+  const e = createEngine({ rules: true, ...o, sql }); assert.deepEqual(await found(e, 'kiran'), ALL6, 'while it is not made'); await wait(600); assert.equal(current(sql), false, 'no page was drawn, so nothing was begun');
   let drawn = false; const stop = e.watch('day', { day: '2026-12-17' }, () => { assert.equal(kept(sql, 'remade'), undefined, 'the page came first'); drawn = true; }); for (let i = 0; i < 100 && !current(sql); i++) await wait(30);
   assert.ok(drawn && current(sql)); assert.equal(kept(sql, 'remade'), undefined); assert.deepEqual(indexed(sql, fold('Kiran')).filter((x) => x.startsWith('zk')), ALL6); assert.deepEqual(await found(e, 'కిరణ్'), ALL6); whole(sql); stop(); e.stop();
 });
@@ -41,7 +41,7 @@ test('a sum over the name of a shop is whole while the index is not', async () =
   const sql = old(), relay = async (job: string) => (job === 'understand' ? { ok: true as const, out: { acts: [{ do: 'ask_records', what: 'zepto', gloss: '', who: '', amount: '', day: '2026-12', time: '', until: '', repeat: '' }], unsure: 'none' } } : { ok: false as const, why: 'late' as const });
   const pay = (id: string, n: number): Rec => ({ id, act: 'do', state: 'done', text: 'Zepto', by: 'meera', via: 'said', when: { day: '2026-12-12' }, effects: [{ thing: 'account', kind: 'moves', n: -n, unit: 'INR' }, { thing: 'food', kind: 'moves', n, unit: 'INR' }] });
   const life = load(sql, () => NOW * 60_000, () => 'aaaa'); life.store.commit('meera', [pay('z1', 10_000), pay('z2', 20_000)]); save(sql, life); for (const _ of [1]) remaking(sql, () => life.store).next();   // the old index is gone, and nothing is in the new one
-  const e = createEngine({ ...o, sql, relay }); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('How much did I spend at Zepto this month?'); assert.match(JSON.stringify(t), /₹300/); e.stop();
+  const e = createEngine({ rules: true, ...o, sql, relay }); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('How much did I spend at Zepto this month?'); assert.match(JSON.stringify(t), /₹300/); e.stop();
 });
 test('it is made in pieces, a stop loses one of them, and what is saved, taken away or forgotten meanwhile is right in the end', () => {
   const file = join(dir, 'pieces.db'), sql = old(file, 900), life = load(sql, () => NOW * 60_000, () => 'aaaa'), written: number[] = [], real = sql.transaction.bind(sql); sql.transaction = (all) => { written.push(all.length); real(all); };
@@ -60,5 +60,5 @@ test('a record that only this version can read comes into the index, and a new d
 test('a search over the name of a shop finds all of it while the index is not made', async () => {
   const sql = old(), pay = (id: string): Rec => ({ id, act: 'do', state: 'done', text: 'Zepto', by: 'meera', via: 'said', when: { day: '2026-12-12' }, effects: [] });
   const life = load(sql, () => NOW * 60_000, () => 'aaaa'); life.store.commit('meera', [pay('z1'), pay('z2')]); save(sql, life); remaking(sql, () => life.store).next();   // the old index is gone, and nothing is in the new one
-  const e = createEngine({ ...o, sql }), ids = (await e.once('find', { words: 'Zepto' })).groups.flatMap((g) => g.rows.map((r) => r.id)); assert.deepEqual(ids.sort(), ['z1', 'z2']); e.stop();
+  const e = createEngine({ rules: true, ...o, sql }), ids = (await e.once('find', { words: 'Zepto' })).groups.flatMap((g) => g.rows.map((r) => r.id)); assert.deepEqual(ids.sort(), ['z1', 'z2']); e.stop();
 });

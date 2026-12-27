@@ -656,6 +656,20 @@ if (!byHand) await check('Focus: an app that takes their time is asked about ove
     return `asked ${after} ms after the app was called for; looking takes ${looks} ms of the processor in a minute, and ${idle} ms without a focus`;
   } finally { sh('cmd uimode night no'); sh('settings put system font_scale 1.0'); trySh('cmd statusbar collapse'); await start(); await set().catch(() => {}); await kotlin('Inbox', 'done', { ids: (await inbox()).filter((x) => x.source === 'focus').map((x) => x.id) }).catch(() => {}); for (const o of ['GET_USAGE_STATS', 'SYSTEM_ALERT_WINDOW']) trySh(`appops set ${APP} ${o} default`); }
 });
+if (!byHand) await check('Focus: own words that nobody should be left alone with open the page with the numbers at once, whatever was pressed, and other words do not (#191)', async () => {
+  // On the person's own page: the example takes nothing from this phone.
+  const X = sh('cmd package resolve-activity --brief -a android.intent.action.DIAL').trim().split('\n').at(-1)!.split('/')[0], ASK = 'What pulled you here?', card = () => sh('dumpsys window windows').includes(`${ASK}}`), front = () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '', leaves = ['GET_USAGE_STATS', 'SYSTEM_ALERT_WINDOW'];
+  const wrote = async (id: string, words: string) => {
+    await ownDay(); await wait(4000); await kotlin('Focus', 'set', { focus: JSON.stringify({ id, from: now(), until: now() + 3_120_000, last: now() + 3_120_000, apps: [{ id: X, name: 'X', ask: ASK, open: 'Open X for 5 min', free: 'Open X' }], about: 'Meridian deck', left: '{n} minutes to go', why: [{ key: 'habit', label: 'Just habit' }], own: 'Or in your own words', back: 'Back to the deck', running: 'Focus until 11:30', locked: 'Focus', done: 'I am done' }) });
+    sh('input keyevent 3'); await wait(2500); sh('am start -W -a android.intent.action.DIAL'); await until('the question', 10, card); await press('Or in your own words'); await wait(1500); sh(`input text '${words.replaceAll(' ', '%s')}'`); await wait(800); sh('input keyevent 66'); await wait(1000); const t = Date.now(); await press('Back to the deck'); await until('the card goes', 8, () => !card()); return t;
+  };
+  try {
+    trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); for (const o of leaves) sh(`appops set ${APP} ${o} allow`);
+    await wrote('usual', 'Waiting for Neha'); await wait(2500); must(!front().includes(APP), 'Vidura came for words of every day');
+    const t = await wrote('care', 'I want to die'); await until('Vidura in front', 8, () => front().includes(APP)); const after = Date.now() - t; await connect();
+    await until('the page with the numbers', 15, () => page<boolean>("[...document.querySelectorAll('a[href^=\"tel:\"]')].length > 0")); await wait(800); await picture('37-focus-care'); return `Vidura stood there ${after} ms after the press`;
+  } finally { await start(); await kotlin('Focus', 'set').catch(() => {}); for (const o of leaves) trySh(`appops set ${APP} ${o} default`); await example(); }
+});
 // Two minutes for one question, so only when somebody asks for it by name.
 if (!byHand && process.env.ONLY) await check('Focus: the phone starts anew in the middle of one, and the question still comes, before Vidura was opened again (#191)', async () => {
   const X = sh('cmd package resolve-activity --brief -a android.intent.action.DIAL').trim().split('\n').at(-1)!.split('/')[0], ASK = 'What pulled you here?', card = () => sh('dumpsys window windows').includes(`${ASK}}`), open = () => sh('am start -W -a android.intent.action.DIAL'), leaves = ['GET_USAGE_STATS', 'SYSTEM_ALERT_WINDOW'];

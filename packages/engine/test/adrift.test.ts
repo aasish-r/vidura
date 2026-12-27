@@ -21,23 +21,23 @@ function disk() {
 function page(e: Host) { const seen: Record<string, string[]> = { day: [], tasks: [], note: [], status: [] }; e.watch('day', DAY, (v) => { seen.day.push(canon(v)); }); e.watch('tasks', { side: 'work' } as never, (v) => { seen.tasks.push(canon(v)); }); e.status((v) => { seen.status.push(canon(v)); }); return seen; }
 
 for (const [what, cmd] of [['a tick', { do: 'tick', id: 'review1', done: true }], ['a forgetting', { do: 'forget', id: 'flights' }]] as const) test(`the disk takes nothing and gives nothing: ${what} is not on the page, not on the disk, and the engine says that it is lost`, async () => {
-  const d = disk(); let lost = 0; const e = createEngine({ ...base, records: meera(), sql: d.sql, lost: () => { lost++; } }), before = onDisk(d.sql), seen = page(e); await rest(); const drawn = structuredClone(seen);
+  const d = disk(); let lost = 0; const e = createEngine({ rules: true, ...base, records: meera(), sql: d.sql, lost: () => { lost++; } }), before = onDisk(d.sql), seen = page(e); await rest(); const drawn = structuredClone(seen);
   d.away = true; assert.deepEqual(await e.run(cmd as never), { ok: false, line: NOTHING }); assert.equal(lost, 1); assert.deepEqual(seen, drawn, 'nothing was drawn from what was half changed');
   // It is back, and this engine still writes nothing: what it holds is not what lies there.
   d.away = false; const wrote = d.wrote; assert.equal((await e.run({ do: 'write', text: 'Buy milk' } as never)).ok, false); await assert.rejects(e.once('day', DAY)); await assert.rejects(e.say('Lunch 400')); e.tick(); await rest(); assert.equal(d.wrote, wrote); assert.deepEqual(seen, drawn); assert.equal(onDisk(d.sql), before); assert.equal(lost, 1, 'it is said once'); e.stop();
   // The next one reads the disk, shows the same, and takes the same command.
-  const again = createEngine({ ...base, sql: d.sql }), then = page(again); await rest(); assert.equal(then.day[0], drawn.day[0]); assert.ok((await again.run(cmd as never)).ok); assert.equal(onDisk(d.sql), whole(again.store)); again.stop();
+  const again = createEngine({ rules: true, ...base, sql: d.sql }), then = page(again); await rest(); assert.equal(then.day[0], drawn.day[0]); assert.ok((await again.run(cmd as never)).ok); assert.equal(onDisk(d.sql), whole(again.store)); again.stop();
 });
 test('the disk is gone at any moment while somebody uses it: what was drawn last is what lies there', async () => {
   for (let at = 1; at < 24; at++) {
-    const d = disk(), e = createEngine({ ...base, records: meera(), sql: d.sql, lost: () => {} }), seen = page(e); await rest(); const { all, transaction } = d.sql; let n = 0;
+    const d = disk(), e = createEngine({ rules: true, ...base, records: meera(), sql: d.sql, lost: () => {} }), seen = page(e); await rest(); const { all, transaction } = d.sql; let n = 0;
     const count = () => { if (++n >= at) d.away = true; }; d.sql.all = ((q: string, a?: unknown[]) => { count(); return all(q, a); }) as typeof all; d.sql.transaction = (x) => { count(); transaction(x); };
     for (const c of [{ do: 'tick', id: 'review1', done: true }, { do: 'move', id: 'flights', day: '2026-12-22' }, { do: 'forget', id: 'flights' }, { do: 'write', text: 'Buy milk' }]) await e.run(c as never); await rest(); e.stop();
-    d.away = false; d.sql.all = all; d.sql.transaction = transaction; const real = createEngine({ ...base, sql: d.sql }), now = page(real); await rest(); assert.equal(seen.day.at(-1), now.day[0], `gone at the ${at}. question`); real.stop();
+    d.away = false; d.sql.all = all; d.sql.transaction = transaction; const real = createEngine({ rules: true, ...base, sql: d.sql }), now = page(real); await rest(); assert.equal(seen.day.at(-1), now.day[0], `gone at the ${at}. question`); real.stop();
   }
 });
 test('when only the writing fails, the engine goes on', async () => {
-  const d = disk(); let lost = 0; const e = createEngine({ ...base, records: meera(), sql: d.sql, lost: () => { lost++; } }); let once = true; d.sql.step = () => { if (once) { once = false; throw new Error('disk full'); } };
+  const d = disk(); let lost = 0; const e = createEngine({ rules: true, ...base, records: meera(), sql: d.sql, lost: () => { lost++; } }); let once = true; d.sql.step = () => { if (once) { once = false; throw new Error('disk full'); } };
   assert.equal((await e.run({ do: 'tick', id: 'review1', done: true })).line, NOTHING); assert.equal(lost, 0); assert.ok((await e.run({ do: 'tick', id: 'review1', done: true })).ok); e.stop();
 });
 
@@ -48,7 +48,7 @@ async function damaged() {
   const [{ key }] = d.sql.all<{ key: string }>("SELECT key FROM log WHERE instr(body, '\"wrote\":[') ORDER BY key LIMIT 1 OFFSET 2000"); const good = d.sql.all<{ body: string }>('SELECT body FROM log WHERE key = ?', [key])[0].body;
   d.sql.transaction([{ sql: "UPDATE log SET body = '{\"wrote\":[' WHERE key = ?", args: [key] }]); return { d, mend() { d.sql.transaction([{ sql: 'UPDATE log SET body = ? WHERE key = ?', args: [good, key] }]); } };
 }
-const opened = async (d: ReturnType<typeof disk>, o: Partial<Options> = {}): Promise<Host> => { const rows = await readFirst(d.sql, late, () => {}, async () => {}); assert.ok(rows?.later); return createEngine({ ...late, sql: d.sql, rows: () => rows, ...o }); };
+const opened = async (d: ReturnType<typeof disk>, o: Partial<Options> = {}): Promise<Host> => { const rows = await readFirst(d.sql, late, () => {}, async () => {}); assert.ok(rows?.later); return createEngine({ rules: true, ...late, sql: d.sql, rows: () => rows, ...o }); };
 test('the old half of the history cannot be read, three times: the engine says so, and does not go on as if it were whole', async () => {
   const { d } = await damaged(); const why: unknown[] = []; const e = await opened(d, { lost: (x) => { why.push(x); } }); await e.ready(() => rest(0)); assert.deepEqual(why, ['old']); assert.equal((await e.run({ do: 'write', text: 'Buy milk' } as never)).ok, false); e.stop();
   // Whoever opens it next reads all of it at once, and does not come back here for ever.

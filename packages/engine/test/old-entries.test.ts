@@ -36,7 +36,7 @@ const ALL: Rec[] = [...UNDER, ...OLD.flatMap((o) => o.recs)], IDS = ALL.map((r) 
 
 const at = Date.parse('2026-12-25T10:00:00+05:30');
 function device(old: boolean) {
-  let now = at; const sql = nodeSql(), make = (): Host => createEngine({ clock: () => ++now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, relay: async () => ({ ok: false, why: 'offline' }) as never });
+  let now = at; const sql = nodeSql(), make = (): Host => createEngine({ rules: true, clock: () => ++now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, relay: async () => ({ ok: false, why: 'offline' }) as never });
   let e = make(); if (old) e.change(() => e.store.commit(e.ctx().w.me, ALL.map((r) => ({ ...r, by: e.ctx().w.me, ...(isKnown(r) ? { about: e.ctx().w.me } : {}) }))));
   return { get e() { return e; }, async reopen() { await e.idle(); e.stop(); e = make(); await e.idle(); } };
 }

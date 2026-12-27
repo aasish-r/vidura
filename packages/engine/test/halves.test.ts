@@ -49,7 +49,7 @@ const LEAVES: Record<string, RegExp> = {
 test('every example that a device offers without a model does what it says, word for word', async () => {
   assert.deepEqual(Object.keys(LEAVES).sort(), [...EXAMPLES.here].sort());
   for (const [x, left] of Object.entries(LEAVES)) {
-    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
+    const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
     const t = await e.say(x), c = e.store, of = (id: string | undefined) => c.find(id ?? '')?.name ?? '';
     const all = [`line ${t.line ?? ''}`, `shows ${t.shows?.view ?? ''}`, `goes ${t.go?.to ?? ''}`, `could ${t.could?.[0]?.say[0] ?? ''}`, ...[...c.recs.values()].flatMap((r) => ('act' in r ? r.act === 'said' ? [] : [`${r.act} ${r.text ?? of(r.thing)} ${r.when.start ?? r.when.day} ${(r.effects ?? []).map((f) => `${f.unit}:${f.n}`).join(' ')}`] : [`thing ${r.name} ${JSON.stringify(r.rule ?? '')}`]))].join('\n');
     assert.match(all, left, x); assert.equal(t.unread, undefined, x);
@@ -57,13 +57,13 @@ test('every example that a device offers without a model does what it says, word
 });
 test('"Track my weight" and "Track my sleep", which the health record suggests without a model, ask for the first figure, and the answer makes the line', async () => {
   for (const [x, asks, figure, left] of [['Track my weight', /^What was it last\?/, '72 kg', 'g:72000'], ['Track my sleep', /^How was last night\?/, '11 to 6', 'min:420']] as const) {
-    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
+    const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
     const { examples = [] } = await e.once('health', {}); assert.ok(examples.includes(x)); assert.ok(!examples.some((y) => /\d/.test(y)), 'no figure that could be taken for a record');
     assert.match((await e.say(x)).question?.text ?? '', asks); await e.say(figure); assert.ok([...e.store.haps()].some((h) => h.effects.some((f) => `${f.unit}:${f.n}` === left)), x); e.stop();
   }
 });
 test('a weight goes onto its line in the unit that was said; with none said it is kilos where people weigh in kilos, and a question elsewhere', async () => {
-  const said = async (x: string, locale: string, key?: string) => { const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: locale === 'en-US' ? 'America/New_York' : 'Asia/Kolkata', locale }); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(x); if (key) { assert.equal(t.question?.options.length, 2, x); await e.run({ do: 'choose', turn: t.id, key }); } else assert.equal(t.question, undefined, x); return e.store.touching('weight').flatMap((h) => h.effects.map((f) => f.n)); };
+  const said = async (x: string, locale: string, key?: string) => { const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: locale === 'en-US' ? 'America/New_York' : 'Asia/Kolkata', locale }); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(x); if (key) { assert.equal(t.question?.options.length, 2, x); await e.run({ do: 'choose', turn: t.id, key }); } else assert.equal(t.question, undefined, x); return e.store.touching('weight').flatMap((h) => h.effects.map((f) => f.n)); };
   assert.deepEqual(await said('Weight 64.1', 'en-IN'), [64100]); assert.deepEqual(await said('Weight 64.1 kg', 'en-US'), [64100]); assert.deepEqual(await said('Weight 141 lb', 'en-IN'), [63956]);
   assert.deepEqual(await said('Weight 141', 'en-US', 'lb'), [63956]); assert.deepEqual(await said('Weight 180', 'en-IN', 'lb'), [81647]);
 });
@@ -72,7 +72,7 @@ type Rules = typeof reading;
 /** An engine whose rules come when the test says so. `went`: what left for a model. */
 function person(rules?: Options['reading'], more: Partial<Options> = {}) {
   const went: string[] = [], locked: string[] = []; let n = 0;
-  const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 7 + 13) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(rules ? { reading: rules } : {}),
+  const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 7 + 13) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(rules ? { reading: rules } : {}),
     seal: async (_k, v) => { locked.push(v); }, relay: async (_job, input, leaves) => { leaves?.(); went.push(JSON.stringify(input)); return { ok: true, out: { acts: [], unsure: 'none' } }; }, ...more });
   const said = () => [...e.store.recs.values()].filter((r) => 'act' in r && r.act === 'said'); return { e, went, locked, said };
 }
@@ -111,7 +111,7 @@ test('an early sentence is read once: what waited from before is taken up first,
   void p.e.run({ do: 'connect', source: 'model', on: true }); const t = await p.e.say('Paid 480 at Corner House'), once = asked; await tick(); await tick(); await p.e.idle(); assert.equal(asked, once); assert.equal(t.said, 'Paid 480 at Corner House');
 });
 test('old values leave the history after the first day and not before it, and never while a sentence is read', async () => {
-  let day: () => void = () => {}, come: (m: Rules) => void = () => {}; const sql = nodeSql(), old = createEngine({ sql, clock: () => Date.UTC(2026, 5, 1), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await old.say('Lunch 400'); await old.say('Buy a ladder by Friday'); await old.idle(); old.stop();
+  let day: () => void = () => {}, come: (m: Rules) => void = () => {}; const sql = nodeSql(), old = createEngine({ rules: true, sql, clock: () => Date.UTC(2026, 5, 1), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await old.say('Lunch 400'); await old.say('Buy a ladder by Friday'); await old.idle(); old.stop();
   const p = person(() => new Promise<Rules>((yes) => { come = yes; }), { sql, shown: new Promise<void>((yes) => { day = yes; }) }), slim = () => [...p.e.store.log.values()].filter((c) => c.old).length;
   await tick(); assert.ok(p.e.store.log.size > 2); assert.equal(slim(), 0, 'before the first day'); const said = p.e.say('Paid 600 for dinner'); day(); await tick(); await new Promise((r) => { setTimeout(r, 80); }); assert.equal(slim(), 0, 'while a sentence waits');
   come(reading); await said; await p.e.idle(); await new Promise((r) => { setTimeout(r, 120); }); assert.ok(slim() > 2, 'and then they go'); p.e.stop();

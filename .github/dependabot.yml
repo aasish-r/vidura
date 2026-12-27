@@ -8,6 +8,8 @@ updates:
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
     versioning-strategy: increase
+    # The types say what the Node we run can do, so they move to a new major version together with it (`engines` in package.json, `node-version` in the workflows) and never before.
+    ignore: [{ dependency-name: '@types/node', update-types: ['version-update:semver-major'] }]
     groups:
       npm: { patterns: ['*'] }
       npm-security: { applies-to: security-updates, patterns: ['*'] }

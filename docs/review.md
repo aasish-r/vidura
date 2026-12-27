@@ -30,7 +30,7 @@
 
 **These are invented people played by a model. Nobody lived this.** Such a player finds dead ends and confusing words. It knows nothing of boredom, delight or trust.
 
-There are [eight of them](personas/README.md), and by now all were played. Shanta, 71, who wants to know whether she took her tablet, and Kabir, 19, who wants to know where his money went: four runs, on 22 and 23 December. Grace, Ingrid, Dani, Rosa, Nadia and Thiago: **one day each, on 27 December,** on `87b4bfa5`, with an invented Google as the way in. **In none of them was the real AI service asked,** so nothing here says how well it understands them. After the first day Shanta, Kabir, Grace, Rosa and Thiago would not have opened Vidura again, and Ingrid, Dani and Nadia said "perhaps".
+There are [eight of them](personas/README.md), and by now all were played. Shanta, 71, who wants to know whether she took her tablet, and Kabir, 19, who wants to know where his money went: four runs, on 22 and 23 December. Grace, Ingrid, Dani, Rosa, Nadia and Thiago: **one day each, on 27 December,** on `87b4bfa5`, with an invented Google as the way in. **In none of these was the real AI service asked;** the same six met it later that day, and that stands further down. After the first day Shanta, Kabir, Grace, Rosa and Thiago would not have opened Vidura again, and Ingrid, Dani and Nadia said "perhaps".
 
 **What is missing:** the machine's own look at what was filed. The stage does not read the records any more ([why](../evals/personas/README.md)). What stands here about the six is what they saw on the page, and each point was looked at again there.
 
@@ -78,6 +78,23 @@ One row each. Nothing of it is changed yet.
 | Rosa, cares for her father in Guadalajara | Wanted his two tablets, and was told twice to keep the alarm she has. **That is on purpose** ([190](decisions/190-one-switch-in-the-vault.md)), and it was all she came for. The bell showed a 1, and nothing was to be done there | no | [#177](https://github.com/aasish-r/vidura/issues/177) |
 | Nadia, ill for years, Leeds | Five tries until "Count my nights" was read. "Count the nights I am up" is not. Looked behind the bell for nothing | perhaps | [#178](https://github.com/aasish-r/vidura/issues/178), [#177](https://github.com/aasish-r/vidura/issues/177), [#174](https://github.com/aasish-r/vidura/issues/174) |
 | Thiago, shares all with his wife, São Paulo | Wanted to add her first of all, and was told "Com isso eu não ajudo", that is not something I help with | no | [#176](https://github.com/aasish-r/vidura/issues/176), [#174](https://github.com/aasish-r/vidura/issues/174) |
+
+### The same six with the real AI service, 27 December
+
+On vidura.day itself, `dbc3ae43f`, with an invented Google, one sitting each: a real address has a real clock. Every person began with the sentence that failed them in the morning, and said yes to the service. 54 questions went to it, 7 to 10 for each. **Each sentence was said once,** so nothing here says how often. The machine did not look at the records; the pages did.
+
+**A wrong entry that looks right counts most, and there were four:** Grace, Thiago, Dani and Rosa.
+
+| Who | Understood | Wrong | They would tell a friend | Tomorrow, with it | Without it |
+| --- | --- | --- | --- | --- | --- |
+| Grace | the wedding on its day, two purchases in one sentence, a deposit in Swahili, "no wait, it was three" | **what her client has paid her is counted as spending.** "Who has not paid me?" is not answered | "It understands the amounts and the dates, and it catches a correction. But it does not link one thing I said to another" | perhaps | no |
+| Ingrid | when she planted the tulips; and "I can't tell" to what it cannot know | "half past six" is dropped from her walk. The examples on an empty Track page look like records she never made | "check the Track page before trusting anything" | no | perhaps |
+| Dani | the dentist, the landlord, "try again tuesday", what was said of Marco | **"marco has my saturday" becomes an appointment with Marco** | "when it gets something wrong it does not say so. It just looks sure" | perhaps | perhaps |
+| Rosa | the fall in the bathroom with day and hour, and how often he fell this month | **"last night" becomes "tonight".** "Does Julio see this?" gets a page of examples. The tablets are closed on purpose | "the tablets are not tablets for it" | no | no |
+| Nadia | both counters at once, the blood, the infusion on Thursday week | the nights she tells never arrive on the counter, and nothing says so | "Do not rely on it for the number" | perhaps | perhaps |
+| Thiago | Thursday, and who looks after the children | **a bill for ten, eight have paid: one share comes back.** His wife still gets a flat no | "Do not trust the Track totals yet" | no | no |
+
+**What it says about the service:** it turns five of the six first sentences into something, where four were notes before. Nobody's "no" became a "yes"; Grace went from no to perhaps, and Ingrid from perhaps to no. Open: [#179](https://github.com/aasish-r/vidura/issues/179), [#180](https://github.com/aasish-r/vidura/issues/180), [#181](https://github.com/aasish-r/vidura/issues/181), [#176](https://github.com/aasish-r/vidura/issues/176).
 
 ## 3. What works today, and how it was tested
 

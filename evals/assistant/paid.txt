@@ -1,4 +1,4 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-# The learning half again, after the first mend
-../road/unseen.mjs --set mend --times 1 --max-dollars 1.5
-../road/run.mjs --part more,tablets --hide --max-dollars 1
+# The held half, for its count: all of it once, and what can do harm three times
+../road/unseen.mjs --set held --batch --max-dollars 3
+../road/unseen.mjs --set held --kinds danger,medicines,must --times 3 --stale --batch --max-dollars 6

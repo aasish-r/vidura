@@ -983,6 +983,7 @@ const BREAKS = [
   ['a person is taken for a group', 'packages/assistant/src/shelf-said.ts', 'sure: both.length === 1 && (by.length === 1 || both[0].people.length === 2)', 'sure: both.length === 1', '../assistant/shelf-said', 'one group in all'],
   ['an answer does not say which group it is from', 'packages/assistant/src/shelf-lines.ts', '\'This is from {shelf}.\'', '\'This is what I found.\'', 'shelf-say', 'says which group it is from'],
   ['what I call a group goes to the group', 'packages/engine/src/shelf.ts', 'note(sid, { called: line(as, 80) });', 'note(sid, { called: line(as, 80) }); const x = by(sid); change(x, (s) => s.commit(own(sid), [{ ...s.find(NAME)!, text: as }]));', 'shelf-say', 'no group learns of another'],
+  ['taking back a second making hides the words written since', 'packages/core/src/store.ts', "else if (o.f === 'gone' && o.was && this.standing(o.id).some((x) => x.src !== at && x.at > at)) kept.push(o);", '', '../core/merge', 'taken back and made once more keeps the words'],
   ['somebody is rung for what another one is asked', 'packages/engine/src/news.ts', '(m ? m.v === who : old.has(id))', '(m ? !!m.v : old.has(id))', 'news', 'hears that it was asked by name'],
   ['somebody is rung for what was taken meanwhile', 'packages/engine/src/news.ts', '&& !holder &&', '&&', 'news', 'knows nothing of being meant'],
   ['a group one has left is still looked at', 'packages/engine/src/shelf.ts', 'r = mine && !mine.over ? one.vault.reading()', 'r = mine ? one.vault.reading()', 'news', 'is gone when somebody leaves'],

@@ -597,6 +597,8 @@ export class Store {
     for (const o of all) {
       if (made.has(o.id)) continue;
       if (src(o.id, o.f) !== (o.src ?? at)) kept.push(o);                      // o.src: undoing an undo
+      // It had been taken off, this change brought it back, and words were written in it since: it stays, as with one that was made by this change.
+      else if (o.f === 'gone' && o.was && this.standing(o.id).some((x) => x.src !== at && x.at > at)) kept.push(o);
       else back(o.id, o.f, o.was, o.v, { src: o.wasSrc ?? '0', wasSrc: o.src ?? at });
     }
     const now = this.stamp(ops);

@@ -21,7 +21,7 @@ export async function town(n = 2) {
     d.e = createEngine({ clock: () => ++t.time, random: (x) => { const s = x === 16 ? d.seed : undefined; if (!s) return crypto.getRandomValues(new Uint8Array(x)); d.seed = undefined; return Uint8Array.from(s, (c) => parseInt(c, 32)); }, zone: 'Asia/Kolkata', locale: 'en-IN', relay }); await d.e.run({ do: 'connect', source: 'model', on: true });
     d.v = await d.e.vault({ seeds, host: 'app.example', clockwork: { now: () => t.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (d.cut) throw new Offline('cut'); }) }); return d;
   }));
-  const go = async (d: (typeof all)[number]) => { await d.v.go(); await d.e.idle(); await new Promise((yes) => { setTimeout(yes, 5); }); };
+  const go = async (d: (typeof all)[number]) => { await d.v.go(); await d.e.idle(); await new Promise((yes) => { setTimeout(yes, 1); }); };       // what the engine has put off with a timer of nothing is done by then. Five here made half of every test with two devices
   const meet = async () => { const on = all.filter((d) => d.linked && !d.away); for (const d of on) d.cut = false; for (let i = 0; i < 5; i++) for (const d of on) await go(d); for (const d of on) assert.equal(d.e.store.face(), on[0].e.store.face(), 'the same on all'); };
   const link = async (i = 1) => {
     if (!all[0].linked) { await all[0].v.account.begin(server.invite()); await go(all[0]); await all[0].v.account.newPaper(); await all[0].v.account.wroteDown(); all[0].linked = true; }

@@ -267,3 +267,10 @@ test('the key that a device keeps beside its ring opens with its own seed, for t
   assert.equal(R.keptKey({ ...g.state, epoch: 2 }, a, kept), undefined, 'another key of the ring'); assert.equal(R.keptKey((await R.create(a)).state, a, kept), undefined, 'another ring'); const spoiled = kept.slice(); spoiled[30] ^= 1; for (const x of [spoiled, new Uint8Array(0), rand(24)]) assert.equal(R.keptKey(g.state, a, x), undefined);
   assert.notDeepEqual(next.key, g.key); assert.ok(!Buffer.from(kept).includes(Buffer.from(g.key)), 'and it does not lie there in the open');
 });
+
+test('the number of a device follows its keys: asked twice it is the same, and with another key, name or ring it is not the old one', async () => {
+  const { numberOf } = await import('../src/rules.ts'), other = await holder(rand(32)), g = await R.create(await holder(rand(32))), m = g.state.members.get(g.me)!, fresh = (ring: Ring) => numberOf(ring, { ...m }), was = numberOf(g.state, m)
+  assert.match(was, /^\d{6}$/); assert.equal(numberOf(g.state, m), was); assert.equal(fresh(g.state), was)
+  for (const change of [{ sign: b64(other.signPub) }, { kem: b64(other.kemPub) }, { id: 'device:other' }]) { const old = { ...m }; Object.assign(m, change); assert.equal(numberOf(g.state, m), fresh(g.state), Object.keys(change)[0]); Object.assign(m, old) }
+  assert.equal(numberOf(g.state, m), was); const ring = { ...g.state, ring: b64(rand(32)) }; assert.equal(numberOf(ring, m), fresh(ring))
+})

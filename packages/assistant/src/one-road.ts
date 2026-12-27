@@ -118,7 +118,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // Medicines are not open for this person: nothing of one is taken in or marked, the words are a note, and they are told to keep the alarm they have.
   const shut = !!h.me.noMedicines && (m.cards.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.cards = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true, quiet)); }
   const twice = m.deeds.some((d) => d.repeat && d.money) ? await againPaid(m, h, v) : undefined; if (twice?.kept) m.lines.push(twice.kept); if (twice?.question) { if (m.cards.length) m.lines.push(twice.question.text); else asks.unshift(twice.question); }
-  if (!m.cards.length) asks.push(...whichOne(m, [...on.is].flatMap(([k, x]) => (k[0] === 'P' ? [{ id: x.ids[0], name: x.name }] : []))));
+  if (!m.cards.length) asks.push(...whichOne(m, on.on.people.flatMap((p, i) => { const x = on.is.get(`P${i + 1}`); return x ? [{ id: x.ids[0], name: x.name, ...(p.is ? { is: p.is } : {}) }] : []; }), (b) => `${h.f.money(b.money!.minor, b.money!.currency)} for ${b.what}`));
   // What is wrong in its form is said, and never bent into shape.
   const aside = [...m.lines, m.doubt ? say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet))].filter(Boolean);
   let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
@@ -149,10 +149,12 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   return a.line ? a : { ...a, line: say('kept', {}, quiet) };
 }
-/** Money between them and somebody whose name two people have: it is on nobody's account until they say whose, and it is never said to be. */
-function whichOne(m: { deeds: Deed[] }, people: { id: string; name: string }[]): Asks[] {
-  const all = m.deeds.flatMap((d) => { const n = d.who && !d.who.id && !d.who.self && (d.do === 'lend' || d.do === 'borrow' || d.back === 'yes') ? fold(d.who.name) : '', of = n ? people.filter((p) => fold(p.name) === n || fold(p.name).startsWith(`${n} `)) : []; return of.length > 1 && !of.some((p) => fold(p.name) === n) ? [{ d, of: of.slice(0, 4) }] : []; });
-  m.deeds = m.deeds.filter((d) => !all.some((x) => x.d === d)); return all.map(({ d, of }) => ({ text: `Which ${d.who!.name}?`, options: of.map((p, i): Option => ({ key: `w${i + 1}`, label: p.name, deeds: [{ ...d, who: p }] })) }));
+/** Money between them and somebody whose name two people have: it is on nobody's account until they say whose, and it is never said to be. Two of the very same name are told apart by what they are. */
+function whichOne(m: Made, people: { id: string; name: string; is?: string }[], bill: (b: Deed) => string): Asks[] {
+  const of = (d: Deed) => { const n = d.who && !d.who.id && !d.who.self && (d.do === 'lend' || d.do === 'borrow' || d.back === 'yes') ? fold(d.who.name) : '', all = n ? people.filter((p) => fold(p.name) === n || fold(p.name).startsWith(`${n} `)) : []; return all.length > 1 && all.filter((p) => fold(p.name) === n).length !== 1 ? all.slice(0, 4) : []; };
+  const ask = (d: Deed, more: string, ways: [string, Deed][]): Asks => { const all = of(d), called = (p: (typeof all)[number]) => (p.is && all.some((q) => q !== p && q.name === p.name) ? `${p.name}, ${p.is}` : p.name); return { text: `Which ${d.who!.name}?${more}`, options: all.flatMap((p) => ways.map(([how, y]) => ({ label: `${called(p)}${how}`, deeds: [{ ...y, who: { id: p.id, name: p.name } }] }))).map((o, i): Option => ({ key: `w${i + 1}`, ...o })) }; };
+  const all = m.deeds.filter((d) => of(d).length), open = m.open.filter((x) => of(x.own).length); m.deeds = m.deeds.filter((d) => !all.includes(d)); m.open = m.open.filter((x) => !open.includes(x));
+  return [...all.map((d) => ask(d, '', [['', d]])), ...open.map((x) => ask(x.own, ` Is it a part of the ${bill(x.bill)}?`, [[', a part of it', x.part], [', on its own', x.own]]))];
 }
 /** A payment that comes again and is on record already is not filed once more: two salaries make a purchase fit that does not (#96). The same one is only said back, and another sum is asked. What else was said is filed meanwhile. */
 async function againPaid(m: { deeds: Deed[] }, h: Hands, v: Voice): Promise<{ kept?: string; question?: Asks }> {

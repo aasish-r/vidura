@@ -219,6 +219,8 @@ async function passes(to) {
 }
 /** Everybody's clock at once: the pages, the engines and the server. */
 async function moves(to) { const all = [...devices, ...(other ? [other.d] : [])]; for (const d of all) await d.page.goto('about:blank'); ahead += to - now(); await control('ahead', Math.round(ahead)); for (const d of all) { await d.context.addInitScript(clockAt(ahead)); await d.page.goto(`${d.site}/`); d.heard = new Set(); } }
+/** What is said after midnight stands on the evening before, so that day is looked at as well. */
+const nights = (days) => [...new Set(days.flatMap((d) => [new Date(Date.parse(`${d}T00:00Z`) - 864e5).toISOString().slice(0, 10), d]))].sort();
 /** Goes to a page of the app by its address and hears it whole. Whoever plays never does this, and hears nothing of it. */
 const pageAt = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await wait(250); for (let i = 0; i < 40 && await page.locator('[aria-busy=true]').count().catch(() => 0); i++) await wait(100); return reader(); };
 const flat = (t) => t.normalize('NFKC').replace(/\s+/g, ' ').trim();
@@ -238,12 +240,12 @@ async function pagesOf(days, more, keep) {
   if (!await isIn()) return { pages: {}, said: [] }; const was = new URL(page.url()).hash || '#/', pages = {}, said = [], tall = { ...hand.as.size, height: 1500 };
   try {
     await page.setViewportSize(tall); for (const [n, at] of [...Object.entries(PAGES), ...more.map((d) => [d, `#/day/${d}`])]) { pages[n] = await pageAt(at); await wait(250); if (keep) await page.screenshot({ path: path.join(out, 'evenings', `${keep}-${n}-simulated.png`) }).catch(() => {}); }
-    for (const d of days) said.push(...await saidOn(d));
+    for (const d of nights(days)) said.push(...await saidOn(d));
   } finally { await page.setViewportSize(hand.as.size); await pageAt(was); hand.told.length = 0; hand.last = ''; }
   return { pages, said };
 }
 /** Which sentences stand there, by the address that the page gives each. */
-const standing = async () => { await page.getByRole('navigation', { name: 'Places' }).waitFor({ timeout: 15_000 }).catch(() => {}); if (!await isIn()) return []; const was = new URL(page.url()).hash || '#/', all = []; for (const d of new Set(sent.map((s) => s.day))) { await pageAt(`#/words/${d}`); all.push(...(await page.locator(ROWS).evaluateAll((e) => e.map((x) => x.getAttribute('href'))).catch(() => [])).map(idOf)); } await pageAt(was); return all; };
+const standing = async () => { await page.getByRole('navigation', { name: 'Places' }).waitFor({ timeout: 15_000 }).catch(() => {}); if (!await isIn()) return []; const was = new URL(page.url()).hash || '#/', all = []; for (const d of nights(sent.map((s) => s.day))) { await pageAt(`#/words/${d}`); all.push(...(await page.locator(ROWS).evaluateAll((e) => e.map((x) => x.getAttribute('href'))).catch(() => [])).map(idOf)); } await pageAt(was); return all; };
 
 // ---- the other one ----
 

@@ -272,5 +272,5 @@ test('the number of a device follows its keys: asked twice it is the same, and w
   const { numberOf } = await import('../src/rules.ts'), other = await holder(rand(32)), g = await R.create(await holder(rand(32))), m = g.state.members.get(g.me)!, fresh = (ring: Ring) => numberOf(ring, { ...m }), was = numberOf(g.state, m)
   assert.match(was, /^\d{6}$/); assert.equal(numberOf(g.state, m), was); assert.equal(fresh(g.state), was)
   for (const change of [{ sign: b64(other.signPub) }, { kem: b64(other.kemPub) }, { id: 'device:other' }]) { const old = { ...m }; Object.assign(m, change); assert.equal(numberOf(g.state, m), fresh(g.state), Object.keys(change)[0]); Object.assign(m, old) }
-  const ring = { ...g.state, ring: b64(rand(32)) }; assert.equal(numberOf(ring, m), fresh(ring))
+  assert.equal(numberOf(g.state, m), was); const ring = { ...g.state, ring: b64(rand(32)) }; assert.equal(numberOf(ring, m), fresh(ring))
 })

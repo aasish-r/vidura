@@ -4,6 +4,7 @@ import { AT_CALENDAR, HEADERS } from '../../front/policy.ts';
 import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
+import { wire } from './wire.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] }).extend(usualWindow);
 test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'large', 'behaviour does not change with the rest'));
@@ -41,7 +42,7 @@ const fits = async (page: Page) => expect(await page.evaluate(() => document.doc
 
 test('what comes is said first, no is as easy as yes, then the events stand on their day, and the leave is nowhere', async ({ page, context }, info) => {
   const { went } = await google(context, { events: [event('one', 'Dentist'), event('two', 'Free phones', 1, [{ self: true, responseStatus: 'needsAction' }])] }); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click();
-  const asks = page.locator('.google-asks'); await expect(asks).toContainText('Google has not checked this app yet'); await expect(asks).toContainText('I change nothing there'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-google-asks.png`, fullPage: true });
+  const asks = page.locator('.google-asks'); await expect(asks).toContainText('Google has not checked Vidura yet, so its page will warn you. “Advanced”, and then the line that begins with “Go to”, lead on.'); await expect(page.locator('main')).toContainText('Here, your calendar at Google, and what you hand over.'); await expect(asks).toContainText('I change nothing there'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-google-asks.png`, fullPage: true });
   await asks.getByRole('button', { name: 'Not now' }).click(); await expect(asks).toHaveCount(0); expect(went.asked).toHaveLength(0);
   await connect(page); await expect(row(page)).toContainText('One event from your calendar.', WAIT); await expect(row(page)).toContainText('Read today'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-google-on.png`, fullPage: true });
   expect(Object.fromEntries(went.asked[0])).toEqual({ client_id: CLIENT, redirect_uri: `${SITE}/calendar`, response_type: 'token', scope: SCOPE, state: expect.stringMatching(/^[\w-]{43}$/) }); expect(went.read.every((u) => u.pathname === '/calendar/v3/calendars/primary/events')).toBe(true); expect(new URL(page.url()).pathname).toBe('/');
@@ -91,6 +92,10 @@ test('while it is tried it is offered only in a browser that was opened for it, 
   const { went } = await google(context, {}, SITE, 'try'); await open(page); await notOffered(page);
   await page.goto('/privacy'); await page.goto('/calendar#try'); await expect(row(page)).toContainText('You can try your Google calendar in this browser now.', WAIT); expect(new URL(page.url()).pathname).toBe('/'); expect(await speaks(page, 'https://www.googleapis.com/calendar/v3/calendars/primary/events')).toBe('refused'); expect(went.asked).toEqual([]);
   await connect(page); await expect(row(page)).toContainText('One event from your calendar.', WAIT); await page.goto('/privacy'); await open(page); await expect(row(page).getByRole('button', { name: 'Read again' })).toBeVisible();
+});
+test('a calendar that the phone has brought is said to be read by the phone, and no second way stands beside it', async ({ page, context }) => {
+  await google(context); await wire(page, { views: { reads: { line: 'Here, your calendar, which your phone reads, and what you hand over.', foot: '', leaves: { id: 'leaves', name: 'What leaves', go: { to: 'leaves' } }, rows: [{ source: 'calendar', name: 'Calendar', note: 'Read by your phone', on: true, came: true, can: false }] } } });
+  await open(page); await expect(row(page)).toContainText('Read by your phone'); await notOffered(page);
 });
 test('without a client id the address for a try changes nothing', async ({ page, context }) => { await google(context, {}, null); await page.goto('/calendar#try'); await notOffered(page); expect(await page.evaluate(() => localStorage.getItem('google-try'))).toBeNull(); });
 test.describe('with the worker that keeps the files', () => {

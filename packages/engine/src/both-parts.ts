@@ -1,7 +1,7 @@
 // Two devices that had not met each changed another part of one field: one the days of a medicine, the other its hour. The field is written whole and the later
 // one wins, so the part of the earlier one was gone, and nobody was told. Whoever sees that puts it back on top (docs/decisions/060, proposal 043).
 // Each part is what was said last about it and not taken back. It says what should stand and not what to turn back, so two devices may do it at once, and once more changes nothing.
-import { canon, type Change, deviceOf, type Effect, EVENED, History, type Id, isThing, type Op, type Rec, type Rule, type Stamp } from '@vidura/core';
+import { canon, type Change, deviceOf, type Effect, EVENED, History, type Id, isThing, type Op, type Rec, type Rule, type Stamp, isUndone, overUndos } from '@vidura/core';
 import { replyOf } from './reply.ts';
 import { stillOf, timeIn } from './twins.ts';
 import type { Ctx } from './views/types.ts';
@@ -61,7 +61,8 @@ function replaced(c: Ctx, ws: Write[], w: Write): boolean {
 function missing(c: Ctx, ws: Write[], gone?: Stamp): Lost | undefined {
   const { id, f, was: start } = ws[0].o, top = ws.find((w) => w.at === c.s.wrote(id, f)); if (!top || !c.s.get(id) || c.s.newer(id)) return undefined;
   /** Taken back, and not only asked to be: an Undo that found something newer here left this alone, and said so. */
-  const back = (at: Stamp, seen: Stamp[] = []): boolean => at === gone || settled.has(at) || (!seen.includes(at) && ws.some((w) => w.c.undoes === at && !back(w.at, [...seen, at]))), said = ws.filter((w) => w.c.say !== EVENED && !w.c.undoes), settled = new Set(ws.filter((w) => replaced(c, ws, w)).map((w) => w.at)), stand = said.filter((w) => !back(w.at));
+  const undos = new Map<Stamp, Stamp[]>(), known = new Map<Stamp, boolean>(); for (const w of ws) if (w.c.undoes) undos.set(w.c.undoes, [...undos.get(w.c.undoes) ?? [], w.at]);
+  const back = (at: Stamp): boolean => overUndos(at, (x) => undos.get(x) ?? [], (x, got) => x === gone || settled.has(x) || isUndone(x, got), true, known), said = ws.filter((w) => w.c.say !== EVENED && !w.c.undoes), settled = new Set(ws.filter((w) => replaced(c, ws, w)).map((w) => w.at)), stand = said.filter((w) => !back(w.at));
   // One sentence that two devices read has one answer (twins.ts). Which of them holds is settled there, and nothing is put together here.
   if (said.some((w) => w.c.from && said.some((x) => x.c.from === w.c.from && deviceOf(x.at) !== deviceOf(w.at)))) return undefined;
   // What was taken back is older than what can be seen here. Then this device does not know what it was.

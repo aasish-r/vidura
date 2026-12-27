@@ -20,11 +20,11 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
 const BEFORE = 700_000;
 /** What the first day and a sentence need. */
-const EVERY = 1_587_000;      // 2 more for a phone that looks at its groups (#169). 5 more on 27 December, by the lead's word, until the other languages have left `main` (#183): then it goes back to 1,580 or lower. Before that 71 less on 27 December: three files had no row below and counted for everybody, though no opening fetches them. With them went what only they brought along, so some rows below are a little larger. It had been raised eight times in two days, a few KB for each join. What needs more room now finds it, and says so here.
+const EVERY = 1_585_000;      // 5 more on 27 December, by the lead's word, until the other languages have left `main` (#183): then it goes back to 1,580 or lower. Before that 71 less on 27 December: three files had no row below and counted for everybody, though no opening fetches them. With them went what only they brought along, so some rows below are a little larger. It had been raised eight times in two days, a few KB for each join. What needs more room now finds it, and says so here.
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
-const ALL = 1_669_000;      // 4 more with the row above. 75 less on 27 December, for the same reason as above. The pages about money and the body are in it.
+const ALL = 1_670_000;      // The same 5 more, with the first day that is counted in it, for the same time and reason: then back to 1,665 or lower. Before that 75 less on 27 December, for the same reason as above. The pages about money and the body are in it.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -50,7 +50,7 @@ const PARTS: Part[] = [
   { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 40_000, bare: true },
   { what: 'what cannot be read beside a secret', when: 'with the row above', is: /^unread-/, most: 6_000, bare: true },
   { what: 'the names a secret has besides PIN and password', when: 'when a sentence may hold one', is: /^by-another-name-/, most: 18_000, bare: true },
-  { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 48_000, files: 2, bare: true },
+  { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 49_000, files: 2, bare: true },
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 80_000, without: [PAPER, GATE, NAMELESS] },
   { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 16_000, bare: true },
   { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 12_000 },
@@ -64,8 +64,9 @@ const PARTS: Part[] = [
   // 74 and not 73 since 27 December 2026: a file is opened, seen and saved on a line's own page too (#127).
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 74_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
-  { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },
-  { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 66_000, without: [PAPER, GATE, DOSE, OWES] },
+  { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true, without: ["what stands on one's own days"] },
+  // Half a KB more, and as much for a tablet among several things: the whole pack at once, and one of two hours that ends (#167). Neither is in the first download.
+  { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 67_000, without: [PAPER, GATE, DOSE, OWES] },
   { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
   { what: OWES, when: 'when a debt is said, or a line gets a sum', is: /^shares-/, most: 6_000 },
   { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 10_000, without: [GATE] },
@@ -81,14 +82,17 @@ const PARTS: Part[] = [
   { what: 'a wish that ends a longer sentence', when: 'when a sentence has more than one part', is: /^wish-end-/, most: 3_000, without: [WISH] },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 67_000, files: 0, without: [PAPER, GATE, WISH] },
   { what: 'the same in five languages', when: 'when it is told or asked in one of the five', is: /^labs-in-five-/, most: 5_000 },
-  { what: "all of today's tablets", when: 'when that is the answer to the question', is: /^todays-/, most: 3_000, without: [PAPER, GATE, DOSE] },
+  { what: "all of today's tablets", when: 'when that is the answer to the question', is: /^todays-/, most: 3_000, without: [PAPER, GATE, DOSE, 'which dose of today is meant'] },
   { what: 'a sentence that waited', when: 'when it is read once more', is: /^again-/, most: 4_000, without: [PAPER, GATE, DOSE] },
   { what: 'the appointment on the help page', when: 'when the sentence that opened it names a day', is: /^appointment-/, most: 4_000, without: [PAPER, GATE, DOSE, 'a task made of a sentence'] },
   { what: 'a task made of a sentence', when: 'when somebody asks for that', is: /^as-task-/, most: 3_000, without: [PAPER, GATE, DOSE] },
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 32_500, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
-  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
+  { what: 'which dose of today is meant', when: 'before one is marked', is: /^dose-turn-/, most: 5_000, without: [PAPER, GATE, DOSE] },
+  { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, most: 9_000, without: [PAPER, GATE, DOSE] },
+  // One KB more, and one for the gate: two days in seven languages, a reason without a comma, and the last day of a tablet that begins (#167). Neither is in the first download.
+  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 28_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
   // A mark needs none of it, so it does not come with the row above.
   { what: 'whose tablet it is after all', when: 'right after one was set up', is: /^whose-now-/, most: 8_000, without: [PAPER, GATE, DOSE, MEANT] },
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
@@ -120,12 +124,13 @@ const PARTS: Part[] = [
   { what: 'whether somebody is to be in the app too', when: 'when a sentence may ask for that', is: /^together-/, most: 7_000, without: [GATE] },
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 6_000, without: [GATE] },
   { what: 'a bill among many, something half paid, and the rest', when: 'when a sentence has such words', is: /^misread-/, most: 8_000, without: [PAPER, GATE] },
+  { what: 'nights that somebody counts', when: 'when somebody counts the nights they are up', is: /^nights-told-/, most: 12_000, bare: true },
   { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },
   { what: 'several things in one breath, and an errand', when: 'when a sentence nobody read sounds like one', is: /^first-said-/, most: 11_000, without: [PAPER, GATE] },
   { what: 'something moved, called off or put on the list, and what was spent', when: 'when a sentence sounds like one', is: /^plain-asks-/, most: 15_000, without: [PAPER, GATE] },
   // Until 27 December these three had no row, and counted as if every opening needed them. No opening fetches them, and no plain sentence: looked at in the app, with "Lunch 400", "Dentist tomorrow at 4 pm", a reminder, a payment, a first tablet and "Good morning". Where a model reads, the second comes with what is done with its reading, and is counted there.
   { what: 'what stands on a day of theirs', when: 'when somebody asks for it', is: /^asked-days-/, most: 45_000, without: [GATE] },
-  { what: 'a tablet among several things', when: 'when several things are said and one is a tablet, or is refused', is: /^one-take-/, most: 13_000, without: [GATE, DOSE] },
+  { what: 'a tablet among several things', when: 'when several things are said and one is a tablet, or is refused', is: /^one-take-/, most: 14_000, without: [GATE, DOSE] },
   { what: 'somebody wants no reminder', when: 'when that is said', is: /^not-remind-/, most: 3_000, without: [GATE] },
   { what: 'the English ways to say a day', when: 'when a sentence may hold one', is: /^day-phrases-/, most: 15_000, without: [PAPER, GATE] },
   { what: 'a day that is typed', when: 'when a day was asked', is: /^day-typed-/, most: 2_000, without: [PAPER, GATE] },

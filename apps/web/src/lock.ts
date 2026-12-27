@@ -46,6 +46,8 @@ async function hand(a: Answer | null, to: (a: Answer) => KeyStep): Promise<KeyBa
 export const comingIn = signal(false);
 /** What is said on the day after somebody has come in. It goes with the first step away from there. */
 export const cameBack = signal('');
+/** That sentence says that the records are still to come. As soon as they are here it says so (issue 182). */
+export const comes = signal(false);
 /** Only straight from a tap. */
 export async function touch(to: (a: Answer) => KeyStep, coming?: true): Promise<KeyBack> {
   // The key that Google keeps lies on this device too, so nobody is asked for anything.

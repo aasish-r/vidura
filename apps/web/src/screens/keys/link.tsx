@@ -4,6 +4,7 @@ import type { KeyBack } from '@vidura/engine';
 import { useEffect, useMemo } from 'preact/hooks';
 import { arrived } from '../../arrival.ts';
 import { COPY, NAMES } from '../../copy.ts';
+import { onlyGoogle } from '../../google-on.ts';
 import { cameBack, comingIn, getReady, passkeys, step, touch } from '../../lock.ts';
 import { status } from '../../engine.ts';
 import { turnedAway } from '../../offline.ts';
@@ -31,6 +32,8 @@ export async function useInvite(code: string): Promise<KeyBack> {
   delete arrived.invite;
   const d = await step({ step: 'invite', code });
   if (!d.line) return d;
+  // With Google as the way in there is no page for coming in: it is said on the day.
+  if (onlyGoogle) { go({ to: 'today' }, { replace: true }); cameBack.value = [cameBack.value, d.line].filter(Boolean).join(' '); announce(d.line); return d; }
   inviteSaid.value = d.line; usedUp.value = !!d.used; announce(d.line);
   go({ to: 'enter' });
   return d;

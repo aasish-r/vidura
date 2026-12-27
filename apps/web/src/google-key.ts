@@ -23,5 +23,5 @@ export async function touched(k: Key): Promise<Touched> {
 }
 
 const DRAWER = 'google-key'; let now: Promise<Key | undefined> | undefined;
-export const held = (): Promise<Key | undefined> => now ??= read<Key>(DRAWER).catch(() => undefined);
-export async function hold(k: Key | undefined): Promise<void> { now = Promise.resolve(k); await keep(DRAWER, k); }
+export const held = (): Promise<Key | undefined> => now ??= read<string>(DRAWER).then((x) => (x ? readKey(x) : undefined), () => undefined);
+export async function hold(k: Key | undefined): Promise<void> { now = Promise.resolve(k); await keep(DRAWER, k && written(k)); }

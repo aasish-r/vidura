@@ -7,16 +7,22 @@ import { IST, meera, NOW as EVENING } from '@vidura/core/demo';
 import type { Query } from '@vidura/assistant';
 import type { In, ViewName } from '../src/api.ts';
 import { createEngine } from './ai.ts';
+import { createEngine as bare, type Options } from '../src/host.ts';
 import { look } from '../src/look-up.ts';
 import { firstLook, readFirst } from '../src/look-first.ts';
 import { load, prepare, reading, type Rows, save } from '../src/saved.ts';
 import { connect, nothingYet, type Port, serve } from '../src/wire.ts';
 import { longLife, NOW, TODAY } from '../tools/life.ts';
 import { ALL } from './every-view.ts';
+import { mind, type Says } from './hears.ts';
 import { nodeSql } from './node-sql.ts';
 
 const HOUR = 3_600_000, MONTH = 30 * 24 * HOUR, options = (at: number, me: string) => ({ clock: () => at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me });
 const kept = (from: Store) => { const sql = nodeSql(), life = load(sql, () => 1, () => 'aaaa'); life.store.join(from.snapshot()); save(sql, life); return sql; };
+
+const DENTIST: Says = { do: 'event', what: 'Dentist', day: TODAY, time: '21:00' }, LUNCH: Says = { do: 'spend', what: 'Lunch', sum: '400' };
+/** An engine whose person has said yes to the AI before anything is measured: a yes in the middle of it would be drawn too. */
+async function agreed(o: Options, ...acts: Says[]) { const ai = mind(), e = bare({ ...o, relay: ai.relay }); ai.next(acts); await e.run({ do: 'connect', source: 'model', on: true }); return { e, ai }; }
 
 test('the first look shows the same day and the same bell as all the records do, at any hour, after changes and moves', async () => {
   for (const [from, me, now] of [[longLife(4000), 'meera', NOW], [meera(), 'meera', EVENING * 60_000]] as const) for (const later of [-9, 0, 7]) {
@@ -96,8 +102,8 @@ async function opened(n = 6000) {
   const rows = (await readFirst(sql, options(NOW, 'meera'), () => {}, async () => {}))!; return { sql, rows, read: () => read, face: load(sql, () => 1, () => 'b').store.face() };
 }
 test('a sentence said as the day appears is answered and shown without the old half of the history, which comes when somebody asks for it', async () => {
-  let made = 0; const { sql, rows, read } = await opened(), e = createEngine({ ...options(NOW, 'meera'), sql, rows: () => rows, about: () => { made++; return {}; } }), days: string[] = [], logged = sql.all<{ n: number }>('SELECT count(*) AS n FROM log')[0].n; e.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); e.status(() => {}); e.watch('bell', {}, () => {});
-  assert.ok(rows.log.length < logged, `${rows.log.length} of ${logged} were read`); await new Promise((r) => { setTimeout(r, 20); }); const before = made, t = await e.say('Dentist today at 9 pm'); assert.equal(t.state, 'done'); assert.ok(days.at(-1)!.includes('Dentist'), 'the day shows it when the answer is there'); assert.equal(days.length, 2, 'and was drawn once for it'); assert.equal(made - before, 1, 'no page is made in the middle of it'); assert.equal((await e.say('Lunch 400')).state, 'done');
+  let made = 0; const { sql, rows, read } = await opened(), { e, ai } = await agreed({ ...options(NOW, 'meera'), sql, rows: () => rows, about: () => { made++; return {}; } }, DENTIST), days: string[] = [], logged = sql.all<{ n: number }>('SELECT count(*) AS n FROM log')[0].n; e.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); e.status(() => {}); e.watch('bell', {}, () => {});
+  assert.ok(rows.log.length < logged, `${rows.log.length} of ${logged} were read`); await new Promise((r) => { setTimeout(r, 20); }); const before = made, t = await e.say('Dentist today at 9 pm'); assert.equal(t.state, 'done'); assert.ok(days.at(-1)!.includes('Dentist'), 'the day shows it when the answer is there'); assert.equal(days.length, 2, 'and was drawn once for it'); assert.equal(made - before, 1, 'no page is made in the middle of it'); assert.equal((await ai.say(e, 'Lunch 400', [LUNCH])).state, 'done');
   assert.equal(read(), 0, 'nobody asked for it'); assert.equal((await e.run({ do: 'undo', change: t.change! })).ok, true); assert.ok(!days.at(-1)!.includes('Dentist'));
   const now = sql.all<{ n: number }>('SELECT count(*) AS n FROM log')[0].n; assert.equal(e.store.log.size, now, 'all of it is there for who asks'); assert.ok(read() > 0); e.stop();
   assert.equal(load(sql, () => 1, () => 'b').store.face(), e.store.face());
@@ -110,7 +116,7 @@ test('what was taken back long ago is tidied when the old half has come, and doe
   await e.ready(() => new Promise<void>((r) => { setImmediate(r); })); for (let i = 0; i < 40 && e.store.recs.has(old); i++) await new Promise((r) => { setTimeout(r, 25); }); assert.ok(!e.store.recs.has(old)); e.stop();
 });
 test('the old half comes piece by piece in a quiet moment, never while a sentence is read, and not after a stop', async () => {
-  const { sql, rows, read } = await opened(), breath = () => new Promise<void>((r) => { setImmediate(r); }), e = createEngine({ ...options(NOW, 'meera'), sql, rows: () => rows });
+  const { sql, rows, read } = await opened(), breath = () => new Promise<void>((r) => { setImmediate(r); }), { e } = await agreed({ ...options(NOW, 'meera'), sql, rows: () => rows }, LUNCH);
   let begun = -1, ended = -1, n0 = 0, sentence: Promise<unknown> | undefined;
   await e.ready(async () => { await breath(); if (read() === 1 && !sentence) { begun = read(); sentence = e.say('Lunch 400').then(() => { ended = read(); }); } n0++; }); assert.ok(n0 > 3 && begun === 1); assert.equal(ended, begun, 'nothing was read while the sentence was'); assert.ok(read() >= 3, `${read()} pieces`); const n = read(); assert.equal(e.store.log.size, sql.all<{ n: number }>('SELECT count(*) AS n FROM log')[0].n); assert.equal(read(), n, 'it was there already'); e.stop();
   const b = await opened(), o = { ...options(NOW, 'meera'), sql: b.sql, rows: () => b.rows }, x = createEngine({ ...o }); let breaths = 0; const during = x.ready(async () => { await breath(); if (++breaths === 3) x.stop(); }); await during; assert.equal(b.read(), 0, 'after a stop the disk is somebody else\'s');
@@ -137,13 +143,13 @@ test('whatever is asked first, about today, about years ago, or in a search, the
 });
 test('what was said goes first: the sentence that waited is answered before the pages are drawn anew, and they are drawn once for it', async (t) => {
   const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); t.after(() => { port1.close(); port2.close(); });
-  const e = createEngine({ ...options(NOW, 'meera'), sql: kept(longLife(3000)) }), order: string[] = [], days: string[] = [], draws = e.watch.bind(e), says = e.say.bind(e);
+  const { e } = await agreed({ ...options(NOW, 'meera'), sql: kept(longLife(3000)) }, DENTIST), order: string[] = [], days: string[] = [], draws = e.watch.bind(e), says = e.say.bind(e);
   e.watch = ((...x: Parameters<typeof draws>) => { order.push('page'); return draws(...x); }) as typeof draws; e.say = ((...x: Parameters<typeof says>) => { order.push('sentence'); return says(...x); }) as typeof says;
   client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); let came = false; port2.on('message', (m: { k?: string }) => { if (m.k === 'say') came = true; }); const said = client.say('Dentist today at 9 pm'); for (let i = 0; i < 1000 && !came; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.ok(came); s.attach(e); assert.equal((await said).state, 'done');
   assert.deepEqual(order, ['sentence', 'page']); assert.deepEqual(days.map((d) => d.includes('Dentist')), [true], 'the day comes once, and the sentence stands on it'); e.stop();
 });
 test('while a model reads, the pages show at once what stands already', async () => {
-  let answer = () => {}, asked = false, made = 0; const e = createEngine({ ...options(NOW, 'meera'), sql: kept(longLife(100)), about: () => { made++; return {}; }, relay: () => new Promise((yes) => { asked = true; answer = () => { yes({ ok: false, why: 'late' }); }; }) }); await e.run({ do: 'connect', source: 'model', on: true });
+  let answer = () => {}, asked = false, made = 0; const e = bare({ ...options(NOW, 'meera'), sql: kept(longLife(100)), about: () => { made++; return {}; }, relay: () => new Promise((yes) => { asked = true; answer = () => { yes({ ok: false, why: 'late' }); }; }) }); await e.run({ do: 'connect', source: 'model', on: true });
   e.status(() => {}); await e.idle(); await new Promise((r) => { setTimeout(r, 20); }); const before = made, said = e.say('Paid 600 for dinner with Asha'); for (let i = 0; i < 300 && !asked; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.ok(asked);
   await new Promise((r) => { setTimeout(r, 200); }); assert.ok(made > before, 'drawn while it is being read, and not only after the longest wait'); answer(); await said; await e.idle(); e.stop();
 });

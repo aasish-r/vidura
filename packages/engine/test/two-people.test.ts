@@ -39,3 +39,8 @@ test('"Did I take it?" is about the one that was asked about, also when the othe
     assert.match(await ask(own), /marked at 08:05/); assert.match(await ask(!own), /nothing is marked|not marked/); assert.doesNotMatch(await ask(!own), /marked at/);
   }
 });
+test('only his is on record: what is said of a tablet with that name, and not of his, marks, moves and stops nothing of it', async () => {
+  for (const act of [{ do: 'med_taken', name: 'BP tablet' }, { do: 'med_missed', name: 'BP tablet' }, { do: 'med_stop', name: 'BP tablet' }, { do: 'med_skip', name: 'BP tablet', day: DAY }, { do: 'med_set', name: 'BP tablet', times: ['22:00'] }] as Says[]) {
+    const l = life(); await l.say(...HIS); l.to('08:05'); const his = () => l.e.store.between(DAY, '2026-12-24').filter((h) => isDose(l.e.store, h) && h.slot && /Papa/.test(l.e.store.find(h.thing)?.name ?? '')).map((h) => `${h.when.start} ${h.state}`), was = his(); assert.equal(was.length, 3); await l.say('about my tablet', act); assert.deepEqual(his(), was, act.do); assert.equal(l.hours(false), '08:00', act.do);
+  }
+});

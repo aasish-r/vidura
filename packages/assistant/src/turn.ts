@@ -46,7 +46,7 @@ import type * as Asked from './dose-asked.ts';
 import { hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Own } from './own-words.ts';
 import { type Read, read as readHere, } from './reader.ts';
-import { FRAMED, saysPhrase, saysWhen, whenLeft } from './says-when.ts';
+import { FRAMED, saysPaidDay, saysPhrase, saysWhen, whenLeft } from './says-when.ts';
 import { firstNames, oneself, owned, titled, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
@@ -278,7 +278,7 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   const sum = !here && mute && !wants(text, h.me) && !advice(text) && !saysMedicine(text) && !namesOne(text) && !namedIn(text, h.me.medicines ?? []).length ? maybeSpent(text, h.me.currency) : undefined;
   // Money for a plan hangs on it (for-plan.ts). A question for its sum needs no reader either.
   if (!here && (h.me.plans?.length || h.me.last?.in) && !wants(text, h.me) && !advice(text)) { const { askedSum, planIn, sumFor, sumPutRight } = await planRules(), x = askedSum(text, h.me) ?? sumPutRight(text, h.me); if (x) return { ...await carryOut(x, text, h, mask, v, keep, sent), sent }; const plan = planIn(text, h.me), paid = plan.one || plan.among ? sumFor(text, h.me) : undefined; if (paid) return { ...await carryOut(paid, text, h, mask, v, keep, sent), sent }; }
-  if (sum) return { ...nothing(keep), ...wasSpent(sum, got.why!, h, v), sent };
+  if (sum) return { ...nothing(keep), ...wasSpent(sum, got.why!, h, v, saysPaidDay(text) ? (await import('./paid-day.ts')).paidDay(text, h.me) : undefined), sent };
   if (wants(text, h.me)) return { ...await carryOut(limited({ acts: here?.acts ?? [], unsure: 'none' }, text, h.me), text, h, mask, v, keep, sent, true), ...later };
   if (filing) return { ...await carryOut(filing, text, h, mask, v, keep, sent, true), provisional: true, ...later };
   const weighing = await bare(text, h, mask, v, keep, sent); if (weighing) return { ...weighing, ...later };
@@ -809,9 +809,12 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     if (d.repeat && d.money && !d.dose) await sinceWhen(d, said, r.acts.filter((x) => x.repeat && x.amount).length === 1, h);
     if ((d.do === 'log' || d.do === 'track') && d.who) { if (oneself(d.who.name, h.me.name)) delete d.who; else if (!d.dose && !saysMedicine(d.what)) d.what = titled(d.what, person?.name ?? d.who.name); }
     if (d.do === 'correct' && a.on) d.on = a.on;   // it was money
+    // "Paid 500 on 3 April", and the day was left out or put into the future: it was paid on the day that was said. "On 3/4" is of March or of April, and a guess would put it into the wrong month's sum (#170).
+    const own = ownWords ?? (r.acts.length === 1 ? whole : ''), on = ofMoney(a) && !d.repeat && own && saysPaidDay(own) ? await import('./paid-day.ts').then((g) => { if (g.onlyDay(d.what, h.me.today)) d.what = ''; return g.paidDay(own, h.me); }) : undefined, paidOn = on && 'could' in on ? on.could : [];
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
         d.when = when.day || bad ? when : { ...when, day: h.me.today };
+        if (on && 'day' in on) d.when = { day: on.day };
         if (a.on) d.on = a.on;   // the plan it was for, also while its sum is asked (for-plan.ts)
         if (!money) { wonder(say('howMuch', {}, v), (a.offers ?? thousandth(a.amount, h.me.currency) ?? []).map((m, i) => ({ key: `sum${i + 1}`, label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })), { deed: d, need: 'amount' }); continue; }
         // "Kiran Rao paid me back 500", and there is a Kiran without a second name: the same one, or somebody else? A debt on the wrong name is two wrong debts.
@@ -820,6 +823,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
           if (known.length === 1) { wonder(say('samePerson', { a: d.who.name.trim(), b: known[0].name }, plainVoice(v)), [{ key: 'same', label: say('samePersonYes', {}, plainVoice(v)), deeds: [{ ...d, who: { id: known[0].id, name: d.who.name.trim() } }] }, { key: 'new', label: say('samePersonNo', {}, plainVoice(v)), deeds: [{ ...d, who: { name: d.who.name.trim() } }] }]); continue; }
         }
         if (among) { const q = whichMoney(d, among, h, v); wonder(q.text, q.options); continue; }
+        if (paidOn.length) { wonder(say('whichDay', { thing: inSentence(d.what || h.f.money(money.minor, money.currency)) }, v), [...paidOn.map((day, k) => ({ key: `d${k + 1}`, label: cap(h.f.day(day, { from: h.me.today })), deeds: [{ ...d, money, when: { day } }] })), { key: 'leave', label: say('leaveIt', {}, v) }]); continue; }
         // "Paid 600 for dinner tomorrow": nobody has paid on a day that is still to come. It is paid, or it is still to pay.
         // Somebody else's card or account: whose money it was is for the person to say, whoever read the sentence.
         if (d.do === 'spend' && othersCard(said)) { const sum = h.f.money(money.minor, money.currency); wonder(say('spentIt', { sum }, plainVoice(v)), [{ key: 'yes', label: say('yesSpent', { money: sum }, v), deeds: [{ ...d, money }] }, { key: 'no', label: say('noMedicine', {}, v) }]); continue; }
@@ -1003,10 +1007,10 @@ function bodyWeight(d: Deed, currency: string): Deed['measure'] | 'ask' {
   const n = +m.text.replace(/,/g, ''); return n < 25 ? undefined : currency === 'USD' || currency === 'GBP' || n > 150 ? 'ask' : parseMeasure(`${m.text} kg`) ?? undefined;
 }
 /** "340: did you spend it?" A no leaves the words as they are. */
-export function wasSpent(s: NonNullable<ReturnType<typeof maybeSpent>>, why: Why, h: Hands, v: Voice): { state: 'asking'; question: NonNullable<Answer['question']> } {
-  const money = { minor: s.minor, currency: h.me.currency };
+export function wasSpent(s: NonNullable<ReturnType<typeof maybeSpent>>, why: Why, h: Hands, v: Voice, on?: { day: Day } | { could: Day[] }): { state: 'asking'; question: NonNullable<Answer['question']> } {
+  const money = { minor: s.minor, currency: h.me.currency }, days = !on ? [s.yesterday ? addDays(h.me.today, -1) : h.me.today] : 'day' in on ? [on.day] : on.could;
   return { state: 'asking', question: { text: say('spentIt', { sum: s.said }, plainVoice(v)), options: [
-    { key: 'yes', label: say('yesSpent', { money: h.f.money(money.minor, money.currency) }, v), deeds: [{ do: 'spend', what: s.what, money, when: { day: s.yesterday ? addDays(h.me.today, -1) : h.me.today } }] }, { key: 'no', label: say('noMedicine', {}, v), unread: why }] } };
+    ...days.map((day, k) => ({ key: k ? `yes${k + 1}` : 'yes', label: [say('yesSpent', { money: h.f.money(money.minor, money.currency) }, v), days.length > 1 ? h.f.day(day, { from: h.me.today }) : ''].filter(Boolean).join(', '), deeds: [{ do: 'spend' as const, what: s.what, money, when: { day } }] })), { key: 'no', label: say('noMedicine', {}, v), unread: why }] } };
 }
 /** "138 bucks", said where no money is called that. Guessed, it would stand in the records as rupees or dollars that nobody spent. */
 const whichMoney = (d: Deed, among: Money[], h: Hands, v: Voice): { text: string; options: Option[] } => ({ text: say('whichMoney', {}, plainVoice(v)), options: [...new Map([...among, { minor: among[0].minor, currency: h.me.currency }].map((m) => [m.currency, m])).values()].slice(0, 5).map((m) => ({ key: m.currency.toLowerCase(), label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })) });

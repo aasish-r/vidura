@@ -3,6 +3,8 @@ const WHEN = /(?<!\p{L})(?:every|each|weekly|monthly|yearly|annually|fortnightly
 /** May a way to say a day stand in it that no single word says: "a week on Friday", "3/4", "after the festival"? The reading is a file of its own (day-phrases.ts), fetched only then. */
 const PHRASE = /(?<!\p{L})(?:weeks?|fortnights?|month|year|first|1st|second|2nd|third|3rd|fourth|4th|last|following|coming|next|mid|early|late|end|middle|beginning|start|after|before|during|over|when|once|as soon as|days|(?:mon|tues|wednes|thurs|fri|satur|sun)days|some ?day|sometime|any day|within)(?!\p{L})|\d ?[/.-] ?\d|20\d\d|(?:\d(?:st|nd|rd|th)?|day|mon|tues?|wed|thurs?|fri) ?(?:,|and|or|&) ?(?:the |on )?(?:\d|mon|tue|wed|thu|fri|sat|sun)/iu;
 export const saysPhrase = (said: string): boolean => PHRASE.test(said);
+/** May the sentence say on which day something was paid (paid-day.ts)? */
+export const saysPaidDay = (said: string): boolean => /\d ?[/.-] ?\d|yesterday|(?<!\p{L})ago(?!\p{L})|\d(?:st|nd|rd|th)(?!\p{L})|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?<!\p{L})(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*\.? \d|\d (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/iu.test(said);
 export const saysWhen = (said: string): boolean => WHEN.test(said);
 
 /** Days that have a name of their own. One list, for what asks which day and for what promises a ring (ringing.ts). */

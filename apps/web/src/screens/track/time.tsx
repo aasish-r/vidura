@@ -31,7 +31,7 @@ export function Apps({ pick }: { pick: NonNullable<TimeOf['pick']> }) {
         ))}</ul>
       </section>
       {refused.line}
-      {pick.first && <Button look="main" class="wide" onClick={async () => { refused.told(await run({ do: 'appsRight' })); }}>{pick.right}</Button>}
+      {pick.first && <Button look="main" class="time-wide" onClick={async () => { refused.told(await run({ do: 'appsRight' })); }}>{pick.right}</Button>}
     </>
   );
 }
@@ -44,7 +44,7 @@ function Took({ t }: { t: TimeOf }) {
         <Bars bars={t.took.apps} />
         <To place={{ to: 'track', page: 'time', add: 'apps' }} class="card-way"><span>{COPY.whichApps}</span><Chevron /></To>
       </section>}
-      {t.when && <section class="card time-card"><div class="card-head"><h2>{t.when.title}</h2></div><Bars bars={t.when.bars} /></section>}
+      {t.when && <section class="card time-card when-card"><div class="card-head"><h2>{t.when.title}</h2></div><Bars bars={t.when.bars} /></section>}
       {t.useful && <section class="card time-card"><div class="card-head"><h2>{t.useful.title}</h2><span class="second">{t.useful.value}</span></div><p class="second">{t.useful.note}</p></section>}
     </>
   );

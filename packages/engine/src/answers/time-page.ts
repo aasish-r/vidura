@@ -18,8 +18,8 @@ export function timePage(c: Ctx): { line: string; time: TimePage } {
   const parts = PARTS.filter((p) => all.takes.parts[p] !== undefined), biggest = Math.max(1, ...parts.map((p) => all.takes.parts[p]!)), inWork = all.takes.parts.work ?? 0;
   const line = first && pick.length ? P.apps.first : top.length ? [P.apps.took(top.slice(0, 2).map((a) => a.name).join(' and '), time(top.slice(0, 2).reduce((n, a) => n + a.minutes, 0))), inWork >= 15 ? P.apps.inWork(upper(time(inWork))) : ''].filter(Boolean).join(' ') : P.apps.none;
   return { line, time: { ...base,
-    ...(pick.length ? { pick: { ...(first ? { first: true as const } : {}), note: P.apps.guess, rows: pick, right: P.apps.right } } : {}),
+    ...(pick.length ? { pick: { ...(first ? { first: true as const } : {}), note: first ? P.apps.guess : P.apps.holds, rows: pick, right: P.apps.right } } : {}),
     took: { title: P.apps.title, value: `${time(all.takes.minutes)}, ${P.apps.days(all.read.length)}`, days: days.map(({ d, n }) => ({ name: weekday(d).slice(0, 1), share: (n ?? 0) / most, text: `${weekday(d)}: ${n === undefined ? P.apps.noData : time(n)}`, ...(n === undefined ? { missing: true as const } : {}) })), apps: top.slice(0, 5).map((a) => ({ label: a.name, share: a.minutes / long, text: time(a.minutes) })) },
-    ...(top.length ? { when: { title: P.apps.when, bars: parts.map((p) => ({ label: P.apps.parts[p], share: all.takes.parts[p]! / biggest, text: time(all.takes.parts[p]!) })) } } : {}),
+    ...(top.length ? { when: { title: P.apps.when, bars: parts.map((p) => ({ label: P.apps.parts[p], share: all.takes.parts[p]! / biggest, text: time(all.takes.parts[p]!), ...(p === 'free' ? { free: true as const } : {}) })) } } : {}),
     ...(all.useful.minutes ? { useful: { title: P.apps.useful, value: time(all.useful.minutes), note: `${all.useful.apps.slice(0, 3).map((a) => a.name).join(', ')}. ${P.apps.notAbove}` } } : {}) } };
 }

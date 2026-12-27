@@ -197,8 +197,8 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
 }
 
 /** Named bars. `share` undefined means nobody knows: then there is no bar at all, because an empty one would say none. */
-export const Bars = ({ bars }: { bars: { label: string; share?: number; text: string }[] }) => (
-  <ul role="list" class="bars">{bars.map((b) => <li key={b.label}><span>{b.label}</span>{b.share === undefined ? <i class="no-bar" /> : <i class="bar"><b style={{ width: `${pin(b.share)}%` }} /></i>}<span class="right">{b.text}</span></li>)}</ul>
+export const Bars = ({ bars }: { bars: { label: string; share?: number; text: string; free?: true }[] }) => (
+  <ul role="list" class="bars">{bars.map((b) => <li key={b.label} class={b.free ? 'when-free' : undefined}><span>{b.label}</span>{b.share === undefined ? <i class="no-bar" /> : <i class="bar"><b style={{ width: `${pin(b.share)}%` }} /></i>}<span class="right">{b.text}</span></li>)}</ul>
 );
 
 /** Twelve weeks of something that is counted. An empty square is a week with none noted; before the first one there is no square at all. */

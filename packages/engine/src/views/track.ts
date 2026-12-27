@@ -15,7 +15,7 @@ export interface Drawing {
   months: { x: number; text: Text }[]; marks: Mark[]; gaps?: { from: number; to: number; text: Text; said: Text }[]; blocks?: { x: number; text: Text; ahead?: true }[]; years?: true; ends?: Text[]; said?: Text;
   band?: { from: number; to: number; text: Text };                                                              // a lab's own range, behind the line. No colour of a warning, and no word about it
 }
-export interface Bar { label: Text; share: number; text: Text; unseen?: true }                                 // unseen: the part of a whole that nobody saw
+export interface Bar { label: Text; share: number; text: Text; unseen?: true; /** Their free time, drawn quieter than the hours of work and of the night. */ free?: true }                                 // unseen: the part of a whole that nobody saw
 /** `of`: the amount aimed for, after the figure. `aim`: the target and its day. `weeks`: the last twelve weeks of something that is counted; `before`: nobody was counting yet. */
 export interface Card { id: string; name: Text; value: Text; note?: Text; drawing?: Drawing; bars?: Bar[]; go: Go; /** Nothing stands on it yet. */ empty?: true; of?: Text; aim?: Text; weeks?: { is: 'noted' | 'none' | 'before'; text: Text }[]; months?: Text[] }
 

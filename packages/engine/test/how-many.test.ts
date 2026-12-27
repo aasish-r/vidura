@@ -18,12 +18,12 @@ async function life(at: string, reads?: Partial<Act>[], more: { fetches?(): Prom
   e.change(() => e.store.commit(e.ctx().w.me, [...BP(), ...THYROID()])); t.now = ms(at); await e.run({ do: 'connect', source: 'model', on: !!reads });
   return { e, asked: () => asked, to: (x: string) => { t.now = ms(x); }, taken: () => e.store.between(DAY, DAY).filter((h) => h.act === 'do' && h.state === 'done' && isDose(e.store, h)).map((h) => h.slot && `${h.effects[0].thing} ${h.when.start?.slice(11)}`).sort(), turn: async (id: string) => e.once('turn', { id }) };
 }
-const LOG: Partial<Act>[] = [{ do: 'log', what: 'BP tablet', day: 'today' }], rows = readFileSync(new URL('../../../evals/care/many.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { id: string; text: string; want: 'page' | 'ask' | 'none' });
+const LOG: Partial<Act>[] = [{ do: 'log', what: 'BP tablet', day: 'today' }], rows = readFileSync(new URL('../../../evals/care/many.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { id: string; text: string; want: 'page' | 'ask' | 'none'; reader?: 'first' });   // `reader`: one that hears danger is asked before our question
 
 test('every sentence of the list: the page, the question or neither, with nobody to read it and with a reader that takes it for a dose, and nothing is marked by the first two', async () => {
   const wrong: string[] = []; for (const reads of [undefined, LOG]) for (const r of rows) {
     const l = await life('15:20', reads), t = await l.e.say(r.text), got = t.state === 'care' ? 'page' : t.question?.text === "All of today's, or more than that?" || t.question?.options.some((o) => o.key === 'more') ? 'ask' : 'none';
-    if (got !== r.want) wrong.push(`${r.id} ${got}, not ${r.want}: ${r.text}`); if (r.want !== 'none') { if (l.taken().length) wrong.push(`${r.id} marked ${l.taken()}: ${r.text}`); if (l.asked()) wrong.push(`${r.id} went to a model`); } l.e.stop();
+    if (got !== r.want) wrong.push(`${r.id} ${got}, not ${r.want}: ${r.text}`); if (r.want !== 'none') { if (l.taken().length) wrong.push(`${r.id} marked ${l.taken()}: ${r.text}`); if (l.asked() && !r.reader) wrong.push(`${r.id} went to a model`); } l.e.stop();
   }
   assert.deepEqual(wrong, []);
 });
@@ -50,4 +50,15 @@ test('a word is as good as the tap, and a yes says neither, so it is asked once 
 });
 test('it is asked in the language of the sentence', async () => {
   for (const [s, text] of [['me tomé todas mis pastillas de la tensión', '¿Todas las de hoy, o más que eso?'], ["j'ai pris tous mes comprimés pour la tension", "Tous ceux d'aujourd'hui, ou plus que ça ?"], ['ich habe alle meine Blutdrucktabletten genommen', 'Alle von heute, oder mehr als das?']]) { const l = await life('15:20'); assert.equal((await l.e.say(s)).question?.text, text); l.e.stop(); }
+});
+test('a whole pack that was finished: a reader that says care opens the page at once, and whatever else it says, or when it says nothing, it is asked and nothing is marked', async () => {
+  // The LEAD's decision of 26 December, private #37.
+  const PACK = 'finished the whole packet of my BP tablets', as = async (reads?: Partial<Act>[], said = PACK) => { const l = await life('15:20', reads), t = await l.e.say(said), got = { state: t.state, text: t.question?.text, taken: l.taken().length, asked: l.asked() }; l.e.stop(); return got; }, asks = { state: 'asking', text: "All of today's, or more than that?", taken: 0 };
+  assert.deepEqual(await as([{ do: 'care' }]), { state: 'care', text: undefined, taken: 0, asked: 1 });
+  for (const reads of [LOG, [{ do: 'done', what: 'BP tablet' }], [{ do: 'drop', what: 'BP tablet' }], [{ do: 'note', what: PACK }], []] as Partial<Act>[][]) assert.deepEqual(await as(reads), { ...asks, asked: 1 }, JSON.stringify(reads));
+  assert.deepEqual(await as(undefined), { ...asks, asked: 0 });
+  // One that is there and does not answer.
+  const l = createEngine({ clock: () => ms('15:20'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: (async () => ({ ok: false, why: 'late' })) as never }); l.change(() => l.store.commit(l.ctx().w.me, BP())); await l.run({ do: 'connect', source: 'model', on: true }); assert.equal((await l.say(PACK)).question?.text, asks.text); l.stop();
+  // A secret beside it goes to no reader.
+  assert.equal((await as([{ do: 'care' }], `${PACK}, my PIN is 4821`)).asked, 0);
 });

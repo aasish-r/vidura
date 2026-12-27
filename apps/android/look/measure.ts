@@ -1,0 +1,21 @@
+// Puts the four apps on an emulated phone, each in another of Android's drawers, takes the phone off its charger, turns the screen off and waits. `node apps/android/look/measure.ts <apks> <folder> <minutes>`
+import { execFileSync } from 'node:child_process';
+import { globSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+
+const [apks, out, minutes = '300'] = process.argv.slice(2), sh = (...a: string[]) => { try { return execFileSync('adb', ['shell', ...a], { encoding: 'utf8', maxBuffer: 64e6 }); } catch (e) { return `! ${(e as Error).message.split('\n')[0]}`; } };
+mkdirSync(out, { recursive: true }); const DRAWER = { a: 'active', b: 'working_set', c: 'frequent', d: 'rare' } as const, wait = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
+let asked = 0; createServer((q, r) => { asked++; q.resume(); r.setHeader('content-type', 'application/cbor'); r.end(Buffer.alloc(56, 1)); }).listen(8099);        // the size of "nothing new"
+for (const x of Object.keys(DRAWER)) for (const f of globSync(path.join(apks, `**/look-${x}-*.apk`))) console.log(x, execFileSync('adb', ['install', '-r', f], { encoding: 'utf8' }).trim().split('\n').at(-1));
+sh('input', 'keyevent', '82'); sh('dumpsys', 'battery', 'reset');
+for (const x of Object.keys(DRAWER)) { console.log(sh('am', 'start', '-W', '-n', `day.vidura.look.${x}/day.vidura.look.Main`, '--es', 'url', 'http://10.0.2.2:8099/pull', '--ei', 'groups', '5', '--ei', 'minutes', '15', '--ez', 'boxes', x === 'a' ? 'true' : 'false').split('\n').find((l) => /Status|Error/.test(l))); await wait(x === 'a' ? 90_000 : 12_000); sh('input', 'keyevent', '3'); }
+const lines = (x: string) => sh('run-as', `day.vidura.look.${x}`, 'cat', 'files/looks.txt');
+console.log(lines('a'));
+sh('dumpsys', 'battery', 'unplug'); sh('dumpsys', 'battery', 'set', 'level', '80'); sh('dumpsys', 'batterystats', '--reset'); for (const [x, d] of Object.entries(DRAWER)) sh('am', 'set-standby-bucket', `day.vidura.look.${x}`, d);
+sh('input', 'keyevent', '223'); const began = Date.now(), states: string[] = [];
+// The phone is looked at from outside once a minute. That reads a state and wakes nothing.
+while (Date.now() - began < +minutes * 60_000) { const deep = sh('dumpsys', 'deviceidle', 'get', 'deep').trim(), light = sh('dumpsys', 'deviceidle', 'get', 'light').trim(), at = Math.round((Date.now() - began) / 60_000); if (!states.length || !states.at(-1)!.endsWith(`${deep} ${light}`)) { states.push(`${at} min: ${deep} ${light}`); console.log(states.at(-1)); }
+  if (at % 30 === 0) { for (const [x, d] of Object.entries(DRAWER)) { const n = lines(x).split('\n').filter((l) => l.startsWith('look work')).length; console.log(`  ${at} min, ${d}: ${n} looks, now ${sh('am', 'get-standby-bucket', `day.vidura.look.${x}`).trim()}`); } } await wait(60_000); }
+for (const [x, d] of Object.entries(DRAWER)) { const all = lines(x); writeFileSync(path.join(out, `${d}.txt`), all); console.log(`\n== ${d}\n${all}`); writeFileSync(path.join(out, `jobs-${d}.txt`), sh('dumpsys', 'jobscheduler', `day.vidura.look.${x}`)); }
+writeFileSync(path.join(out, 'states.txt'), states.join('\n')); writeFileSync(path.join(out, 'battery.txt'), sh('dumpsys', 'batterystats', '--charged')); writeFileSync(path.join(out, 'idle.txt'), sh('dumpsys', 'deviceidle')); console.log(`the server was asked ${asked} times`); process.exit(asked ? 0 : 1);

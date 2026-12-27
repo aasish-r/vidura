@@ -148,6 +148,8 @@ export interface Hands {
   body?(said: string): Promise<Partial<Answer> | undefined>;
   /** What stands on their own days, whole, as the page of the day has it. */
   days?(q: DaysAbout): Promise<DaysSeen>;
+  /** Which of these weeks, by their Mondays, stands out most from the weeks before it. Worked out on the device. */
+  differs?(mondays: Day[]): Promise<{ day: Day; line: string } | { why: 'none' | 'few' | 'empty' }>;
   /** What stands against giving or eating this. */
   /** Shows their days before and after it, with nothing saved. False: this is no matter for that, and it is answered as before. */
   /** When they work, as they said it: a record of its own, one change with one Undo. */
@@ -197,7 +199,7 @@ export interface Answer {
   show?: string[];               // ids of the found lines to draw under an answer
   /** Filed, and big enough that somebody may want to see how it fits into their days. */
   fits?: true;
-  opens?: Opens | 'whatNow' | 'planned' | 'ahead'; address?: string;
+  opens?: Opens | 'whatNow' | 'planned' | 'ahead' | 'different'; address?: string; /** With `different`: the Monday of the week that is shown. */ week?: Day;
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
   wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it

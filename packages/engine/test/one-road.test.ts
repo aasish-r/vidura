@@ -87,3 +87,8 @@ test('a count that stands on the list is found by its sign, on the day that was 
   const l = await life(); await l.say('count the nights I am up', [{ do: 'track', what: "Nights I'm up" }]); await l.say('up five times on the 3rd', [{ do: 'log', id: 'G1', what: 'Up in the night', n: 5, unit: 'times', day: '2026-12-03' }]); assert.match(l.asked.at(-1)!.input.goals, /G1 Nights I'm up/);
   const line = [...l.e.store.things()].find((t) => t.name === "Nights I'm up")!; assert.deepEqual(l.haps().filter((h) => h.effects.some((f) => f.thing === line.id)).map((h) => [h.when.day, h.effects[0].n]), [['2026-12-03', 5]]);
 });
+test('what is weighed, and which thing on record it is about, comes from the model', async () => {
+  const l = await life(); await l.say('costumes', [{ do: 'event', what: '40 costumes for a school', day: '2027-01-23', time: '10:00' }]); await l.say('film', [{ do: 'event', what: 'Film with Asha', day: '2026-12-28', time: '19:30' }]);
+  const a = await l.say('Can I say yes to forty?', [{ do: 'choice', what: 'Forty costumes', id: 'T2', kind: 'go' }]); assert.equal(l.asked.findLast((x) => x.job === 'act')!.input.open, 'T1 Film with Asha, 2026-12-28 19:30\nT2 40 costumes for a school, 2027-01-23 10:00'); assert.equal(a.state, 'choosing', a.line);
+  const b = await l.say('blah', [{ do: 'choice', what: 'The film', id: 'T1', kind: 'skip' }]); assert.equal(b.state, 'choosing', b.line); assert.match(JSON.stringify(b), /Skip it/);
+});

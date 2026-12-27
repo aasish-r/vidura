@@ -8,11 +8,10 @@ import { cap, whenText } from './confirm.ts';
 import { plainVoice } from './confirm.ts';
 import { dateAlone, oneDay, placesIn } from './days-said.ts';
 import { say, type Voice } from './lines.ts';
-import { lineOf } from './silent.ts';
+import { seven } from './seven.ts';
+import { ask, commit, daysFor, dayTyped, nothing, turn } from './turn.ts';
 import { hoursIn } from './which.ts';
 
-/** What turn.ts lends: its one way to file, how a day is typed, and the question which day. */
-export interface Way { /** The rest of the sentence, read as one of its own. */ again(text: string): Promise<Answer>;  commit(deeds: Deed[]): Promise<Answer>; typed(text: string, d: Deed): Promise<Deed['when'] | 'over' | undefined>; whichDay(d: Deed): Answer; kept(line: string): Answer }
 // en, hi, es, pt, fr, de, it
 const MET = ['{x} stands on {d} already, so that one stays. {t} is left out.', '{x} {d} ko pehle se hai, wahi rahega. {t} wala chhod diya.', '{x} ya está el {d}, y ese se queda. Se omite el de {t}.', '{x} já está em {d}, e esse fica. O de {t} fica de fora.', '{x} est déjà prévu {d}, et cela reste. Celui de {t} est sauté.', '{x} steht am {d} schon, und das bleibt. Der Termin von {t} entfällt.', '{x} c’è già {d}, e quello resta. Quello di {t} si salta.'];
 const OFF = ['{x}, {d}, is off.', '{x}, {d}: hata diya.', '{x}, {d}: cancelado.', '{x}, {d}: cancelado.', '{x}, {d} : annulé.', '{x}, {d}: abgesagt.', '{x}, {d}: annullato.'];
@@ -27,7 +26,7 @@ const NO_SUM = ['{s}: I know of nothing that was spent.', '{s}: kisi kharch ka m
 const OF_IT = ['{s}, on {x}', '{s}, {x}', '{s}, en {x}', '{s}, em {x}', '{s}, pour {x}', '{s}, für {x}', '{s}, per {x}'];
 
 /** Something that comes again was moved to a day that has its own turn: that one stands, and the other is left out. */
-export const metLine = (d: Deed, met: { day: Day; start?: Wall }, h: Hands, v: Voice): string => lineOf(MET, v, { x: cap(d.what), d: whenText({ day: met.day, ...(met.start ? { at: met.start.slice(11) as Clock } : {}) }, h, v), t: cap(whenText({ day: h.me.today }, h, v)) });
+export const metLine = (d: Deed, met: { day: Day; start?: Wall }, h: Hands, v: Voice): string => seven(MET, v, { x: cap(d.what), d: whenText({ day: met.day, ...(met.start ? { at: met.start.slice(11) as Clock } : {}) }, h, v), t: cap(whenText({ day: h.me.today }, h, v)) });
 
 // ---- moved, and called off
 
@@ -44,32 +43,36 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 const NO = new RegExp(`^${PLEASE}(?:do not|don['’]?t|never) (?:${VERB}|cancel|call off)(?!\\p{L})`, 'iu');
 /** Undefined: it is none of these, and goes its usual way. */
-export async function plainAsk(text: string, h: Hands, v: Voice, way: Way): Promise<Answer | undefined> {
+export async function plainAsk(text: string, h: Hands, v: Voice, keep: string, sent: Answer['sent']): Promise<Answer | undefined> {
+  const kept = (line?: string): Answer => ({ ...nothing(keep), sent, ...(line ? { line } : {}) }), file = (d: Deed) => commit([d], h, v, keep, sent), whichDay = (deed: Deed): Answer => { const q = ask({ deed, need: 'day' }, v, kept()); return { ...q, question: { ...q.question!, options: daysFor(deed, h, v) } }; };
   const s = text.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/,? (?:please|pls|thanks)$/i, ''); if (/[?？\n]/.test(s)) return undefined;
-  if (NO.test(s)) return way.kept(lineOf(STAYS, plainVoice(v), {}));   // "Don't move the dentist to Friday" was made a task
+  if (NO.test(s)) return kept(seven(STAYS, plainVoice(v), {}));   // "Don't move the dentist to Friday" was made a task
   const list = LIST.map((r) => r.exec(s)).find(Boolean)?.[1]; if (list && /^(?:it|this|that|these|those)$/i.test(list)) return undefined;
   // With a day or an hour in it, it is read as if it were said alone.
-  if (list && (placesIn(list, h.me.today).places.length || hoursIn(list).length)) { const a = await way.again(list); return a.change || a.question ? a : undefined; }
-  if (list) return way.commit([{ do: 'task', what: list.replace(/^(?:some|a|an|the) (?=\p{L})/iu, ''), when: {} }]);
-  const m = MOVE.map((r) => r.exec(s)).find(Boolean), name = m?.[1] ?? DROP.map((r) => r.exec(s)).find(Boolean)?.[1]; if (!name || !h.days || /^(?:it|this|that|them|all|everything|that one)$/i.test(name)) return undefined;
+  if (list && (placesIn(list, h.me.today).places.length || hoursIn(list).length)) { const a = { ...await turn(list, h), keep }; return a.change || a.question ? a : undefined; }
+  if (list) return file({ do: 'task', what: list.replace(/^(?:some|a|an|the) (?=\p{L})/iu, ''), when: {} });
+  const m = MOVE.map((r) => r.exec(s)).find(Boolean), name = m?.[1] ?? DROP.map((r) => r.exec(s)).find(Boolean)?.[1]; if (!name || !h.days || /^(?:it|this|that|them|all|everything)(?!\p{L})/iu.test(name) || !/^[\p{L}\p{M}\p{N}'’ .&-]+$/u.test(name) || name.split(' ').length > 7) return undefined;   // half a sentence is no name
+  if (m && /(?<!\p{L})(?:and|then|but|or|aur|not|nahi)(?!\p{L})/iu.test(m[2])) return undefined;   // two things in one breath
   const { what, day } = dayWith(name, h.me.today), seen = await h.days({ ask: 'when', what, from: day ?? h.me.today, to: day ?? addDays(h.me.today, 366), ...(day ? { named: true as const } : {}) }), all = (seen.things ?? []).filter((r) => !r.done && !r.over && (!day || r.day === day)), same = all.filter((r) => fold(r.name) === fold(what)), some = same.length ? same : all, rows = some.filter((r) => !r.theirs);
   // What stands in the calendar is changed there. Beside something of the person's own by that name, that one is meant.
-  if (!rows.length && some.length) return way.kept(say('inCalendar', { thing: cap(some[0].name) }, plainVoice(v)));
-  if (!rows.length) return way.kept(lineOf(NONE, plainVoice(v), { x: name }));
+  if (!rows.length && some.length) return kept(say('inCalendar', { thing: cap(some[0].name) }, plainVoice(v)));
+  // "Asha moved to flat 2207", "move the chest to the left side": no day and no hour, so it speaks of something else. An hour in the name is not looked for here.
+  if (!rows.length && (/\d|(?<!\p{L})(?:and|aur|then|but)(?!\p{L})/iu.test(name) || name.split(' ').length > 5 || (m && !placesIn(m[2], h.me.today).places.length && !hoursIn(/^at /i.test(m[2]) ? m[2] : `at ${m[2]}`).length))) return undefined;
+  if (!rows.length) return kept(seven(NONE, plainVoice(v), { x: name }));
   const when = (r: PlanRow) => (r.day ? whenText({ day: r.day, ...(r.at ? { at: r.at.slice(11) as Clock } : {}) }, h, v) : '');
   // Something that comes again: one of its days when a day was said, and else the next one. For good is another wish.
   const deed = async (r: PlanRow): Promise<Deed | 'day' | undefined> => {
     const base: Deed = { do: m ? 'move' : 'drop', what: r.name, id: r.id, when: {}, picked: true }; if (!m) return r.each && !day ? undefined : base;
-    const on = r.day ?? h.me.today, sameDay = hoursIn(/^(?:at |\d)/i.test(m[2]) ? m[2].replace(/^(?!at )/i, 'at ') : m[2]).length > 0 && !placesIn(m[2], h.me.today).places.length, to = await way.typed(sameDay ? `${+on.slice(8)} ${MONTHS[+on.slice(5, 7) - 1]} at ${m[2].replace(/^at /i, '')}` : m[2], base); return !to || to === 'over' ? 'day' : { ...base, when: to };
+    const on = r.day ?? h.me.today, sameDay = hoursIn(/^(?:at |\d)/i.test(m[2]) ? m[2].replace(/^(?!at )/i, 'at ') : m[2]).length > 0 && !placesIn(m[2], h.me.today).places.length, to = await dayTyped(sameDay ? `${+on.slice(8)} ${MONTHS[+on.slice(5, 7) - 1]} at ${m[2].replace(/^at /i, '')}` : m[2], base, h); return !to || to === 'over' ? 'day' : { ...base, when: to };
   };
   // "Cancel yoga": the next one, or all of them. Nobody can know, so it is asked.
   if (!m && !day && rows.length === 1 && rows[0].each && rows[0].day) {
     const r = rows[0], on = whenText({ day: r.day! }, h, v), turn = (await h.days({ ask: 'when', what, from: r.day!, to: r.day!, named: true })).things?.find((x) => x.day === r.day && x.id !== r.id), all: Deed = { do: 'drop', what: r.name, id: r.id, when: {}, picked: true };
-    return { ...way.kept(''), line: undefined, state: 'asking', question: { text: lineOf(AGAIN, v, { x: cap(r.name), d: on }), options: [...(turn ? [{ key: 'one', label: lineOf(ONLY, v, { d: on }), deeds: [{ ...all, id: turn.id }] }] : []), { key: 'good', label: lineOf(GOOD, v, {}), deeds: [all] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
+    return { ...kept(), state: 'asking', question: { text: seven(AGAIN, v, { x: cap(r.name), d: on }), options: [...(turn ? [{ key: 'one', label: seven(ONLY, v, { d: on }), deeds: [{ ...all, id: turn.id }] }] : []), { key: 'good', label: seven(GOOD, v, {}), deeds: [all] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
   }
-  if (rows.length === 1) { const r = rows[0], d = await deed(r); if (d === 'day') return way.whichDay({ do: 'move', what: r.name, id: r.id, when: {}, picked: true }); if (!d) return undefined; const a = await way.commit([d]); return !m && a.change && !a.question ? { ...a, line: [lineOf(OFF, v, { x: r.name, d: when(r) }).replace(', ,', ','), ...(a.line?.split(/(?<=\.) /).slice(1) ?? [])].join(' ') } : a; }
+  if (rows.length === 1) { const r = rows[0], d = await deed(r); if (d === 'day') return whichDay({ do: 'move', what: r.name, id: r.id, when: {}, picked: true }); if (!d) return undefined; const a = await file(d); return !m && a.change && !a.question ? { ...a, line: [seven(OFF, v, { x: r.name, d: when(r) }).replace(', ,', ','), ...(a.line?.split(/(?<=\.) /).slice(1) ?? [])].join(' ') } : a; }
   const each = await Promise.all(rows.slice(0, 5).map(async (r) => ({ r, d: await deed(r) }))); if (each.some((x) => !x.d)) return undefined;
-  return { ...way.kept(''), line: undefined, state: 'asking', question: { text: lineOf(WHICH, v, {}), options: [...each.map(({ r, d }, i) => ({ key: `o${i + 1}`, label: [cap(r.name), when(r)].filter(Boolean).join(', '), ...(d === 'day' ? { pending: { deed: { do: 'move' as const, what: r.name, id: r.id, when: {}, picked: true as const }, need: 'day' as const } } : { deeds: [d as Deed] }) })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
+  return { ...kept(), state: 'asking', question: { text: seven(WHICH, v, {}), options: [...each.map(({ r, d }, i) => ({ key: `o${i + 1}`, label: [cap(r.name), when(r)].filter(Boolean).join(', '), ...(d === 'day' ? { pending: { deed: { do: 'move' as const, what: r.name, id: r.id, when: {}, picked: true as const }, need: 'day' as const } } : { deeds: [d as Deed] }) })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
 }
 
 // ---- what was spent
@@ -85,9 +88,9 @@ function spanOf(k: Span['k'], today: Day): Span {
 /** Undefined where it is no such question. "This month" where no time was said, and the answer says so. */
 export async function spentAsk(text: string, h: Hands, v: Voice): Promise<{ line: string; show: string[] } | undefined> {
   let s = text.trim().replace(/\s+/g, ' ').replace(/[?？.! ]+$/, ''), k: Span['k'] | undefined; for (const [r, key] of SPANS) { const m = new RegExp(`(?<!\\p{L})(?:in |for |over |during )?(?:${r.source})(?!\\p{L})`, 'iu').exec(s); if (m) { k = key; s = `${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, ''); break; } }
-  const m = EN.exec(s), on = m?.[1] ?? m?.[2]; if (!m && !HI.test(s)) return undefined; if (on && (placesIn(on, h.me.today).places.length || /^(?:it|this|that)$/i.test(on))) return undefined;
-  const span = spanOf(k ?? 'month', h.me.today), l = await h.look({ do: 'ask_records', what: on ?? 'spent', when: { day: span.from, ...(span.to > span.from ? { untilDay: span.to } : {}) }, said: on ? `spent on ${on}` : 'spent' }), sums = l.sums.filter((x) => x.kind === 'an amount'), said = SPAN[span.k], i = +lineOf(['0', '1', '2', '3', '4', '5', '6'], v, {}), about = cap(on ? OF_IT[i].replace('{s}', said[i]).replace('{x}', on) : said[i]);
-  if (!sums.length && on && !k) return undefined;   // the trip may have been last spring, and no time was said
+  const m = EN.exec(s), on = m?.[1] ?? m?.[2]; if (!m && !HI.test(s)) return undefined; if (on && (placesIn(on, h.me.today).places.length || /^(?:it|this|that)$/i.test(on) || !/^[\p{L}\p{M}\p{N}'’ .&-]+$/u.test(on) || on.split(' ').length > 4)) return undefined;
+  const span = spanOf(k ?? 'month', h.me.today), l = await h.look({ do: 'ask_records', what: on ?? 'spent', when: { day: span.from, ...(span.to > span.from ? { untilDay: span.to } : {}) }, said: on ? `spent on ${on}` : 'spent' }), sums = l.sums.filter((x) => x.kind === 'an amount'), said = SPAN[span.k], i = +seven(['0', '1', '2', '3', '4', '5', '6'], v, {}), about = cap(on ? OF_IT[i].replace('{s}', said[i]).replace('{x}', on) : said[i]);
+  if (!sums.length && on) return undefined;   // "eating out" may stand under food, and the trip may have been last spring
   if (!sums.length) return { line: NO_SUM[i].replace('{s}', about), show: [] };
   // In all, and what it is made of. A sum in another money stands beside it and is not added.
   const [first, ...rest] = sums, parts = rest.filter((x) => /^of that, /.test(x.covers)), other = rest.filter((x) => !/^of that, /.test(x.covers)), n = [first.value, ...other.map((x) => x.value)].join(' + ');

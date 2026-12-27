@@ -12,7 +12,7 @@ import { later } from './later.ts';
 import { dayOf, isTomorrow, monthOf } from './day-names.ts';
 import type { Asks, DoseSeen, Hands, Me, Medicine, Unread } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { lineOf } from './silent.ts';
+import { seven } from './seven.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { BESIDE, usual } from './said-open.ts';
 import { tookSaid } from './taken.ts';
@@ -217,7 +217,7 @@ export function doseAnswer(seen: DoseSeen, said: string, asked: DaysAsked, h: Ha
   }));
   // A week is told by the medicine and not by the day: each day stands with its name under what is on record of it, and what is still to come today is left out.
   if (asked.week) {
-    let open = 0; const put = (k: keyof typeof WEEK_LINES, x: string, d = ''): string => lineOf(WEEK_LINES[k], quiet, { x: up(x), d });
+    let open = 0; const put = (k: keyof typeof WEEK_LINES, x: string, d = ''): string => seven(WEEK_LINES[k], quiet, { x: up(x), d });
     for (const n of of) {
       const all = asked.days.flatMap(of1).filter((x) => is(x, n) && (took(x) || x.state === 'skipped' || !x.at || x.at <= now)), often = new Set(all.map((x) => x.at?.slice(11))).size > 1, of2 = (xs: Seen[]) => xs.map((x) => `${h.f.day(x.day)}${often && x.at ? ` ${clock(x.at)}` : ''}`).join(', '), had = all.filter(took), left = all.filter((x) => x.state === 'skipped'), not = all.filter((x) => !took(x) && x.state !== 'skipped');
       open += not.length + (all.length ? 0 : 1); lines.push(...(had.length ? [put('had', n, of2(had))] : []), ...(left.length ? [put('left', n, of2(left))] : []), ...(not.length ? [put('not', n, of2(not))] : []), ...(all.length ? [] : [put('none', n)]));

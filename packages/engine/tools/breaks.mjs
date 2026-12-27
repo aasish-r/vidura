@@ -294,7 +294,7 @@ const BREAKS = [
   ["an appointment is called off without its day and its hour", 'packages/assistant/src/plain-asks.ts', "return !m && a.change && !a.question", "return m && a.change && !a.question", 'plain-asks', 'an appointment is called off'],
   ["the first of two that fit is called off unasked", 'packages/assistant/src/plain-asks.ts', "  if (rows.length === 1) { const r = rows[0], d = await deed(r);", "  if (rows.length) { const r = rows[0], d = await deed(r);", 'plain-asks', 'two that fit are asked about'],
   ["an event of the calendar is said to be off", 'packages/assistant/src/plain-asks.ts', "some.filter((r) => !r.theirs)", "some.filter((r) => !!r)", 'plain-asks', 'an event of the calendar'],
-  ["to another hour asks for the day", 'packages/assistant/src/plain-asks.ts', "way.typed(sameDay ?", "way.typed(sameDay && !m ?", 'plain-asks', 'an appointment is moved'],
+  ["to another hour asks for the day", 'packages/assistant/src/plain-asks.ts', "dayTyped(sameDay ?", "dayTyped(sameDay && !m ?", 'plain-asks', 'an appointment is moved'],
   ["a chore that is moved stands twice on its new day", 'packages/engine/src/commands.ts', "if (from && own) return", "if (from && own && !to) return", 'plain-asks', 'a chore of every day'],
   ["this week gets the sum of the month", 'packages/assistant/src/plain-asks.ts', "k === 'week' ? { from: mon,", "k === 'week' ? { from: first,", 'plain-asks', 'what was spent is told'],
   ["nothing on record about money is no answer", 'packages/assistant/src/plain-asks.ts', "if (!sums.length) return { line:", "if (!sums.length) return undefined; if (!sums.length) return { line:", 'plain-asks', 'what was spent is told'],

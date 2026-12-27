@@ -514,8 +514,8 @@ class Filing {
     // Something planned for that day that was done: it is that one, with its reading, and not a second one beside it.
     const plan = c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && !!c.s.find(h.thing) && !isDose(c.s, h) && (!of || (c.s.find(h.thing)?.about ?? h.about) === of)), near = pick(c.s, x.what, plan.map((h) => ({ ...c.s.find(h.thing)!, id: h.id })));
     const was = 'one' in near ? plan.find((h) => h.id === near.one.id) : undefined, start = w.at ? { start: this.at(day, w.at) } : {};
-    if (was) { this.change([{ ...was, state: 'done', effects: [...was.effects, ...effects], when: { ...was.when, ...start, ...(long ? { minutes: long } : {}), ...(!w.at && was.when.start && was.when.start > c.now ? { start: undefined } : {}) } }]); return; }
-    this.put(this.hap({ text: x.left ? `${upper(x.dose || x.what)}, left out` : upper(x.dose || x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', ...about, effects, when: { day, ...start, ...(long ? { minutes: long } : {}) } }));
+    if (was) { this.change([{ ...was, state: 'done', effects: [...was.effects, ...effects], ...(x.job ? { job: true as const } : {}), when: { ...was.when, ...start, ...(long ? { minutes: long } : {}), ...(!w.at && was.when.start && was.when.start > c.now ? { start: undefined } : {}) } }]); return; }
+    this.put(this.hap({ text: x.left ? `${upper(x.dose || x.what)}, left out` : upper(x.dose || x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', ...about, effects, ...(x.job ? { job: true as const } : {}), when: { day, ...start, ...(long ? { minutes: long } : {}) } }));
   }
   /** What an account or a fund of theirs holds, when the words name it and nothing else: a balance, of the day it was said. */
   private holds(x: Deed): boolean {

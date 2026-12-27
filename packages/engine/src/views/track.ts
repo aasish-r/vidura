@@ -29,6 +29,7 @@ export interface Gap { day: string; from: string; to: string; usual: boolean; te
 export type AppIs = 'takes' | 'useful' | 'none';
 /** The page of Time. */
 export interface TimePage {
+  /** The last two weeks of focus, once there was one. `try` goes back with `focus` and `try` or `notNow`. */ focus?: import('../focus-weeks.ts').FocusWeeks;
   line: Line; /** What the hours of work were made of, for whoever follows a part of them. */ work?: { title: Text; bars: Bar[] };
   /** Why nothing is seen of the phone. `ask`: a button leads to Android's own page. */
   phone?: { line: Text; ask?: true };
@@ -39,7 +40,7 @@ export interface TimePage {
   week: WeekDays; gap?: Gap; past?: Past; calendar?: CalendarLine; /** They left it three times, and are not asked any more until they say so. */ quiet?: true;
 }
 /** A file of its own (answers/time-page.ts). */
-export interface TimeViews { time: { in: Record<string, never>; out: TimePage } }
+export interface TimeViews { time: { in: { /** This browser has the extension that counts websites (#189): is it connected? */ sites?: 'on' | 'ask' }; out: TimePage } }
 /** What a phone knew before Vidura was there (#186). `ask`: whether it is to be brought in. `line`: from where and from when to when, with a way to take it out again. */
 export interface Past { of: 'health' | 'screen' | 'statement'; ask?: { title: Text; text: Text; yes: Text; no: Text }; line?: Text; out?: Text }
 export interface TrackViews {

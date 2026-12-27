@@ -82,6 +82,7 @@ const BREAKS = [
   ['the new address is not looked at afterwards', 'workers/online.ts', 'for (const at of [BASE, ...others(h).map((x) => `https://${x}`)])', 'for (const at of [BASE])', 'workers/shared/test/online.unit.test.ts', 'the page is asked for at both'],
   ['somebody who comes in at the new address is not asked for the old passkey', 'packages/phone/src/passkeys.ts', 'coming ? [...all.slice(first), ...all.slice(0, first)] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a passkey is asked for wherever the page is served from', 'packages/phone/src/here.ts', 'return ours(host, hosts) ? web :', 'return host ? web :', 'packages/phone/test/phone.test.ts', 'a passkey is asked for at our own'],
+  ['the small window says that nothing was counted, and something was', 'apps/extension/src/today.ts', '!all ? ', 'all ? ', 'apps/extension/test/count.test.ts', 'the small window'],
   ['time in an empty chair counts', 'apps/extension/src/count.ts', 'o.sound ? now : o.sure, now - AWAY)', 'now)', 'apps/extension/test/count.test.ts', 'two minutes without a touch'],
   ['a computer that slept was used', 'apps/extension/src/count.ts', 'if (now < o.seen || now - o.seen > GAP) return o.seen;', 'if (now < o.seen) return o.seen;', 'apps/extension/test/count.test.ts', 'a computer that slept'],
   ['a film plays on for a locked computer', 'apps/extension/src/count.ts', '!!l.shut || (!l.there', '(!l.there', 'apps/extension/test/count.test.ts', 'a lock ends it'],

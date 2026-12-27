@@ -1,6 +1,7 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
 import { addDays, canon, History, type Day, deviceOf, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
 import { settled, VERSIONS } from './apart.ts';
+import { focusesOf, focusHere } from './focus-now.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { besideOf } from './beside.ts';
 import { calmly } from './calm.ts';
@@ -572,6 +573,7 @@ export function createEngine(given: Options): Host {
       case 'limits': { const m = await import('./hours-record.ts'), { do: _, ...most } = cmd, wrong = m.limitWrong(ctx(), most); return wrong ? { ok: false, line: wrong === 'no' ? L.dayHas24 : L.usualIsLonger(m.usualDay(ctx())) } : change(() => { const c = ctx(), recs = m.limitRecs(c, most); if (!recs.length) return { ok: true }; return { ok: true, change: c.s.commit(c.w.me, recs).at }; }); }
       case 'takeOut': { const { takenOut } = await import('./past.ts').catch(() => { throw new NotRead('what was brought in could not be looked up'); }); return change(() => { const c = ctx(), ch = c.s.commit(me, takenOut(c, cmd.of)); return ch.ops.length ? { ok: true, change: ch.at, line: L.takenOut } : { ok: false }; }); }
       case 'gap': case 'appWord': case 'appsRight': { const { timeTold } = await import('./answers/time-page.ts').catch(() => { throw new NotRead('the page of time did not come'); }); return change(() => timeTold(ctx(), cmd)); }
+      case 'focus': { const { focusTapped } = await import('./focus-record.ts').catch(() => { throw new NotRead('the focus did not come'); }); return change(() => focusTapped(ctx(), cmd)); }
       case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
       case 'mistake': { const { at, made, what } = cmd, m = { at, made, what }; if (!isMistake(m)) return { ok: false }; note(m); return { ok: true }; }
       case 'ringHere': return ringHere(cmd);
@@ -587,6 +589,9 @@ export function createEngine(given: Options): Host {
   const later = (x: () => void) => { queueMicrotask(x); };
 
   const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void, rules = false) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}), ...(rules ? { rules } : {}) }; watches.add(w); if (talking && make !== status) { soon ??= setTimeout(drawAll, AWHILE); return () => { watches.delete(w); }; } later(() => { if (watches.has(w) && w.last === undefined && !adrift) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); remake(); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
+  /** What the phone and the extension get of a focus. Fetched when one runs, and the list goes out once more with it. */
+  let handing: typeof import('./focus-handed.ts') | undefined; const focusWords = async () => (handing ??= await import('./focus-handed.ts'));
+  const withFocus = (c: Ctx, a: Agenda): Agenda => { if (!focusHere(c)) return a; if (!handing) { busy(focusWords().then(() => { if (!over) refresh(); }).catch(() => { /* the next look asks again. Without it nothing is asked over an app */ })); return a; } const f = handing.focusing(c); return f ? { ...a, focus: f } : a; };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;
@@ -597,8 +602,10 @@ export function createEngine(given: Options): Host {
     const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     // Fetched with the first fact. When it does not come the fact stays in the phone's inbox, and is handed over again.
     const { filed } = await import('./inbox.ts'), paper = shared && String.fromCharCode(...shared.subarray(0, 5)) === '%PDF-' ? await paperwork() : undefined;
-    const now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
-    change(() => { id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(paper && id ? [paper.toRead(id)] : [])]); taken = next;
+    const focus = f.source === 'focus' ? await focusWords() : undefined, now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
+    change(() => { if (focus && f.source === 'focus') { const recs = focus.handed(then, f); if (recs.length) then.s.commit(me, recs); } else id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(paper && id ? [paper.toRead(id)] : [])]); taken = next;
+    // Somebody may have written there what nobody should be left alone with. It is read as anything they say is, and the page with the numbers stands in their day.
+    if (f.source === 'focus' && f.kind === 'pulled' && f.body.own && (await read()).telling.never(f.body.own) === 'care') await (await read()).turns.say(f.body.own, undefined, undefined, newId());
   };
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */
@@ -623,6 +630,8 @@ export function createEngine(given: Options): Host {
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
     if (saidOnBoth(c)) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }
   };
+  /** A focus whose end has come is written down as what it was. Whoever looks first does it, and every device would write the same. */
+  const settleFocus = () => { if (!over && !adrift && focusesOf(ctx()).some((r) => r.is === 'ended')) busy(import('./focus-record.ts').then((m) => { if (!over && !adrift) change(() => { const c = ctx(), recs = m.settleRecs(c); if (recs.length) c.s.commit(me, recs); }); }).catch(() => { /* the next look settles it */ })); };
   const readWaiting = (now?: true) => {
     const inAMinute = () => { /* it waits, and is tried again then */ }; if (reads) { busy(takeUp(now).catch(inAMinute)); return; }
     // With the rules comes the first look at what waits. Nobody who asks whether all is done waits for a day that is not shown yet.
@@ -632,7 +641,7 @@ export function createEngine(given: Options): Host {
   /** Mail may have a question in the bell, or a line about its last reading. Where it was never read, nothing is fetched. */
   const wakeMail = () => { if (o.mail && o.sql && kept(o.sql, 'mail')) busy(theMail().then(() => { if (!over) refresh(); }, () => { /* it is asked for again at the next opening */ })); };
   const wakeAll = () => { for (const p of papers?.wake() ?? []) busy(p); }, readShared = () => { if (papers) wakeAll(); else if (o.papers && o.sql && kept<Shared[]>(o.sql, 'shared')?.length) busy(paperwork().then(() => { if (!over) { wakeAll(); refresh(); } }, () => { /* it is asked for again at the next opening */ })); };
-  ruled(); if (o.shown) void o.shown.then(() => { if (!over) { tidy(); openShelves(); } }); else { tidy(); later(openShelves); } busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(wakeMail); later(() => { if (!over && !bank && repeatWaits(ctx())) busy(bankTold().then(() => { if (!over) refresh(); }).catch(() => { /* the next opening asks again */ })); }); later(met);
+  ruled(); if (o.shown) void o.shown.then(() => { if (!over) { tidy(); openShelves(); } }); else { tidy(); later(openShelves); } busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(wakeMail); later(() => { if (!over && !bank && repeatWaits(ctx())) busy(bankTold().then(() => { if (!over) refresh(); }).catch(() => { /* the next opening asks again */ })); }); later(met); later(settleFocus);
   const hasPlace = (): boolean => hasSlot('me');
   /** The place of this device was looked at, whatever came of it. A vault that does not open is no reason to wait for ever. */
   let looked = false;
@@ -661,14 +670,14 @@ export function createEngine(given: Options): Host {
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
     async groups(s: GroupStep): Promise<GroupBack> { try { return await (await theGroups()).step(s); } catch { return { ok: false, line: L.keys.failed }; } },
-    get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); refresh(); filesGo(); readWaiting(); countNow(); if (paced) busy(pace()); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
+    get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); settleFocus(); refresh(); filesGo(); readWaiting(); countNow(); if (paced) busy(pace()); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch(view, input, draw, failed) {
       used++;
       const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer' || view === 'different'); const wants = lacks(view); if (!wants) return begin();
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
-    agenda: (draw: (a: Agenda) => void) => watching((c) => agendaOf(listed(c)), draw as never),
+    agenda: (draw: (a: Agenda) => void) => watching((c) => withFocus(c, agendaOf(listed(c))), draw as never),
     // For the phone alone, and only once the groups are open: until then nobody knows which there are, and nothing is said.
     news: (draw) => watching(() => (over || adrift ? null : groups?.now() ? groups.news() : !(o.shelves ?? SHELVES) || !shares() ? [] : null), ((all: Watched[] | null) => { if (all) draw(all); }) as never),
     async take(facts, bytes) {

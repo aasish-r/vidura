@@ -11,6 +11,7 @@ const root = path.resolve(import.meta.dirname, '../../..');
 const BREAKS = [
   ['the question takes the place of a tab that is open already', '../extension/src/browser.ts', 'await c.tabs.create({ url: where(t.url!, { beside: String(t.id) }), index: t.index + 1, windowId: w.id, active: true });', 'await c.tabs.update(t.id, { url: where(t.url!, { beside: String(t.id) }) });', 'what stands in it is there afterwards'],
   ['a question without an answer keeps the site shut', '../extension/src/ask.ts', 'await on(); })();', '})();', 'it stands in nobody'],
+  ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],
@@ -206,7 +207,7 @@ const BREAKS = [
   ['an answer takes the bar from whoever writes', 'src/say/say.ts', '{ replace: true, stay: bar.held() }', '{ replace: true }', 'answer that opens a page'],
   ['the bar changes its height inside its own measuring', 'src/say/say-bar.tsx', 'requestAnimationFrame(() => { if (area.current) fit(); });', 'fit();', 'turning the phone with a long sentence'],
   ['the caret is moved a frame later', 'src/say/say-bar.tsx', 'b.setSelectionRange(b.value.length, b.value.length); }', 'requestAnimationFrame(() => b.setSelectionRange(b.value.length, b.value.length)); }', 'not moved again under the hand'],
-  ['a goal and its only line say one name twice', 'src/screens/track/index.tsx', 'named={g.cards.length === 1 && g.name === k.name}', '', '"Add yours" asks for a goal'],
+  ['a goal and its only line say one name twice', 'src/screens/track/index.tsx', 'named={g.cards.length === 1 && g.name === k.name}', '', '"Add a goal" asks for a goal'],
   ['an empty lane on Track has a dot', 'src/parts/drawing.tsx', '{here && <i class="dot" style={at(down(here))} />}', '<i class="dot" style={at(down(here ?? { x: 0.5, y: 0.5 }))} />', 'from the first day every page'],
   ['no figure is taken for an answer', 'src/screens/track/track-ask.tsx', "return sum && word !== undefined ?", "return word !== undefined ?", 'one tap, one question'],
   ['examples stack', 'src/say/draft.ts', 'const before = example ?? draft.value;', 'const before = draft.value;', 'an example goes under'],

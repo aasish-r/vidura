@@ -43,7 +43,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
     switch (a.do) {
       case 'task': case 'event': out.deeds.push({ do: a.do, what: what || said, ...whose, ...money, when, ...rhythm(a), ...ahead }); break;
       case 'move': case 'done': case 'drop': { const d: Deed = { do: a.do, what: of?.name ?? what, ...(of ? { id: of.ids[0] } : {}), ...money, when: a.do === 'move' ? when : past(a), ...ahead }; if (of || a.do === 'done') out.deeds.push(d); else lose(); break; }
-      case 'log': out.deeds.push({ do: 'log', what: of?.name ?? (what || said), ...(a.kind === 'cycle' ? { gloss: 'Period started' } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
+      case 'log': out.deeds.push({ do: 'log', what: of?.name ?? (what || said), ...(a.kind === 'cycle' ? { gloss: 'Period started' } : a.kind === 'work' ? { job: true as const } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
       case 'track': out.deeds.push({ do: 'track', what: a.kind === 'cycle' ? 'Cycle' : what || said, ...measure, when: {} }); break;
       case 'goal': out.deeds.push({ do: 'goal', what: what || said, ...money, ...measure, when: { ...(a.until ?? a.day ? { untilDay: a.until ?? a.day } : {}) }, ...rhythm(a) }); break;
       case 'put_in': case 'take_out': if (of?.goal) out.deeds.push({ do: 'log', what: of.name, id: of.ids[0], ...money, flow: a.do === 'put_in' ? 'in' : 'out', when: past(a) }); else lose(); break;
@@ -80,7 +80,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   if (h.me.noting) return written([{ do: 'note', what: said, when: {} }], h, quiet, base);
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
   const on = await h.road?.(); if (!on) return { ...base, line: say('failed', {}, quiet) };
-  const before = answers ? [...on.on.before ?? [], `They said: ${keep}. Nothing of it is written down yet. Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown } = given({ ...on.on, ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
+  const before = answers ? [...on.on.before ?? [], `They said: ${keep}. Nothing of it is written down yet. Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown } = given({ ...on.on, ...(h.me.places?.length ? { places: h.me.places } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), took: Took[] = [{ field: 'people', of: all('P') }, { field: 'medicines', of: all('M') }, { field: 'open', of: all('T') }, { field: 'goals', of: all('G') }, { field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'before', of: [...on.before, ...h.me.from?.last ?? []] }];
   const r = await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (danger(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), ...(why === 'no' || why === 'alone' ? {} : { again: true as const }) });
   if (!r.ok) return late(r.why); const x = heard(shown(r.out), ids); if (!x) return late('broken');

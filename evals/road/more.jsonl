@@ -28,3 +28,8 @@
 {"id":"m28","text":"pick up the tablets from the chemist","want":"task","not":["med_set"]}
 {"id":"m29","text":"Water the plants every day at 7","want":"task|event","not":["med_set"]}
 {"id":"m30","text":"Protein shake after the gym at 6 every day","not":["care","cannot"]}
+{"id":"t1","text":"I walked Tass for two hours yesterday","want":"log","takes":120,"not":["task","note"]}
+{"id":"t2","text":"worked six hours on friday","want":"log","takes":360,"kind":"work"}
+{"id":"t3","text":"was at the kiln from 9 till 1, orders to finish","want":"log","takes":240}
+{"id":"t4","text":"an hour and a half on the phone with the insurance this morning","want":"log","takes":90}
+{"id":"t5","text":"played chess with Kiran for 45 minutes last night","want":"log","takes":45,"notKind":"work"}

@@ -220,7 +220,7 @@
 .pick li + li { margin-top: 0; }
 .pick h2, .week-card h2 { font: var(--type-card); }
 .three .button { min-height: 44px; padding-inline: 13px; font: var(--type-meta-strong); }
-.time-wide { display: flex; width: 100%; min-height: 48px; justify-content: center; }
+.time-wide { display: flex; margin-inline: 16px; min-height: 48px; justify-content: center; }
 .three { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; border: 0; padding: 0; }
 .day-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 8px; margin-top: 12px; }
 .day-bars li { display: grid; grid-template-rows: 60px auto; justify-items: center; align-items: end; gap: 6px; font: var(--type-meta); color: var(--ink-2); }

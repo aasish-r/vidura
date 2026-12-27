@@ -18,6 +18,4 @@ export function ruleOf(x: Repeats, from: Day): Rule {
   if (o?.months) return { freq: 'month', ...n(o.months), monthDay: o.monthDay!, from: first, ...until }; if (o?.on || o?.weeks) return { freq: 'week', ...n(o.weeks), on: o.on!, from: first, ...until }; if (o) return { freq: 'day', ...n(o.every), from: first, ...until };
   return x.repeat === 'daily' ? { freq: 'day', from: first, ...until } : x.repeat === 'weekdays' ? { freq: 'week', on: [1, 2, 3, 4, 5], from: first, ...until } : x.repeat === 'monthly' ? { freq: 'month', monthDay: +first.slice(8), from: first, ...until } : x.repeat === 'weekly' ? { freq: 'week', on: [dow(first)], from: first, ...until } : { freq: 'day', from: first, until: first };
 }
-/** The first days on which it falls. */
-export const firstDays = (d: Repeats, from: Day, n: number): Day[] => { const r = ruleOf(d, from); return daysOf(r, r.from, addDays(r.from, 800)).slice(0, n); };
 

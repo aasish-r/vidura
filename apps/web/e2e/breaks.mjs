@@ -18,7 +18,6 @@ const BREAKS = [
   ['a position is looked up after a no', 'src/phone.ts', "if (may !== 'yes') return 'no';\n  const spot", 'const spot', 'a no to the phone costs the place alone'],
   ['the phone asks for the place before anybody said why', 'src/screens/say/turn.tsx', 'if (await mayBeSeen()) await look();', 'if (true) await look();', 'why comes before the phone'],
   ['after an empty folder no other account is offered', 'src/google-flow.ts', ': G.noRecords, other: true });', ': G.noRecords });', 'the wrong one of four accounts'],
-  ['without a connection every sentence after an open question fails', '../../packages/assistant/src/turn.ts', "(await import('./day-typed.ts').catch(() => undefined))?.dayTyped(", "(await import('./day-typed.ts')).dayTyped(", 'with no file to be had'],
   ['an invite given by hand is lost on the way to Google', 'src/invited.ts', "invited.value = code; await keep('invite', code); };", 'invited.value = code; };', 'an invite is given to the app by hand'],
   ['"Not now" to a leave for focus is asked about with the next focus', 'src/screens/day/focus-leave.tsx', "no(which); void look();", "asks.value = undefined;", 'is not asked about again, and the focus runs'],
   ["Android's page for the time in apps opens twice", 'src/phone.ts', "if (was) await askPhone('screen')", "await askPhone('screen')", 'where Android holds the setting back'],

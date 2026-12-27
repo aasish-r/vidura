@@ -1,7 +1,9 @@
 // Whoever reads a sentence where there is no AI to ask: the example life, and the page tests. What each sentence means is written down beside it, in the form that the AI answers in (#192). Nothing here understands anything.
-import { addDays, type Day } from '@vidura/core';
 import type { Done } from '@vidura/assistant/acting';
 import type { Relay } from '@vidura/engine/relay';
+
+type Day = NonNullable<Done['day']>;
+const addDays = (day: Day, n: number): Day => new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10) as Day;
 
 /** An act. `in`, `to`: so many days from the one on which it is said. `on`: the next such weekday, 0 for Sunday. `of`: the name of what it is about, as it stands on record. `who: '@'`: whoever is named. */
 export type Told = Partial<Omit<Done, 'id' | 'day' | 'until'>> & Pick<Done, 'do'> & { of?: string; in?: number; to?: number; next?: number; till?: number };

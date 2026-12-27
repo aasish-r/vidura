@@ -7,6 +7,7 @@ Vidura keeps one record of your life (tasks, money, body, time, words), draws it
 - Why it is the way it is: [`docs/design/philosophy.md`](docs/design/philosophy.md)
 - Every screen, drawn: [`docs/design/screens/`](docs/design/screens/) (source) and [`docs/design/shots/`](docs/design/shots/) (pictures)
 - Decisions: [`docs/decisions/`](docs/decisions/)
+- The big decisions, what testers said and what is weak, on one page: [`docs/review.md`](docs/review.md)
 - How we work: [`AGENTS.md`](AGENTS.md)
 
 ## Licence

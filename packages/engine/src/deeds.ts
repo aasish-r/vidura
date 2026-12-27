@@ -2,7 +2,7 @@
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
 import { addDays, balance, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, terms, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
-import { balanceOf, Draft, explain, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
+import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
@@ -38,9 +38,9 @@ const GUESSED_MINUTES = 30;
 const NO_NAME = /^(?:the|my|one|s|am|pm|baje|uhr|w[ao]l[aie]|meri|वाली|वाला|बजे|tablets?|pills?|capsules?|medicines?|goli|dawa|dawai)$/u, AN_HOUR = /(?<![\p{L}\p{M}])(?:morning|noon|afternoon|evening|night|subah|dopahar|sh?aa?m|raat|सुबह|दोपहर|शाम|रात|mañana|tarde|noche|manhã|noite|matin|midi|soir|nuit|morgen|mittag|abend|nacht|mattina|pomeriggio|sera|notte)(?![\p{L}\p{M}])|\d ?(?:am|pm|baje|बजे|uhr)|\d:\d\d/iu;
 
 /** `home`: the currency they live in. A payment in another one is its own line, and is never added in. */
-export function file(c: Ctx, all: Deed[], from: Id, home: string, here?: Go): Filed {
+export function file(c: Ctx, all: Deed[], from: Id, home: string, here?: Go, knows?: BankKnows): Filed {
   const deeds = all.map((d) => (d.do === 'correct' && d.what && d.money ? ofTwo(c, d) : d));
-  const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here), debt = (d: Deed) => Number(!!d.owes || !!d.part), moves = deeds.some((d) => d.do === 'move' && d.dose), last = (d: Deed) => debt(d) + (moves && d.dose && (d.do === 'log' || d.do === 'done') ? 2 : 0); f.goes = new Set(deeds.flatMap((d) => d.replaces ?? [])); for (const d of [...deeds].sort((a, b) => last(a) - last(b))) f.one(d);   // what is owed may be a part of a payment beside it. A dose that was taken is marked after its hour is moved: the other way round it would ring once more
+  const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here, knows), debt = (d: Deed) => Number(!!d.owes || !!d.part), moves = deeds.some((d) => d.do === 'move' && d.dose), last = (d: Deed) => debt(d) + (moves && d.dose && (d.do === 'log' || d.do === 'done') ? 2 : 0); f.goes = new Set(deeds.flatMap((d) => d.replaces ?? [])); for (const d of [...deeds].sort((a, b) => last(a) - last(b))) f.one(d);   // what is owed may be a part of a payment beside it. A dose that was taken is marked after its hour is moved: the other way round it would ring once more
   // Of one medicine everything that was said is done, or nothing: half of "the evening one to ten and the morning one to eight" is another plan than anybody had.
   const not = new Set(deeds.filter((d) => !f.keepsTo(d)).map((d) => f.medicineOf(d) ?? d)), cannot = deeds.flatMap((d, i) => (not.has(f.medicineOf(d) ?? d) ? [i] : [])); return cannot.length ? { recs: [], forget: [], cannot } : f.out();
 }
@@ -56,13 +56,19 @@ export function legsFor(c: Ctx, what: string, n: number, unit: string, from: Id,
   return { recs: f.out().recs as Rec[], effects };
 }
 
+/** What the bank has told of, fetched where there is anything (bank-knows.ts). */
+export type BankKnows = typeof import('./bank-knows.ts');
+/** Has a mail or a statement of a bank told of anything? */
+export const bankTold = (c: Ctx): boolean => c.s.once('a bank told', () => [...c.s.haps()].some((h) => h.from?.some((x) => x.as === 'bank mail' || x.as === 'statement')));
+
 class Filing {
   private readonly c: Ctx; private readonly d: Draft; private readonly from: Id; private readonly here?: Go;
   /** The hours that another deed of this sentence puts a new one in the place of. */
   goes = new Set<Id>();
   private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
   private readonly own: (kind: string) => Id;
-  constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
+  private readonly knows?: BankKnows;
+  constructor(c: Ctx, d: Draft, from: Id, here?: Go, knows?: BankKnows) { this.knows = knows; this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
   /** The medicine a deed is about, as it is called on record before the deed. */
   medicineOf(x: Deed): string | undefined { const r = x.id ? this.c.s.get(x.id) : undefined, name = isDose(this.c.s, r) ? doseName(this.c.s, r!) : x.dose || (x.repeat && x.when.at && (x.do === 'task' || x.do === 'event') ? medicineIn(x.what) : undefined); return name && fold(name.trim()); }
   /** The same for a medicine. An hour that is said rings, no medicine comes to have two doses at one minute, and a correction gives none the name of another one. */
@@ -424,7 +430,7 @@ class Filing {
     const effects = on ? this.forPlan(x, on.id, minor, currency) : this.legs(x, minor, currency); if (x.repeat) { this.put(this.thing('rhythm', text || 'Payment', { rule: this.rule(x), does: effects, ...(who ? { about: who } : {}) })); return; }
     const h = this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] });
     // The bank may have told of it before they did. Then it stands once, with the bank's figure, and that is said.
-    if (!x.owes) { const b = explain(h, this.d.k, this.d); if (b.joined) { this.bank.push(L.bankHasIt(b.shop ?? '', b.figure ? this.c.f.money(b.figure.bank, currency) : undefined)); return; } }
+    if (!x.owes && this.knows) { const b = this.knows.explain(h, this.d.k, this.d); if (b.joined) { this.bank.push(this.knows.bankHasIt(b.shop ?? '', b.figure ? this.c.f.money(b.figure.bank, currency) : undefined)); return; } }
     this.put(h);
   }
 

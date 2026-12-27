@@ -1,5 +1,7 @@
 # 134: The rules for reading a sentence come after the first day
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). The rules for reading are gone. The second file stays, with what is left to do about a sentence.*
+
 **V4, 22 December 2026.** Ordered by the lead, because opening the app had become 40% slower within a day.
 
 **The choice.** The engine is two files. The first one shows: the records, the days, every page. The second one, `packages/engine/src/reading.ts`, holds every rule about a sentence: what may leave, what is not kept, what is refused, and what is made of it. The worker fetches it half a second after the first day stands there, or at once when somebody speaks, picks an answer or says what they want to be called.

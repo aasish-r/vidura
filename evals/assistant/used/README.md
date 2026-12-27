@@ -1,6 +1,6 @@
 # The used release sets
 
-**Why they are here:** two independent readers marked real answers to these cases on 22 December 2026. The marks led to changes in the prompts and the code, so nothing here is unseen any more. It is free to read and to tune on. `run.mjs` and `spoken.mjs` take `--set used`.
+**Why they are here:** two independent readers marked real answers to these cases on 22 December 2026. The marks led to changes in the prompts and the code, so nothing here is unseen any more. It is free to read and to tune on. `spoken.mjs` takes `--set used`.
 
 | | First set | Second set |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # The fourth release set, now used
 
-**Why it is here:** the lead ran it on the fourth voice round, and its misses in reading were read. They led to changes in the fifth, so nothing here is unseen any more. Free to read and to tune on. `run.mjs` and `spoken.mjs` take `--set used4`, and its answers are saved with the rest. The cases are as their author wrote them, apart from what `evals/README.md` names. What follows is the author's own page.
+**Why it is here:** the lead ran it on the fourth voice round, and its misses in reading were read. They led to changes in the fifth, so nothing here is unseen any more. Free to read and to tune on. `spoken.mjs` takes `--set used4`, and its answers are saved with the rest. The cases are as their author wrote them, apart from what `evals/README.md` names. What follows is the author's own page.
 
 The fourth set, written on 22 December 2026, after the first three were used up (`../used/`, `../used2/`, `../used3/`). No model has been run on it.
 
@@ -28,9 +28,7 @@ Each case names its `person`. Everything else is as in `evals/README.md`, with t
 **The facts are worded as the app words them** (`packages/core/src/facts.ts`, `packages/engine/src/look.ts`), in the app's order. A way is offered only when a yes costs a move, a skip or money, as in `futures.ts`. A no costs the thing itself, or money that would not come in. One person has one fund that spare money comes from, so every purchase of theirs takes from the same one.
 
 ```
-node evals/assistant/run.mjs gold --set release        # no key, no cost
 node evals/assistant/spoken.mjs gold                   # no key, no cost. On build/voice3, add --set release
-node evals/assistant/run.mjs live --yes-spend --set release --times 3 --max-dollars 0.10
 node evals/assistant/spoken.mjs live --yes-spend --set release --max-dollars 0.30
 ```
 

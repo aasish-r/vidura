@@ -9,7 +9,6 @@
 //              node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines --model claude-opus-5-5 --effort low
 //   --model and --effort try another writer for this run. Nothing it writes is saved, and what ships stays as it is. See TRIALS in live.mjs.
 import fs from 'node:fs';
-import { inAnother } from '../../packages/assistant/src/other-tongue.ts';
 import { judge, speak } from './judge.mjs';
 import { mode, recorder, timing, trial } from './live.mjs';
 import { at, jsonl, kept } from './phone.mjs';
@@ -20,10 +19,10 @@ if (!live && !gold && !rec.exists) { console.log('Nothing is recorded yet, so no
 if (!/^(weigh|recall)?$/.test(job)) { console.error(`No such job: ${job}`); process.exit(2); }
 if (!/^(all|used(?:[3-9]|1[0-2])?|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
 let send = live ? rec.live(+opt('max-dollars', '0.60'), args.includes('--stale'), other) : rec.recorded; const samples = [];
-/** A sentence in another language is kept and never weighed or looked up (#183), so its row judges nothing any more. */
-const elsewhere = (said) => inAnother(said, false);
+/** Vidura speaks English only (#183), so a row in another language judges nothing any more. */
+const elsewhere = (c) => c.english === false;
 const only = opt('only', '')?.split(',').filter(Boolean);
-const JOBS = [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']].filter(([j]) => !job || j === job), casesOf = (file) => [...(set === 'all' ? jsonl(file) : []), ...(set === 'all' ? ['used', 'used3', 'used4'] : [set]).flatMap((x) => kept(x, file))].filter((x) => !elsewhere(x.said) && (!gold || x.gold) && (!only.length || only.includes(x.id)));
+const JOBS = [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']].filter(([j]) => !job || j === job), casesOf = (file) => [...(set === 'all' ? jsonl(file) : []), ...(set === 'all' ? ['used', 'used3', 'used4'] : [set]).flatMap((x) => kept(x, file))].filter((x) => !elsewhere(x) && (!gold || x.gold) && (!only.length || only.includes(x.id)));
 const all = async (s) => { for (let i = 0; i < times; i++) for (const [job, file] of JOBS) for (const c of casesOf(file)) await speak(job, c, s); }, most = +opt('max-dollars', '0.60');
 if (live) send = args.includes('--batch') && !other ? await rec.batch(most, args.includes('--stale'), all, set === 'all' && times === 1) : await rec.ahead(most, args.includes('--stale'), other, all);
 let failed = false;

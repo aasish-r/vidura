@@ -1,5 +1,7 @@
 # 182 · A time counted from now is read on the phone, or offered first
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). `from-now.ts` is gone with the other rules, and the AI counts from now.*
+
 23 December 2026 · team I1, on the owner's first try on a real phone. The core for English and Hindi is G1's (`from-now.ts`)
 
 **The rule.** Nobody is asked back what they said. "Drink water in 3 minutes", in any order, in English, Hindi and Telugu, is set for that minute, and the answer says it: "I will remind you to drink water at 15:29." The name never holds the time.

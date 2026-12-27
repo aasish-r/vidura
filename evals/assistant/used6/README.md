@@ -1,6 +1,6 @@
 # The sixth release set, now used
 
-**Why it is here:** it was run once on the sixth round, on 22 December 2026: reading of 90, today's form 79 and the short form 80. So the next count has to come from sentences that nobody has tuned on. Free to read and to tune on. `run.mjs` and `spoken.mjs` take `--set used6`, and it stands outside `all`, as `used5` does.
+**Why it is here:** it was run once on the sixth round, on 22 December 2026: reading of 90, today's form 79 and the short form 80. So the next count has to come from sentences that nobody has tuned on. Free to read and to tune on. `spoken.mjs` takes `--set used6`, and it stands outside `all`, as `used5` does.
 
 **Three keys were mended when it moved here, after the round and by the lead's decision. The counts of the round stand as they were:**
 
@@ -46,9 +46,7 @@ Each case names its `person`. Everything else is as in `evals/README.md`, with t
 Amounts are only in currencies that the phone's own reader knows and that have hundredths.
 
 ```
-node evals/assistant/run.mjs gold --set release        # no key, no cost
 node evals/assistant/spoken.mjs gold --set release     # no key, no cost
-node evals/assistant/run.mjs live --yes-spend --set release --times 3 --max-dollars 0.10
 node evals/assistant/spoken.mjs live --yes-spend --set release --max-dollars 0.30
 ```
 

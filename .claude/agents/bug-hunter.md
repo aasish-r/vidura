@@ -25,6 +25,6 @@ Worst first, at most ten. For each: what somebody does, step by step, with date,
 ## In Vidura
 
 - `node evals/hunt/prepare.ts <commit> <an empty folder outside the repository> hunt-2` makes the tree, the folders and a task for each of eight parts. `evals/hunt/README.md` says how, `evals/hunt/rules.md` holds the working rules.
-- `packages/engine/src/host.ts` has `createEngine`. Where a model answers in between, give its reading by hand, say so, and try a second reading that a good model might give as well.
-- For a change to the reader: `node tools/read-both.ts <commit before>` shows every sentence of `evals/` that is read otherwise.
+- `packages/engine/src/host.ts` has `createEngine`. Only a model reads what a person says: give its reading by hand, say so, and try a second reading that a good model might give as well.
+- For a change to what the model is told: only the real one shows what it reads otherwise (`evals/road/run.mjs`), and that is a paid run, which you do not start.
 - Dangerous is above all a medicine that rings wrongly or not at all, money that is counted twice, and words that are lost. All people are invented.

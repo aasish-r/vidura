@@ -1,5 +1,7 @@
 # 213 Money that nobody can place stands in the person's words
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). No code looks at the sentence again. The AI is told to file no money where it is not clear whose it was, and to write a note.*
+
 Decided 27 December 2026 by C4, after six invented people were played with the real model ([#179](https://github.com/aasish-r/vidura/issues/179), [#182](https://github.com/aasish-r/vidura/issues/182) A2, A4, A5).
 
 **The choice.** Code looks again at what a model made of four kinds of sentence. Where the words do not say whose money it was, or how much of it is still to come, no entry is made. The words are kept as a note, and the answer says that no money was counted.

@@ -5,7 +5,7 @@
 - Use the real product code, not a copy or a mock of it. `packages/engine/src/host.ts` has `createEngine`; its tests show how it is started, with a fixed clock, with a database, and with two devices.
 - About five minutes of work. No whole test suites, no builds, no browser, no live AI model, no network, no GitHub. Stop only what you started.
 - Do not use the project's issues or boards, and do not look for lists of known bugs.
-- A find counts only if you ran it and saw it. Some sentences are read by the device alone, others by an AI model. Where you give the model's reading by hand, say so, give the reading that a good model would give, and try a second one that it might give as well.
+- A find counts only if you ran it and saw it. What a person says is read by an AI model, and none is live here. Where you give its reading by hand, say so, give the reading that a good model would give, and try a second one that it might give as well.
 - All people are invented.
 
 Report as your final answer, worst first, at most ten finds. For each:

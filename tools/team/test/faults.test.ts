@@ -10,7 +10,7 @@ import { RULES } from '../../safe/quick.ts';
 
 const real = path.resolve(import.meta.dirname, '../../..');
 test('tests, tools and words are no part of the app, and one file of the app among them is enough', () => {
-  assert.ok(!touchesApp(['packages/engine/test/a.test.ts', 'apps/web/e2e/x.spec.ts', 'packages/engine/tools/breaks.mjs', 'workers/count-breaks.mjs', 'apps/android/breaks.mjs', 'tools/team/push.ts', 'docs/testing.md', 'AGENTS.md', '.github/workflows/check.yml', 'evals/hunt/all.ts']));
+  assert.ok(!touchesApp(['packages/engine/test/a.test.ts', 'apps/web/e2e/x.spec.ts', 'packages/engine/tools/breaks.mjs', 'workers/count-breaks.mjs', 'apps/android/breaks.mjs', 'tools/team/push.ts', 'docs/testing.md', 'AGENTS.md', '.github/workflows/check.yml', 'evals/hunt/prepare.ts']));
   for (const f of ['packages/engine/src/turns.ts', 'apps/web/src/look/wide.css', 'workers/vault/src/vault.ts', 'apps/android/app/src/main/java/day/vidura/app/Rings.kt', 'package-lock.json']) assert.ok(touchesApp(['docs/testing.md', f]), f);
 });
 test('only green, only this commit, only against this main or one before it', () => {
@@ -19,7 +19,7 @@ test('only green, only this commit, only against this main or one before it', ()
 });
 test('the careful ones alone are not all', () => { const l = { commit: 'c', base: 'm', list: 'engine', green: true, careful: true }, same = (a: string, b: string) => a === b; assert.ok(green([l], 'engine', 'c', 'm', same)); assert.ok(!green([l], 'engine', 'c', 'm', same, true)); });
 test('danger, medicines, keys and what leaves the device are careful, and a day, a sum or a page is not', () => {
-  for (const f of ['packages/assistant/src/care.ts', 'packages/assistant/src/dying.ts', 'packages/assistant/src/dose-said.ts', 'packages/engine/test/both-said.test.ts', 'packages/engine/src/twins.ts', 'packages/engine/test/medicine-hours.test.ts', 'packages/assistant/src/mask.ts', 'packages/assistant/src/gate.ts', 'packages/assistant/src/relay.ts', 'packages/assistant/src/jobs.ts', 'packages/assistant/src/prompts/understand.ts', 'packages/crypto/src/rules.ts', 'packages/sync/src/account.ts', 'packages/engine/src/vault.ts', 'packages/engine/src/keys.ts', 'workers/vault/src/vault.ts', 'apps/web/src/screens/keys/gate.tsx', 'apps/web/src/google.ts', 'apps/android/app/src/main/java/day/vidura/app/Locks.kt']) assert.ok(careful(f), f);
+  for (const f of ['packages/assistant/src/care.ts', 'packages/assistant/src/one-road.ts', 'packages/assistant/src/acting.ts', 'packages/assistant/src/before.ts', 'packages/assistant/src/no-connection.ts', 'packages/assistant/src/medicine-act.ts', 'packages/engine/test/both-said.test.ts', 'packages/engine/src/twins.ts', 'packages/engine/test/medicine-card.test.ts', 'packages/assistant/src/mask.ts', 'packages/assistant/src/relay.ts', 'packages/assistant/src/jobs.ts', 'packages/assistant/src/prompts/act.ts', 'packages/crypto/src/rules.ts', 'packages/sync/src/account.ts', 'packages/engine/src/vault.ts', 'packages/engine/src/keys.ts', 'workers/vault/src/vault.ts', 'apps/web/src/screens/keys/gate.tsx', 'apps/web/src/google.ts', 'apps/android/app/src/main/java/day/vidura/app/Locks.kt']) assert.ok(careful(f), f);
   for (const f of ['packages/engine/src/answers/day.ts', 'packages/assistant/src/amounts.ts', 'packages/money/src/sums.ts', 'apps/web/src/router.ts', 'apps/web/src/look/wide.css', 'packages/engine/src/agenda.ts', 'apps/web/src/screens/track/track.tsx']) assert.ok(!careful(f), f);
 });
 test('every list of planted faults that is looked at before a push is known here', () => {

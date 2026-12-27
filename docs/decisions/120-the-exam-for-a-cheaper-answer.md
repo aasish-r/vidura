@@ -1,5 +1,7 @@
 # 120: What a cheaper way has to prove
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). The one reader is measured by `evals/road/run.mjs`, and `ask.mjs` and `exam.mjs` compare only who writes a line.*
+
 **M1, 22 December 2026. Written before the first live run,** so that no figure could bend it.
 
 **Choice.** Asking and scoring are two programs. `ask.mjs` puts the same sentences to several settings in the same minutes and saves every answer with its tokens and its wait. `exam.mjs` runs the phone's own code over the saved answers, as often as anybody likes and for nothing. A setting is *today's* or it is *another way*, and the two are always compared on the same sentences.

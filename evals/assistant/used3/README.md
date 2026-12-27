@@ -1,6 +1,6 @@
 # The third release set, now used
 
-**Why it is here:** two blind readers marked real answers to these cases on 22 December 2026, and the misses in reading were read. Both led to changes in the fourth voice round, so nothing here is unseen any more. Free to read and to tune on. `run.mjs` and `spoken.mjs` take `--set used3`, and its answers are saved with the rest.
+**Why it is here:** two blind readers marked real answers to these cases on 22 December 2026, and the misses in reading were read. Both led to changes in the fourth voice round, so nothing here is unseen any more. Free to read and to tune on. `spoken.mjs` takes `--set used3`, and its answers are saved with the rest.
 
 The questions, the sentences and the facts are as their author wrote them. Good lines written by hand (`gold`) and what a line is expected to hold (`expect`) were rewritten where the rules of the voice changed; `evals/README.md` says which.
 
@@ -28,9 +28,7 @@ Each case names its `person`. Everything else is as in `evals/README.md`, with t
 **The facts are worded as the app words them** (`packages/core/src/facts.ts`, `packages/engine/src/look.ts`), in the app's order. A way is offered only when a yes costs a move, a skip or money, as in `futures.ts`. A no costs the thing itself, or money that would not come in.
 
 ```
-node evals/assistant/run.mjs gold --set used3        # no key, no cost
 node evals/assistant/spoken.mjs gold --set used3                # no key, no cost
-node evals/assistant/run.mjs live --yes-spend --set used3 --times 3 --max-dollars 0.10
 node evals/assistant/spoken.mjs live --yes-spend --set used3 --max-dollars 0.30
 ```
 

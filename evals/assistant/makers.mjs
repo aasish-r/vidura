@@ -24,7 +24,7 @@ const chat = { // the form most others have copied. `b` is the request as our re
   read(m, schema) {
     const c = m.choices?.[0], u = m.usage ?? {}, cached = u.prompt_cache_hit_tokens ?? u.prompt_tokens_details?.cached_tokens ?? 0;
     const stop = c?.finish_reason === 'stop' ? 'end_turn' : c?.finish_reason === 'content_filter' ? 'refusal' : 'max_tokens';
-    let r = reply({ stop_reason: stop, content: [{ type: 'text', text: c?.message?.content ?? '' }] }, schema.properties.acts && !schema.required.includes('unsure') ? 'short' : 'whole');
+    let r = reply({ stop_reason: stop, content: [{ type: 'text', text: c?.message?.content ?? '' }] });
     if ('out' in r && !fits(schema, r.out)) r = { no: 'garbled' };
     return { ...r, tokens: [(u.prompt_tokens ?? 0) - cached, 0, cached, u.completion_tokens ?? 0, u.completion_tokens_details?.reasoning_tokens ?? 0] };
   },
@@ -43,7 +43,7 @@ const google = {
   read(m, schema) {
     const u = m.usage ?? {}, cached = u.total_cached_tokens ?? 0, thought = u.total_thought_tokens ?? 0, text = (m.steps ?? []).filter((s) => s.type === 'model_output').flatMap((s) => s.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('');
     const stop = m.status === 'completed' ? (text ? 'end_turn' : 'refusal') : m.status === 'incomplete' ? 'max_tokens' : 'refusal';
-    let r = reply({ stop_reason: stop, content: [{ type: 'text', text }] }, schema.properties.acts && !schema.required.includes('unsure') ? 'short' : 'whole');
+    let r = reply({ stop_reason: stop, content: [{ type: 'text', text }] });
     if ('out' in r && !fits(schema, r.out)) r = { no: 'garbled' };
     return { ...r, tokens: [(u.total_input_tokens ?? 0) - cached, 0, cached, (u.total_output_tokens ?? 0) + thought, thought] };
   },
@@ -52,7 +52,7 @@ export const MAKERS = {
   google: { url: 'https://generativelanguage.googleapis.com/v1beta/interactions', key: 'GEMINI_API_KEY', ...google },
   deepseek: { url: 'https://api.deepseek.com/chat/completions', key: 'DEEPSEEK_API_KEY', ...chat },
   // Answers by itself, so that the adapter can be tried without a key and without the net.
-  standin: { ...chat, answer: () => ({ choices: [{ finish_reason: 'stop', message: { content: '{"acts":[{"do":"words","what":"a word","gloss":"","who":"","amount":"","day":"","time":"","until":"","repeat":""}],"unsure":"none"}' } }], usage: { prompt_tokens: 100, prompt_cache_hit_tokens: 60, completion_tokens: 10 } }) },
+  standin: { ...chat, answer: () => ({ choices: [{ finish_reason: 'stop', message: { content: '{"kind":"everyday"}' } }], usage: { prompt_tokens: 100, prompt_cache_hit_tokens: 60, completion_tokens: 10 } }) },
 };
 export async function askMaker(w, b, signal) {
   const m = MAKERS[w.maker], req = m.ask(b, w); let got;

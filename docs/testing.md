@@ -11,7 +11,7 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **`npm run check` takes about five minutes on four processors, and under two on GitHub**, where four machines share the tests: `gh workflow run check.yml --ref <your branch>`. While nothing waits there, use it and work on meanwhile. A run on GitHub of the tree you close with counts as `check` in the line below.
 
-**`check` plays the evaluation sets too, when a file they hang on has changed** (`tools/safe/sets.ts`, about a minute more on four processors, and half a minute when one is red). The list is the one in `.github/workflows/evals.yml`. A set that your branch turned red stops the push and names the sentences. One that was red on `main` already, or whose answers are only stale, is a line. The hours and the parted sentences take minutes each and stay with GitHub.
+**`check` plays the evaluation sets too, when a file they hang on has changed** (`tools/safe/sets.ts`, about a minute more on four processors, and half a minute when one is red). The list is the one in `.github/workflows/evals.yml`. A set that your branch turned red stops the push and names the sentences. One that was red on `main` already, or whose answers are only stale, is a line. The parted sentences take minutes and stay with GitHub. What the AI reads is in none of them until its answers are recorded again (`evals/road/run.mjs`).
 
 **We build for Android and Chrome** (the owner, 27 December). Safari's engine, Firefox, the Mac and the simulated iPhone start only when somebody asks: `-F safari=true` for `web.yml`, `-F others=true` for `engine.yml`, and `SAFARI=1` for `npm run tested`. A red there holds nothing up.
 

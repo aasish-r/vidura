@@ -44,7 +44,7 @@ Flight mode off. Tap in the bar, then the microphone **on the keyboard**.
 
 ## What to send back
 
-The words as they stood in the bar, for each number, with the phone and its version. They go into `evals/heard/said.txt`. Three things decide whether testers can be told to speak:
+The words as they stood in the bar, for each number, with the phone and its version. A sentence that came out wrong goes into `evals/road/more.jsonl`. Three things decide whether testers can be told to speak:
 
 - **8, 9 and 12 lose and double nothing.**
 - **1, 2 and 3 are right in English.**

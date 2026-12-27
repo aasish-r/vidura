@@ -30,4 +30,4 @@ Count both mistakes side by side: what got through, and what was stopped for not
 - Two models failed on the same cases. The causes were in our code and prompt.
 - Cases picked because one writer had failed on them, and then given to the other: the other looks better by chance alone. Ask both writers all cases, or say that it is no comparison.
 - Saved answers flatter today's setting once code was mended with them in view. Ask it anew beside the new one.
-- Before paying for answers, put a perfect one, written by hand, where the model's would go, and run your own code on it. What still fails is yours, and it costs nothing (here `evals/assistant/perfect.mjs`, two seconds).
+- Before paying for answers, put a perfect one, written by hand, where the model's would go, and run your own code on it. What still fails is yours, and it costs nothing (here `evals/assistant/spoken.mjs gold`, a few seconds).

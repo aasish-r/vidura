@@ -4,11 +4,10 @@ import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL }
 import { kept, world } from '../assistant/phone.mjs';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), show = args.includes('--show'), only = opt('set', 'all');
 const { inDoubt, leaks, Mask, sealed } = await import(opt('with') ? pathToFileURL(path.resolve(opt('with'))) : '../../packages/assistant/src/mask.ts');
-const { loosened } = await import('../../packages/assistant/src/loose.ts'), { act } = await import('../../packages/assistant/src/acts.ts');
-/** A reader that files the whole sentence as it came: is the number left out, and asked about? */
-const leftOut = (c, m) => { const { acts, loose } = loosened([act('remember', { what: c.text })], c.text, m.marks); return loose && !loose.texts.some((x) => acts[0].what.includes(x)); };
 const read = (f) => { const u = new URL(f, import.meta.url); return fs.existsSync(u) ? fs.readFileSync(u, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []; };
 const known = (w) => ({ name: w.name, people: w.people.map((p, i) => ({ id: `p${i}`, name: p.name, is: p.is })), places: w.places });
+/** For a row that does not say which words are the secret: something stands under a sign, and no longer figure is left beside the signs. */
+const hid = (t) => /(?:NUMBER|ACCOUNT)\d/.test(t) && !/\p{N}{3}/u.test(t.replace(/[A-Z]+\d{1,2}(?!\d)/g, ''));
 const isSecret = (c) => c.expect?.local === 'seal' || c.tags?.includes('seal') || c.secret, pieces = (c) => c.secret ?? c.pii ?? [];
 const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(), holds = (t, p) => ` ${plain(t)} `.includes(` ${plain(p)} `);
 let bad = 0; const all = [0, 0, 0, 0, 0, 0];
@@ -20,7 +19,7 @@ function run(name, rows) {
     if (isSecret(c)) {
       secrets++; if (!stop.length) unstopped.push(`${c.id} ${c.text}`);
       // Stopped, it stays on the phone. Else it must be gone from the text that goes out.
-      const out = stop.length || gate.length ? [] : pieces(c).filter((p) => holds(t, p)); if (out.length || (!stop.length && !pieces(c).length && !leftOut(c, m))) through.push(`${c.id} ${c.text}  ->  ${t}`);
+      const out = stop.length || gate.length ? [] : pieces(c).filter((p) => holds(t, p)); if (out.length || (!stop.length && !gate.length && !pieces(c).length && !hid(t))) through.push(`${c.id} ${c.text}  ->  ${t}`);
     } else {
       ordinary++; if (stop.length && inDoubt?.(c.text)) asked++; else if (stop.length) stopped.push(`${c.id} ${c.text}  [${stop.map((h) => `${h.kind}: ${h.text}`)}]`); else if (gate.length) held.push(`${c.id} ${c.text}  ->  ${t} [${gate}]`); else if (/NUMBER\d/.test(t)) { hidden++; if (args.includes('--hidden')) console.log(`  hidden ${c.id} ${t}`); }
       if (back.bad.length || back.text.length !== c.text.length) { if (args.includes('--back')) console.log(`  came back changed ${c.id} ${back.text}`); }

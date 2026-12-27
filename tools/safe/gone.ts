@@ -3,7 +3,7 @@
 //
 // Three kinds of rows, and only the first goes by itself:
 //   - the file that the row breaks is gone: the row goes.
-//   - the file is there and the line in it is not: it is named. If you have cut pieces out of that file, say so with `--cut packages/assistant/src/turn.ts`, and they go too. Otherwise somebody has only moved the line, and the row is mended.
+//   - the file is there and the line in it is not: it is named. If you have cut pieces out of that file, say so with `--cut packages/assistant/src/one-road.ts`, and they go too. Otherwise somebody has only moved the line, and the row is mended.
 //   - what it breaks is still there, and only its test is gone: it is named and never goes by itself. The app still does this, and nothing holds it any more.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

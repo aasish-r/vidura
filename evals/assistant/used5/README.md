@@ -1,6 +1,6 @@
 # The fifth release set, now used
 
-**Why it is here:** this set has done its work. It has been run and its results are known, so the next count has to come from sentences that nobody has tuned on. A sixth set took its place in `../release/`. Free to read and to tune on. `run.mjs` and `spoken.mjs` take `--set used5`.
+**Why it is here:** this set has done its work. It has been run and its results are known, so the next count has to come from sentences that nobody has tuned on. A sixth set took its place in `../release/`. Free to read and to tune on. `spoken.mjs` takes `--set used5`.
 
 The cases were moved exactly as they are. One key was mended later, by the lead's decision: in **k29** 20,000 is still to come from the customer, so it is a right sum (`sums`).
 
@@ -38,9 +38,7 @@ Each case names its `person`. Everything else is as in `evals/README.md`, with t
 No case has an amount in yen: `score.mjs` and `phone.mjs` count every currency in hundredths, and the phone's own reader does not do that for yen. That is worth mending before such a case is written.
 
 ```
-node evals/assistant/run.mjs gold --set release        # no key, no cost
 node evals/assistant/spoken.mjs gold --set release     # no key, no cost
-node evals/assistant/run.mjs live --yes-spend --set release --times 3 --max-dollars 0.10
 node evals/assistant/spoken.mjs live --yes-spend --set release --max-dollars 0.30
 ```
 

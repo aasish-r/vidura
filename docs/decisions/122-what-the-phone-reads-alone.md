@@ -1,5 +1,7 @@
 # 122: The phone reads no more by itself than today
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). The phone reads nothing by itself any more: with no AI the words are kept, and everything can be filled in by hand.*
+
 **M1, 22 December 2026.**
 
 **Choice.** Exact commands stay the only sentences the phone acts on without a model. The simple shapes it knows ("lunch 400") stay what they are: a first guess for when nobody can be reached.

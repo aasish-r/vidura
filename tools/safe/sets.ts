@@ -10,10 +10,10 @@ import { changed } from './changed.ts';
 import { matters, read } from './stale.ts';
 
 /** Minutes each, and GitHub plays them in parts. */
-const LONG = /evals\/(hours\/run|unread\/parted)\.mjs/;
+const LONG = /evals\/unread\/parted\.mjs/;
 /** Half a minute each. They begin first, so that none of them is left alone at the end. */
-const SLOW = /evals\/(guard\/score|heard\/\w+|unread\/holes)\.mjs/;
-/** Every set of the workflow as the arguments for node, and the long ones that are left to GitHub. */
+const SLOW = /evals\/(unread\/holes|assistant\/spoken)\.mjs/;
+/** Every set of the workflow as the arguments for node, and what is left to GitHub. */
 export function listed(yml: string): { sets: string[][]; left: string[] } {
   const all = yml.split('\n').filter((l) => /^\s*(- )?run: .*evals\//.test(l)).map((l) => l.replace(/^\s*(- )?run: /, '').replace(/\s+#.*$/, '').trim());
   const plain = all.filter((l) => /^node [\w./=, -]+$/.test(l) && !LONG.test(l));

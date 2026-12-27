@@ -67,6 +67,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it, and no yes and no no stands in it: only what is on record, with its name, its day and its hour (decision 151).
   if (dosing) {
     const last = !h.me.doseDay && rules!.asksWhen(said, dosing), days = h.me.doseDay ? [h.me.doseDay] : dosing.days.length ? dosing.days : [w.day ?? h.me.today];
+    const week = h.me.doseDay || last ? undefined : rules!.weekAsked(usual(said, meds), h.me.today); if (week) { const l = await h.look({ ...q[0], took: { days: week } }); if (l.dose) return { ...a, state: 'done', line: rules!.doseAnswer(l.dose, said, { ...dosing, days: week, odd: undefined, week: true }, h, v) }; }
     // Which day it is about is in their words. A week, or a day that nobody understood, is asked, and never answered with today (#77 h).
     if (!h.me.doseDay && !last && (dosing.odd || (!dosing.days.length && (w.week || w.month || w.untilDay || (w.day && w.day > h.me.today))))) return { ...a, state: 'asking', question: rules!.whichDay(dosing, h, v) };
     const l = await h.look({ ...q[0], took: { days, ...(last ? { last: true as const } : {}) } }); if (l.dose) return { ...a, state: 'done', line: rules!.doseAnswer(l.dose, said, { ...dosing, days }, h, v) };
@@ -78,7 +79,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   }
   for (const x of q) await look(x);
   // Whole days are told whole, by code: a model that words them could leave out the dentist (#153).
-  if (seen.plan && h.days) { const told = (await import('./own-days.ts')).daysLine(seen.plan, await h.days(seen.plan), h, v); if (told) return { ...a, state: 'done', ...told }; }
+  if (seen.plan && h.days) { const told = (await import('./asked-days.ts')).daysLine(seen.plan, await h.days(seen.plan), h, v); if (told) return { ...a, state: 'done', ...told }; }
   // What somebody must not have: every line there is, the warnings first. A model could leave one out.
   if (seen.never) return { ...a, state: 'done', show: seen.found.map((f) => f.id), line: neverLine(seen.never, quiet) };
   // Two devices corrected the same fact apart. No model says which one is right, and neither do we.
@@ -91,7 +92,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   /** What somebody must not have, word for word and before whatever is said next. */
   const first = (): string => (seen.must?.length ? neverLine({ warn: seen.must, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '');
   /** "I know of no call with Kiran." Said instead of the nearest thing that shares a word with it, whoever read the question (#153). */
-  const none = async () => { if (!seen.noSuch || !h.days || seen.sums.length || !q[0].what) return undefined; const m = await import('./own-days.ts'), named = { ask: 'when' as const, what: m.askedDays(said, h.me.today, h.me.now)?.what ?? (q[0].who && !q[0].what.includes(q[0].who.name) ? `${q[0].who.name}: ${q[0].what}` : q[0].what), from: h.me.today, to: h.me.today }; return m.notOnRecord(named, await h.days(named), h, v); };
+  const none = async () => { if (!seen.noSuch || !h.days || seen.sums.length || !q[0].what) return undefined; const m = await import('./asked-days.ts'), named = { ask: 'when' as const, what: m.askedDays(said, h.me.today, h.me.now)?.what ?? (q[0].who && !q[0].what.includes(q[0].who.name) ? `${q[0].who.name}: ${q[0].what}` : q[0].what), from: h.me.today, to: h.me.today }; return m.notOnRecord(named, await h.days(named), h, v); };
   if (!any()) { const no = await none(); if (no && !first()) return { ...a, state: 'done', ...no }; }
   if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [first(), nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });

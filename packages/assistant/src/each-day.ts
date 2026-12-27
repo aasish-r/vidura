@@ -1,12 +1,14 @@
 // Several days in one sentence, each with an hour of its own: "today at 5 pm and tomorrow at 9 am" (#149). Two hours are two rings, and none of them is put on the other's day.
 // Read word for word on the phone, and only where every word has its place. Anything else goes the usual way, which asks. No native speaker has read the words.
-import { addDays, type Day } from '@vidura/core';
-import { act, type Deed } from './acts.ts';
+import { addDays, type Day, dow } from '@vidura/core';
+import { act, type Act, type Deed } from './acts.ts';
 import { clocked } from './clock.ts';
 import { cap, plainVoice } from './confirm.ts';
+import { resolveDay } from './days.ts';
 import { placesIn, rhythmIn, type Said, TOO } from './days-said.ts';
-import type { Answer, Hands, Medicine, Pending } from './hands.ts';
+import type { Answer, Hands, Medicine, Option, Pending } from './hands.ts';
 import { say, type Voice } from './lines.ts';
+import { inSentence } from './phrase.ts';
 import { doseIn } from './medicine.ts';
 import { onDays } from './rhythm.ts';
 import { ANY, askTime, does, filed, gate, namesOf, none, nothing, withoutHour } from './turn.ts';
@@ -29,6 +31,38 @@ export function eachDay(said: string, today: Day): Piece[] | undefined {
   // First where a comma or an "and" parts them, else in front of each day.
   let parts = s.split(PARTED).filter((x) => x.trim()); if (parts.length !== all.length || parts.some((x) => at(x).length !== 1)) parts = all.map((x, i) => s.slice(i ? x.from : 0, all[i + 1]?.from ?? s.length)); if (parts.some((x) => at(x).length !== 1)) return undefined;
   return parts.map((x) => { const [{ p, from, to }] = at(x), words = `${x.slice(0, from).replace(/(?<![\p{L}\d]|\d )(?:on|this|am|el|le|il|on the) *$/iu, ' ')} ${x.slice(to).replace(/^ *(?:ko)(?!\p{L})/iu, ' ')}`.replace(/(?:^|\s)(?:and|aur|और|మరియు|y|e|et|und)\s*$|^[\s,]+|[\s,]+$/giu, ' ').replace(/\s+/g, ' ').trim(); return { day: p.twice ? today : p.from, words, ...(p.twice ? { twice: true as const } : {}) }; });
+}
+/** One thing on two days, each with its hour, where a reader gave only one of them back. Not for a medicine, whose days have rules of their own, and only where every hour has one reading. */
+export function bothDays<R extends { acts: Act[] }>(r: R, said: string, me: Hands['me']): R | undefined {
+  const [a] = r.acts; if (!['task', 'event'].includes(a.do) || a.repeat || a.until || doseIn({ ...a, repeat: 'daily' }, me.medicines, namesOf(me))) return undefined;
+  const all = eachDay(said, me.today), at = all?.map((x) => hoursSaid(x.words)); if (!all || !at?.every((x) => x.length === 1 && x[0].length === 1) || all.some((x) => x.twice) || all.filter((x) => !onlyWhen(x.words)).length !== 1) return undefined;
+  return { ...r, acts: all.map((x, i): Act => ({ ...a, day: x.day, time: at[i][0][0] })) };
+}
+const NTHS = ['first', 'second', 'third', 'fourth'], WEEK = ['sun', 'mon', 'tues', 'wednes', 'thurs', 'fri', 'satur'], TH = '\\d{1,2}(?:st|nd|rd|th)|first|last', OF_EACH = '(?:of )?(?:every|each) month', two = new RegExp(`(?<!\\p{L})(?:(?:every|each) month,? )?(?:on )?(?:the )?(${TH})(?: day)?(?:,| and| &) (?:on )?(?:the )?(${TH})(?: day)?(?: ${OF_EACH})?(?!\\p{L})`, 'iu');
+/** "On the 15th and 30th of every month": two days, and both come again. A rule of the records has one, so they are two, and neither is lost. */
+export function twiceAMonth(said: string, d: Deed): Deed[] | undefined {
+  if (d.dose || !new RegExp(`(?:every|each) month`, 'iu').test(said) || MORE.test(said.replace(/(?:every|each) month/giu, ' '))) return undefined; const m = two.exec(said), of = (x: string) => (/^first/i.test(x) ? 1 : /^last/i.test(x) ? 31 : Number.parseInt(x, 10)), days = m ? [of(m[1]), of(m[2])] : []; if (!m || days[0] === days[1] || days.some((x) => !(x >= 1 && x <= 31))) return undefined;
+  const { days: _, repeat: __, when: { day: ___, week: ____, month: _____, ...when }, ...rest } = d, what = d.what.replace(two, ' ').replace(/\s+/g, ' ').trim(); return days.map((monthDay) => onDays({ ...rest, what: what || d.what, when, repeat: 'monthly' }, { months: 1, monthDay }));
+}
+/** "The last Friday of every month", "the last working day": no rule of the records says it. The next three of them, so that a day can be tapped, and never every week. */
+export function nextOfThem(odd: string, today: Day): Day[] | undefined {
+  const m = new RegExp(`(first|1st|second|2nd|third|3rd|fourth|4th|last) (?:(${WEEK.join('|')})day|(working day|week ?day|business day))`, 'iu').exec(odd) ?? (/month/i.test(odd) && /working day/i.test(odd) ? ['', 'last', undefined, 'working day'] : undefined); if (!m) return undefined;
+  const back = /^last/i.test(m[1]!), k = back ? 0 : Math.max(NTHS.findIndex((x) => x === m[1]!.toLowerCase()), Number.parseInt(m[1]!, 10) - 1 || 0), fits = (x: Day) => (m[2] ? dow(x) === WEEK.indexOf(m[2].toLowerCase()) : dow(x) % 6 !== 0), out: Day[] = [];
+  for (let y = +today.slice(0, 4), mo = +today.slice(5, 7), i = 0; i < 5 && out.length < 3; i++, mo++) { if (mo > 12) { mo = 1; y++; } const all: Day[] = [], first = `${y}-${String(mo).padStart(2, '0')}-01` as Day; for (let x = first; x.slice(0, 7) === first.slice(0, 7); x = addDays(x, 1)) if (fits(x)) all.push(x); const x = back ? all.at(-1) : all[k]; if (x && x >= today) out.push(x); }
+  return out;
+}
+/** What is meant for some days of every month: both of two days, or the next dates of a day that no rule can say. */
+export function ofMonth(d: Deed, said: string, odd: string | undefined, h: Hands, v: Voice): Deed[] | { text: string; options: Option[] } | undefined {
+  if (d.do !== 'task' && d.do !== 'event') return undefined; const two = twiceAMonth(said, d); if (two) return two; const next = odd ? nextOfThem(odd, h.me.today) : undefined; if (!next?.length) return undefined; const { days: _, repeat: __, ...bare } = d, { day: ___, ...open } = d.when;
+  return { text: say('whichDay', { thing: inSentence(d.what) }, v), options: [...next.map((day, k) => ({ key: `d${k + 1}`, label: cap(h.f.day(day, { from: h.me.today })), deeds: [{ ...bare, when: { ...open, day } }] })), { key: 'leave', label: say('leaveIt', {}, v) }] };
+}
+const THIS_DAY = /(?<!\p{L})(?:today|tonight|now|this (?:morning|afternoon|evening)|aaj|hoy|hoje|heute|oggi|aujourd|eeroju|innaikku)(?!\p{L})|आज|ఈ ?రోజు|இன்று/iu;
+/** "The bank tomorrow at 11 am, and pick up Kiran at 4 pm": the day of the thing before, when it is not today and nobody said one for this. */
+export const ledBy = (a: Act, before: Act[], own: string, today: Day): Day | undefined => (a.repeat || a.until || (a.day && a.day !== 'today') || THIS_DAY.test(own) ? undefined : before.map((x) => (x.time && !x.repeat && ['task', 'event'].includes(x.do) ? resolveDay(x.day, today)?.day : undefined)).findLast((x) => x && x > today));
+/** A tablet behind a thing of another day: nobody said which day it is for, nor how often. Each answer is said in full. */
+export function dayOfDose(d: Deed, led: Day, h: Hands, v: Voice): { text: string; options: Option[]; pending: Pending } {
+  const { day: _, ...when } = d.when, on = (day: Day): Deed => ({ ...d, when: { ...when, day } }), daily: Deed = { ...d, repeat: 'daily', when }, say1 = (x: Deed) => does(h.f.clock(`${h.me.today}T${when.at}`), x, h, v);
+  return { text: say('whichDay', { thing: d.what }, v), options: [{ key: 'daily', label: say1(daily), deeds: [daily] }, ...[led, h.me.today].map((day, i) => ({ key: `d${i + 1}`, label: cap(h.f.day(day, { from: h.me.today })), deeds: [on(day)] })), { key: 'leave', label: say('leaveIt', {}, v) }], pending: { deed: { ...d, when }, need: 'day' } };
 }
 export interface DoseDay { name: string; day: Day; hours: string[]; odd?: true; twice?: true }
 /** The same about medicines. One that stands in only one piece is meant in the others too. */

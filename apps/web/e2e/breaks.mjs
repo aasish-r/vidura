@@ -9,6 +9,9 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['after an empty folder no other account is offered', 'src/google-flow.ts', ': G.noRecords, other: true });', ': G.noRecords });', 'the wrong one of four accounts'],
+  ['an invite given by hand is lost on the way to Google', 'src/invited.ts', "invited.value = code; await keep('invite', code); };", 'invited.value = code; };', 'an invite is given to the app by hand'],
+  ['anything that is typed is an invite', 'src/screens/keys/google.tsx', 'if (!code) { await', 'if (false) { await', 'an invite is given to the app by hand'],
   ['Google\'s calendar is offered to everybody while the owner tries it', 'src/google-on.ts', 'head?.dataset.for === \'all\' || trying() ? given', 'head ? given', 'offered only in a browser that was opened for it'],
   ['the page that opens a try at Google keeps the right to speak to Google', 'src/google.ts', 'afresh(given ? { line: M.mayTry } : undefined); await', 'location.hash = \'#/reads\'; await', 'offered only in a browser that was opened for it'],
   ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
@@ -263,8 +266,8 @@ const BREAKS = [
   ['a window that keeps nothing says that its records are locked', 'src/screens/first/first.tsx', 'status.value?.forgets ? COPY.forgets : COPY.story.locked', 'COPY.story.locked', 'in a window that keeps nothing the first page'],
   ['for adults stands under every answer', 'src/screens/you/makers.tsx', 'mine && at.value === turn ?', 'mine && at.value ?', 'without an invite: for adults'],
   ['for adults stands beside a hard moment', 'src/screens/say/turn.tsx', "{!care && !t.near && !t.apart && t.state", '{t.state', 'without an invite: for adults'],
-  ['an invite is used up before the yes', 'src/invited.ts', "void keep('invite', code); }", "void keep('invite', code); void use(code); }", 'an invite is not used before the yes'],
-  ['"Not now" throws the invite away', 'src/invited.ts', "void keep('invite', code); }", '}', 'an invite is not used before the yes'],
+  ['an invite is used up before the yes', 'src/invited.ts', "askingInvite.value = true; void keep('invite', code); }", "askingInvite.value = true; void keep('invite', code); void use(code); }", 'an invite is not used before the yes'],
+  ['"Not now" throws the invite away', 'src/invited.ts', "askingInvite.value = true; void keep('invite', code); }", "askingInvite.value = true; }", 'an invite is not used before the yes'],
   ['the page of an invite stands over the answer to a hard sentence', 'src/invited.ts', 'at = now; askingInvite.value = false;', 'at = now;', 'a sentence said while an invite waits'],
   ['the engine waits for the page, because two files have one name', 'vite.config.ts', "!!f.facadeModuleId?.endsWith('/src/early.ts')", "f.isEntry && f.name === 'early' && !f.facadeModuleId?.endsWith('/src/early.ts')", 'the engine is on its way while the page'],
 

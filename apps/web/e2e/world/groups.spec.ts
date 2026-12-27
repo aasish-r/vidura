@@ -80,7 +80,7 @@ async function withGoogle(browser: Browser): Promise<{ page: Page; context: Brow
     if (r.method() === 'POST') { const id = `file${files.size + 1}`; files.set(id, /\{"v":1[^}]*\}/.exec(r.postData()!)![0]); return route.fulfill({ headers: cors, json: { id } }); }
     return one ? route.fulfill({ headers: cors, contentType: 'application/json', body: files.get(one)! }) : route.fulfill({ headers: cors, json: { files: [...files.keys()].map((id) => ({ id })) } });
   });
-  const page = await context.newPage(); await page.goto(at(`i#${await world<string>('invite')}`)); await button(page, 'Continue with Google').click(); await expect(page.getByRole('textbox', { name: 'Tell Vidura, or ask' })).toBeVisible(SLOW); await say(page, 'Remind me to water the plants'); return { page, context };
+  const page = await context.newPage(); await page.goto(at(`i#${await world<string>('invite')}`)); await button(page, 'Continue with Google').click(); await expect(says(page, 'You are in.')).toBeVisible(SLOW); await say(page, 'Remind me to water the plants'); return { page, context };
 }
 test('with Google as the way in nobody is asked for a lock on the way into a group, and whoever has no records yet is told to open the link again', async ({ browser }) => {
   try {

@@ -58,7 +58,7 @@ What stands here about tablets holds only where medicines are open.
 
 | Who | What | Why not |
 | --- | --- | --- |
-| Shanta | "Which tablets did I take this week?" | **Half done.** Played: it asks which day is meant, and gives no week. The issue is closed all the same ([#77](https://github.com/aasish-r/vidura/issues/77) j) |
+| Shanta | "Which tablets did I take this week?" | In `3a583678` it asks which day is meant, and gives no week. **Done in `main` since**, with the next version: each tablet with its days ([#77](https://github.com/aasish-r/vidura/issues/77) j) |
 | Kabir | Wanted to be called at eight, on a page in a browser | Built, and switched off ([187](decisions/187-a-browser-that-is-closed-rings.md), [#67](https://github.com/aasish-r/vidura/issues/67)) |
 | Kabir | Took the dark band "Last night · not seen" for something about his reminder | It is drawn so, and it is true. Left for the owner; no answer is on record |
 | Shanta | Did not dare to touch the small open circle: "I do not want to tap the wrong thing" | Others may know it from other lists. Left for the owner; no answer is on record |
@@ -99,7 +99,7 @@ One row each. Nothing of it is changed yet.
 
 ## 4. What is weak
 
-The five things that would trouble a friend in the first week.
+The five things that would trouble a friend in the first week, in the version online. **Points 3 and 5 are mended in `main` since, and a part of 2;** they come with the next version ([122](decisions/122-what-the-phone-reads-alone.md)).
 
 1. **Nothing rings outside our Android app.** Not on an iPhone, not on a computer. The page says so and keeps the reminder in the day, where they have to look for it ([#67](https://github.com/aasish-r/vidura/issues/67)).
 2. **Without a yes to the AI service, much of what they say becomes a note.** Of 19 everyday sentences played today, 6 were understood. Notes only: "Finish the report by Thursday", "Kiran owes me 500", "Add milk and eggs to my list", "What did I spend this week?" ([#157](https://github.com/aasish-r/vidura/issues/157) has the first).

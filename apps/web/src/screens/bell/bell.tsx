@@ -30,6 +30,7 @@ const Asked = ({ q }: { q: Question }) => {
   return (
   <section class="card question">
     <header>{q.when && <p class="cost strong">{q.when}</p>}<h2>{q.title}</h2></header>
+    {q.note && <p class="second">{q.note}</p>}
     <Futures futures={q.futures} onChoose={(key) => void answer(q.id, key).then(refused.told)} between={q.guess && <p class="sealed-note"><EnvelopeIcon />{q.guess}</p>} />
     {refused.line}
   </section>
@@ -49,7 +50,7 @@ const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> })
   const refused = useRefused();
   return (
   <section class="card question">
-    <header class="with-undo"><div><p class="plan strong">{COPY.decided}</p><h2>{q.title}</h2></div><Undo change={d.change} /></header>
+    <header class="with-undo"><div><p class="plan strong">{d.by ?? COPY.decided}</p><h2>{q.title}</h2></div><Undo change={d.change} /></header>
     {d.guess && <Guess g={d.guess} />}
     {d.offer && <Voice>{d.offer.line}</Voice>}
     {d.offer && <Pair>{d.offer.options.map((o, i) => <Button key={o.key} look={i === 0 ? 'main' : 'plain'} small onClick={() => void answer(d.offer!.id, o.key).then(refused.told)}>{o.label}</Button>)}</Pair>}

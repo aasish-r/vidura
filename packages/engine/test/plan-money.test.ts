@@ -55,6 +55,8 @@ test('a dose beside money is never lost in it', async () => {
 });
 test('the words of a note do not go along with the next sentence', async () => {
   const l = await life(); await l.say('Note: lunch with Zoya at the old mill', A('note', { what: 'lunch with Zoya at the old mill' })); l.sent.length = 0; await l.say('the plumber wants to be called', A('task', { what: 'call the plumber' })); assert.ok(l.sent.length); assert.doesNotMatch(l.sent.join(), /mill|lunch/i);
+  // The answer to a note that was put right says the new words, and they stay here as well.
+  const m = await life(); await m.say('Note: the blue tiles', A('note', { what: 'the blue tiles' })); await m.say('no, the green ones', correct('the green ones')); assert.deepEqual(m.notes(), ['the green ones']); m.sent.length = 0; await m.say('the plumber wants to be called', A('task', { what: 'call the plumber' })); assert.ok(m.sent.length); assert.doesNotMatch(m.sent.join(), /green|tiles/i);
 });
 test('an entry holds only what was said: what a reader makes up, or was told to write by a text from outside, is kept nowhere', async () => {
   const l = await life(); await l.say('thanks, call Asha tomorrow', spend('Zed Traders', ''), A('task', { what: 'call Asha', day: 'tomorrow' })); await l.say('ok good to know', spend('Zed Traders', '1800'), A('words', { what: 'ok good to know' })); assert.deepEqual(l.notes(), []); assert.equal(l.money(), 0);
@@ -115,5 +117,8 @@ test('a plan that is said in another script than its name is found by the Englis
 });
 test('a medicine beside its price is a medicine: it is asked about by the gate, and no plain daily entry is made of it', async () => {
   const l = await life(), t = await l.say('Paid 340 for Metformin and take it at 9 pm every day', spend('Metformin', '340'), A('task', { what: 'take Metformin', time: '21:00', repeat: 'daily' })); assert.equal(t.state, 'asking'); await l.tap(t.id, t.question!.options[0].label); assert.deepEqual((await l.e.once('health', {})).medicines.map((m) => m.name), ['Metformin']); assert.equal(l.e.store.things('rhythm').length, 1);
+  // The strength of a tablet, or its hour, that a reader takes for a sum: the tablet rings at its hour, and nothing was paid.
+  for (const [said, n] of [['Take Dolo 650 every day at 8 pm', '650'], ['Take Metformin 500 mg every day at 8 pm', '500'], ['Take Metformin every day at 8 pm', '8']] as const) { const s = await life(), q = await s.say(said, spend(said, n), A('task', { what: said, time: '20:00', repeat: 'daily' })); if (q.question) await s.tap(q.id, q.question.options[0].label); assert.deepEqual([s.money(), s.e.store.things('rhythm').map((x) => x.rule!.at)], [0, ['20:00']], said); }
+  const paid = await life(), both = await paid.say('Paid 650 for Dolo 650 and take Dolo 650 every day at 8 pm', spend('Dolo 650', '650'), A('task', { what: 'take Dolo 650', time: '20:00', repeat: 'daily' })); if (both.question) await paid.tap(both.id, both.question.options[0].label); assert.deepEqual([paid.money(), paid.e.store.things('rhythm').length], [1, 1], 'what was paid is still paid');
   const b = await life(); await b.say('Buy Metformin and take it to Amma at 8', A('task', { what: 'buy Metformin and take it to Amma', time: '20:00', day: 'today' })); assert.deepEqual((await b.e.once('health', {})).medicines, [], 'an errand stays one');
 });

@@ -19,4 +19,6 @@ export const PAPER = {
   which: (kind: 'account' | 'card', ends?: string) => `Which ${kind} is this${ends ? `, ending ${ends}` : ''}?`,
   option: { mine: 'Yes, mine', 'not mine': 'Not mine', new: 'A new one', file: 'File it', leave: 'Leave it' } as Record<string, string>,
   twoBalances: (name: string, day: string) => `Two papers give ${name} a different balance for ${day}. Which one is right?`, thisPaper: (n: string) => `${n}, on this paper`, earlierPaper: (n: string) => `${n}, on the earlier one`,
+  /** Kept, and what is in it was not read. That is said, and so is what would have been read. */
+  kept: (name: string, is: 'text' | 'picture' | 'file', labs?: true) => `I have kept ${name}. ${is === 'picture' ? 'It is a picture, and I cannot read what is in one.' : 'I could not read what is in it.'} What I can read is ${labs ? 'a lab’s report and ' : ''}a statement of a bank, a card or a payment app${is === 'text' ? '' : ', as a PDF with text in it'}.`,
 };

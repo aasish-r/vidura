@@ -3,7 +3,6 @@
 import { type Day, addDays, counted, days as daysOf, dow, firstDays, fold, instant, ruleOf, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
-import { askedSum, doseBeside, forPlans, planIn, sumFor, sumPutRight, unnamedIn } from './for-plan.ts';
 import { quietly } from './body.ts';
 import { careScreen, danger, doubtful, heavy as heavyWords, joking, othersTablets, notOneself, uneasy, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
@@ -268,7 +267,7 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
       else if (x.minutes && x.due) { const a = await commit([{ do: 'task', what: x.name, when: { untilDay: x.due }, work: { text: h.f.minutes(x.minutes), n: x.minutes, unit: 'min' } }], h, v, keep, sent); return a.change && !a.question ? { ...a, fits: true } : a; }
     } }
   // Money and a dose in one breath, read by the phone alone: the dose would go into the name of the payment (for-plan.ts).
-  if (here && !here.took && doseBeside(here, text, h.me)) here = null;
+  if (here && !here.took && here.acts.length && here.acts.every(ofMoney) && (await planRules()).doseBeside(here, text, h.me)) here = null;
   const alone = wants(text, h.me) ? undefined : here?.took ? here : await withWhen(here, text, h), near = h.me.near ? await nearRules() : undefined, filing = near ? near.ringing(alone ?? null, h.me) : alone;
   // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
   if (filing && (mute || here?.took)) { const a = await carryOut(filing, text, h, mask, v, keep, sent); return near ? near.certain(a, h.me) : a; }
@@ -278,7 +277,7 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   // Kept and not read, and one number in it could well be money: one question, and no example that looks like an answer.
   const sum = !here && mute && !wants(text, h.me) && !advice(text) && !saysMedicine(text) && !namesOne(text) && !namedIn(text, h.me.medicines ?? []).length ? maybeSpent(text, h.me.currency) : undefined;
   // Money for a plan hangs on it (for-plan.ts). A question for its sum needs no reader either.
-  if (!here && !wants(text, h.me) && !advice(text)) { const x = askedSum(text, h.me) ?? sumPutRight(text, h.me); if (x) return { ...await carryOut(x, text, h, mask, v, keep, sent), sent }; const plan = planIn(text, h.me), paid = plan.one || plan.among ? sumFor(text, h.me) : undefined; if (paid) return { ...await carryOut(paid, text, h, mask, v, keep, sent), sent }; }
+  if (!here && (h.me.plans?.length || h.me.last?.in) && !wants(text, h.me) && !advice(text)) { const { askedSum, planIn, sumFor, sumPutRight } = await planRules(), x = askedSum(text, h.me) ?? sumPutRight(text, h.me); if (x) return { ...await carryOut(x, text, h, mask, v, keep, sent), sent }; const plan = planIn(text, h.me), paid = plan.one || plan.among ? sumFor(text, h.me) : undefined; if (paid) return { ...await carryOut(paid, text, h, mask, v, keep, sent), sent }; }
   if (sum) return { ...nothing(keep), ...wasSpent(sum, got.why!, h, v), sent };
   if (wants(text, h.me)) return { ...await carryOut(limited({ acts: here?.acts ?? [], unsure: 'none' }, text, h.me), text, h, mask, v, keep, sent, true), ...later };
   if (filing) return { ...await carryOut(filing, text, h, mask, v, keep, sent, true), provisional: true, ...later };
@@ -623,8 +622,10 @@ const REFUSES = /(?<!\p{L})(?:never|not|cannot|no|(?:do|ca|must|should)n['’]?t
 /** "Metformin tonight", and not a word more: it is taken then. A reader gives it a day and no hour, and as an errand it stood in the day and never rang (#164). */
 const dayAlone = (a: Act, said: string, me: Me): boolean => (a.do === 'task' || a.do === 'event') && !!a.day && !a.time && !a.repeat && !!a.what && (namesOne(a.what) || namedIn(a.what, me.medicines ?? []).length > 0) && !/\s/.test(a.what.trim()) && said.trim().toLowerCase().startsWith(a.what.trim().toLowerCase()) && BY_DAY.test(said.trim().slice(a.what.trim().length));
 const BY_DAY = /^,? (?:tonight|tomorrow (?:morning|night|evening)|this evening|aaj (?:raat|shaam)|kal (?:raat|shaam|subah))[.!]*$/iu;
+/** The rules for money and the plan it was for, fetched when money is spoken of. */
+const planRules = () => import('./for-plan.ts'), ofMoney = (a: Act): boolean => ['spend', 'receive', 'lend', 'borrow'].includes(a.do);
 export async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
-  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = forPlans(noCount(read, said, h), said, h.me), r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : { ...counted0, acts: counted0.acts.map((a) => (dayAlone(a, said, h.me) ? { ...a, what: `Take ${a.what}` } : a)) };
+  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted1 = noCount(read, said, h), plans = counted1.acts.some((a) => ofMoney(a) || (a.do === 'correct' && !!a.what)) ? await planRules() : undefined, counted0 = plans?.forPlans(counted1, said, h.me) ?? counted1, r0: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : { ...counted0, acts: counted0.acts.map((a) => (dayAlone(a, said, h.me) ? { ...a, what: `Take ${a.what}` } : a)) };
   // What is refused by its name is none of what follows, whatever a reader made of it.
   const no = !('tier' in r0) && REFUSES.test(said) && r0.acts.some((x) => x.do === 'task' || x.do === 'event') ? await import('./one-take.ts') : undefined, off = no ? no.refused(said, r0.acts, h.me) : [], r: Reading = off.length ? { ...r0, acts: r0.acts.filter((x) => !off.includes(x)) } : r0;
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
@@ -664,7 +665,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     const seen = !errand && kind !== 'device' && (x.do === 'task' || x.do === 'event') ? doseIn(doses ? { ...x, repeat: 'daily' } : x, h.me.medicines, namesOf(h.me)) : undefined, drug = seen?.sure && oddName(said, seen.name, h.me.medicines, namesOf(h.me)) ? { ...seen, sure: false } : seen, unsaid = !!drug && !x.repeat && !onlyNow(said) && !daySaid(said) && !(x.time && soonSaid(x.time, said, h.me.now.slice(11, 16))), a0 = unsaid ? { ...x, day: '', ...(x.time ? { repeat: 'daily' as const } : {}) } : x;
     // A model wrote an hour and no day. That is today's only where no word of when is left in the sentence, as it is for what the phone reads alone (#104).
     const unread = phrase ? phrase.unread && { ...phrase.unread, day: undefined } : ownWords && !drug && !mine && a0.time && !a0.day && !a0.repeat && !a0.until ? await dayLeftOut(a0, ownWords, h) : undefined, a = unread?.day ? { ...a0, day: unread.day } : a0;
-    const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said: a.on ? unnamedIn(said, a.on.name) : said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount && !thousandth(a.amount, h.me.currency) ? parseAmount(a.amount, (a.do === 'correct' && h.me.last?.in) || h.me.currency) : null, among = money?.among;
+    const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said: a.on && plans ? plans.unnamedIn(said, a.on.name) : said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount && !thousandth(a.amount, h.me.currency) ? parseAmount(a.amount, (a.do === 'correct' && h.me.last?.in) || h.me.currency) : null, among = money?.among;
     const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, doubted = !!a.who && !named.length && NEW.has(a.do) && !asPerson(said, a.who), who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}), ...(doubted ? { unsure: true as const } : {}) } } : {};
     const base: Pick<Deed, 'what' | 'gloss' | 'who' | 'money' | 'when' | 'part' | 'owes' | 'work'> = { what: doubted && a.what && !a.what.toLowerCase().includes(a.who.toLowerCase()) ? `${a.what}, ${a.who}` : a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}), ...(sums?.onlyOwed(a, r, whole) ? { owes: true as const } : {}) };
     // "14 hours, due the 20th": how long it takes and its last day are in the words (work-said.ts).

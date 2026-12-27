@@ -102,7 +102,7 @@ export function papersOf(o: Reader) {
   };
   const base = (c: Ctx, h: Handed) => ({ by: c.w.me, via: 'said' as const, made: c.now, file: { type: h.type, size: h.bytes.length } }), gone = (h: Handed) => (h.from ?? []).map((id) => ({ id, gone: true as const }));
   /** Just the file, as it is. Nobody is told only that it was kept: that it was not read is said too. */
-  const keepFile = (h: Handed, line = L.paper.kept(h.name, isPdf(h.bytes) ? 'text' : h.type.startsWith('image/') ? 'picture' : 'file', o.labs), page?: 'body'): Done => {
+  const keepFile = (h: Handed, line = PAPER.kept(h.name, isPdf(h.bytes) ? 'text' : h.type.startsWith('image/') ? 'picture' : 'file', o.labs), page?: 'body'): Done => {
     if (h.from) { o.change(() => {}, () => [mark(h.from)]); return { ok: true, line }; }
     return o.change(() => { const c = o.ctx(), id = c.id(), ch = c.s.commit(c.w.me, [{ id, role: 'file', name: h.name, ...(page ? { page } : {}), ...base(c, h) }]); return { id, done: { ok: true, change: ch.at, line, kept: id } }; }, (x) => o.stored(x.id, h.bytes)).done;
   };
@@ -159,7 +159,7 @@ export function papersOf(o: Reader) {
     }
     if (f.already) { putAway(w, ''); return { ok: true, line: PAPER.already }; }
     if (w.answers[SHALL] === 'leave' || (!f.records.length && (paper.ok || settled(w.answers)))) return putAway(w, PAPER.nothingKept);
-    if (!f.records.length) return keepFile(w, paper.ok || paper.why === 'not a statement' ? undefined : paper.why === 'picture' ? L.paper.kept(w.name, 'picture') : paper.why === 'locked' ? PAPER.locked(paper.missing ?? []) : PAPER.notRead + unreadRows(paper));
+    if (!f.records.length) return keepFile(w, paper.ok || paper.why === 'not a statement' ? undefined : paper.why === 'picture' ? PAPER.kept(w.name, 'picture') : paper.why === 'locked' ? PAPER.locked(paper.missing ?? []) : PAPER.notRead + unreadRows(paper));
     const mine = records.map((r) => (r.id === id ? { ...r, ...base(c, w) } : r)), shape = paper.ok ? paper.shape : undefined;
     return o.change(() => {
       const ch = c.s.commit(c.w.me, [...mine, ...gone(w)]); return { ok: true, change: ch.at, line: paper.ok ? told(c, f) : PAPER.noSum + unreadRows(paper) };

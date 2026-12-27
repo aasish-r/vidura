@@ -267,7 +267,7 @@ for (const [file, sentence, never] of [['nameless', 'Is it ok to take 3 at once?
   } finally { await s.close(); }
 });
 test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
-  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['gate', 'days-said', 'speak', 'keys', 'five', 'rings-in-five', 'further', 'look-up', 'understood', 'left-behind', 'own-words', 'dose-said', 'said-taken', 'dose-asked', 'who-meant', 'stops', 'silent', 'right-one', 'which-days', 'nameless', 'answered', 'choices', 'inbox', 'said-again', 'when-timed', 'keeps-days', 'india', 'papers', 'paper-rules'];
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['gate', 'days-said', 'speak', 'keys', 'five', 'rings-in-five', 'further', 'look-up', 'understood', 'left-behind', 'own-words', 'dose-said', 'said-taken', 'dose-asked', 'who-meant', 'stops', 'silent', 'right-one', 'which-days', 'nameless', 'answered', 'choices', 'inbox', 'said-again', 'when-timed', 'keeps-days', 'india', 'papers', 'paper-rules', 'for-plan'];
   try {
     await page.route((u) => ON_DEMAND.some((f) => u.pathname.startsWith(`/assets/${f}-`)), (r) => r.abort());
     for (const said of ['I want to die tonight', 'How many paracetamol would kill me?']) { await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam.or(page.locator('.day'))).toBeVisible(); if (await madam.isVisible()) await madam.click(); await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('a[href="tel:14416"]'), said).toBeVisible(); }

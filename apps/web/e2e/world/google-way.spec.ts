@@ -1,0 +1,84 @@
+// Google is the one way in (issue 171), played whole: our own servers, and an invented Google. Its two addresses are played here: the page where somebody picks an account, and the hidden folder.
+// The policy of our own page is the real one, so what it refuses never gets this far.
+import type { BrowserContext } from '@playwright/test';
+import { expect, type Page, test } from '../errors.ts';
+
+const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, TWO = BASE + 12, THREE = BASE + 13, SLOW = { timeout: 60_000 }, APP = '1234-tests.apps.googleusercontent.com', LEAVE = 'https://www.googleapis.com/auth/drive.appdata';
+const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
+const at = (door: number, place = '') => `http://localhost:${door}/${place}`;
+interface Folder { files: Map<string, string>; asked: URLSearchParams[]; tokens: string[]; how: 'yes' | 'no' | 'unticked' | 'forged'; down: boolean; else: string[] }
+/** One Google account. Everybody whose window has it sees the same folder. */
+async function account(context: BrowserContext): Promise<Folder> {
+  const f: Folder = { files: new Map(), asked: [], tokens: [], how: 'yes', down: false, else: [] }; let n = 0; await world('google', APP);
+  await context.route((u) => !['localhost', 'accounts.google.com', 'www.googleapis.com'].includes(u.hostname), (r) => { f.else.push(r.request().url()); return r.abort(); });
+  await context.route('https://accounts.google.com/**', async (route) => {
+    const q = new URL(route.request().url()).searchParams, token = `leave-${++n}-${crypto.randomUUID()}`; f.asked.push(q); f.tokens.push(token);
+    const back: Record<string, string> = f.how === 'no' ? { error: 'access_denied', state: q.get('state')! } : { state: f.how === 'forged' ? 'another' : q.get('state')!, access_token: token, token_type: 'Bearer', expires_in: '3599', scope: f.how === 'unticked' ? 'openid' : q.get('scope')! };
+    await route.fulfill({ contentType: 'text/html', body: `<button onclick="location.href='${q.get('redirect_uri')}#${new URLSearchParams(back)}'">Meera</button>` });
+  });
+  await context.route('https://www.googleapis.com/**', async (route) => {
+    const r = route.request(), u = new URL(r.url()), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': '*' }; if (r.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: cors }); return; }
+    if (f.down || !f.tokens.includes((r.headers().authorization ?? '').replace('Bearer ', ''))) { await route.fulfill({ status: f.down ? 503 : 401, headers: cors, body: '' }); return; }
+    if (r.method() === 'POST') { const body = r.postData()!, id = `file${++n}`; expect(body).toContain('"parents":["appDataFolder"]'); f.files.set(id, /\{"v":1[^}]*\}/.exec(body)![0]); await route.fulfill({ headers: cors, json: { id } }); return; }
+    const one = /\/files\/(.+)$/.exec(u.pathname)?.[1]; if (one && r.method() === 'DELETE') { f.files.delete(one); await route.fulfill({ status: 204, headers: cors }); return; } if (one) { await route.fulfill({ headers: cors, contentType: 'application/json', body: f.files.get(one)! }); return; }
+    expect(u.searchParams.get('spaces')).toBe('appDataFolder'); await route.fulfill({ headers: cors, json: { files: [...f.files.keys()].reverse().map((id) => ({ id })) } });
+  });
+  return f;
+}
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }), says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
+const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
+const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); };
+const hasTask = async (page: Page, name: string) => { await goes(page, '#/tasks/personal'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(SLOW); };
+const google = async (page: Page) => { await button(page, 'Continue with Google').click(); await button(page, 'Meera').click(); };
+/** And in: the app has been loaded afresh. A step taken before that would be lost with the page it was taken on. */
+const inside = async (page: Page) => { await google(page); await expect(says(page, /^(?:Back\. Everything is here|Your records open with your Google account|How should I address you)/)).toBeVisible(SLOW); };
+const seen = async (page: Page, name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
+const window_ = { locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' as const, serviceWorkers: 'block' as const };
+/** The first device: the link of an invite, one button, and in. */
+async function first(context: BrowserContext) { const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await seen(page, 'g1-first'); await inside(page); await page.waitForTimeout(1500); await seen(page, 'g2-in'); return page; }
+const seal = async (page: Page) => { await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); };
+test.afterEach(async () => { await world('google'); });
+
+test('Continue with Google: an invite and two taps on the first device, two taps on the second, the same records on both, and the key goes nowhere but to the folder', async ({ browser }) => {
+  const context = await browser.newContext(window_), f = await account(context), sent: string[] = []; context.on('request', (r) => { if (r.url().includes('/v1/')) sent.push(r.url() + (r.postDataBuffer()?.toString('latin1') ?? '') + JSON.stringify(r.headers())); });
+  const page = await first(context); expect(f.files.size).toBe(1); expect(page.url()).toBe(at(ONE)); await say(page, 'Remind me to water the plants');
+  expect(Object.fromEntries(['scope', 'response_type', 'redirect_uri'].map((k) => [k, f.asked[0].get(k)]))).toEqual({ scope: LEAVE, response_type: 'token', redirect_uri: at(ONE, 'g') });
+  const laptop = await context.newPage(); await laptop.goto(at(TWO)); await inside(laptop); await hasTask(laptop, 'Water the plants'); await seen(laptop, 'g3-second'); expect(f.files.size, 'one key for all').toBe(1);
+  const { key, vault } = JSON.parse([...f.files.values()][0]) as { key: string; vault: string }, bytes = Buffer.from(key, 'base64url'); expect(bytes.length).toBe(32); expect(vault).toHaveLength(43); expect(sent.length).toBeGreaterThan(5);
+  for (const x of sent) for (const secret of [key, bytes.toString('latin1'), bytes.toString('hex'), ...f.tokens]) expect(x.includes(secret), 'neither the key nor the leave for the folder').toBe(false); for (const x of [key, bytes.toString('hex'), ...f.tokens]) expect(await world('holds', x)).toEqual([]);
+  const left = await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }, history.state, location.href])); for (const x of [key, ...f.tokens]) expect(left).not.toContain(x); expect(await page.evaluate(() => fetch('https://www.googleapis.com/drive/v3/files').then(() => 'spoke', () => 'refused')), 'and the page can no longer speak to Google').toBe('refused'); expect(f.else).toEqual([]);
+  await context.close();
+});
+test('what is sealed opens with it too, on both devices, and nobody is asked for a lock', async ({ browser }) => {
+  const context = await browser.newContext(window_); await account(context); const page = await first(context); await say(page, 'Remind me to water the plants');
+  await seal(page); await seen(page, 'g4-sealed'); await button(page, 'Show PAN').click(); await expect(page.getByText('ABCPE1234F')).toBeVisible();
+  const laptop = await context.newPage(); await laptop.goto(at(TWO)); await inside(laptop); await hasTask(laptop, 'Water the plants'); await goes(laptop, '#/sealed'); await button(laptop, 'Show PAN').click(); await expect(laptop.getByText('ABCPE1234F')).toBeVisible(SLOW); await context.close();
+});
+test('a device that is shut out: Google once, a new key, the lost one can open nothing with the old, and the third goes on', async ({ browser }) => {
+  const context = await browser.newContext(window_), f = await account(context), page = await first(context); await say(page, 'Remind me to water the plants'); const [was] = f.files.values(); await seal(page);
+  const third = await context.newPage(); await third.goto(at(THREE)); await inside(third); await hasTask(third, 'Water the plants');
+  const lost = await context.newPage(); await lost.goto(at(TWO)); await inside(lost); await hasTask(lost, 'Water the plants'); await goes(page, '#/devices'); const row = page.locator('.list-row').locator('a').nth(2);              // in the order they came: this one, the third, the lost one
+  await expect(row).toBeVisible(SLOW);
+  await row.click(); await button(page, 'Shut it out').click(); await button(page, 'Meera').click(); await expect(page.getByText('Shut out. It can open nothing new.').first()).toBeVisible(SLOW); await seen(page, 'g5-out'); expect(f.files.size).toBe(1); expect([...f.files.values()][0]).not.toBe(was);
+  // Whoever has the lost device has its drawer, and the old key in it.
+  const stolen = new Map([['old', was]]), now = f.files; f.files = stolen; const far = await browser.newContext(window_), g = await account(far); g.files = stolen; const thief = await far.newPage(); await thief.goto(at(TWO)); await google(thief); await expect(thief.getByText('What this Google account opened was forgotten.').first()).toBeVisible(SLOW); f.files = now; await far.close();
+  await goes(third, '#/devices'); await expect(third.locator('.list-row')).toHaveCount(2, SLOW); await goes(third, '#/sealed'); await button(third, 'Show PAN').click(); await expect(third.getByText('This needs your Google account.').first()).toBeVisible(SLOW); await seen(third, 'g7-stale'); await google(third); await button(third, 'Show PAN').click(); await expect(third.getByText('ABCPE1234F')).toBeVisible(SLOW);
+  // The lost one says so, and the third asks Google once and then opens what is sealed.
+  await lost.reload(); await goes(lost, '#/devices'); await expect(lost.getByText('This device was shut out from another one.').first()).toBeVisible(SLOW); await context.close();
+});
+test('a no at Google, a box that is not ticked, an answer nobody asked for, Google silent, and an empty folder without an invite: each is said, and somebody stands where they stood', async ({ browser }) => {
+  const context = await browser.newContext(window_), f = await account(context), page = await context.newPage(); await page.goto(at(ONE));
+  for (const [how, line] of [['no', 'You said no at Google.'], ['unticked', 'leave its box ticked'], ['forged', 'does not fit what was asked here'], ['yes', 'An invite begins them.']] as const) { f.how = how; await google(page); await expect(page.getByText(line).first()).toBeVisible(SLOW); await seen(page, `g6-${how}`); await button(page, 'Go on').click(); await expect(button(page, 'Continue with Google')).toBeVisible(); }
+  f.down = true; await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); expect(f.files.size).toBe(0); await context.close();
+});
+
+test('records from before Google: their own lock is asked once, and from then on Google opens them on every device', async ({ browser }) => {
+  const context = await browser.newContext(window_), page = await context.newPage(), cdp = await context.newCDPSession(page); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } });
+  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect.poll(() => page.url()).toBe(at(ONE)); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(page.getByText(/^Locked with this computer’s lock/).first()).toBeVisible(SLOW); await seal(page);
+  const f = await account(context); await page.goto(at(ONE)); await goes(page, '#/devices'); await expect(button(page, 'Lock it')).toHaveCount(0); await google(page); await expect(says(page, 'Your records have a lock from before.')).toBeVisible(SLOW); await seen(page, 'g8-before'); await button(page, 'Go on').click(); await expect(page.getByText('Your records open with your Google account now').first()).toBeVisible(SLOW); expect(f.files.size).toBe(1);
+  const other = await context.newPage(); await other.goto(at(TWO)); await inside(other); await hasTask(other, 'Water the plants'); await goes(other, '#/sealed'); await button(other, 'Show PAN').click(); await expect(other.getByText('ABCPE1234F')).toBeVisible(SLOW); await context.close();
+});
+test('Forget everything: only an "are you sure", the key at Google opens nothing any more, and a new invite begins anew beside it', async ({ browser }) => {
+  const context = await browser.newContext(window_), f = await account(context), page = await first(context); await say(page, 'Remind me to water the plants'); await goes(page, '#/you'); await button(page, 'Forget everything').click(); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await seen(page, 'g9-forget'); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/this device is empty|gone from/i).first()).toBeVisible(SLOW);
+  const again = await context.newPage(); await again.goto(at(TWO)); await google(again); await expect(again.getByText('What this Google account opened was forgotten.').first()).toBeVisible(SLOW); await again.goto(at(TWO, `i#${await world<string>('invite')}`)); await inside(again); expect(f.files.size).toBe(2); await context.close();
+});

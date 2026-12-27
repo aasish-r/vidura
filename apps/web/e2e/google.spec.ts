@@ -1,6 +1,6 @@
 // The calendar at Google in a browser, with Google played (decision 200). Each condition of the security review is a test here or in packages/phone/test/google.test.ts. The page runs under the rules of the real site.
 import type { BrowserContext, Page } from '@playwright/test';
-import { AT_GOOGLE, HEADERS } from '../../front/policy.ts';
+import { AT_CALENDAR, HEADERS } from '../../front/policy.ts';
 import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
@@ -16,7 +16,7 @@ interface Played { events: object[]; back: (q: URLSearchParams) => Record<string
 async function google(context: BrowserContext, more: Partial<Played> = {}, there: string | null = SITE, whom = 'all') {
   const p: Played = { events: [event('one', 'Dentist')], back: () => ({}), status: 200, ...more }, went = { asked: [] as URLSearchParams[], read: [] as URL[], revoked: 0, else: [] as string[] }; let gone = false;
   await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
-  for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/calendar', AT_GOOGLE]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
+  for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/calendar', AT_CALENDAR]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
     const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-calendar" content=""', there === null ? '$&' : `name="google-calendar" content="${CLIENT}" data-at="${there}" data-for="${whom}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
   });
   await context.route('https://accounts.google.com/**', async (r) => {
@@ -98,7 +98,7 @@ test.describe('with the worker that keeps the files', () => {
   test('it leaves the address alone that Google comes back to: no answer, and nothing of it is kept', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'only Chromium says who answered'); await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     const from = async (at: string) => { const got = page.waitForResponse((r) => new URL(r.url()).pathname === at.split('#')[0] && r.request().isNavigationRequest()); await page.goto('/privacy'); await page.goto(at).catch(() => {}); return (await got).fromServiceWorker(); };
-    expect(await from('/i'), 'an invite is answered from the kept files').toBe(true); expect(await from(`/calendar#access_token=${TOKEN}`)).toBe(false);
-    expect(await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(r.url); return all.join(' '); })).not.toMatch(/\/calendar(?:[#?\s]|$)|access_token/);
+    expect(await from('/i'), 'an invite is answered from the kept files').toBe(true); for (const at of ['/calendar', '/g']) expect(await from(`${at}#access_token=${TOKEN}`), at).toBe(false);
+    expect(await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(r.url); return all.join(' '); })).not.toMatch(/\/(?:calendar|g)(?:[#?\s]|$)|access_token/);
   });
 });

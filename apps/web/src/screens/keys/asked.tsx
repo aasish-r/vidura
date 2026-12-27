@@ -2,7 +2,7 @@
 import { effect, signal, useSignal } from '@preact/signals';
 import { COPY, NAMES } from '../../copy.ts';
 import { status } from '../../engine.ts';
-import { cameBack, step } from '../../lock.ts';
+import { cameBack, comes, step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { To } from '../../parts/link.tsx';
 import { Button, Card, Pair, Voice } from '../../parts/words.tsx';
@@ -13,7 +13,8 @@ const seen = signal(false);
 document.addEventListener('visibilitychange', () => { if (document.hidden) seen.value = false; });
 
 /** What is said to somebody who has just come in, on the day and nowhere else. */
-effect(() => { if (place.value.to !== 'today') cameBack.value = ''; });
+effect(() => { if (place.value.to !== 'today') { cameBack.value = ''; comes.value = false; } });
+effect(() => { if (comes.value && status.value?.sync === 'synced') { comes.value = false; cameBack.value = COPY.keys.google.back; } });
 export const CameBack = () => (cameBack.value ? <div class="gutter came-back"><Voice>{cameBack.value}</Voice></div> : null);
 
 export function AskedCard() {

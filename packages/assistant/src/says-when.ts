@@ -6,7 +6,7 @@ export const saysPhrase = (said: string): boolean => PHRASE.test(said);
 /** May the sentence say on which day something was paid (paid-day.ts)? */
 export const saysPaidDay = (said: string): boolean => /\d ?[/.-] ?\d|(?<!to)day(?!\p{L})|(?<!\p{L})(?:ago(?!\p{L})|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\d(?:st|nd|rd|th)(?!\p{L})/iu.test(said);
 /** May somebody be meant to use Vidura beside them (together.ts)? */
-export const maybeTogether = (said: string): boolean => /(?<!\p{L})(?:app|appli|aplica|vidura)|^(?:(?:can|could|how|may|i|to|do|please|you|want|like|would|let['’]s) )*(?:add|invite) |(?:with me|together|too|also|as well|comigo|conmigo|avec moi|con me|insieme|del[ae]|su (?:propio )?[mct]\S+|son (?:propre )?\S+|suo \S+|a m[ei])\s*[.?!]*$|mit mir|auf (?:ihrem|seinem)|mere saa?th|मेरे साथ|ऐप|एप/iu.test(said);
+export const maybeTogether = (said: string): boolean => /(?<!\p{L})(?:app|aplica|vidura|share)|(?<!\p{L})(?:add|invite) (?!.*(?: to | for | at ))|(?:with me|together|too|also|as well|comigo|conmigo|con me|del[ae])[ .?!]*$|mere sa|मेरे साथ|ऐप|एप/iu.test(said);
 /** May it be a question about Vidura itself, or for who has not paid (asked-of-me.ts)? */
 export const maybeOfMe = (said: string): boolean => said.length < 121 && /[?？]\s*$|^(?:who|how|where|is|can|do|will|wer|qu[ie]|chi|c[oó]m|kis|kin|kya|ye|jo|tum|aap|mujhe k)/i.test(said);
 export const saysWhen = (said: string): boolean => WHEN.test(said);

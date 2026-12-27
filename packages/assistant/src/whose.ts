@@ -13,7 +13,7 @@ const HAS = [re(`${START}give ${WHO} ${THEIR}(.+)$`), re(`${START}${WHO} (?:has 
 export const firstNames = (me: { people?: { name: string }[]; medicines?: { name: string }[] }): string[] => [...new Set([...(me.people ?? []).map((p) => p.name.split(' ')[0]), ...(me.medicines ?? []).map((m) => whoseIs(m.name) ?? '')])].filter((x) => x.length > 2);
 /** The sentence with the apostrophe that was left out, and "kiran ki" as "Kiran's" where Kiran is on record. */
 export const apostrophes = (raw: string, names: string[] = []): string => names.reduce((s, n) => s.replace(/(?<![\p{L}\p{M}])(\p{L}[\p{L}\p{M}]*) (?:k[aei]|की|का|के)(?=\s)/giu, (all, w: string, at: number) => (fold(w) === fold(n) && ownerOf(all) === undefined && ((rest) => saysMedicine(rest) || namesOne(rest))(s.slice(at + all.length)) ? `${n}'s` : all)), marked(raw, names));
-const NAME = "([\\p{L}][\\p{L}\\p{M}'-]*(?: [A-Z\\d][\\p{L}\\d]*)?(?: (?:tablet|pill|capsule))?)", FOR = '(?: is)? for (?:my )?(\\p{L}[\\p{L}\\p{M}]*)', FOR_ONE = re(`^(?:[Tt]ake |[Gg]ive )?${NAME}${FOR},? (?:both )?((?:at |every |daily|\\d).+)$`);
+const NAME = "([\\p{L}][\\p{L}\\p{M}'-]*(?: [A-Z\\d][\\p{L}\\d]*)?(?: (?:tablet|pill|capsule))?)", FOR = '(?: is for|(?<=^[Gg]ive .*) to| for) (?:my )?(\\p{L}[\\p{L}\\p{M}]*)', FOR_ONE = re(`^(?:[Tt]ake |[Gg]ive )?${NAME}${FOR},? (?:both )?((?:at |every |daily|\\d).+)$`);
 /** Somebody on record, or a word for a relative. "For BP" is nobody. */
 const isOne = (w: string, names: string[]): boolean => names.some((n) => fold(n) === fold(w)) || new RegExp(`^(?:${KIN})$`, 'iu').test(w);
 /** The sentence with the owner in front of the medicine, or as it was. */

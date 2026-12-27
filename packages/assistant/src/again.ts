@@ -8,11 +8,13 @@ import { blank, Mask } from './mask.ts';
 import { tooMany } from './medicine.ts';
 import { guard } from './guard.ts';
 import { howMany } from './how-many.ts';
-import { against, alarming, allOfToday, care, carryOut, declined, heardCare, inTheirs, meantOf, namesOf, nothing, paysAgain, resolve, stops, understand } from './turn.ts';
+import { against, alarming, allOfToday, BEFOREHAND, care, carryOut, declined, heardCare, inTheirs, meantOf, namesOf, nothing, paysAgain, resolve, stops, understand } from './turn.ts';
 
 const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify([d.do, d.money, d.measure?.text, d.when, d.id, d.who?.name, d.money ? '' : d.what.toLowerCase()]); return a.map(key).sort().join() === b.map(key).sort().join(); };
 export async function reread(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
-  const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text, h.me.cleared); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null; await inTheirs(text, v, h.me);
+  const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text, h.me.cleared); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null;
+  if (!h.me.whole && BEFOREHAND.test(text)) { const led = await (await import('./ahead-turn.ts')).rereadLed(text, before, h, v, keep); if (led !== undefined) return led; }
+  await inTheirs(text, v, h.me);
   if (howMany(text, h.me.medicines) && guard(text, h.me.people) !== 'now') return before.change ? null : allOfToday(text, nothing(keep), v);
   if (guard(text, h.me.people)) return before.change ? null : await declined(text, h, v, keep) ?? null;
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (heardCare(got)) return { ...care(keep, h, v), sent }; if (!('reading' in got)) return null;

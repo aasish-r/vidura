@@ -64,6 +64,7 @@ export interface Deed {
   work?: Measure;                // task: how long it takes, as it was said. Not the hour it has
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
   days?: Often;                 // beside `repeat`: on several days of the week (0 = Sunday), or each so many days, weeks or months. See rhythm.ts
+  ahead?: number;                // the person asked to be reminded so many minutes before it. See ahead.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   sum?: true;                    // goal: it is about saving, and no sum is asked for. note: a sum was said that belongs to no plan. It is nobody's opinion of the thing, and no word about a medicine
   out?: true;                    // a note of money that went out: put right, it can still go to a plan

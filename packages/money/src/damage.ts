@@ -30,12 +30,13 @@ async function unpacks(data: Uint8Array<ArrayBuffer>, most: number): Promise<num
   try { for (;;) { const { value, done } = await out.read(); if (done) return n; n += value.length; if (n > most) { void out.cancel().catch(() => {}); return n; } } } catch { return undefined; }
 }
 
-const WIDTHS = /\/Widths\s{0,20}\[([^\][]{0,20000})\]/g, ONE = /^-?(?:\d+\.?\d*|\.\d+)$/;
+const WIDTHS = /\/Widths\s{0,20}\[([^\][]{0,20000})\]/g, GAP = /[\0\t\n\f\r ]+/, ONE = /^-?(?:\d+\.?\d*|\.\d+)$/;
+// GAP: what a PDF calls a space. JavaScript's `\s` has more of them, and pdf.js then reads two widths as one.
 /** True when a font's list of widths, which stands unpacked and has no checksum, is no list of numbers or not as long as it says. Letters then stand elsewhere: "< 100" is read as "< 10". For a lab's report alone, where no sum would notice it. */
 export function badWidths(file: Uint8Array): boolean {
   const text = new TextDecoder('latin1').decode(file); if (/\/Widths\s{0,20}\[[^\]]{0,20000}(?:$|endobj)/.test(text)) return true;
   for (const m of text.matchAll(WIDTHS)) {
-    const from = text.lastIndexOf(' obj', m.index), end = text.indexOf('endobj', m.index), font = text.slice(Math.max(from, m.index - 4000), end < 0 ? m.index + 4000 : end), of = (key: string) => new RegExp(`/${key}\\s{1,20}(\\d{1,5})(?!\\d)(?!\\s+\\d+\\s+R)`).exec(font)?.[1], [a, b] = [of('FirstChar'), of('LastChar')], all = m[1].trim().split(/\s+/).filter(Boolean);
+    const from = text.lastIndexOf(' obj', m.index), end = text.indexOf('endobj', m.index), font = text.slice(Math.max(from, m.index - 4000), end < 0 ? m.index + 4000 : end), of = (key: string) => new RegExp(`/${key}\\s{1,20}(\\d{1,5})(?!\\d)(?!\\s+\\d+\\s+R)`).exec(font)?.[1], [a, b] = [of('FirstChar'), of('LastChar')], all = m[1].split(GAP).filter(Boolean);
     if (all.some((w) => !ONE.test(w) || +w > 5000) || (a && b && all.length !== +b - +a + 1)) { if (!/\d\s+\d+\s+R\b/.test(m[1])) return true; }
   }
   return false;

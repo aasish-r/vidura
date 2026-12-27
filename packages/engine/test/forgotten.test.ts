@@ -1,7 +1,7 @@
 // "Forget" is a promise: what is forgotten leaves every question that took it along, on every device and in the locked copy, whatever kind of record it was.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { jobs } from '@vidura/assistant';
+import { jobs } from '@vidura/assistant/jobs';
 import type { Rec } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';

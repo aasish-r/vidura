@@ -1,7 +1,8 @@
 // Dice for the card of a medicine (#192): whatever is changed after whatever, each day rings as the card said, once, and the days before and after it as they did. Invented medicines. `SEED` and `LIVES` in the environment play others.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type MedicineAct, medicineAct } from '@vidura/assistant';
+import type { MedicineAct } from '@vidura/assistant';
+import { medicineAct } from '../../assistant/src/medicine-act.ts';
 import { addDays, type Day, dow } from '@vidura/core';
 import { moved } from '../src/commands.ts';
 import { createEngine } from './ai.ts';

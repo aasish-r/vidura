@@ -410,7 +410,8 @@ export function turnsOf(o: Told): Turns {
   }
   /** The "No, go on" was touched on another device, which reads it. */
   const readable = (h: Happening): boolean => !replyOf(h)?.cleared || o.doubts.cleared(h.id, h.text);
-  const recent = (c: Ctx) => c.s.between(addDays(c.today, -WAITS_DAYS), c.today).filter((h) => h.act === 'said' && !working.has(h.id));
+  /** In the order in which they were said, also within one minute: the second of two may speak of the first. */
+  const recent = (c: Ctx) => { const said = (h: Happening) => `${h.when.start ?? h.when.day} ${c.s.wrote(h.id, 'act') ?? ''}`; return c.s.between(addDays(c.today, -WAITS_DAYS), c.today).filter((h) => h.act === 'said' && !working.has(h.id)).sort((x, y) => (said(x) < said(y) ? -1 : 1)); };
   /** What a no came after waits for the person, here and on every other device, and says so where it stands. */
   const hold = () => { const c = o.ctx(), hs = recent(c).filter((h) => waits(h) && !isHeld(h) && !covered(c.s, h)); if (hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'held', ...(h.reply?.state === 'kept' ? { line: say('notReadHere', {}, voice(x, h.text ?? '')) } : {}) } }))); }); };
   const run = (id: Id, work: () => Promise<Turn>): Promise<Turn> => { const had = working.get(id); if (had) return had; begin(id); const p = work().finally(() => { working.delete(id); back.delete(id); began.delete(id); o.met(); }); working.set(id, p); return p; };

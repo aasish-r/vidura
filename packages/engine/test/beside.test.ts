@@ -1,5 +1,4 @@
 // A file and a sentence in one breath. An invented tester's case: a report is handed over with "I was tired, so I had some tests done".
-import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Thing } from '@vidura/core';

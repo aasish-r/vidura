@@ -1,7 +1,8 @@
 // The card for a medicine (#192): what a model understood stands on it, and nothing rings or stops before "Right". Invented people.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type MedicineAct, medicineAct } from '@vidura/assistant';
+import type { MedicineAct } from '@vidura/assistant';
+import { medicineAct } from '../../assistant/src/medicine-act.ts';
 import { addDays } from '@vidura/core';
 import { createEngine } from './ai.ts';
 import { asksRight, fileCard, onRecord, rowsFor, setOn } from '../src/medicine-card.ts';

@@ -1,6 +1,5 @@
 // The engine is two files. The first day needs one of them. The other one holds what is done with a sentence and comes after it (docs/decisions/134).
 // So two things must stay true: the first file does not pull in the second, and nothing a person says gets past what guards it because that is not there yet.
-import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';

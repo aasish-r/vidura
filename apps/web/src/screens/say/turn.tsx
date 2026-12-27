@@ -1,5 +1,6 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
+import { onlyGoogle } from '../../google-on.ts';
 import { useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
@@ -200,7 +201,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} quiet={!!t.near} /></div>}
       {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. On the page of a look the picture says how to say it. */}
       {t.alone?.try && !t.near && !beside && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
-      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
+      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} {!onlyGoogle && <To place={{ to: 'enter' }}>{t.alone.have}</To>}</FootNote>}
       {t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}

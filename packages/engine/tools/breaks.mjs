@@ -20,6 +20,10 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['with Google as the way in a key on paper stands under You', 'packages/engine/src/answers/you.ts', '...(google ? [] :', '...(false ? [] :', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['with Google as the way in the bell asks for the key on paper', 'packages/engine/src/answers/bell.ts', "!!c.place.eight && c.place.own !== 'google'", '!!c.place.eight', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['with Google as the way in a lock or a key on paper is offered', 'packages/engine/src/answers/first.ts', "if (c.place.own === 'google')", 'if (false)', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['a device that is shut out is not said to come in again with its Google account', 'packages/engine/src/answers/you.ts', 'byGoogle(c) ? L.keys.byGoogle.lost : L.keys.lost', 'L.keys.lost', 'keys', 'where Google is the one way in, no page and no bell'],
   ['a day that is none is taken for a day', 'packages/phone/src/google.ts', 'return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === day;', 'return !Number.isNaN(t);', '../phone/google', 'not of the right shape'],
   ['nobody hears with which number Google refused', 'packages/phone/src/google.ts', '{ no: r.status === 200 ? 0 : r.status }', '{ no: 0 }', '../phone/google', 'one page that does not come'],
   ['a browser\'s reading of Google stands beside the phone\'s', 'packages/engine/src/inbox.ts', 'if (google && [...c.s.haps()].some(', 'if (false && [...c.s.haps()].some(', 'calendar', 'where a phone brings the calendar'],
@@ -553,7 +557,6 @@ const BREAKS = [
   ['nobody is asked one in twenty', 'packages/engine/src/renewals.ts', 'check = may && stillAsk(', 'check = may && false && stillAsk(', 'renewals', 'one in twenty'],
   ['the guess stands in what a page gets', 'packages/engine/src/answers/bell.ts', '{ guess: L.guessSealed }', '{ guess: guessed(q)! }', 'renewals', 'written with the question'],
   ['what was let go by itself is on no list', 'packages/engine/src/renewals.ts', '[errand(c, x.name, x.h, x.t)]', '[]', 'renewals', 'decides by itself'],
-  ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "forPlans(noCount(read, said, h), said, h.me)", "forPlans(read, said, h.me)", 'who-meant', 'two to four can be one dose'],
   ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "counted1 = noCount(read, said, h)", "counted1 = read", 'who-meant', 'two to four can be one dose'],
   ['three tablets are the one that is due', 'packages/assistant/src/who-meant.ts', " || (countOf(said)?.n ?? 0) > 1)", ")", 'who-meant', 'two to four can be one dose'],
   ['"my Telma 40 tablet" is forty of them', 'packages/assistant/src/taken.ts', "if (n < 2 || named(front) || (/^\\d\\d/.test(x) && /^\\p{L}{4,}$/u.test(front) &&", "if (n < 2 || (false &&", 'who-meant', 'may look like'],

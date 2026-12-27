@@ -23,7 +23,8 @@ async function app(page: Page, gives = true) {
       return was(p, m, o);
     };
   }, gives);
-  await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await say(page, 'Focus on the Meridian deck till 11:30'); await page.goto('/#/');
+  await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await say(page, 'Finish the Meridian deck by Friday'); await page.goto('/#/tasks/personal');
+  await page.getByRole('main').getByRole('link', { name: /Meridian deck/ }).or(page.getByRole('main').getByRole('button', { name: /^Finish the Meridian deck/ })).first().click(); await page.getByRole('button', { name: 'Start focus' }).click(); await page.goto('/#/');
   return () => page.evaluate(() => JSON.parse(localStorage.getItem('invented-focus') ?? '{"opened":[]}') as Phone);
 }
 const button = (page: Page, name: string) => page.locator('.focus-leave').getByRole('button', { name, exact: true });

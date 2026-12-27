@@ -127,7 +127,7 @@ export const L = {
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   medicineRight: 'Is this right? Nothing changes before you say so.', lookAtIt: 'Look at it', notNow: 'Not now',
-  nothingChanged: 'I changed nothing. What rang before rings on.', stillMissing: 'One thing is still missing.', notTwice: 'Two of the same would ring at one time. Nothing has changed.',
+  nothingChanged: 'I changed nothing. What rang before rings on.', stillMissing: 'One thing is still missing.', notTwice: 'Two rows of one medicine do not fit beside each other. Nothing has changed.',
   medicinesStand: (n: number) => (n > 1 ? 'They stand as you said.' : 'It stands as you said.'),
   lastLikeThis: 'After the last one like this, you said',
   aside: (words: string) => `One record cannot be shown${words ? `: "${words}"` : ''}.`, asideMany: (n: string, names: string[]) => `${n} records cannot be shown${names.length ? `: ${names.map((x) => `"${x}"`).join(', ')}` : ''}.`, asideNewer: (many = false) => many ? 'A newer Vidura wrote them. Update this one, and they are shown.' : 'A newer Vidura wrote it. Update this one, and it is shown.',

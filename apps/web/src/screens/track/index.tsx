@@ -5,7 +5,7 @@ import { COPY, NAMES, PAGES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { back } from '../../router.ts';
-import { AddLane, Bars, Chart, EmptyLane, Lane, Lanes, LineSpark, Weeks } from '../../parts/drawing.tsx';
+import { AddLane, Bars, Chart, Lane, Lanes, LineSpark, Weeks } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
@@ -34,7 +34,7 @@ function AllLanes({ groups, frame, add }: { groups: Track['groups']; frame?: Dra
   const drawn = groups.map((g) => ({ ...g, cards: g.cards.filter(isLane) })).filter((g) => g.cards.length), all = drawn.flatMap((g) => g.cards), rows = groups.flatMap((g) => g.cards).filter((k) => !isLane(k) && !k.weeks);
   return (
     <>
-      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{drawn.flatMap((g) => g.cards.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} named={g.cards.length === 1 && g.name === k.name} />))}{add && frame && all.length < 3 && <>{!all.length && <><EmptyLane now={frame.now} /><EmptyLane now={frame.now} /></>}<AddLane go={add} /></>}</Lanes>}
+      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{drawn.flatMap((g) => g.cards.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} named={g.cards.length === 1 && g.name === k.name} />))}{add && frame && all.length < 3 && <><AddLane go={add} {...(all.length ? {} : { alone: frame.now })} /></>}</Lanes>}
       {rows.length > 0 && <Rows>{rows.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows>}
     </>
   );
@@ -72,7 +72,7 @@ function Body({ v }: { v: Track }) {
       {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
       <Past p={v.past} body />
       <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
-      {v.coming.length ? <RowCard title={COPY.comingUp} rows={v.coming} /> : <section class="card row-card"><h2 class="label">{COPY.comingUp}</h2><p class="second">{COPY.nothingYet}</p></section>}
+      {v.coming.length ? <RowCard title={COPY.bodyAhead} rows={v.coming} /> : <section class="card row-card"><h2 class="label">{COPY.bodyAhead}</h2><p class="second">{COPY.noBodyAhead}</p></section>}
       {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
     </div>
   );

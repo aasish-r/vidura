@@ -9,7 +9,7 @@ import { openHours, rings } from '../open-hour.ts';
 import { askedHere, silence } from '../ringing.ts';
 import { atText, folded, pickIn, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
-import { focusCard } from '../focus-now.ts';
+import { focusCard, focusOffer } from '../focus-now.ts';
 import { L, to } from '../lines.ts';
 import { READ } from '../opens.ts';
 import { calendarLine } from './reads.ts';
@@ -110,7 +110,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = on?.line ?? first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
-      title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(on ? { focus: on.card } : {}), ...(said && (!bare || first || on) ? { line: said } : {}), ...(hit && begins && !first && !on ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),
+      title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(on ? { focus: on.card } : {}), ...((o) => (o ? { begin: { id: o.id, text: o.text, yes: o.yes, no: o.no } } : {}))(isToday && !on ? focusOffer(c) : undefined), ...(said && (!bare || first || on) ? { line: said } : {}), ...(hit && begins && !first && !on ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now', ...calendarLine(c) } : {}),
       ...(asks.length ? { asks } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),

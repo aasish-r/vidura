@@ -46,7 +46,7 @@ import type * as Asked from './dose-asked.ts';
 import { hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Own } from './own-words.ts';
 import { type Read, read as readHere, } from './reader.ts';
-import { FRAMED, saysPaidDay, saysPhrase, saysWhen, whenLeft } from './says-when.ts';
+import { FRAMED, maybeTogether, saysPaidDay, saysPhrase, saysWhen, whenLeft } from './says-when.ts';
 import { firstNames, oneself, owned, titled, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
@@ -168,6 +168,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     const again = await (await stops().catch(() => undefined))?.startAgain(text, h, v); if (again) return { ...nothing(keep), ...again };
   }
   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
+  // "Put my wife in the app", "Can my wife use this with me?": the honest answer, on the phone (#176).
+  if (!weighs && !h.me.noting && maybeTogether(text) && (await import('./together.ts').catch(() => undefined))?.wantsSomebodyIn(text, namesOf(h.me))) return { ...nothing(keep), state: 'done', line: say('cannotShare', {}, v) };
   const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
   // "Add milk to our list": for somebody who shares something, and read by the phone alone.
   if (h.shelves?.all.length && !weighs && !h.me.noting && isRequest(text)) { const a = await (await import('./shelf-said.ts')).shelfTurn(text, h, v, nothing(keep)); if (a) return a; }

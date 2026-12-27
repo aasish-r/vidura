@@ -108,6 +108,7 @@ const PARTS: Part[] = [
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 9_000 },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 5_000, without: [PAPER, GATE] },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
+  { what: 'whether somebody is to be in the app too', when: 'when a sentence may ask for that', is: /^together-/, most: 7_000, without: [GATE] },
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 6_000, without: [GATE] },
   { what: 'something moved, called off or put on the list, and what was spent', when: 'when a sentence sounds like one', is: /^plain-asks-/, most: 15_000, without: [PAPER, GATE] },
   // Until 27 December these three had no row, and counted as if every opening needed them. No opening fetches them, and no plain sentence: looked at in the app, with "Lunch 400", "Dentist tomorrow at 4 pm", a reminder, a payment, a first tablet and "Good morning". Where a model reads, the second comes with what is done with its reading, and is counted there.

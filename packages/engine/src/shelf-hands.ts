@@ -8,7 +8,7 @@ import type { Sql } from './sql.ts';
 import type { Vault } from './vault.ts';
 import type { Ctx } from './views/types.ts';
 
-interface Lends { o: Omit<Options, 'sql' | 'joins'> & { sql: Sql; joins: NonNullable<Options['joins']> }; vault(): Vault | undefined; joined(): Promise<Vault>; unlock(open: ReturnType<Vault['account']['take']> | undefined): Promise<unknown>; ctx(): Ctx; own(): Store; change(work: () => void): void; refresh(): void }
+export interface Lends { o: Omit<Options, 'sql' | 'joins'> & { sql: Sql; joins: NonNullable<Options['joins']> }; vault(): Vault | undefined; joined(): Promise<Vault>; unlock(open: ReturnType<Vault['account']['take']> | undefined): Promise<unknown>; ctx(): Ctx; own(): Store; change(work: () => void): void; refresh(): void }
 export type Gathered = Shelves & { outOfAll(): Promise<void> };
 export async function gather({ o, ...h }: Lends): Promise<Gathered> {
   const { joins } = o, s = shelvesOf({

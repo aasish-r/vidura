@@ -2,16 +2,18 @@
 // It draws what shelf.ts keeps, and holds nothing itself but one meeting that is going on.
 import type { Command, Done } from './api.ts';
 import { spoken, upper } from './format.ts';
+import type { Options } from './host.ts';
 import { G } from './groups-lines.ts';
 import { L, to } from './lines.ts';
 import { LinkFailed, Offline, Resting, SaidNo } from '@vidura/sync';
 import { type Meeting, readLink, type Shelf, type ShelfItem, type ShelfPerson, type Shelves } from './shelf.ts';
+import { type Gathered, gather, type Lends, sharedBy } from './shelf-hands.ts';
+import type { Hands } from '@vidura/assistant';
 import type { GroupBack, GroupFace, GroupFrom, GroupPerson, GroupRow, GroupStep, GroupViews } from './views/groups.ts';
 import type { Ctx, Impl } from './views/types.ts';
 
 /** What the engine hands to the views about groups. Absent: the switch is off. */
-export { gather, sharedBy } from './shelf-hands.ts';
-export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's records and are not open yet. */ coming(): boolean }
+export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's records and are not open yet. */ coming(): boolean; /** Whose words an answer is made of. */ from(refs: { on: string; id: string }[]): GroupFrom[] }
 
 const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : p?.name || G.someone), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();
 const others = (g: Shelf): ShelfPerson[] => g.people.filter((p) => !p.me);
@@ -48,7 +50,7 @@ export const groupViews: Impl<GroupViews> = {
 const MOST_GROUPS = 8, MOST_IN = 8;
 
 /** Under an answer: the words themselves, as they stand in the group now. */
-export function groupsFrom(c: Ctx, refs: { on: string; id: string }[]): GroupFrom[] {
+function groupsFrom(c: Ctx, refs: { on: string; id: string }[]): GroupFrom[] {
   return refs.flatMap(({ on, id }) => { const g = c.groups?.all().find((x) => x.id === on), t = g?.items.find((x) => x.id === id); if (!g || !t) return []; const who = nameOf(t.by), day = when(c, t.made), near = !day || /^(?:today|yesterday|tomorrow|tonight|just now)$/.test(day);
     return [{ group: on, title: G.from(g.name), letter: letter(who), words: [t.name, t.text, ...t.also ?? []].filter(Boolean).join('\n'), note: G.wrote(upper(who), near ? day : G.on(day)), foot: G.onlyOf(g.name) }]; });
 }
@@ -96,10 +98,12 @@ export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx
   };
 }
 
+type Tap = Extract<Command, { do: 'shared' | 'groupName' | 'letGo' | 'undo' }>;
 /** A tap on one of these pages. */
-export async function groupDone(all: Shelves | undefined, cmd: Extract<Command, { do: 'shared' | 'groupName' | 'letGo' }>, mistake: (e: unknown) => void): Promise<Done> {
+async function groupDone(all: Shelves | undefined, cmd: Tap, mistake: (e: unknown) => void): Promise<Done> {
   try {
     if (!all) return { ok: false, line: G.not.none };
+    if (cmd.do === 'undo') return all.undo(cmd.change) ? { ok: true } : { ok: false, line: L.tooOld };
     if (cmd.do === 'groupName') { all.call(cmd.group, cmd.as); return { ok: true }; }
     if (cmd.do === 'letGo') { all.letGo(cmd.group); return { ok: true }; }
     if (cmd.how === 'forget') { all.forget(cmd.group, cmd.id); return { ok: true }; }
@@ -107,4 +111,22 @@ export async function groupDone(all: Shelves | undefined, cmd: Extract<Command, 
     if (cmd.set?.name !== undefined && !cmd.set.name.trim()) return { ok: false, line: G.nameless };
     return { ok: true, change: all.edit(cmd.group, cmd.id, { ...(cmd.set?.name === undefined ? {} : { name: cmd.set.name.trim() }), ...(cmd.set?.text === undefined ? {} : { text: cmd.set.text }) }) };
   } catch (e) { const b = why(e, mistake); return { ok: false, ...(b.line ? { line: b.line } : {}) }; }
+}
+
+/** All of it for the engine, which holds this one thing (host.ts). `now`: the groups, once they are open. */
+export type Held = ReturnType<typeof hold>;
+export function hold(h: Omit<Lends, 'o'> & { o: Options; /** Is the switch on, and are the records here and in a vault? */ can(): boolean; mistake(e: unknown): void }) {
+  let shelves: Gathered | undefined, opening: Promise<Gathered> | undefined;
+  /** undefined: nothing can be shared here now. */
+  const open = async (): Promise<Gathered | undefined> => {
+    if (!h.can()) return undefined;
+    opening ??= h.joined().then(() => gather({ ...h, o: { ...h.o, sql: h.o.sql!, joins: h.o.joins! } })).then((s) => { if (h.can()) { shelves = s; h.refresh(); } else s.stop(); return s; }).catch((e: unknown) => { opening = undefined; throw e; }); return opening;
+  };
+  const steps = stepsOf({ shelves: open, ctx: h.ctx, mistake: h.mistake });
+  return {
+    open, step: steps.step, now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, sharing: (at: () => Ctx): Hands['shelves'] => shelves && sharedBy(shelves, at),
+    run: async (cmd: Tap): Promise<Done> => groupDone(await open(), cmd, h.mistake),
+    async out(): Promise<void> { await steps.end(); await shelves?.outOfAll(); shelves = undefined; opening = undefined; },
+    stop(): void { void steps.end(); shelves?.stop(); },
+  };
 }

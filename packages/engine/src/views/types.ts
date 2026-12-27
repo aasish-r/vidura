@@ -2,7 +2,7 @@ import type { Ends } from '../opens.ts';
 import type { Store, Thing, World } from '@vidura/core';
 import type { Message } from '@vidura/assistant/counting';
 import type { Telling } from '../telling.ts';
-import type { Asks, Go, GroupFrom, Row } from '../api.ts';
+import type { Asks, Go, Row } from '../api.ts';
 import type { Open } from '../doubt.ts';
 import type { GroupsHere } from '../groups.ts';
 import type { OwnLock } from '../own-lock.ts';
@@ -34,7 +34,7 @@ export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; a
   /** Sentences that wait for the answer to "Is there a secret in this?". */
   doubts?(): Open[];
   /** What this person shares with others. Absent: the switch is off. `from`: whose words an answer is made of, once the pages about groups are here. */
-  groups?: GroupsHere & { from?(refs: { on: string; id: string }[]): GroupFrom[] };
+  groups?: GroupsHere;
   /** The rules about a person's words, once they are there. Before that nobody is asked anything that rests on them. */
   telling?: Telling;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */

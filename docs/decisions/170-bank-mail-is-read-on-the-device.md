@@ -2,6 +2,8 @@
 
 23 December 2026 · team P1 · [issue 78](https://github.com/aasish-r/vidura/issues/78) · the code is in `packages/money/src/{signed,posts,alert,gmail,mail,mail-file,plain-words}.ts`, `packages/engine/src/bank-mail.ts`, `apps/web/src/mail.ts` and `apps/android/.../Mail.kt`
 
+**Switched off** since it came back on 27 December 2026: `mail` in `apps/front/google.json` is empty, and `app` is false. Android and Chrome only, for now.
+
 **Choice.** With `gmail.readonly`, and only where there is a client id (`apps/front/google.json`) and at the one address Google comes back to, `vidura.day`. The page learns both from its own head. At any other address of ours nothing is offered, and one line leads there. The rules are written once, in TypeScript, and say what to ask Gmail next. The page or Kotlin fetches it. On the phone the rules run in Android's background engine, without network and files. In a browser the whole page goes to Google and comes back to `/m`, the one address that may speak to Gmail; afterwards the app is loaded afresh.
 
 1. **Who sent it:** the domain whose signature Google checked, on our own list (`posts.ts`), and written to this mailbox. The name and the address a mail shows count for nothing. `google.com` and `amazon.in` are not on the list, because there strangers have words of their own signed.
@@ -44,7 +46,7 @@ Held by: `packages/money/test/mail.test.ts` "small print is set aside only where
 Held by: `packages/money/test/mail.test.ts` "only the signature Google checked is believed"
 Held by: `packages/engine/test/bank-mail.test.ts` "one reading is one change that one undo takes back"
 Held by: `apps/android/test/mail.test.ts` "the leave goes to Google"
-Held by: `apps/front/test/front.test.ts` "one address may speak to Gmail"
+Held by: `apps/front/test/front.test.ts` "switched on, one address may"
 
 ## The four questions
 

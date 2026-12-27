@@ -3,6 +3,7 @@
 // The leave is in no record, in no storage and in no message to our server. It stays in this file for as long as one reading takes.
 import { signal } from '@preact/signals';
 import type { Command, Done, Engine } from '@vidura/engine';
+import { LEAVE } from '@vidura/money/leave';
 import { arrived } from './arrival.ts';
 import { M } from './mail-copy.ts';
 import { client } from './mail-on.ts';
@@ -12,8 +13,6 @@ import { go } from './router.ts';
 /** What is going on, for the row of "What Vidura reads". */
 export const reading = signal(false);
 
-/** The one leave that is asked for (`LEAVE` in packages/money/src/gmail.ts, and a test holds the two together). */
-export const GMAIL_LEAVE = 'https://www.googleapis.com/auth/gmail.readonly';
 const ASKED = 'mail-asked', CAME = 'mail-came', OLD = 600_000;
 type How = 'read' | 'stop';
 interface Asked { how: How; state: string; at: number }
@@ -22,7 +21,7 @@ const fresh = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8
 /** Off to Google. `stop`: only to give the leave back, and Google shows no page for that. */
 export async function toGoogle(how: How): Promise<void> {
   const state = fresh(); sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now() } satisfies Asked));
-  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: client, redirect_uri: `${location.origin}/m`, response_type: 'token', scope: GMAIL_LEAVE, state, ...(how === 'stop' ? { prompt: 'none' } : {}) })}`);
+  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: client, redirect_uri: `${location.origin}/m`, response_type: 'token', scope: LEAVE, state, ...(how === 'stop' ? { prompt: 'none' } : {}) })}`);
 }
 
 /** What Google sent back, if this window asked for it a moment ago. A page that sends somebody here with an answer of its own finds no question that fits. A question is good for one answer. */
@@ -33,7 +32,7 @@ function answer(): { how: How; leave?: string; line?: string } | undefined {
   if (!client || !asked?.state || one('state') !== asked.state || !(age >= 0 && age <= OLD)) return { how: 'read', line: M.notAsked };
   const { how } = asked; if (g.has('error') || !one('access_token')) return { how, line: g.get('error') === 'access_denied' ? M.refused : M.failed };
   // The leave is the one that was asked for: no less, no more and no other. Less is a box that was not ticked.
-  if (one('scope') !== GMAIL_LEAVE || one('token_type').toLowerCase() !== 'bearer') return { how, line: M.notGiven };
+  if (one('scope') !== LEAVE || one('token_type').toLowerCase() !== 'bearer') return { how, line: M.notGiven };
   return { how, leave: one('access_token') };
 }
 

@@ -7,8 +7,6 @@ import { clean } from './text.ts';
 
 /** All of it is below this address, and nothing else is ever asked. */
 export const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/';
-/** The one leave we ask for. It opens the whole mailbox for reading: Google has none for bank mail alone. */
-export const LEAVE = 'https://www.googleapis.com/auth/gmail.readonly';
 
 export interface Asked { status: number; body?: unknown }
 /** Without the text of an unread one: a mail is dropped when it has been read. */

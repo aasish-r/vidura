@@ -8,7 +8,6 @@ export { type Input, type Job, type JobName, jobs, LIMITS, WAITS, written } from
 export { practise } from './practice.ts';
 export { comeWith } from './turn.ts';
 export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, readyFor, voiceFor } from './lines.ts';
-export { fillLabs } from './abroad.ts';
 export { blank, inDoubt, keptNone, type Known, leaks, type Mark, Mask, names, type Person, sealed } from './mask.ts';
 export { listHere, setList } from './beside.ts';
 export { lacksList } from './sealed.ts';

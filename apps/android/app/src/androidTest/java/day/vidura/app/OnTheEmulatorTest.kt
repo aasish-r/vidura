@@ -259,6 +259,29 @@ class OnTheEmulatorTest {
         } finally { ctx.contentResolver.delete(calendar.asOwner(), null, null) }
     }
 
+    // ---- groups ----
+
+    /** With Android's own engine and the phone's hardware, and an invented group whose boxes our own code locked (`news.json`). `upTo`: so many of its rows are there. */
+    @Test fun aClosedPhoneSaysThatOneWasAskedByName_alsoWhenItIsLocked() {
+        assumeTrue(JavaScriptSandbox.isSupported()); may("android.permission.POST_NOTIFICATIONS")
+        val made = JSONObject(javaClass.classLoader!!.getResourceAsStream("news.json")!!.use { String(it.readBytes()) }); val group = made.getJSONObject("group"); val rows = made.getJSONArray("rows").objects(); var asked = 0
+        fun ask(upTo: Int) = Look.Asks { token, after -> asked++; assertEquals(group.getString("token"), token); mapOf("rows" to rows.take(upTo).filter { it.getLong("seq") > after }.map { mapOf("seq" to it.getLong("seq"), "dev" to it.getLong("dev"), "n" to it.getLong("n"), "box" to it.getString("box").bytes()) }) }
+        fun said() = notes.activeNotifications.filter { it.tag == group.getString("id") }.map { it.notification }
+        val file = File(ctx.noBackupFilesDir, "news")
+        try {
+            News.set(ctx, JSONArray().put(group)); for (w in listOf("title", "token", "key", "who")) assertFalse(w, String(file.readBytes(), Charsets.ISO_8859_1).contains(group.getString(w)))
+            News.now(ctx, ask(made.getInt("first"))); assertEquals("something was added: nobody is rung", 0, said().size)
+            shell("locksettings set-pin 1470"); shell("input keyevent 223"); Thread.sleep(3_000); assertTrue("the phone is locked", ctx.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked)
+            News.now(ctx, ask(rows.size)); until { said().isNotEmpty() }; val one = said().single(); assertEquals(android.app.Notification.VISIBILITY_PRIVATE, one.visibility)
+            assertEquals("Something new in The family", one.publicVersion.extras.getString("android.title")); assertEquals("a locked screen is told no more", null, one.publicVersion.extras.getString("android.text"))
+            val at = one.`when`; News.now(ctx, ask(rows.size)); Thread.sleep(500); assertEquals("asked once, rung once", at, said().single().`when`); assertEquals(3, asked)
+            News.front = true; News.now(ctx, ask(rows.size)); assertEquals("the app is open and shows it itself", 3, asked); News.front = false
+            News.now(ctx) { _, _ -> throw Look.Shut() }; until { said().isEmpty() }; News.now(ctx, ask(rows.size)); assertEquals("whoever is out is not looked for", 3, asked)
+            News.set(ctx, JSONArray().put(group)); News.set(ctx, JSONArray()); assertFalse("nothing is left of it", file.exists() || Locks.there(Locks.Name.NEWS))
+        } finally { News.front = false; News.set(ctx, JSONArray()); shell("locksettings clear --old 1470"); shell("input keyevent 224"); shell("wm dismiss-keyguard") }
+    }
+    private fun until(ok: () -> Boolean) { for (i in 1..100) { if (ok()) return; Thread.sleep(100) }; throw AssertionError("not within ten seconds") }
+
     @Test fun whatIsNotAllowedIsLeftOut() {
         assertEquals(emptySet<String>(), read("screen").keys)
         assertTrue("alarms may be exact without asking", Bell.mayBeExact(ctx))

@@ -21,7 +21,7 @@ object Look {
     class Shut : Exception()
 
     /** null: this group is not to be looked at any more. A look that failed changes nothing, and the next one asks the same. */
-    fun at(g: JSONObject, ask: Ask, open: (JSONObject, JSONArray) -> List<String>?, asked: (String, List<String>, List<String>) -> List<String>?): Seen? {
+    fun at(g: JSONObject, ask: Asks, open: (JSONObject, JSONArray) -> List<String>?, asked: (String, List<String>, List<String>) -> List<String>?): Seen? {
         val same = Seen(g, false)
         val said = try { ask.pull(g.getString("token"), g.getLong("after")) } catch (_: Shut) { return null } catch (_: Exception) { return same }
         fun upTo(n: Long, now: List<String>) = JSONObject(g.toString()).put("after", maxOf(n, g.getLong("after"))).put("asked", JSONArray(now))
@@ -45,8 +45,10 @@ object Look {
         try { z.setInput(b); while (!z.finished()) { val n = z.inflate(part); if (n == 0 && (z.needsInput() || z.needsDictionary())) return null; out.write(part, 0, n); if (out.size() > most) return null }; return out.toByteArray() } catch (_: java.util.zip.DataFormatException) { return null } finally { z.end() }
     }
 
-    class Ask(private val at: String, private val wait: Int = 20_000) {
-        fun pull(token: String, after: Long): Map<*, *> {
+    /** Whoever answers for a group: our server, or in a test somebody invented. */
+    fun interface Asks { fun pull(token: String, after: Long): Map<*, *> }
+    class Ask(private val at: String, private val wait: Int = 20_000) : Asks {
+        override fun pull(token: String, after: Long): Map<*, *> {
             val c = URL("$at/v1/pull").openConnection() as HttpURLConnection
             try {
                 c.requestMethod = "POST"; c.connectTimeout = wait; c.readTimeout = wait; c.useCaches = false; c.doOutput = true

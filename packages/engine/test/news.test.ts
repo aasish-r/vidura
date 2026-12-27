@@ -4,14 +4,21 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { inflateRawSync } from 'node:zlib';
+import { packChange } from '@vidura/core';
+import { encode } from '@vidura/sync/cbor';
 import { build } from 'esbuild';
-import type { Watched } from '../src/news.ts';
+import * as here from '../src/news.ts';
+import type { Row, Watched } from '../src/news.ts';
 import { family, groups, type Person, type Town } from './shelf-town.ts';
 
 const script = (await build({ entryPoints: [new URL('../src/news-alone.ts', import.meta.url).pathname], bundle: true, format: 'iife', target: 'chrome110', write: false, minify: true })).outputFiles[0].text;
 /** Nothing of a page's: whatever the script needs and this has not, is missed here and not on a phone. */
 const bare = vm.createContext({}); vm.runInContext(script, bare);
-const run = <T>(name: 'openBoxes' | 'askedIn', x: object): T => JSON.parse(vm.runInContext(`${name}(${JSON.stringify(JSON.stringify(x))})`, bare) as string) as T;
+/** In the bare engine, and once more as it stands in the sources: both say the same. */
+const run = <T>(name: 'openBoxes' | 'askedIn', x: object): T => {
+  const out = JSON.parse(vm.runInContext(`${name}(${JSON.stringify(JSON.stringify(x))})`, bare) as string) as T, y = x as { of: Watched; rows: Row[]; who: string; boxes: string[]; was: string[] };
+  assert.deepEqual(name === 'openBoxes' ? here.openBoxes(y.of, y.rows) : here.askedIn(y.who, y.boxes, y.was), out); return out;
+};
 const list = async (d: Person): Promise<Watched[]> => { let got: Watched[] | undefined; const stop = d.e.news!((all) => { got = all; }); for (let i = 0; i < 50 && !got; i++) await new Promise((r) => { setTimeout(r, 5); }); stop(); return got!; };
 const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64url');
 /** One look, as Kotlin makes it: with the token alone, and nothing else that this person has. */
@@ -49,4 +56,15 @@ test('spoiled boxes, a flood and a stranger\'s id say nothing and stop nothing',
 });
 test('switched off, or for somebody in no group, the list is empty, which ends the looking', async () => {
   const { Town } = await import('./shelf-town.ts'), t = new Town(), alone = await t.person(), off = t.open(undefined, undefined, false); assert.deepEqual(await list(alone), []); assert.deepEqual(await list(off), []); assert.ok(readFileSync(new URL('../src/shelves-on.ts', import.meta.url), 'utf8').includes('ON'));
+});
+
+test('the invented group that the test on Android opens is still opened by this code, and asks at its second row', async () => {
+  const f = JSON.parse(readFileSync(new URL('../../../apps/android/app/src/androidTest/resources/news.json', import.meta.url), 'utf8')) as { group: Watched; first: number; rows: { dev: number; n: number; box: string }[] };
+  const of = (n: number) => run<{ asked: string[]; news: boolean }>('askedIn', { who: f.group.who, was: [], boxes: run<string[]>('openBoxes', { of: f.group, rows: f.rows.slice(0, n) }).map((x) => b64(inflateRawSync(Buffer.from(x, 'base64url')))) }); assert.deepEqual([of(f.first).asked.length, of(f.first).news, of(f.rows.length).asked.length], [0, true, 1]);
+});
+
+test('an app from before this knows nothing of being meant: whoever takes, ends or forgets it there has done so all the same, in whatever order it comes', () => {
+  const stamp = (n: number) => `${n.toString(36).padStart(11, '0')}aaaa`, box = (n: number, f: string, v: unknown) => b64(encode({ changes: [packChange({ at: stamp(n), by: 'who:x', ops: [{ id: 'milk', f, v }] })] })), asked = (...boxes: string[]) => run<{ asked: string[] }>('askedIn', { who: 'who:me', boxes, was: [] }).asked, meant = box(5, 'meant', 'who:me');
+  assert.deepEqual(asked(meant), ['milk']); for (const [f, v] of [['holder', 'who:x'], ['state', 'done'], ['state', 'dropped'], ['gone', true]] as const) { assert.deepEqual(asked(meant, box(6, f, v)), [], f); assert.deepEqual(asked(box(6, f, v), meant), [], `${f}, the other way round`); }
+  assert.deepEqual(asked(meant, box(6, 'holder', null)), ['milk'], 'given back is nobody\'s'); assert.deepEqual(asked(box(6, 'meant', 'who:x'), meant), [], 'the later word counts'); assert.deepEqual(asked(box(4, 'meant', 'who:x'), meant), ['milk']);
 });

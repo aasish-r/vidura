@@ -28,6 +28,8 @@
 .first h2 { font: var(--type-body); font-weight: 500; color: var(--ink-2); }
 .first .notice { font: var(--type-meta); color: var(--ink-2); margin-top: -8px; }
 .notice a, a.in-line { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* On a narrow page a link that is broken into two lines is too small for a finger. This one goes to the next line whole. */
+a.in-line.whole { display: inline-block; margin-block: -16px; }
 .first .ways { display: grid; gap: 10px; }
 .first .used { justify-self: start; margin-top: -8px; }
 .people-say, .people-say ul { display: grid; gap: 8px; }

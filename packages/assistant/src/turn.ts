@@ -48,19 +48,12 @@ import { FRAMED, maybeOfMe, maybeTogether, saysPaidDay, saysPhrase, saysWhen, wh
 import { firstNames, oneself, owned, titled, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
+import { care, forWords, fresh, nearSays, neverLine, nothing, onPage, pageFor, secretKind, secretStop, sender, speak, voiceOf, without } from './shared.ts';
+export { care, nothing } from './shared.ts';
 import type { Send } from './speak.ts';
 import { grief, lines, tender } from './tender.ts';
 import { LISTED, partOfIt } from './listed.ts';
 
-/** A PAN opens papers here, and a door, a locker or a bike has a code that somebody has to look up. Only these may be offered a place under Sealed. The PIN of a card, a password and a code that works once are blanked and kept nowhere. */
-const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
-  pan: { en: 'a PAN', hi: 'PAN', seal: true }, card: { en: 'a card number', hi: 'card number', seal: false }, aadhaar: { en: 'an Aadhaar number', hi: 'Aadhaar number', seal: false },
-  tax: { en: 'a tax number', hi: 'tax number', seal: false }, code: { en: 'a code or a PIN', hi: 'code ya PIN', seal: false }, password: { en: 'a password', hi: 'password', seal: false },
-  lock: { en: 'the code of a lock', hi: 'taale ka code', seal: true },
-  passport: { en: 'a passport number', hi: 'passport number', seal: false }, voter: { en: 'a voter ID number', hi: 'voter ID number', seal: false }, gst: { en: 'a GST number', hi: 'GST number', seal: false },
-};
-/** "A code or a PIN", in the language of the sentence. */
-export const secretKind = (v: Voice): string => abroad(KINDS, 'code', v.other) ?? (v.lang === 'hi' ? SEALED.code.hi : SEALED.code.en);
 /** Danger, also by the name of a medicine that only the records know. Before a model is asked and before anything is filed. */
 /** The gate before a medicine and the words for its days come when a medicine is spoken of, and what weighs a choice or tells from the records when one of the two is asked. No opening pays for them. */
 /** For somebody who has a medicine on record those rules are fetched with the others, before a sentence waits for them. */
@@ -74,7 +67,7 @@ const emptyBoxes = async (me: Me): Promise<typeof import('./empty-box.ts') | und
 /** Several days in one sentence, and a day of the month that is asked for (#149). */
 export const eachDays = () => import('./each-day.ts');
 const ifDays = () => eachDays().catch(() => undefined);
-export const gate = () => import('./gate.ts'), stops = () => import('./stops.ts'), meantOf = () => import('./who-meant.ts'), stands = () => import('./silent.ts'), daysSaid = () => import('./days-said.ts'), keptDays = () => import('./keeps-days.ts'), paidAgain = () => import('./said-again.ts'), speak = async () => { const [words, own] = await Promise.all([import('./speak.ts'), import('./choice-lines.ts')]); setChoice(own.CHOICE, own.CHOICE_FIVE); words.setCosts(own.COSTS); return words; }, doseSaid = () => import('./dose-said.ts'), /** Which dose of today somebody means. It comes with the first medicine that is marked; if it cannot come, nothing is marked. */ doseTurns = () => import('./dose-turn.ts'), takenRules = () => import('./said-taken.ts').catch(() => undefined);
+export const gate = () => import('./gate.ts'), stops = () => import('./stops.ts'), meantOf = () => import('./who-meant.ts'), stands = () => import('./silent.ts'), daysSaid = () => import('./days-said.ts'), keptDays = () => import('./keeps-days.ts'), paidAgain = () => import('./said-again.ts'), doseSaid = () => import('./dose-said.ts'), /** Which dose of today somebody means. It comes with the first medicine that is marked; if it cannot come, nothing is marked. */ doseTurns = () => import('./dose-turn.ts'), takenRules = () => import('./said-taken.ts').catch(() => undefined);
 /** Which thing is meant that somebody moves, ends or puts right, and which of its days. Only such a sentence needs it, and one that says how often. When it does not come nothing is changed, as without the days that were said. */
 export const rightOne = () => import('./right-one.ts');
 /** Which of its days, which question is about nothing, and what a question is answered with. When one of them does not come nothing is changed and nothing is answered, and it is said. */
@@ -99,7 +92,6 @@ export const limited = (r: Reading, text: string, me: Me): Reading => {
   const read = back(by({ ...r, acts: r.acts.map((a) => ({ ...a, what: asDevice(a.what), gloss: asDevice(a.gloss) })) }, asDevice(text))); if (is === 'device') return read; const usual = by(r, text), refused = (x: Reading) => x.acts.some((a) => a.do === 'cannot' && a.what === 'medical');
   return refused(usual) && !refused(read) ? { ...usual, unclear: true } : usual;
 };
-export const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
 
 /** Words that may be about danger, and none that are declined: "help me write a message that scares my ex" gets its no, and not the page. */
 const goodbye = (text: string, me: Me): boolean => doubtful(text) && !guard(text, me.people);
@@ -138,12 +130,6 @@ const APPS = /(?<!\p{L})(?:my time|time|useful|work|job|studies|school|distract\
 const COUNTS = /(?<!\p{L})(?:count|track|tally)(?!\p{L})|^(?:and|also|plus) /iu, FIRST = /\p{L}.*[,;] ?\S|^(?:please )?(?:text|message|email|whatsapp|write to|reply to|book|order) | my (?:\p{L}+ )?(?:shift|turn|slot|duty|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|^(?:.{0,16} )?(?:i|we) \p{L}+/iu, countSaid = () => import('./count-said.ts').catch(() => undefined);
 /** "Nights I'm up": what is counted is a night and not how often (nights-told.ts, #180). */
 const UNITS = /^(?:night|day|morning|evening)s?(?!\p{L}).* ?(?<!\p{L})i(?!\p{L})/iu, nightsTold = async (text: string, h: Hands) => { if (!h.me.counts?.some((c) => UNITS.test(c.name)) || h.me.noting) return undefined; const m = await import('./nights-told.ts').catch(() => undefined), x = m?.heard(text, m.counters(h.me.counts), h.me.today); return m && x ? { m, x } : undefined; };
-/** What is under the lock is not sent and not kept, and that is said. */
-export function secretStop(text: string, h: Hands, v: Voice, keep: string): Answer {
-  const caught = secret(text, h.me.cleared)[0], quiet = plainVoice(v);
-  const k = SEALED[caught.kind], kind = abroad(KINDS, caught.kind, v.other) ?? (v.lang === 'hi' ? k.hi : k.en);
-  return { ...nothing(keep), state: 'stopped', line: [say(k.seal ? 'sealedCaught' : 'secretCaught', { kind }, quiet), ...(caught.kind === 'code' || caught.kind === 'password' ? [say('sayAgain', {}, quiet)] : [])].join(' '), sealed: { name: kind, seal: k.seal }, ...(inDoubt(text) ? { doubt: true as const } : {}) };
-}
 const theirs2 = (text: string, h: Hands): [Voice, Voice] => { const v = theirVoice(h.me.address, text); return [v, plainVoice(v)]; };
 /** Said in another language (elsewhere.ts, #183). When that file does not come, the sentence goes the old way, on which danger is noticed as ever. */
 const elsewhere = async (text: string, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> => (english.only && !h.me.dry ? (await import('./elsewhere.ts').catch(() => undefined))?.elsewhere(text, h, v, keep) : undefined);
@@ -622,35 +608,7 @@ async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent'
 export const heardCare = (got: Understood): boolean => 'reading' in got && got.reading.acts.some((a) => a.do === 'care');
 /** A sum in words with a slip in it: the one that the reader says, when the words can mean it, or else the only one they can mean. Several, and nothing is offered. */
 export function offered(text: string, amount: string, usual: string): { offers?: Money[] } { const could = meantBy(text, usual), got = parseAmount(amount, could[0]?.currency ?? usual), one = could.find((m) => m.minor === got?.minor) ?? (could.length === 1 ? could[0] : undefined); return one ? { offers: [one] } : {}; }
-/** The fields that hold the sentence itself. It is read together with the one before when that asked for a word. */
-const OWN = ['said', 'choice', 'question', 'words'];
-/** The only door out. It reads the finished request once more, and writes down what went. */
-function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input, took?: Took[]) => Promise<Reply | { ok: false; why: 'leak' }> {
-  return async (job, input, took = []) => { const text = written(job, input), asked = h.me.from?.said; if (leaks(text, h.me).length || neverSent(text)) return { ok: false, why: 'leak' }; const r = await h.send(job, input, [...took, ...(asked ? OWN.map((field) => ({ field, of: asked })) : [])]); if (r.ok || r.went || r.why === 'broken' || r.why === 'refused' || r.why === 'late') sent.push({ job, text }); return r; };
-}
-export const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input, took) => { const r = await sender(h, sent)(job, input, took); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
 
-/** Why a sentence that is kept is not read yet, in one line. */
-export function without(why: Why, h: Hands, v: Voice): string {
-  const quiet = plainVoice(v);
-  switch (why) {
-    case 'offline': return say('offline', {}, quiet);
-    case 'turned': return say('turned', {}, quiet);
-    case 'busy': return say('busy', {}, quiet);
-    case 'shut': return say('shut', {}, quiet);
-    case 'late': return say('slow', {}, quiet);
-    case 'fast': return say('tooFast', {}, quiet);
-    case 'limit': return say('readingsUsed', { time: fresh(h) }, quiet);
-    case 'resting': return say('resting', {}, quiet);
-    case 'old': return say('tooOld', {}, quiet);
-    case 'broken': return say('failed', {}, quiet);
-    case 'refused': return say('notMine', {}, quiet);
-    case 'unasked': return say('unasked', {}, quiet);
-    case 'no': case 'alone': return say('notReadHere', {}, quiet);
-  }
-}
-/** The day's allowance is counted from midnight UTC. In India that is half past five in the morning. */
-export const fresh = (h: Hands) => h.f.clock(wallAt((Math.floor(instant(h.me.now, h.me.zone) / 864e5) + 1) * 864e5, h.me.zone));
 
 // ---- From acts to deeds
 
@@ -1372,17 +1330,6 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
   return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };
 }
 
-/** The language of the care page is that of the word that opened it, also where the sentence as a whole was read as another. */
-const pageFor = (text: string, v: Voice) => pageIn(text, (v.lang === 'hi' ? 'hi' : v.other ?? 'en') as Parameters<typeof pageIn>[1], v.reads);
-const voiceOf = (text: string, v: Voice): Voice => { const p = pageFor(text, v); return p === 'hi' ? { address: v.address, lang: 'hi' } : p === 'en' || isIndic(p) ? { address: v.address, lang: 'en' } : { address: v.address, lang: 'en', other: p }; };
-/** The quiet line in Telugu or Tamil. The others are in lines.ts, which the page itself has. */
-export const nearSays = (text: string, v: Voice): Pick<Answer, 'nearSays'> => { const p = pageFor(text, v); return isIndic(p) ? { nearSays: INDIC[p].near } : {}; };
-const onPage = (k: IndicLine, line: string, text: string, v: Voice): string => { const p = pageFor(text, v); return isIndic(p) ? INDIC[p][k] : line; };
-export function care(keep: string, h: Hands, said: Voice): Answer {
-  const v = english.only ? theirVoice(h.me.address, keep) : said;      // in their own language, whatever else is answered in English
-  const at = nearOf(h.me);
-  return { ...nothing(keep), state: 'care', line: say('care', {}, plainVoice(voiceOf(keep, v))), ...pageOf(careScreen(at, h.me.chosen), at, pageFor(keep, v)) };
-}
 
 /** Taking or giving something, in the languages of the first readers. A refusal is about a dose unless it is plainly about a reading, so that nobody who asks "how much for a 30 kilo child" is told about readings. */
 const EVERY_DAY = /(?<!\p{L})(?:every|each|daily|twice a day|\p{L}+ times a day|roz(?:aa?na)?|har (?:din|roz|raat|subah)|cada|todos|todas|chaque|tous|jeden|täglich|ogni|prathi|roju|dinamum)(?!\p{L})/iu;
@@ -1417,12 +1364,6 @@ function refuse(a: Act, said: string, deeds: Deed[], h: Hands, v: Voice): string
 
 // ---- Weighing and looking up
 
-/** Every line there is, the warnings first. Where none was seen, it is said that these words are not all there are, and there is something to look through. "Not told" only where nothing could mean them. */
-export function neverLine(n: MustNot, v: Voice): string {
-  const { warn, lifted, asked, twins, look, others } = n, told = (others ?? []).filter((o) => o.who), names = told.filter((o) => o.look).map((o) => cap(o.who!)).join(', '), one = (o: { who?: string; me?: true; look: boolean }): string => (o.look ? (o.me ? say('noneSeenYou', {}, v) : o.who ? say('noneSeen', { who: cap(o.who) }, v) : say('noneSeenBare', {}, v)) : others ? o.who ? say('noAllergyToldOf', { who: cap(o.who) }, v) : say('noAllergyToldYou', {}, v) : say('noAllergyTold', {}, v)), all = (x: string[]) => x.map((t) => `“${t}”`).join(', ');
-  return [!others && !warn.length && !lifted.length && !(n.unsure && !look) ? one({ ...look, look: !!look }) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '',
-    twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, v) : '', asked ? say('bellAsks', {}, v) : '', ...told.filter((o) => !o.look && !n.unsure).map(one), ...(others ?? []).filter((o) => !o.who && (o.look || !n.unsure)).map((o) => one({ ...o, me: true })), n.unsure ? say('allergyUnsure', {}, v) : '', names ? one({ who: names, look: true }) : '', onlyEnglish(v)].filter(Boolean).join(' ');
-}
 
 const SHOULD = /^(?:should i|shall i|can i|could i|is it (?:ok|okay|fine) if i|kya (?:main|mai) )\s*(.{3,80}?)\s*(today|tonight|tomorrow|on \w+day)?\s*\?$/i;
 /** "Should I go to the film tonight?" with no connection. The phone can still work out both futures if it knows the thing. */

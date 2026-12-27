@@ -10,7 +10,8 @@ import { doseTurn } from './dose-turn.ts';
 import { ownerOf } from './alike.ts';
 import { countOf, whoTook } from './taken.ts';
 import { otherName } from './which.ts';
-import { commit, nothing } from './turn.ts';
+import { nothing } from './shared.ts';
+import { commit } from './turn.ts';
 
 /** "Today's": every dose of it whose hour has come and that is not marked yet. One that is still to come is asked about, as always. Somebody else's, or one that no record knows, is kept as it was said. */
 export async function todays(said: string, h: Hands, v: Voice): Promise<Answer> {

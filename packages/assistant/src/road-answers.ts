@@ -6,7 +6,7 @@ import type { Answer, DaysAbout, DoseSeen, Hands, Looked } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import type { OnRecord } from './road.ts';
-import { forWords, fresh, neverLine, speak } from './turn.ts';
+import { forWords, fresh, neverLine, speak } from './shared.ts';
 
 /** `asked`: the question as it was typed. `medicine`: the names on record that it is about; empty: any of theirs. */
 export async function answersTo(all: Query[], asked: string, medicine: string[], listed: OnRecord['medicines'], h: Hands, v: Voice, a: Answer): Promise<Answer> {

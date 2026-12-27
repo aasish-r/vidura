@@ -21,6 +21,7 @@ const run = <T>(name: 'openBoxes' | 'askedIn', x: object): T => {
 };
 const list = async (d: Person): Promise<Watched[]> => { let got: Watched[] | undefined; const stop = d.e.news!((all) => { got = all; }); for (let i = 0; i < 50 && !got; i++) await new Promise((r) => { setTimeout(r, 5); }); stop(); return got!; };
 const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64url');
+const GAS = { role: 'task' as const, name: 'Gas bill' };
 /** One look, as Kotlin makes it: with the token alone, and nothing else that this person has. */
 async function look(t: Town, w: Watched, was: string[] = []): Promise<{ head: number; asked: string[]; news: boolean; lines: number }> {
   const r = await t.server.transport().call('pull', { after: w.after, max: 200_000 }, w.token); assert.ok(!('no' in r)); if (!r.rows.length) return { head: r.head, asked: was, news: false, lines: 0 };
@@ -29,17 +30,17 @@ async function look(t: Town, w: Watched, was: string[] = []): Promise<{ head: nu
 }
 
 test('a closed phone hears that it was asked by name, and only that', async () => {
-  const { t, meera, arjun, kiran, all } = await family(); await t.round(...all); const [k] = await list(kiran), [a] = await list(arjun);
+  const { t, meera, arjun, kiran, all, hers, sid } = await family(); await t.round(...all); const [k] = await list(kiran), [a] = await list(arjun);
   assert.deepEqual([k.title, k.text], ['Something new in The family', 'You were asked to take something.']); assert.deepEqual(JSON.parse(k.go), { to: 'group', id: k.id }); assert.deepEqual(await look(t, k), { head: k.after, asked: [], news: false, lines: 0 }, 'nothing new costs one small answer');
-  await t.say(meera, 'Add gas bill to our list'); await t.round(meera); const one = await look(t, k); assert.deepEqual([one.asked, one.news], [[], true], 'something on the list rings nobody');
-  await t.say(meera, 'Ask Kiran to take the gas bill'); await t.round(meera); const two = await look(t, k); assert.equal(two.asked.length, 1); assert.deepEqual((await look(t, a)).asked, [], 'and nobody else');
+  hers.add(sid, [GAS]); await t.round(meera); const one = await look(t, k); assert.deepEqual([one.asked, one.news], [[], true], 'something on the list rings nobody');
+  const gas = hers.all()[0].items[0].id; hers.ask(sid, gas, hers.all()[0].people.find((p) => p.name === 'Kiran')!.id); await t.round(meera); const two = await look(t, k); assert.equal(two.asked.length, 1); assert.deepEqual((await look(t, a)).asked, [], 'and nobody else');
   await t.round(kiran); assert.deepEqual((await list(kiran))[0].asked, two.asked, 'the app says the same once it is open');
   // Taken by somebody meanwhile, or put away: it is over. Seen from where the last look ended.
-  await t.round(arjun); await t.say(arjun, "I'll take the gas bill"); await t.round(arjun); assert.deepEqual((await look(t, { ...k, after: two.head }, two.asked)).asked, []); assert.deepEqual((await look(t, k)).asked, [], 'also in one look');
+  await t.round(arjun); (await arjun.e.shelves())!.mark(sid, gas, 'take'); await t.round(arjun); assert.deepEqual((await look(t, { ...k, after: two.head }, two.asked)).asked, []); assert.deepEqual((await look(t, k)).asked, [], 'also in one look');
 });
 test('it opens nothing older and nothing newer: not what was written before, and nothing once somebody was taken out', async () => {
   const { t, meera, arjun, kiran, all, hers, sid } = await family(); await t.round(...all); const [k] = await list(kiran), [a] = await list(arjun), him = hers.all()[0].people.find((p) => p.name === 'Arjun')!.id;
-  await hers.takeOut(sid, him); await t.round(meera, kiran); await t.say(meera, 'Add gas bill to our list'); await t.say(meera, 'Ask Kiran to take the gas bill'); await t.round(meera);
+  await hers.takeOut(sid, him); await t.round(meera, kiran); hers.add(sid, [{ ...GAS, meant: hers.all()[0].people.find((p) => p.name === 'Kiran')!.id }]); await t.round(meera);
   await assert.rejects(t.server.transport().call('pull', { after: a.after, max: 200_000 }, a.token), 'who was taken out is not even answered');
   const seen = await look(t, k); assert.deepEqual([seen.asked, seen.lines], [[], 0], 'the key changed, so the phone waits for the app'); const [now] = await list(kiran); assert.ok(now.epoch > k.epoch); assert.notEqual(now.key, k.key);
   // The other way round: the key of today opens nothing from before.

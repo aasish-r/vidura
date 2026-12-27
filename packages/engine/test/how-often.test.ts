@@ -6,7 +6,7 @@ import { createEngine } from '../src/host.ts';
 import { hands, type Told } from './hands.ts';
 import { rings } from './medicines.ts';
 
-const NOW = Date.parse('2026-12-23T10:40:00+05:30'), PILL = { do: 'med_set', name: 'BP tablet', times: ['09:00'] } as const;
+const NOW = Date.parse('2026-12-23T10:40:00+05:30'), PILL: Told = { do: 'med_set', name: 'BP tablet', times: ['09:00'] };
 async function life(now = NOW) {
   const h = hands(), e = createEngine({ clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: h.relay }); await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'ringing', ring: 'yes' });
   const days = (r = [...e.store.things('rhythm')][0]) => (r ? e.store.between('2026-12-23', '2027-12-31').filter((x) => x.thing === r.id).map((x) => x.when.start!) : []);

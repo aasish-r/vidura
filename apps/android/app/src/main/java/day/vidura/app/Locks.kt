@@ -24,12 +24,13 @@ import javax.crypto.spec.PSource
  * | seal   | a fingerprint was just given, each time      | the seed of the sealed values              |
  * | inbox  | locks always, opens as `open` does           | facts that came while the app was closed   |
  * | agenda | always, also before the first unlock         | the words of the reminders, nothing else   |
+ * | news   | always                                       | what is needed to look at one's groups (218) |
  *
  * On Android 12 to 14 a key that asks for an unlocked phone is deleted when the person removes the screen lock (Google's page for
  * `setUnlockedDeviceRequired` says so). Someone without a passkey would lose everything, so there the rule is left out.
  */
 object Locks {
-    enum class Name { OPEN, SEAL, INBOX, AGENDA; val alias get() = name.lowercase() }
+    enum class Name { OPEN, SEAL, INBOX, AGENDA, NEWS; val alias get() = name.lowercase() }
 
     private const val PROVIDER = "AndroidKeyStore"
     private val store: KeyStore get() = KeyStore.getInstance(PROVIDER).apply { load(null) }
@@ -39,7 +40,7 @@ object Locks {
     fun remove(name: Name) = store.deleteEntry(name.alias)
 
     private fun spec(name: Name, purposes: Int = KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT) = KeyGenParameterSpec.Builder(name.alias, purposes).apply {
-        if (name != Name.AGENDA && Build.VERSION.SDK_INT >= 35) setUnlockedDeviceRequired(true)
+        if (name != Name.AGENDA && name != Name.NEWS && Build.VERSION.SDK_INT >= 35) setUnlockedDeviceRequired(true)
         // A new fingerprint on the phone destroys this key. That is Android's default, and it is kept on purpose.
         if (name == Name.SEAL) { setUserAuthenticationRequired(true); setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG) }
     }
@@ -53,7 +54,7 @@ object Locks {
             generateKey()
         }
         // The separate security chip where there is one. It is slow, so not for the agenda, which has to be quick when it rings.
-        return if (name == Name.AGENDA) generate(false) else try { generate(true) } catch (_: StrongBoxUnavailableException) { generate(false) }
+        return if (name == Name.AGENDA || name == Name.NEWS) generate(false) else try { generate(true) } catch (_: StrongBoxUnavailableException) { generate(false) }
     }
 
     fun encryptor(name: Name): Cipher = Cipher.getInstance(Envelope.GCM).apply { init(Cipher.ENCRYPT_MODE, make(name)) }

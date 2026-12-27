@@ -26,7 +26,7 @@ test('a closed phone hears that it was asked by name, and only that', async () =
   assert.deepEqual([k.title, k.text], ['Something new in The family', 'You were asked to take something.']); assert.deepEqual(JSON.parse(k.go), { to: 'group', id: k.id }); assert.deepEqual(await look(t, k), { head: k.after, asked: [], news: false, lines: 0 }, 'nothing new costs one small answer');
   await t.say(meera, 'Add gas bill to our list'); await t.round(meera); const one = await look(t, k); assert.deepEqual([one.asked, one.news], [[], true], 'something on the list rings nobody');
   await t.say(meera, 'Ask Kiran to take the gas bill'); await t.round(meera); const two = await look(t, k); assert.equal(two.asked.length, 1); assert.deepEqual((await look(t, a)).asked, [], 'and nobody else');
-  assert.deepEqual((await list(kiran))[0].asked, [], 'the app has not heard of it yet'); await t.round(kiran); assert.deepEqual((await list(kiran))[0].asked, two.asked, 'and then it says the same'); await t.round(kiran);
+  await t.round(kiran); assert.deepEqual((await list(kiran))[0].asked, two.asked, 'the app says the same once it is open');
   // Taken by somebody meanwhile, or put away: it is over. Seen from where the last look ended.
   await t.round(arjun); await t.say(arjun, "I'll take the gas bill"); await t.round(arjun); assert.deepEqual((await look(t, { ...k, after: two.head }, two.asked)).asked, []); assert.deepEqual((await look(t, k)).asked, [], 'also in one look');
 });

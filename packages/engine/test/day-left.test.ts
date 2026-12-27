@@ -1,4 +1,5 @@
 // "Remind me to call Asha on Christmas at 5 pm" rang today, and on Christmas nothing came (#79). An hour alone means today only when no other word of when is left. Read by the phone alone, on Wednesday 23 December at 15:26.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';

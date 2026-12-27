@@ -1,5 +1,6 @@
 // A medicine whose hour is still open is never silent: the question rings, once at each hour it could be, until somebody answers.
 // Decided by the lead on the board. No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, hoursIn } from '@vidura/assistant';

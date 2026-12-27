@@ -1,4 +1,5 @@
 // Money that is said for something they plan hangs on that plan, and is an entry like any other beside (#142, decision 204).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

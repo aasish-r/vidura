@@ -1,4 +1,5 @@
 // A medicine that rings already, and another hour for it: moved, or asked "instead, or as well?". Never two of one in silence, and never none (L1's find after #69).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

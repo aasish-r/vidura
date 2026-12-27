@@ -1,4 +1,5 @@
 // Numbers said in words, in every language of the table, and the two gates behind the mask: what is stopped by what it is for, and what is left out when it would be filed.
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { test } from 'node:test';

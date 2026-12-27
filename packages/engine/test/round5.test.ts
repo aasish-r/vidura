@@ -1,4 +1,5 @@
 // Three promises about what is filed and what is sent: no figure that nobody said, nobody counted before it is known who they are, and no secret to the people who make Vidura.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

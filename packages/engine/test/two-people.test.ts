@@ -1,5 +1,6 @@
 // Papa's BP tablet beside one's own (024, row 1): two people, two rings, two records. What one of them took, moved or stopped says nothing about the other.
 // Held here: "It is filed under him" (docs/first-week.md).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

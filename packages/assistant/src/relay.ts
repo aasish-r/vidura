@@ -2,6 +2,8 @@
 // The relay adds nothing about the person and logs nothing of what passes through.
 import { type Input, type Job, type JobName, jobs, written } from './jobs.ts';
 import { UNSURE, VERBS } from './acts.ts';
+import { act } from './prompts/act.ts';
+import { DOES, EVERY, KINDS as CANNOTS } from './acting.ts';
 import { understand, understandShort } from './prompts/understand.ts';
 import { look, recall, weigh } from './prompts/speak.ts';
 import { careful, sort } from './prompts/careful.ts';
@@ -10,7 +12,7 @@ import { file_entry, guess, match_thing, widen_search } from './prompts/small.ts
 
 export { jobs, LIMITS, wrong as check } from './jobs.ts';
 
-const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, look, sort, careful, recall, file_entry, guess };
+const PROMPT: Record<JobName, string> = { understand, act, match_thing, widen_search, weigh, look, sort, careful, recall, file_entry, guess };
 
 const text = (description: string) => ({ type: 'string', description }), one = (values: readonly string[], description = '') => ({ type: 'string', enum: [...values], ...(description ? { description } : {}) });
 const list = (items: object, description = '') => ({ type: 'array', items, ...(description ? { description } : {}) });
@@ -35,6 +37,16 @@ const SCHEMA: Record<JobName, object> = {
     })),
     unsure: one(UNSURE),
   }),
+  act: {
+    type: 'object', additionalProperties: false, required: ['acts', 'sure'], properties: {
+      acts: list({ type: 'object', additionalProperties: false, required: ['do'], properties: {
+        do: one(DOES), what: text('Short, in the person\'s own words.'), who: text('An id such as P1, or a name.'), sum: text('Digits and + - * / ( ) only.'), currency: text('Three letters, only when it is another one than theirs.'), n: { type: 'number' }, unit: text('kg, h, km, times and so on.'),
+        day: text('YYYY-MM-DD'), until: text('YYYY-MM-DD, the last day.'), time: text('HH:MM'), end: text('HH:MM'), every: one(EVERY), each: { type: 'integer' }, on: list({ type: 'integer' }), id: text('An id from the lists.'),
+        name: text('Of a medicine.'), dose: text('Of a medicine, each time.'), times: list({ type: 'string' }, 'Of a medicine, HH:MM each.'), whose: text('Of a medicine: an id or a name. Left out when it is their own.'), needed: { type: 'boolean', description: 'Of a medicine: only when it is needed, so it never rings.' }, remind: { type: 'integer', description: 'Minutes before it to be reminded, only when that was said.' }, kind: one(CANNOTS),
+      } }),
+      sure: { type: 'boolean' }, hard: { type: 'boolean', description: 'True on a bad day, or when something painful is told.' }, ask: text('One question to the person.'), options: list({ type: 'string' }, 'What can be tapped as an answer.'),
+    },
+  },
   match_thing: shape({ id: text('The id of one title, or empty.') }),
   widen_search: shape({ words: list({ type: 'string' }, 'Six at most.') }),
   weigh: shape({
@@ -109,6 +121,8 @@ export function reply(message: Message, form: Form = FORM): { out: unknown } | {
   if (message.stop_reason === 'refusal') return { no: 'refused' };
   if (message.stop_reason !== 'end_turn') return { no: 'garbled' };                                       // max_tokens, schema_enforcement_failed
   let out: unknown; try { out = JSON.parse(message.content.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('')); } catch { return { no: 'garbled' }; }
+  // The one reader says `sure`, and leaves out what was not said for good (#192).
+  if (typeof (out as { sure?: unknown } | null)?.sure === 'boolean') return Array.isArray((out as { acts?: unknown }).acts) ? { out } : { no: 'garbled' };
   if (form === 'short') out = filled(out); return lacks(out) ? { no: 'garbled' } : { out };
 }
 

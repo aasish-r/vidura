@@ -1,4 +1,5 @@
 // Whoever tells Vidura their week can ask for it back, and is told all of it (#153). Without a model, and with one that read the question: no model words what stands on a day.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

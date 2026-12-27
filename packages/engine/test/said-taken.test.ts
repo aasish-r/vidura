@@ -1,4 +1,5 @@
 // What people say after a tablet, read on the phone alone (#69). None is marked wrongly: that is worth more than a question too few.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

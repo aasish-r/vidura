@@ -2,17 +2,23 @@
 import { type Deed } from './acts.ts';
 import { described, plainVoice } from './confirm.ts';
 import { isRequest } from './door.ts';
+import { english } from './tongues.ts';
 import { type Answer, type Hands } from './hands.ts';
 import { say, voiceFor } from './lines.ts';
 import { blank, Mask } from './mask.ts';
 import { tooMany } from './medicine.ts';
 import { guard } from './guard.ts';
 import { howMany } from './how-many.ts';
-import { against, alarming, allOfToday, BEFOREHAND, care, carryOut, declined, heardCare, inTheirs, meantOf, namesOf, nothing, paysAgain, resolve, stops, understand } from './turn.ts';
+import { against, alarming, allOfToday, BEFOREHAND, care, carryOut, declined, heardCare, inTheirs, nearOne, meantOf, namesOf, nothing, paysAgain, resolve, stops, understand } from './turn.ts';
 
 const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify([d.do, d.money, d.measure?.text, d.when, d.id, d.who?.name, d.money ? '' : d.what.toLowerCase()]); return a.map(key).sort().join() === b.map(key).sort().join(); };
 export async function reread(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text, h.me.cleared); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null;
+  // What waited in another language: the reader is asked about danger, and nothing else is heard of it (#183). Filed already, it stays as it was filed.
+  if (english.only && !guard(text, h.me.people) && (await import('./other-tongue.ts').catch(() => undefined))?.inAnother(text, nearOne(text, h.me))) {
+    const sent: Answer['sent'] = [], got = await understand(text, h, new Mask(h.me), sent); if (heardCare(got)) return { ...care(keep, h, v), sent };
+    return !('reading' in got) || before.change ? null : { ...nothing(keep), abroad: true, sent, line: say('englishFirst', {}, plainVoice(v)) };
+  }
   if (!h.me.whole && BEFOREHAND.test(text)) { const led = await (await import('./hour-before.ts')).rereadLed(text, before, h, v, keep); if (led !== undefined) return led; }
   await inTheirs(text, v, h.me);
   if (howMany(text, h.me.medicines) && guard(text, h.me.people) !== 'now') return before.change ? null : allOfToday(text, nothing(keep), v);

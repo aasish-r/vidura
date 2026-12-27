@@ -1,4 +1,5 @@
 // The faults that two blind readers and the reviewers of the foundation found in our own code, one test each.
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
@@ -82,7 +83,7 @@ test('an everyday sentence with a code, a pin or a password in it is left alone'
 
 // ---- Languages
 /** Lines that came after the owner's word of 27 December 2026: English first, and other languages later (#183). They are said in English everywhere. */
-const SINCE = new Set(['detailLeft']);
+const SINCE = new Set(['detailLeft', 'englishFirst', 'englishKept', 'ringsAsBefore']);
 const TURN: LineKey[] = Object.keys(ABROAD) as LineKey[];
 test('every line that a turn can say, and every cost, is there in each language we claim', async () => {
   const fs = await import('node:fs'), said = new Set(['turn', 'answered', 'speak', 'costs', 'confirm'].flatMap((f) => [...fs.readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8').matchAll(/\bsay\(([^)]*?)['"](\w+)['"](?: : ['"](\w+)['"])?/g)].flatMap((m) => [m[2], m[3]]).filter((k): k is string => Boolean(k) && k in LINES)));

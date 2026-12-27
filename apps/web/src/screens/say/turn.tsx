@@ -3,7 +3,7 @@
 import { onlyGoogle } from '../../google-on.ts';
 import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { DifferentAnswer } from '../../parts/different.tsx';
@@ -134,6 +134,14 @@ function ThereNow({ why, where, label, choose, lost }: { why: Signal<boolean>; w
   return <fieldset class="forget why-place" aria-label={label} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}><p>{where.why}</p><Pair><Button small look="firm" disabled={busy.value} onClick={() => void look()}>{busy.value ? COPY.there.looking : COPY.there.goOn}</Button><Button small disabled={busy.value} onClick={() => void choose('later')()}>{COPY.there.notNow}</Button></Pair></fieldset>;
 }
 
+/** The card of a medicine comes when there is one. Where it cannot come, its two answers stand as buttons, and what it says is the question. */
+type CardOf = typeof import('../../parts/medicine-card.tsx')['MedicineCard'];
+function Medicines({ t, card }: { t: Turn; card: NonNullable<Turn['medicines']> }) {
+  const [Here, came] = useState<CardOf>(), [failed, fails] = useState(false); useEffect(() => { let here = true; import('../../parts/medicine-card.tsx').then((m) => { if (here) came(() => m.MedicineCard); }, () => { if (here) fails(true); }); return () => { here = false; }; }, []);
+  // Nobody says "Right" to what they cannot see: without the card there is only the way back.
+  return <>{t.question && t.question.text !== t.line && <div class="gutter-card"><Voice heading={!t.line}>{t.question.text}</Voice></div>}{Here ? <Here turn={t.id} card={card} /> : failed && <div class="gutter-card"><p class="second">{COPY.groups.notHere}</p><Button onClick={() => void decide({ do: 'choose', turn: t.id, key: 'leave' })}>{COPY.medicine.notNow}</Button></div>}</>;
+}
+
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
   useAsks(); const lock = useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal')), refused = useRefused(), picking = useSignal(false), { pick } = q, choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
@@ -223,7 +231,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
-      {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
+      {t.medicines ? <Medicines t={t} card={t.medicines} /> : t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.mayRing && t.question && <NoRing />}
       {t.ringsOff && <LetRing />}
       {/* Told on the page of a look: its own way back stands under it, and the picture comes after. */}

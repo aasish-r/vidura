@@ -2,7 +2,7 @@
 
 23 December 2026 · team P1 · [issue 78](https://github.com/aasish-r/vidura/issues/78) · the code is in `packages/money/src/{signed,posts,alert,gmail,mail,mail-file,plain-words}.ts`, `packages/engine/src/bank-mail.ts`, `apps/web/src/mail.ts` and `apps/android/.../Mail.kt`
 
-**Switched off** since it came back on 27 December 2026: `mail` in `apps/front/google.json` is empty, and `app` is false. Android and Chrome only, for now.
+**Switched on in the browser** on 27 December 2026, by the owner: `mail` in `apps/front/google.json` holds the client id and `mailFor` says `all`. It begins only when a person taps *Connect* and says yes at Google. **Off in the phone app** (`app` is false), because the app's client at Google belongs to the project of the way in ([google.md](../google.md)). No real mailbox had been read when it was switched on.
 
 **Choice.** With `gmail.readonly`, and only where there is a client id (`apps/front/google.json`) and at the one address Google comes back to, `vidura.day`. The page learns both from its own head. At any other address of ours nothing is offered, and one line leads there. The rules are written once, in TypeScript, and say what to ask Gmail next. The page or Kotlin fetches it. On the phone the rules run in Android's background engine, without network and files. In a browser the whole page goes to Google and comes back to `/m`, the one address that may speak to Gmail; afterwards the app is loaded afresh.
 

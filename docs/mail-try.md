@@ -9,19 +9,15 @@ The project *Vidura mail* and its web client are made already, so there is nothi
 1. *Google Auth Platform → Audience* says **In production**. In *Testing* the leave ends after seven days.
 2. *Clients → Web page* has `https://vidura.day/m` under *Authorised redirect URIs*, letter for letter.
 
-## What the lead does
+## Before
 
-1. The client's public id goes into `mail` in `apps/front/google.json`. `"mailFor": "try"` stays. One line of `front.test.ts` says today that it is empty; it changes with it.
-2. That version goes online as usual.
-3. `curl -sI https://vidura.day/m | grep -i content-security` names `gmail.googleapis.com`; the same for `https://vidura.day/` must not.
-
-With `"mailFor": "try"` nobody is offered anything. Only a browser that has once opened the address below is.
+It is switched on for everybody in a browser, at `https://vidura.day` only, once the version is online. Then `curl -sI https://vidura.day/m | grep -i content-security` names `gmail.googleapis.com`; the same for `https://vidura.day/` must not. To switch it off again, `mail` in `apps/front/google.json` is made empty.
 
 ## Your try
 
 | | You do | What should happen |
 | --- | --- | --- |
-| 1 | Open `https://vidura.day/m#try` | "You can try the mail of your bank in this browser now." |
+| 1 | *You*, *What Vidura reads* | A row *Mail*, with *Connect* |
 | 2 | *Connect*, read what is said, *Go on to Google* | Google asks which account |
 | 3 | Google says that it has not checked this app: *Advanced*, then go on | One box: to see your mail. Google has no smaller leave. **Tick it** |
 | 4 | *Continue* | Back in Vidura, which reads. Keep the page open |
@@ -41,10 +37,9 @@ With `"mailFor": "try"` nobody is offered anything. Only a browser that has once
 | "I found no mail from a bank ..." | Your bank writes to another address, or not at all. What helps stands beneath it | You |
 | Mails that "I could not read for certain" | A wording that no rule knows. Tell us the bank and what the mail was about, in your own words | V2 |
 | "Google sent an answer that this window did not ask for" | More than ten minutes went by at Google, or it came back in another window. Tap *Connect* again | You |
-| Step 1 shows no such line | The version with the id is not online yet | The lead |
+| Step 1 shows no such row | The version is not online yet, or this is not `vidura.day` | The lead |
 
 ## Good to know
 
 - **A hundred people in all** can say yes before Google has checked the project, and no place is given back. Please try with one account.
-- **The app for Android** reads mail only after its own client is made at Google ([google.md](google.md), step 15). Until then `"app": false` stays.
-- **Afterwards:** `"mailFor": "all"` offers it to everybody in the browser.
+- **The app on the phone does not read mail yet** ([google.md](google.md)). What was read in the browser stands on the phone too.

@@ -134,4 +134,8 @@ test('what is deployed today holds the owner’s client id for the calendar, and
   const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { calendar, for: whom } = JSON.parse(now) as { calendar: string; for: string }; assert.match(calendar, /^457833672633-/); assert.equal(whom, 'all');
   assert.match(page('<meta name="google-calendar" content="" /><meta name="google-way" content="" /><meta name="google-mail" content="" />', site(settings, android, now), site(settings, android, now).hosts[0]), /data-at="https:\/\/vidura\.day" data-for="all"/);
 });
-test('the mail of banks is off in what is deployed today, in a browser and in the phone app', () => { const { mail, app } = JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')) as { mail: string; app: boolean }; assert.deepEqual([mail, app], ['', false]); });
+test('what is deployed today offers the mail of banks to everybody in a browser (the owner, 27 December 2026), and not in the phone app', () => {
+  const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { mail, mailFor, app } = JSON.parse(now) as { mail: string; mailFor: string; app: boolean }; assert.match(mail, /^41822090562-/); assert.equal(mailFor, 'all');
+  assert.equal(app, false, 'the app on a phone belongs to the project of the way in, and giving back the leave for mail there would end that too (docs/google.md)'); assert.notEqual(mail.split('-')[0], (JSON.parse(now) as { way: string }).way.split('-')[0], 'mail and the way in are two projects');
+  const f = files(site(settings, android, now)); assert.match(f._headers, /\/m\n {2}! Content-Security-Policy\n.*gmail\.googleapis\.com/); assert.match(f._redirects, /^\/m \/ 200$/m);
+});

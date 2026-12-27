@@ -37,21 +37,23 @@ function Edit({ fact, x, people, set }: { fact: Fact; x: Stands; people: Card['p
 }
 
 /** What a row says while it is shut: whose, what, when. Only what differs from "mine, every day, no last day" is named beside the hours. */
-const inShort = (x: Stands, today: string): string => x.needed && !x.times.length ? M.needed : [says.times(x, today), M.lower(says.days(x, today)), x.from > today ? M.fromDay(day(x.from)) : '', x.until ? M.untilDay(day(x.until)) : ''].filter(Boolean).join(', ');
+const inShort = (x: Stands, today: string): string => x.needed && !x.times.length ? M.needed : [says.times(x, today), M.lower(says.days(x, today)), ...(x.until && (x.from > today ? x.from : today) === x.until ? [M.onlyOn(day(x.until))] : [x.from > today ? M.fromDay(day(x.from)) : '', x.until ? M.untilDay(day(x.until)) : ''])].filter(Boolean).join(', ');
 function One({ row, x, off, today, people, set, drop }: { row: Row; x: Stands; off: boolean; today: string; people: Card['people']; set: (p: Partial<Stands>) => void; drop: (off: boolean) => void }) {
   const all = useSignal(false), fact = useSignal<Fact>(), seen = useSignal<Fact[]>([]), sets = row.how === 'set' || row.how === 'change', title = [x.whoName, says.name(x, today)].filter(Boolean).join(': '), { before } = row;
   const lost = (f: Fact): boolean => (f === 'times' && !x.needed && !x.times.some(Boolean)) || (f === 'name' && !x.name.trim()), unsure = (f: Fact): boolean => OF[f].some((k) => (row.unsure as string[]).includes(k));
   // Open by itself is only what is missing or not sure, and it stays while it is being seen to. A tap on the line opens all five.
   const facts = sets ? FACTS.filter((f) => (!x.needed || f === 'name' || f === 'who' || f === 'times') && (all.value || unsure(f) || lost(f) || (f === 'times' && !row.now.needed && !row.now.times.length)) || (f === 'name' && !row.now.name)) : [];
   if (off) return <li class="medicine-one is-off"><p>{M.leftOut(title)}</p><Button small look="text" onClick={() => { drop(false); }}>{M.back}</Button></li>;
-  const stop = row.how === 'end' ? (x.until && x.until >= today && x.until !== before?.until ? M.lastOn(day(x.until)) : '') : row.pause && M.quiet(day(row.pause.first), row.pause.last && day(row.pause.last)), now = inShort(x, today);
+  // Another hour, amount or day, and a last day for it: afterwards it is as before. The engine files it so (`forNow`).
+  const back = row.how === 'change' && !!before && !!x.until && (before.until ?? '9') > x.until && (['name', 'who', 'times', 'days'] as const).some((f) => says[f](before, today) !== says[f](x, today));
+  const stop = row.how === 'end' ? (x.until && x.until >= today && x.until !== before?.until ? M.lastOn(day(x.until)) : '') : row.pause && [M.quiet(day(row.pause.first), row.pause.last && day(row.pause.last)), row.pause.at?.length ? M.onlyAt(row.pause.at.join(', ')) : ''].filter(Boolean).join(' '), now = inShort(x, today);
   // Of what stands today only what becomes different: its name, whose, its hours, its days, its end.
-  const was = before && (sets ? FACTS.filter((f) => says[f](before, today) !== says[f](x, today)).map((f) => (f === 'days' || f === 'ends' ? M.lower(says[f](before, today)) : says[f](before, today))).join(', ') : inShort(before, today));
+  const was = before && (sets ? FACTS.filter((f) => says[f](before, today) !== says[f](x, today) && !(back && f === 'ends')).map((f) => (f === 'days' || f === 'ends' ? M.lower(says[f](before, today)) : says[f](before, today))).join(', ') : inShort(before, today));
   return (
     <li class="medicine-one">
       <button type="button" class="medicine-line" aria-expanded={all.value} onClick={() => { all.value = !all.value; if (!all.value) fact.value = undefined; }}>
         <span><strong>{title}</strong> <span>{sets ? <>· {now}</> : row.how === 'end' ? M.stops : M.pauses}</span></span>
-        {sets && was && <span class="second">{M.untilNow(was)}</span>}
+        {sets && was && <span class="second">{back ? M.again(was, day(x.until!)) : M.untilNow(was)}</span>}
         {!sets && <span class="second">{[stop, M.untilNow(was!)].filter(Boolean).join(' ')}</span>}
       </button>
       {facts.length > 0 && <ul role="list">{facts.map((f) => {

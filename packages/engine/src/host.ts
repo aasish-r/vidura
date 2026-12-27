@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, History, type Day, deviceOf, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
+import { addDays, canon, History, type Day, deviceOf, EVENED, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
 import { settled, VERSIONS } from './apart.ts';
 import { focusesOf, focusHere } from './focus-now.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
@@ -34,6 +34,7 @@ import { CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts
 import { even, uneven } from './twins.ts';
 import { bothParts, lostParts } from './both-parts.ts';
 import { sameMarks } from './since-said.ts';
+import { owners } from './owner.ts';
 import { REPEATS, repeatWaits, toldByBank } from './bank.ts';
 import { answerBoth, BOTH, bothSaid, gaveWay, saidOnBoth } from './both-said.ts';
 import type { Sql } from './sql.ts';
@@ -210,6 +211,7 @@ export function createEngine(given: Options): Host {
     // What was taken back that long ago cannot come back any more. It leaves its id alone, on every device. So does what an older version left behind when its sentence was forgotten.
     // While old changes are still on their way from the disk it waits for them: the opening is not held up for it.
     leaving = life.store.log.waits; if (leaving) return;
+    const whose = owners(ctx()); if (whose.length) change(() => life.store.commit('vidura', whose, { say: EVENED }));
     const led = gaveWay(ctx()), ids = life.store.leavings({ before: History.before(sure()) }).filter((id) => !led.has(id.split('@')[0])).slice(0, TIDY); if (ids.length) { change(() => life.store.forget(ids, 'vidura')); if (ids.length === TIDY) { again(); return; } }
     renew();
   };

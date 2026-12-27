@@ -1,6 +1,6 @@
-import { addDays, bucketOf, committed, type Day, dayNo, type Happening, haveOwe, history, isDose, isMoney, ledger, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy, upwards } from '@vidura/core';
+import { addDays, bucketOf, committed, type Day, dayNo, type Happening, haveOwe, history, isDose, isMoney, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy, upwards } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
-import type { Bar, Card, Page, TrackViews } from '../views/track.ts';
+import type { Card, Page, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -9,6 +9,7 @@ import { EXAMPLES, L, to } from '../lines.ts';
 import { weekOf } from './day.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, oldBalance, shortDate, sixMonths } from './drawing.ts';
 import { labPages } from './lab-here.ts';
+import { weekTime } from './week-time.ts';
 import { isLabLine } from './lab-records.ts';
 import { standingText } from './standing.ts';
 import { ends, goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
@@ -162,27 +163,6 @@ export function comingBody(c: Ctx, days = 400): Row[] {
   return [...tasks, ...checks].filter((x) => x.key <= until).sort((a, b) => (`${a.key} ${a.row.id}` < `${b.key} ${b.row.id}` ? -1 : 1)).map((x) => x.row);
 }
 
-/** Where a week went: every minute once, and what nobody saw as its own part. The hours shown add up to the hours of the week. */
-export function weekTime(c: Ctx, from: Day, until: Day): { hours: number; bars: Bar[]; work: Bar[]; seen: boolean } {
-  const kinds = c.s.things('line').filter((t) => t.line!.kind === 'time' && !t.parent && !t.serves).sort((a, b) => (goesBy(a.id, 'worktime') ? -1 : goesBy(b.id, 'worktime') ? 1 : a.id < b.id ? -1 : 1)), top = [...c.s.things('line').filter((t) => goesBy(t.id, 'sleep')), ...kinds];
-  const all = ledger(c.s, from, until, c.w.zone, (h) => top.find((t) => h.effects.some((e) => e.thing === t.id && e.kind === 'reads'))?.id, top.map((t) => t.id));
-  // Sleep first and the rest by size, as a person looks for it. What nobody saw is always last.
-  const parts: { label: string; n: number; unseen?: true }[] = [...top.map((t) => ({ label: t.name, n: all[t.id], first: goesBy(t.id, 'sleep') })).filter((x) => x.n).sort((a, b) => Number(b.first) - Number(a.first) || Math.round(b.n / 60) - Math.round(a.n / 60) || (a.label < b.label ? -1 : 1)).map(({ label, n }) => ({ label, n })), ...(all.unseen ? [{ label: P.notSeen, n: all.unseen, unseen: true as const }] : [])];
-  const shown = wholeHours(parts.map((p) => p.n)), most = Math.max(...parts.map((p) => p.n), 1);
-  const inside = c.s.things('line').filter((t) => t.line!.unit === 'min' && !kinds.includes(t) && !goesBy(t.id, 'sleep') && !t.serves), sub = new Map<Thing, number>();
-  for (const h of c.s.between(from, until)) if (h.state === 'done' && h.effects.some((e) => goesBy(e.thing, 'worktime'))) for (const e of h.effects) { const t = inside.find((x) => x.id === e.thing); if (t && e.unit === 'min') sub.set(t, (sub.get(t) ?? 0) + e.n!); }
-  const w = [...sub].sort((a, b) => b[1] - a[1] || (a[0].id < b[0].id ? -1 : 1)), wh = wholeHours(w.map((x) => x[1]));
-  return { hours: all.total / 60, seen: parts.some((p) => !p.unseen), bars: parts.map((p, i) => ({ label: p.label, share: p.n / most, text: hoursText(c, shown[i], p.n), ...(p.unseen ? { unseen: true as const } : {}) })), work: w.map(([t, n], i) => ({ label: t.name, share: n / w.reduce((all, x) => all + x[1], 0), text: hoursText(c, wh[i], n) })) };
-}
-/** Something shorter than an hour was still seen, so it is given in minutes and never as 0h. */
-const hoursText = (c: Ctx, hours: number, minutes: number): string => (hours ? `${hours}h` : c.f.minutes(minutes));
-/** Hours that add up: round down, then give the hours left over to the largest remainders. */
-export function wholeHours(minutes: number[]): number[] {
-  const total = Math.round(minutes.reduce((a, b) => a + b, 0) / 60), out = minutes.map((m) => Math.floor(m / 60)); let left = total - out.reduce((a, b) => a + b, 0);
-  for (const { i } of minutes.map((m, i) => ({ i, r: m % 60 })).sort((a, b) => b.r - a.r || a.i - b.i)) { if (left <= 0) break; if (minutes[i] % 60) { out[i]++; left--; } }
-  return out;
-}
-
 /** The card "Medicines today", for somebody who has one due. A medicine with an hour is asked about today. The ones for when they are needed stand beside it, and never alone: nothing waits for them. */
 function medicineCard(c: Ctx): Row[] {
   const today = medicinesToday(c); if (!today.length) return [];
@@ -224,11 +204,14 @@ function trackPage(c: Ctx, page: Page): Track {
     const labs = labPages(c)?.labCards(c, c.s.things('line').filter((t) => t.page === 'body' && mineAlone(t) && t.state !== 'dropped'));
     return { ...empty, ...(line ? { line } : {}), ...(labs ? { labs } : {}), groups: all.length ? [{ cards: all }] : [], medicines: medicineCard(c), rows: record, coming: comingBody(c, 90), examples: all.length || kept.length || labs ? [] : suggest(c, EXAMPLES.body, EXAMPLES.alone.body) };
   }
-  const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), week = last.seen ? last : weekTime(c, mon, c.today), name = last.seen ? 'Last week' : 'This week so far', span = last.seen ? P.lastWeek : P.soFar;
-  const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || goesBy(t.id, 'screen')))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });
+  // The page is there from the first day (#184): last week, or this one while it is the first that anything is known of, or the hours that nobody saw.
+  const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), now = last.seen ? undefined : weekTime(c, mon, c.today), week = now?.seen ? now : last, soFar = week === now, span = soFar ? P.soFar : P.lastWeek;
+  // Deep work and screens have a card for whoever asked to follow them, or let the phone tell of them, and for nobody else.
+  const lines = c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || t.via === 'said' || goesBy(t.id, 'screen'))).map((t): Card => { const k = lineCard(c, t) ?? { id: t.id, name: t.name, value: P.nothingOnIt, go: { to: 'line' as const, id: t.id } }, g = c.s.find(t.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });
   const [a, b] = week.work, pair = a && b ? (a.share - b.share < 0.05 * a.share && a.text === b.text ? P.matched(...pairOf('Deep work', a, b), a.text, to(c.address)) : P.tookMore(a.label, a.text, b.label.toLowerCase(), b.text)) : undefined;
-  const worked = week.bars.find((x) => x.label === c.s.find('worktime')?.name)?.text, seen: Card[] = week.seen ? [{ id: 'week', name, value: c.f.count(week.hours, 'hour', 'hours'), bars: week.bars, go: { to: 'track', page: 'time' } }, ...(week.work.length && worked ? [{ id: 'workhours', name: P.workHours(span), value: worked, bars: week.work, go: { to: 'track' as const, page: 'time' as const } }] : [])] : [];
-  return { ...empty, ...(pair && last.seen ? { line: pair } : {}), groups: [...(seen.length ? [{ cards: seen }] : []), ...(lines.length ? [{ cards: lines }] : [])], examples: seen.length || lines.length ? [] : suggest(c, EXAMPLES.time, EXAMPLES.alone.time) };
+  const worked = week.bars.find((x) => x.label === (c.s.find('worktime')?.name ?? P.parts.work))?.text, here = { to: 'track' as const, page: 'time' as const };
+  const seen: Card[] = [{ id: 'week', name: soFar ? 'This week so far' : 'Last week', value: c.f.count(week.hours, 'hour', 'hours'), bars: week.bars, go: here }, { id: 'workhours', name: P.workHours(span), value: worked ?? P.nothingYet, bars: week.work, go: here }];
+  return { ...empty, ...(pair && last.seen ? { line: pair } : {}), groups: [{ cards: seen }, ...(lines.length ? [{ cards: lines }] : [])], examples: week.seen || lines.length ? [] : suggest(c, EXAMPLES.time, EXAMPLES.alone.time) };
 }
 /** The one she steers comes first in the sentence. */
 const pairOf = (first: string, a: { label: string }, b: { label: string }): [string, string] => a.label === first ? [a.label, b.label.toLowerCase()] : [b.label, a.label.toLowerCase()];

@@ -37,7 +37,8 @@ export const P = {
     range: (r: string) => `the lab’s range: ${r}`, rangeIs: (r: string) => `The lab’s own range that day: ${r}.`, bandIs: (r: string) => `the lab’s range, ${r}`, printedRange: 'Beside each stands the lab’s own range.', dayOfReport: ', the day of the report', values: (n: number) => `${n} ${n === 1 ? 'value' : 'values'}`, open: 'Open the paper',
   },
   // a line and a goal
-  noneYet: 'Nothing here yet.', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one', lately: (v: string) => `${v} on average, over the last four weeks.`,
+  parts: { work: 'Work', people: 'People', screens: 'Screens', exercise: 'Exercise', other: 'Other', deep: 'Deep work', meetings: 'Meetings' },
+  nothingYet: 'nothing yet', noneYet: 'Nothing here yet.', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one', lately: (v: string) => `${v} on average, over the last four weeks.`,
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
   reached: (now: string, aim: string) => `${now}. The ${aim} is reached.`,
   shortBy: (by: string, day: string) => `The plan is ${by} short for ${day}.`,

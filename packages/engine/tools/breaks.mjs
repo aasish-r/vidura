@@ -710,7 +710,7 @@ const BREAKS = [
   ['a sentence with something held back is quoted all the same', 'packages/assistant/src/left-out.ts', "whole.includes('•') || ", '', 'nothing-dropped', 'held back as a secret'],
   ['a long row of digits is said back', 'packages/assistant/src/left-out.ts', 'if (/\\d{7}/.test(words)) continue;', '', 'nothing-dropped', 'held back as a secret'],
   ['last night is today', 'packages/assistant/src/told.ts', 'day: \'yesterday\' };', 'day: a.day };', 'nothing-dropped', 'Last night'],
-  ['what is to be done about last night is over already', 'packages/assistant/src/told.ts', 'a.do === \'event\' && !a.repeat && NIGHT', 'NIGHT', 'nothing-dropped', 'still to be done'],
+  ['what is to be done about last night is over already', 'packages/assistant/src/told.ts', '!(told || (a.do === \'event\' && !a.repeat)) || ', '', 'nothing-dropped', 'still to be done'],
   ['sleep is drawn on the day before', 'packages/assistant/src/told.ts', '|| SLEPT.test(c)', '', 'nothing-dropped', 'still to be done'],
   ['of two tablets for two people the second is lost', 'packages/assistant/src/whose.ts', '(?: is for|(?<=^[Gg]ive .*) to| for)', '(?: is for| for)', 'taken-or-not', 'Give Telma to Amma'],
   ['a rent is taken for a step in play', 'packages/core/src/coach-next.ts', "t.by === 'vidura' && ", '', 'coach-step', 'hold back no offer'],

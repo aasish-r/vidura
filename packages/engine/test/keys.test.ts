@@ -683,6 +683,8 @@ test('where Google is the one way in, no page and no bell speaks of a fingerprin
     // A key on paper that was made before and never confirmed asks nobody any more.
     const n = await begun({ own }); await ok(n.a, { step: 'paper' }); n.t.time += DAYS; await round(n.a); const bell = await n.a.e.once('bell', {}); assert.ok((await n.a.e.once('recovery', {})).eight, 'the key does wait for a word');
     assert.equal(bell.tasks.some((x) => x.id === 'eight'), own !== 'google'); assert.equal((await status(n.a)).bell, own === 'google' ? 1 : 2, 'that a key was made is news all the same: it may have been somebody else'); n.a.e.stop();
+    if (own === 'google') { assert.doesNotMatch(first, OLD); assert.doesNotMatch(then, OLD); assert.deepEqual(offers, [undefined, undefined]); assert.match(then, /Pixel 9 came in/); assert.match(then, /Your Google account can open your records/); assert.match(then, /Sign it out of your Google account as well/); }
+    else { assert.match(first, OLD); assert.match(then, OLD); assert.deepEqual(offers, ['lock', 'keep']); }
     a.e.stop(); b.e.stop();
   }
 });

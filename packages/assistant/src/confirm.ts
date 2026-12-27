@@ -1,6 +1,6 @@
 // What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
 import { parseAmount } from './amounts.ts';
-import { addDays, dow, nightOf, type Day } from '@vidura/core';
+import { addDays, dow, fold, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands, Rings } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
@@ -119,7 +119,11 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'task': case 'event': {
       const thing = cap([(d.dose || d.what).trim(), amount, d.work?.text ?? ''].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
-      if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) return say('onceDose', { thing, when }, v);
+      if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) {
+        // Set once more after it was taken: nothing rings a second time, and the line must not sound as if it did (#141).
+        const start = `${d.when.day}T${d.when.at}`, own = h.me.medicines?.filter((m) => fold(m.name) === fold(d.dose!)) ?? [], took = own.some((m) => m.at) ? undefined : own.flatMap((m) => m.doses ?? []).find((x) => x.took && x.at === start)?.took;   // beside one of every day, one more for tonight is a dose of its own
+        return took ? say('marked', { dose: `${thing}, ${when}`, time: h.f.clock(took) }, v) : say('onceDose', { thing, when }, v);
+      }
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (d.repeat && hasDays(d)) return say('thing', { thing, when: daysText(d, h, v) }, v);      // no hour was said, but a last day was
       if (!when) return d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('thingNoDay', { thing }, v);
@@ -134,7 +138,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'remember': return say('remembered', {}, v);
     case 'who_is': return say(d.what ? 'whoNoted' : 'kept', { name: d.who?.name ?? '' }, v);
     case 'address': return say('addressed', {}, v);
-    case 'correct': return d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
+    case 'correct': return d.as ? say(d.as === 'task' ? 'correctedTask' : d.as === 'note' ? 'correctedNote' : 'correctedUnder', { plan: d.on?.name ?? '' }, v) : d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
     case 'forget': return say('forgotten', {}, v);
     case 'note': return say('noted', {}, v);
     default: return say('kept', {}, v);

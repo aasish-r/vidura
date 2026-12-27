@@ -18,6 +18,10 @@ Issue 171. The owner, 27 December 2026: "I only want sign in with google." This 
 
 **No new package, no new permission.** `play-services-auth` was in the app already, brought by the passkeys. It is now named, at the same version, because our own code calls it.
 
+**Which account is asked every time** (27 December, after the owner stood before an empty folder with four accounts on the phone). Google's library takes the account of the first time without a word. Weighed: a newer version of it, which can ask for the list (`setPrompt`, from 21.5), and Google's account picker, which is in the version we have. *Chosen:* the picker, always shown, and then the leave for exactly that account. The app learns the name of the account that way, hands it back to Google's library, and keeps it nowhere. A leave that Google no longer takes is thrown away, or the library would hand it out again.
+
+**An invite can be given to the app by hand,** because its link opens the browser on a phone.
+
 **On an emulator** there is no Google account, so the trials there look at the first page and at what is said without one, and then begin with the ways from before (`ways-before` in `google-on.ts`). It shows pages and opens nothing.
 
 **What it needs outside the code:** a client of the kind "Android" in the owner's project at Google, one for each name of the app and each signature.

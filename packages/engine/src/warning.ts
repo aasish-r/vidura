@@ -14,9 +14,11 @@ const NEVER_SAID = new RegExp([
 /** Words that stand in one line one behind the other, however far apart: "give him no milk". Each is looked for once, from where the one before it ended, so a long note costs no more than its length. */
 const ROWS = [[/\bgive\b/gu, /\bno\b/gu], [/\bno\b/gu, /\bfor (?:him|her|them)\b/gu], [/\breact(?:s|ed|ion)?\b/gu, /\bto\b/gu], [/\bnahi+n?\b/gu, /\b(?:kha|le|pee|pi|de)\w*\b/gu, /\b(?:sakt|chahiye|skt)\w*/gu]];
 const inRow = (line: string, row: RegExp[]): boolean => { let at = 0; return row.every((r) => { r.lastIndex = at; if (!r.test(line)) return false; at = r.lastIndex; return true; }); };
-const never = (text: string): boolean => NEVER_SAID.test(text) || text.split(/[\n\r\u2028\u2029]/).some((line) => ROWS.some((row) => inRow(line, row)));
+/** Every row holds one of these. The first sentence of a day asks this of every record there is, and nearly none has one: to cut them all into lines took a quarter of the time in which that sentence was answered. */
+const IN_ROWS = /\bgive\b|\bfor (?:him|her|them)\b|\breact(?:s|ed|ion)?\b|\bnahi+n?\b/u;
+const never = (text: string): boolean => NEVER_SAID.test(text) || (IN_ROWS.test(text) && text.split(/[\n\r\u2028\u2029]/).some((line) => ROWS.some((row) => inRow(line, row))));
 /** "No nuts for Kiran": nothing but words between the two. */
-const NONE_FOR = [/(?<!\p{L})[Nn]o \p{L}/gu, / (?:for|near|around) \p{Lu}/gu], noneFor = (text: string): boolean => text.split(/[^\p{L} ]+/u).some((words) => inRow(words, NONE_FOR));
+const NONE_FOR = [/(?<!\p{L})[Nn]o \p{L}/gu, / (?:for|near|around) \p{Lu}/gu], WHOM = / (?:for|near|around) \p{Lu}/u, noneFor = (text: string): boolean => WHOM.test(text) && text.split(/[^\p{L} ]+/u).some((words) => inRow(words, NONE_FOR));
 const NO = String.raw`(?:not|no|\w+n't|never|without|free|nahi+n?|nicht|kein\w*|pas|nao|non|sem|sin|ohne|outgr[eo]w\w*)`;
 /** "Not allergic", "doesn't have a nut allergy", "no longer allergic to nuts", "the allergy is gone". */
 const LIFTED = new RegExp(String.raw`(?<![\p{L}])${NO}(?: [\p{L}']+){0,4} (?:[\p{L}']*(?:all?er[gjz]|intoleran)\p{L}*)|(?:all?er[gjz]|intoleran)[^.;,]*(?<![\p{L}])(?:any ?more|gone|(?:is|are) over|nahi+n?|outgrown)(?![\p{L}])`, 'gu'), BUT = /(?<!\p{L})(?:but|only|except|just|sondern|aber|sino|pero|mais|mas|ma|lekin|par|और|लेकिन)(?!\p{L})/u;

@@ -9,6 +9,9 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['after an empty folder no other account is offered', 'src/google-flow.ts', ': G.noRecords, other: true });', ': G.noRecords });', 'the wrong one of four accounts'],
+  ['an invite given by hand is lost on the way to Google', 'src/invited.ts', "invited.value = code; await keep('invite', code); };", 'invited.value = code; };', 'an invite is given to the app by hand'],
+  ['anything that is typed is an invite', 'src/screens/keys/google.tsx', 'if (!code) { await', 'if (false) { await', 'an invite is given to the app by hand'],
   ['Google\'s calendar is offered to everybody while the owner tries it', 'src/google-on.ts', 'head?.dataset.for === \'all\' || trying() ? given', 'head ? given', 'offered only in a browser that was opened for it'],
   ['the page that opens a try at Google keeps the right to speak to Google', 'src/google.ts', 'afresh(given ? { line: M.mayTry } : undefined); await', 'location.hash = \'#/reads\'; await', 'offered only in a browser that was opened for it'],
   ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
@@ -35,6 +38,8 @@ const BREAKS = [
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['an example nobody touched comes back as a half sentence', 'src/say/draft.ts', 'const own = half.own ?? half.text,', 'const own = half.text,', 'an example that was tapped'],
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
+  ['a file that could hold a program is shown on our own page', 'src/save.ts', "'image/webp', 'image/gif']", "'image/webp', 'image/gif', 'image/svg+xml']", 'could hold a program'],
+  ['nobody sees where a file lies', 'src/parts/file.tsx', '{(busy.value || of.where) &&', '{busy.value &&', 'says that it is on this device only'],
   ['a ring that cannot be read shows nothing, and the browser takes its leave back', 'src/sw.ts', "n.title || 'Vidura'", 'n.title!', 'a ring is shown as it was written'],
   ['a tap on a ring opens any address that stands in it', 'src/sw.ts', '&& to.startsWith(home.href) ? to', '? to', 'a ring is shown as it was written'],
   ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = !shell ? 'cannot' : ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],
@@ -174,6 +179,7 @@ const BREAKS = [
   ['a word is lost in some order', 'src/say/draft.ts', "return keep(HERE, text ? { text, at: Date.now(),", "return keep(HERE, text && !text.includes('\\n') ? { text, at: Date.now(),", 'in whatever order'],
   ['the bar is let go of only when the page is painted', 'src/say/say-bar.tsx', 'useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);', 'useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);', 'pressed as the page changes'],
   ['a sheet that closes takes the bar from whoever pressed it again', 'src/router.ts', 'if (again && samePage) lay();', 'void again;', 'pressed as its sheet closes'],
+  ['every question fetches the vault', 'src/screens/say/turn.tsx', "useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal'))", 'useLock()', 'fetches no cryptography'],
   ['a page that goes by itself takes the bar with it', 'src/screens/say/turn.tsx', "{ replace: true, stay: bar.held() }); }); }, [v]);", "{ replace: true }); }); }, [v]);", 'does not take the bar out of'],
   ['a sentence sent while the history follows has the address of the day', 'src/router.ts', 'if (follows.length) {\n    const next', 'if (follows.length > 9) {\n    const next', 'Enter in the very moment'],
   ['a bar let go of while the history follows goes back one page too many', 'src/router.ts', 'if (follows.length) over.value = false; else ', '', 'let go of in that very moment'],
@@ -261,8 +267,8 @@ const BREAKS = [
   ['a window that keeps nothing says that its records are locked', 'src/screens/first/first.tsx', 'status.value?.forgets ? COPY.forgets : COPY.story.locked', 'COPY.story.locked', 'in a window that keeps nothing the first page'],
   ['for adults stands under every answer', 'src/screens/you/makers.tsx', 'mine && at.value === turn ?', 'mine && at.value ?', 'without an invite: for adults'],
   ['for adults stands beside a hard moment', 'src/screens/say/turn.tsx', "{!care && !t.near && !t.apart && t.state", '{t.state', 'without an invite: for adults'],
-  ['an invite is used up before the yes', 'src/invited.ts', "void keep('invite', code); }", "void keep('invite', code); void use(code); }", 'an invite is not used before the yes'],
-  ['"Not now" throws the invite away', 'src/invited.ts', "void keep('invite', code); }", '}', 'an invite is not used before the yes'],
+  ['an invite is used up before the yes', 'src/invited.ts', "askingInvite.value = true; void keep('invite', code); }", "askingInvite.value = true; void keep('invite', code); void use(code); }", 'an invite is not used before the yes'],
+  ['"Not now" throws the invite away', 'src/invited.ts', "askingInvite.value = true; void keep('invite', code); }", "askingInvite.value = true; }", 'an invite is not used before the yes'],
   ['the page of an invite stands over the answer to a hard sentence', 'src/invited.ts', 'at = now; askingInvite.value = false;', 'at = now;', 'a sentence said while an invite waits'],
   ['the engine waits for the page, because two files have one name', 'vite.config.ts', "!!f.facadeModuleId?.endsWith('/src/early.ts')", "f.isEntry && f.name === 'early' && !f.facadeModuleId?.endsWith('/src/early.ts')", 'the engine is on its way while the page'],
 
@@ -271,6 +277,7 @@ const BREAKS = [
   ['words leave beside the locked box, as text', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new Uint8Array(b.changes.flatMap((c) => [...c])), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['words leave beside the locked box, as base64', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = new TextEncoder().encode(btoa(String.fromCharCode(...b.changes.flatMap((c) => [...c])))), all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['words leave squeezed and not locked', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = plain, all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
+  ['nobody can tell that they are in', 'src/screens/first/first.tsx', '{onlyGoogle ? COPY.keys.google.first : v.line}', '{v.line}', 'whoever came in can tell', 'world'],
   ['an answer from Google that nobody here asked for is taken', 'src/google-way.ts', "one('state') !== asked.state", 'false', 'an answer nobody asked for', 'world'],
   ['the folder is not given, and nobody says so', 'src/google-way.ts', "if (!one('scope').split(' ').includes(LEAVE))", 'if (false)', 'a box that is not ticked', 'world'],
   ['a lost device keeps the key that opens everything', '../../packages/engine/src/keys.ts', 'await account.remove([s.id, ...old]);', 'await account.remove([s.id]);', 'a device that is shut out: Google once', 'world'],
@@ -349,8 +356,8 @@ const specs = globSync('apps/web/e2e/**/*.spec.ts', { cwd: root }).map((f) => [f
 const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', rest = process.argv.slice(['world', 'usual'].includes(process.argv[2]) ? 3 : 2), here = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')), close = pick(root, here, (b) => [path.posix.join('apps/web', b[1]), ...specs.filter(([, s]) => new RegExp(b[4], 'i').test(s)).map(([f]) => f)], (b) => b[2], rest), words = close ? '' : rest[0] ?? '', mine = (close ?? here.filter((b) => b[0].includes(words))).filter((_, i) => i % of === share0);
 if (words && !mine.length) { console.log(`No fault here has "${words}" in its name${place === 'world' ? '' : '. Those that need the server: world, and then the words'}`); process.exit(1); }
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
-// The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.
-const lanes = place === 'world' ? 1 : Math.min(6, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
+// One processor stays free: a test that fails for want of time would seem to notice. Each lane of the world has ports of its own, and three at the most, because each has a server and two or three windows.
+const lanes = Math.min(place === 'world' ? 3 : 6, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
 process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 /** Each lane breaks a copy of its own, as the files stand now, so nothing here is changed. */
@@ -359,7 +366,7 @@ function copy(i) {
   for (const f of files) cpSync(path.join(root, f), path.join(at, f), { verbatimSymlinks: true });
   // Links and not copies where the disk allows it: nothing here writes into a package that is there.
   try { execFileSync('cp', ['-al', path.join(root, 'node_modules'), at], { stdio: 'pipe' }); } catch { rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); execFileSync('cp', ['-a', path.join(root, 'node_modules'), at]); }
-  return { here: path.join(at, 'apps/web'), env: { ...process.env, PORT: `${4173 + i}` } };
+  return { here: path.join(at, 'apps/web'), env: { ...process.env, PORT: `${4173 + i}`, ...(place === 'world' ? { WORLD: `${4170 + 20 * i}` } : {}) } };
 }
 const run = (lane, ...a) => new Promise((done) => execFile('npx', a, { cwd: lane.here, env: lane.env, encoding: 'utf8', maxBuffer: 1 << 28 }, (e, out, err) => done({ ok: !e, out: `${out}${err}` })));
 const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project, '--workers', '1']);

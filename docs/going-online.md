@@ -35,7 +35,7 @@ Every answer names the commit that gave it, in the header `x-vidura-version`. To
 
 ## From what is online now
 
-**Online now:** `3a583678aca765504bb8e456f65b6ce307c9d68c` (Continue with Google, money, body and week, 27 December 2026). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
+**Online now:** `dbc3ae43f80f1118d6bb0f37474b3ed30a655e40` (Use another account, half a tablet, the freeze after a typed yes, 27 December 2026). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
 
 What stands there since 21 December 2026 was put there by hand before anybody could come in. **No vault made by it can be carried over:** the first tables and the form of a change to a ring were still being worked on. So the script counts the vaults that hold anything.
 
@@ -125,6 +125,8 @@ For a few minutes the servers are newer than the page. A phone app can be older 
 Nothing is lost in any of them, and nobody has to do anything but load the page again in the first and the last. The first request of a new server may be ended by the runtime. The page sends it again by itself, three times at most, and says nothing about it.
 
 ## One look a day
+
+**There** (`there.yml`, `workers/there.ts`) looks once a day by itself and needs no token: both addresses give the page with its rules and every file it names, and the way to the model turns an empty question away by our own word. What is wrong is looked at again a minute later; then the run is red, and that is a mail. **Look** (`look.yml`) sees more, vaults, secrets and previews, and needs a token that only reads. It is off until it has one.
 
 **Actions, Usage**, the last run. It looks three times a day, and a red one is a mail to whoever watches the repository. This is what its lines mean.
 

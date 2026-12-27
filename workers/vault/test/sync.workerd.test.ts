@@ -31,7 +31,7 @@ test('two devices, from an invite to forgetting everything', async () => {
   // A fold, a file, and a third device that has only the snapshot to read.
   for (let i = 0; i < 30; i++) phone.say(`n${i}`, `note number ${i}`); phone.forget('b'); await phone.sync.round();
   expect(await phone.sync.fold()).toBe(true); await phone.sync.round(); await laptop.sync.round(); expect(laptop.sync.differs).toBe(false);
-  const file = rand(16), body = new Uint8Array(1_500_000).fill(7); await phone.sync.sendFile(file, body); expect(await laptop.sync.getFile(file)).toEqual(body); phone.sync.dropFile(file); await phone.sync.round(); expect(await laptop.sync.getFile(file)).toBeNull();
+  const file = rand(16), body = new Uint8Array(1_500_000).fill(7); await phone.sync.sendFile(file, body); expect(await laptop.sync.getFile(file)).toEqual(body); await phone.account.call('fileDrop', { files: [file] }); expect(await laptop.sync.getFile(file)).toBeNull();
   const third = await device(); expect(await third.account.enterWithPaper(paper)).toBe(true); await third.sync.round();
   expect(third.merge.face()).toBe(phone.merge.face()); expect(third.core.forgotten.has('b')).toBe(true); expect(third.sync.differs).toBe(false);
 

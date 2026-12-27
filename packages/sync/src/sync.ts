@@ -168,7 +168,6 @@ export class Sync {
       if (this.#meta.missing?.pool) { const m = structuredClone(this.#meta); this.#together(m); if (!m.missing?.pool) this.#save(m); }       // the last one who was waited for has been taken out
       if (this.waiting || this.#meta.mark || this.#meta.wants || this.#says()) { await this.push(); head = await this.pull(); }
       if (head === this.#meta.cursor && this.foldDue() && (await this.fold())) { await this.push(); await this.pull(); }
-      await this.#dropFiles();
       const now = this.#o.now();
       if (Math.abs(now - this.#meta.trimmed) > 86_400_000) { this.#merge.trim(now - UNDO); this.#save({ trimmed: now }); }
       if (this.#meta.fault || this.#meta.newer || this.#meta.refused) this.#save({ fault: null, bad: null, newer: null, refused: null });                    // it has been to the end of the log, and everything fits
@@ -528,14 +527,16 @@ export class Sync {
   async sendFile(file: Uint8Array, body: Uint8Array): Promise<void> {
     if (body.length > LIMITS.file) throw new TooBig('the file is too large');
     const parts = Math.max(1, Math.ceil(body.length / FILE_TEXT));
-    for (let i = 0; i < parts; i++) {
-      for (let tries = 0; ; tries++) {
-        const box = this.#account.lock.seal({ at: 'file', file, i, parts }, body.subarray(i * FILE_TEXT, (i + 1) * FILE_TEXT)), r = await this.#account.call('filePut', { file, i, parts, box });
-        if (!isNo(r)) break;
-        if (r.no === 'full') throw new Full('the vault is full');
-        if (r.no !== 'old-key' || tries > 3) throw new Refused(r.no);
-        await this.#account.refresh();                                    // the key has changed: this part again, under the new one
-      }
+    for (let i = 0; i < parts; i++) await this.sendPart(file, i, parts, body.subarray(i * FILE_TEXT, (i + 1) * FILE_TEXT));
+  }
+  /** One part of a file, `FILE_TEXT` long but for the last. A part that is there already stays as it is. */
+  async sendPart(file: Uint8Array, i: number, parts: number, text: Uint8Array): Promise<void> {
+    for (let tries = 0; ; tries++) {
+      const box = this.#account.lock.seal({ at: 'file', file, i, parts }, text), r = await this.#account.call('filePut', { file, i, parts, box });
+      if (!isNo(r)) return;
+      if (r.no === 'full') throw new Full('the vault is full');
+      if (r.no !== 'old-key' || tries > 3) throw new Refused(r.no);
+      await this.#account.refresh();                                      // the key has changed: this part again, under the new one
     }
   }
   /** null when it is not there: forgotten, or not sent yet by the other device. */
@@ -551,14 +552,6 @@ export class Sync {
     for (const b of out) { all.set(b, at); at += b.length; }
     return all;
   }
-  /** Remembered until the server has done it, because the person was told it is gone. */
-  dropFile(file: Uint8Array): void { this.#store.write({ slots: { drops: encode([...this.#drops(), file]) } }); this.#o.onWork?.(); }
-  #drops(): Uint8Array[] { const b = this.#store.slot('drops'); return b ? decode(b) as Uint8Array[] : []; }
-  async #dropFiles(): Promise<void> {
-    const files = this.#drops().slice(0, 1000);
-    if (!files.length || isNo(await this.#account.call('fileDrop', { files }))) return;
-    const left = this.#drops().slice(files.length);
-    this.#store.write({ slots: { drops: left.length ? encode(left) : null } });
-  }
 }
-const FILE_TEXT = 2 ** 20 - 1;            // one byte of padding makes it exactly 1 MiB
+/** How much of a file goes into one part. */
+export const FILE_TEXT = 2 ** 20 - 1;            // one byte of padding makes it exactly 1 MiB

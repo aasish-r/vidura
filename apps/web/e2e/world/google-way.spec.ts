@@ -33,7 +33,7 @@ const say = async (page: Page, words: string) => { await page.getByRole('textbox
 const hasTask = async (page: Page, name: string) => { await goes(page, '#/tasks/personal'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(SLOW); };
 const google = async (page: Page) => { await button(page, 'Continue with Google').click(); await button(page, 'Meera').click(); };
 /** And in: the app has been loaded afresh. A step taken before that would be lost with the page it was taken on. */
-const inside = async (page: Page) => { await google(page); await expect(says(page, /^(?:Back\. Everything is here|Your records open with your Google account|How should I address you)/)).toBeVisible(SLOW); };
+const inside = async (page: Page) => { await google(page); await expect(says(page, /^(?:You are in\.|Back\. Everything is here)/)).toBeVisible(SLOW); };
 const seen = async (page: Page, name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
 const window_ = { locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' as const, serviceWorkers: 'block' as const };
 /** The first device: the link of an invite, one button, and in. */
@@ -50,6 +50,13 @@ test('Continue with Google: an invite and two taps on the first device, two taps
   for (const x of sent) for (const secret of [key, bytes.toString('latin1'), bytes.toString('hex'), ...f.tokens]) expect(x.includes(secret), 'neither the key nor the leave for the folder').toBe(false); for (const x of [key, bytes.toString('hex'), ...f.tokens]) expect(await world('holds', x)).toEqual([]);
   const left = await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }, history.state, location.href])); for (const x of [key, ...f.tokens]) expect(left).not.toContain(x); expect(await page.evaluate(() => fetch('https://www.googleapis.com/drive/v3/files').then(() => 'spoke', () => 'refused')), 'and the page can no longer speak to Google').toBe('refused'); expect(f.else).toEqual([]);
   await context.close();
+});
+test('whoever came in can tell: a line that did not stand there before the button, on the first device and on the next, and an invite that was used says so', async ({ browser }) => {
+  const context = await browser.newContext(window_); await account(context); const page = await context.newPage(), invite = `i#${await world<string>('invite')}`, head = (p: Page) => p.getByRole('heading', { level: 1 }); await page.goto(at(ONE, invite)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await expect(page.locator('main')).not.toContainText('You are in'); const before = await page.locator('main').innerText();
+  await google(page); await expect(head(page)).toHaveText('You are in. Tell me the first thing.', SLOW); await expect(page.locator('main')).not.toContainText('18 and over'); for (const line of before.split('\n').filter((x) => x.trim())) await expect(page.locator('main'), line).not.toContainText(line); await seen(page, 'g2-in');
+  await say(page, 'Remind me to water the plants'); const laptop = await context.newPage(); await laptop.goto(at(TWO)); await google(laptop); await expect(says(laptop, 'You are in. Your records are here.')).toBeVisible(SLOW); await seen(laptop, 'g3-second'); await context.close();
+  // Somebody else, with the same invite and an account of their own.
+  const other = await browser.newContext(window_); await account(other); const late = await other.newPage(); await late.goto(at(THREE, invite)); await google(late); await expect(says(late, 'This invite was used already. If that was you, tap Continue with Google with the same account.')).toBeVisible(SLOW); await seen(late, 'g5-used'); await button(late, 'Go on').click(); await expect(button(late, 'Continue with Google')).toBeVisible(SLOW); await other.close();
 });
 test('what is sealed opens with it too, on both devices, and nobody is asked for a lock', async ({ browser }) => {
   const context = await browser.newContext(window_); await account(context); const page = await first(context); await say(page, 'Remind me to water the plants');
@@ -70,7 +77,7 @@ test('a device that is shut out: Google once, a new key, the lost one can open n
 });
 test('a no at Google, a box that is not ticked, an answer nobody asked for, Google silent, and an empty folder without an invite: each is said, and somebody stands where they stood', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context), page = await context.newPage(); await page.goto(at(ONE));
-  for (const [how, line] of [['no', 'You said no at Google.'], ['unticked', 'leave its box ticked'], ['forged', 'does not fit what was asked here'], ['yes', 'An invite begins them.']] as const) { f.how = how; await google(page); await expect(page.getByText(line).first()).toBeVisible(SLOW); await seen(page, `g6-${how}`); await button(page, 'Go on').click(); await expect(button(page, 'Continue with Google')).toBeVisible(); }
+  for (const [how, line] of [['no', 'You said no at Google.'], ['unticked', 'leave its box ticked'], ['forged', 'does not fit what was asked here'], ['yes', 'Was it another account?']] as const) { f.how = how; await google(page); await expect(page.getByText(line).first()).toBeVisible(SLOW); await seen(page, `g6-${how}`); await button(page, how === 'yes' || how === 'no' ? 'Not now' : 'Go on').click(); await expect(button(page, 'Continue with Google')).toBeVisible(); }
   f.down = true; await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); expect(f.files.size).toBe(0); await context.close();
 });
 
@@ -90,7 +97,7 @@ test('a second device that still holds old records: the same tap clears them and
 });
 test('old records stay where nothing would come in their place: no invite, a no at Google, Google silent, no connection to us', async ({ browser }) => {
   const context = await browser.newContext(window_), page = await before(context), f = await account(context); await page.goto(at(ONE));
-  for (const [how, line] of [['yes', 'An invite begins them.'], ['no', 'You said no at Google.']] as const) { f.how = how; await google(page); await expect(page.getByText(line).first()).toBeVisible(SLOW); await button(page, 'Go on').click(); }
+  for (const [how, line] of [['yes', 'Was it another account?'], ['no', 'You said no at Google.']] as const) { f.how = how; await google(page); await expect(page.getByText(line).first()).toBeVisible(SLOW); await button(page, 'Not now').click(); }
   f.how = 'yes'; await page.goto(at(ONE, `i#${await world<string>('invite')}`)); f.down = true; await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); await button(page, 'Go on').click(); f.down = false;
   await context.route('**/v1/**', (r) => r.abort()); await google(page); await expect(page.getByText(/^I could not reach|connection/i).first()).toBeVisible(SLOW); await context.unroute('**/v1/**'); await world('google'); await page.goto('about:blank'); await page.goto(at(ONE)); await hasTask(page, 'Paint the fence'); await context.close();
 });
@@ -101,7 +108,7 @@ test('records that Google opens are never cleared by this road: not by another a
     f.files = new Map(files); await page.goto('about:blank'); await page.goto(at(ONE, invite ? `i#${await world<string>('invite')}` : '')); await expect(button(page, 'Continue with Google')).toHaveCount(0); await hasTask(page, 'Water the plants');
     if (cut) await context.route('**/v1/**', (r) => r.abort());
     await page.evaluate((app) => { const state = 'A'.repeat(43); sessionStorage.setItem('google-way', JSON.stringify({ how: { how: 'go' }, state, at: Date.now(), from: '' })); location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: app, redirect_uri: `${location.origin}/g`, scope: 'https://www.googleapis.com/auth/drive.appdata', state })}`); }, APP); await button(page, 'Meera').click();
-    await expect(page.getByText(/Your key is not in this Google account|An invite begins them|What this Google account opened was forgotten|could not reach|connection/i).first()).toBeVisible(SLOW); await button(page, 'Go on').click(); await hasTask(page, 'Water the plants'); if (cut) await context.unroute('**/v1/**');
+    await expect(page.getByText(/Your key is not in this Google account|Was it another account|What this Google account opened was forgotten|could not reach|connection/i).first()).toBeVisible(SLOW); await button(page, /^(Not now|Go on)$/).click(); await hasTask(page, 'Water the plants'); if (cut) await context.unroute('**/v1/**');
   }
   f.files = key; const again = await context.newPage(); await again.goto(at(TWO)); await inside(again); await hasTask(again, 'Water the plants'); await context.close();
 });

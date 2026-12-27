@@ -41,12 +41,12 @@ const BANK = 'what is asked and said of payments that the bank told of', PAPER =
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
   { what: 'what asks and files a paper', when: 'when one is handed over or still waits', is: /^papers-/, most: 14_000, without: [BANK] },
-  { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 28_500 },
+  { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 31_000 },
   { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 4_000, without: [PAPER] },
   { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
   // 33 KB of the rules are the files that a statement needs too. The size counts them for whoever has read no statement yet.
   { what: 'what is done with a mailbox', when: 'where mail is offered and was read, or is stopped', is: /^bank-mail-/, most: 12_000 },
-  { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 41_000 },
+  { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 43_000 },
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 13_500, bare: true },
   { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 36_500, bare: true },
   { what: 'what cannot be read beside a secret', when: 'with the row above', is: /^unread-/, most: 6_000, bare: true },

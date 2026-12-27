@@ -49,7 +49,8 @@ export function toldTwice(c: Ctx): (() => void) | undefined {
     if (w) { counted.set(w, [...counted.get(w) ?? [], ...l.on]); if (l.is) gone.push(l.id); continue; }
     // It stands again where its tablet was told on the other device too, and only that one was taken back. Whoever had not heard that it was taken off and gave it another hour has it back by the store itself. Where the one that stood was moved or taken away by hand, that was this tablet.
     // And when the one that it was taken for turns out to be another tablet of its own device: then it was no other telling of this one.
-    if (l.off) { if (!all.some((x) => (x.back || ((x.is || x.off) && l.on.some((d) => counted.get(x)?.includes(d) || stands.some((w) => w.on.includes(d) && same(w, x))))) && (same(x, l) || same(l, x)))) continue; again.push(l.id); }
+    const taken = (x: Dose) => (x.is || x.off) && l.on.some((d) => counted.get(x)?.includes(d) || stands.some((y) => y.on.includes(d) && same(y, x)));
+    if (l.off) { if (!all.some((x) => (x.back || taken(x)) && (same(x, l) || same(l, x)))) continue; again.push(l.id); }
     stands.push(l);
   }
   if (!gone.length && !again.length) return undefined;

@@ -704,6 +704,8 @@ export class Account {
   }
   /** Was there ever a key at Google for these records? By the ring as this device has it, those that have gone included. */
   get hadGoogle(): boolean { return [...this.#lock.ring.past.keys()].some(isGoogles); }
+  /** No other device was ever in here, so whatever there is was written on this one. A key at Google or on paper writes nothing. */
+  get onlyHere(): boolean { return [...this.#lock.ring.past].every(([id, all]) => id === this.#me || all.every((m) => m.kind !== 'device')); }
   /** Does this lock open any records? It signs in with it, and nobody comes in. false: nothing any more. */
   async opensAny(p: Passkeys): Promise<boolean> {
     const a = await p.get(PRF_INPUT); if (!a?.prf) return false; const as = await this.#session(await passkeyHolder(a.prf, 'vault'), a.vault);

@@ -13,7 +13,8 @@ import { plain, reminds, REFUSED, saysLength, wantsNone } from './remind.ts';
 import { monthOf } from './day-names.ts';
 import { daySaid } from './daywords.ts';
 import { mealed, mealPart, plain as plainWords } from './meals.ts';
-import { otherName, partSaid } from './which.ts';
+import { hourMarked, hoursIn, otherName, partSaid } from './which.ts';
+import { tabletWord } from './remedy.ts';
 import { doseIn, ERRAND, namedIn, namesOne, NOT_TO_TAKE, onlyNow, saysMedicine, SHOP, timesADay } from './medicine.ts';
 import { DAILY, doseAlone, dosesAlone, hoursSaid, saysNo } from './dose-alone.ts';
 import type { Apart } from './gate.ts';
@@ -23,7 +24,7 @@ import { ownerOf } from './alike.ts';
 import { apostrophes, firstNames, ofOwner, owned } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { JOINED } from './shapes.ts';
-import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, keptDays, namesOf, nearRules, NO_HOURS, none, nothing, since, stillToday, stops, tablet, TABLETS, timesOf, whichTablet, withoutHour } from './turn.ts';
+import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, keptDays, namesOf, nearRules, NO_HOURS, none, nothing, since, stillToday, stops, tablet, TABLETS, timesOf, withoutHour } from './turn.ts';
 
 export async function drugAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? [];
@@ -247,3 +248,5 @@ export function thisOrNew(d: Deed, deeds: Deed[], like: string[], every: boolean
   return { text: like.length === 1 ? say('thisOrNew', { thing: like[0] }, plainVoice(v)) : say('oneOrNew', {}, plainVoice(v)), rings: [...new Set(deeds.flatMap((x) => (x.when.at ? [x.when.at] : [])))],
     options: [...like.map((n, i) => ({ key: `s${i + 1}`, label: n, deeds: as(n), ...time })), { key: 'new', label: say('aNewOne', { thing: name }, v), deeds, ...time }, { key: 'none', label: say('noReminder', {}, v), stands: true }] };
 }
+/** "Tablet", and nothing says which. */
+export function whichTablet(said: string, v: Voice): { text: string; options: Option[]; rings: string[] } { const word = said.normalize('NFC').match(/[\p{L}\p{M}]+/gu)?.find(tabletWord) ?? 'tablet'; return { text: say('isMedicine', { thing: word }, plainVoice(v)), options: [{ key: 'yes', label: say('yesMedicine', {}, v), tablet: 'medicine' }, { key: 'no', label: say('noMedicine', {}, v), tablet: 'device' }], rings: hourMarked(said) ? [...new Set(hoursIn(said, partSaid(said)).flat())] : [] }; }

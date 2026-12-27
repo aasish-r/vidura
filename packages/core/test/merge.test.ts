@@ -130,3 +130,9 @@ test('two answers to one sentence, and only the later stands: a device that know
   const later = (x: Change) => x.at === two.at, evened = b.agree('said', later, 'vidura')!; c.receive(two); c.receive(evened);
   assert.ok(!c.log.has(one.at), 'it never saw who had made it'); for (const s of [b, c]) { assert.equal(s.agree('said', later, 'vidura'), undefined); assert.equal(s.get('paid'), undefined); assert.equal((s.get('known') as Thing).name, 'About the clinic'); } assert.equal(b.face(), c.face());
 });
+test('two devices answered one question alike, one of them takes its answer back while they are apart, and the other answer stands: the day that both had moved is there', () => {
+  let now = 1_797_000_000_000; const [a, b] = ['aaaa', 'bbbb'].map((tag) => new Store(tag, () => (now += 1000))), gym = T('gym', 'rhythm', 'Gym'), told = a.commit('me', [gym]), made = () => [H(at('2026-12-17', '21:00'), { id: 'gym@2026-12-17', state: 'planned', thing: 'gym', slot: '2026-12-17' })]; b.receive(told);
+  const mine = a.commit('me', made(), { from: 'said' }), theirs = b.commit('me', made(), { from: 'said' }), back = a.undo(mine.at, 'me').change; a.receive(theirs); b.receive(mine); b.receive(back); assert.equal(b.get('gym@2026-12-17'), undefined, 'taken off for a moment');
+  for (const s of [a, b]) s.agree('said', (x) => x.at === theirs.at, 'vidura'); for (const [s, o] of [[a, b], [b, a]]) for (const c of [...o.log.values()]) if (c.say === 'evened') s.receive(c);
+  for (const s of [a, b]) assert.equal((s.get('gym@2026-12-17') as Happening | undefined)?.when.start, '2026-12-17T21:00'); assert.equal(a.face(), b.face());
+});

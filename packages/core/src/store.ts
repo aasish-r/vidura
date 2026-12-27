@@ -5,6 +5,7 @@ import { isThing, MINE, sound, standsAs, tooNew, isWords, writtenAs, type Day, t
 import { crowded } from './shape.ts';
 import { holdsTaken, untaken } from './taken.ts';
 import { addDays, dayNo, days, wall } from './time.ts';
+import { isUndone, overUndos } from './undone.ts';
 
 /** 11 base-36 characters of (milliseconds x 1000 plus a counter), then the device's tag. Sorts as text, and is good until the year 2255. */
 export type Stamp = string;
@@ -299,6 +300,8 @@ export class Store {
   /** The changes each sentence made, and the ones that undid a change, by their key in the log. */
   private made = new Map<Id, string[]>();
   private undoings = new Map<Stamp, string[]>();
+  /** Which of them are taken back, as far as somebody has asked since the last Undo came. */
+  private back = new Map<string, boolean>();
   /** Stretches asked for since the last write. Weighing a week asks for the same ones hundreds of times. */
   private asked = new Map<string, Happening[]>();
   private lists = new Map<Role | undefined, Thing[]>();
@@ -381,11 +384,11 @@ export class Store {
     return (this.made.get(source) ?? []).map((k) => this.log.get(k)!);
   }
   /** Taken back, and that was not taken back itself. */
-  undone(at: Stamp, seen: ReadonlySet<Stamp> = new Set()): boolean { if (seen.has(at)) return false; if (this.log.lacks(at)) this.log.whole(); const all = this.undoings.get(at); if (!all) return false; const now = new Set(seen).add(at); return all.some((u) => !this.undone(u, now)); }
-  private noted(): void { this.made.clear(); this.undoings.clear(); for (const [k, c] of this.log) this.note(k, c); }
+  undone(at: Stamp): boolean { return overUndos(at, (x) => { if (this.log.lacks(x)) this.log.whole(); return this.undoings.get(x) ?? []; }, isUndone, true, this.back); }
+  private noted(): void { this.made.clear(); this.undoings.clear(); this.back.clear(); for (const [k, c] of this.log) this.note(k, c); }
   private note(key: string, c: Change): void {
     const add = (m: Map<string, string[]>, k: string) => { const had = m.get(k); if (had) had.push(key); else m.set(k, [key]); };
-    if (c.undoes) add(this.undoings, c.undoes); else if (c.from) add(this.made, c.from);
+    if (c.undoes) { add(this.undoings, c.undoes); this.back.clear(); } else if (c.from) add(this.made, c.from);
   }
 
   // ---------- writing

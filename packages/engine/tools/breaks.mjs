@@ -2451,7 +2451,7 @@ const BREAKS = [
   ['a day in front of a tablet is not seen', 'packages/assistant/src/dose-alone.ts', '&& !someDay(text) ? {', '? {', '../assistant/dose-alone', 'a day in front of the word'],
   ['a word that nobody knows does not stop a dose from being read', 'packages/assistant/src/dose-alone.ts', ": !rest.every((x) => x === ',' || round(x)))) return undefined;", ": false)) return undefined;", '../assistant/dose-alone', 'any word that is on no list'],
   ['a word that is an hour somewhere else is one here', 'packages/assistant/src/dose-alone.ts', "&& (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? ''))", '', '../assistant/dose-alone', 'a figure or a word that stands alone'],
-  ['a weight said without a unit stands on no line', 'packages/assistant/src/turn.ts', 'if (w) d.measure = w; }', '}', 'halves', 'does what it says, word for word'],
+  ['a weight said without a unit stands on no line', 'packages/assistant/src/turn.ts', 'if (w) d.measure = w; }', '}', 'halves', 'a weight goes onto its line in the unit'],
   ['the example under an unread sentence files an expense', 'packages/assistant/src/lines.ts', "worksHere: { en: 'What now?'", "worksHere: { en: 'Lunch 400'", 'first-no', 'is a question in every language'],
   ['two short words make an English sentence Portuguese', 'packages/assistant/src/tongues.ts', '.every((x) => TWINS.has(x))', '.every(() => false)', 'first-no', 'is no Portuguese'],
   ['"What can you do?" in Hindi is not read', 'packages/assistant/src/reader.ts', 'if (asksWhatICan(s))', 'if (false)', 'first-no', 'is answered with things to say'],

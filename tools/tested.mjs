@@ -9,14 +9,16 @@ const root = path.resolve(import.meta.dirname, '..'), git = (...a) => execFileSy
 const web = 'apps/web', node = (...a) => ['node', a], npm = (...a) => ['npm', ['run', ...a]], playwright = (...a) => ['npx', ['playwright', 'test', ...a, '--trace', 'off']];
 const times = (n, one) => Array.from({ length: n }, (_, i) => one(i));
 
+/** We build for Android and Chrome (27 December). SAFARI=1 plays Safari's engine as well. */
+const BROWSERS = process.env.SAFARI === '1' ? ['chromium', 'webkit'] : ['chromium'], only = (project) => (BROWSERS.length > 1 ? [] : ['--project', project]);
 /** A lane has a copy of the tree to itself, because breaks write into the files they break. What stands in one lane runs one after the other: it shares a port, or a build. */
 const LANES = [
-  { pictures: [{ in: web, run: ['npx', ['vite', 'build', '--mode', 'pictures']] }, { in: web, run: playwright('-c', 'e2e/playwright.config.ts') }],
+  { pictures: [{ in: web, run: ['npx', ['vite', 'build', '--mode', 'pictures']] }, { in: web, run: playwright('-c', 'e2e/playwright.config.ts', ...only('chromium-*')) }],
     breaks: [{ in: web, run: node('e2e/breaks.mjs') }] },
-  { world: [{ in: web, run: ['npx', ['vite', 'build']] }, { in: web, run: playwright('-c', 'e2e/world/world.config.ts') }, { in: web, run: node('e2e/breaks.mjs', 'world') }, { run: node('evals/personas/rehearse.mjs') }, { run: node('evals/personas/rehearse-second.mjs') },
+  { world: [{ in: web, run: ['npx', ['vite', 'build']] }, { in: web, run: playwright('-c', 'e2e/world/world.config.ts', ...only('chromium')) }, { in: web, run: node('e2e/breaks.mjs', 'world') }, { run: node('evals/personas/rehearse.mjs') }, { run: node('evals/personas/rehearse-second.mjs') },
     // Nothing from outside runs or is reached, on the page as Pages serves it.
-    { run: npm('build', '-w', '@vidura/web') }, { run: npm('build', '-w', '@vidura/front') }, { run: node('apps/front/test/outside.mjs', 'chromium', 'webkit') }],
-    engine: [...['chromium', 'webkit'].flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/left.mjs', b) }, { run: node('packages/engine/e2e/forget.mjs', b) }, { run: node('packages/engine/e2e/silent.mjs', b) }, { run: node('packages/engine/e2e/renew.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }, { run: node('workers/count-breaks.mjs') }] },
+    { run: npm('build', '-w', '@vidura/web') }, { run: npm('build', '-w', '@vidura/front') }, { run: node('apps/front/test/outside.mjs', ...BROWSERS) }],
+    engine: [...BROWSERS.flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/left.mjs', b) }, { run: node('packages/engine/e2e/forget.mjs', b) }, { run: node('packages/engine/e2e/silent.mjs', b) }, { run: node('packages/engine/e2e/renew.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }, { run: node('workers/count-breaks.mjs') }] },
   { check: [{ run: npm('check') }, { run: node('tools/safe/breaks.mjs') }],
     evals: [['run.mjs', 'gold', '--by'], ['run.mjs', 'reader', '--show', '--min', '1'], ['run.mjs', 'recorded', '--set', 'all', '--show', '--by', '--min', '0.92'], ['spoken.mjs', 'recorded', '--show', '--min', '0.9'], ['small.mjs', 'recorded']]
       .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([

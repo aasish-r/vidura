@@ -1,6 +1,5 @@
 // What the phone checks before it believes a model. A failed check never writes anything: the sentence is kept as words.
-import { claimed } from './abroad.ts';
-import { parts } from './limits.ts'; import { oversteps } from './oversteps.ts';
+import { oversteps } from './oversteps.ts';
 import { weekdays } from './tongues.ts';
 
 /** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" and the Hindi "do" are left out: both are everyday words.
@@ -57,6 +56,6 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   const list = COUNTS[lang ?? 'hi'];                                                                      // no language named: English or Hindi
   if (list && (bare.match(list) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(worth(w, lang ?? 'hi')))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
   if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');
-  const o = oversteps(claimed(lang) ? line.replace(/["“][^"”]+["”]/g, '') : bare, lang); if (o) bad.push(o);
+  const o = oversteps(bare); if (o) bad.push(o);
   return bad;
 }

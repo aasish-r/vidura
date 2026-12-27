@@ -13,7 +13,7 @@ async function life(country = 'IN', now = '2026-12-23T15:26') {
 const ask = (x: string) => `Remind me to call Asha ${x}`;
 
 test('a day that is the same date every year is that date, and leaves the name', async () => {
-  for (const [said, day] of [['on March 5th at 5 pm', '2027-03-05'], ['on Jan. 5 at 5 pm', '2027-01-05'], ['on the 5th of March at 5 pm', '2027-03-05'], ['on Christmas at 5 pm', '2026-12-25'], ['on Christmas Day at 5 pm', '2026-12-25'], ['on Christmas Eve at 5 pm', '2026-12-24'], ['on Boxing Day at 5 pm', '2026-12-26'], ["on New Year's Eve at 5 pm", '2026-12-31'], ["on New Year's Day at 5 pm", '2027-01-01']] as const) {
+  for (const [said, day] of [['on March 5th at 5 pm', '2027-03-05'], ['on Jan. 5 at 5 pm', '2027-01-05'], ['on the 5th of March at 5 pm', '2027-03-05'], ['on Christmas at 5 pm', '2026-12-25'], ['on Christmas Day at 5 pm', '2026-12-25'], ['on Christmas Eve at 5 pm', '2026-12-24'], ['on Boxing Day at 5 pm', '2026-12-26'], ["on New Year's Eve at 5 pm", '2026-12-31'], ["on New Year's Day at 5 pm", '2027-01-01'], ['on 5 January 2028 at 5 pm', '2028-01-05']] as const) {
     const l = await life(), t = await l.e.say(ask(said)); assert.deepEqual([t.state, l.at(), l.names()], ['done', [`${day}T17:00`], ['Call Asha']], said);
   }
 });
@@ -21,7 +21,7 @@ test('where Christmas may be in January it is asked, and nothing is filed before
   const l = await life('EG'), t = await l.e.say(ask('on Christmas at 5 pm')); assert.deepEqual([t.state, l.at()], ['asking', []]);
 });
 test('a word of when that was not read is asked, and never becomes today', async () => {
-  for (const said of ['next week at 5 pm', 'next month at 5 pm', 'in January at 5 pm', 'on Republic Day at 9 am', 'on Diwali at 6 pm', 'on Navroz at 6 pm', 'on her birthday at 9 am', "on Meera's birthday at 9 am", 'after Christmas at 5 pm', 'the day after Christmas at 5 pm', 'on payday at 5 pm', 'later at 5 pm', 'on Christmas about the cake at 5 pm'.replace('Christmas', 'Easter'), 'in the first week of January at 5 pm', 'on 5 and 6 January at 10 am', 'on Good Friday at 5 pm', 'on Easter Monday at 5 pm', 'on Raksha Bandhan at 5 pm', 'on Jan 5 and Jan 6 at 5 pm', 'Christmas at 5 pm', 'on 5 January 2028 at 5 pm', 'on the fifth at 5 pm', 'next Tue at 5 pm', 'the week after next at 5 pm', 'tomorrow or Friday at 5 pm', 'from 5 to 7 January at 5 pm', 'on 5, 6 and 7 January at 5 pm', 'at five or six pm', 'morning and evening at 7', 'next weekend at 5 pm', 'this weekend at 5 pm']) {
+  for (const said of ['next week at 5 pm', 'next month at 5 pm', 'in January at 5 pm', 'on Republic Day at 9 am', 'on Diwali at 6 pm', 'on Navroz at 6 pm', 'on her birthday at 9 am', "on Meera's birthday at 9 am", 'after Christmas at 5 pm', 'the day after Christmas at 5 pm', 'on payday at 5 pm', 'later at 5 pm', 'on Christmas about the cake at 5 pm'.replace('Christmas', 'Easter'), 'in the first week of January at 5 pm', 'on 5 and 6 January at 10 am', 'on Good Friday at 5 pm', 'on Easter Monday at 5 pm', 'on Raksha Bandhan at 5 pm', 'on Jan 5 and Jan 6 at 5 pm', 'Christmas at 5 pm', 'on the fifth at 5 pm', 'next Tue at 5 pm', 'the week after next at 5 pm', 'tomorrow or Friday at 5 pm', 'from 5 to 7 January at 5 pm', 'on 5, 6 and 7 January at 5 pm', 'at five or six pm', 'morning and evening at 7', 'next weekend at 5 pm', 'this weekend at 5 pm']) {
     const l = await life(), t = await l.e.say(ask(said)); assert.equal(t.state, 'asking', `${said}: ${t.line}`); assert.deepEqual(l.at(), [], said); assert.ok(t.question!.options.length > 1, `${said}: something to tap`);
   }
 });
@@ -83,6 +83,6 @@ test('where no day was said, a model that writes none means today, and nobody is
   }
   // A week that was said stays that week, in every language, and is never today.
   for (const said of ['Remind me to call Asha next week at 5 pm', 'Asha nächste Woche um 17 Uhr anrufen', 'Llamar a Asha la semana que viene a las 17:00']) assert.deepEqual((await read(said, { what: 'Call Asha', time: '17:00' })).at.filter((x) => x.startsWith('2026-12-2')), [], said);
-  // A day that the model did write is not looked at again.
-  assert.deepEqual((await read(ask('after the exam at 5 pm'), { what: 'Call Asha', time: '17:00', day: 'fri' })).at, ['2026-12-25T17:00']);
+  // A day that only the model wrote was said by nobody: it is offered first, and nothing is filed (#130).
+  const exam = await read(ask('after the exam at 5 pm'), { what: 'Call Asha', time: '17:00', day: 'fri' }); assert.deepEqual([exam.state, exam.at], ['asking', []]);
 });

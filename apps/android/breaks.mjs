@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pick } from '../../tools/safe/changed.ts';
+import { careful, pick } from '../../tools/safe/changed.ts';
 
 const here = import.meta.dirname, code = join(here, 'app/src/main/java/day/vidura/app');
 const BREAKS = [
@@ -45,7 +45,7 @@ if (process.argv[2] === '--lines') {
   process.stdout.write(gone.length ? `${gone.length} of ${BREAKS.length} prove nothing\n` : `All ${BREAKS.length} of the Android app are there\n`); process.exit(gone.length ? 1 : 0);
 }
 // --since origin/main: only those near what has changed. Any change to the Kotlin tests is near to all of them.
-const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS]) ?? BREAKS;
+const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS], undefined, (b) => careful(b[1])) ?? BREAKS;
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
 const say = (s) => process.stdout.write(`${s}\n`);
 const first = run();

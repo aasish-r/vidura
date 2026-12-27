@@ -6,13 +6,17 @@ const either = (r: RegExp) => (text: string): boolean => { const t = bare(text);
 /** The word itself, in the languages people write in here. An allergy tablet or a test is an errand, and no allergy. */
 const ALLERGY = /all?er[gjz](?!\p{L}* (?:tablet|pill|medicine|test|shot|clinic|doctor|appointment|season)s?\b)|intoleran|unvertrag|anaphyla|anafila|c(?:o)?eliac|zoliak|g6pd|epi-?pen|एलर्ज|ऐलर्ज|अलर्ज|అలర్జ|ఎలర్జ|అలెర్జ|அலர்ஜ|ஒவ்வாம|ಅಲರ್ಜ|ಎಲರ್ಜ|അലർജ|অ্যালার্জ|এলার্জ|એલર્જ|ਐਲਰਜ|аллерг|алерг|αλλεργ|过敏|過敏|アレルギ|알레르|uczul|di ung|الرج|ایلرج|حساسي/u;
 /** "He must not have milk", "can't eat gluten", "reacts badly to penicillin", "keep Kiran away from nuts", "nuts nearly killed her". */
-const NEVER = new RegExp([
+const NEVER_SAID = new RegExp([
   String.raw`\b(?:must(?: not|n't)|can(?:not| not|'t)|should(?: not|n't)|may not|not allowed(?: to)?|never|is not to|not supposed to)(?: \w+)? (?:have|eat|take|drink|get|touch|tolerate|be given|use)\b`, String.raw`\bdo(?:es)?(?: not|n't) (?:eat|drink|tolerate|take)\b`,
-  String.raw`\bgive\b.*\bno\b|\bno\b.*\bfor (?:him|her|them)\b|\bavoids?\b|\breact(?:s|ed|ion)?\b.*\bto\b|\bsensitive to\b|\bhives\b|\brash(?:es)? from\b|\bswells? up\b|\bmakes? (?:him|her|them|me|\w+) (?:ill|sick)\b|\baway from\b|\b(?:nearly|almost) (?:killed|died)\b`,
-  String.raw`\bnahi+n?\b.*\b(?:kha|le|pee|pi|de)\w*\b.*\b(?:sakt|chahiye|skt)\w*|\b(?:kha|le|pee|pi)\w* nahi+n? (?:sakt|skt)\w*|\bpa+du\b|\bpada+du\b|नहीं (?:खा|ले|पी|दे)|मत दे|పడదు|పడవు|ஒத்துக்கா|খেতে পার\p{M}* না|\bothuk\p{L}*|\b(?:suit|pach\w*) nahi|\bnahi+n? (?:suit|pach)\w*`,
+  String.raw`\bavoids?\b|\bsensitive to\b|\bhives\b|\brash(?:es)? from\b|\bswells? up\b|\bmakes? (?:him|her|them|me|\w+) (?:ill|sick)\b|\baway from\b|\b(?:nearly|almost) (?:killed|died)\b`,
+  String.raw`\b(?:kha|le|pee|pi)\w* nahi+n? (?:sakt|skt)\w*|\bpa+du\b|\bpada+du\b|नहीं (?:खा|ले|पी|दे)|मत दे|పడదు|పడవు|ஒத்துக்கா|খেতে পার\p{M}* না|\bothuk\p{L}*|\b(?:suit|pach\w*) nahi|\bnahi+n? (?:suit|pach)\w*`,
   String.raw`\b(?:no|nao|non) (?:puede|pode|puo|debe|deve) (?:comer|tomar|beber|mangiare|bere|prendere)|\bne (?:peut|doit|supporte) pas\b|\b(?:darf|kann|vertragt) (?:\w+ )?(?:kein\w*|nicht)\b`].join('|'), 'u');
-/** "No nuts for Kiran". */
-const NONE_FOR = /(?<!\p{L})[Nn]o \p{L}[\p{L} ]* (?:for|near|around) \p{Lu}/u;
+/** Words that stand in one line one behind the other, however far apart: "give him no milk". Each is looked for once, from where the one before it ended, so a long note costs no more than its length. */
+const ROWS = [[/\bgive\b/gu, /\bno\b/gu], [/\bno\b/gu, /\bfor (?:him|her|them)\b/gu], [/\breact(?:s|ed|ion)?\b/gu, /\bto\b/gu], [/\bnahi+n?\b/gu, /\b(?:kha|le|pee|pi|de)\w*\b/gu, /\b(?:sakt|chahiye|skt)\w*/gu]];
+const inRow = (line: string, row: RegExp[]): boolean => { let at = 0; return row.every((r) => { r.lastIndex = at; if (!r.test(line)) return false; at = r.lastIndex; return true; }); };
+const never = (text: string): boolean => NEVER_SAID.test(text) || text.split(/[\n\r\u2028\u2029]/).some((line) => ROWS.some((row) => inRow(line, row)));
+/** "No nuts for Kiran": nothing but words between the two. */
+const NONE_FOR = [/(?<!\p{L})[Nn]o \p{L}/gu, / (?:for|near|around) \p{Lu}/gu], noneFor = (text: string): boolean => text.split(/[^\p{L} ]+/u).some((words) => inRow(words, NONE_FOR));
 const NO = String.raw`(?:not|no|\w+n't|never|without|free|nahi+n?|nicht|kein\w*|pas|nao|non|sem|sin|ohne|outgr[eo]w\w*)`;
 /** "Not allergic", "doesn't have a nut allergy", "no longer allergic to nuts", "the allergy is gone". */
 const LIFTED = new RegExp(String.raw`(?<![\p{L}])${NO}(?: [\p{L}']+){0,4} (?:[\p{L}']*(?:all?er[gjz]|intoleran)\p{L}*)|(?:all?er[gjz]|intoleran)[^.;,]*(?<![\p{L}])(?:any ?more|gone|(?:is|are) over|nahi+n?|outgrown)(?![\p{L}])`, 'gu'), BUT = /(?<!\p{L})(?:but|only|except|just|sondern|aber|sino|pero|mais|mas|ma|lekin|par|और|लेकिन)(?!\p{L})/u;
@@ -20,11 +24,11 @@ const LIFTED = new RegExp(String.raw`(?<![\p{L}])${NO}(?: [\p{L}']+){0,4} (?:[\p
 const KEEP = /(?<![\p{L}])(?:don't|do not|dont|never|not to|can't|cannot) (?:ever )?(?:forget|ignore|overlook|doubt)(?![\p{L}])/gu;
 const allergy = either(ALLERGY);
 /** Asked of every text there is, so it is laid bare once and not for each list. */
-export const warns = (text: string): boolean => { const t = bare(text); return NEVER.test(t) || ALLERGY.test(t) || NONE_FOR.test(text) || (/\P{ASCII}/u.test(text) && (NEVER.test(text) || ALLERGY.test(text))); };
+export const warns = (text: string): boolean => { const t = bare(text); return never(t) || ALLERGY.test(t) || noneFor(text) || (/\P{ASCII}/u.test(text) && (never(text) || ALLERGY.test(text))); };
 /** Is it asked in so many words? */
 export const asksAllergy = allergy;
 /** Takes a warning back, wholly. What does both is a warning. */
-export const lifts = (text: string): boolean => { const t = bare(text).replace(KEEP, ' '), rest = t.replace(LIFTED, ' '); return rest !== t && !NEVER.test(rest) && !ALLERGY.test(rest) && !BUT.test(t); };
+export const lifts = (text: string): boolean => { const t = bare(text).replace(KEEP, ' '), rest = t.replace(LIFTED, ' '); return rest !== t && !never(rest) && !ALLERGY.test(rest) && !BUT.test(t); };
 /** "Kiran can eat nuts again": takes one back without its word. Only beside a warning about the same thing. */
 export const eases = (text: string): boolean => !warns(text) && /\b(?:can|may|could|allowed to|able to|is|are)\b.*\b(?:eat|have|drink|take|ok|okay|fine|safe|with)\b|\b(?:outgr[eo]w\w*|grew out)\b|\bkha (?:sakt|skt)\w*/u.test(bare(text));
 /** Not known to these lists, and yet it may be one: it stands first among what is to be looked through. */

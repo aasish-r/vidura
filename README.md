@@ -1,6 +1,8 @@
 # Kept for later
 
-This branch holds the work of 62 old branches, packed on 27 December 2026, so that the list of branches stays short and nothing is lost. Some of them may still stand as branches too, until somebody deletes them. Nobody builds on it, joins it into `main` or deletes it.
+This branch holds the work of 67 old branches, packed on 27 December 2026, so that the list of branches stays short and nothing is lost. Some of them may still stand as branches too, until the owner deletes them. Nobody builds on it, joins it into `main` or deletes it.
+
+`may-go.txt` lists all of them with their last commit, for whoever deletes them.
 
 The last commit of every branch below is a parent of a commit here. So each old branch can come back exactly as it was, with its whole history.
 
@@ -12,6 +14,8 @@ Take its commit from the tables, and make the branch again:
 git fetch origin
 git switch -c build/issue-139 00b284f112a7
 ```
+
+Pictures and links on the tickets lead to these commits too, so they stay when the branches go.
 
 To look only, open the commit's link: it shows all files as that branch had them. All full numbers stand in `branches.tsv`. The pictures also lie here as files, in `pictures/`.
 
@@ -25,6 +29,8 @@ Work from before 27 December reads sentences by patterns. `main` lets only the A
 | `build/came-true` | [d02cd0ef](https://github.com/aasish-r/vidura/tree/d02cd0ef962eec2b35967c466538ac5330e16716) | Looking back at whether advice was right, and what usually happens to people. | Finished, never joined: the owner wanted to read the examples first. Decisions 183 and 184 are on it. |
 | `build/told-once` | [ac59a36f](https://github.com/aasish-r/vidura/tree/ac59a36fff10ea087e3571775451ed01eb6a089b) | A stricter test: every order of marking a dose, also for a medicine that was told only once. | Issue 166. One test file. It was red before that issue was mended, and is not known to have been played since. |
 | `blind/care` | [867bd983](https://github.com/aasish-r/vidura/tree/867bd98369b3cf1cbd6ed411e7d6faaa8583c773) | Results of a blind list for hearing an emergency. | Put aside with help in danger. The sentences are on `kept/emergency-test-sentences`. |
+| `build/two-versions` | [f12215bd](https://github.com/aasish-r/vidura/tree/f12215bd8860491fcff8d6d86a9316656bf891bb) | A tool: opens the records of the version online with the next one, on two devices. | For use before a new version goes online. `apps/web/e2e/two/README.md` on it says how. Run by hand, in no workflow. |
+| `build/group-measure` | [630b0b14](https://github.com/aasish-r/vidura/tree/630b0b148eb2c162718f0a354255f5d618f5c59b) | A tool: a small Android app that measures how often a sleeping phone may look. | It gave the numbers in decision 218. For a night on a real phone. It never goes into `main`. |
 
 ## Put aside by the owner, or kept as a mark
 
@@ -70,9 +76,9 @@ Work from before 27 December reads sentences by patterns. `main` lets only the A
 
 | Branch | Last commit | What it holds | Where it stands |
 | --- | --- | --- | --- |
-| `status/stopped-2026-12-26` | [71d340ce](https://github.com/aasish-r/vidura/tree/71d340ced27bf6c1610f2280bfb0f2046341afc9) | `STATUS.md`: where everything stood when building stopped on 26 December. | Named in `AGENTS.md`. Issue 194 and `docs/next-tasks.md` are newer. |
-| `architect` | [2936b9b7](https://github.com/aasish-r/vidura/tree/2936b9b7c8aced693e566ea1299681f52f1973f6) | The architect's proposals 001 to 091. 088 to 091 were not begun. | About 110 links on issues lead to it. |
-| `security` | [c1eceed3](https://github.com/aasish-r/vidura/tree/c1eceed3edd6bf77bdcbb0d018448bc74277e029) | The pages of the security review, neutral by rule, and the threat model. | Some links on issues 1 and 126. |
+| `status/stopped-2026-12-26` | [71d340ce](https://github.com/aasish-r/vidura/tree/71d340ced27bf6c1610f2280bfb0f2046341afc9) | `STATUS.md`: where everything stood when building stopped on 26 December. | Issue 194 and `docs/next-tasks.md` are newer. |
+| `architect` | [2936b9b7](https://github.com/aasish-r/vidura/tree/2936b9b7c8aced693e566ea1299681f52f1973f6) | The architect's proposals 001 to 091. 088 to 091 were not begun. | The links on issues lead to this commit. |
+| `security` | [c1eceed3](https://github.com/aasish-r/vidura/tree/c1eceed3edd6bf77bdcbb0d018448bc74277e029) | The pages of the security review, neutral by rule, and the threat model. | The links on issues lead to this commit. |
 | `unblock` | [11db77f7](https://github.com/aasish-r/vidura/tree/11db77f7fe4041d65d943909faa44fee10f1bd76) | The keeper's notes of each round. | Written last on 26 December. |
 
 ## Overtaken: something newer took its place
@@ -108,6 +114,9 @@ Work from before 27 December reads sentences by patterns. `main` lets only the A
 | `build/speed-k1` | [fc592e9e](https://github.com/aasish-r/vidura/tree/fc592e9eecf7225ded363079b9910494f4e2f2dd) | The same, other versions. | As above. |
 | `dependabot/gradle/apps/android/gradle-3853aacd9e` | [5f175518](https://github.com/aasish-r/vidura/tree/5f1755181aff175d3fdde34eca994e7bf37944d5) | Two updates for the Android build. | Every commit is in `main`. |
 | `try/duet-push` | [293d5259](https://github.com/aasish-r/vidura/tree/293d5259493c8e880eb522cf5b0276c360f66c85) | An empty test of pushing. | Nothing in it. |
+| `build/focus-road` | [62a7627a](https://github.com/aasish-r/vidura/tree/62a7627a36975dbb0ac55b66093e6ab1eb584e8b) | Focus said in words. | Joined on 27 December by way of another branch (issue 191). |
+| `build/one-dose` | [8bc954e8](https://github.com/aasish-r/vidura/tree/8bc954e86debdf3405d0f819e6e5f67b0323d9f4) | The same dose said on two devices apart stands there once. | Joined on 27 December, decision 181. |
+| `build/tablets-together` | [59872bfa](https://github.com/aasish-r/vidura/tree/59872bfa596330440b7b5fd8df8d9eb6934b9bbb) | Four pieces about tablets, joined. | The medicines in `main` hold them. Only the piece of `build/issue-159-narrow` is not there, see above. |
 
 ## Add another
 

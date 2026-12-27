@@ -58,7 +58,10 @@ object Focus {
         val now = Focusing.of(focus); val had = read(ctx); if (had != null && had.focus.id != now.id) away(ctx, had)
         val p = had?.replaced(now) ?: Pull(now)
         if (p.over(System.currentTimeMillis())) return end(ctx)
-        write(ctx, p); wake(ctx)
+        // The agenda is written often, and mostly nothing of this has changed.
+        if (p == had && watcher != null) return
+        if (p != had) write(ctx, p)
+        wake(ctx)
     }
 
     /** Nothing of it is left on the phone but, on its way to the records, how long they were away. `told`: that has gone there already. */
@@ -87,9 +90,9 @@ object Focus {
     private fun away(ctx: Context, p: Pull) { val n = minutes(ctx, p) ?: return; Inbox.add(ctx, Inbox.fact("focus", "away", JSONObject().put("focus", p.focus.id).put("away", n))) }
 
     /** How long this app is left alone now. */
-    @Synchronized fun quiet(ctx: Context, focus: String, app: String, why: String?, then: String?) { read(ctx)?.takeIf { it.focus.id == focus }?.let { write(ctx, it.answered(app, then, why, System.currentTimeMillis())) } }
+    @Synchronized fun quiet(ctx: Context, focus: String, app: String, why: String?, went: String?) { read(ctx)?.takeIf { it.focus.id == focus }?.let { write(ctx, it.answered(app, went, why, System.currentTimeMillis())) } }
     /** One question is over, answered or not. */
-    fun file(ctx: Context, focus: String, app: String, why: String?, own: String?, then: String?, at: Long = System.currentTimeMillis()) = Inbox.add(ctx, Inbox.fact("focus", "pulled", Pull.fact(focus, app, why, own, then), at = at))
+    fun file(ctx: Context, focus: String, app: String, why: String?, own: String?, went: String?, at: Long = System.currentTimeMillis()) = Inbox.add(ctx, Inbox.fact("focus", "pulled", Pull.fact(focus, app, why, own, went), at = at))
 
     /** What Android knows of the screen since then. */
     fun signs(ctx: Context, from: Long, to: Long): List<Sign> = buildList {
@@ -191,16 +194,16 @@ class FocusService : Service() {
         asked = app.id
         main.post {
             // No card is no question, and the app is simply open. The same app is left alone for five minutes then.
-            val drawn = runCatching { Card(this, p.focus, app, now) { why, own, then -> over(p.focus.id, app.id, why, own, then) }.also { it.show(); card = it } }.isSuccess
+            val drawn = runCatching { Card(this, p.focus, app, now) { why, own, went -> over(p.focus.id, app.id, why, own, went) }.also { it.show(); card = it } }.isSuccess
             if (!drawn) { off(); Focus.quiet(this, p.focus.id, app.id, null, Pull.OPEN); asked = null }
         }
     }
     /** On the screen's thread. It is quiet about the app before the next look, and only then nothing is asked any more. */
-    private fun over(focus: String, app: String, why: String?, own: String?, then: String) {
+    private fun over(focus: String, app: String, why: String?, own: String?, went: String) {
         if (asked != app) return
-        if (then == Pull.BACK) runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        off(); runCatching { Focus.quiet(this, focus, app, why, then) }; asked = null
-        looks.post { runCatching { Focus.file(this, focus, app, why, own, then) } }
+        if (went == Pull.BACK) runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        off(); runCatching { Focus.quiet(this, focus, app, why, went) }; asked = null
+        looks.post { runCatching { Focus.file(this, focus, app, why, own, went) } }
     }
     private fun off() { card?.let { runCatching { it.hide() } }; card = null }
 
@@ -216,6 +219,8 @@ class FocusService : Service() {
 
 @CapacitorPlugin(name = "Focus")
 class FocusPlugin : Plugin() {
+    /** They may come back from the settings with a yes. */
+    override fun handleOnResume() { runCatching { if (Focus.watcher == null) Focus.wake(context) } }
     /** Android has a page of its settings for each of the two, and tells a "no" from a "not asked" for neither. */
     @PluginMethod
     fun leave(call: PluginCall) = call.resolve(json("see" to if (Sources.screenAllowed(context)) "yes" else "ask", "over" to if (Focus.mayDraw(context)) "yes" else "ask"))

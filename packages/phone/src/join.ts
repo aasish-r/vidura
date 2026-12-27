@@ -37,7 +37,7 @@ export function join(phone: Phone, desk: Desk): () => void {
     if (writing) return;
     writing = true;
     void (async () => {
-      while (next && !over) { const now = next; next = undefined; await phone.reminders.set(now).catch(() => {}); }
+      while (next && !over) { const { focus, ...rings } = next; next = undefined; await phone.reminders.set(rings).catch(() => {}); await phone.focus?.set(focus ?? null).catch(() => { /* then nothing is asked, and the hours ring all the same */ }); }
       writing = false;
     })();
   });

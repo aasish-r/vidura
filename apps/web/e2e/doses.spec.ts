@@ -1,5 +1,6 @@
 // A tablet is said, and the next morning it is marked with a finger, on the Day page and in the app as it is built. Only the clock is played: every script begins with one that can be set.
 import { createEngine } from '@vidura/engine/host';
+import { playedClock } from './clock.ts';
 import { medicinesOpen } from './opens.ts';
 import { expect, type Locator, type Page, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';
@@ -11,15 +12,7 @@ test.use({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
 /** A script may still be on its way through the clock below when a test has seen all it wants. The page is shut after it, or that would count as a fault of the test (red in WebKit, 25 December). */
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
-/** The page and its worker both read this clock, and it goes on from where it is put. */
-async function clock(page: Page, at: string) {
-  await medicinesOpen(page); let by = Date.parse(`${at}${at.length > 16 ? '' : ':00'}+05:30`) - Date.now();
-  await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
-    const r = await route.fetch(), set = `{ const R = globalThis.__real ??= Date; if (globalThis.__by === undefined) { globalThis.__by = ${by}; (globalThis.__hears = new BroadcastChannel('clock')).onmessage = (e) => { if (typeof e.data !== 'number') return; globalThis.__by = e.data; if (!globalThis.document) globalThis.__hears.postMessage('heard'); }; const now = () => R.now() + globalThis.__by; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); } }`;
-    await route.fulfill({ response: r, body: `${set}\n${await r.text()}` });
-  });
-  return async (to: string) => { by = Date.parse(`${to}:00+05:30`) - Date.now(); await page.evaluate((by) => new Promise<void>((yes) => { (globalThis as unknown as { __by: number }).__by = by; const all = new BroadcastChannel('clock'); all.onmessage = (e) => { if (e.data === 'heard') { all.close(); yes(); } }; all.postMessage(by); }), by); };   // the worker has it too, or a page asked for at once would be drawn by the old clock
-}
+const clock = async (page: Page, at: string) => { await medicinesOpen(page); return playedClock(page, at); };
 const tell = async (page: Page, words: string, answer: string | RegExp) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('main')).toContainText(answer); };
 const day = async (page: Page, of: string) => { await page.evaluate((of) => { location.hash = `#/day/${of}`; }, of); };
 const roomy = async (x: Locator) => { const b = (await x.boundingBox())!; expect(Math.round(b.height)).toBeGreaterThanOrEqual(44); expect(Math.round(b.width)).toBeGreaterThanOrEqual(44); };

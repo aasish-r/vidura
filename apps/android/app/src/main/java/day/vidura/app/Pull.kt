@@ -45,9 +45,9 @@ data class Pull(val focus: Focusing, val quiet: Map<String, Long> = emptyMap(), 
     fun asks(now: Long): Focusing.App? = if (over(now)) null else focus.apps.firstOrNull { it.id == front && now >= (quiet[it.id] ?: 0) }
 
     /** What was answered. Going back leaves a moment for the app to go away, or it would be asked about while it does. Leaving without a word is no answer and keeps nothing quiet. */
-    fun answered(app: String, then: String?, why: String?, now: Long): Pull {
+    fun answered(app: String, went: String?, why: String?, now: Long): Pull {
         val needs = focus.why.any { it.key == why && it.needs }
-        val until = when { then == OPEN && needs -> focus.last; then == OPEN -> now + OPENS; then == BACK -> now + LEAVES; else -> return this }
+        val until = when { went == OPEN && needs -> focus.last; went == OPEN -> now + OPENS; went == BACK -> now + LEAVES; else -> return this }
         return copy(quiet = quiet + (app to until))
     }
 
@@ -71,8 +71,8 @@ data class Pull(val focus: Focusing, val quiet: Map<String, Long> = emptyMap(), 
         fun of(text: String): Pull = JSONObject(text).let { o -> val q = o.getJSONObject("quiet"); Pull(Focusing.of(o.getJSONObject("focus")), q.keys().asSequence().associateWith(q::getLong)) }
 
         /** What goes to the records, once for each question. Own words stay as they were written, but for the space around them. */
-        fun fact(focus: String, app: String, why: String?, own: String?, then: String?): JSONObject =
-            JSONObject().put("focus", focus).put("app", app).put("why", why).put("own", own?.trim()?.ifEmpty { null }?.take(MOST)).put("then", then)
+        fun fact(focus: String, app: String, why: String?, own: String?, went: String?): JSONObject =
+            JSONObject().put("focus", focus).put("app", app).put("why", why).put("own", own?.trim()?.ifEmpty { null }?.take(MOST)).put("went", went)
         private const val MOST = 500
     }
 }

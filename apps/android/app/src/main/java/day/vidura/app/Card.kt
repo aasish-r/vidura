@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
  * The question over an app that was just opened, as it is drawn on the canvas (FocusAskPhone). An answer is needed for neither way on, and the back gesture simply opens the app.
  * `done` hears once: the reason, the person's own words, and whether they went back.
  */
-class Card(service: Context, private val f: Focusing, private val app: Focusing.App, now: Long, private val done: (why: String?, own: String?, then: String) -> Unit) {
+class Card(service: Context, private val f: Focusing, private val app: Focusing.App, now: Long, private val done: (why: String?, own: String?, went: String) -> Unit) {
     private val ctx = service.createWindowContext(service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
     private val windows = ctx.getSystemService(WindowManager::class.java)
     private val dp = ctx.resources.displayMetrics.density
@@ -74,7 +74,7 @@ class Card(service: Context, private val f: Focusing, private val app: Focusing.
     })
     fun hide() { over = true; if (Build.VERSION.SDK_INT >= 33) all.findOnBackInvokedDispatcher()?.unregisterOnBackInvokedCallback(back!!); windows.removeViewImmediate(all) }
 
-    private fun close(then: String) { if (over) return; over = true; done(why?.key, own.text.toString(), then) }
+    private fun close(went: String) { if (over) return; over = true; done(why?.key, own.text.toString(), went) }
     /** A second tap takes it back. */
     private fun choose(w: Focusing.Why) {
         why = w.takeIf { it != why }

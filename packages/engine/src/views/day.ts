@@ -6,6 +6,7 @@ export interface CalendarLine { offer?: true; read?: Text }
 export interface DayViews {
   /** Main and Web: one day, dark sleep at both ends, "now" between what happened and what is planned. */
   day: { in: { day: Day }; out: {
+    /** What they are on now, on top of today. Its buttons send `focus` with its id. */ focus?: import('../focus-now.ts').FocusCard;
     title: Text; line?: Line; isToday: boolean; now?: Clock; calendar?: CalendarLine;   // on today alone
     offer?: { label: Text; go: Go };                                // what the line is about can be moved there. Nothing moves by the tap itself
     away?: Text; could?: Text; words?: Go;                         // of another day than today: how far away it is; for one ahead what could be said to add something, for one that is over where the words of it are nowLabel?: Text;

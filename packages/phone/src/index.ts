@@ -119,12 +119,14 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
-  /** One question during a focus, whether or not it was answered. `why`: the key of a reason. `own`: the person's own words. Without `then` they simply left the app again. */
-  | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; then?: 'back' | 'open' } }
+  /** One question during a focus, whether or not it was answered. `why`: the key of a reason. `own`: the person's own words. Without `went` they simply left the app again. */
+  | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; went?: 'back' | 'open' } }
   /** "I am done", pressed on the notice at that minute. */
   | { source: 'focus'; kind: 'done'; body: { focus: string; away?: number } }
   /** It is over in any other way: at its end, or because the core said so. It ends nothing by itself. `away`: the whole minutes in those apps, without what was needed for this. Missing with `done`: nobody could look. */
   | { source: 'focus'; kind: 'away'; body: { focus: string; away: number } }
+  /** Begun in the extension of a browser, where no page of ours was open. No phone says this. */
+  | { source: 'focus'; kind: 'begun'; body: { focus: string; about?: string; until?: number } }
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } }   // whole: the phone still knew the full day
   /** One whole day of one computer, as the extension of the browser counted it (issue 189). A site that has an app is that app (site-apps.ts). Names of sites and hours, never an address. A day with none of them is not handed over. */
   | { source: 'screen'; kind: 'sites'; body: { computer: string; day: string; apps: { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }[] } };
@@ -166,7 +168,7 @@ export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'the
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
  *  over: things that need no answer any more. A ring about one of them is taken off the screen.
  *  rang: of all that rang since then, only the ids in `entries` and in `open` still stand. The notice of any other goes: what was undone or deleted leaves nothing behind that could be named in `over`. */
-export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] }; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] } }
+export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] }; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
 
 export interface Reminders {
   /** exact: false means "around eight", and the app should say so. */
@@ -200,7 +202,7 @@ export interface Focusing {
 export interface Focus {
   /** see: which app is in front. Without it nothing is asked. over: the question may stand over that app. Without it a notice asks the same. Each is a page of the phone's settings, `settings('screen')` and `settings('over')`. */
   leave(): Promise<{ see: Leave; over: Leave }>;
-  /** The focus as it is now, or null when there is none. Also after a yes in the settings: the phone begins to look only then. */
+  /** The focus as it is now, or null when there is none. It comes with the agenda (join.ts), as often as that is written. After a yes in the settings the phone begins to look by itself. */
   set(now: Focusing | null): Promise<void>;
 }
 /** `url`: at the browser's maker. `key`, `auth`: what a text is locked with, so that only this browser opens it. */

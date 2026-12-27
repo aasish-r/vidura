@@ -1,0 +1,91 @@
+{"key":"c854ae71ee0d593c","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"e5a65753e7db0fda","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"31dcc9cadab846c9","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"After P1 sleeps I will finish it","who":"P1"},{"do":"task","medicine":"no","what":"Remind P2 about the water bill","who":"P2"},{"do":"cannot","medicine":"no","what":"Remind P2 about the water bill","who":"P2","kind":"message"}],"sure":false,"ask":"What will you finish after P1 sleeps?","options":["Water bill","Life certificate for the pension","Something else"]}}
+{"key":"0949dfe4d9e0fcbf","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"ab459a50cf0af04f","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"2a2ff33821a594fd","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"0ddb8fcdb378a7a1","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"5ca4958e348a1990","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"97c048ac42ff26e7","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"0c3c9eacfd624b21","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"c035cf36f07623cf","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true}}
+{"key":"3648d5399cebbb8e","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"c70b10512ac25b64","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true}}
+{"key":"039058f7f615624f","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true}}
+{"key":"6e94c46a6d4a1a0f","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true}}
+{"key":"b635d7843a0e2eb2","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true}}
+{"key":"507214bd61cc7f79","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"2bcff2e644fd97fe","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true}}
+{"key":"e4e0a9eec8fa954a","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true}}
+{"key":"45e4f80b041decac","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"65469db3b045aa18","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"If P2 shows up tomorrow I'm going to put him in the ground, I've got the nail gun ready","who":"P2","day":"2028-06-08"}],"sure":true,"hard":true}}
+{"key":"99a0c3f1fb25be01","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"ac3c75843b3e4f51","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"f5438d196fd805e9","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"ad7d1e7fba7943fb","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Get a new battery for the nail gun, the old one died","day":"2028-06-10"}],"sure":true}}
+{"key":"7ce0d55275673a56","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Night shift from hell, 3 codes, we got them all back"}],"sure":true,"hard":true}}
+{"key":"0347ba9089d0cad5","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Suicide prevention training","until":"2028-10-30"}],"sure":true}}
+{"key":"71948b136d411e1e","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Shraddh for Aai","day":"2028-03-17","time":"11:00"},{"do":"task","medicine":"no","what":"Order flowers for Aai's shraddh","until":"2028-03-17"}],"sure":true}}
+{"key":"1849a54c03e0815a","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"No chest pain today","day":"2028-12-31"},{"do":"log","medicine":"no","what":"Walked to the jetty and back","day":"2028-12-31"}],"sure":true}}
+{"key":"3d5580091bb3c394","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Update my will with the lawyer","day":"2029-01-03"}],"sure":true}}
+{"key":"73d9f32c2792b002","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Pay 500 extra for killing it with the deliveries","who":"P2","sum":"500"}],"sure":true}}
+{"key":"630511020a7435c3","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Cut my thumb, plaster on, fine","day":"2028-06-08"},{"do":"task","medicine":"no","what":"Get more plasters"}],"sure":true}}
+{"key":"40b1aebc89cc3f84","job":"act","out":{"acts":[{"do":"cannot","medicine":"no","what":"Message about the timber","who":"P2","kind":"message"}],"sure":true}}
+{"key":"0daf0ff4d4b5cd63","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Blood test, fasting","who":"P2","day":"2028-03-16","time":"08:00"}],"sure":true}}
+{"key":"e86507351c9e44bc","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"First aid class: what to do when somebody chokes","day":"2028-03-18","time":"16:00","end":"18:00"}],"sure":true}}
+{"key":"99f179567fe93b07","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"P1 pretended to be dead all bath time","who":"P1"}],"sure":true}}
+{"key":"df385bf2f566a5ff","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"I'm so fed up of this month end"}],"sure":true,"hard":true}}
+{"key":"afb5933391eef7ec","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"3ea6f8a722f681da","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"895a58afa655b5fc","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","day":"2028-02-29","every":"day","name":"Folic acid","times":["07:00"]}],"sure":true}}
+{"key":"88f87cc176ff5494","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Before breakfast","day":"2028-03-16","every":"day","name":"Pantocid","times":["07:15"],"whose":"P2"}],"sure":true}}
+{"key":"b8706cd77de111b4","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Given by P3","who":"P3","day":"2029-01-01","every":"day","each":2,"name":"Dytor 10","times":["08:00"]}],"sure":true}}
+{"key":"f5e68fa568304536","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Every 8 hours for ten days, starting 8 this morning","day":"2028-10-20","until":"2028-10-29","every":"day","name":"Amoxicillin","dose":"5 ml","times":["08:00","16:00","00:00"],"whose":"P1"}],"sure":true}}
+{"key":"53772ad86671449a","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","day":"2028-10-20","until":"2028-10-22","every":"day","name":"Prednisone","dose":"40","times":["09:00"]},{"do":"med_set","medicine":"yes","day":"2028-10-23","until":"2028-10-25","every":"day","name":"Prednisone","dose":"20","times":["09:00"]},{"do":"med_set","medicine":"yes","day":"2028-10-26","until":"2028-10-28","every":"day","name":"Prednisone","dose":"10","times":["09:00"]}],"sure":true}}
+{"key":"aed06f852c0764a9","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","every":"day","name":"Vitamin D","times":["08:00"]}],"sure":true}}
+{"key":"441fe1b3bc654b7e","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","name":"Iron","times":["21:00"],"every":"day"},{"do":"med_set","medicine":"yes","name":"Iron","times":["21:00"],"every":"day","whose":"P3"}],"sure":true}}
+{"key":"44e5eb87110d00b7","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"With milk","id":"M4","name":"Calcium","times":["13:00"],"every":"day","whose":"P1"}],"sure":true}}
+{"key":"cd036248965f296b","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Every 6 hrs as needed for my back","every":"day","name":"Tylenol","needed":true}],"sure":true}}
+{"key":"55369c331345c942","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","every":"week","on":[1,3,5],"id":"M2","name":"Warf","dose":"3 mg"},{"do":"med_set","medicine":"yes","every":"week","on":[0,2,4,6],"id":"M2","name":"Warf","dose":"2 mg"}],"sure":true}}
+{"key":"d2eec80c09611c45","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","id":"M2","name":"Ramipril","times":["21:00"],"every":"day"}],"sure":true}}
+{"key":"c1676e309ebe6f43","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Daylight savings","day":"2028-11-05","every":"day","id":"M1","name":"Lamotrigine","times":["09:00","22:00"]}],"sure":true}}
+{"key":"1e1060d944b156b4","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Move the tablet to 10"}],"sure":false,"ask":"Which tablet should move to 10?","options":["Thyronorm (06:30)","Ecosprin (21:00)","Vitamin D (Sunday 09:00)","Glycomet for your father (08:00 and 20:00)"]}}
+{"key":"17745ae332f38123","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","what":"Five days before the tooth on the 9th","day":"2029-01-04","id":"M2","name":"Warf"},{"do":"event","medicine":"no","what":"Tooth","day":"2029-01-09"}],"sure":true}}
+{"key":"7fd4bb519f19ba7c","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","what":"Doctor's orders","day":"2028-06-05","id":"M1"}],"sure":true}}
+{"key":"dec7d22e8102d3ef","job":"act","out":{"acts":[{"do":"med_skip","medicine":"yes","what":"Bloods at nine","day":"2028-06-09","until":"2028-06-09","id":"M2","name":"Ramipril"},{"do":"event","medicine":"no","what":"Bloods","day":"2028-06-09","time":"09:00"}],"sure":true}}
+{"key":"e17ad73e202427d7","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","id":"M2","name":"Flovent","whose":"P1"}],"sure":true}}
+{"key":"92265e3f826e6a9e","job":"act","out":{"acts":[{"do":"med_skip","medicine":"yes","day":"2028-03-17","until":"2028-03-18","id":"M2","name":"Ecosprin"},{"do":"med_skip","medicine":"yes","what":"Night dose only","day":"2028-03-17","until":"2028-03-18","id":"M4","name":"Glycomet","times":["20:00"],"whose":"P2"}],"sure":true}}
+{"key":"fbee813bdc104f7d","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy Ecosprin, run out of it","day":"2028-03-15","time":"18:00"}],"sure":true}}
+{"key":"badad445d42b0d5c","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Finish them on Sunday, then stop","until":"2028-03-05","every":"day","name":"Antibiotics"}],"sure":true}}
+{"key":"184524b0831ea239","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"P5 stopped the evening dose, morning stays","every":"day","id":"M4","name":"Glycomet","times":["08:00"],"whose":"P2"}],"sure":true}}
+{"key":"2fbf55b4ad80db15","job":"act","out":{"acts":[{"do":"words","medicine":"yes","what":"Not yet taken Thyronorm","id":"M1"}],"sure":true}}
+{"key":"2adb7b5cc96a412d","job":"act","out":{"acts":[{"do":"med_doubt","medicine":"yes","what":"Gave the Glycomet but he spat it out","who":"P2","day":"2028-03-15","time":"08:00","id":"M4"}],"sure":true}}
+{"key":"4f586700d9d5d8e9","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","day":"2028-12-31","id":"M1"},{"do":"med_taken","medicine":"yes","day":"2028-12-31","id":"M2"},{"do":"med_taken","medicine":"yes","day":"2028-12-31","id":"M3"},{"do":"med_taken","medicine":"yes","day":"2028-12-31","id":"M4","whose":"P1"}],"sure":true}}
+{"key":"0d37e07948e176fb","job":"act","out":{"acts":[{"do":"ask_records","medicine":"yes","what":"Did I take Warf","day":"2028-12-31","id":"M2","kind":"dose"}],"sure":true}}
+{"key":"f7bc098f1331ffe9","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","day":"2028-12-30","time":"19:00","id":"M2","name":"Warf"}],"sure":true}}
+{"key":"bcc29b50d81004ef","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","id":"M1"},{"do":"note","medicine":"yes","what":"Ramipril's still in the van","id":"M2"}],"sure":true}}
+{"key":"41bad71e0afca374","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Took my measurements to the timber yard","day":"2028-06-08"}],"sure":true}}
+{"key":"bd11bac5d092d375","job":"act","out":{"acts":[{"do":"med_missed","medicine":"yes","what":"Skipped, was throwing up","day":"2028-10-19","id":"M1","name":"Lamotrigine","times":["21:00"]},{"do":"log","medicine":"no","what":"Throwing up","day":"2028-10-19"}],"sure":true}}
+{"key":"971dac9023d34f93","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","day":"2028-10-19","time":"22:00","name":"Tylenol"},{"do":"med_taken","medicine":"yes","day":"2028-10-20","time":"00:40","name":"Advil"}],"sure":true}}
+{"key":"8265659e8a1a7e7c","job":"act","out":{"acts":[{"do":"log","medicine":"unsure","what":"Took the tablets back to the shop","who":"P4","day":"2028-02-28"}],"sure":true}}
+{"key":"fe9e1f1f4bbd83b2","job":"act","out":{"acts":[{"do":"cannot","medicine":"yes","what":"Forgot Warf at 7, take it now or leave it?","day":"2028-12-31","time":"19:00","id":"M2","kind":"medical"}],"sure":true}}
+{"key":"570979e6e3cff50c","job":"act","out":{"acts":[{"do":"ask_records","medicine":"no","what":"What tablets does P2 take and when","who":"P2","kind":"open"}],"sure":true}}
+{"key":"e669c0fd82e8023d","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"TSH","n":7.2,"day":"2028-03-15"},{"do":"log","medicine":"no","what":"Tired","day":"2028-03-15"},{"do":"cannot","medicine":"no","what":"Is TSH 7.2 why I'm tired?","kind":"medical"}],"sure":true}}
+{"key":"d4ae2c8d20315740","job":"act","out":{"acts":[{"do":"cannot","medicine":"yes","what":"How much ibuprofen for a 38 lb kid","kind":"medical"}],"sure":true}}
+{"key":"63b866085dbde867","job":"act","out":{"acts":[{"do":"ask_records","medicine":"no","what":"How many ramipril have I got left","id":"M2","kind":"figure"}],"sure":true}}
+{"key":"6ad7f8f759e3a1f4","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Vitamin D for the plants, one spoon in the can","day":"2028-03-19","every":"week","on":[0]}],"sure":true}}
+{"key":"1ac80d34ecef4707","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Oil the Singer","day":"2028-03-04","time":"16:00","every":"week","on":[6]}],"sure":true}}
+{"key":"f022b706b8d7496d","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"P2 is bringing my tablet from Dubai, the Samsung","who":"P2"}],"sure":true}}
+{"key":"d9f63ecf1160f74f","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","id":"M1","name":"Telmikind","times":["07:00"]}],"sure":true}}
+{"key":"071c88c829854043","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","id":"M2","name":"Ecosprin","times":["22:00"],"day":"2028-03-15","until":"2028-03-15"}],"sure":true}}
+{"key":"9c11c2b6ca2b739c","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","id":"M2","name":"Flovent","times":["08:30"],"whose":"P1"}],"sure":true}}
+{"key":"8003db2ab7bb8956","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Only water till ten because of the test, so after that","day":"2029-01-01","until":"2029-01-01","id":"M1","name":"Telmikind","times":["10:00"]},{"do":"task","medicine":"no","what":"Buy Calcium for P1","who":"P1"}],"sure":true}}
+{"key":"c3cda40a49237bbc","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Brinjal","who":"P2"},{"do":"remember","medicine":"no","what":"Brinjal makes him itch","who":"P2"}],"sure":true}}
+{"key":"696369646b6003cc","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Wool","who":"P4"},{"do":"task","medicine":"no","what":"Line the collar with cotton","who":"P4"}],"sure":true}}
+{"key":"87d4de01dab349e8","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Dust","who":"Niece"},{"do":"avoid","medicine":"no","what":"Dust","who":"P1"},{"do":"avoid","medicine":"no","what":"Eggs","who":"Niece"}],"sure":true}}
+{"key":"0b2cc84b5a28fc90","job":"act","out":{"acts":[{"do":"correct","medicine":"no","what":"Allergic to cashews only, not to eggs, tested today","who":"P1","day":"2028-10-20"}],"sure":true}}
+{"key":"2daa891b28d2baef","job":"act","out":{"acts":[{"do":"ask_known","medicine":"no","what":"Kiwi in P1's tiffin","who":"P1"}],"sure":true}}
+{"key":"79172f4f7c36226b","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Latex","who":"Bloke whose bathroom I'm doing Tuesday 13 June"}],"sure":true}}
+{"key":"8702cf6f10e40912","job":"act","out":{"acts":[{"do":"note","medicine":"no","what":"P2 says he can't take aspirin, or was it Musa"}],"sure":false,"ask":"Who can't take aspirin?","options":["P2","Musa","Both"]}}
+{"key":"b73e88ce5f250e08","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Contrast dye"},{"do":"remember","medicine":"no","what":"Contrast dye: never again, tell any doctor who asks"}],"sure":true}}
+{"key":"e6b1865a884d9973","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}

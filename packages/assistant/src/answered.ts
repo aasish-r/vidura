@@ -79,7 +79,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   }
   for (const x of q) await look(x);
   // Whole days are told whole, by code: a model that words them could leave out the dentist (#153).
-  if (seen.plan && h.days) { const told = (await import('./own-days.ts')).daysLine(seen.plan, await h.days(seen.plan), h, v); if (told) return { ...a, state: 'done', ...told }; }
+  if (seen.plan && h.days) { const told = (await import('./asked-days.ts')).daysLine(seen.plan, await h.days(seen.plan), h, v); if (told) return { ...a, state: 'done', ...told }; }
   // What somebody must not have: every line there is, the warnings first. A model could leave one out.
   if (seen.never) return { ...a, state: 'done', show: seen.found.map((f) => f.id), line: neverLine(seen.never, quiet) };
   // Two devices corrected the same fact apart. No model says which one is right, and neither do we.
@@ -92,7 +92,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   /** What somebody must not have, word for word and before whatever is said next. */
   const first = (): string => (seen.must?.length ? neverLine({ warn: seen.must, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '');
   /** "I know of no call with Kiran." Said instead of the nearest thing that shares a word with it, whoever read the question (#153). */
-  const none = async () => { if (!seen.noSuch || !h.days || seen.sums.length || !q[0].what) return undefined; const m = await import('./own-days.ts'), named = { ask: 'when' as const, what: m.askedDays(said, h.me.today, h.me.now)?.what ?? (q[0].who && !q[0].what.includes(q[0].who.name) ? `${q[0].who.name}: ${q[0].what}` : q[0].what), from: h.me.today, to: h.me.today }; return m.notOnRecord(named, await h.days(named), h, v); };
+  const none = async () => { if (!seen.noSuch || !h.days || seen.sums.length || !q[0].what) return undefined; const m = await import('./asked-days.ts'), named = { ask: 'when' as const, what: m.askedDays(said, h.me.today, h.me.now)?.what ?? (q[0].who && !q[0].what.includes(q[0].who.name) ? `${q[0].who.name}: ${q[0].what}` : q[0].what), from: h.me.today, to: h.me.today }; return m.notOnRecord(named, await h.days(named), h, v); };
   if (!any()) { const no = await none(); if (no && !first()) return { ...a, state: 'done', ...no }; }
   if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [first(), nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });

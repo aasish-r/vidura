@@ -21,7 +21,7 @@ test('dice over whole lives: nothing that stands points at what an Undo or a bet
   let undone = 0, taps = 0;
   for (let seed = 1; seed <= 220; seed++) {
     const roll = dice(seed), pick = <T,>(xs: T[]) => xs[Math.floor(roll() * xs.length)]; let acts: Act[] = [], now = Date.UTC(2026, 11, 17, 5, 0);
-    const e = createEngine({ rules: true, clock: () => (now += 7), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' } }); await e.run({ do: 'connect', source: 'model', on: true });
+    const e = createEngine({ clock: () => (now += 7), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' } }); await e.run({ do: 'connect', source: 'model', on: true });
     const log: string[] = [], changes: string[] = [], asks: Id[] = [];
     // In half of the lives the vault answers somewhere in the middle, and everything said so far gets another number.
     const joins = roll() < 0.5 ? 1 + Math.floor(roll() * 7) : -1;

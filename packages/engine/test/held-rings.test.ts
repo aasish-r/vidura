@@ -8,7 +8,7 @@ import type { Agenda } from '../src/phone.ts';
 import { nodeSql } from './node-sql.ts';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`), LIST = readFileSync(new URL('./near-a-secret.txt', import.meta.url), 'utf8').split('\n').filter(Boolean);
-function life(from = '2026-12-23T14:00') { const t = { now: at(from) }, sql = nodeSql(), make = () => createEngine({ rules: true, clock: () => t.now, sql, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); return { t, sql, make, e: make() }; }
+function life(from = '2026-12-23T14:00') { const t = { now: at(from) }, sql = nodeSql(), make = () => createEngine({ clock: () => t.now, sql, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); return { t, sql, make, e: make() }; }
 const agenda = (e: Host) => new Promise<Agenda>((y) => { const stop = e.agenda((x) => { y(x); queueMicrotask(() => { stop(); }); }); });
 const rings = async (e: Host) => (await agenda(e)).entries.filter((x) => !x.after);
 const HELD = 'Remind me to take Metformin at 9 pm, the locker code is with Asha', local = (ms: number) => new Date(ms + 5.5 * 3_600_000).toISOString().slice(0, 16);

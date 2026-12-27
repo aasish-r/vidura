@@ -16,6 +16,7 @@ const table = <const T extends Record<string, Entry>>(t: T): T => t;
 
 export const LINES = table({
   // ---- Kept
+  sayOnceMore: { en: 'I ask that differently now, so nothing was changed. Please say it once more.' },
   kept: { en: 'Kept.', hi: 'Rakh liya.' },
   noted: { en: 'Noted.', hi: 'Likh liya.' },
   fileBeside: { en: 'I have kept {thing} with it, but I could not read what is in it. I can read bank and card statements.', hi: 'Iske saath {thing} bhi rakh li hai, par usmein kya likha hai, yeh padha nahi ja saka. Bank aur card ke statement padhe ja sakte hain.' },

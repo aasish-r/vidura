@@ -4,7 +4,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 type A = Record<string, string>; const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
 /** The very first sentence of somebody, or one after others. */
 async function say(said: string, acts: A[], at = '2026-12-28T10:00', before: string[] = []) {
-  let now = Date.parse(`${at}:00+05:30`); const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => (job === 'understand' ? { ok: true as const, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false as const, why: 'late' as const }) });
+  let now = Date.parse(`${at}:00+05:30`); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => (job === 'understand' ? { ok: true as const, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false as const, why: 'late' as const }) });
   await e.run({ do: 'connect', source: 'model', on: false }); for (const x of before) { await e.say(x); now += 60_000; } await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say(said); await e.idle();
   return { e, line: t.line ?? '', haps: [...e.store.haps()].filter((h) => h.act !== 'said' && !before.length) };
 }

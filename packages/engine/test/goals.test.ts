@@ -6,7 +6,7 @@ import { createEngine, type Host } from '../src/host.ts';
 
 const A = (d: Act['do'], more: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
 function start(): { e: Host; say: (text: string, ...acts: Act[]) => ReturnType<Host['say']> } {
-  let acts: Act[] = []; const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
+  let acts: Act[] = []; const e = createEngine({ clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
   e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'reads:model', role: 'service', name: 'model', by: 'me', via: 'said', state: 'open' }])); return { e, say: (text, ...a) => { acts = a; return e.say(text); } };
 }
 const trip = A('goal', { what: 'trip', amount: '60,000', day: '2027-03' });

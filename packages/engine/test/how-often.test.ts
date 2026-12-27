@@ -10,7 +10,7 @@ import { rings, yes } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-23T10:40:00+05:30'), D: Partial<Act> = { do: 'task', repeat: 'daily', time: '09:00' };
 function life(acts?: Partial<Act>[], now = NOW) {
-  const e = createEngine({ rules: true, clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: acts.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
+  const e = createEngine({ clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: acts.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
   return { e, say: async (words: string) => { await e.run({ do: 'connect', source: 'model', on: !!acts }); const t = await e.say(words); return e.once('turn', { id: t.id }); } };
 }
 /** sentence | its medicine | how many days from one to the next, or `month` and how many of those */

@@ -39,9 +39,9 @@ test('on an open note the words go under what is there, and on the page of a goa
 test('a note is a note wherever the app was stopped while it was filed: once, whole, and seen by no model', async () => {
   const text = 'Rain on the roof all evening', { got, relay } = model(A('task', { what: 'x' })); let kept = 0;
   for (let at = 0; ; at++) {
-    const sql = nodeSql(), opts = { sql, clock: () => NOW * 60_000, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay }, one = createEngine({ rules: true, ...opts }); await one.idle(); let n = 0, dead = false;
+    const sql = nodeSql(), opts = { sql, clock: () => NOW * 60_000, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay }, one = createEngine({ ...opts }); await one.idle(); let n = 0, dead = false;
     sql.step = () => { if (dead || n++ === at) { dead = true; throw new Error('power'); } }; await one.say(text, NOTES, undefined, 'n1').catch(() => {}); sql.step = undefined; if (!dead) break;
-    const two = createEngine({ rules: true, ...opts }); await two.idle(); if (!two.store.get('n1')) continue;
+    const two = createEngine({ ...opts }); await two.idle(); if (!two.store.get('n1')) continue;
     kept++; assert.deepEqual(notes(two).map((x) => x.text), [text], `stopped at ${at}`);
   }
   assert.ok(kept > 3, String(kept)); assert.deepEqual(got, []);
@@ -52,7 +52,7 @@ test('a note says what it hangs on, what was learned from it, and what else it c
   await e.run({ do: 'write', id: 'places', text: e.store.thing('places').text!, goal: null }); assert.equal((await e.once('note', { id: 'places' })).goal, undefined);
 });
 test('the bar on Notes says what it is for', async () => {
-  const hint = async (e: Host, here: object) => (await e.once('couldSay', { here: here as never })).hint, e = demoEngine(), none = createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => new Uint8Array(n), zone: IST, locale: 'en-IN' });
+  const hint = async (e: Host, here: object) => (await e.once('couldSay', { here: here as never })).hint, e = demoEngine(), none = createEngine({ clock: () => NOW * 60_000, random: (n) => new Uint8Array(n), zone: IST, locale: 'en-IN' });
   assert.deepEqual([await hint(e, NOTES), await hint(e, { to: 'note', id: 'places' }), await hint(none, NOTES)], ['Write it, or say it', 'Add to this note', 'Write or say a note']);
 });
 
@@ -122,7 +122,7 @@ test('what leaves: the yes to a model is shown as it stands, and is taken back a
   assert.deepEqual(await at(e), ['Each time you say or ask something', false]); await e.run({ do: 'connect', source: 'model', on: false }); assert.deepEqual(await at(e), ['Nothing goes. You said no.', true]);
   await e.run({ do: 'connect', source: 'model', on: true }); assert.deepEqual(await at(e), ['Each time you say or ask something', false]);
   assert.deepEqual(await at(demoEngine()), ['Nothing goes now. There is no model to ask from here.', undefined]);
-  assert.deepEqual(await at(createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: film })), ['Nothing goes before you say yes', true]);
+  assert.deepEqual(await at(createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: film })), ['Nothing goes before you say yes', true]);
 });
 
 // ---- the way out
@@ -144,7 +144,7 @@ test('"Forget everything": says first what goes and what stays, does nothing by 
   const d = await forgetAll(e); assert.deepEqual(d, { ok: true, line: 'Gone from this device now.' }); assert.equal(e.store.recs.size, 0); assert.equal([...e.store.things()].filter(isThing).length, 0);
 });
 test('"Gone" is said when it is gone: the answer waits for the erasing, and one that failed is not called done', async () => {
-  const start = (wipe: () => Promise<void>) => createEngine({ rules: true, clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', wipe });
+  const start = (wipe: () => Promise<void>) => createEngine({ clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', wipe });
   let gone = () => {}, said = false; const done = forgetAll(start(() => new Promise((yes) => { gone = yes; }))).then((d) => { said = true; return d; });
   await new Promise((r) => { setTimeout(r, 20); }); assert.equal(said, false, 'the key and the file are still there'); gone(); assert.equal((await done).ok, true);
   const no = await forgetAll(start(() => Promise.reject(new Error('the disk said no')))); assert.equal(no.ok, false); assert.doesNotMatch(no.line!, /Gone/);

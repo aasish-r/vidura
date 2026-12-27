@@ -9,7 +9,7 @@ import { createEngine, type Options } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
 
 const START = Date.parse('2026-12-23T15:26:00+05:30');
-async function phone(at = START, o: Partial<Options> = {}) { let now = at; const e = createEngine({ rules: true, clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...o }); await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'connect', source: 'model', on: false }); return { e, later: (min: number) => { now += min * 60_000; } }; }
+async function phone(at = START, o: Partial<Options> = {}) { let now = at; const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...o }); await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'connect', source: 'model', on: false }); return { e, later: (min: number) => { now += min * 60_000; } }; }
 type E = Awaited<ReturnType<typeof phone>>['e'];
 const wall = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(5, 16).replace('T', ' ');
 const agenda = async (e: E) => { let a: Agenda | undefined; const stop = e.agenda((x) => { a = x; }); await new Promise((r) => setTimeout(r, 3)); stop(); return a!.entries; };

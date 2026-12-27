@@ -10,7 +10,7 @@ import { nodeSql } from './node-sql.ts';
 const NOW = Date.UTC(2026, 11, 23, 5, 12), CASE = 'I was tired, so I had some tests done. Let\'s track my health';
 /** With a model that may be asked and answers as one did in the case: two odd things for today, and a line with nothing on it. */
 function life(acts?: object[]) {
-  const sent: string[] = [], e = createEngine({ rules: true, sql: nodeSql(), clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, labs: true, relay: async (job: string, input: unknown, leaves?: () => void) => { leaves?.(); sent.push(JSON.stringify([job, input])); return (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never; } });
+  const sent: string[] = [], e = createEngine({ sql: nodeSql(), clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, labs: true, relay: async (job: string, input: unknown, leaves?: () => void) => { leaves?.(); sent.push(JSON.stringify([job, input])); return (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never; } });
   return { e, sent };
 }
 const ready = async (acts?: object[]) => { const l = life(acts); await l.e.run({ do: 'address', as: 'Meera' }); await l.e.run({ do: 'connect', source: 'model', on: true }); return l; };

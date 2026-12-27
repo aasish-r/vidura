@@ -9,7 +9,7 @@ import { nodeSql } from './node-sql.ts';
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), at = (s: string) => Date.parse(`${s}:00+05:30`);
 async function life() {
   let now = at('2026-12-17T10:00'), acts: Act[] | undefined; const sql = nodeSql();
-  const make = (): Host => createEngine({ rules: true, clock: () => ++now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, relay: async (job) => (job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
+  const make = (): Host => createEngine({ clock: () => ++now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, relay: async (job) => (job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
   let e = make(); await e.run({ do: 'connect', source: 'model', on: true });
   return { get e() { return e; }, at(s: string) { now = at(s); e.tick(); }, async say(s: string, ...as: Act[]) { acts = as.length ? as : undefined; const t = await e.say(s); await e.idle(); return t; }, async open() { await e.idle(); e.stop(); e = make(); await e.idle(); },
     rings: () => new Promise<Agenda>((y) => { const stop = e.agenda((x) => { y(x); queueMicrotask(() => { stop(); }); }); }), async day(d: string) { const x = await e.once('day', { day: d }); return [...x.above, ...x.today, ...x.below].map((r) => `${r.name} ${r.tick ?? ''}`.trim()); } };

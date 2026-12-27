@@ -10,7 +10,7 @@ import { createEngine, type Host } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const time = { now: Date.UTC(2026, 11, 23, 5, 12) };
-const engine = (): Host => createEngine({ rules: true, sql: nodeSql(), clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } });
+const engine = (): Host => createEngine({ sql: nodeSql(), clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } });
 const letter = () => writePdf({ pages: [{ words: [{ x: 50, y: 80, s: 'Dear Meera' }, ...['The lift is repaired', 'on Monday 28 December.', 'Please use the stairs', 'until then.', 'The office', 'Block B'].map((s, i) => ({ x: 50, y: 110 + i * 20, s }))] }] }), scan = () => writePdf({ pages: [{ words: [] }] });
 const hand = (e: Host, name = 'letter.pdf', bytes: Uint8Array = letter(), type = 'application/pdf'): Promise<Done> => e.run({ do: 'file', name, type, bytes });
 const file = (e: Host) => [...e.store.things('file')] as Thing[], tied = (e: Host, id: string) => file(e).filter((t) => t.from?.some((x) => x.id === id)).map((t) => t.name);
@@ -20,7 +20,7 @@ test('a paper that was not read is never only "kept"', async () => {
   assert.equal((await hand(e)).line, 'I have kept letter.pdf. I could not read what is in it. What I can read is a statement of a bank, a card or a payment app.');
   assert.match((await hand(e, 'letter.png', new Uint8Array([137, 80, 78, 71]), 'image/png')).line!, /^I have kept letter\.png\. It is a picture, and I cannot read what is in one\. What I can read is .*, as a PDF with text in it\.$/);
   assert.match((await hand(e, 'scan.pdf', scan())).line!, /^I have kept scan\.pdf\. It is a picture/);
-  const none = createEngine({ rules: true, clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); assert.match((await hand(none)).line!, /I could not read what is in it/);
+  const none = createEngine({ clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); assert.match((await hand(none)).line!, /I could not read what is in it/);
 });
 test('a file handed over before a sentence belongs to it, and the answer speaks of both, also after a restart and in another language', async () => {
   for (const [said, both] of [['Print the report tomorrow', /print the report.*I have kept letter\.pdf with it, but I could not read what is in it/i], ['Kal lift walon ko is report ke liye phone karna hai', /Iske saath letter\.pdf bhi rakh li hai/]] as const) {

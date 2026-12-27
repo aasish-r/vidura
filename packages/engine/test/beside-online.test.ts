@@ -22,7 +22,7 @@ const TAKES_OVER = ['did', 'lasts'], schema = readFileSync(`${old.at}/packages/c
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), ist = (s: string) => Date.parse(`${s}:00+05:30`), D = '2026-12-18';
 function life(v: Version) {
   let now = ist('2026-12-17T10:00'), acts: Act[] | undefined, of = v; const sql = nodeSql();
-  const make = (): Host => of.engine.createEngine({ rules: true, clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, relay: async (job: string) => (job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
+  const make = (): Host => of.engine.createEngine({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, relay: async (job: string) => (job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
   let e = make(); return {
     get e() { return e; }, get core() { return of.core; }, at(ms: number) { now = ms; e.tick(); }, async say(s: string, ...as: Act[]) { acts = as.length ? as : undefined; const t = await e.say(s); await e.idle(); return t; },
     /** The same disk under another version. One command first, because what was joined by hand is written with the next change. */
@@ -72,7 +72,7 @@ const wallet = (): Seeds => { const kept = new Map<string, Uint8Array>(); return
 test('a version that raises FORMAT stops the app that is online: it asks for its update, keeps its words, and goes on when it has it', async () => {
   const next = await version('here', [['packages/sync/src/format.ts', 'export const FORMAT = 1;', 'export const FORMAT = 2;']]), time = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => time.now), m = meeting();
   const make = async (v: Version, sql = nodeSql(), seeds = wallet()) => {
-    const e = v.engine.createEngine({ rules: true, clock: () => ++time.now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql }), vault = await e.vault({ seeds: seeds as never, host: 'app.example', clockwork: { now: () => time.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); }) as never });
+    const e = v.engine.createEngine({ clock: () => ++time.now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql }), vault = await e.vault({ seeds: seeds as never, host: 'app.example', clockwork: { now: () => time.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); }) as never });
     return { e, vault, sql, seeds, go: async () => { await vault.go().catch(() => {}); await e.idle(); }, notes: async () => (await e.once('notes', {})).items.map((x) => x.title).sort(), status: () => new Promise<Status>((y) => { const stop = e.status((s) => { queueMicrotask(() => { stop(); }); y(s); }); }) };
   };
   // Two of today share a vault. One of them is updated, and what it finds there it can still read.
@@ -90,7 +90,7 @@ const UNTOUCHED: [string, string, string] = ['packages/engine/src/since-said.ts'
 async function answered(first: Version, second: Version, on = [0, 1]) {
   const time = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => time.now), m = meeting(), cut = { on: false };
   const make = async (v: Version) => {
-    const e = v.engine.createEngine({ rules: true, clock: () => ++time.now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), relay: async () => ({ ok: false, why: 'offline' }) as never });
+    const e = v.engine.createEngine({ clock: () => ++time.now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), relay: async () => ({ ok: false, why: 'offline' }) as never });
     const vault = await e.vault({ seeds: wallet() as never, host: 'app.example', clockwork: { now: () => time.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (cut.on) throw new Offline('cut'); }) as never }); return { e, vault, go: async () => { await vault.go().catch(() => {}); await e.idle(); } };
   };
   const a = await make(first), b = await make(second), round = async (n: number) => { for (let i = 0; i < n; i++) for (const x of [a, b]) { time.now += 60_000; await x.go(); } }; await a.vault.account.begin(server.invite()); await a.go(); await a.vault.account.newPaper(); await a.vault.account.wroteDown();

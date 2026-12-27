@@ -101,7 +101,7 @@ test('nothing that was not seen is a zero: with readings taken away at random, n
   }), { numRuns: Number(process.env.RUNS ?? 12) });
 });
 test('fields and roles this version does not know survive the disk, and a change beside them', async () => {
-  const sql = nodeSql(), open = () => createEngine({ rules: true, sql, clock: () => Date.UTC(2026, 11, 17, 11, 12), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), e = open();
+  const sql = nodeSql(), open = () => createEngine({ sql, clock: () => Date.UTC(2026, 11, 17, 11, 12), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), e = open();
   const odd = [{ id: 'z1', role: 'aura', name: 'From later', by: 'me', via: 'said', shine: { deep: [1, 2] } }, { id: 'z2', role: 'task', name: 'Known role', by: 'me', via: 'said', state: 'open', weather: 'rain' }, { id: 'z3', act: 'hum', by: 'me', via: 'said', state: 'done', when: { day: '2026-12-17', moon: 'full' }, effects: [{ thing: 'z1', kind: 'glows', n: 3, unit: 'lm' }], pitch: 440 }] as unknown as Rec[]; e.change(() => e.store.commit('me', odd));
   await e.run({ do: 'tick', id: 'z2', done: true }); for (const [v, ins] of ALL) for (const i of ins) await e.once(v, i as never); const again = open(); assert.equal(onDisk(sql), whole(again.store)); assert.deepEqual(again.store.get('z1'), odd[0]); assert.deepEqual(again.store.get('z3'), odd[2]); assert.equal((again.store.get('z2') as unknown as { weather: string }).weather, 'rain'); assert.match(stands(again), /"weather":"rain"/);
 });

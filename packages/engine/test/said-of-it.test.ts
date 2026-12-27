@@ -10,7 +10,7 @@ import { nodeSql, onDisk, whole } from './node-sql.ts';
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), DAY = 86_400_000, HOLDS = /lilies/i, ASKED = 'You asked me to forget something.';
 async function life() {
   let time = Date.UTC(2026, 11, 14, 6, 30), acts: Act[] = []; const went: string[] = [], sql = nodeSql(); const relay: Relay = async (job, input) => { went.push(JSON.stringify(input)); return job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }; };
-  const e = createEngine({ rules: true, clock: () => (time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, sql }); await e.run({ do: 'connect', source: 'model', on: true });
+  const e = createEngine({ clock: () => (time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, sql }); await e.run({ do: 'connect', source: 'model', on: true });
   const say = async (text: string, ...a: Act[]) => { acts = a; return e.say(text); }, seen = (id: string) => e.once('turn', { id });
   /** Nothing of it is on this device, in what a search or an answer shows, or in what goes to a model with the next sentences. */
   const gone = async (why = '') => {

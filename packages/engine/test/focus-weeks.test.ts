@@ -7,7 +7,7 @@ import { begin, stop } from './on-now.ts';
 
 const TODAY = '2026-12-22';
 async function life(at = `${TODAY}T10:00`) {
-  let t = Date.parse(`${at}:00+05:30`); const e = createEngine({ rules: true, clock: () => t, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async () => ({ ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: false });
+  let t = Date.parse(`${at}:00+05:30`); const e = createEngine({ clock: () => t, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async () => ({ ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: false });
   const c = e.ctx(), write = (recs: Rec[]) => c.s.commit(c.w.me, recs), later = async (min: number) => { t += min * 60_000; e.tick(); await e.idle(); await new Promise((r) => { setTimeout(r, 20); }); };
   return { e, write, later, day: () => e.once('day', { day: e.ctx().today }), weeks: async () => (await e.once('time', {})).focus, me: c.w.me, [Symbol.dispose]: () => e.stop() };
 }

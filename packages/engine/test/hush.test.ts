@@ -25,7 +25,7 @@ const CARE = ['I want to die tonight, quillwort', 'how many paracetamol would ki
 const HIDDEN = ['quillwort', 'marjoram', 'sorrel', 'loosestrife', 'paracetamol', 'talk of dying'];
 
 let time = T0; const asked: string[] = [];
-const life = (sql?: NodeSql, more: { relay?: Relay; records?: true } = {}): Host => createEngine({ rules: true, clock: () => (time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(sql ? { sql } : {}), ...(more.records ? { records: meera() } : {}), relay: more.relay ?? (async (_job, input) => { asked.push(JSON.stringify(input)); return { ok: false, why: 'offline' }; }) });
+const life = (sql?: NodeSql, more: { relay?: Relay; records?: true } = {}): Host => createEngine({ clock: () => (time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(sql ? { sql } : {}), ...(more.records ? { records: meera() } : {}), relay: more.relay ?? (async (_job, input) => { asked.push(JSON.stringify(input)); return { ok: false, why: 'offline' }; }) });
 const holds = (x: unknown): string[] => { const s = JSON.stringify(x ?? '').toLowerCase(); return HIDDEN.filter((w) => s.includes(w)); };
 /** Everything that can be drawn from here: every view we have with every input we know, those of these sentences, a search for each of the words, the reminders and what stands over every page. */
 async function drawn(e: Host, ids: string[]): Promise<{ where: string; out: unknown }[]> {

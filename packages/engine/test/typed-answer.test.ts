@@ -9,7 +9,7 @@ import { createEngine } from '../src/host.ts';
 type Some = Partial<Act> & Pick<Act, 'do'>;
 async function life(model = false) {
   let now = Date.parse('2026-12-23T15:26:00+05:30'), acts: Some[] = [];
-  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' && acts.length ? { ok: true, out: { acts: acts.map((x) => ({ what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x })), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' && acts.length ? { ok: true, out: { acts: acts.map((x) => ({ what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x })), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   await e.run({ do: 'connect', source: 'model', on: model });
   const say = async (words: string, ...as: Some[]) => { acts = as; const t = await e.say(words); await e.idle(); return e.once('turn', { id: t.id }); }, wait = (minutes: number) => { now += minutes * 60_000; };
   const at = (of = 'Call Asha') => [...e.store.recs.values()].flatMap((x) => ('when' in x && 'thing' in x && x.thing && x.state === 'planned' && e.store.find(x.thing)?.name.startsWith(of) ? [x.when.start ?? x.when.day ?? ''] : [])).sort();
@@ -76,7 +76,7 @@ test('an hour that is over is no answer: the day is asked again, and nothing els
 test('a typed yes or no to "Is tablet a medicine?" ends, and does what the button does', () => {
   const play = `import { createEngine } from ${JSON.stringify(new URL('../src/host.ts', import.meta.url).href)};
     const out = []; for (const first of ['Marta takes her tablet at nine', 'My tablet at 9 pm every day', 'Charge the tablet at 8 pm']) for (const key of ['Yes', 'No']) for (const typed of [true, false]) {
-      let now = Date.parse('2026-12-23T15:26:00+05:30'), k = 0; const e = createEngine({ rules: true, clock: () => (now += 5), random: (n) => new Uint8Array(n).map(() => (k = (k * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
+      let now = Date.parse('2026-12-23T15:26:00+05:30'), k = 0; const e = createEngine({ clock: () => (now += 5), random: (n) => new Uint8Array(n).map(() => (k = (k * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
       await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(first); await e.idle(); const o = t.question?.options.find((x) => x.label === key); if (!o) { out.push([first, key, typed, 'no question']); continue; }
       let id = t.id; if (typed) { id = (await e.say(key)).id; await e.idle(); } else await e.run({ do: 'choose', turn: t.id, key: o.key });
       const r = await e.once('turn', { id }); out.push([first, key, typed, r.state, r.question?.text ?? r.line ?? '', [...e.store.recs.values()].filter((x) => x.act !== 'said' && !x.id.startsWith('reads:')).map((x) => x.name ?? x.text ?? '').sort()]);

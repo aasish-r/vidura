@@ -12,7 +12,7 @@ const TODAY = '2026-12-22', A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ 
 const ONE = () => medicine('Metformin', '20:00'), TWO = () => [...medicine('Metformin', '08:00'), { ...medicine('Metformin', '20:00')[1], id: 'evening' } as Rec];
 /** Said on Tuesday 22 December at ten. `act`: a reading by hand, as a model gives it. Without one the phone is alone. */
 async function life(recs: Rec[], act?: Act, at = '10:00') {
-  const t = { now: Date.parse('2026-12-01T05:00:00+05:30') }, e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async (job) => (act && job === 'understand' ? { ok: true, out: { acts: [act], unsure: 'none' } } : { ok: false, why: 'offline' }) });
+  const t = { now: Date.parse('2026-12-01T05:00:00+05:30') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async (job) => (act && job === 'understand' ? { ok: true, out: { acts: [act], unsure: 'none' } } : { ok: false, why: 'offline' }) });
   e.change(() => e.store.commit(e.ctx().w.me, recs)); if (act) await e.run({ do: 'connect', source: 'model', on: true }); t.now = Date.parse(`${TODAY}T${at}:00+05:30`);
   /** The days on which one still rings, of the 120 that come, at this hour. */
   const on = (at = '20:00') => Array.from({ length: 120 }, (_, i) => addDays(TODAY, i)).filter((d) => e.store.between(d, d).some((h) => h.act === 'do' && isDose(e.store, h) && h.state === 'planned' && h.when.start?.endsWith(at)));

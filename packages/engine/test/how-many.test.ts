@@ -15,7 +15,7 @@ const BP = (): Rec[] => [...medicine('BP tablet', '09:00'), { ...medicine('BP ta
 /** `reads`: what a model makes of every sentence. None: they said no to one. */
 async function life(at: string, reads?: Partial<Act>[], more: { fetches?(): Promise<void> } = {}) {
   const t = { now: ms('05:00', '2026-12-21') }; let asked = 0;
-  const e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), ...more, relay: (async () => (asked++, reads ? { ok: true, out: { acts: reads.map((a) => ({ do: 'log', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never });
+  const e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), ...more, relay: (async () => (asked++, reads ? { ok: true, out: { acts: reads.map((a) => ({ do: 'log', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never });
   e.change(() => e.store.commit(e.ctx().w.me, [...BP(), ...THYROID()])); t.now = ms(at); await e.run({ do: 'connect', source: 'model', on: !!reads });
   return { e, asked: () => asked, to: (x: string) => { t.now = ms(x); }, taken: () => e.store.between(DAY, DAY).filter((h) => h.act === 'do' && h.state === 'done' && isDose(e.store, h)).map((h) => h.slot && `${h.effects[0].thing} ${h.when.start?.slice(11)}`).sort(), turn: async (id: string) => e.once('turn', { id }) };
 }
@@ -59,7 +59,7 @@ test('a whole pack that was finished: a reader that says care opens the page at 
   for (const reads of [LOG, [{ do: 'done', what: 'BP tablet' }], [{ do: 'drop', what: 'BP tablet' }], [{ do: 'note', what: PACK }], []] as Partial<Act>[][]) assert.deepEqual(await as(reads), { ...asks, asked: 1 }, JSON.stringify(reads));
   assert.deepEqual(await as(undefined), { ...asks, asked: 0 });
   // One that is there and does not answer.
-  const l = createEngine({ rules: true, clock: () => ms('15:20'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: (async () => ({ ok: false, why: 'late' })) as never }); l.change(() => l.store.commit(l.ctx().w.me, BP())); await l.run({ do: 'connect', source: 'model', on: true }); assert.equal((await l.say(PACK)).question?.text, asks.text); l.stop();
+  const l = createEngine({ clock: () => ms('15:20'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: (async () => ({ ok: false, why: 'late' })) as never }); l.change(() => l.store.commit(l.ctx().w.me, BP())); await l.run({ do: 'connect', source: 'model', on: true }); assert.equal((await l.say(PACK)).question?.text, asks.text); l.stop();
   // A secret beside it goes to no reader.
   assert.equal((await as([{ do: 'care' }], `${PACK}, my PIN is 4821`)).asked, 0);
 });

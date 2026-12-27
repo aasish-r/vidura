@@ -8,7 +8,7 @@ import { nodeSql } from './node-sql.ts';
 const at = (s: string) => Date.parse(`${s}:00+05:30`), SET = ['Remind me to call Kiran at 6 pm'];
 type Q = { text: string; options: { key: string; label: string }[] };
 async function life(set: string[] = SET, model: false | 'late' | 'unasked' = false) {
-  const t = { now: at('2026-12-23T14:00') }, e = createEngine({ rules: true, clock: () => t.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), ...(model ? { relay: (async () => ({ ok: false, why: 'late' })) as never } : {}) });
+  const t = { now: at('2026-12-23T14:00') }, e = createEngine({ clock: () => t.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), ...(model ? { relay: (async () => ({ ok: false, why: 'late' })) as never } : {}) });
   await e.run({ do: 'ringing', ring: 'yes' } as never); if (model !== 'unasked') await e.run({ do: 'connect', source: 'model', on: model === 'late' } as never);
   const say = async (words: string) => { t.now += 60_000; const x = await e.say(words); await e.idle(); return x; }, rings = async () => { let all: string[] = []; const stop = e.agenda((a) => { all = a.entries.filter((x) => !x.after).map((x) => x.title); }); await new Promise((r) => { setTimeout(r, 3); }); stop(); return [...new Set(all)].sort(); };
   for (const s of set) await say(s); return { e, say, rings, q: (x: unknown) => (x as { question?: Q }).question, tasks: () => [...e.store.things('task')].filter((x) => x.state !== 'dropped').map((x) => x.name).sort() };

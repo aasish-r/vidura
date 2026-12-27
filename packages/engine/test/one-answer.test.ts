@@ -10,7 +10,7 @@ import { medicine, yes } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30');
 function life(on: string[] = []) {
-  let next: Partial<Act>[] = []; const e = createEngine({ rules: true, clock: () => NOW, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => job === 'understand' ? { ok: true, out: { acts: next.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
+  let next: Partial<Act>[] = []; const e = createEngine({ clock: () => NOW, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => job === 'understand' ? { ok: true, out: { acts: next.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
   if (on.length) e.change(() => e.store.commit(e.ctx().w.me, on.flatMap((n, i) => medicine(n, '09:00', {}, `m${i}`))));
   return { e, model: async (w: string, ...a: Partial<Act>[]) => { next = a; await e.run({ do: 'connect', source: 'model', on: true }); return e.say(w); }, alone: async (w: string) => { await e.run({ do: 'connect', source: 'model', on: false }); return e.say(w); } };
 }

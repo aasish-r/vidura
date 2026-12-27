@@ -8,7 +8,7 @@ import { act, begin, stop } from './on-now.ts';
 
 /** Tuesday 22 December, ten in the morning, on an empty app. */
 async function life(at = '2026-12-22T10:00') {
-  let t = Date.parse(`${at}:00+05:30`), asked = 0; const e = createEngine({ rules: true, clock: () => t, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async () => { asked++; return { ok: false, why: 'late' }; }) as never });
+  let t = Date.parse(`${at}:00+05:30`), asked = 0; const e = createEngine({ clock: () => t, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async () => { asked++; return { ok: false, why: 'late' }; }) as never });
   const later = async (min: number) => { t += min * 60_000; e.tick(); await e.idle(); await new Promise((r) => { setTimeout(r, 20); }); }, write = (...recs: object[]) => e.ctx().s.commit(e.ctx().w.me, recs.map((r) => ({ by: e.ctx().w.me, via: 'said', ...('role' in r ? { made: e.ctx().now } : {}), ...r }) as Rec));
   return { e, later, write, day: () => e.once('day', { day: e.ctx().today }), all: () => [...e.ctx().s.haps()].filter((h) => h.focus), asked: () => asked, [Symbol.dispose]: () => e.stop() };
 }

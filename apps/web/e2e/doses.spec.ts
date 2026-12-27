@@ -47,7 +47,7 @@ test('a tablet that was said is marked the next morning on the Day page, with on
 
 for (const [at, name, words, early] of [['17T18:00', 'DoseNext', 'Next at 20:00', 1], ['17T20:05', 'DoseDue', 'Taken: 20:00', 0], ['18T00:40', 'DoseLate', 'Taken: yesterday 20:00', 0]] as const) test(`the page that a ring leads to, ${name}: the button names its hour, and before the hour the next one stands there`, async ({ page, look }, info) => {
   if (look === 'large' || look === 'zoomed') await grow(page, look);
-  let now = Date.parse('2026-12-17T10:00:00+05:30'); const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+  let now = Date.parse('2026-12-17T10:00:00+05:30'); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
   await e.say('Metformin at 8 pm every day'); const { id } = e.store.things('rhythm')[0]; now = Date.parse(`2026-12-${at}:00+05:30`); await stands(page, 'task', await e.once('task', { id })); await page.goto(`/?demo#/task/${id}`);
   await expect(page.locator('main')).toContainText(words); await expect(button(page, 'Taken: 20:00')).toHaveCount(name === 'DoseDue' ? 1 : 0); await expect(button(page, 'I took it already')).toHaveCount(early); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }); e.stop();
 });
@@ -120,7 +120,7 @@ for (const [view, name, says, only] of [['day', 'EndsDay', 'I go on ringing unti
   test.skip(only === 'phone' && look === 'laptop', 'the week stands there, and the bell has the same button');
   if (look === 'large' || look === 'zoomed') await grow(page, look); const still = name.startsWith('Still');
   let now = Date.parse('2026-12-16T10:00:00+05:30'); const o = { clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }, before = createEngine(o); await before.say('Metformin at 8 pm every day'); await before.say('Water the plants every day at 7 pm');
-  const e = createEngine({ rules: true, ...o, medicines: false }); e.change(() => e.store.join(before.store.snapshot())); const id = e.store.things('line').find((t) => t.name === 'Metformin')!.id; if (still) await e.run({ do: 'choose', turn: 'stops:medicines', key: 'read' }); now += 864e5; e.tick();
+  const e = createEngine({ ...o, medicines: false }); e.change(() => e.store.join(before.store.snapshot())); const id = e.store.things('line').find((t) => t.name === 'Metformin')!.id; if (still) await e.run({ do: 'choose', turn: 'stops:medicines', key: 'read' }); now += 864e5; e.tick();
   await stands(page, view, await e.once(view as 'line', (view === 'day' ? { day: '2026-12-17' } : view === 'line' ? { id } : {}) as { id: string })); await page.goto('/?demo=2026-12-17T10:00'); await page.evaluate((at) => { location.hash = at; }, { day: '#/day/2026-12-17', line: `#/line/${id}`, health: '#/health', bell: '#/bell' }[view]!);
   await expect(page.locator('main')).toContainText(says); if (name.startsWith('Ends')) await roomy(button(page, 'I have read it')); if (still) await expect(button(page, /^Taken/)).toHaveCount(0); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/${name}.png` });
 });

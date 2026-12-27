@@ -8,7 +8,7 @@ import { createEngine, type Host } from '../src/host.ts';
 import type { Fact, What } from '../src/phone.ts';
 
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), NOW = ist('2026-12-17', '16:42'), none = async () => null, base = { by: 'me', via: 'said' as const, made: '2026-12-01T10:00' };
-const life = (relay?: (job: string, body: unknown) => Promise<unknown>): Host => createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), ...(relay ? { relay: relay as never } : {}) });
+const life = (relay?: (job: string, body: unknown) => Promise<unknown>): Host => createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), ...(relay ? { relay: relay as never } : {}) });
 let n = 0; const fact = (w: What): Fact => ({ id: `f${++n}`, at: NOW, ...w } as Fact), put = (e: Host, ...r: Rec[]) => e.change(() => e.store.commit('me', r));
 const app = (id: string, name: string, kind: string | undefined, ...at: [string, string][]): AppDay => { const xs = at.map(([a, b]): [number, number] => [ist('2026-12-16', a), ist('2026-12-16', b)]); return { id, name, ...(kind ? { kind } : {}), minutes: xs.reduce((s, [a, b]) => s + (b - a) / 60_000, 0), at: xs }; };
 const day = (apps: AppDay[], more: object = {}) => fact({ source: 'screen', kind: 'day', body: { day: '2026-12-16', minutes: apps.reduce((s, a) => s + a.minutes, 0), whole: true, apps, ...more } });

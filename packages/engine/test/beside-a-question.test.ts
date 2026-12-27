@@ -10,7 +10,7 @@ import { medicine } from './medicines.ts';
 const A = (d: Act['do'], what = ''): Act => ({ do: d, what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }) as Act, Q = 'Did I take the BP tablet?', BP = () => medicine('BP tablet', '09:00');
 /** Said at ten. `reads`: what a reader makes of it, given by hand; without one there is no way to a reader. `asked`: how often one was asked. */
 async function say(words: string, reads?: Act[], recs: Rec[] = BP()) {
-  let asked = 0; const t = { now: Date.parse('2026-12-23T05:00:00+05:30') }, e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => { asked++; return reads ? { ok: true, out: { acts: reads, unsure: 'none' } } : { ok: false, why: 'offline' }; } });
+  let asked = 0; const t = { now: Date.parse('2026-12-23T05:00:00+05:30') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => { asked++; return reads ? { ok: true, out: { acts: reads, unsure: 'none' } } : { ok: false, why: 'offline' }; } });
   e.change(() => e.store.commit(e.ctx().w.me, recs)); if (reads) await e.run({ do: 'connect', source: 'model', on: true }); t.now = Date.parse('2026-12-23T10:00:00+05:30'); const r = await e.say(words); return { state: r.state, line: r.line ?? '', asked };
 }
 const READERS: [string, Act[] | undefined][] = [['no reader', undefined], ['one that says care', [A('care')]], ['one that hears only the question', [A('ask_records', 'BP tablet')]]], MARK = /marked|mark nahi/;

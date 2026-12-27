@@ -9,7 +9,7 @@ import { medicine, rings } from './medicines.ts';
 type Some = Partial<Act> & Pick<Act, 'what'>;
 async function life(acts?: Some[], on: [string, string][] = []) {
   const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
-  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' && acts ? { ok: true, out: { acts: acts.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' && acts ? { ok: true, out: { acts: acts.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   for (const [name, at] of on) e.change(() => e.store.commit('meera', medicine(name, at)));
   await e.run({ do: 'connect', source: 'model', on: !!acts }); return e;
 }

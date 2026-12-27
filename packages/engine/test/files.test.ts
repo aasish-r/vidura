@@ -25,7 +25,7 @@ class Town {
   async device(name: string, o: { sql?: NodeSql; seeds?: Seeds; room?: number; files?: boolean } = {}) {
     const real = this.server.transport((call, _, done) => { this.m.heard(call, done); }), sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet();
     const transport = { ...real, call: (async (c: string, b: never, as: never) => { await this.before(name, c); if (c.startsWith('file')) this.calls.push(`${name} ${c}`); return real.call(c as 'filePut', b, as); }) as unknown as typeof real.call };
-    const e = createEngine({ rules: true, clock: () => ++this.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, files: o.files ?? true, ...(o.room === undefined ? {} : { room: o.room }) }); open.push(e);
+    const e = createEngine({ clock: () => ++this.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, files: o.files ?? true, ...(o.room === undefined ? {} : { room: o.room }) }); open.push(e);
     const v = await e.vault({ seeds, host: 'app.example', transport, wait: this.m.waits(), clockwork: { now: () => this.now, random: () => 0.5, after: () => 0, cancel: () => {} } }); return { name, e, v, sql, seeds };
   }
   parts(id: string) { const f = [...this.server.spaces.values()][0]?.files.get(Buffer.from(fileName(id)).toString('base64url')); return f && [...f.boxes.keys()].length; }

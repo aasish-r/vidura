@@ -9,7 +9,7 @@ import { agenda } from './medicines.ts';
 
 const ms = (t: string, d = '2026-12-28') => Date.parse(`${d}T${t}:00+05:30`), D = '2026-12-28';
 async function life(at = '18:00') {
-  let now = ms(at), n = 0; const e = createEngine({ rules: true, clock: () => now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => ({ ok: false, why: 'late' }) }); await e.run({ do: 'ringing', ring: 'yes' });
+  let now = ms(at), n = 0; const e = createEngine({ clock: () => now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => ({ ok: false, why: 'late' }) }); await e.run({ do: 'ringing', ring: 'yes' });
   e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'amma', role: 'person', name: 'Amma', by: 'vidura', via: 'said', made: `${D}T09:00` }]));
   const c = () => e.ctx(), rows = (...acts: Partial<MedicineAct>[]) => rowsFor(c(), acts.map((a) => medicineAct({ do: 'medicine', how: 'set', ...a })!));
   const right = (r: ReturnType<typeof rows>): string | undefined => { const recs = fileCard(c(), r, `said${++n}`, 'INR'); return recs && (e.change(() => e.store.commit(c().w.me, recs)) as unknown as { at: string }).at; };

@@ -9,7 +9,7 @@ import { createEngine } from '../src/host.ts';
 
 /** Somebody who has said no to a model, with Kiran and Asha on record. */
 async function alone() {
-  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-17T07:00:00Z'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: false, why: 'late' }) });
+  const e = createEngine({ clock: () => Date.parse('2026-12-17T07:00:00Z'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: false, why: 'late' }) });
   e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'kiran', role: 'person', name: 'Kiran', by: 'me', via: 'said' }, { id: 'asha', role: 'person', name: 'Asha', by: 'me', via: 'said' }])); await e.run({ do: 'connect', source: 'model', on: false });
   const paid = () => [...e.store.haps()].filter((h) => !isThing(h) && h.act === 'do' && !h.gone).map((h) => [h.text, -(h.effects.find((x) => x.thing === 'account')?.n ?? 0) / 100, h.when.day]).sort();
   return { e, paid };

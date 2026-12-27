@@ -7,7 +7,7 @@ import { createEngine } from '../src/host.ts';
 const NOW = '2026-12-27T15:26:00+05:30';
 async function life(o: { on?: boolean; why?: 'offline' | 'no'; shut?: true; ask?: true } = {}) {
   let next: unknown = { acts: [], sure: true }, now = Date.parse(NOW), why = o.why; const asked: { job: string; input: Record<string, string> }[] = [];
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...(o.on === false ? { rules: true as const } : {}), ...(o.shut ? { medicines: false } : {}),
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...(o.on === false ? {} : {}), ...(o.shut ? { medicines: false } : {}),
     relay: async (job, input) => { asked.push({ job, input: input as Record<string, string> }); return why ? { ok: false, why } : job === 'act' ? { ok: true, out: next } : { ok: false, why: 'late' }; } });
   if (!o.ask) await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'ringing', ring: 'yes' });
   e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'amma', role: 'person', name: 'Amma', by: 'vidura', via: 'said', made: '2026-12-20T09:00' }]));

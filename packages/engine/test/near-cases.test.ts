@@ -12,7 +12,7 @@ const FILE = join(import.meta.dirname, '../../../apps/android/app/src/test/resou
 const dice = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** What the core hands to a phone for this sentence, with the place known. A place in the middle of a sea. */
 async function agendaOf(said: string, seed: number): Promise<Agenda> {
-  const r = dice(seed); let now = at('16:00'); const e = createEngine({ rules: true, clock: () => (now += 1), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(r() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
+  const r = dice(seed); let now = at('16:00'); const e = createEngine({ clock: () => (now += 1), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(r() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
   await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'placing', where: 'yes' }); await e.run({ do: 'connect', source: 'model', on: false }); await e.say(said);
   await e.run({ do: 'placeIs', id: [...e.store.things('place')][0].id, spot: { lat: 1_234_567, lon: -2_345_678 } }); await e.idle(); e.tick();
   return new Promise((y) => { const stop = e.agenda((a) => { queueMicrotask(() => { stop(); y(a); }); }); });

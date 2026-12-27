@@ -7,7 +7,7 @@ import { createEngine } from '../src/host.ts';
 
 const rows = readFileSync(new URL('../../../evals/last-day/set.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { text: string; want: 'task' | 'no task'; name?: string; by?: string; on?: string; week?: string });
 async function said(text: string) {
-  let now = Date.parse('2026-12-23T14:00:00+05:30'); const e = createEngine({ rules: true, clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
+  let now = Date.parse('2026-12-23T14:00:00+05:30'); const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
   const t = await e.say(text); await e.idle(); const made = [...e.store.things('task'), ...e.store.things('rhythm')], [task] = made; e.stop();
   return { made: made.length, name: task?.name, by: task?.due?.day, on: [...e.store.haps()].find((h) => h.act === 'do' && h.thing === task?.id)?.when.day, asks: !!t.question };
 }

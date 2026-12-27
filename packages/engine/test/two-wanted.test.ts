@@ -4,7 +4,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 
 const START = Date.parse('2026-12-28T10:00:00+05:30');
 async function life() {
-  let now = START; const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => ({ ok: false as const, why: 'late' as const }) });
+  let now = START; const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => ({ ok: false as const, why: 'late' as const }) });
   await e.run({ do: 'connect', source: 'model', on: false }); now += 60_000; return e;
 }
 const rings = (e: Awaited<ReturnType<typeof life>>) => e.store.things('rhythm').map((r) => `${r.name} ${r.rule!.at} ${r.rule!.from}${r.rule!.until ? ` to ${r.rule!.until}` : ''}`).sort();

@@ -20,9 +20,9 @@ const options = { clock: () => NOW, random: (n: number) => crypto.getRandomValue
 try {
   // In a block of its own, so that the life it was written from is not counted as the engine's.
   { const store = longLife(COUNT); print('records', String(store.recs.size)); print('changes in the log', String(store.log.size)); const sql = nodeSql(file); prepare(sql); print('written for the first time', (await time(() => { save(sql, { store }); }))[0]); sql.db.close(); print('size on disk', `${(statSync(file).size / 1e6).toFixed(0)} MB`); }
-  { const e = createEngine({ rules: true, ...options, sql: nodeSql(file) }); await e.idle(); }                      // the first start of the day tidies the log, and later ones do not
+  { const e = createEngine({ ...options, sql: nodeSql(file) }); await e.idle(); }                      // the first start of the day tidies the log, and later ones do not
   const before = held();
-  const [start, e] = await time<Host>(() => createEngine({ rules: true, ...options, sql: nodeSql(file) })); print('start from disk', start); print('memory after that, with its rubbish', `${(process.memoryUsage().heapUsed / 1e6 - before).toFixed(0)} MB`); print('memory that it holds', `${(held() - before).toFixed(0)} MB`);
+  const [start, e] = await time<Host>(() => createEngine({ ...options, sql: nodeSql(file) })); print('start from disk', start); print('memory after that, with its rubbish', `${(process.memoryUsage().heapUsed / 1e6 - before).toFixed(0)} MB`); print('memory that it holds', `${(held() - before).toFixed(0)} MB`);
   const once = (x: Engine, v: (typeof ALL)[number][0], i: object) => x.once(v, i as never);
   print('the first day', (await time(() => once(e, 'day', { day: '2026-12-17' })))[0]); print('a day', await middle(9, () => once(e, 'day', { day: '2026-12-17' }))); print('a week', await middle(9, () => once(e, 'week', { day: '2026-12-17' })));
   for (const words of ['Goa budget', 'mango', 'zebra', 'balcny']) print(`search: ${words}`, await middle(5, () => once(e, 'find', { words })));

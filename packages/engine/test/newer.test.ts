@@ -16,7 +16,7 @@ const at = () => NOW * 60_000, base = { clock: at, random: (n: number) => crypto
 function two(...recs: (Rec | ((s: Store) => Rec))[]) {
   const phone = meera(), laptop = new Store('zzzz', at); laptop.join(phone.snapshot());
   const change = laptop.commit('meera', recs.map((r) => (typeof r === 'function' ? r(laptop) : r))); phone.receive(change);
-  return { phone, laptop, change, e: createEngine({ rules: true, ...base, records: phone }) };
+  return { phone, laptop, change, e: createEngine({ ...base, records: phone }) };
 }
 const LINE = 'A newer Vidura wrote it. Update this one, and it is shown.';
 const marked = (id: string) => (s: Store): Rec => ({ ...s.get(id)!, format: NEXT, later: { evening: '20:00' } }) as unknown as Rec;
@@ -52,7 +52,7 @@ test('a sentence about something only a newer Vidura can read opens every page a
   }
 });
 test('an undo here leaves alone what a newer Vidura has marked since, and says so', async () => {
-  const phone = meera(), laptop = new Store('zzzz', at), e = createEngine({ rules: true, ...base, records: phone }), made = phone.commit('meera', [{ id: 'tea', role: 'note', name: 'Tea', by: 'meera', via: 'said' }, { id: 'jam', role: 'note', name: 'Jam', by: 'meera', via: 'said' }]);
+  const phone = meera(), laptop = new Store('zzzz', at), e = createEngine({ ...base, records: phone }), made = phone.commit('meera', [{ id: 'tea', role: 'note', name: 'Tea', by: 'meera', via: 'said' }, { id: 'jam', role: 'note', name: 'Jam', by: 'meera', via: 'said' }]);
   laptop.join(phone.snapshot()); phone.receive(laptop.commit('meera', [{ ...laptop.thing('tea'), format: NEXT }]));
   const d = await e.run({ do: 'undo', change: made.at }); assert.equal(d.line, LINE); assert.equal(phone.get('jam'), undefined); assert.ok(!phone.recs.get('tea')!.gone); same(phone, laptop, 'tea'); e.stop();
 });
@@ -64,7 +64,7 @@ test('the mark holds after a restart, and is gone when the newer Vidura takes it
 });
 /** Her tablet's hour is asked, and a newer Vidura hangs its own buttons under the question. */
 async function asked(...options: object[]) {
-  const phone = meera(), e = createEngine({ rules: true, ...base, records: phone }); await e.say('Remind me to take my tablet at 6', undefined, undefined, 'q'); const h = phone.get('q') as Happening, reply = h.reply as { state: string; question: { options: object[] } }; assert.equal(reply.state, 'asking');
+  const phone = meera(), e = createEngine({ ...base, records: phone }); await e.say('Remind me to take my tablet at 6', undefined, undefined, 'q'); const h = phone.get('q') as Happening, reply = h.reply as { state: string; question: { options: object[] } }; assert.equal(reply.state, 'asking');
   phone.commit('meera', [{ ...h, reply: { ...reply, question: { ...reply.question, options } } } as unknown as Rec]); const now = () => JSON.stringify([...phone.recs]); return { e, phone, now, state: () => ((phone.get('q') as Happening).reply as { state: string }).state };
 }
 test('a button that only a newer Vidura knows writes nothing, says so, and leaves the question open', async () => {

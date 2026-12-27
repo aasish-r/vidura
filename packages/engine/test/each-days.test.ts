@@ -14,7 +14,7 @@ const read = (said: string, ...acts: Some[]) => tell(said, acts), alone = (said:
 /** `acts`: what the reader made of it. Without them no model is asked. */
 async function tell(said: string, acts?: Some[], known: Rec[] = []) {
   let first = true; const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
-  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: first ? [act({ do: 'note', what: 'a first line' })] : acts!.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: first ? [act({ do: 'note', what: 'a first line' })] : acts!.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   if (known.length) e.change(() => e.store.commit('meera', known)); await e.run({ do: 'connect', source: 'model', on: !!acts }); await e.say('Note: a first line'); first = false; const { id } = await e.say(said); await e.idle();
   /** How it stands in the four weeks from tomorrow: every day, on these days of the week, on one day, or not at all. */
   const of = (name: RegExp) => {

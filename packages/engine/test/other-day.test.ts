@@ -12,7 +12,7 @@ const MINE = ['Take Telma every day at 9 am', 'Take Metformin every day at 2 pm 
 const A = (d: Act['do'], what: string, m: Partial<Act> = {}): Act => ({ do: d, what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 async function life(base: string[], t: string) {
   let now = at('2026-12-27', '12:00'), acts: Act[] | undefined;
-  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
   await e.run({ do: 'ringing', ring: 'yes' }); for (const s of base) { now += 60_000; await e.say(s); await e.idle(); } now = at(DAY, t); e.tick(); await e.idle();
   /** What rings from now until the end of Thursday, without the second ring half an hour later and the reminders of a question. */
   const rings = async (): Promise<string[]> => { const a = await new Promise<{ entries: { at: number; after?: unknown; about?: string }[] }>((y) => { const stop = e.agenda((x) => queueMicrotask(() => { stop(); y(x as never); })); }); return a.entries.filter((x) => !x.after && x.at >= now && x.at < at('2027-01-01', '00:00')).map((x) => clock(x.at)).filter((x) => x.endsWith(':00')).sort(); };

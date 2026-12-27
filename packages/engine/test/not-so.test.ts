@@ -5,7 +5,7 @@ import { createEngine } from '../src/host.ts';
 
 const ms = (a: string, d = '2026-12-28') => Date.parse(`${d}T${a}:00+05:30`), D = '2026-12-28';
 async function life() {
-  let now = ms('12:00', '2026-12-27'); const e = createEngine({ rules: true, clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => ({ ok: false, why: 'late' }) });
+  let now = ms('12:00', '2026-12-27'); const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => ({ ok: false, why: 'late' }) });
   for (const s of ['Take Telma every day at 9 am', 'Take Metformin every day at 2 pm and 8 pm', 'Give Amma Telma every day at 9 am']) await e.say(s); now = ms('20:10');
   const marked = () => e.store.between(D, D).filter((h) => h.slot && h.state === 'done').length;
   const open = () => e.store.things('task').filter((x) => !x.gone && x.state !== 'dropped').length;

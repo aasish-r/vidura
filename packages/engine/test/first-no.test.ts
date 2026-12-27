@@ -7,7 +7,7 @@ import { createEngine, type Host } from '../src/host.ts';
 
 /** `at`: the hour in Bengaluru. The model writes down what reaches it, and nothing may. */
 function person(at: string) {
-  let now = at; const sent: string[] = [], e = createEngine({ rules: true, clock: () => Date.parse(`${now}:00+05:30`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (_, input) => { sent.push(JSON.stringify(input)); return { ok: false, why: 'late' }; } });
+  let now = at; const sent: string[] = [], e = createEngine({ clock: () => Date.parse(`${now}:00+05:30`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (_, input) => { sent.push(JSON.stringify(input)); return { ok: false, why: 'late' }; } });
   return { e, sent, to: (x: string) => { now = x; e.tick(); } };
 }
 const no = (e: Host) => e.run({ do: 'connect', source: 'model', on: false }), task = (e: Host, turn: string) => e.run({ do: 'choose', turn, key: 'task' }), again = (e: Host, id: string) => e.once('turn', { id });
@@ -139,7 +139,7 @@ test('money in everyday words is filed; one number that could be money is one qu
   assert.deepEqual([left.state, left.unread, left.alone!.try], ['kept', 'held', undefined], 'still unread, and no example under a sentence with a number'); assert.equal(counted(), before + 1); assert.deepEqual(sent, []);
 });
 /** One device of its own, whose phone may ring or a page in a browser. */
-const other = (place: object) => createEngine({ rules: true, clock: () => Date.parse('2026-12-22T09:40:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => place as never });
+const other = (place: object) => createEngine({ clock: () => Date.parse('2026-12-22T09:40:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => place as never });
 test('the example under a sentence that was not read is a question in every language, and sending it files nothing', async () => {
   for (const said of ['Someone should ask the landlord about the heating', 'aaj canteen mein bahut paise kharch ho gaye yaar', 'Hoy gasté mucho dinero en la cafetería con Lucía', 'Hoje gastei muito dinheiro na cantina com a Lúcia', "Aujourd'hui j'ai beaucoup dépensé à la cantine avec Lucie", 'Heute habe ich in der Kantine viel Geld ausgegeben', 'Oggi ho speso molti soldi in mensa con Lucia']) {
     const e = other({ kind: 'web' }), t = await e.say(said), example = t.alone!.try!; assert.match(example, /\?$/, said); const had = e.store.recs.size, u = await e.say(example); assert.deepEqual([u.state, u.unread, u.became, e.store.recs.size - had], ['done', undefined, [], 1], example);

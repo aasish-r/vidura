@@ -9,7 +9,7 @@ import { nodeSql } from './node-sql.ts';
 const DAY = 864e5, at = (d: string, h: string) => Date.parse(`${d}T${h}:00+05:30`);
 /** Meera wants 3 hours of deep work a day and stands near two. Twenty days are on record: the long ones began early. */
 async function life(o: { open?: boolean; target?: number; line?: object } = {}) {
-  let now = at('2026-12-28', '10:00'); const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), weighs: () => o.open ?? true });
+  let now = at('2026-12-28', '10:00'); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), weighs: () => o.open ?? true });
   const base = { by: 'me', via: 'said' as const, made: '2026-11-01T09:00' };
   e.store.commit('me', [{ ...base, id: 'deep', role: 'line', name: 'Deep work', page: 'time', line: { unit: 'min', shape: 'mean', kind: 'time' }, target: { value: o.target ?? 180, by: '2027-01-31', since: '2026-12-01', start: 110 }, ...o.line }, { ...base, id: 'broke', role: 'line', name: 'What broke in', serves: 'deep', line: { unit: 'min', shape: 'sum' } },
     ...Array.from({ length: 20 }, (_, i) => { const d = addDays('2026-12-08', i), long = i % 2 === 0; return { id: `w${i}`, act: 'do', by: 'me', via: 'said', state: 'done', text: 'Deep work', when: { day: d, start: `${d}T${long ? '09:10' : '11:20'}`, minutes: long ? 150 : 80 }, effects: [{ thing: 'deep', kind: 'reads', n: long ? 150 : 80, unit: (o.line as { line?: { unit: string } } | undefined)?.line?.unit ?? 'min' }] }; }),
@@ -26,7 +26,7 @@ test('the one line that is behind gets an offer, in the bell and on its page, wi
   assert.equal(v.offer!.rest, 'Not now'); assert.doesNotMatch(JSON.stringify(v.offer), /should|fail|streak|great|well done/i);
 });
 test('right after an opening nothing is looked for: whoever has just opened it may be speaking', async () => {
-  const l = await life(), e = createEngine({ rules: true, clock: () => at('2026-12-28', '10:00'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql() }); e.store.commit('me', [l.e.store.find('deep')!, ...l.e.store.between('2026-12-08' as never, '2026-12-27' as never).filter((h) => h.state === 'done')]);
+  const l = await life(), e = createEngine({ clock: () => at('2026-12-28', '10:00'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql() }); e.store.commit('me', [l.e.store.find('deep')!, ...l.e.store.between('2026-12-08' as never, '2026-12-27' as never).filter((h) => h.state === 'done')]);
   await e.ready(async () => {}); e.tick(); await e.idle(); assert.deepEqual((await e.once('bell', {})).tasks, []); e.stop();
 });
 test('whoever does not have it open gets no offer, no question in the evening, and can take nothing on', async () => {
@@ -34,7 +34,7 @@ test('whoever does not have it open gets no offer, no question in the evening, a
   l.e.store.commit('vidura', [{ id: 'st', role: 'rhythm', name: 'No phone', by: 'vidura', via: 'worked', state: 'open', serves: 'deep', rule: { freq: 'day', from: '2026-12-20' } } as never]); await l.go('2026-12-28', '21:00'); assert.equal((await l.day()).asks, undefined);
 });
 test('switched off for whoever has a vault, also with the word of the server, until COACH says otherwise', async () => {
-  const l = await life(), sql = nodeSql(), away = async () => { throw new Error('offline'); }, now = at('2026-12-28', '10:00'), open = () => createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins: { base: 'https://app.example', host: 'app.example', name: 'Laptop', seeds: { take: () => undefined, slots: () => [], begin: away, open: away }, transport: away, post: away } as never }); open().stop();
+  const l = await life(), sql = nodeSql(), away = async () => { throw new Error('offline'); }, now = at('2026-12-28', '10:00'), open = () => createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins: { base: 'https://app.example', host: 'app.example', name: 'Laptop', seeds: { take: () => undefined, slots: () => [], begin: away, open: away }, transport: away, post: away } as never }); open().stop();
   sql.run('INSERT OR REPLACE INTO kept VALUES (?, ?)', ['opens', JSON.stringify({ words: ['choices'], at: now, decided: true })]); const e = open(); e.store.commit('me', [l.e.store.find('deep')!, ...l.e.store.between('2026-12-08' as never, '2026-12-27' as never).filter((h) => h.state === 'done')]); e.tick(); await e.idle(); assert.equal(COACH, false); assert.deepEqual((await e.once('bell', {})).tasks, []); assert.equal((await e.once('line', { id: 'deep' })).offer, undefined); e.stop();
 });
 test('a line that is ahead, a reading of the body and a line without an aim are left alone', async () => {

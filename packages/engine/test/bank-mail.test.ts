@@ -12,7 +12,7 @@ import { nodeSql, onDisk, whole } from './node-sql.ts';
 import { own } from '../../../tools/safe/own-time.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
-const engine = (records: Store = meera(), more: Partial<Options> = {}): Host => createEngine({ rules: true, records, sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, mail: {}, ...more });
+const engine = (records: Store = meera(), more: Partial<Options> = {}): Host => createEngine({ records, sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, mail: {}, ...more });
 type Mails = Parameters<typeof playGmail>[0]['mails'];
 const box = async (e: Host, mails: Mails, more: Partial<MailBody> = {}): Promise<MailBody> => { const { since } = await e.run({ do: 'mail' }), g = playGmail({ me: ME, mails }); return { ...(await readBox(gmailReader(since), (p) => g.ask(p), async () => {}))!, from: NOW, ...more }; };
 const reads = async (e: Host, mails: Mails, more?: Partial<MailBody>): Promise<Done> => e.run({ do: 'mail', read: await box(e, mails, more) }), on = (e: Host) => e.run({ do: 'connect', source: 'mail', on: true });
@@ -41,7 +41,7 @@ test('a payment that only an app tells of is no entry, and is counted', async ()
 test('an account nobody has confirmed is asked about in the bell, once, and until then nothing of it counts; the question outlives a restart', async () => {
   const sql = nodeSql(), e = engine(meera(), { sql }); await on(e); const was = spent(e), mails = [card('50.00', 'A SAMPLE', undefined, '8765'), card('70.00', 'B SAMPLE', undefined, '8765'), card('30.00', 'C SAMPLE')], d = await reads(e, mails);
   assert.equal(spent(e) - was, 3_000); assert.match(d.line!, /1 entry from your mail\. One account I do not know yet/); const [q, ...more] = await bell(e); assert.equal(more.length, 0); assert.equal(q.title, 'HDFC wrote to you.'); assert.equal(q.asks!.text, 'Is the card ending 8765 yours?');
-  e.stop(); const f = createEngine({ rules: true, sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', mail: {} }); await f.idle(); let y = await pick(f, (await bell(f))[0], 'mine'); while (y.asks) y = await pick(f, y, 'new');
+  e.stop(); const f = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', mail: {} }); await f.idle(); let y = await pick(f, (await bell(f))[0], 'mine'); while (y.asks) y = await pick(f, y, 'new');
   assert.ok(y.change); assert.equal(spent(f) - was, 15_000); assert.deepEqual(await bell(f), []); assert.equal((await reads(f, mails)).change, undefined);
   await f.run({ do: 'undo', change: y.change! }); assert.equal(spent(f) - was, 3_000);
 });

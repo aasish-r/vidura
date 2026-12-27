@@ -22,7 +22,7 @@ const THINGS: { name: string; said: string; act: Some; is: RegExp }[] = [
 ];
 async function life(acts: Some[]) {
   let before = true, now = Date.parse('2026-12-23T15:26:00+05:30'); const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
-  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => { if (job !== 'understand') return { ok: false, why: 'late' }; return { ok: true, out: { acts: before ? [act({ do: 'event', what: 'Dentist', day: 'sat', time: '16:00' })] : acts.map(act), unsure: 'none' } }; } } as never);
+  const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => { if (job !== 'understand') return { ok: false, why: 'late' }; return { ok: true, out: { acts: before ? [act({ do: 'event', what: 'Dentist', day: 'sat', time: '16:00' })] : acts.map(act), unsure: 'none' } }; } } as never);
   e.change(() => e.store.commit('meera', medicine('BP tablet', '09:00'))); await e.run({ do: 'connect', source: 'model', on: true }); await e.say('Dentist on Saturday at 4'); before = false; return e;
 }
 type E = Awaited<ReturnType<typeof life>>;

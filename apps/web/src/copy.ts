@@ -6,11 +6,12 @@ import type { PlaceName, Word } from './routes.ts';
 export const WORDS: Record<Word, string> = { day: 'Day', tasks: 'Tasks', track: 'Track', notes: 'Notes' };
 export const SIDES = { work: 'Work', personal: 'Personal' } as const;
 
+export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time' } as const;
 
 /** What each place is called beside the back arrow and in the window's title. */
 export const NAMES: Record<PlaceName, string> = {
   today: 'Day', day: 'Day', week: 'Timetable', night: 'Day', words: 'What you said', said: 'What you said', turn: 'Answer', care: 'Day',
-  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', health: 'Medicines',
+  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health',
   notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', known: 'What Vidura knows', card: 'Always with Vidura', fact: 'Known',
   used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key', devices: 'Your devices', device: 'Device', link: 'A second device', enter: 'I have used Vidura before',
   groups: 'Your groups', group: 'Group', groupInvite: 'Invite', groupOut: 'Group', join: 'A group',
@@ -61,7 +62,7 @@ export const COPY = {
     ],
     leaves: { title: 'To Google', text: 'That you use Vidura, and when you read your calendar there. The events come from there to this device. What an event is called goes to no model.', when: 'Only when you tap' },
     read: (n: number, cut: boolean) => `${n === 0 ? 'Nothing stands in your calendar for the next 90 days.' : n === 1 ? 'One event from your calendar.' : `${n} events from your calendar.`}${cut ? ' There were more than I take in, so the later ones are missing.' : ''}`,
-    refused: 'Then I read no calendar.', failed: 'Google did not hand the calendar over, so nothing was changed.', late: 'That took too long, so I read nothing. Tap again when you like.', notAsked: 'Somebody sent you here with an answer I did not ask for. I read nothing.',
+    refused: 'Then I read no calendar.', mayTry: 'You can try your Google calendar in this browser now.', failed: (no?: number) => `Google did not hand the calendar over${no ? `, with the number ${no}` : ''}, so nothing was changed.`, late: 'That took too long, so I read nothing. Tap again when you like.', notAsked: 'Somebody sent you here with an answer I did not ask for. I read nothing.',
     otherLeave: 'Google gave me something else than I had asked for, so I read nothing.', nowhere: 'This window keeps nothing, so I could not tell Google’s answer from another. I asked for nothing.',
     gaveBack: 'Everything from your calendar is gone here, and Google has taken the leave back.', notBack: 'Everything from your calendar is gone here. I could not see Google take the leave back. What I had ends within the hour, and you can end it at Google yourself.', atGoogle: 'Your connections at Google',
   },
@@ -93,8 +94,8 @@ export const COPY = {
   },
   newer: { app: 'A newer Vidura wrote these records. Update the app on this phone to open them.', load: 'Load the page again', getting: 'Getting the newer one.', away: 'I could not get it just now. Your records are safe where they are. Try again when there is a connection.' },
   lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
-  medicinesToday: 'Medicines today', nothingHere: 'There is nothing here any more.',
-  handed: 'Handed over', handOver: 'Keep a PDF or a picture', letGo: 'Let go, and I will keep it.', keepingFile: (name: string) => `Keeping ${name}.`,
+  every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', comingUp: 'Coming up', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
+  labs: 'What labs measured', handed: 'Handed over', handOver: 'Hand over a statement or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`,
   onlyPapers: 'I can take a PDF or a picture.', tooBig: 'A file can be 25 MB at most, and not empty.', notHanded: 'I could not take that file. Nothing was changed.',
   again: 'Try again', call: (number: string) => `Call ${number}`,
   trouble: {

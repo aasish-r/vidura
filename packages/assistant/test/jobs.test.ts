@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { type Cost, type Fact, facts, type Future } from '@vidura/core';
 import { fileEntry } from '../src/background.ts';
-import { family, fromHabit, guess, intact, judge, kindOf, lost, mayOffer, seal, stillAsk, type Asked } from '../src/guess.ts';
+import { guess } from '../src/guess.ts';
+import { family, fromHabit, judge, kindOf, lost, mayOffer, stillAsk, type Asked } from '../src/habit.ts';
 import { type JobName, jobs, WAITS, wrong, written } from '../src/jobs.ts';
 import { leaks, Mask, sealed } from '../src/mask.ts';
 import { body, reply, units, worst } from '../src/relay.ts';
@@ -167,7 +168,7 @@ test('a number behind "#" is hidden whole, also where it looks like a date and a
 });
 test('a long amount is still an amount after it has been hidden', async () => {
   const e = new Engine({ understand: { acts: [{ do: 'goal', what: 'house', gloss: '', who: '', amount: 'AMOUNT1', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } }), a = await turn('save ₹1,20,00,000 for a house', e.hands());
-  assert.ok(!JSON.stringify(e.sent).includes('1,20,00,000')); assert.deepEqual([a.deeds[0].what, a.deeds[0].money], ['house, 1,20,00,000', undefined]);
+  assert.ok(!JSON.stringify(e.sent).includes('1,20,00,000')); assert.deepEqual(a.deeds[0].money, { minor: 1200000000, currency: 'INR' });
 });
 test('the last gate stops a request that somebody forgot to mask', () => {
   assert.deepEqual(leaks('said: dinner with P1', me), []); for (const [s, k] of [['dinner with Asha', 'person'], ['dinner with आशा', 'person'], ['ABCPM1234F', 'pan'], ['call 9845012345', 'phone'], ['at Indiranagar', 'place'], ['a@b.co', 'email']]) assert.ok(leaks(s, me).includes(k), s);
@@ -226,9 +227,6 @@ test('small background answers are believed only when they point at something re
 
 // ---- The sealed guess
 const asked = (n: number, right: number, more: Partial<Asked> = {}): Asked[] => Array.from({ length: n }, (_, i) => ({ kind: 'k', day: '2026-01-01', answer: 'yes', guess: i < right ? 'yes' : 'no', ...more }));
-test('a guess is fixed before the question, and cannot be changed after the answer', async () => {
-  const s = await seal('q1', 'renew', 'salt'); assert.ok(await intact('q1', s)); assert.ok(!(await intact('q1', { ...s, guess: 'lapse' }))); assert.ok(!(await intact('q2', s))); assert.ok(!s.hash.includes('renew'));
-});
 test('judged once for each block of 20, and never in between', () => {
   assert.deepEqual(judge(asked(20, 19)), { is: 'offer', right: 19 }); assert.deepEqual(judge(asked(20, 18)), { is: 'no', toGo: 20 }); assert.deepEqual(judge(asked(19, 19)), { is: 'no', toGo: 1 }); assert.deepEqual(judge([...asked(20, 0), ...asked(19, 19)]), { is: 'no', toGo: 1 }); assert.equal(judge([...asked(20, 0), ...asked(20, 20)]).is, 'offer'); assert.equal(judge(asked(20, 20, { undone: true })).is, 'no');
 });

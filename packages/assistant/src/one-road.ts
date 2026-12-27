@@ -89,7 +89,8 @@ function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | und
 export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] }): Promise<Answer> {
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = keepable(said, h.me.cleared), base = nothing(keep); if (!said) return base;
   // What is under the lock never leaves, and it is said so.
-  if (secrets(said).length && said !== h.me.cleared) return secretStop(said, h, v, keep);
+  // Nothing of it goes to the AI, so here too the short list hears danger, and the page comes before the lock.
+  if (secrets(said).length && said !== h.me.cleared) return dangerAlone(said) ? care(keep, h, v) : secretStop(said, h, v, keep);
   // A note is a note as it stands, and no model reads it.
   if (h.me.noting) return written([{ do: 'note', what: said, when: {} }], h, quiet, base);
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
@@ -97,8 +98,10 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown } = given({ ...on.on, ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), took: Took[] = [{ field: 'people', of: all('P') }, { field: 'medicines', of: all('M') }, { field: 'open', of: all('T') }, { field: 'goals', of: all('G') }, { field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'before', of: [...on.before, ...h.me.from?.last ?? []] }];
   const r = await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), ...(why === 'no' || why === 'alone' ? {} : { again: true as const }) });
-  if (!r.ok) return late(r.why); const x = heard(shown(r.out), ids); if (!x) return late('broken');
-  const { got, bad } = x; if (got.acts.some((a) => a.do === 'care')) return { ...care(keep, h, v), sent };
+  if (!r.ok) return late(r.why);
+  // Danger that the AI heard is believed, also when the rest of its answer is of no form.
+  const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent }; const x = heard(shown(r.out), ids); if (!x) return late('broken');
+  const { got, bad } = x;
   const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine asks on its own card.
   const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };

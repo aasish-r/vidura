@@ -384,6 +384,7 @@ export function turnsOf(o: Told): Turns {
     let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.near === true) next.hush = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && (a.question.pending?.need === 'time' || !a.change)) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
     // The sentence behind what was forgotten still stands. That is said, with one way on, after whatever else there is to ask.
     if (behind.asks) next = next.state === 'asking' && next.question ? { ...next, question: { ...next.question, next: [...next.question.next ?? [], behind.asks] } } : { ...next, state: 'asking', question: behind.asks }; if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };
+    if (next.state !== 'asking') next = { ...next, tapped: true };
     write(id, next); closed(id); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** The card of a medicine. Only a touch comes here. What the page sends are fields; which record a row belongs to stands on the card that was drawn. */

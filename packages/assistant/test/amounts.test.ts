@@ -47,6 +47,7 @@ test('a line from a model may hold no figure of its own, no link, no order, and 
   const three = 'Only the doctor can tell what it is about, and whether it can wait until payday. Could you call and ask that today? Going tomorrow takes {F2} from the car money.'; assert.deepEqual(lineFaults(three, ['F2'], [], ['payday, or tomorrow']), [], 'three short sentences are read as fast as two');
   assert.ok(lineFaults(`${three} The bus pass and the dinner with the whole family and all of the others have to move then too.`, ['F2'], [], ['payday']).includes('too long'), 'but not without end');
   for (const l of ['Aapko jana chahiye.', 'It will probably rise.', 'Great work on the run.', 'You have put this off twice.']) assert.ok(oversteps(l), l);
+  for (const l of ['Take the tablet with food.', 'You could stop the pills.', 'Skip a dose.', 'Take two aspirin.']) assert.equal(oversteps(l), 'speaks about a medicine', l);
 });
 test('a gap for thousands is one amount beside its money, and a full stop parts two numbers', () => {
   assert.deepEqual(parseAmount('7 240 kr', 'SEK'), { minor: 724000, currency: 'SEK' }); assert.deepEqual(amountsIn('hyran är betald, 7 240 kr. Nils swishar', 'SEK').map((a) => a.minor), [724000]); assert.deepEqual(amountsIn('1 250,50 € de loyer', 'EUR').map((a) => a.minor), [125050]);

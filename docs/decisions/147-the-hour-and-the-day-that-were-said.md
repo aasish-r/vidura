@@ -27,4 +27,4 @@
 
 **What would change our mind.** If people say yes without reading, the first two days have to stand where they are seen, or the yes has to go.
 
-Held by: `packages/assistant/test/hours.test.ts` "every way it is said"; `packages/engine/test/rings-as-said.test.ts` "by dice"; `packages/engine/test/how-often.test.ts` "every so many weeks"; `packages/engine/test/how-often.test.ts` "stands on the card word for word"; `packages/engine/test/what-repeats.test.ts` "the days in the records"; `packages/engine/test/what-repeats.test.ts` "only one time is one time"
+Held by: `packages/engine/test/rings-as-said.test.ts` "what is said to ring rings"; `packages/engine/test/rings-as-said.test.ts` "by dice"; `packages/engine/test/how-often.test.ts` "every so many weeks"; `packages/engine/test/how-often.test.ts` "stands on the card word for word"; `packages/engine/test/what-repeats.test.ts` "the days in the records"; `packages/engine/test/what-repeats.test.ts` "only one time is one time"

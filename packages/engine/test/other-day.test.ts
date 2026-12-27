@@ -1,4 +1,5 @@
 // A no for another day, "only at night", and a tablet of somebody who was named and not its name (#167, J, K and L). The sentences are the blind reader's of 26 December, word for word; invented people.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

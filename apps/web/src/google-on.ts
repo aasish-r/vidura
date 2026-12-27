@@ -17,4 +17,6 @@ const key = demoAt === null && 'document' in globalThis && !('Capacitor' in glob
 export const way: string = site && site === location.origin ? key!.content : '';
 /** Google is the way in, on this device. */
 export const onlyGoogle: boolean = !!way;
+/** The pages of the ways from before: a key on paper, a code between two devices, "I have used Vidura before". Where Google is the way in no address opens them. */
+export const SHUT: readonly string[] = ['recovery', 'link', 'enter'];
 export const ASKED = 'google-way', CAME = 'google-way-came';

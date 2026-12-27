@@ -3,10 +3,12 @@
 import { type Clock, type Day, fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
+import { likeness } from './alike.ts';
 import { daysText, ringsSay } from './confirm.ts';
 import { bare } from './daywords.ts';
 import type { Asks, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
+import { namedIn } from './medicine.ts';
 import { onDays } from './rhythm.ts';
 
 const LINE = {
@@ -22,6 +24,10 @@ const line = (k: keyof typeof LINE, v: Voice, slots: Record<string, string>): st
 const EVERY_DAY = /(?<!\p{L})(?:(?:every|each) ?(?:single )?(?:day|morning|afternoon|evening|night)|all days|daily|nightly|everyday|(?:once|twice|\d+ times|times|x) (?:a|per) day|(?:har )?roj|roz|rozana|rojana|(?:har|prati|pratyek) ?(?:din|subah|dopahar|shaam|sham|raat|rat|roju)|roju|rojoo|protidin|dinamum|tinamum|cada (?:dia|manana|tarde|noche|manha|noite)|tod[ao]s (?:l?[ao]s) (?:dias|mananas|tardes|noches|manhas|noites)|todo dia|a diario|diariamente|(?:tous|toutes) les (?:jours|matins|soirs|nuits)|chaque (?:jour|matin|soir|nuit)|quotidien\p{L}*|jede[nr]? (?:tag|morgen|abend|nacht)|taglich|ogni (?:giorno|mattina|sera|notte)|tutti i giorni|quotidianamente)(?!\p{L})/u;
 const NOT_EVERY = /(?<!\p{L})(?:not|no longer|never|don['’]?t|nicht|non|no|nao|pas|nahi+n?|mat)(?: \p{L}+){0,3} (?:every|each|daily|everyday|roj|roz|har|cada|todos|todo|tous|chaque|jeden|taglich|ogni|tutti)(?!\p{L})/u;
 export const everyDaySaid = (said: string): boolean => { const s = bare(said); return EVERY_DAY.test(s) && !NOT_EVERY.test(s); };
+
+const NO = /^\s*(?:no|nah|nahi+n?|nein|non|n[aã]o)\s*[,.;!:]+\s*/iu;
+/** "No, every day at 9 pm": every day, perhaps an hour, and not a word more. */
+export const everyDayAlone = (raw: string): boolean => { const s = bare(raw.replace(NO, '')); return everyDaySaid(s) && !/\p{L}{2,}/u.test(s.replace(EVERY_DAY, ' ').replace(/(?<!\p{L})(?:at|am|pm|by|a las?|um|uhr|baje|in the|morning|evening|night|subah|shaam|sham|raat|please|sir|madam|it is|its|take it|and)(?!\p{L})/gu, ' ')); };
 
 type Ring = Medicine & { at: Clock };
 /** How often it is, said in full with its hour: "every Sunday, 20:00". */
@@ -58,9 +64,12 @@ export function keepsDays(deeds: Deed[], mine: Deed[], has: Ring[], said: string
   }
   return { rest, question: { text: `${had} ${line('instead', v, { time: times })}`, options: [...free.slice(0, 4).map((m) => ({ key: `i${m.at.replace(':', '')}`, label: say('insteadOf', { time: clock(m.at) }, v), deeds: [{ do: 'move' as const, id: m.id, what: name, dose: name, when: { at: fresh[0].when.at! }, ...as(m, fresh[0]) }, ...fresh.slice(1).filter((x) => nextDay(m, x.when.at!, h)).map((x) => onThoseOf(x, m, h))] })), leave] } };
 }
-/** An hour alone, of one that rings no more and did not ring every day. `own`: on the days it had, `every`: every day, `rest`: whatever else was said. */
-export function asItWas(deeds: Deed[], said: string, h: Hands): { own: Deed[]; every: Deed[]; rest: Deed[] } | undefined {
-  const had = (d: Deed) => (d.do === 'task' && d.dose && d.repeat === 'daily' && d.when.at && !d.days && !d.but?.length && !d.when.day && !d.when.untilDay && !d.everyDay && !d.resumes && !everyDaySaid(said) ? h.me.before?.find((x) => fold(x.name) === fold(d.dose!)) : undefined);
+/** An hour alone, of one that rings no more and did not ring every day. A first or a last day that is said says nothing of the days between. `own`: on the days it had, `every`: every day, `rest`: whatever else was said. */
+export function asItWas(deeds: Deed[], raw: string, h: Hands): { own: Deed[]; every: Deed[]; rest: Deed[] } | undefined {
+  const said = raw.replace(NO, ''), lives = (n: string) => h.me.medicines?.some((m) => m.at && fold(m.name) === fold(n));
+  // "Metformin every day at 8 and Methotrexate at 9 pm": every day is said of the one, and nobody asked it of the other.
+  const parts = said.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).filter((x) => x.trim()), every = (n: string) => everyDaySaid(parts.length > 1 ? parts.filter((x) => namedIn(x, [{ id: '', name: n }]).length > 0).join(' ') : said);
+  const had = (d: Deed) => (d.do === 'task' && d.dose && d.repeat === 'daily' && d.when.at && !d.days && !d.but?.length && !d.everyDay && !d.resumes && !lives(d.dose) && !every(d.dose) ? h.me.before?.find((x) => fold(x.name) === fold(d.dose!)) ?? h.me.before?.find((x) => /^(?:same|part)$/.test(likeness(d.dose!, x.name))) : undefined);
   const one = deeds.find(had), was = one && had(one)!; if (!was) return undefined; const mine = deeds.filter((d) => had(d) === was);
-  return { own: mine.map((d) => onDays(d, was.often)), every: mine.map((d) => ({ ...d, everyDay: true as const })), rest: deeds.filter((d) => !mine.includes(d)) };
+  return { own: mine.map((d) => onDays(d, { ...was.often, ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { until: d.when.untilDay } : {}) })), every: mine.map((d) => ({ ...d, everyDay: true as const })), rest: deeds.filter((d) => !mine.includes(d)) };
 }

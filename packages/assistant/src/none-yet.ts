@@ -9,12 +9,12 @@ import { askTime } from './turn.ts';
 const LINE = ['No {thing} is on record, so nothing is marked. Shall it ring from now on? At what time?', '{thing} mere record mein nahi hai, isliye kuch mark nahi hua. Kya ab se bajaun? Kitne baje?', 'No tengo {thing} anotado, así que no marqué nada. ¿Que suene desde ahora? ¿A qué hora?', 'Não tenho {thing} anotado, então não marquei nada. Deve tocar a partir de agora? A que horas?', "{thing} : rien n'est noté sous ce nom, donc rien n'est coché. Faut-il que ça sonne désormais ? À quelle heure ?", '{thing} steht nicht hier, also ist nichts abgehakt. Soll es ab jetzt klingeln? Um wie viel Uhr?', '{thing} non è annotato, quindi non ho segnato nulla. Deve suonare da ora in poi? A che ora?'];
 /** Whoever asks has fetched these, and hands them over: each is a file of its own. */
 type Rules = Pick<typeof import('./said-taken.ts'), 'saidTaken'> & Pick<typeof import('./dose-asked.ts'), 'askedTaken'> & Pick<typeof import('./silent.ts'), 'lineOf'>;
+/** What people call a tablet by, where it is not its own name. Any other word beside "tablet" ("the wrong one", "graphics") is no name, and the sentence is only kept. */
+const KIND = /^(?:(?:bp|b\.p\.|blood pressure|pressure|sugar|diabetes|thyroid|cholesterol|heart|iron|calcium|zinc|allergy|asthma|acidity|gas|pain|fever|cold|cough|sleeping|vitamin(?: [a-k]\d{0,2})?|multivitamin|birth control)(?: ki| ka| ke| ko| de| para)? (?:tablets?|pills?|capsules?|medicines?|syrup|goli|dawa|dawai|dava|pastilla)|vitamin [a-k]\d{0,2})$/iu;
 /** The medicine that they say they took, by the name they gave it, in as few words as it takes. "My tablet" is no name, and Amma's is not theirs. */
 function took(raw: string, { saidTaken }: Rules): string | undefined {
   const said = raw.trim().replace(/[.!]+$/, ''), words = said.match(/[\p{L}\p{M}\p{N}'’-]+/gu) ?? [], as = (name: string) => saidTaken(said, [{ id: 'x', name }]); if (words.length > 14 || ownerOf(said) !== undefined || as('Zed')) return undefined;
-  // "Metformin" says it alone, so "5 Metformin", "half a Metformin" and "Kiran took Metformin" are something else, and are read by nobody here.
-  const most = words.some((w) => namesOne(w)) ? 1 : 4;
-  for (let n = 1; n <= most; n++) for (let i = 0; i + n <= words.length; i++) { const name = words.slice(i, i + n).join(' '); if (said.includes(name) && (namesOne(name) || (n > 1 && saysMedicine(name))) && !/(?<!\p{L})(?:took|taken|had|half|all|\d+(?= ))(?!\p{L})/iu.test(name) && as(name)?.[0]?.what === name) return name; }
+  for (let n = 1; n < 5; n++) for (let i = 0; i + n <= words.length; i++) { const name = words.slice(i, i + n).join(' '); if (said.includes(name) && (n === 1 ? namesOne(name) && !saysMedicine(name) : KIND.test(name)) && as(name)?.[0]?.what === name) return name; }
   return undefined;
 }
 /** `asks`: "…, did I take the thyroid one?" stands beside it, and is answered as it always is. */

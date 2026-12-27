@@ -163,7 +163,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // Beside the card of a medicine there is no room for a second question. A share is then a part of its bill, as nearly always, and it is said and can be undone.
   if (m.cards.length) m.deeds.push(...m.open.splice(0).map((x) => x.part));
   // Medicines are not open for this person: nothing of one is taken in or marked, the words are a note, and they are told to keep the alarm they have.
-  const shut = !!h.me.noMedicines && (m.cards.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.cards = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true, quiet)); }
+  const shut = !!h.me.noMedicines && (m.cards.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.cards = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true)); }
   const twice = m.deeds.some((d) => d.repeat && d.money) ? await againPaid(m, h, v) : undefined; if (twice?.kept) m.lines.push(twice.kept); if (twice?.question) { if (m.cards.length) m.lines.push(twice.question.text); else asks.unshift(twice.question); }
   if (!m.cards.length) asks.push(...whichOne(m, on.on.people.flatMap((p, i) => { const x = on.is.get(`P${i + 1}`); return x ? [{ id: x.ids[0], name: x.name, ...(p.is ? { is: p.is } : {}) }] : []; }), (b) => `${h.f.money(b.money!.minor, b.money!.currency)} for ${b.what}`));
   // What is wrong in its form is said, and never bent into shape.
@@ -234,7 +234,7 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, base);
   if (o.deeds?.length) {
     // Where medicines are not open to somebody, a button of an earlier day sets none either.
-    if (h.me.noMedicines && o.deeds.some((d) => d.dose !== undefined)) return { ...base, state: 'done', line: (await import('./not-ready.ts')).notReadyLine(true, quiet) };
+    if (h.me.noMedicines && o.deeds.some((d) => d.dose !== undefined)) return { ...base, state: 'done', line: (await import('./not-ready.ts')).notReadyLine(true) };
     // What a button puts in the place of a payment may be stopped, paid or of another sum by now.
     const now = { deeds: o.deeds }, x = o.deeds.some((d) => d.repeat && d.money) ? await againPaid(now, h, v) : {}; if (x.question) return { ...base, state: 'asking', question: x.question }; if (x.kept) return { ...base, state: 'done', line: x.kept };
     return written(now.deeds, h, v, base, o.instead ? before : undefined);

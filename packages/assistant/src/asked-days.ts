@@ -7,7 +7,7 @@ import { dateAlone } from './days-said.ts';
 import type { DaysAbout, DaysSeen, Hands, PlanRow } from './hands.ts';
 import { plainVoice } from './confirm.ts';
 import { count, type Voice } from './lines.ts';
-import { namesOne, saysMedicine } from './medicine.ts';
+import { saysMedicine } from './medicine-words.ts';
 import { length, moment } from './moments.ts';
 
 // ---- the question
@@ -100,7 +100,7 @@ function hoursOn(h: Hours, on: Span, now: Wall): Pick<DaysAbout, 'hours' | 'half
 }
 /** What of their own days somebody asks about, or nothing. A medicine has rules of its own, and whatever is asked in a longer sentence goes its usual way. */
 export function askedDays(raw: string, today: Day, now: Wall): DaysAbout | undefined {
-  if (raw.length > 120 || /[.!?;]\s+\S/.test(raw.trim()) || saysMedicine(raw) || namesOne(raw)) return undefined;
+  if (raw.length > 120 || /[.!?;]\s+\S/.test(raw.trim()) || saysMedicine(raw)) return undefined;
   const flat = bare(raw.normalize('NFC').replace(/[’‘]/g, "'").replace(/\b(\d{1,2}(?::\d{2})?) ?[-–] ?(\d{1,2}(?::\d{2})?)(?= ?[ap]m\b)/gi, 'between $1 and $2')).replace(/\bwhat'?s\b/g, 'what is').replace(/\b(when|how|who)'s\b/g, '$1 is').replace(/\bwhat'?re\b/g, 'what are').replace(/\bi'(?:ve| have)\b/g, 'i have').replace(/'s\b/g, 's').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\bhav\b/g, 'have')
     .replace(/^(?:(?:hey|hi|ok|okay|so|and|vidura|please|also) )+/, '').replace(/^(?:(?:can|could|will|would) you (?:please )?)(?=tell|show|give|read|remind)/, '').replace(/^(?:tell me|remind me|do you know|let me know)(?= (?:what|when|if|how|am) )/, '').replace(/(?: (?:please|vidura|then|again|pls|ji))+$/, '').trim();
   const h = hoursIn(flat, now), x = h && daysIn(h.s, today, now); if (!x) return undefined; const { s } = x, begun = now.slice(0, 10) as Day, one: Span = { from: begun, to: begun };

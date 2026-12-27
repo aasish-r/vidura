@@ -6,9 +6,7 @@ import type { Hands, Rings } from './hands.ts';
 import { count, say, type Voice } from './lines.ts';
 import { aroundNow, dayAs } from './tongues.ts';
 import { inSentence } from './phrase.ts';
-import { TODO } from './shapes.ts';
 import { onDays, rhythmText } from './rhythm.ts';
-import { strange } from './medicine.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
@@ -57,7 +55,7 @@ const PLAIN = new Set(['log', 'track', 'borrow', 'forget', 'words', 'note']);
 export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
 
 /** "Call the landlord" is about the landlord. A title is not read out as if it were a name. */
-export const aboutWhat = (what: string): string => what.trim().replace(new RegExp(`^${TODO} (?=\\S)`, 'i'), '');
+export const aboutWhat = (what: string): string => what.trim().replace(/^(?:call(?! with )|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick up|print|submit|repair|replace|prepare|pack|apply for) (?=\S)/i, '');
 const MANY = /(?:[^s]s|\band\b.*)$/i;
 /** Vidura tells nobody anything, and says so where somebody else is touched. */
 export const notTold = (who: string, v: Voice): string => (who ? say('untold', { who: cap(who) }, plainVoice(v)) : say('untoldBare', {}, plainVoice(v)));
@@ -79,7 +77,7 @@ export function butNot(d: Deed, h: Speaker, v: Voice): string {
 /** What was moved, done, cancelled or forgotten is not "kept": of up to four things each is said by itself (proposal 068). */
 const changed = (deeds: Deed[]): boolean => deeds.length > 1 && deeds.length < 5 && deeds.some((d) => ['move', 'done', 'drop', 'forget'].includes(d.do)) && !deeds.some((d) => d.heard);
 /** A medicine, or a name that nobody can place and that comes again: "Zorvex, 08:00, daily" may be a tablet that no list knows. */
-export const mayRing = (d: Deed): boolean => !!d.dose || ((d.do === 'task' || d.do === 'event') && !!d.repeat && strange(d.what.trim().toLowerCase().replace(/ \d.*$/, ''), []));
+export const mayRing = (d: Deed): boolean => !!d.dose;
 /** "Two things, both kept." did not say that both ring from now on: one of the two was a tablet that somebody had just left off (#159). So beside a medicine every thing is named, with its hour and its day.
  *  Past four the medicines are, each of them, and the rest is a number. */
 function each(deeds: Deed[], h: Speaker, v: Voice): string | undefined {

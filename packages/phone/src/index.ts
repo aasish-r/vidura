@@ -30,6 +30,8 @@ export interface Phone {
   readonly reminders: Reminders;
   /** Being told of a place while the app is closed. Left out where that cannot be: then the hour of a reminder counts. */
   readonly places?: Places;
+  /** Asking what pulled somebody into an app during a focus they started. Left out where nobody can see which app is in front. */
+  readonly focus?: Focus;
   readonly sources: Sources;
   readonly speech: Speech;
   /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
@@ -42,7 +44,7 @@ export interface Phone {
    *  After anything but 'saved' and 'half' nothing of it is left there. `on`: so many bytes are there. */
   save(file: { name: string; type: string; bytes: Bytes }, watch?: { on(done: number): void; stop: AbortSignal }): Promise<Saved>;
   /** The page of the device's settings where a no can be turned round. */
-  settings(of: 'app' | 'reminders' | 'health' | 'screen'): Promise<void>;
+  settings(of: 'app' | 'reminders' | 'health' | 'screen' | 'over'): Promise<void>;
   /** The last step of "Forget everything", after the engine's own. On the phone Android empties the app and closes it, so this never answers there. */
   forget(): Promise<void>;
 }
@@ -117,6 +119,10 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
+  /** One question during a focus, whether or not it was answered. `why`: the key of a reason. `own`: the person's own words. Without `then` they simply left the app again. */
+  | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; then?: 'back' | 'open' } }
+  /** "I am done", pressed on the notice at that minute. */
+  | { source: 'focus'; kind: 'done'; body: { focus: string } }
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } };   // whole: the phone still knew the full day
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
@@ -175,6 +181,23 @@ export interface Places {
   ask(): Promise<Leave>;
   /** Where the phone is at this moment, in hundred-thousandths of a degree. null: it does not know, or not surely enough. Never to be shown, logged or sent. */
   now(): Promise<{ lat: number; lon: number } | null>;
+}
+/** A focus that runs. Every word in it is ready to show; the phone changes nothing, and puts only the minutes in `left`. */
+export interface Focusing {
+  id: string;                       // the same id is the same focus, and what was answered in it still holds, also when its end has moved
+  until?: number; last: number;     // until: left out where nobody said an end, and then no minutes are shown. last: the phone stops looking then by itself, whatever happens. Milliseconds
+  apps: { id: string; name: string; ask: string; open: string; free: string }[];      // the apps that take their time. ask: "What pulled you here?" open: "Open X for 5 min". free: "Open X"
+  about: string; left: string;      // "Meridian deck", "{n} minutes to go"
+  why: { key: string; label: string; needs?: true }[];      // needs: with this answer nothing more is asked about that app until the focus ends
+  own: string; back: string;        // "Or in your own words", "Back to the deck"
+  running: string; locked: string; done: string;            // the quiet notice; all that a locked phone shows of it, without a name; "I am done"
+}
+/** It looks which app is in front only while a focus runs, locks nobody out, and asks nothing when anything goes wrong. */
+export interface Focus {
+  /** see: which app is in front. Without it nothing is asked. over: the question may stand over that app. Without it a notice asks the same. Each is a page of the phone's settings, `settings('screen')` and `settings('over')`. */
+  leave(): Promise<{ see: Leave; over: Leave }>;
+  /** The focus as it is now, or null when there is none. Also after a yes in the settings: the phone begins to look only then. */
+  set(now: Focusing | null): Promise<void>;
 }
 /** `url`: at the browser's maker. `key`, `auth`: what a text is locked with, so that only this browser opens it. */
 export interface Reached { url: string; key: Bytes; auth: Bytes }

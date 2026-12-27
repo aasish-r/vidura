@@ -617,6 +617,41 @@ if (byHand) {
     await splash('16-splash'); sh(`am start -n ${APP}/day.vidura.app.WhyActivity`); await wait(4000); await picture('17-why-health'); return undefined;
   });
 }
+// ---- focus (#191): Android's own settings stand for the app that takes their time ----
+if (!byHand) await check('Focus: an app that takes their time is asked about over it, in own words or none; it is open after a tap, quiet for five minutes, and nothing is asked once the focus is over (#191)', async () => {
+  const X = 'com.android.settings', open = () => sh(`am start -W -a android.settings.SETTINGS`), home = () => sh('input keyevent 3'), ASK = 'What pulled you here?', of = (id: string, more: object = {}) => JSON.stringify({
+    id, until: now() + 3_120_000, last: now() + 3_120_000, apps: [{ id: X, name: 'X', ask: ASK, open: 'Open X for 5 min', free: 'Open X' }], about: 'Meridian deck', left: '{n} minutes to go',
+    why: [{ key: 'stuck', label: 'I got stuck' }, { key: 'habit', label: 'Just habit' }, { key: 'break', label: 'Need a break' }, { key: 'needed', label: 'I need it for this', needs: true }],
+    own: 'Or in your own words', back: 'Back to the deck', running: 'Focus until 11:30', locked: 'Focus', done: 'I am done', ...more });
+  // The card is a window of its own. Its name in the list of windows is the question.
+  const card = () => sh('dumpsys window windows').includes(`${ASK}}`), front = () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '', set = (focus?: string) => kotlin('Focus', 'set', focus ? { focus } : {}), asked = (s = 10) => until('the question', s, card), away = (why: string) => until(why, 5, () => !card()), fresh = async (focus?: string) => { home(); await wait(1500); await start(); await set(focus); home(); await wait(2500); };
+  const said = async () => (await inbox()).filter((x) => x.source === 'focus').map((x) => { const { focus, app, ...b } = x.body as Record<string, string>; return `${focus} ${x.kind}${app && app !== X ? ` ${app}` : ''} ${['why', 'own', 'then'].map((k) => b[k] ?? '-').join(' ')}`; }), notes = () => ringing().filter((r) => /channel=(focus|pulled)\b/.test(r.whole));
+  try {
+    await start(); await example(); await set(); await kotlin('Inbox', 'done', { ids: (await inbox()).map((x) => x.id) });
+    // Without any leave: a focus is only a focus.
+    sh(`appops set ${APP} GET_USAGE_STATS ignore`); sh(`appops set ${APP} SYSTEM_ALERT_WINDOW ignore`); must(JSON.stringify(await kotlin('Focus', 'leave')) === '{"see":"ask","over":"ask"}', 'it says it may'); await fresh(of('none')); open(); await wait(4000); must(!card() && !notes().length, 'asked without a leave');
+    // With both.
+    sh(`appops set ${APP} GET_USAGE_STATS allow`); sh(`appops set ${APP} SYSTEM_ALERT_WINDOW allow`); await fresh(of('deck')); must(notes().some((r) => r.title === 'Focus until 11:30'), `the quiet notice: ${JSON.stringify(notes().map((r) => r.title))}`);
+    const t = Date.now(); open(); await asked(); const after = Date.now() - t; await wait(800); await picture('30-focus-asks'); await press('Just habit'); await wait(400); await picture('31-focus-said'); await press('Back to the deck'); await away('the card goes'); await until('the home screen', 8, () => !front().includes(X));
+    // Own words, with the keyboard up, and five minutes.
+    await wait(9000); open(); await asked(); await press('Or in your own words'); await wait(2000); sh("input text 'Waiting%sfor%sNeha'"); await wait(1200); await picture('32-focus-own-words'); sh('input keyevent 66'); await wait(1200); await press('Open X for 5 min'); await away('the card goes'); must(front().includes(X), `the app is not open: ${front()}`);
+    home(); await wait(2500); open(); await wait(4000); must(!card(), 'asked again within the five minutes');
+    // Needed for this: quiet to the end. The back gesture opens the app. Whoever leaves without a word is not held.
+    await fresh(of('needed')); open(); await asked(); await press('I need it for this'); await wait(300); await press('Open X'); await away('the card goes'); home(); await wait(2500); open(); await wait(3500); must(!card(), 'asked although it is needed');
+    await fresh(of('gesture')); open(); await asked(); sh('input keyevent 4'); await away('the back gesture closes the card'); must(front().includes(X), `back led away: ${front()}`);
+    await fresh(of('left')); open(); await asked(); home(); await until('gone with the app', 6, () => !card());
+    // The app's process is ended by force, as a phone without memory does. The focus goes on.
+    await wait(1500); const before = pid(); trySh(`run-as ${APP} kill -9 ${before}`); await until('it watches again', 60, () => pid() && pid() !== before && notes().length > 0); await wait(2500); open(); await asked(15); sh('input keyevent 4'); await away('the card goes');
+    // Dark and in large letters.
+    sh('cmd uimode night yes'); sh('settings put system font_scale 1.5'); await fresh(of('dark')); open(); await asked(); await wait(800); await picture('33-focus-dark-large'); sh('input keyevent 4'); await away('the card goes'); sh('cmd uimode night no'); sh('settings put system font_scale 1.0');
+    // Where nothing may stand over another app, a notice asks.
+    sh(`appops set ${APP} SYSTEM_ALERT_WINDOW ignore`); await fresh(of('notice')); open(); await until('the notice', 8, () => notes().some((r) => r.title === ASK)); await wait(500); await picture('34-focus-notice'); must(!card(), 'a card without the leave'); sh('cmd statusbar expand-notifications'); await wait(1200); await press('I got stuck'); await until('the notice goes', 6, () => !notes().some((r) => r.title === ASK)); trySh('cmd statusbar collapse'); sh(`appops set ${APP} SYSTEM_ALERT_WINDOW allow`);
+    // Its end, which nobody tells the phone: nothing is asked one second later, and nothing is left.
+    const end = now() + 9000; await fresh(of('ends', { until: end, last: end })); await until('its end', 20, () => now() > end + 1000); open(); await wait(3500); must(!card() && !notes().length, 'asked after the end'); must(!/FocusService/.test(sh(`dumpsys activity services ${APP}`)), 'it still watches');
+    await start(); const all = await said(), want = ['deck pulled habit - back', 'deck pulled - Waiting for Neha open', 'needed pulled needed - open', 'gesture pulled - - open', 'left pulled - - -', 'left pulled - - open', 'dark pulled - - open', 'notice pulled stuck - open']; must(JSON.stringify(all) === JSON.stringify(want), `the records hear: ${all.join('; ')}`);
+    return `asked ${after} ms after the app was called for`;
+  } finally { sh('cmd uimode night no'); sh('settings put system font_scale 1.0'); trySh('cmd statusbar collapse'); await start(); await set().catch(() => {}); await kotlin('Inbox', 'done', { ids: (await inbox()).filter((x) => x.source === 'focus').map((x) => x.id) }).catch(() => {}); for (const o of ['GET_USAGE_STATS', 'SYSTEM_ALERT_WINDOW']) trySh(`appops set ${APP} ${o} default`); }
+});
 // Late, because a phone without room makes other apps stumble too. FULL=5 does it five times.
 if (!byHand) for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`With no room left it says so, stays open, and leaves no half of a file${of > 1 ? `, ${n}` : ''}`, async () => {
   stop(); await start(); await example(); const room = () => Number(sh('df -k /data').trim().split('\n').at(-1)!.split(/\s+/)[3]) * 1024, before = pid();

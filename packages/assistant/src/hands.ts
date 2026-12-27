@@ -29,7 +29,7 @@ export interface Me extends Known {
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   noMedicines?: true;             // medicines are not open for this person: none is taken in, and none is marked (not-ready.ts)
   plans?: Named[];               // their goals and projects, and work that was taken on, that are not done. Never sent: code asks which one a sum was for
-  last?: Named & { text: string; once?: Id; in?: string; plan?: true };   // what the last sentence changed, and how it was confirmed. `in`: the currency of a payment, which a correction without one keeps. `plan`: it hangs on one. `once`: today's dose alone, where the medicine itself is as it was
+  last?: Named & { /** The last sentence set up this one medicine, and no other. */ fresh?: true; text: string; once?: Id; in?: string; plan?: true };   // what the last sentence changed, and how it was confirmed. `in`: the currency of a payment, which a correction without one keeps. `plan`: it hangs on one. `once`: today's dose alone, where the medicine itself is as it was
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */

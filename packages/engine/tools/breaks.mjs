@@ -590,6 +590,10 @@ const BREAKS = [
   ['the rent cannot be forgotten by a sentence', 'packages/assistant/src/turn.ts', "if (!found.length) found = await h.find(query, 'open'); }", "}", 'put-right', 'each finds what was meant'],
   ['what is put into a fund is spent', 'packages/assistant/src/for-plan.ts', "if (one?.fund && real && SAVES.test(", "if (one?.fund && !real && SAVES.test(", 'put-right', 'is put away and not spent'],
   ['what somebody wants to spend is spent', 'packages/assistant/src/turn.ts', "if (a.wish) {", "if (a.wish && !a.wish) {", 'put-right', 'is put away and not spent'],
+  ['"that is not mine" makes it mine', 'packages/assistant/src/whose-now.ts', "if (/[?？]/.test(s)) return undefined; if (MINE.test(s)) return '';", "if (/[?？]/.test(s)) return undefined; if (/(?:mine|meri|minha)/i.test(s)) return '';", 'right-person', 'changes no medicine'],
+  ["the old one rings on for the wrong person", 'packages/assistant/src/whose-now.ts', "deeds: [{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }, ...fresh]", "deeds: [...fresh]", 'right-person', 'rings for the right person alone'],
+  ['a medicine goes over long after it was set up', 'packages/engine/src/turns.ts', "...(oneSetUp ? { fresh: true as const } : {})", "...(last ? { fresh: true as const } : {})", 'right-person', 'after two medicines in one sentence'],
+  ['one of two medicines goes over, and nobody says so', 'packages/engine/src/turns.ts', "new Set(setUp.map((x) => doseName(s, x))).size === 1", "new Set(setUp.map((x) => doseName(s, x))).size > 0", 'right-person', 'after two medicines in one sentence'],
   // Money for a plan (decision 204).
   ['the strength of a tablet is a payment, and takes its hour along', 'packages/assistant/src/for-plan.ts', "&& strength(a, said, me)) return [];", "&& false) return [];", 'plan-money', 'a medicine beside its price'],
   ['a tablet that was paid for is its strength, and the payment is lost', 'packages/assistant/src/for-plan.ts', "if (!n || PAYS.test(said) || ASKS.test(said)) return false;", "if (!n) return false;", 'plan-money', 'a medicine beside its price'],

@@ -282,6 +282,7 @@ const BREAKS = [
   ['the folder is not given, and nobody says so', 'src/google-way.ts', "if (!one('scope').split(' ').includes(LEAVE))", 'if (false)', 'a box that is not ticked', 'world'],
   ['a lost device keeps the key that opens everything', '../../packages/engine/src/keys.ts', 'await account.remove([s.id, ...old]);', 'await account.remove([s.id]);', 'a device that is shut out: Google once', 'world'],
   ['the key at Google does not open what is sealed', 'src/google-key.ts', "sealed: await of('sealed')", 'sealed: crypto.getRandomValues(new Uint8Array(32))', 'what is sealed opens with it too', 'world'],
+  ['the button comes back for a moment after a sign-in that worked', 'src/app.tsx', 'if (onlyGoogle && (cameBack.value ?', 'if (onlyGoogle && !status.value && (cameBack.value ?', 'on a slow phone nothing after Google', 'world'],
   ['another account gets a key for records that Google opens', 'src/google-flow.ts', 'if (now!.google) return', 'if (false) return', 'no other folder gets a key for them', 'world'],
   ['a second key goes into a folder that opens other records', 'src/google-flow.ts', "return d.ok ? { ok: false, line: G.others, other: true } : said(d);", 'break;', 'gets no second key beside them', 'world'],
   ['whoever has a vault is asked about an invite', 'src/screens/first/invite.tsx', 'if (has) void use();', '', 'an invite is used by the yes on its page', 'world'],

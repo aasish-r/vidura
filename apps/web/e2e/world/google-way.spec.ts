@@ -114,6 +114,20 @@ test('records that Google opens stay, and no other folder gets a key for them: n
   }
   f.files = key; const again = await context.newPage(); await again.goto(at(TWO)); await inside(again); await hasTask(again, 'Water the plants'); await context.close();
 });
+/** A phone that is slow at everything. What its page says is written down at each change, over all the loads on the way. */
+async function slowly(context: BrowserContext) {
+  const page = await context.newPage(), said: string[] = []; await page.exposeFunction('wroteThis', (t: string) => { if (t && said.at(-1) !== t) said.push(t); });
+  await page.addInitScript(() => { if (location.hostname === 'localhost') new MutationObserver(() => { (globalThis as unknown as { wroteThis(t: string): void }).wroteThis(document.querySelector('main')?.innerText ?? ''); }).observe(document, { childList: true, subtree: true, characterData: true }); });
+  const cdp = await context.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 }); return { page, said };
+}
+test('on a slow phone nothing after Google looks as if it had not worked: no button comes back, and the small text says once more where the key lies', async ({ browser }) => {
+  const context = await browser.newContext(window_); await account(context); const { page, said } = await slowly(context);
+  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await button(page, 'Continue with Google').click(); said.length = 0; await button(page, 'Meera').click();
+  await expect(says(page, 'You are in. Tell me the first thing.')).toBeVisible(SLOW); await expect(page.getByText('Your records are locked on your device, and the key lies in your own Google account.')).toBeVisible(); await seen(page, 'g2-in-slow'); expect(said.filter((x) => x.includes('Continue with Google') || x.includes('Good '))).toEqual([]); expect(said.some((x) => x === 'You are in. One moment.'), said.join(' | ')).toBe(true);
+  const next = await slowly(context); await next.page.goto(at(TWO)); await expect(button(next.page, 'Continue with Google')).toBeVisible(SLOW); await button(next.page, 'Continue with Google').click(); next.said.length = 0; await button(next.page, 'Meera').click(); await expect(says(next.page, /^You are in\. (?:Your records are here|Tell me the first thing)/)).toBeVisible(SLOW); expect(next.said.filter((x) => x.includes('Continue with Google') || x.includes('Good '))).toEqual([]);
+  // And at every later opening, before anything was said.
+  said.length = 0; await page.reload(); await expect(says(page, 'You are in. Tell me the first thing.')).toBeVisible(SLOW); expect(said.filter((x) => x.includes('Continue with Google'))).toEqual([]); await context.close();
+});
 test('Forget everything: only an "are you sure", the key at Google opens nothing any more, and a new invite begins anew beside it', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context), page = await first(context); await say(page, 'Remind me to water the plants'); await goes(page, '#/you'); await button(page, 'Forget everything').click(); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await seen(page, 'g9-forget'); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/this device is empty|gone from/i).first()).toBeVisible(SLOW);
   const again = await context.newPage(); await again.goto(at(TWO)); await google(again); await expect(again.getByText('What this Google account opened was forgotten.').first()).toBeVisible(SLOW); await again.goto(at(TWO, `i#${await world<string>('invite')}`)); await inside(again); expect(f.files.size).toBe(2); await context.close();

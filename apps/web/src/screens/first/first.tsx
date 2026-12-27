@@ -57,6 +57,7 @@ function Hello() {
             <h2 id="ways">{v.ask}</h2>
             {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
           </section>
+          {onlyGoogle && <p class="notice">{COPY.keys.google.key} <a href={PRIVACY}>{COPY.privacy}</a></p>}
         </div>
       )}
     </Page>

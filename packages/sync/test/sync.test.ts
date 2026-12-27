@@ -380,7 +380,7 @@ test('a difference between two devices is over when they hold the same again, an
 } });
 test('a new phone compares what it was given, at once', async () => {
   const w = new World(), a = w.devices[0]; a.put('r', { minutes: 1 }); await a.sync.push(); await a.sync.pull(); assert.ok(await a.sync.fold());
-  const n = w.fresh(), { join } = n.merge; n.merge.join = (p) => { join(p); (n.core.recs.get('r') as { minutes: number }).minutes = 2; };   // its app reads it wrong
+  const n = w.fresh(), { join } = n.merge; n.merge.join = (p) => { const ok = join(p); (n.core.recs.get('r') as { minutes: number }).minutes = 2; return ok; };   // its app reads it wrong
   await n.sync.pull(); assert.equal(n.sync.differs, true); const m = w.fresh(); await m.sync.pull(); assert.equal(m.sync.differs, false);
 });
 test('nobody folds while something of theirs waits, or before they have read back all they sent', async () => {

@@ -57,8 +57,9 @@ test('what lay on a device before it had an account goes out too, and until then
 test('it goes on where it stopped: without a connection, and after the app was closed halfway', async () => {
   const { t, a, b } = await pair(); let left = 2; t.before = (who, call) => { if (who === 'a' && call === 'filePut' && left-- <= 0) throw new Offline('cut'); }; const bytes = page(4.2 * PART), { id } = await hand(a, bytes);
   await until(() => t.parts(id) === 2, 'two parts', a); await quiet(a, b); assert.equal(cloud(a, id), false); assert.equal(await where(b, id), L.files.elsewhere); assert.equal((await take(b, id)).line, L.noBytes);
-  // Said while it hangs: nothing waits for a file.
-  const at = performance.now(); await a.e.run({ do: 'write', text: 'Said meanwhile' }); assert.ok(performance.now() - at < 500); a.e.stop(); t.before = () => {}; t.calls.length = 0;
+  // A part is on its way and nobody answers: nothing waits for it.
+  let go: (() => void) | undefined; t.before = (who, call) => (who === 'a' && call === 'filePut' ? new Promise<void>((_, no) => { go = () => { no(new Offline('cut')); }; }) : undefined); await until(() => go, 'it never tried again', a);
+  assert.equal(await Promise.race([a.e.run({ do: 'write', text: 'Said meanwhile' }).then((d) => d.ok), pause(20_000).then(() => 'it waits for the file')]), true); go!(); a.e.stop(); t.before = () => {}; t.calls.length = 0;
   const again = await t.device('a', { sql: a.sql, seeds: a.seeds }); await until(() => cloud(again, id) && cloud(b, id), 'it never went on', again, b); assert.equal(t.calls.filter((x) => x === 'a filePut').length, 3, 'only what was missing'); alike((await take(b, id)).file?.bytes, bytes);
 });
 test('without a connection it says so, and a file that is elsewhere says that it cannot be reached now', async () => {
@@ -106,8 +107,4 @@ test('a part is missing where somebody opens it: that is said, and a device that
     const { t, a, b } = await pair(), bytes = page(2.2 * PART), { id } = await hand(a, bytes); await until(() => cloud(b, id), 'there', a, b); spoil([...[...t.server.spaces.values()][0].files.values()][0].boxes as Map<number, Uint8Array> as never);
     assert.equal((await take(b, id)).line, L.files.broken); assert.equal(has(b, id), false); await until(() => cloud(b, id), 'nobody sends it', b, a); alike((await take(b, id)).file?.bytes, bytes);
   }
-});
-test('"Give me everything" holds a file that lies at the server alone, and names one that did not come', async () => {
-  const { t, a, b } = await pair(), { id } = await hand(a, page(2000)); await until(() => cloud(b, id), 'there', a, b); const all = async () => JSON.parse(new TextDecoder().decode((await b.e.run({ do: 'export', as: 'data' })).file!.bytes)) as { files: { id: string; base64: string }[]; left?: string[] };
-  const got = await all(); assert.equal(got.files[0].base64, Buffer.from(page(2000)).toString('base64')); assert.equal(got.left, undefined); assert.equal(has(b, id), false, 'it is not kept here for that'); t.before = () => { throw new Offline('cut'); }; assert.deepEqual((await all()).left, ['ladder.png']);
 });

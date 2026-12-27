@@ -53,7 +53,9 @@ export function encode(v: unknown): Uint8Array { const w = new Writer(); w.put(v
 const DEEP = 64;
 class Reader {
   #b: Uint8Array; #v: DataView; at = 0;
-  constructor(b: Uint8Array) { this.#b = b; this.#v = new DataView(b.buffer, b.byteOffset, b.byteLength); }
+  /** How many more values may be made. */
+  left: number;
+  constructor(b: Uint8Array, most: number) { this.left = most; this.#b = b; this.#v = new DataView(b.buffer, b.byteOffset, b.byteLength); }
   #take(n: number): Uint8Array {
     if (n > this.#b.length - this.at) throw new Error('cbor: cut short');
     const s = this.#b.subarray(this.at, this.at + n); this.at += n; return s;
@@ -73,7 +75,7 @@ class Reader {
     return READ.decode(b);
   }
   get(deep = 0): unknown {
-    if (deep > DEEP) throw new Error('cbor: too deep');
+    if (deep > DEEP) throw new Error('cbor: too deep'); if (--this.left < 0) throw new Error('cbor: too many');
     const first = this.#take(1)[0], kind = first >> 5, low = first & 31;
     if (kind === 7) {
       if (first === 0xf4) return false; if (first === 0xf5) return true; if (first === 0xf6) return null; if (first === 0xf7) return undefined;
@@ -86,7 +88,7 @@ class Reader {
       case 1: return -1 - n;
       case 2: return this.#take(n).slice();
       case 3: return this.#text(n);
-      case 4: { const a: unknown[] = []; for (let i = 0; i < n; i++) a.push(this.get(deep + 1)); return a; }
+      case 4: { if (n > this.left) throw new Error('cbor: too many'); const a: unknown[] = []; for (let i = 0; i < n; i++) a.push(this.get(deep + 1)); return a; }
       case 5: {
         const o: Record<string, unknown> = {};
         for (let i = 0; i < n; i++) {
@@ -103,4 +105,5 @@ class Reader {
   }
   end() { if (this.at !== this.#b.length) throw new Error('cbor: something left over'); }
 }
-export function decode(b: Uint8Array): unknown { const r = new Reader(b), v = r.get(); r.end(); return v; }
+/** `most`: so many values and no more. A list says how long it is before it is made, so one that is too long costs nothing. */
+export function decode(b: Uint8Array, most = Infinity): unknown { const r = new Reader(b, most), v = r.get(); r.end(); return v; }

@@ -17,7 +17,6 @@
 - **Forgetting** writes "delete this at the server" in the same transaction, on each device that knows of the file. So it goes even if another device was still sending it.
 - **Undo** leaves the file where it is for as long as the Undo can be undone itself, 30 days. Then it goes at the server and on every device.
 - **No room** is said under the file, and it stays here. It is tried again each hour. A vault that only one device can open holds 5 MB, and that has a sentence of its own.
-- **"Give me everything" fetches what is not here,** and names what did not come.
 - **A picture is shown on the page, a PDF in a tab of its own, and nothing else is opened.** A file somebody was sent may hold a program, and in a tab from here it would run as ours. Such a file is saved.
 
 **Security**

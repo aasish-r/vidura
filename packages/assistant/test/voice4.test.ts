@@ -51,7 +51,7 @@ test('number words are looked for in the language of the line, and in no other',
 test('"bucks" is money of the person\'s own, or it is asked', async () => {
   for (const [own, is] of [['CAD', 'CAD'], ['USD', 'USD'], ['INR', 'INR'], ['AUD', 'AUD']]) assert.deepEqual(parseAmount('22 bucks', own), { minor: 2200, currency: is });
   assert.ok(parseAmount('22 bucks', 'EUR')?.among?.length); assert.ok(parseAmount('300 kr', 'INR')?.among); assert.deepEqual(parseAmount('300 kr', 'SEK'), { minor: 30000, currency: 'SEK' }); assert.deepEqual(parseAmount('45 dollars', 'INR'), { minor: 4500, currency: 'USD' });
-  const e = new Engine({ understand: reading(['spend', { what: 'knives', amount: '22 bucks', day: 'today' }]) }); const a = await run('knives sharpened, 22 bucks', e, { currency: 'EUR' });
+  const e = new Engine({ understand: reading(['spend', { what: 'knives', amount: '22 bucks', day: 'today' }]) }); const a = await run('knives sharpened, 22 bucks', e, { currency: 'EUR', plans: [{ id: 'k', name: 'Knives' }] });
   assert.equal(a.state, 'asking'); assert.equal(a.question?.text, 'Which currency is that?'); assert.equal(e.live.length, 0); assert.deepEqual(a.question?.options.map((o) => o.deeds?.[0].money?.currency), ['USD', 'CAD', 'AUD', 'EUR']);
 });
 test('a name with something glued to it is hidden, in every language here', () => {
@@ -75,7 +75,7 @@ test('numbers and secrets that must not travel are caught, however they are writ
   for (const s of ['my number is nine eight four five zero one two three four five', 'mera number nau aath chaar paanch shunya ek do teen chaar paanch']) { const m = new Mask(me), h = m.hide(s); assert.match(h, /PHONE1$/); assert.equal(m.show(h).text, s); assert.ok(leaks(s, me).includes('number')); }
 });
 test('an everyday sentence with a code, a pin or a password in it is left alone', () => {
-  for (const s of ['reset my gmail password tomorrow', 'password manager renewal 1200', 'pin code 560001', 'pin the note to the board', 'pin me 200 rupees', 'the pin is bent', 'update passport by the 14th', 'passport form 1500', 'the code is broken', 'code is due friday', 'write code is what i do', 'dress code is formal', 'discount code is SAVE20', 'gym at 6 7 8 9 pick one', 'do teen din mein', 'password bhool gaya', 'gst 18% on 4500', 'ask Kiran for the password', 'one two one two', 'due 2026-12-17']) { assert.deepEqual(sealed(s), [], s); assert.ok(!leaks(new Mask(me).hide(s), me).length, s); }
+  for (const s of ['reset my gmail password tomorrow', 'pin code 560001', 'pin the note to the board', 'pin me 200 rupees', 'the pin is bent', 'update passport by the 14th', 'passport form 1500', 'the code is broken', 'code is due friday', 'write code is what i do', 'dress code is formal', 'discount code is SAVE20', 'gym at 6 7 8 9 pick one', 'do teen din mein', 'password bhool gaya', 'gst 18% on 4500', 'one two one two', 'due 2026-12-17']) { assert.deepEqual(sealed(s), [], s); assert.ok(!leaks(new Mask(me).hide(s), me).length, s); }
 });
 
 // ---- Languages

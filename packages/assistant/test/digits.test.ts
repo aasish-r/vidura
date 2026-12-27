@@ -38,6 +38,10 @@ test('a number said in words is not filed either, whatever a reader makes of it,
     const a = await turn(s, e.hands('turn-1')); assert.ok(!JSON.stringify(a.deeds).includes(x.text), `${x.lang}: ${JSON.stringify(a.deeds)}`); assert.ok(!a.keep.includes(x.text), a.keep); assert.deepEqual(a.question?.options.map((o) => o.key), ['leave', 'write'], `${x.lang}: ${s}`);
   }), { numRuns: 600 }); assert.ok(reached > 500, `${reached} of 600`);
 });
+test('a row of figures is not cut short where the rest of it could be the number of a car', () => {
+  for (const n of ['tujuh lima lima kosong lima kosong tujuh kosong ok', 'satu lima lima kosong lima kosong tujuh kosong ok']) assert.equal(new Mask(me).hide(n), 'NUMBER1', n);
+  assert.match(new Mask(me).hide('my car is k a zero one a b one two three four'), /^my car is (?:VEHICLE|NUMBER)1$/);
+});
 test('a row that could be two things is the one that is asked about', async () => {
   for (const n of ['lima lima nol lima nol nol nol nol', 'lima lima nol satu lima lima satu dua tiga empat']) {
     const s = `the blue sofa ${n}`, m = new Mask(me); assert.match(m.hide(s), /NUMBER1/, s); const e = new Engine(); e.more.send = async (_, i) => ({ ok: true, out: { acts: [act('remember', { what: (i as { said: string }).said })], unsure: 'none' } });

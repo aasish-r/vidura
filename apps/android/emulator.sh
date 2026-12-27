@@ -21,10 +21,10 @@ put "$apks/app-debug.apk" && put "$apks/app-debug-androidTest.apk" || { echo "::
 case "${AGAIN:-}" in cuts*) read -r _ many only <<< "$AGAIN"; node "$here/cuts.mjs" "${many:-20}" "$((RANDOM * 32768 + RANDOM))" ${only:+"$only"} | tee "$pictures/checks.txt"; bad=${PIPESTATUS[0]}; adb logcat -d -v time '*:W' | grep -iE 'vidura|AndroidRuntime|FATAL' | tail -400 > "$pictures/log.txt"; exit "$bad";; esac
 # AGAIN="<name of a Kotlin test> <seconds>": only that one, forty times, each after a fresh install and that many seconds of rest, for one that fails at random.
 if [ -n "${AGAIN:-}" ]; then
-  read -r name rest <<< "$AGAIN"
+  read -r name rest <<< "$AGAIN"; case "$name" in *#*) ;; *) name="OnTheEmulatorTest#$name";; esac      # one of another class with its class before it: "GuardTest#..."
   for n in $(seq 40); do
     adb uninstall day.vidura.app.debug > /dev/null; put "$apks/app-debug.apk" > /dev/null || exit 1; adb logcat -c; sleep "${rest:-0}"
-    adb shell am instrument -w --no-hidden-api-checks -e class "day.vidura.app.OnTheEmulatorTest#$name" day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner > "$pictures/again-$n.txt"
+    adb shell am instrument -w --no-hidden-api-checks -e class "day.vidura.app.$name" day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner > "$pictures/again-$n.txt"
     adb logcat -d -v time > "$pictures/again-$n.log"; note=$(grep -o 'Android lost a leave' "$pictures/again-$n.log" | head -1)
     if grep -q '^OK (' "$pictures/again-$n.txt"; then echo "pass  $n  $note"; [ -n "$note" ] || rm "$pictures/again-$n".*; else echo "fail  $n  $note"; fi
   done | tee "$pictures/checks.txt"
@@ -35,9 +35,11 @@ if [ -n "${ONLY:-}" ]; then node "$here/device.ts" emulator "$pictures" | tee "$
 # HALF=1 or 2: half of what follows, for two phones side by side. Without it one phone does all of it.
 [ "${HALF:-}" = 1 ] || {
   # What stands in front is written down meanwhile. On 25 December six tests in a row said that the app was not in front, on one phone of four, and nothing told what was.
-  while :; do adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | sed "s/^/$(date +%T) /"; sleep 3; done > "$pictures/in-front.txt" & front=$!
+  # On 9414895a it did tell: the phone's own start page had stopped answering, and the box about it lay on top. device.ts answers such a box, and these tests cannot. So it is taken away beside them.
+  while :; do adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | sed "s/^/$(date +%T) /"; "$here/box.sh"; sleep 2; done > "$pictures/in-front.txt" & front=$!
   adb shell am instrument -w --no-hidden-api-checks day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
   kill "$front"; wait "$front" 2>/dev/null
+  grep '^note' "$pictures/in-front.txt"
   grep -q '^OK (' "$pictures/tests.txt" || { echo 'fail  The tests against the real keystore, alarms and Health Connect'; bad=1; echo 'note  In front while they ran:'; uniq -f 1 "$pictures/in-front.txt" | tail -40; }
 }
 adb logcat -c

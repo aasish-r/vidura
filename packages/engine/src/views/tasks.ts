@@ -7,10 +7,11 @@ export interface TaskViews {
     facts: { label: Text; value: Text; field?: string; raw?: unknown }[];         // field: may be edited with `edit`
     source?: { text: Text; go?: Go }; thread: { who: Text; when: Text; text: Text }[];
     buttons: { key: 'done' | 'early' | 'not-today' | 'place' | 'reopen'; label: Text; of?: string }[];   // of: that very dose, so that a press never means another one than the button named
+    given?: Row[];                    // what was told to be spent on it: each entry leads to its own page
     stop?: Text; ended?: true;       // stop: it repeats, and may end here. ended: it was stopped, and nothing can be done with it any more but Undo
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
-  bell: { in: Record<string, never>; out: { notice?: { text: Text; go: Go }; line: Line; tasks: Row[];
+  bell: { in: Record<string, never>; out: { notice?: { text: Text; go?: Go; /** Told until it has been read: the tap that says so, with `choose`. */ tap?: { turn: string; key: string; label: Text } }; line: Line; tasks: Row[];
     /** Who can open the records changed: one row for each who came or went, for two weeks. */
     told?: { rows: Row[]; foot: Text };
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */

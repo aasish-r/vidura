@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { log, where } from '../src/log.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 test('a line holds its five fields, whatever it was given', (t) => {
   const lines: string[] = []; t.mock.method(console, 'log', (s: string) => { lines.push(s); });
@@ -21,7 +22,7 @@ test('a message that looks like a place is not taken for one', () => {
   odd.stack = 'my-private-word.ts:42:7'; assert.equal(where(odd), 'Error');
 });
 test('a long message or a long line ends at once', () => {
-  const letters = 'a'.repeat(60_000), from = performance.now(), odd = new Error('x'); odd.stack = `Error: x\n    at ${letters}`;
+  const letters = 'a'.repeat(60_000), from = own(), odd = new Error('x'); odd.stack = `Error: x\n    at ${letters}`;
   assert.equal(where(odd), 'Error'); assert.match(where(new Error(`x\n    at ${letters}`)), /^Error log\.unit\.test\.ts:\d+$/);
-  assert.ok(performance.now() - from < 200, `${performance.now() - from} ms`);
+  const took = own() - from; assert.ok(took < 200, `${took} ms`);
 });

@@ -1,6 +1,7 @@
 // The first sentence of a day used to pay for every rule at once: a browser reads a long expression only when it first runs, and all of them together take two seconds on a slow phone.
 // So in the quiet after the first day a few sentences are read that nobody said. Their hands hold nothing: nothing is looked up, written down, sent or shown.
 import { lacksIndia } from './numbers.ts';
+import { lacksList } from './sealed.ts';
 import { danger, doubtful } from './care.ts';
 import { guard, rules } from './guard.ts';
 import type { Hands } from './hands.ts';
@@ -21,5 +22,5 @@ const request = (said: string) => written('understand', { now: 'Thursday, 1 Janu
 /** `breath` lets everything else have its turn between two pieces, a sentence that is said meanwhile too. */
 export async function practise(breath: () => Promise<void>): Promise<void> {
   await makeReady(breath); for (const r of rules()) { warm(r); await breath(); }
-  for (const s of SAID.filter((x) => !lacksIndia(x))) for (const part of [() => sealed(s), () => readsAlone(s), () => leaks(s, NOBODY.me), () => new Mask(NOBODY.me).hide(s), () => danger(s), () => doubtful(s), () => guard(s), () => leaks(request(s), NOBODY.me), () => turn(s, NOBODY)]) { await part(); await breath(); }
+  for (const s of SAID.filter((x) => !lacksIndia(x) && !lacksList(x))) for (const part of [() => sealed(s), () => readsAlone(s), () => leaks(s, NOBODY.me), () => new Mask(NOBODY.me).hide(s), () => danger(s), () => doubtful(s), () => guard(s), () => leaks(request(s), NOBODY.me), () => turn(s, NOBODY)]) { await part(); await breath(); }
 }

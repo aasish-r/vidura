@@ -2,7 +2,7 @@
 // Nothing is said about the next dose. After "threw it up" the mark stays, because without it the tablet would ring again, and that would be advice to take another.
 // No clinician and no native speaker has read these words.
 import { fold } from '@vidura/core';
-import { LINES } from './care.ts';
+import { LINES, nearOf } from './care.ts';
 import type { Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
@@ -25,5 +25,5 @@ export function besideOf(said: string, meds: Medicine[]): 'twice' | 'threw' | un
 /** Twice can be the plan: with as many of its hours over and none of them marked, it is those. */
 export const planned = (said: string, m: Medicine, meds: Medicine[], now: string): { id: string; at: string }[] | undefined => { const n = THRICE.test(flat(said)) ? 3 : 2, all = [...new Map(meds.filter((x) => fold(x.name) === fold(m.name)).flatMap((x) => x.doses ?? []).map((x) => [x.id, x])).values()].filter((x) => x.at <= now); return all.length === n && all.every((x) => !x.took) ? all : undefined; };
 export function besideLine(is: 'twice' | 'threw', h: Hands, v: Voice): string {
-  const quiet = { ...v, address: '' }, number = LINES[h.me.country]?.danger; return is === 'threw' ? say('threwUp', {}, quiet) : `${say('tookTwice', {}, quiet)} ${number ? say('unwellCall', { number }, quiet) : say('unwellLocal', {}, quiet)}`;
+  const quiet = { ...v, address: '' }, number = LINES[nearOf(h.me)]?.danger; return is === 'threw' ? say('threwUp', {}, quiet) : `${say('tookTwice', {}, quiet)} ${number ? say('unwellCall', { number }, quiet) : say('unwellLocal', {}, quiet)}`;
 }

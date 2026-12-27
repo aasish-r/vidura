@@ -11,8 +11,23 @@ export function listen(context: BrowserContext): string[] {
   context.on('weberror', (e) => { wrong.push(e.error().message); });
   return wrong;
 }
+/** From an empty page WebKit changes its process because of our Cross-Origin-Opener-Policy, and on a busy machine it loses the answer to that first request and waits for ever. It is not our page:
+ *  one of ten lines with that header lost 4 of 856 first openings, all of them open at the second try, and without the header none of 1,497 was lost (26 December 2026). Whoever sees nothing come opens it again, and so does a test.
+ *  Only the first opening of a window, only in WebKit, and only when not even an answer has come: a page of ours that opens slowly, or not at all, still fails. */
+export function opensAgain(context: BrowserContext, after = 8000): void {
+  const watch = (page: Page) => {
+    const goto = page.goto.bind(page);
+    page.goto = async (url, how) => {
+      if (page.url() !== 'about:blank') return goto(url, how);
+      let answered = false; page.on('response', (r) => { if (r.request().isNavigationRequest()) answered = true; }); const first = goto(url, how); let lost = false;
+      await Promise.race([first.catch(() => {}), new Promise<void>((y) => { setTimeout(() => { lost = !answered; y(); }, after); })]); if (!lost) return first;
+      first.catch(() => { /* the second one took its place */ }); console.log(`WebKit lost the answer to its first request, ${url} is opened again`); return goto(url, how);
+    };
+  };
+  context.pages().forEach(watch); context.on('page', watch);
+}
 export const test = base.extend<{ uncaught: undefined }>({
-  uncaught: [async ({ context }, use) => { const wrong = listen(context); await use(undefined); expect(wrong, 'no error that nobody caught').toEqual([]); }, { auto: true }],
+  uncaught: [async ({ context, browserName }, use) => { const wrong = listen(context); if (browserName === 'webkit') opensAgain(context); await use(undefined); expect(wrong, 'no error that nobody caught').toEqual([]); }, { auto: true }],
 });
 /** Leaves the app for a page without any script, so that the next address is opened from nothing. Not through `about:blank`: from there WebKit changes its process because of our
  *  Cross-Origin-Opener-Policy, and on a busy machine it then loses the answer to the first request and waits for ever (8 of 100 openings in a row of twelve, none without that header, none this way). */

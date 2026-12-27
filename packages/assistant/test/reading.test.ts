@@ -8,7 +8,7 @@ import { lineFaults } from '../src/check.ts';
 import { heard, owed, pushed, settle, sold, ticked, toReading, unasked } from '../src/read-rules.ts';
 import { danger, doubtful } from '../src/care.ts';
 import { resolveDay, resolveWhen } from '../src/days.ts';
-import { advice, limit, oversteps } from '../src/limits.ts';
+import { advice, limit } from '../src/limits.ts'; import { oversteps } from '../src/oversteps.ts';
 import { addressAsked, read } from '../src/reader.ts';
 
 const evals = (f: string) => fs.readFileSync(new URL(`../../../evals/${f}`, import.meta.url), 'utf8').trim().split('\n'), today = '2026-12-17';

@@ -39,9 +39,9 @@ test('an event for whole days keeps its days in every zone, and cancelled or dec
   const b = body(raw({ calendar: { from: T, to: T + H, rows: [
     { ...row, id: '1', from: Date.parse('2026-12-24T00:00:00Z'), to: Date.parse('2026-12-26T00:00:00Z'), allDay: true, title: 'Holiday' },
     { ...row, id: '2', from: T, to: T + H, allDay: false, title: ' Dentist ', place: 'Clinic' },
-    { ...row, id: '3', from: T, to: T + H, allDay: false, title: 'Off', gone: true }, { ...row, id: '4', from: T, to: T + H, allDay: false, title: '' }] } }), 'calendar');
+    { ...row, id: '3', from: T, to: T + H, allDay: false, title: 'Off', gone: true }, { ...row, id: '4', from: T, to: T + H, allDay: false, title: '' }, { ...row, id: '5', from: T, to: T + H, allDay: false, title: 'Invited', open: true }] } }), 'calendar');
   assert.ok('events' in b);
-  assert.deepEqual(b.events, [{ id: '1', title: 'Holiday', calendar: 'Home', day: '2026-12-24', last: '2026-12-25' }, { id: '2', title: 'Dentist', calendar: 'Home', place: 'Clinic', from: T, to: T + H }]);
+  assert.deepEqual(b.events, [{ id: '1', title: 'Holiday', calendar: 'Home', day: '2026-12-24', last: '2026-12-25' }, { id: '2', title: 'Dentist', calendar: 'Home', place: 'Clinic', from: T, to: T + H }, { id: '5', title: 'Invited', calendar: 'Home', open: true, from: T, to: T + H }]);
 });
 
 test('cycle days are the days written down, once each', () => {

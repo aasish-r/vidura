@@ -35,7 +35,7 @@ export function HealthScreen() {
 | `parts/words.tsx` | `Voice` (Vidura speaking), `Title`, `Said`, `Card`, `Button`, `Pair`, `Undo`, `Segmented`, `Field`, `FootNote`, `Hidden` |
 | `parts/rows.tsx` | `DayRow`, `NowRow`, `SleepBand`, `StripRow`, `ListRow`, `TaskRow`, `GroupHead`, `Facts` |
 | `parts/drawing.tsx` | `Lanes` and `Lane`, `LineSpark`, `Bars`, `ShareBar` |
-| `parts/futures.tsx`, `timetable.tsx` | Two futures with "It costs"; the week |
+| `parts/futures.tsx`, `timetable.tsx` | Two futures with "What changes"; the week |
 | `parts/link.tsx` | `To`, a real link to a place |
 | `engine.ts` | `useView`, `run` for a command, `status` |
 | `screens/keys/gate.tsx` | `useLock`: `ask` opens the lock for one step, `gate` is what to draw meanwhile. `LockOffer` in `devices.tsx` offers a passkey or a paper key |

@@ -146,7 +146,7 @@ What the walks change:
 - **Thiago's no must come quickly.** "Add Camila" answers: *I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this phone.*
 - **"Did I take it?"** needs three different answers: taken, with the time; not marked; and not due yet. "Not marked" must never read as "not taken".
 - **Rosa's record for her father** is the case the philosophy leaves open. The first build should allow it as drawn for "someone in your care", since that is who will come.
-- **Leaving.** "Give me everything" and "Forget everything" should work from the say bar on the first day. The drawn screens are silent on both; the lead has put them in the first build.
+- **Leaving.** "Forget everything" should work from the say bar on the first day. The drawn screens are silent on it; the lead has put it in the first build. "Give me everything" was in it too and is out for now, by the owner's word of 25 December 2026.
 
 ## Three moments worth making extraordinary
 
@@ -168,7 +168,7 @@ Someone empties their head in one breath, and it lands in the right places while
 
 Today the two futures are two lists of words. The philosophy promises more: the Goa line "bends by ₹600 in one future and stays whole in the other". Nobody drew the bend.
 
-- Inside each future, under "It costs", draw the parts that exist: the `strip` for a day that moves, or a short length of the line for a goal that bends. Same component, 10 to 40 px high. Nothing new to learn.
+- Inside each future, under "What changes", draw the parts that exist: the `strip` for a day that moves, or a short length of the line for a goal that bends. Same component, 10 to 40 px high. Nothing new to learn.
 - Touching a future marks it with the 2 px edge and redraws only what differs, in 240 ms. With reduced motion it simply changes.
 - After the choice, the day itself shows what moved, with Undo. No further word about the cost.
 - **Bar:** a person can say what each way costs after five seconds, without reading aloud.

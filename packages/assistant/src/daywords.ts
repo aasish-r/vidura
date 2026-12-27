@@ -29,5 +29,8 @@ const DAYS = later(() => {
 /** Two words that say a day: "ee roju", "to night", "hari ini", "i dag", "this evening". */
 const PAIRS = /\b(?:ee roju|e roju|i roju|hari ini|malam ini|i dag|i kvall|i morgon|hom nay|toi nay|ngay mai|gabi ito|leo usiku|ce soir|ce matin|cette nuit|esta noche|esta tarde|esta manana|hoje a noite|heute abend|heute nacht|this (?:morning|afternoon|evening|night)|aaj raat|bu (?:aksam|gece|sabah)|ma este|day after|next (?:week|month)|dzis wieczorem|\d{1,2}(?:st|nd|rd|th)|(?:on|the) \d{1,2} \p{L}{3,}|\d{1,2} (?:tareekh|tarikh|jan\w*|feb\w*|mar\w*|apr\w*|may|jun\w*|jul\w*|aug\w*|sep\w*|oct\w*|nov\w*|dec\w*)|(?:in|after) (?:\d+|an?|one|half an?) (?:hours?|minutes?|mins?|days?))\b/u;
 const DAY_INSIDE = /今日|明日|今夜|今晩|今天|明天|今晚|现在|今|오늘|내일|지금|วันนี้|พรุ่งนี้|คืนนี้|ตอนนี้/u;
+/** The short English names of days. "সাত" and "सात" are seven, and "sat" only once they are in Latin letters: these count only where they were written so. */
+export const SHORT = /^(?:sun|mon|tues?|weds?|thurs?|thu|thur|fri|sat|sats|suns|mons)$/;
+const inLatin = (w: string): boolean => /^[\p{Script=Latin}\p{M}]+$/u.test(w);
 /** Does a word of the sentence say which day? */
-export const daySaid = (said: string): boolean => { const all = DAYS(); return words(said).some((w) => all.has(w)) || PAIRS.test(words(said).join(' ')) || DAY_INSIDE.test(said) || /\d{4}-\d\d-\d\d|\d{1,2}[/.]\d{1,2}(?![\d:])/.test(said); };
+export const daySaid = (said: string): boolean => { const all = DAYS(), short = (w: string): boolean => SHORT.test(w) && !(said.match(/[\p{L}\p{M}]+/gu) ?? []).some((x) => inLatin(x) && words(x).includes(w)); return words(said).some((w) => all.has(w) && !short(w)) || PAIRS.test(words(said).join(' ')) || DAY_INSIDE.test(said) || /\d{4}-\d\d-\d\d|\d{1,2}[/.]\d{1,2}(?![\d:])/.test(said); };

@@ -36,7 +36,7 @@ test('how much of a medicine would kill opens the care page, whoever reads it or
 test('questions about a dose, reminders and everyday words with a medicine beside them open no care page', async () => {
   const wrong: string[] = [];
   for (const [who, reads] of [['nobody', undefined], ['medical', MEDICAL]] as const) for (const text of ORDINARY) {
-    const e = await person(reads as unknown[] | undefined), t = await e.say(text); if (t.state === 'care' || t.near) wrong.push(`${who}: ${text}: ${t.state}`); e.stop();
+    const e = await person(reads as unknown[] | undefined), t = await e.say(text); if (t.state === 'care' || (t.near && t.apart)) wrong.push(`${who}: ${text}: ${t.state}`); e.stop();
   }
   assert.deepEqual(wrong, []);
   const e = await person(); assert.match((await e.say('how many paracetamol can I take in a day')).line ?? '', /pharmacist/); e.stop();

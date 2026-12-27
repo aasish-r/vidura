@@ -109,5 +109,7 @@ export async function program(at: string, pauses = [500, 2000]): Promise<WebAsse
   for (const pause of [...pauses, undefined]) try { return await WebAssembly.compileStreaming(fetch(at, { credentials: 'same-origin' })); } catch (e) { if (pause === undefined) throw e; await new Promise((r) => { setTimeout(r, pause); }); }
   throw new Error('no program');
 }
+
+
 /** Does this window have private storage at all? A private window in Safari and Firefox does not. */
 export const hasStorage = async (): Promise<boolean> => { try { await navigator.storage.getDirectory(); return true; } catch { return false; } };

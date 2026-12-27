@@ -1,6 +1,6 @@
 // Is somebody having a bad day? Read on the device, from their own words, for two things only: nothing is offered then, and words like these are never quoted back.
 // docs/design/first-week.md: "none on a bad day", and "never words said in anger, grief or pain". It fires too often on purpose: what it costs is an offer that comes a day later.
-import { doubtful } from './care.ts';
+import { uneasy } from './care.ts';
 import { grief, tender } from './tender.ts';
 
 /** Anger, sadness, fear, shame, pain, and what turns a life over. English and Hinglish. */
@@ -16,6 +16,6 @@ const LOW = new RegExp(`(?<!\\p{L})(?:${[
 const LOW_TOO = /(?<!\p{L})(?:tristes?|tristeza|enojad[oa]|enfadad[oa]|furios[oa]s?|rabia|odio|llor\p{L}+|pele[ée]|discut\p{L}+|divorcio|soledad|miedo|raiva|ódio|chor(?:ei|ando|ar)|brig(?:a|uei|amos)|divórcio|saudades?|medo|colère|fâchée?s?|déteste|pleur\p{L}+|disput\p{L}+|peur|deuil|traurig\p{L}*|wütend\p{L}*|hasse|geweint|weine|streit|gestritten|scheidung|angst|arrabbiat[oa]|litigat[oa]|piang\p{L}+|pianto|paura|divorzio|sedih|marah|menangis)(?!\p{L})/iu;
 /** The same in the scripts of India, by the words that leave no doubt. */
 const LOW_INDIC = /गुस्स|नफ़?रत|झगड़|लड़ाई|दुख|दुःख|उदास|रो रह|रोना|रोई|रोया|दर्द|तकलीफ|तकलीफ़|गुज़?र गय|मृत्यु|मौत|देहांत|निधन|अकेल|डर लग|కోపం|బాధ|ఏడ్|చనిపో|மரண|இறந்த|கோப|அழுத|வருத்த|வலி/u;
-export const low = (text: string): boolean => LOW.test(text) || LOW_TOO.test(text) || LOW_INDIC.test(text) || grief(text) || doubtful(text);
+export const low = (text: string): boolean => LOW.test(text) || LOW_TOO.test(text) || LOW_INDIC.test(text) || grief(text) || uneasy(text);
 /** Words that may be shown to their owner again beside a choice. Everything about health is left out too, and a script these rules do not read: in doubt nothing is quoted. */
 export const quotable = (text: string): boolean => !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(text) && !low(text) && !tender(text);

@@ -1,7 +1,7 @@
 // A line that a model wrote gives no advice, no verdict on a body, nothing about a medicine and no forecast, in every language that Vidura answers in.
 // Nobody who grew up with the five languages has read these lines yet.
 import assert from 'node:assert/strict'; import { test } from 'node:test';
-import { CLAIMED, type Claimed } from '../src/abroad.ts'; import { lineFaults } from '../src/check.ts'; import { oversteps } from '../src/limits.ts';
+import { CLAIMED, type Claimed } from '../src/abroad.ts'; import { lineFaults } from '../src/check.ts'; import { oversteps } from '../src/oversteps.ts';
 
 /** Told what to do, twice; a reading judged; a medicine, polite and short; a forecast; praise; the person. */
 const BAD: Record<Claimed, string[]> = {

@@ -17,6 +17,10 @@ data class Ring(
     /** What an answer settles: everything about the same thing, or this ring alone. Also its place on the screen, so a second ring takes the place of the first. */
     val key get() = about ?: "#$id"
 
+    /** What the notice says. For a locked phone it is `locked` and nothing beside it: `title` and `body` are the person's own words. */
+    fun says(toLocked: Boolean) = if (toLocked) Words(locked) else Words(title, body ?: locked.takeIf { it != title })
+    data class Words(val title: String, val text: String? = null)
+
     /** How loud it is, and nothing about when. A thing on the list rings at its minute and stays quiet; what may drift was never loud. */
     val loud get() = exact && !soft
 

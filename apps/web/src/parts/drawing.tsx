@@ -196,22 +196,3 @@ export const Bars = ({ bars }: { bars: { label: string; share?: number; text: st
   <ul role="list" class="bars">{bars.map((b) => <li key={b.label}><span>{b.label}</span>{b.share === undefined ? <i class="no-bar" /> : <i class="bar"><b style={{ width: `${pin(b.share)}%` }} /></i>}<span class="right">{b.text}</span></li>)}</ul>
 );
 
-const shade = (b: { unseen?: true }, i: number) => (b.unseen ? 'unseen' : `share-${Math.min(i + 1, 5)}`);
-/** Shares of one whole, with a dashed part for what was not seen, and the same parts by name under it. One that is too thin to see is still in the list. */
-export const ShareBar = ({ shares }: { shares: Bar[] }) => {
-  const all = shares.reduce((n, s) => n + s.share, 0);
-  return (
-    <>
-      <div class="share-bar" aria-hidden="true">{shares.map((s, i) => s.share >= all * 0.02 && <i key={s.label} class={shade(s, i)} style={{ flexGrow: s.share }} />)}</div>
-      <ul role="list" class="shares">{shares.map((s, i) => <li key={s.label}><i class={shade(s, i)} /><span>{s.label}</span><span class="right">{s.text}</span></li>)}</ul>
-    </>
-  );
-};
-
-/** Twelve weeks of something that is counted. An empty square is a week with none noted; before the first one there is no square at all. */
-export const Weeks = ({ weeks, months = [] }: { weeks: NonNullable<Card['weeks']>; months?: string[] }) => (
-  <div class="weeks" role="img" aria-label={`${COPY.lastWeeks}. ${weeks.map((w) => w.text).join('. ')}.`}>
-    <div>{weeks.map((w) => <i key={w.text} class={w.is} />)}</div>
-    <p aria-hidden="true">{months.map((m) => <span key={m}>{m}</span>)}</p>
-  </div>
-);

@@ -1,6 +1,6 @@
 // What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
 import { parseAmount } from './amounts.ts';
-import { addDays, dow, nightOf, type Day } from '@vidura/core';
+import { addDays, dow, MONEY_RESTS, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands, Rings } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
@@ -9,6 +9,7 @@ import { aroundNow, dayAs } from './tongues.ts';
 import { inSentence } from './phrase.ts';
 import { TODO } from './shapes.ts';
 import { onDays, rhythmText } from './rhythm.ts';
+import { strange } from './medicine.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
@@ -38,6 +39,11 @@ export function whenText(w: When, h: Speaker, v: Voice): string {
   return day;
 }
 
+/** "Friday now holds the 8 hours of Monday. 6 hours stay on Tuesday." Never that the whole work is somewhere where a part of it is. */
+export function partLine(p: { to: string; n: number; from: string; stays: { day: string; n: number }[] }, h: Speaker, v: Voice): string {
+  const len = (n: number): string => (n < 60 ? `${n} min` : v.other ? `${Math.round(n / 15) / 4} h` : v.lang === 'hi' ? `${Math.round(n / 15) / 4} ghante` : n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`), day = (d: string): string => whenText({ day: d as Day }, h, v);
+  return `${say('partNow', { when: cap(day(p.to)), n: len(p.n), day: day(p.from) }, v)} ${say('partStays', { list: p.stays.map((x) => `${day(x.day)}: ${len(x.n)}`).join(', ') }, v)}`;
+}
 /** "Metformin: off from Tue 5 Jan to Thu 7 Jan. It rings again on Fri 8 Jan." The same before the yes and after it. */
 export function offLine(d: Deed, thing: string, h: Speaker, v: Voice): string {
   const s = d.pause!.says!, quiet = { ...v, address: '' }, day = dayIn(h, v);
@@ -73,14 +79,22 @@ export function butNot(d: Deed, h: Speaker, v: Voice): string {
 }
 /** What was moved, done, cancelled or forgotten is not "kept": of up to four things each is said by itself (proposal 068). */
 const changed = (deeds: Deed[]): boolean => deeds.length > 1 && deeds.length < 5 && deeds.some((d) => ['move', 'done', 'drop', 'forget'].includes(d.do)) && !deeds.some((d) => d.heard);
+/** A medicine, or a name that nobody can place and that comes again: "Zorvex, 08:00, daily" may be a tablet that no list knows. */
+export const mayRing = (d: Deed): boolean => !!d.dose || ((d.do === 'task' || d.do === 'event') && !!d.repeat && strange(d.what.trim().toLowerCase().replace(/ \d.*$/, ''), []));
+/** "Two things, both kept." did not say that both ring from now on: one of the two was a tablet that somebody had just left off (#159). So beside a medicine every thing is named, with its hour and its day.
+ *  Past four the medicines are, each of them, and the rest is a number. */
+function each(deeds: Deed[], h: Speaker, v: Voice): string | undefined {
+  if (deeds.length < 2 || !deeds.some(mayRing)) return undefined;
+  const pills = deeds.filter(mayRing), rest = deeds.length - pills.length, all = deeds.length < 5 || rest < 2 ? deeds : pills, part = deeds.find((d) => d.part && d.money && d.who?.name && d.do === 'spend'), quiet = plainVoice(v);
+  return [...new Set(all.map(({ heard: _, ...d }) => done([d], h, quiet))), ...(part ? [say('partTheirs', { amount: h.f.money(part.money!.minor, part.money!.currency), who: cap(part.who!.name) }, quiet)] : []), ...(all === deeds ? [] : [say('andMore', { n: count(rest, v.other ?? v.lang).toLowerCase() }, quiet)]), ...(deeds.some((d) => d.heard) ? [say('heardSeveral', { n: count(deeds.length, v.other ?? v.lang) }, quiet)] : [])].join(' ');
+}
 function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   if (changed(deeds)) return [...deeds.map((d) => done([d], h, plainVoice(v))), ...(untold === undefined ? [] : [notTold(untold, v)])].join(' ');
+  const named = each(deeds, h, v); if (named) return untold === undefined ? named : `${named} ${notTold(untold, v)}`;
   // Two sentences at the most, so with several things at once this one goes before the one about a day that is missing: that stands in the list.
   if (untold !== undefined && deeds.length) return `${deeds.length === 1 ? done(deeds, h, v) : say(deeds.length === 2 ? 'both' : 'several', { n: count(deeds.length, v.other ?? v.lang) }, v)} ${notTold(untold, v)}`;
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
-    // Two medicines are not only "kept": it is said when each of them rings.
-    if (deeds.length < 5 && deeds.every((d) => d.dose && (d.when.at || d.turn) && !d.heard)) return deeds.map((d) => done([d], h, plainVoice(v))).join(' ');
     const n = count(deeds.length, v.other ?? v.lang);
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);
@@ -98,12 +112,12 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   if (d.rests?.length && (d.do === 'drop' || d.left)) { const at = d.turn?.at ?? d.when.at!; return say(d.turn ? 'doseOff' : 'hourOff', { thing, time: h.f.clock(at), times: d.rests.map((x) => h.f.clock(`${h.me.today}T${x}`)).join(', ') }, plainVoice(v)); }
   if (d.stays && d.dose && d.when.at) return say('fromTomorrow', { thing, time: h.f.clock(d.when.at), at: h.f.clock(d.stays) }, plainVoice(v));
   switch (d.do) {
-    case 'spend': return d.what ? say('money', { amount, kind: d.what, day: paid }, v) : say('moneyBare', { amount, day: paid }, v);
+    case 'spend': if (d.on) return say('planSpent', { amount, plan: d.on.name, day: paid }, v); if (MONEY_RESTS && !d.repeat) return say('noted', {}, v); return d.what ? say('money', { amount, kind: d.what, day: paid }, v) : say('moneyBare', { amount, day: paid }, v);
     case 'receive': return d.what ? say('moneyIn', { amount, kind: d.what, day: paid }, v) : say('moneyInBare', { amount, day: paid }, v);
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
     case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
-      const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
+      const thing = cap([(d.dose || d.what).trim(), amount, d.work?.text ?? ''].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
       if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) return say('onceDose', { thing, when }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
@@ -111,17 +125,19 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
       if (!when) return d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }
-    case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
+    case 'move': return when ? say('moved', { thing, when }, v) : d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);
     case 'drop': if (d.pause?.says) return offLine(d, d.pause.at ? `${thing}, ${h.f.clock(`${h.me.today}T${d.pause.at}`)}` : thing, h, v); if (d.from) return say('droppedFrom', { thing, day: when || whenText({ day: d.from }, h, v) }, v); if (d.turns && d.when.untilDay) return say('droppedDay', { thing, day: rhythmText({ ...(d.when.day ? { from: d.when.day } : {}), until: d.when.untilDay }, v.other ?? v.lang ?? 'en', (x) => whenText({ day: x }, h, v)) }, v); return d.when.day || (d.turns && when) ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
     case 'log': if (d.flow) return say(d.flow === 'in' ? 'putIn' : 'tookOut', { thing, amount: amount || h.f.money(parseAmount(d.measure!.text, h.me.currency)!.minor, parseAmount(d.measure!.text, h.me.currency)!.currency), day }, v); if (d.turn && d.dose && !d.left) return say('doseTaken', { thing: d.when.day && d.when.day < h.me.today ? `${cap(d.dose)}, ${whenText({ day: d.when.day }, h, v)}` : cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
     case 'track': return say('counting', { thing }, v);
-    case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat], day: whenText({ day: d.when.day }, h, v) }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
+    case 'goal': if (d.sum) return when ? say('thing', { thing, when }, v) : say('thingNoDay', { thing }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);
+    case 'who_is': return say(d.what ? 'whoNoted' : 'kept', { name: d.who?.name ?? '' }, v);
     case 'address': return say('addressed', {}, v);
-    case 'correct': return d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
+    case 'correct': return d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
     case 'forget': return say('forgotten', {}, v);
-    case 'note': return say('noted', {}, v);
+    // Whoever was misheard sees it here: "Lunch 500", and it was 450.
+    case 'note': return d.sum ? say('sumNoted', { words: d.what.trim().replace(/[.!]+$/, '').slice(0, 160) }, plainVoice(v)) : say('noted', {}, v);
     default: return say('kept', {}, v);
   }
 }

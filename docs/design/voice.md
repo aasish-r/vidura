@@ -27,7 +27,7 @@ It is a program and says so when asked. It says "I". Nobody writes "he" or "she"
 
 | Say | Not |
 | --- | --- |
-| It costs | Warning, impact, trade-off |
+| What changes | It costs, warning, impact, trade-off |
 | X takes Z from Y | X fits, with Y shorter by Z. Unfortunately, you can't |
 | nothing at all, when nothing moves | moves nothing else, no day has to change |
 | moved | rescheduled, postponed |

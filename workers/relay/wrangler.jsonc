@@ -11,6 +11,8 @@
   "limits": { "cpu_ms": 1000 },
   "exports": { "Till": { "type": "durable-object", "storage": "sqlite" }, "Tally": { "type": "durable-object", "storage": "sqlite" } },
   "durable_objects": { "bindings": [{ "name": "TILL", "class_name": "Till" }, { "name": "TALLY", "class_name": "Tally" }] },
+  // Totals of a month from the vault's Worker, by a way in that gives nothing else (workers/vault/src/people.ts). The vault goes online first.
+  "services": [{ "binding": "PEOPLE", "service": "vidura-vault", "entrypoint": "People" }],
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
   // Looks whether the fixed instructions want a call that keeps them warm: docs/decisions/121.
   "triggers": { "crons": ["*/10 * * * *"] },

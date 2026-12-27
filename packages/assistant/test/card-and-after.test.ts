@@ -15,8 +15,8 @@ test('"after 3 pm" is three, and the name of the thing ends before "after". Befo
   for (const said of ['Remind me to call the bank before 3 pm', 'remind me to call the bank 10 minutes after 3 pm', 'remind me to call the bank after 3 pm meeting', 'remind me to wait until 3 pm']) assert.equal(await filed(said), 'asking', said);
 });
 test('an hour of today that is over is not filed for "after"', async () => { for (const said of ['call the bank after 9 am today', 'remind me to call the bank after 9 am today']) assert.deepEqual((await say(said)).deeds.filter((d) => d.when.at), [], said); });
-test('what was bought and paid with a card is a spend, and no code', async () => {
-  for (const [said, what, minor] of [['Petrol 2000 on my HDFC card', 'petrol', 200000], ['petrol 500 on card', 'petrol', 50000], ['Groceries 1450 on my card', 'groceries', 145000], ['Paid 2000 for petrol on my HDFC card', 'petrol', 200000]] as const) { const a = await say(said); assert.deepEqual(a.deeds.map((d) => [d.do, d.what.toLowerCase(), d.money?.minor]), [['spend', what, minor]], said); }
+test('what was bought and paid with a card is kept as a note, and is no code', async () => {
+  for (const said of ['Petrol 2000 on my HDFC card', 'petrol 500 on card', 'Groceries 1450 on my card', 'Paid 2000 for petrol on my HDFC card']) { const a = await say(said); assert.notEqual(a.state, 'stopped', said); assert.deepEqual(a.deeds.map((d) => [d.do, d.what, d.money]), [['note', said, undefined]], said); }
   for (const said of ['Amazon 1499 on card', 'Lunch and coffee 640 on my card', 'Swiggy 640 on ICICI card today', 'netflix 6,499 on my card']) assert.deepEqual(sealed(said), [], said);
 });
 test('and a figure that may be the PIN of a card still stops, whatever stands round it', () => {
@@ -25,8 +25,10 @@ test('and a figure that may be the PIN of a card still stops, whatever stands ro
 const THEIRS = ['Kiran paid 500 on her card', 'Kiran bought groceries 900 on her card', 'Kiran paid 500 from her account', 'Asha paid for lunch 400 from her account', 'Paid 2000 from her account', 'Lunch 400 on Kiran card', "Lunch 400 on kiran's card", 'Lunch 400 from Amma account', "Lunch 400 on my wife's card", 'Lunch 400 on my husband card', 'lunch 400 on Asha HDFC card', 'Lunch 400 on their card', 'Kiran ke card se 400 ka lunch'];
 test('what was paid with a card or from an account that may be somebody else\'s is never counted unasked, by the phone or after a model read it', async () => {
   for (const said of THEIRS) {
-    assert.ok(othersCard(said), said); assert.deepEqual((await say(said)).deeds, [], said);
-    const e = new Engine({ understand: { acts: [act('spend', { what: 'lunch', amount: '400', day: 'today' })], unsure: 'none' } }), a = await turn(said, e.hands()); assert.deepEqual(e.live, [], said); if (e.sent.length) { assert.equal(a.state, 'asking', said); assert.deepEqual(a.question?.options.map((o) => [o.key, !!o.deeds?.length]), [['yes', true], ['no', false]], said); }
+    assert.ok(othersCard(said), said); assert.ok((await say(said)).deeds.every((d) => d.do === 'note' && !d.money), said);
+    const e = new Engine({ understand: { acts: [act('spend', { what: 'lunch', amount: '400', day: 'today' })], unsure: 'none' } }), a = await turn(said, e.hands()); assert.ok(e.live.flatMap((x) => x.deeds).every((d) => d.do === 'note' && !d.money), said); assert.equal(a.question, undefined, said);
+    // For a plan it would be counted, so whose money it was is still asked.
+    if (/lunch/i.test(said)) { const p = new Engine({ understand: { acts: [act('spend', { what: 'lunch', amount: '400', day: 'today' })], unsure: 'none' } }), h = p.hands(), b = await turn(said, { ...h, me: { ...h.me, plans: [{ id: 'l', name: 'Lunch' }] } }); assert.deepEqual(p.live, [], said); assert.deepEqual(b.question?.options.map((o) => [o.key, !!o.deeds?.length]), [['yes', true], ['no', false]], said); }
   }
   for (const said of ['Lunch 400 on my card', 'lunch 400 on HDFC credit card', 'petrol 500 on card', 'paid 400 from my savings account', 'Spent 200 on a birthday card', 'recharged 200 on my metro card', 'HDFC ke card se 400 ka lunch', 'mere card se 400 ka lunch']) assert.equal(othersCard(said), false, said);
 });

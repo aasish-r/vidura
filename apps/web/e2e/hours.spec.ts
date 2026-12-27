@@ -1,4 +1,5 @@
 // A medicine whose hour is still open: the question stands on top of the day until it is answered, and where nothing can ring that is said at once. The phone is played.
+import { medicinesOpen } from './opens.ts';
 import { expect, type Page, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { playShell, wire } from './wire.ts';
@@ -14,7 +15,7 @@ async function phone(page: Page, ring: 'yes' | 'no') {
     w.Capacitor.nativePromise = async (p, m, o) => { if (p === 'Reminders' && m === 'leave') return { ring: w.leave, exact: true }; if (p === 'Shell' && m === 'settings') { w.asked.push(JSON.stringify(o)); return {}; } return before(p, m, o); };
   }, ring);
 }
-async function begin(page: Page) { await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(SAID); await page.keyboard.press('Enter'); await expect(page.getByRole('button', { name: '06:00' }).first()).toBeVisible(); }
+async function begin(page: Page) { await medicinesOpen(page); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(SAID); await page.keyboard.press('Enter'); await expect(page.getByRole('button', { name: '06:00' }).first()).toBeVisible(); }
 const today = async (page: Page, look: Look) => { if (look !== 'laptop') await page.getByRole('button', { name: 'Day' }).click(); await expect(page.locator('.asks')).toBeVisible(); };
 
 // Before six in the evening the answer still offers "Only today", and after it does not. Both say when it rings.

@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { turn } from '../src/turn.ts';
-import { Engine, reading } from './phone.ts';
+import { Engine, me, reading } from './phone.ts';
 
-const say = (s: string, amount: string) => turn(s, new Engine({ understand: reading(['spend', { what: 'rent', amount }]) }).hands('turn-1'));
+/** Said for a plan of theirs, which stands on the screen: only then does a sum become an entry (#142). */
+const flat = { id: 'flat', name: 'New flat' };
+const say = (s: string, amount: string) => turn(s, { ...new Engine({ understand: reading(['spend', { what: 'rent', amount }]) }).hands('turn-1'), me: { ...me, plans: [flat], here: flat } });
 /** The sentence, half of its sum, the whole of it as it was copied, and what was meant. The last: one slip away from words we know. */
 const ROWS: [string, string, string, string, boolean][] = [
   ['pagué dos mil trecientos por el alquiler', 'dos mil', 'dos mil trecientos', '2300', true],

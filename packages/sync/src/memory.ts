@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -18,6 +18,7 @@ export class Space {
   sent = new Map<number, { day: number; boxes: number }>(); allow: Allowance | undefined;
   push = new Map<number, string | null>(); reminders = new Map<number, Map<number, { at: number; body: Bytes }>>();
   lines = new Set<{ member: string; heard: (l: Live) => void; ended: () => void }>();
+  /** What the owner of the service opened for this vault. Undefined: a vault from before anybody decided. */ opens?: string[];
   get live(): Snapshot | undefined { return this.snaps.find((s) => s.live); }
   get ringBytes(): number { return [...this.rings.vault.changes, ...this.rings.sealed.changes].reduce((n, c) => n + sizeOf(c), 0); }
   get bytes(): number {
@@ -34,7 +35,7 @@ interface Who { space: Space; id: Bytes; member: Member; keep: Bytes }
 export class MemoryServer {
   readonly host = 'app.example';
   readonly secret: Bytes = newChallenge();
-  spaces = new Map<string, Space>(); codes = new Map<string, { until: number; ring: string | null }>();       // hash of the code -> the ring that used it, for a day
+  spaces = new Map<string, Space>(); codes = new Map<string, { until: number; ring: string | null; opens?: string[] }>();       // hash of the code -> the ring that used it, for a day
   boxes = new Map<string, { until: number; notes: Map<string, Bytes> }>(); papers = new Map<string, Bytes>();
   now: () => number;
   tickets?: () => string[];
@@ -42,7 +43,7 @@ export class MemoryServer {
   perMinute: Partial<Record<keyof typeof PER_MINUTE, number>> = {};
   #minutes = new Map<string, { at: number; n: number }>(); #addresses = 0;
   constructor(now: () => number = Date.now) { this.now = now; }
-  invite(days = 30): string { const c = newInviteCode(); this.codes.set(b64(inviteCodeHash(c)), { until: this.now() + days * 86_400_000, ring: null }); return c; }
+  invite(days = 30, opens?: string[]): string { const c = newInviteCode(); this.codes.set(b64(inviteCodeHash(c)), { until: this.now() + days * 86_400_000, ring: null, ...(opens ? { opens } : {}) }); return c; }
 
   /** `sent` sees the bytes of every request, and may throw to play a dead network before or after the server has acted. Each transport has an address of its own. */
   transport(sent: (call: Call, bytes: Bytes, after: boolean) => void = () => {}): Transport {
@@ -94,7 +95,7 @@ export class MemoryServer {
         s.rings = { vault: { ring: took.vault, changes: ring }, sealed: { ring: took.sealed, changes: sealed } };
         const name = took.vault.ring, used = this.codes.get(key), id = makeVaultId(this.secret, name);
         if (!used || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
-        if (!used.ring) this.codes.set(key, { until: now + TIMES.spentCode, ring: name });
+        if (!used.ring) this.codes.set(key, { ...used, until: now + TIMES.spentCode, ring: name }); s.opens = used.opens ?? [];
         if (!this.spaces.has(b64(id))) this.spaces.set(b64(id), s);
         return { vault: id };
       }
@@ -138,10 +139,11 @@ export class MemoryServer {
   async #ringAdd(s: Space, changes: Changes, by: string): Promise<void> {
     const { vault, sealed } = s.rings, kept = { vault: vault.ring, sealed: sealed.ring };
     if (isRepeat({ vault: vault.changes.at(-1)?.sig, sealed: sealed.changes.at(-1)?.sig }, changes)) return;
-    const took = await takeRings(kept, changes, this.now(), by);
+    const took = await takeRings(kept, changes, this.now(), by, usedLately(this.now(), [...s.sessions.values()], [...s.sent].map(([dev, x]) => ({ dev, day: x.day })), vault.ring!));
     if ('no' in took) return refuse(took.no, took);
     if (vault.ring !== kept.vault || sealed.ring !== kept.sealed) return refuse('behind');        // someone was quicker while the signatures were checked
     if (took.counted.changes) { if (!ringsFit(s.bytes, s.ringBytes, took.counted.bytes)) refuse('full'); this.#spend(s, 'writes', took.counted.changes); }
+    if (took.strange && !spendOf(s.allow, Math.floor(this.now() / 86_400_000), 'holders', took.came.length + LIMITS.keptForHer)) refuse('full');
     if (took.came.length) this.#spend(s, 'holders', took.came.length);
     vault.ring = took.vault; vault.changes.push(...changes.vault); sealed.ring = took.sealed; if (took.anew) sealed.changes.length = 0; sealed.changes.push(...changes.sealed);
     for (const [k, x] of s.sessions) if (took.went.includes(x.member)) s.sessions.delete(k);
@@ -259,7 +261,13 @@ export class MemoryServer {
         if (!this.tickets) return { no: 'full' };
         this.#spend(s, (body as In<'tickets'>).kind, 0, 400); return { day, tickets: this.tickets() };
       }
+      case 'opens': {
+        const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; if (!code) return { opens: s.opens ?? [], decided: !!s.opens };
+        this.#spend(s, 'writes', 1); if (!used?.opens?.length || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
+        this.codes.set(key, { ...used, until: used.ring ? used.until : now + TIMES.spentCode, ring: name }); s.opens = [...new Set([...s.opens ?? [], ...used.opens])]; return { opens: s.opens, decided: true };
+      }
       case 'erase':
+        if (!mayErase(ring(), member.id)) refuse('bad');
         for (const l of s.lines) l.ended();
         this.#tidy(s, () => true); this.spaces.delete(b64(id));
         for (const [code, x] of this.codes) if (x.ring === s.rings.vault.ring!.ring) this.codes.delete(code);

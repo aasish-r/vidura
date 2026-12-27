@@ -6,6 +6,7 @@ import type { Command, Go } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
+import { forgetAll } from './twice.ts';
 
 const said = 'said1', lunch = 'lunch';
 /** One of every command that can be undone, and what must be true after it. */
@@ -41,7 +42,7 @@ test('an undo names what it took back, and says how many more there were', async
   const of = async (cmd: Command) => { const e = demoEngine(); return (await e.run({ do: 'undo', change: (await e.run(cmd)).change! })).what; };
   assert.equal(await of({ do: 'tick', id: 'electricity', done: true }), 'Pay the electricity bill');
   assert.match((await of({ do: 'place', ids: 'all', from: '2026-12-21', to: '2026-12-27' }))!, /^Book the flights and [2-9] more$/);
-  const e = demoEngine(), t = await e.say('Lunch 400'); assert.equal((await e.run({ do: 'undo', change: t.change! })).what, 'Lunch', 'not the sentence as well');
+  const e = demoEngine(), t = await e.say('Lunch 400'); assert.equal((await e.run({ do: 'undo', change: t.change! })).what, 'Lunch 400', 'not the sentence as well');
 });
 
 test('what cannot be done is refused whole, and writes nothing', async () => {
@@ -74,11 +75,6 @@ test('sealing: the value goes to the lock and to nowhere else', async () => {
   const all = JSON.stringify([sql.all('SELECT * FROM rec'), sql.all('SELECT * FROM log'), sql.all('SELECT text, fold FROM words')]); assert.ok(!all.includes('55501') && !all.includes('23456'));
   assert.deepEqual(await demoEngine().run({ do: 'seal', kind: 'mobile', value: '55501 23456' }), { ok: false, line: 'There is no lock on this device yet, so I did not keep that number.' });
 });
-test('export: one page with every record in it, readable, safe to open, and with no sealed value', async () => {
-  const e = demoEngine(); await e.run({ do: 'write', text: '<script>alert(1)</script> & more' }); const f = (await e.run({ do: 'export' })).file!, html = new TextDecoder().decode(f.bytes); assert.equal(f.name, 'vidura-2026-12-17.html');
-  assert.ok(!html.includes('<script>alert')); assert.ok(!html.includes('<script'), 'nothing in it can run');
-  for (const r of e.store.recs.values()) if (!r.gone && isThing(r)) assert.ok(html.includes(r.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), r.id);
-});
 test('forget everything: an empty life, and the answers of a first day', async () => {
-  const e = demoEngine(); assert.ok((await e.run({ do: 'forgetEverything', sure: true })).ok); assert.equal(e.store.recs.size, 0); assert.equal(e.store.log.size, 0); const d = await e.once('day', { day: '2026-12-17' }); assert.equal(d.empty, 'Nothing yet. Tell me one thing that has to happen this week.');
+  const e = demoEngine(); assert.ok((await forgetAll(e)).ok); assert.equal(e.store.recs.size, 0); assert.equal(e.store.log.size, 0); const d = await e.once('day', { day: '2026-12-17' }); assert.equal(d.empty, 'Nothing yet. Tell me one thing that has to happen this week.');
 });

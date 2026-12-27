@@ -13,7 +13,7 @@ const until = async (page, f, what, ms = 20_000) => { try { await page.waitForFu
 const ready = (p) => until(p, () => window.now?.ready === true, 'never became ready');
 const front = async (p) => { await p.bringToFront(); await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await ready(p); };
 /** Not waited for: what is asked in a page may outlive this line. */
-const forget = (p) => p.evaluate(() => { window.answer = undefined; window.engine.run({ do: 'forgetEverything', sure: true }).then((d) => { window.answer = d; }, (e) => { window.answer = { ok: false, line: e.message }; }); });
+const forget = (p) => p.evaluate(() => { window.answer = undefined; window.engine.run({ do: 'forgetEverything', sure: true }).then(() => window.engine.run({ do: 'forgetEverything', sure: true, again: true })).then((d) => { window.answer = d; }, (e) => { window.answer = { ok: false, line: e.message }; }); });
 const answered = (p) => until(p, () => window.answer?.ok === true, 'no "gone"');
 const ended = (p, what = 'a window does not say that all is gone') => until(p, () => /^Gone/.test(window.ended ?? ''), what);
 
@@ -34,6 +34,8 @@ async function one(name, f) {
   } catch (e) { failed++; say(`FAIL  ${name}\n      ${String(e.message).slice(0, 600)}`); }
   await ctx.close().catch(() => {});
 }
+/** As in src/saved.ts: from here on the days around today are shown before the rest is read. */
+const MANY = 3000;
 const rows = (p) => p.evaluate(() => window.rows());
 /** A page of the same place without an engine, to do what a browser or an older day may have done. */
 const bare = async (ctx) => { const p = await ctx().newPage(); await p.goto(url.replace('page.html', 'none')); return p; };
@@ -96,6 +98,16 @@ await one('after the end nothing lies in this browser, and no window that was th
   // Long enough for a window to begin again unseen, and both are looked at once more.
   for (const x of [a, b]) { await x.bringToFront(); await x.evaluate(() => window.dispatchEvent(new Event('focus'))); await x.waitForTimeout(700); }
   assert.deepEqual(await lies(p), { names: [], files: 0 });
+});
+/** The engine of this window is slow: the first look is there with today, and "ready" does not come. Only then does a page still hold the day that came along. */
+const slowly = () => { const real = Worker.prototype.addEventListener; Worker.prototype.addEventListener = function (type, f, ...more) { return real.call(this, type, type !== 'message' ? f : (e) => { if (e.data?.k === 'ahead') window.came = e.data.day; if (e.data?.k !== 'draw' || !(window.came || e.data.out?.ready) || e.data.out?.ready === false) f(e); }, ...more); }; };
+await one('everything is forgotten in one window, and today is opened in another in the same second: it draws nothing', async ({ open }) => {
+  // Only where there are thousands of records does a day come along before the rest is read. Notes will do, all of them at once.
+  const a = await open(); assert.ok(await a.evaluate(async (n) => { let ok = true; for (let i = 0; i < n; i += 100) for (const d of await Promise.all(Array.from({ length: 100 }, (_, k) => window.write(`monsoon ${i + k}`)))) ok &&= d.ok; return ok; }, MANY)); const b = await open(false, slowly); await until(b, () => window.came, 'today never came along with the first look');
+  const today = (p) => p.evaluate(() => { window.drew = 0; window.engine.watch('day', { day: window.came }, () => { window.drew++; }); return new Promise((r) => { setTimeout(() => r(window.drew), 300); }); });
+  assert.equal(await today(b), 1, 'before that it is drawn at once');
+  await a.evaluate(() => window.dispatchEvent(new Event('focus'))); await forget(a); await until(b, () => ['forgetting', 'held'].includes(window.now?.trouble) || window.ended, 'it does not hear of it');
+  assert.equal(await today(b), 0, 'the day of before is drawn again'); await answered(a); await ended(a); await ended(b); assert.equal(await today(b), 0, 'also after the end');
 });
 await one('a window reads the key anew at each of its turns', async ({ open, ctx }) => {
   // b has had a turn, and waits for the next one while a has the records. Nobody tells it that everything beside them went meanwhile: only reading shows it.

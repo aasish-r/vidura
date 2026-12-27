@@ -2,10 +2,10 @@
 // The same code serves a person's vault (devices, passkeys, the paper key), their sealed values
 // (the same holders, behind a fingerprint), and later one shared thing (people).
 // The server orders the chain and stores it. It never holds a key.
-import { type Bytes, b64, concat, derive, equal, lp, rand, u32, unb64, utf8 } from './bytes.ts'
+import { type Bytes, b64, concat, derive, equal, lp, rand, text, u32, unb64, utf8 } from './bytes.ts'
 import { type Holder, sign, unwrap, verify, wrapTo } from './identity.ts'
 import { type Place, boxKey, epochOf, openWith, sealWith } from './envelope.ts'
-import { type Kind, type Member, type Op, type Rekey, type Ring, type Role, type Signed, type Wrap, acceptMsg, accepted, commitTo, lockMsg, no, opMsg, quarter, ringIdOf, step } from './rules.ts'
+import { type Kind, type Member, type Op, type Rekey, type Ring, type Role, type Signed, type Wrap, acceptMsg, accepted, commitTo, lockMsg, no, opHash, opMsg, quarter, ringIdOf, step } from './rules.ts'
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js'
 
 /** What goes with a change. `at`: when, in milliseconds. `lock`: the passkey that was just touched, or the key on paper that was typed, stands behind it. */
@@ -71,6 +71,8 @@ export function apply(prev: Ring | null, s: Signed, which?: 'vault' | 'sealed'):
   for (const p of proofs) if (!verify(p.pub, p.msg, p.sig)) no(p.why)
   return next
 }
+/** Are these all the changes of this ring from the first one on, each leading to the next, whether or not the rules of today allow them? The hash is over what was signed and the signature, so nobody can make up others that do. */
+export const leadsTo = (ops: Signed[], { n, head }: Pick<Ring, 'n' | 'head'>): boolean => { try { return ops.length === n + 1 && ops.every((o, i) => equal(opHash(o), i + 1 < ops.length ? unb64((JSON.parse(text(ops[i + 1].body)) as { prev: string }).prev) : head)); } catch { return false; } }
 export const replay = (ops: Signed[]): Ring => ops.reduce<Ring | null>((s, o) => apply(s, o), null) ?? no('empty')
 
 export async function currentKey(s: Ring, me: string, h: Holder): Promise<Bytes> {
@@ -91,6 +93,15 @@ export function keyOf(s: Ring, current: Bytes, epoch: number): Bytes {
     key = xchacha20poly1305(derive(key, 'vidura/1/prev-key'), p.subarray(0, 24), prevPlace(s.ring, e)).decrypt(p.subarray(24))
   }
   return key
+}
+
+/** The newest key of the ring, to keep on this device beside the ring. It opens with this holder's own seed, which leads to that key anyway: from the seed, by the wrap in the ring. So the wrap
+ *  need not be opened at every start. */
+const keptPlace = (s: Ring) => lp('vidura/1/kept-key', unb64(s.ring), u32(s.epoch))
+export const keepKey = (s: Ring, h: Holder, key: Bytes): Bytes => { const nonce = rand(24); return concat(nonce, xchacha20poly1305(derive(h.kemSeed, 'vidura/1/kept-key'), nonce, keptPlace(s)).encrypt(key)) }
+/** undefined: it is another holder's, of another key of the ring, or spoiled. Then the wrap is opened. It has to be the very key that the ring names. */
+export function keptKey(s: Ring, h: Holder, kept: Bytes): Bytes | undefined {
+  try { const key = xchacha20poly1305(derive(h.kemSeed, 'vidura/1/kept-key'), kept.subarray(0, 24), keptPlace(s)).decrypt(kept.subarray(24)); return equal(commitTo(s.ring, s.epoch, key), s.commit) ? key : undefined } catch { return undefined }
 }
 
 /** Locked under a key this device has not been told about. Fetch the ring and try again. */

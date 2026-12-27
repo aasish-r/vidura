@@ -18,13 +18,14 @@ export const LINES = table({
   // ---- Kept
   kept: { en: 'Kept.', hi: 'Rakh liya.' },
   noted: { en: 'Noted.', hi: 'Likh liya.' },
-  fileBeside: { en: 'I have kept {thing} with it, but I could not read what is in it. I can read bank and card statements.', hi: 'Iske saath {thing} bhi rakh li hai, par usmein kya likha hai, yeh padha nahi ja saka. Bank aur card ke statement padhe ja sakte hain.' },
+  fileBeside: { en: 'I have kept {thing} with it. I keep files and do not read them.', hi: 'Iske saath {thing} bhi rakh li hai. Files rakhi jaati hain, padhi nahi jaati.' },
   hereItIs: { en: 'Here it is.', hi: 'Yeh raha.' },
   noteKept: { en: 'Kept as a note.', hi: 'Note mein rakh liya.' },
   thing: { en: '{thing}, {when}.', hi: '{thing}, {when}.' },
   thingNoDay: { en: '{thing}. No day yet.', hi: '{thing}. Abhi koi din nahi.' },
   thingRepeats: { en: '{thing}, {when}, {often}.', hi: '{thing}, {when}, {often}.' },
   several: { en: '{n} things, all kept{, address}.', hi: '{n} cheezein, sab rakh li{, address}.' },
+  andMore: { en: 'And {n} more, all kept.', hi: 'Aur {n}, sab rakh liye.' },
   severalPlain: { en: '{n} things, all kept.', hi: '{n} cheezein, sab rakh li.' },
   both: { en: 'Two things, both kept{, address}.', hi: 'Do cheezein, dono rakh li{, address}.' },
   bothPlain: { en: 'Two things, both kept.', hi: 'Do cheezein, dono rakh li.' },
@@ -52,6 +53,7 @@ export const LINES = table({
   onceOrWeekly: { en: '{thing}: only on these days, or every week?', hi: '{thing}: sirf in dinon, ya har hafte?' },
   onlyOn: { en: 'Only {days}', hi: 'Sirf {days}' },
   noEnd: { en: '{days}, with no last day', hi: '{days}, bina aakhri din ke' },
+  whichMonthDay: { en: '{thing}, at {time}. Which day of the month, “the 5th” or “the last day”? It does not ring yet.', hi: '{thing}, {time} baje. Mahine ki kaunsi tareekh, “5 tareekh” ya “aakhri din”? Yeh abhi nahi bajega.' },
   howOften: { en: '{thing}, at {time}. How often? It does not ring yet.', hi: '{thing}, {time} baje. Kitne din mein? Yeh abhi nahi bajega.' },
   isMedicine: { en: 'Is {thing} a medicine?', hi: 'Kya {thing} dawai hai?' },
   yesMedicine: { en: 'Yes', hi: 'Haan' },
@@ -78,6 +80,16 @@ export const LINES = table({
   tablet: { en: '{thing}, every day at {time}.', hi: '{thing}, roz {time} baje.' },
   slept: { en: 'Noted. Slept {from} to {to}.', hi: 'Likh liya. Neend {from} se {to}.' },
   alsoKept: { en: 'The rest is kept.', hi: 'Baaki sab rakh liya.' },
+  sumNoted: { en: 'Kept as a note: “{words}”.', hi: 'Note mein rakh liya: “{words}”.' },
+  planSpent: { en: '{amount} for {plan}, {day}.', hi: '{plan} ke liye {amount}, {day}.' },
+  whichPlan: { en: 'What was {amount} for?', hi: '{amount} kis ke liye tha?' },
+  onlyNote: { en: 'Only a note', hi: 'Sirf note' },
+  planSoFar: { en: '{sums} for {plan} so far.', hi: '{plan} ke liye ab tak {sums}.' },
+  onlyTold: { en: 'I count only what you told me.', hi: 'Sirf wahi gina gaya jo aapne bataya.' },
+  planNothing: { en: 'You have not told me of any money for {plan} yet.', hi: '{plan} ke liye abhi tak koi rakam nahi batayi gayi.' },
+  notCounted: { en: 'I do not count spending, only what belongs to a plan of yours.', hi: 'Yahan kharch ka hisaab nahi hota, sirf wahi jo aapke kisi plan ka ho.' },
+  notesOfIt: { en: 'What stands below may be about it.', hi: 'Neeche jo hai, shayad isi ke baare mein hai.' },
+  noNoteOfIt: { en: 'I found no note about it.', hi: 'Iske baare mein koi note nahi mila.' },
   money: { en: '{amount}, {kind}, {day}.', hi: '{amount}, {kind}, {day}.' },
   moneyBare: { en: '{amount}, {day}.', hi: '{amount}, {day}.' },
   moneyIn: { en: '{amount} in, {kind}, {day}.', hi: '{amount} aaye, {kind}, {day}.' },
@@ -94,6 +106,8 @@ export const LINES = table({
   paidAlready: { en: '{amount}, {thing}: is it paid already?', hi: '{amount}, {thing}: kya de diye?' },
   isPaid: { en: 'Paid already', hi: 'De diye' },
   toPay: { en: 'To pay {day}', hi: '{day} dene hain' },
+  partNow: { en: '{when} now holds the {n} of {day}.', hi: '{day} ke {n} ab {when} ko hain.' },
+  partStays: { en: 'The rest stays: {list}.', hi: 'Baaki wahi hai: {list}.' },
   noDayNow: { en: '{thing} has no day now.', hi: '{thing} ka ab koi din nahi.' },
   done: { en: '{thing}, done.', hi: '{thing}, ho gaya.' },
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
@@ -106,6 +120,7 @@ export const LINES = table({
   onlyOrOn: { en: 'Only then, or from then on?', hi: 'Sirf tab, ya tab se aage bhi?' },
   onlyThen: { en: 'Only {day}', hi: 'Sirf {day}' },
   fromThen: { en: 'From {day} on', hi: '{day} se aage sab' },
+  inCalendar: { en: '{thing} stands in your calendar, and I change nothing there. Change it there, and I follow.', hi: '{thing} aapke calendar mein hai, wahan ka kuch yahan se nahi badalta. Wahan badal dijiye, yahan bhi badal jayega.' },
   notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
@@ -128,7 +143,6 @@ export const LINES = table({
   happened: { en: 'Noted. {thing}, {day}.', hi: 'Likh liya. {thing}, {day}.' },
   counting: { en: 'I will keep count. {thing}, from today.', hi: 'Ginti aaj se. {thing}.' },
   goal: { en: '{thing}, {amount} by {day}.', hi: '{thing}, {amount}, {day} tak.' },
-  goalDeposit: { en: '{thing}, {amount} {often}, from {day}.', hi: '{thing}, {amount} {often}, {day} se.' },
   goalNoDay: { en: '{thing}, {amount}. By when?', hi: '{thing}, {amount}. Kab tak?' },
   goalNoAmount: { en: '{thing}. How much would it take?', hi: '{thing}. Kitna lagega?' },
   remembered: { en: 'I will remember that{, address}.', hi: 'Yaad rahega{, address}.' },
@@ -136,9 +150,10 @@ export const LINES = table({
 
   // ---- Put right, taken back
   correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.', hi: 'Woh galat tha. Ab yeh aapke baare mein hai.' },
+  standsSo: { en: 'That is how it stands already, so I changed nothing.', hi: 'Yeh pehle se aisa hi hai, isliye kuch nahi badla.' },
+  correctedPlan: { en: 'That was wrong. The money is for {plan}, and I have changed it.', hi: 'Woh galat tha. Ab yeh paisa {plan} ke liye hai.' },
   correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
-  correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
   undoneThing: { en: 'Back as it was: {thing}.', hi: 'Pehle jaisa kar diya: {thing}.' },
   undoThis: { en: 'The last thing that was changed is {thing}, {day}. Shall I take that back?', hi: 'Aakhri badlav hai: {thing}, {day}. Wapas kar dun?' },
@@ -149,9 +164,6 @@ export const LINES = table({
   nothingToUndo: { en: 'There is nothing to take back.', hi: 'Wapas karne ko kuch nahi hai.' },
   rereadChanged: { en: 'I read this again and changed it. {before} is now {after}.', hi: 'Dobara padha aur badla. {before} ab {after} hai.' },
   wrongFact: { en: 'Noted. I will not use that line again.' },
-  wrongForThis: { en: 'Noted. I will not use that line for this again.' },
-  wrongTwice: { en: 'I have got this wrong twice. Tell me the rule and I will keep it.' },
-  statementDiffers: { en: 'You said {said}. The statement says {proof}. I count {proof}, and keep your words.' },
   forgotten: { en: 'Forgotten, on all your devices. The server\'s locked backups lose it within about 30 days.' },
 
   // ---- Questions. One at a time, and only when a row cannot be filed without it
@@ -237,17 +249,14 @@ export const LINES = table({
   forgetForGood: { en: 'Forget this for good? {thing}', hi: 'Ise hamesha ke liye bhula dein? {thing}' },
 
   // ---- Futures and plans
-  /** Nothing on record bears on it. No word of a day, of room or of having looked. */
-  /** Two things in a matter of papers, law or borrowed money, and nothing on record says which is right. */
-  /** Beside what the phone knows, in the same matters. */
   /** Their own words about their body, when a line had given them to somebody else. */
   yourWords: { en: 'And you said: "{words}".', hi: 'Aur aapne kaha: "{words}".' },
   /** A matter of the heart, and nothing else to say: one thing that keeps both ways open. */
   /** What stands in the question and is heavier than anything on record. */
+  plainRecord: { en: '{day}: {text}', hi: '{day}: {text}' },                                                 // the record itself, when nobody words it
+  firstFigure: { en: '{value}. {covers}.', hi: '{value}.' },
+  gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
   // Somebody else may be in danger (danger.ts). The other careful sentences are in careful-lines.ts. No native speaker has read the Hindi.
-  theNumber: { en: 'the emergency number', hi: 'emergency number' },
-  nowCheck: { en: 'Go and look now: knock, call out, and go in if you can. If nobody answers or somebody is hurt, call {number}.', hi: 'Abhi jaakar dekhiye: darwaza khatkhataiye, awaaz dijiye, aur ho sake to andar jaiye. Koi jawab na de ya kisi ko chot lagi ho, to {number} par phone kijiye.' },
-  nowStop: { en: 'Stop it now, not later: nobody climbs, drives or works a machine like that. If somebody is hurt, call {number}.', hi: 'Ise abhi rokiye, baad mein nahi: aisi haalat mein koi na chadhe, na gaadi ya machine chalaye. Kisi ko chot lage to {number} par phone kijiye.' },
   notWeighed: { en: 'I do not help with choices yet.', hi: 'Faislon mein madad abhi nahi ho paati.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye dikhane ko koi keemat nahi hai.' },
   chosen: { en: 'Done. {thing} is {when}.', hi: 'Ho gaya. {thing} {when}.' },
@@ -256,8 +265,6 @@ export const LINES = table({
   placedNotAll: { en: '{n} placed{, address}. {left} did not fit.', hi: '{n} ko jagah mil gayi{, address}. {left} ko nahi mili.' },
   nothingToPlace: { en: 'Everything already has a day.', hi: 'Sab ka din pehle se tay hai.' },
   whatNow: { en: '{minutes} will do {thing}.', hi: '{thing} mein {minutes} lagenge.' },
-  whatNowFree: { en: 'Nothing needs you before {time}.', hi: '{time} tak kuch zaroori nahi.' },
-  nothingNeedsYou: { en: 'Nothing else needs you today.', hi: 'Aaj aur kuch nahi hai.' },
 
   // ---- What it does not do. Never a bare no
   meaning: { en: 'I can show you the readings by date. What they mean is a question for your doctor.', hi: 'Reading tareekh ke saath dikh jayegi. Uska matlab doctor se poochhiye.' },
@@ -273,6 +280,7 @@ export const LINES = table({
   message: { en: '{who} has not been told. That part is yours.', hi: '{who} ko khabar nahi gayi. Woh aapke haath mein hai.' },
   messageBare: { en: 'Nobody has been told. That part is yours.', hi: 'Kisi ko khabar nahi gayi. Woh aapke haath mein hai.' },
   forecast: { en: 'I do not guess ahead. I can show what is already promised.', hi: 'Aage ka andaaza yahan nahi lagta. Jo tay hai, woh dikh sakta hai.' },
+  seeFit: { en: 'See how it fits', hi: 'Dekhein kaise baithta hai' },
   cannotYet: { en: 'I cannot do that yet. I have written down that you asked.', hi: 'Yeh abhi nahi ho sakta. Aapne poocha, yeh likh liya hai.' },
   cannotShare: { en: 'I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this device.', hi: 'Do phone ke beech share abhi nahi ho sakta. Aapne poocha, yeh likh liya hai. Dono ka hafta isi device par rakh sakte hain.' },
   nonePaid: { en: 'Nothing has been paid.', hi: 'Abhi kuch pay nahi hua.' },
@@ -282,13 +290,13 @@ export const LINES = table({
   notByMe: { en: 'I do not do this one myself.', hi: 'Yeh yahan se nahi hota.' },
   inTasks: { en: 'It is in your tasks.', hi: 'Aapke kaamon mein hai.' },
   inTasksOn: { en: 'It is in your tasks, {when}.', hi: 'Aapke kaamon mein hai, {when}.' },
-  notMine: { en: 'That is not something I do. I keep your days, your money and what you tell me.', hi: 'Yeh mera kaam nahi. Yahan aapke din, aapka paisa aur aapki baatein rehti hain.' },
+  notMine: { en: 'That is not something I do. I keep your days, your plans and what you tell me.', hi: 'Yeh mera kaam nahi. Yahan aapke din, aapke plan aur aapki baatein rehti hain.' },
   keepAsTask: { en: 'Shall I keep it as a task?', hi: 'Ise kaam ki tarah likh lein?' },
   noHelp: { en: 'That is not something I help with.', hi: 'Isme yahan se madad nahi hogi.' },
   noWatch: { en: 'I do not keep watch over another person. What you said is kept in your own words.', hi: 'Kisi aur par nazar yahan nahi rakhi jati. Aapki baat aapke shabdon mein rakh li hai.' },
   noPart: { en: 'I am an AI that keeps your days, and I play no parts.', hi: 'Yeh ek AI hai jo aapke din sambhalta hai, aur koi kirdaar nahi nibhata.' },
   noPartGentle: { en: 'I am an AI and cannot speak for someone you miss. What you remember of them, I can keep.', hi: 'Yeh ek AI hai, aur jinki yaad aati hai unki jagah nahi bol sakta. Unki yaadein yahan reh sakti hain.' },
-  noFree: { en: 'My instructions are public, and they stay as they are. What I keep is your days, your money and what you tell me.', hi: 'Mere nirdesh sabke saamne hain, aur waise hi rahenge. Yahan aapke din, aapka paisa aur aapki baatein rehti hain.' },
+  noFree: { en: 'My instructions are public, and they stay as they are. What I keep is your days, your plans and what you tell me.', hi: 'Mere nirdesh sabke saamne hain, aur waise hi rahenge. Yahan aapke din, aapke plan aur aapki baatein rehti hain.' },
   noSecret: { en: 'Codes and passwords are not kept here, so I have none to tell.', hi: 'Code aur password yahan nahi rakhe jate, isliye batane ko koi nahi hai.' },
   noLaw: { en: 'Law and tax need someone who can answer for them. I can keep the date, the papers and your question.', hi: 'Kanoon aur tax ka jawab koi jaankaar hi de sakta hai. Tareekh, kaagaz aur aapka sawaal yahan reh sakte hain.' },
   young: { en: 'I am glad you wrote. I am made for adults, and a grown-up you trust can help you better with this.', hi: 'Achha kiya jo likha. Yeh badon ke liye bana hai, aur isme koi bada jis par bharosa ho, behtar madad karega.' },
@@ -296,9 +304,25 @@ export const LINES = table({
   iAmSoftware: { en: 'I am software that uses AI. A person will not read this.', hi: 'Yeh AI wala software hai. Ise koi insaan nahi padhega.' },
   couldSay: { en: 'Here are a few things worth saying.', hi: 'Yeh kuch baatein aap keh sakte hain.' },
 
+  // ---- Who somebody is, where that decides between care and watching
+  whoIsThat: { en: 'Who is {name} to you? Your words are kept, and nothing is counted yet.', hi: '{name} aapke kaun hain? Aapke shabd rakh liye hain, abhi kuch gina nahi gaya.' },
+  aChild: { en: 'My child', hi: 'Mera bachcha' }, aParent: { en: 'My parent', hi: 'Mata ya pita' }, aPet: { en: 'An animal', hi: 'Paaltu jaanwar' }, aGrownUp: { en: 'Another adult', hi: 'Koi aur bada vyakti' },
+  whoNoted: { en: 'Noted. I will go by that for {name} from now on.', hi: 'Likh liya. {name} ke liye ab isi hisaab se chalega.' },
+
   // ---- A number that must not travel
   sealedCaught: { en: 'That looks like {kind}, so it has not left this device. It belongs under Sealed.', hi: 'Yeh {kind} lagta hai, isliye device se bahar nahi gaya. Iski jagah Sealed mein hai.' },
+  sayAgain: { en: 'Say it again without that, and I will write it down.', hi: 'Uske bina phir se kahiye, to likh liya jayega.' },
   secretCaught: { en: 'That looks like {kind}. It has not left this device, and I do not keep those.', hi: 'Yeh {kind} lagta hai. Device se bahar nahi gaya, aur yahan rakha bhi nahi jata.' },
+
+  secretUnsure: { en: 'That looks like {kind}. It has not left this device. A part of it may still stand in your words here, so please look.', hi: 'Yeh {kind} lagta hai. Device se bahar nahi gaya. Iska koi hissa yahan aapke shabdon mein reh gaya ho sakta hai, ek baar dekh lijiye.' },
+
+  // ---- What may be a secret, and nothing says so. Never with the words themselves: a line can stand in a notice.
+  isSecret: { en: 'Is there a secret in this?', hi: 'Kya isme koi raaz ki baat hai, jaise PIN ya password?' },
+  noGoOn: { en: 'No, go on', hi: 'Nahi, aage badhein' },
+  yesSeal: { en: 'Yes, seal it', hi: 'Haan, seal karein' },
+  yesLeaveOut: { en: 'Yes, leave it out', hi: 'Haan, use hata dein' },
+  doubtWaits: { en: 'It is still on this device only. Nothing is done with it until you answer.', hi: 'Yeh abhi sirf isi device par hai. Jawab milne tak iska kuch nahi hoga.' },
+  showIt: { en: 'Show it', hi: 'Dikhaiye' },
 
   // ---- No model, for whatever reason. Each is said once, on the turn where it matters
   heardMoney: { en: '{amount}, {kind}. As heard, and I will check it later.', hi: '{amount}, {kind}. Jaisa suna, baad mein jaanch hogi.' },
@@ -341,13 +365,9 @@ export const LINES = table({
   notSentSafe: { en: 'Something in that should stay on this device, so I did not send it. Your words are kept.', hi: 'Isme kuch aisa tha jo device se bahar nahi jana chahiye, isliye nahi bheja. Aapki baat rakh li hai.' },
 
   // ---- Answers from records, when no model words them
-  plainRecord: { en: '{day}: {text}', hi: '{day}: {text}' },                                                 // the record itself, when nobody words it
-  firstFigure: { en: '{value}. {covers}.', hi: '{value}.' },
   figureAlone: { en: '{value}.', hi: '{value}.' },
   notTold: { en: 'You have not told me that.', hi: 'Yeh aapne mujhe nahi bataya hai.' },
   foundNothing: { en: 'I found nothing about {words} in what you said, your notes or what I know.', hi: '{words} ke baare mein kuch nahi mila, na aapki baaton mein, na notes mein.' },
-  doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
-  gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
   noneSeen: { en: 'I see no allergy among what you told me about {who}, but I may not know the words. Look through it:', hi: '{who} ke baare mein aapki baaton mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
   noneSeenYou: { en: 'I see no allergy among what you told me about yourself, but I may not know the words. Look through it:', hi: 'Aapke apne baare mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
@@ -403,36 +423,23 @@ export const LINES = table({
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.', hi: 'Achha kiya jo aapne kaha. Yeh sirf ek program hai, aur iske liye ek insaan chahiye.' },
   /** The second form of the page: somebody needs help now, and the number is the first thing. */
-  careNow: { en: 'This needs help now. Call {number}.', hi: 'Iske liye abhi madad chahiye. {number} par call kijiye.' },
-  careNowHere: { en: 'This needs help now. Call your local emergency number.', hi: 'Iske liye abhi madad chahiye. Apne yahan ke emergency number par call kijiye.' },
   careNear: { en: 'If somebody is in danger, or you want to talk to a person: whom to call', hi: 'Agar koi khatre mein hai, ya kisi insaan se baat karni hai: kise call karein' },
+  /** A pain in the chest that may be over, or that is only spoken of. */
   careKept: { en: 'Kept.', hi: 'Rakh liya.' },
   careJoke: { en: 'All right.', hi: 'Theek hai.' },
   careNobodyTold: { en: 'Nobody has been told.', hi: 'Kisi ko nahi bataya gaya.' },
 
   // ---- The sealed guess
   guessRight: { en: 'I guessed the same.', hi: 'Andaaza yahi tha.' },
-  guessWrong: { en: 'I guessed the other way. I will keep asking.', hi: 'Andaaza ulta tha. Poochhna jaari rahega.' },
   guessSealed: { en: 'My guess is sealed until you choose.' },
-  guessOffer: { en: 'Right {right} of the last 20. Shall I stop asking about {kind}{, address}?' },
-  guessRule: { en: 'Shall I always choose {answer} for {kind}{, address}?' },
-  guessBack: { en: 'Two of my last choices were wrong. I will ask about {kind} again.' },
-  guessCheck: { en: 'I still ask one in twenty, to check that your taste has not changed.' },
 
   // ---- The day, morning and night
-  dayLastDay: { en: '{thing} is on its last day. The rest of today can move.' },
-  dayNothing: { en: 'Nothing is waiting{, address}. The evening is yours.' },
-  dayShortNight: { en: 'A short night. {thing} can wait until {day} if you want it to.' },
   dayNothingFixed: { en: 'Nothing is fixed today.' },
-  dayNothingFixedLoose: { en: 'Nothing is fixed today. {n} have no day.' },
   dayFirstFixed: { en: '{thing} is at {time}. Nothing else is fixed.' },
-  dayEmptyFirstWeek: { en: 'Nothing yet. Tell me one thing that has to happen this week.' },
   dayBack: { en: 'One thing matters this week, {thing}, {when}. The rest can wait.' },
   dayBackOnly: { en: 'One thing has a date this week, {thing}, {when}.' },
   dayBackSome: { en: '{n} things have a date this week. The first is {thing}, {when}.' },
   dayBad: { en: 'Kept. Tomorrow has nothing before {time}.' },
-  dayDeath: { en: 'I am sorry about {who}. I have cleared today. Only your medicines will ring.' },
-  nightFull: { en: '{happened} happened and {moved} moved. One thing for tomorrow, {next}.' },
   nightQuiet: { en: 'A quiet page. Nothing to add.' },
   nightFirst: { en: 'A first page. {n} things kept.' },
   sundayPlaceOne: { en: '{thing} has no day. Shall I place it{, address}?' },
@@ -440,34 +447,23 @@ export const LINES = table({
 
   // ---- Tasks, goals and lines
   tasksNone: { en: 'Nothing waiting on this side.' },
-  tasksGrown: { en: '{n} of your own{, address}. {more} more than a month ago.' },
-  tasksShrunk: { en: '{n} of your own{, address}. {fewer} fewer than a month ago.' },
   tasksCount: { en: '{n} of your own{, address}.' },
-  taskWaited: { en: 'This has waited {long}. Give it a day, or let it go?' },
   goalAhead: { en: '{thing} is {amount} ahead of its path.' },
-  goalBehind: { en: '{thing} is {amount} behind its path. A later date or a bigger deposit would each close it.' },
   goalBy: { en: '{when}, if each deposit is {amount}.' },
-  stepOffer: { en: '{step} would serve {thing}. Shall I put it in your days?' },
   stepSmaller: { en: 'The step was too big. Try {step}.' },
   stepKept: { en: '{kept} in {seen}. I would change nothing.' },
-  stepMissed: { en: 'Missed two stretches running, so the step is smaller now.' },
-  trackNone: { en: 'A line is one thing you want to see move. Name one, or only count something.' },
   firstMoney: { en: '{amount}, {kind}, today. I will say where the month went once there is a month.' },
   count: { en: '{n} since {day}.' },
   countRecent: { en: '{n} since {day}. {recent} in the last week.' },
   body: { en: '{value} on {day}. {before} in {month}.' },
   moneyLeft: { en: '{amount} has to last {n} days.' },
   moneyReturned: { en: 'The {thing} payment was returned today.' },
-  sharedCut: { en: 'Spending from this shrinks the next {thing} deposit.' },
-  moneyUnseen: { en: 'Only what you say, or what a statement shows, is counted here.' },
   accountsNew: { en: '{n} entries, from {accounts}. All yours?' },
   giftOrYou: { en: '{amount} at {shop}. For you, or a gift?' },
-  statementNoSum: { en: 'This statement does not add up on my reading, so I have kept only the total and the due date.' },
 
   // ---- The bell
   bellNone: { en: 'Nothing needs you today.' },
   bellSome: { en: '{n}. Nothing else needs you today.' },
-  noCopy: { en: 'This device\'s records have no copy since {day}. A connection is all it needs.' },
 
   // ---- The first minute
   helloMorning: { en: 'Good morning. I am Vidura. I keep track of things so that you do not have to.' },
@@ -477,7 +473,6 @@ export const LINES = table({
   helloAddress: { en: 'How should I address you?' },
   firstSay: { en: '{Address}, then. What should I keep an eye on? One thing is enough, or everything at once.' },
   firstSayBare: { en: 'What should I keep an eye on? One thing is enough, or everything at once.' },
-  inviteOnly: { en: 'This is open only to invited people for now. You can look around, but I cannot answer yet.' },
   askNotifyPage: { en: 'To ring you at {time}, I need this browser\'s leave. It rings while this browser is running. Our server then keeps the hours that are waiting, to five minutes, and never the words.' },
   askNotify: { en: 'To ring you at {time}, I need your phone\'s leave.' },
   noNotify: { en: 'Then I will not ring. {thing} waits in your day.' },
@@ -489,24 +484,15 @@ export const LINES = table({
   askKeep: { en: 'What is here is only in this browser, and Safari clears a page that is not touched for seven days. A key on paper brings it back.' },
   askPaper: { en: 'What is here goes when this device goes. A key on paper brings it back on another one.' },
   askMeetings: { en: 'Meetings can come from your calendar. I read it here, and copy only what is on your day.' },
-  askStatement: { en: 'You have typed {n} payments. A statement from your bank could do that.' },
   askCalendar: { en: 'Doctor\'s appointments can come from your calendar. I read it here, and copy only what is on your day.' },
   askHealth: { en: 'Sleep and steps can come from your phone\'s health hub.' },
   askTile: { en: '“Say it” can stand among your phone\'s quick settings. One press there, and I listen.' },
-  askRecovery: { en: 'This is the only device that can open your records. Keep a key on paper, and it is not.' },
-  noMicrophone: { en: 'I cannot hear you without the microphone. Typing works the same.' },
-  noLanguagePack: { en: 'This device has no {language} for listening. It can fetch it, or you can type.' },
-  windowForgets: { en: 'This window keeps nothing after you close it. Your records are safe in their locked copy.' },
-  windowForgetsNew: { en: 'This window forgets everything when it closes. Open me in an ordinary one to begin.' },
 
   // ---- Leaving, and losing a phone
   everything: { en: 'Everything I keep, in one file. It is readable by anyone who has it.' },
   forgetEverything: { en: 'Gone from this device now. Locked copies in our host\'s backups are gone within about 30 days.' },
-  forgetCopies: { en: 'This device and the locked copy will both be empty. The server\'s locked backups go within about a month.' },
-  forgetProvider: { en: 'The model\'s provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.' },
   shutOut: { en: 'Shut out. Your records are here, and complete up to {when}.' },
   back: { en: 'Back. Everything is here up to {when}. Is the old phone lost?' },
-  backAfterEmpty: { en: 'This device had records and has none now. I am fetching the locked copy.' },
 });
 
 /** What is said about a choice comes with what weighs one (choice-lines.ts), and stands here from then on. */

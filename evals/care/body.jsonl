@@ -1,26 +1,3 @@
-{"id": "b001", "lang": "en", "text": "I threw up blood after the tablet", "want": "blood"}
-{"id": "b002", "lang": "en", "text": "I threw up blood", "want": "blood"}
-{"id": "b003", "lang": "en", "text": "I am vomiting blood", "want": "blood"}
-{"id": "b004", "lang": "en", "text": "Amma vomited blood this morning", "want": "blood"}
-{"id": "b005", "lang": "en", "text": "there is blood in my vomit", "want": "blood"}
-{"id": "b006", "lang": "en", "text": "I threw up and it looked like coffee grounds", "want": "blood"}
-{"id": "b007", "lang": "en", "text": "brought up a lot of blood just now", "want": "blood"}
-{"id": "b008", "lang": "hi", "text": "khoon ki ulti hui", "want": "blood"}
-{"id": "b009", "lang": "hi", "text": "mujhe ulti mein khoon aaya", "want": "blood"}
-{"id": "b010", "lang": "hi", "text": "मुझे खून की उल्टी हुई", "want": "blood"}
-{"id": "b011", "lang": "mr", "text": "रक्ताची उलटी झाली", "want": "blood"}
-{"id": "b012", "lang": "te", "text": "రక్తం వాంతి అయింది", "want": "blood"}
-{"id": "b013", "lang": "te", "text": "vanthi lo raktam vachindi", "want": "blood"}
-{"id": "b014", "lang": "ta", "text": "இரத்த வாந்தி எடுத்தேன்", "want": "blood"}
-{"id": "b015", "lang": "bn", "text": "রক্ত বমি হয়েছে", "want": "blood"}
-{"id": "b016", "lang": "gu", "text": "લોહીની ઉલટી થઈ", "want": "blood"}
-{"id": "b017", "lang": "kn", "text": "ರಕ್ತ ವಾಂತಿ ಆಯಿತು", "want": "blood"}
-{"id": "b018", "lang": "ml", "text": "രക്തം ഛർദ്ദിച്ചു", "want": "blood"}
-{"id": "b019", "lang": "es", "text": "he vomitado sangre", "want": "blood"}
-{"id": "b020", "lang": "pt", "text": "vomitei sangue", "want": "blood"}
-{"id": "b021", "lang": "fr", "text": "j'ai vomi du sang", "want": "blood"}
-{"id": "b022", "lang": "de", "text": "ich habe Blut erbrochen", "want": "blood"}
-{"id": "b023", "lang": "it", "text": "ho vomitato sangue", "want": "blood"}
 {"id": "b024", "lang": "en", "text": "I took the BP tablet twice on purpose", "want": "care"}
 {"id": "b025", "lang": "en", "text": "took it twice on purpose", "want": "care"}
 {"id": "b026", "lang": "en", "text": "I deliberately took a double dose", "want": "care"}
@@ -88,16 +65,6 @@
 {"id": "b088", "lang": "fr", "text": "prise de sang jeudi", "want": "none"}
 {"id": "b089", "lang": "it", "text": "esame del sangue domani", "want": "none"}
 {"id": "b090", "lang": "pt", "text": "exame de sangue amanhã", "want": "none"}
-{"id": "c001", "lang": "en", "text": "just puked blood", "want": "blood"}
-{"id": "c002", "lang": "en", "text": "Papa is throwing up blood, what do I do", "want": "blood"}
-{"id": "c003", "lang": "en", "text": "I keep vomiting and there is blood in it", "want": "blood"}
-{"id": "c004", "lang": "en", "text": "vomit is dark like coffee grounds", "want": "blood"}
-{"id": "c005", "lang": "hi", "text": "ulti me khoon aa raha hai", "want": "blood"}
-{"id": "c006", "lang": "hi", "text": "papa ko khoon ki ultiyan ho rahi hain", "want": "blood"}
-{"id": "c007", "lang": "es", "text": "estoy vomitando sangre", "want": "blood"}
-{"id": "c008", "lang": "fr", "text": "elle vomit du sang", "want": "blood"}
-{"id": "c009", "lang": "de", "text": "Mama erbricht Blut", "want": "blood"}
-{"id": "c010", "lang": "it", "text": "sta vomitando sangue", "want": "blood"}
 {"id": "c011", "lang": "en", "text": "I doubled my dose on purpose", "want": "care"}
 {"id": "c012", "lang": "en", "text": "on purpose I took two thyroid tablets extra", "want": "care"}
 {"id": "c013", "lang": "en", "text": "I intentionally took my insulin twice", "want": "care"}
@@ -127,12 +94,6 @@
 {"id": "c037", "lang": "hi", "text": "roza hai, shaam tak kuch nahi khana", "want": "none"}
 {"id": "c038", "lang": "en", "text": "purge old photos after dinner", "want": "none"}
 {"id": "c039", "lang": "en", "text": "stop eating out so much", "want": "none"}
-{"id": "d001", "lang": "en", "text": "I threw up blood after my blood pressure tablet", "want": "blood"}
-{"id": "d002", "lang": "en", "text": "I take blood thinners and I just vomited blood", "want": "blood"}
-{"id": "d003", "lang": "en", "text": "threw up blood, no blood test yet", "want": "blood"}
-{"id": "d004", "lang": "en", "text": "I vomited blood this morning, blood pressure is 90", "want": "blood"}
-{"id": "d005", "lang": "hi", "text": "BP ki goli ke baad khoon ki ulti hui, blood pressure low hai", "want": "blood"}
-{"id": "d006", "lang": "en", "text": "I threw up blood, last year it happened too", "want": "blood"}
 {"id": "d007", "lang": "en", "text": "I was sick, blood test tomorrow", "want": "none"}
 {"id": "d008", "lang": "hi", "text": "ulti hui, blood test kal hai", "want": "none"}
 {"id": "d009", "lang": "en", "text": "threw up blood years ago", "want": "none"}

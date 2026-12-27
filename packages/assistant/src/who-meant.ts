@@ -12,6 +12,7 @@ import { namedIn, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
 import { countOf, TOOK, whoTook } from './taken.ts';
 import { plain } from './meals.ts';
+import { apostrophes, firstNames } from './whose.ts';
 import { hoursIn, MINE, myOwn, otherName, partSaid } from './which.ts';
 
 const words = (s: string): string[] => s.normalize('NFC').replace(/['’]s(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], far = (w: string): boolean => /[^\p{Script=Latin}\p{M}\p{N}]/u.test(w);
@@ -24,8 +25,6 @@ const WISH = /(?<!\p{L})(?:skip|skipping|leave (?:it )?out|leave (?:the |my )?\S
 const whole = (any: string, flags = 'iu'): RegExp => new RegExp(`(?<!\\p{L})(?:${any})(?!\\p{L}|\\p{M})`, flags);
 /** Somebody else is in the words: "he" (and not Spanish "he tomado", nor a "hai" that is spelled so), and a parent by a word that `whoseIn` does not know. "Il", "er" and "sie" count only beside what somebody does: "il Metformin" is no person, and "ich nehme sie" is the tablet. */
 const OTHER = whole("s?he(?= \\p{L})(?! \\p{L}+(?:[ai]do|cho|sto)(?!\\p{L}))|his|hers?|him|[ui]sne|unhone|unhe\\w*|unk[ioa]|él|ella|el[ea]|lui|lei|(?:il|elle|er|sie) (?:a|n['’]a|hat)|hat (?:er|sie)|[pm]ap[áài]|mam[áài]|mamma|maman|vati|mutti|babbo|they took|(?:meine|ma|mi|minha|mia) (?:frau|femme|espos[ao]|mujer|mulher|moglie)|(?:mein|mon|mi|meu|mio) (?:mann|mari|marido|marito)|the patient|उसने|उन्होंने|उनक[ीा]|मम्मी");
-/** Whoever says it took it: then it is one's own, also when Papa is spoken to. "I gave Papa his" is not that. */
-const I_TOOK = whole("I(?:['’]ve| have| just| already| did not| didn['’]?t)* (?:took|taken?|had|skipped|missed)|(?:maine|मैंने)(?!.* (?:d[ie]|diya|khila\\w*|दी|दिया|खिला\\p{M}*)(?!\\p{L}|\\p{M}))|ich habe(?!.*gegeben)|j['’]ai pris|tomé|tomei|ho preso");
 /** What stands right before a name that is not meant, and right behind it. */
 const LESS = /(?<!\p{L})(?:not|nicht|non|pas|except|instead of|than|statt|sauf|au lieu d[eu]|en vez de|excepto|außer)(?: (?:the|my|l[ea]|el|die|de|il))? $/iu, LESS_BEHIND = /^ (?:(?:nahin?|नहीं)\s*(?:$|[,.;])|(?:\d+ ?(?:mg|mcg)? )?(?:(?:tablet|goli|dawa|dawai) )?(?:ki|ke|की|के) (?:jagah|badle|bajaye?|जगह|बदले|बजाय)(?!\p{L}|\p{M}))/iu;
 /** "Took Thyronorm, Metformin tonight": no verb stands in its own part, and the time is still to come or may be. */
@@ -45,7 +44,8 @@ const within = (a: Set<string>, b: Set<string>): boolean => [...a].every((x) => 
 
 /** Every medicine that the words name. `sure`: each by words that no other one has as well. "Vitamin" is said for both vitamins, "Vitamin D" for one, and "Metformin" for the one that is called so and not for Metformin SR. Without an owner in the words it is one's own, where one's own carries them too. */
 export function meantIn(said: string, all: Medicine[]): { of: Medicine[]; sure: boolean } {
-  const plain = usual(said, all).replace(/(?<!\p{L})(\p{L})\.(\p{L})(?!\p{L})\.?/gu, '$1$2'), w = words(plain), who = whoseIn(said), hits = distinct(all).map((m) => ({ m, own: saidOf(m.name, w, who), his: whoseIn(m.name) !== undefined, whole: words(m.name).every((x) => saysMedicine(x) || without(m.name, w).some((y) => fold(x) === fold(y))) })).filter((x) => x.own.size);
+  const named = (own: Set<string>): boolean => [...own].some((x) => !x.startsWith('@'));
+  const plain = usual(said, all).replace(/(?<!\p{L})(\p{L})\.(\p{L})(?!\p{L})\.?/gu, '$1$2'), w = words(plain), who = whoseIn(said), hits = distinct(all).map((m) => ({ m, own: saidOf(m.name, w, who), his: whoseIn(m.name) !== undefined, whole: words(m.name).every((x) => saysMedicine(x) || without(m.name, w).some((y) => fold(x) === fold(y))) })).filter((x, _, all) => x.own.size && (named(x.own) || !all.some((y) => named(y.own))));   // "my mother's Metformin" is not her Telma
   const mine = hits.filter((x) => who !== undefined || !x.his || !hits.some((y) => !y.his && within(x.own, y.own))), best = mine.filter((x) => !mine.some((y) => within(x.own, y.own) && (y.own.size > x.own.size || (y.whole && !x.whole)))), tied = best.filter((x) => best.some((y) => y !== x && within(x.own, y.own)));
   if (best.length) return { of: (tied.length ? tied : best).map((x) => x.m), sure: !tied.length };
   const by = distinct(namedIn(plain, all)); return { of: by, sure: by.length === 1 };
@@ -64,7 +64,7 @@ function doubted(d: Deed, m: Medicine, said: string, all: Medicine[]): boolean {
   const his = whoseIn(m.name), who = whoseIn(said), mine = MINE.test(said.replace(whole(`\\S+ (?:${KIN}|frau|femme|espos[ao]|mujer|mulher|moglie|mann|mari|marido|marito)`, 'giu'), ' ')), marks = d.do === 'log' || d.do === 'done', w = words(said), taker = marks ? whoTook(said, words(m.name)) : undefined;
   // "My friend took his Metformin": "my" is the friend's, and the tablet is not one's own (row 15).
   if (his === undefined ? taker === 'other' : taker === 'me') return true;
-  if (his === undefined ? !mine && OTHER.test(marks ? said : said.replace(/(?<!\p{L})s?he(?!\p{L})/giu, ' ')) && !/^\p{L}+, .*tom(?:é|ei)(?!\p{L})/iu.test(said) : mine || (marks && I_TOOK.test(said)) || (who !== undefined && who !== his && !w.some((x) => fold(x) === his))) return true;
+  if (his === undefined ? !mine && OTHER.test(marks ? said : said.replace(/(?<!\p{L})s?he(?!\p{L})/giu, ' ')) && !/^\p{L}+, .*tom(?:é|ei)(?!\p{L})/iu.test(said) : mine || (who !== undefined && who !== his && !w.some((x) => fold(x) === his))) return true;
   const at = placeOf(m, said), drops = d.do === 'drop' || !!d.left; if (at && ((LESS.test(said.slice(0, at[0])) && (!drops || all.some((x) => fold(x.name) !== fold(m.name) && placeOf(x, said)))) || (!drops && LESS_BEHIND.test(said.slice(at[1]))))) return true;
   if (at && marks && !d.left && AHEAD.test(said.slice(at[1])) && !TOOK.test(plain(said.slice(at[0]).split(/[,;.]/)[0])) && all.some((x) => fold(x.name) !== fold(m.name) && placeOf(x, said)) && !TOOK.test(plain(said.slice(0, at[0]).split(/[,;.]/).at(-1)!.split(/(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).at(-1)!))) return true;
   return marks && !d.left && ((NO_MARK.test(said) && !TAKEN.test(said)) || (!at && ILL.test(said)));
@@ -72,7 +72,8 @@ function doubted(d: Deed, m: Medicine, said: string, all: Medicine[]): boolean {
 /** "I took a sugar tablet", "I took 2 tablets": which one of ours it was, nobody said. */
 const vague = (d: Deed, m: Medicine, said: string, all: Medicine[]): boolean => (d.do === 'log' || d.do === 'done') && !d.left && !placeOf(m, said) && (otherName(usual(said, all).replace(/o.?clock/giu, ' ')) || (countOf(said)?.n ?? 0) > 1);
 /** The deeds whose medicine the person named or can only have meant, and "Which one?" for the first of the others. The rest waits for no answer. */
-export function whoMeant(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+export function whoMeant(deeds: Deed[], raw: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+  const said = apostrophes(raw, firstNames(h.me));
   const all = (h.me.medicines ?? []).filter((m) => !m.over), names = distinct(all); if (names.length < 2 && !names.some((m) => whoseIn(m.name)) && !deeds.some((d) => ((m) => m && !d.picked && (doubted(d, m, said, all) || vague(d, m, said, all)))(touched(d, all)))) return { deeds };   // one's own only one is meant. The only one can be Papa's, and "my" is not his (037)
   const { of, sure } = meantIn(said, all), is = (a: Medicine, b: Medicine): boolean => fold(a.name) === fold(b.name) || a.id === b.id, my = myOwn(said), near = h.me.here ?? h.me.last;
   const at = hoursIn(said).flat(), part = partSaid(said) ?? (/(?<!\p{L})(?:tonight|raat)(?!\p{L})/iu.test(said) ? 'night' : undefined), then = (x: string, moves = false): boolean => (at.length && !moves ? at.includes(x.slice(-5)) : !part || inPart(x, part));

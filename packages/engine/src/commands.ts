@@ -81,6 +81,11 @@ export function pieceMoves(c: Ctx, id: Id): { id: Id; n: number; from: Day; stay
   const t = happening(c, id) ? undefined : c.s.find(id), next = t && nextDay(c, t), open = t ? piecesOf(c, t).filter((x) => x.state === 'planned' && x.id !== next?.id && x.when.day >= c.today && !!x.when.minutes) : []; if (!next?.when.minutes || !open.length) return undefined;
   const stays = new Map<Day, number>(); for (const x of open) stays.set(x.when.day, (stays.get(x.when.day) ?? 0) + x.when.minutes!); return { id: next.id, n: next.when.minutes, from: next.when.day, stays: [...stays].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, n]) => ({ day, n })) };
 }
+/** What comes again has one turn on a day. Where the one that is moved meets the day's own, that one stands, and the moved one is left out. */
+export function ownTurn(c: Ctx, id: Id, day: Day | null | undefined): Happening | undefined {
+  const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of?.role === 'rhythm' ? c.s.between(c.today, addDays(c.today, 60)).find((x) => x.thing === id && x.state === 'planned' && (x.when.start ?? `${x.when.day}T24`) > c.now) : undefined); if (!day || !from?.slot || from.state !== 'planned' || from.when.day === day || isDose(c.s, from)) return undefined;
+  return c.s.between(day, day).find((x) => x.id !== from.id && x.act === 'do' && x.state === 'planned' && x.thing === from.thing);
+}
 /** Another day or hour for one thing. `null` takes its day away. */
 export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { id: Id; gone: true })[] {
   const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of && nextDay(c, of));
@@ -94,6 +99,7 @@ export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { 
   if (from?.state === 'done' && day > c.today) return [];                       // what has happened did not happen tomorrow
   // A dose put on a day that has its own would be one left out and one doubled. Vidura does neither.
   if (from?.slot && day !== from.when.day && isDose(c.s, from) && c.s.between(day, day).some((x) => x.id !== from.id && x.act === 'do' && isDose(c.s, x) && sameDose(doseName(c.s, x), doseName(c.s, from)))) return [];
+  const own = from && ownTurn(c, id, day); if (from && own) return [{ ...from, state: 'skipped' }, ...(clock && own.when.start?.slice(11) !== clock ? moved(c, own.id, day, clock) : [])];
   if (from) return [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }] }];
   return of?.role === 'task' ? [{ id: `plan:${of.id}`, act: 'do', by: c.w.me, via: 'said', thing: of.id, state: 'planned', effects: [], when }] : [];
 }

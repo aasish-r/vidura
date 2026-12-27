@@ -7,6 +7,5 @@ export const M = {
   without: 'Only Gmail can be read. If your bank writes to another address, or not at all, hand over a statement or tell me: both work without this.', more: 'What else helps',
   on: 'Go on to Google', no: 'Not now', again: 'Read new mail', stop: 'Stop reading mail', busy: 'Reading. Keep this page open.',
   notAsked: 'Google sent an answer that this window did not ask for, so I have done nothing with it.', refused: 'Then I read no mail. Statements go on working.', failed: 'Google did not let me in just now. Nothing was changed.', notGiven: 'The box for reading mail was not ticked at Google, so I have read nothing.',
-  mayTry: 'You can try the mail of your bank in this browser now.',
   late: 'That took too long, so I have stopped.', gaveBack: 'Google has taken the leave back. I can no longer read your mail.', notBack: 'I no longer read your mail here. Google did not confirm that the leave is gone, so please take it back there yourself.', atGoogle: 'Your connections at Google',
 };

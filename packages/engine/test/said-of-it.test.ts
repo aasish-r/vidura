@@ -1,18 +1,17 @@
 // "Forgotten" is said about a thing, and the person said something about it once. What of those words goes, what stays, and that Vidura says so.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
 import * as fc from 'fast-check';
-import { createOwn as createEngine } from './ai.ts';
-import type { Host } from '../src/host.ts';
+import { createEngine, type Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
+import { out, type Said } from './read-as.ts';
 
-const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), DAY = 86_400_000, HOLDS = /lilies/i, ASKED = 'You asked me to forget something.';
+const A = (d: Said['do'], m: Partial<Said> = {}): Said => ({ do: d, ...m }), DAY = 86_400_000, HOLDS = /lilies/i, ASKED = 'You asked me to forget something.';
 async function life() {
-  let time = Date.UTC(2026, 11, 14, 6, 30), acts: Act[] = []; const went: string[] = [], sql = nodeSql(); const relay: Relay = async (job, input) => { went.push(JSON.stringify(input)); return job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }; };
+  let time = Date.UTC(2026, 11, 14, 6, 30), acts: Said[] = []; const went: string[] = [], sql = nodeSql(); const relay: Relay = async (job, input) => { went.push(JSON.stringify(input)); return job === 'act' ? { ok: true, out: out(acts, input) } as never : { ok: false, why: 'offline' }; };
   const e = createEngine({ clock: () => (time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, sql }); await e.run({ do: 'connect', source: 'model', on: true });
-  const say = async (text: string, ...a: Act[]) => { acts = a; return e.say(text); }, seen = (id: string) => e.once('turn', { id });
+  const say = async (text: string, ...a: Said[]) => { acts = a; return e.say(text); }, seen = (id: string) => e.once('turn', { id });
   /** Nothing of it is on this device, in what a search or an answer shows, or in what goes to a model with the next sentences. */
   const gone = async (why = '') => {
     assert.doesNotMatch(whole(e.store) + onDisk(sql), HOLDS, why); assert.doesNotMatch(JSON.stringify(await e.once('find', { words: 'asha' })), HOLDS, why); went.length = 0;
@@ -45,7 +44,7 @@ test('a line that was drawn from a sentence: the sentence stays, the answer says
   const d = await p.e.run({ do: 'forget', id }); assert.equal(d.line, 'Forgotten. 2 things you said about it still stand among your words.'); assert.equal(d.too!.label, 'Forget them too'); assert.equal(d.too!.ids.length, 2);
 });
 test('whoever asks aloud keeps no words of it: under that sentence stands only that something was to be forgotten', async () => {
-  const p = await life(), one = await p.say(LINE, A('remember', { what: LINE })); p.later(3); const t = await p.say('Forget that Asha likes lilies', forgetIt); assert.equal(t.question!.options[0].key, 'forget'); assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'forget' })).ok);
+  const p = await life(), one = await p.say(LINE, A('remember', { what: LINE })); p.later(3); const t = await p.say('Forget that Asha likes lilies', forgetIt); assert.equal(t.question!.options[0].key, 'f1'); assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'f1' })).ok);
   let now = await p.seen(t.id); assert.equal(now.said, ASKED); assert.match(now.line!, /^Forgotten/); assert.equal(now.question!.text, 'What you said on Monday still stands among your words.'); assert.deepEqual(now.question!.options, [{ key: 'too', label: 'Forget that too' }]);
   assert.deepEqual([...p.e.store.recs.values()].filter((r) => HOLDS.test(JSON.stringify(r))).map((r) => r.id), [one.id], 'only the sentence that still stands'); assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'too' })).ok); now = await p.seen(t.id); assert.equal(now.said, ASKED); assert.equal(now.question, undefined); assert.match(now.line!, /^Forgotten/); await p.gone();
 });
@@ -53,7 +52,7 @@ test('an earlier request that was never answered keeps no words either', async (
   const p = await life(); await p.say(LINE, A('remember', { what: LINE })); const t = await p.say('Forget that Asha likes lilies', forgetIt); p.later(1); const d = await p.e.run({ do: 'forget', id: known(p.e) }); for (const id of d.too!.ids) await p.e.run({ do: 'forget', id }); const now = await p.seen(t.id); assert.equal(now.said, ASKED); assert.equal(now.question, undefined); await p.gone();
 });
 test('what the offer names and is forgotten later goes from the offer too', async () => {
-  const p = await life(); await p.say('Asha likes tulips, and buy lilies', A('remember', { what: 'Asha likes tulips' }), A('task', { what: 'buy lilies' })); const t = await p.say('Forget that Asha likes tulips', A('forget', { what: 'Asha likes tulips' })); await p.e.run({ do: 'choose', turn: t.id, key: 'forget' });
+  const p = await life(); await p.say('Asha likes tulips, and buy lilies', A('remember', { what: 'Asha likes tulips' }), A('task', { what: 'buy lilies' })); const t = await p.say('Forget that Asha likes tulips', A('forget', { what: 'Asha likes tulips' })); await p.e.run({ do: 'choose', turn: t.id, key: 'f1' });
   assert.match(JSON.stringify(await p.seen(t.id)), HOLDS); const d = await p.e.run({ do: 'forget', id: p.e.store.things('task')[0].id }); for (const id of d.too!.ids) await p.e.run({ do: 'forget', id }); await p.gone();
 });
 test('dice: said once or twice, noted, asked for and tapped in any order; when all that was offered is taken, no word of it is left', async () => {

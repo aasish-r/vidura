@@ -4,7 +4,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import type { Act } from '@vidura/assistant';
 import { canon } from '@vidura/core';
 import type { In, ViewName } from '../src/api.ts';
 import { comes, everyView } from '../src/answers/index.ts';
@@ -12,18 +11,18 @@ import { goesWith } from '../src/commands.ts';
 import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
 import { ALL } from './every-view.ts';
+import { hears, out, type Said } from './read-as.ts';
 
 await comes('time');   // a file of its own
 const answers = everyView();
 
 const BROKEN = /undefined|NaN|Infinity|\[object|"name":""|"title":"","text"/;
 type Page = [string, () => unknown];
-const A = (d: Act['do'], more: Partial<Act>): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
-const READ: [RegExp, Act][] = [[/headphones/, A('choice', { what: 'headphones', amount: '20000', day: 'today' })], [/Lunch/, A('spend', { what: 'lunch', amount: '400' })], [/camera/, A('goal', { what: 'a camera', amount: '60000', day: '2027-06-30' })]];
+const READ: [RegExp, Said][] = [[/headphones/, { do: 'choice', kind: 'buy', what: 'Headphones', sum: '20000', day: '2026-12-17' }], [/Lunch/, { do: 'spend', what: 'Lunch', sum: '400' }], [/camera/, { do: 'goal', what: 'A camera', sum: '60000', until: '2027-06-30' }], [/week/, { do: 'plan_week', day: '2026-12-17' }]];
 /** The example life after a day of use: things were said, a week was planned, a choice stands open. Those pages name records too. */
 async function lived(): Promise<{ e: Host; pages: Page[] }> {
-  const e = demoEngine({ relay: async (job, input) => { const hit = job === 'understand' ? READ.find(([r]) => r.test((input as { said: string }).said)) : undefined; return hit ? { ok: true, out: { acts: [hit[1]], unsure: 'none' } } : { ok: false, why: 'late' }; } });
-  const said = []; for (const x of ['Plan my week', 'Should I buy headphones for 20,000?', 'Lunch 400', 'I want a camera by June, 60,000']) said.push(await e.say(x));
+  const e = demoEngine({ relay: async (job, input) => { const hit = job === 'act' ? READ.find(([r]) => r.test((input as { said: string }).said)) : undefined; return hit ? ({ ok: true, out: out([hit[1]], input) } as never) : { ok: false, why: 'late' }; } });
+  const said = []; for (const x of ['Plan my week', 'Should I buy headphones for 20,000?', 'Lunch 400', 'I want a camera by June, 60,000']) { const t = await e.say(x); assert.ok(t.change || t.state === 'choosing', x); said.push(t); }
   const ins: [ViewName, In<ViewName>[]][] = [...ALL.filter(([v]) => v !== 'planned'), ...said.flatMap((t): [ViewName, In<ViewName>[]][] => [['turn', [{ id: t.id }]], ['said', [{ id: t.id }]], ['used', [{ answer: t.id }]], ...(t.change ? [['changed', [{ change: t.change }]]] as [ViewName, In<ViewName>[]][] : [])]), ['planned', [{ change: said[0].change! }]]];     // the plan is worked out again by each `planned`, so it is opened once
   const pages: Page[] = ins.flatMap(([v, xs]) => xs.map((x): Page => [`${v} ${JSON.stringify(x)}`, () => (answers[v] as (c: unknown, i: unknown) => unknown)(e.ctx(), x)]));
   return { e, pages };
@@ -52,7 +51,7 @@ test('forget two at random, and every page still opens', async () => {
   await fc.assert(fc.property(fc.uniqueArray(fc.constantFrom(...ids), { minLength: 2, maxLength: 2 }), (two) => { assert.deepEqual(without(e, two, pages), []); }), { numRuns: 12, examples: [[['hotstar', 'appraisal']], [['worktime', 'food']], [['fund', 'goa']], [['account', 'spending']]] });
 });
 test('the forgetting itself: a thing goes with its days, its money stays, and "Plan my week" still answers', async () => {
-  for (const id of ['hotstar', 'appraisal', 'hours', 'food']) { const e = demoEngine(); assert.equal((await e.run({ do: 'forget', id })).ok, true); const t = await e.say('Plan my week'); assert.equal(t.state, 'done', id); assert.match(t.line!, /placed|place/i, `${id}: ${t.line}`); for (const [v, xs] of ALL) for (const x of xs) await e.once(v, x as never); }
+  for (const id of ['hotstar', 'appraisal', 'hours', 'food']) { const e = demoEngine({ relay: hears({ do: 'plan_week', day: '2026-12-17' }) }); assert.equal((await e.run({ do: 'forget', id })).ok, true); const t = await e.say('Plan my week'); assert.equal(t.state, 'done', id); assert.match(t.line!, /placed|place/i, `${id}: ${t.line}`); for (const [v, xs] of ALL) for (const x of xs) await e.once(v, x as never); }
 });
 test('no page asks for a record as if it had to be there', () => {
   // `thing` throws. Whoever has an id out of another record asks `find`, and says what stands there when it is gone.

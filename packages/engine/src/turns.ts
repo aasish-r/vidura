@@ -184,7 +184,10 @@ export function turnsOf(o: Told): Turns {
           return { ...(days.some(Boolean) ? { days } : {}), ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(f.settled ? { settled: f.settled } : {}), ...(met && ch?.ops.length ? { met: happening(c, met.id)!.when } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
         });
       },
-      async road() { const m = await import('./on-road.ts').catch(() => { throw new NotRead('what is on record did not come'); }), c = listed(o.ctx(at)), { onRecord } = await cardsOf(); return m.onRoad(c, { currency: me.currency, ...(me.hours ? { hours: me.hours } : {}) }, saidBefore(o.ctx(at), id).slice(-3), onRecord(c)); },
+      async road() { const m = await import('./on-road.ts').catch(() => { throw new NotRead('what is on record did not come'); }), c = listed(o.ctx(at)), { onRecord } = await cardsOf(), r = m.onRoad(c, { currency: me.currency, ...(me.hours ? { hours: me.hours } : {}) }, saidBefore(o.ctx(at), id).slice(-3), onRecord(c));
+        // "No, go on" was for that one sentence, this once. What stands on record and may hold a secret goes with no other: its row keeps its place, and says nothing.
+        const mute = (s: string): boolean => secrets(s).length > 0 || !!askFirst(s, { ...me, inCare: undefined } as Me), row = <T extends { name: string; note?: string }>(x: T): T => (mute(x.name) ? { ...x, name: PRIVATE, note: undefined } : x);
+        return { ...r, on: { ...r.on, people: r.on.people.map((p) => (p.is && mute(p.is) ? { name: p.name } : p)), open: r.on.open.map(row), goals: r.on.goals.map(row), ...(r.on.before ? { before: r.on.before.filter((x) => !mute(x)) } : {}) } }; },
       ...((x) => (x ? { shelves: x } : {}))(o.sharing?.(() => o.ctx(at))),
       async undo(yes) {
         // Said right after something that is shared: that is what they mean, and not an older thing of their own.
@@ -280,7 +283,8 @@ export function turnsOf(o: Told): Turns {
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     const before = askedBy(o.ctx(at), id);
-    let r: Reply; try { const a = await wholly(id, () => road().then((m) => m.oneRoad(text, hands))); r = replyFor(id, a, kept, why.last); r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
+    // What is said while the care page is open stands in no list either, whatever it is read as (hush.ts).
+    let r: Reply; try { const a = await wholly(id, () => road().then((m) => m.oneRoad(text, hands))); r = replyFor(id, a, kept, why.last); if (hands.me.inCare && r.state !== 'care') r.hush = true; r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     for (const x of lent) began.delete(x); lent.clear();
     closed(id); return draw(id);
@@ -445,6 +449,8 @@ export function turnsOf(o: Told): Turns {
   };
 }
 
+/** What a model is told of a record that may hold a secret. */
+const PRIVATE = 'something that stays on the phone';
 const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone' ? 'held' : why === 'refused' || why === 'broken' || !why ? 'offline' : why === 'fast' ? 'late' : why;
 
 // ---- what the assistant may know
@@ -555,7 +561,7 @@ function askedBy(c: Ctx, id: Id): AskedBy | undefined {
   const last = open.map((x) => ({ x, ...yesNo(x.h, x.r, true) })).filter((x) => x.asks).sort((a, b) => ((c.s.wrote(a.x.h.id, 'act') ?? '') < (c.s.wrote(b.x.h.id, 'act') ?? '') ? 1 : -1))[0]; return last ? { id: last.x.h.id, asks: last.asks!, ...(last.x.r.change ? { change: last.x.r.change } : {}) } : undefined;
 }
 /** What was said before this, the newest last. An hour is kept to the minute, and in the first minute of all several things are said: those stand in the order they were written. */
-const saidBefore = (c: Ctx, id: Id): Happening[] => c.s.between(addDays(c.today, -1), c.today).filter((h) => h.act === 'said' && h.id !== id && (h.when.start ?? '') <= c.now).map((h) => ({ h, at: `${h.when.start ?? ''} ${c.s.wrote(h.id, 'text') ?? ''}` })).sort((a, b) => (a.at < b.at ? -1 : 1)).map((x) => x.h);
+const saidBefore = (c: Ctx, id: Id): Happening[] => { const own = c.s.wrote(id, 'act'); return c.s.between(addDays(c.today, -1), c.today).filter((h) => h.act === 'said' && h.id !== id && (h.when.start ?? '') <= c.now && !(own && h.when.start === c.now && (c.s.wrote(h.id, 'act') ?? '') > own)).map((h) => ({ h, at: `${h.when.start ?? ''} ${c.s.wrote(h.id, 'text') ?? ''}` })).sort((a, b) => (a.at < b.at ? -1 : 1)).map((x) => x.h); }; // one that was said later, in the same minute, is not before it
 /** What the records say is a medicine: everything that repeats for one, and the ones that are only for when they are needed. */
 export function medicinesOf(c: Ctx): Medicine[] {
   const s = c.s, open = [...s.things()].filter((t) => t.state !== 'dropped' && !t.with && isDose(s, t)), hours = open.filter((t) => t.role === 'rhythm'), had = new Set(hours.map((t) => t.serves)), daily = (t: Thing) => t.rule?.freq === 'day' && (t.rule.every ?? 1) === 1 && t.rule.until !== t.rule.from ? { daily: true as const } : {}, over = (t: Thing) => t.rule?.until && t.rule.until < c.today ? { over: true as const } : {}, often = (t: Thing) => { const o = oftenOf(t.rule); return o ? { often: o } : {}; };

@@ -2,32 +2,30 @@
 // And "ok" is never said when nothing was kept.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
 import { type Rec, Store } from '@vidura/core';
 import * as fc from 'fast-check';
-import { createEngine } from './ai.ts';
-import type { Host } from '../src/host.ts';
+import { createEngine, type Host } from '../src/host.ts';
 import { glimpse, load, save } from '../src/saved.ts';
 import { ALL } from './every-view.ts';
 import { nodeSql } from './node-sql.ts';
+import { out, type Said } from './read-as.ts';
 
-const A = (d: Act['do'], more: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
+const A = (d: Said['do'], more: Partial<Said> = {}): Said => ({ do: d, ...more });
 const NOW = Date.parse('2026-12-17T11:12:00Z');
-function engine(records?: Store): { e: Host; say: (text: string, ...acts: Act[]) => ReturnType<Host['say']> } {
-  let acts: Act[] = []; const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(records ? { records } : {}), relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
-  if (!records) e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'reads:model', role: 'service', name: 'model', by: 'me', via: 'said', state: 'open' }])); return { e, say: (text, ...a) => { acts = a; return e.say(text); } };
+function engine(records?: Store): { e: Host; say: (text: string, ...acts: Said[]) => ReturnType<Host['say']> } {
+  let acts: Said[] = []; const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(records ? { records } : {}), relay: async (job, input) => (job === 'act' ? { ok: true, out: out(acts, input) } as never : { ok: false, why: 'late' }) });
+  if (!records) e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'reads:model', role: 'service', name: 'model', by: 'me', via: 'said', state: 'open', text: '2' }])); return { e, say: (text, ...a) => { acts = a; return e.say(text); } };
 }
 type Life = ReturnType<typeof engine>;
 const thing = (e: Host, fits: (t: { role: string; name: string; line?: { unit: string } }) => boolean) => e.store.things().find(fits)?.id;
 /** Every record with a name of its own that a person can make by saying or tapping something: how it is made, which one it is, and what must be there afterwards. */
 const NAMED: Record<string, { make: (x: Life) => Promise<unknown>; find: (e: Host) => string | undefined; there: (e: Host) => Promise<unknown> }> = {
-  'how I am addressed': { make: (x) => x.say('Call me madam'), find: (e) => e.store.find('address')?.id, there: async (e) => assert.equal(e.ctx().address, 'madam') },
   'the calendar is read': { make: (x) => x.e.run({ do: 'connect', source: 'calendar', on: true } as never), find: (e) => e.store.find('reads:calendar')?.id, there: async (e) => assert.equal(e.store.find('reads:calendar')?.state, 'open') },
-  'sleep': { make: (x) => x.say('Slept 7 hours', A('log', { what: 'slept', amount: '7 hours' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Sleep'), there: async (e) => assert.match((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).find((c) => c.name === 'Sleep')?.value ?? '', /7h/) },
-  'weight': { make: (x) => x.say('Weight 64 kg', A('log', { what: 'weight', amount: '64 kg' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Weight'), there: async (e) => assert.match((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).find((c) => c.name === 'Weight')?.value ?? '', /64/) },
-  'work': { make: (x) => x.say('Finish the plan for work', A('task', { what: 'finish the office plan', day: 'tomorrow' })), find: (e) => thing(e, (t) => t.role === 'task'), there: async (e) => assert.equal(e.store.things('task').length, 1) },
-  'a kind of spending': { make: (x) => x.say('Lunch 400', A('spend', { what: 'lunch', amount: '400' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Food'), there: async (e) => assert.ok(e.store.things('line').some((t) => t.name === 'Food' && e.store.touching(t.id).length === 1)) },
-  'the account': { make: (x) => x.say('Lunch 400', A('spend', { what: 'lunch', amount: '400' })), find: (e) => e.store.find('account')?.id, there: async (e) => assert.ok(e.store.touching(e.store.find('account')!.id).length) },
+  'sleep': { make: (x) => x.say('Slept 7 hours', A('log', { what: 'slept', n: 7, unit: 'h' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Sleep'), there: async (e) => assert.match((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).find((c) => c.name === 'Sleep')?.value ?? '', /7h/) },
+  'weight': { make: (x) => x.say('Weight 64 kg', A('log', { what: 'weight', n: 64, unit: 'kg' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Weight'), there: async (e) => assert.match((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).find((c) => c.name === 'Weight')?.value ?? '', /64/) },
+  'work': { make: (x) => x.say('Finish the plan for work', A('task', { what: 'finish the office plan', day: '2026-12-18' })), find: (e) => thing(e, (t) => t.role === 'task'), there: async (e) => assert.equal(e.store.things('task').length, 1) },
+  'a kind of spending': { make: (x) => x.say('Lunch 400', A('spend', { what: 'lunch', sum: '400' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Food'), there: async (e) => assert.ok(e.store.things('line').some((t) => t.name === 'Food' && e.store.touching(t.id).length === 1)) },
+  'the account': { make: (x) => x.say('Lunch 400', A('spend', { what: 'lunch', sum: '400' })), find: (e) => e.store.find('account')?.id, there: async (e) => assert.ok(e.store.touching(e.store.find('account')!.id).length) },
   'a tick on a routine': { make: async (x) => { if (!x.e.store.find('walk')) x.e.change(() => x.e.store.commit(x.e.ctx().w.me, [{ id: 'walk', role: 'rhythm', name: 'Walk', by: 'me', via: 'said', give: 'skip', rule: { freq: 'day', from: '2026-12-17' } }])); return x.e.run({ do: 'tick', id: x.e.store.between('2026-12-17', '2026-12-17').find((h) => h.thing === 'walk')!.id, done: true }); }, find: (e) => [...e.store.haps()].find((h) => h.thing === 'walk' && h.state === 'done')?.id, there: async (e) => assert.deepEqual(e.store.between('2026-12-17', '2026-12-17').filter((h) => h.thing === 'walk').map((h) => h.state), ['done']) },
 };
 
@@ -42,7 +40,7 @@ for (const [name, { make, find, there }] of Object.entries(NAMED)) {
   });
 }
 test('a night that was said without its hours breaks no page', async () => {
-  const x = engine(); await x.say('Slept 7 hours', A('log', { what: 'slept', amount: '7 hours' })); for (const [view, inputs] of ALL) for (const input of inputs) await x.e.once(view as 'day', input as never);
+  const x = engine(); await x.say('Slept 7 hours', A('log', { what: 'slept', n: 7, unit: 'h' })); for (const [view, inputs] of ALL) for (const input of inputs) await x.e.once(view as 'day', input as never);
   // The card stands there from the moment it was asked for, also with nothing on it. So the hours are looked at, and not only its name.
   const card = (await x.e.once('track', { page: 'body' })).groups[0].cards.find((k) => k.id === 'sleep')!; assert.equal(card.name, 'Sleep'); assert.equal(card.value, '7h');
 });

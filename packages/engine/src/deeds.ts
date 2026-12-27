@@ -117,6 +117,7 @@ class Filing {
   private keepsSum(x: Deed): boolean {
     const { minor, currency } = x.money!, was = this.c.s.get(x.id!), is = this.d.get(x.id!), of = (r: Rec | undefined): Effect[] => (!r ? [] : isThing(r) ? r.does ?? [] : r.effects.length ? r.effects : this.c.s.find(r.thing)?.does ?? []), legs = of(is).filter((e) => e.kind === 'moves');
     if (is && isThing(is) && is.target?.value === minor && is.line?.unit === currency) return true;
+    if (was && isThing(was) && was.role === 'goal' && this.d.records().some((r) => isThing(r) && r.role === 'line' && r.parent === was.id && r.line?.unit === currency && r.target?.value === minor)) return true;   // its figure, which stands on the line under it
     // Words that hold a number, "the rent is 9500": the words were put right, and no sum stands on them.
     if (is && isThing(is) && ['known', 'note', 'task'].includes(is.role) && !is.does?.length && x.what && this.d.records().some((r) => isThing(r) && r.role === is.role && r.state !== 'dropped' && (r.name === upper(x.what) || r.text === x.what))) return true;
     if (is && isThing(is) && ['note', 'task', 'goal'].includes(is.role) && !is.does?.length && this.d.records().includes(is) && (is.text ?? is.name).includes(figure(x.money!)) && (!x.what || (!!was && isThing(was) && wordsOf(was) === wordsOf(is)))) return true;   // the sum stands in its words
@@ -136,7 +137,7 @@ class Filing {
     // A note with a sum in it is the only place where that sum stands. One word that is put right never takes the place of all of them.
     const note = x.do === 'correct' && x.what && !x.on ? this.c.s.find(x.id) : undefined, now = note && this.d.get(note.id); if (note?.role === 'note' && now && isThing(now) && (note.text ?? note.name).match(FIGURE) && wordsOf(note) !== wordsOf(now) && !/\d/.test(x.what)) return false;
     if (x.repeat) return all.some((r) => isThing(r) && !!r.rule && (!w.at || r.rule.at === w.at));
-    if (x.do === 'move' && ownTurn(this.c, x.turns?.length === 1 ? x.turns[0] : x.id, w.day)) return all.some((r) => !isThing(r) && r.state === 'skipped');   // that day has its own turn, which stands
+    if (x.do === 'move' && !(w.day && w.at && all.some((r) => !isThing(r) && r.state === 'planned' && r.when.start === wall(w.day!, w.at!))) && ownTurn(this.c, x.turns?.length === 1 ? x.turns[0] : x.id, w.day)) return all.some((r) => !isThing(r) && r.state === 'skipped');   // that day has its own turn, which stands
     if (w.day && !days.some((h) => h.day === w.day)) return false;
     if (w.at && !days.some((h) => h.start?.slice(11) === w.at) && !rules.some((r) => r.at === w.at)) return false;
     if (!w.day && !w.at && !w.part && (w.week || w.month) && !all.some((r) => isThing(r) && !!(r.needs?.notBefore ?? r.due))) return false;
@@ -167,7 +168,8 @@ class Filing {
       case 'done': this.done(x); break;
       case 'drop': this.drop(x); break;
       case 'log': this.log(x); break;
-      case 'track': this.put(this.measure(x)); break;
+      // Counted already under that name: it goes on, and there is no second count of it.
+      case 'track': { const m = this.measure(x), has = [...this.d.things()].some((t) => t.role === 'line' && t.id !== m.id && t.state !== 'dropped' && !t.with && t.line?.unit === m.line!.unit && t.line.shape === m.line!.shape && t.about === m.about && fold(t.name) === fold(m.name)); if (has) this.same = true; else this.put(m); break; }
       case 'goal': this.goal(x); break;
       case 'remember': this.remember(x); break;
       case 'forget': if (x.id) this.forget.push(x.id); break;
@@ -341,7 +343,9 @@ class Filing {
       if (r && w.at && !w.day) this.atHour(r, { ...r.rule!, at: w.at }); else { const o = (x.turn && happening(c, x.turn.id)) ?? this.nearest(this.waiting(x.dose, c.today), w.at) ?? (r && this.turnOf(r, undefined, 0)); if (o && (w.day || w.at)) this.change(moved(c, o.id, day, w.at)); } return;
     }
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
-    const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? this.dayFor(now, at) : undefined);
+    // To another hour on a day that it falls on: it is the turn of that day, and the next one stays where it is.
+    const own = t?.role === 'rhythm' && w.day && w.at ? c.s.between(w.day, w.day).find((o) => o.act === 'do' && o.state === 'planned' && o.thing === t.id && o.when.start !== wall(w.day!, w.at!)) : undefined;
+    const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? own ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? this.dayFor(now, at) : undefined);
     if (x.repeat && !(t?.role === 'rhythm') && (t?.role === 'task' || (now && !now.thing))) { this.often({ ...x, what: '' }, t, now); return; }
     if (day) { const by = this.byPlace(x); this.change(moved(c, id, day, at).map((r) => ('when' in r ? { ...r, ...by, ...(x.ahead === undefined || isDose(c.s, r) ? {} : { ahead: x.ahead }) } : r)) as Next[]); return; }
     // "Next week", with no day: it waits without one until then.
@@ -381,10 +385,14 @@ class Filing {
       const last = addDays(x.from, -1), late = c.s.touching(t.id).filter((o) => o.thing === t.id && o.act === 'do' && o.state === 'planned' && o.when.day >= x.from!);
       this.change([...(t.rule.until && t.rule.until <= last ? [] : [{ ...t, rule: { ...t.rule, until: last } }]), ...late.map((o) => ({ ...o, state: 'skipped' as const }))]); return;
     }
+    // "No yoga until the 10th" leaves out these days, and yoga goes on after them. Is none of them its own, nothing is changed.
+    if (!h && t?.role === 'rhythm' && x.when.untilDay) { this.change(c.s.between(x.when.day && x.when.day > c.today ? x.when.day : c.today, x.when.untilDay).filter((o) => o.act === 'do' && o.state === 'planned' && o.thing === t.id).map((o) => ({ ...o, state: 'skipped' as const }))); return; }
     if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
     if (t.role === 'rhythm' && x.when.day) { const o = this.turnOf(t, x.when.day, 0); if (o) this.change([{ ...o, state: 'skipped' }]); return; }
     // Work in pieces takes all of its hours with it, and what was done of it stays.
-    const plan = this.planOf(t.id), off = new Set([...(plan ? [plan.id] : []), ...piecesOf(c, t).filter((o) => o.state === 'planned').map((o) => o.id)]); this.change([{ ...t, state: 'dropped', closed: c.now }, ...[...off].map((id) => ({ id, gone: true as const }))]);
+    // Of what comes again, a day that had been moved stands by itself, and goes with the rest.
+    const alone = t.role === 'rhythm' ? c.s.touching(t.id).filter((o) => o.thing === t.id && o.act === 'do' && o.state === 'planned' && o.when.day >= c.today).map((o) => o.id) : [];
+    const plan = this.planOf(t.id), off = new Set([...alone, ...(plan ? [plan.id] : []), ...piecesOf(c, t).filter((o) => o.state === 'planned').map((o) => o.id)]); this.change([{ ...t, state: 'dropped', closed: c.now }, ...[...off].map((id) => ({ id, gone: true as const }))]);
   }
   private plan(x: Deed): void {
     const { c } = this, w = x.when, day = w.day ?? c.today, sunday = (d: Day) => addDays(d, 6 - ((dow(d) + 6) % 7));
@@ -516,8 +524,9 @@ class Filing {
     const { c } = this, w = x.when, day = this.lived(x), of = this.another(x), about = typeof of === 'string' ? { about: of } : {}, line = !of && !x.measure && DAY_ONE.test((x.gloss || x.what).trim()) ? this.cycle(day) : this.lineFor(x, of), n = x.measure?.n ?? (line?.line?.unit === 'min' ? this.minutes(w) : line && !x.measure ? 1 : undefined), effects: Effect[] = line && n !== undefined ? [{ thing: line.id, kind: 'reads', n, unit: line.line!.unit }] : [];
     const long = this.minutes(w) ?? (x.measure?.unit === 'min' ? x.measure.n : undefined);
     if (goesBy(line?.id, 'sleep') && n !== undefined) {                              // a night belongs to the day it ends on, and one night has one record
-      const start = w.at ? wall(w.at >= '12:00' ? addDays(day, -1) : day, w.at) : undefined, old = c.s.touching('sleep').find((h) => h.when.day === day && h.state === 'done');
-      this.put({ ...(old ?? this.hap({ text: 'Slept', when: { day } })), effects, when: { day, ...(start ? { start } : {}), minutes: n } }); return;
+      // Said with the evening on which it began, "yesterday at eleven", it is the night after that evening, and the one before keeps what it has.
+      const began = !!w.day && w.day < c.today && !!w.at && !!w.untilAt && w.at >= '12:00' && w.untilAt < w.at, night = began ? addDays(day, 1) : day, start = w.at ? wall(w.at >= '12:00' ? addDays(night, -1) : night, w.at) : undefined, old = c.s.touching('sleep').find((h) => h.when.day === night && h.state === 'done');
+      this.put({ ...(old ?? this.hap({ text: 'Slept', when: { day: night } })), effects, when: { day: night, ...(start ? { start } : {}), minutes: n } }); return;
     }
     if (x.dose !== undefined && this.dose(x)) return;
     // Something planned for that day that was done: it is that one, with its reading, and not a second one beside it.
@@ -555,7 +564,7 @@ class Filing {
     const bare = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name && !things.some((l) => l.role === 'line' && l.parent === t.id)), g = bare ?? this.thing('goal', name, { parent: this.side('personal'), ...(by ? { due: { day: by } } : {}) }); if (!bare) this.put(g);
     const value = x.money?.minor ?? x.measure?.n; if (value === undefined) return;
     const m = x.money ? { line: { unit: x.money.currency, shape: 'level' as const, kind: 'fund' as const }, page: 'money' as const } : { line: this.measure(x).line, page: this.measure(x).page };
-    this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(by ? { target: { value, by, since: this.c.today } } : {}) }));
+    const till = by ?? g.due?.day; this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(till ? { target: { value, by: till, since: this.c.today } } : {}) }));
   }
 
   /** Their own fund of that name, under a goal of that name or by itself: "Goa" and "the Goa fund" are one. */
@@ -631,6 +640,9 @@ class Filing {
       if (next.length) this.change(next); if (x.what) this.change((edited(c, id, { name: upper(x.what) }) ?? []).map((n) => 'role' in n && next.some((t) => t.id === n.id) ? { ...n, rule: next[0].rule } : n)); return;
     }
     if (isThing(r)) {
+      // A goal that was named without a figure, and here it is: how much it is to hold, by the day it has.
+      if (x.money && r.role === 'line' && r.target && r.line?.unit === x.money.currency) { this.change([{ ...r, target: { ...r.target, value: x.money.minor, ...((d) => (d ? { by: d } : {}))(w.untilDay ?? w.day) } }]); return; }
+      if (x.money && r.role === 'goal' && ![...this.d.things()].some((l) => l.role === 'line' && l.parent === r.id && l.state !== 'dropped')) { this.goal({ do: 'goal', what: r.name, money: x.money, when: { ...((d) => (d ? { untilDay: d } : {}))(w.untilDay ?? w.day ?? r.due?.day) } }); return; }
       // "It was 450, not 400", of a sum that stands in the words: the one figure there is changed, and nothing else.
       if (x.money && !r.does && ['note', 'task', 'goal'].includes(r.role) && (!x.what || inPart(r.text ?? r.name, x.what))) {
         const had = (r.text ?? r.name).match(FIGURE) ?? [], n = figure(x.money), put = (t: string) => t.replace(FIGURE, n);

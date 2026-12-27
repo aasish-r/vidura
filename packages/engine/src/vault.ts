@@ -5,7 +5,7 @@ import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Open, t
 import type { Status } from './api.ts';
 import { L } from './lines.ts';
 import { deviceName } from './told.ts';
-import { spoken } from './format.ts';
+import { spokenAt } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
 import type { In } from '@vidura/sync/protocol';
 import type { Sql } from './sql.ts';
@@ -88,7 +88,7 @@ const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'sy
 export class Ended extends Error { override name = 'Ended'; }
 /** There is no server to listen to any more: it would only be asked again and again. */
 const GONE = new Set<State>(['removed', 'forgotten']);
-const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), day = livedOn(c.w, w); return `${day === c.today ? '' : `${spoken(c.f, day, c.today)}, `}${c.f.clock(w)}`; };
+const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone); return `${w.slice(0, 10) === c.now.slice(0, 10) ? '' : `${spokenAt(c.f, w, c.now)}, `}${c.f.clock(w)}`; };
 
 export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   /** While a change of ours is being written, sync's rows wait here to go with it. */

@@ -8,7 +8,7 @@ Held by: no test, because it promises nothing: no code came of it.
 
 **In one line.** None of them can take over today's whole reading. A narrow job, only what is to be done and by when, is another matter: the two that need a laptop are right on about nine sentences of ten, and the two that fit a phone on about seven and a half.
 
-**What was asked.** Open models in 4-bit, with the maker's own 4-bit files except for the smallest. Invented sentences of the used sets only, one answer each, no lot drawn, no thinking, on processors without a graphics card. Haiku alone was paid for, and it thinks a little. The runner, the pinned engine and models and every answer stay on the branch `build/voice-models`.
+**What was asked.** Open models in 4-bit, with the maker's own 4-bit files except for the smallest. Invented sentences of the used sets only, one answer each, no lot drawn, no thinking, on processors without a graphics card. Haiku alone was paid for, and it thinks a little. Every answer lies in `evals/assistant/trials/` (`pocket-*` for the narrow job, `ways-pocket-*` for the whole reading), and the runner with the pinned engine and models in `evals/assistant/pocket.mjs` and `evals/assistant/pocket/`. The workflow that started it on GitHub was not kept.
 
 ## A. Today's whole reading, 453 sentences
 

@@ -33,8 +33,8 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] B3. Focus said in words. The real model has not been asked yet: `evals/road/more.jsonl`, f1 to f12, before it goes online. (PL1, 1)
 
 **C. Medicines on two devices**
-- [ ] C1. #190, a tablet that falls silent. (V2; H1, 6)
-- [ ] C2. The same dose said on two devices apart stands there once. (I1, 3)
+- [x] C1. #190, a tablet that falls silent. (V2; H1, 6)
+- [x] C2. The same dose said on two devices apart stands there once. (I1, 3)
 
 **D. Groups (#169)**
 - [ ] D1. The Android app opens the link to a group: `build/group-link`. (U2)

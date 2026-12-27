@@ -75,9 +75,10 @@ test('what asks about money is weighed or looked up, and a bill paid with no amo
 });
 
 test('exact commands never fire on a sentence that only looks like one', () => {
-  let loose = 0; const open = ['Review: Q4 plan', 'Passport form', 'Call Amma', 'Guitar practice', 'Gym'];
-  for (const l of [...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt'), ...evals('assistant/traps-3.txt')]) { const r = read(l, { open, today }); if (r) { assert.equal(r.tier, 'pattern', l); loose++; } }
-  assert.ok(loose <= 1, `${loose} traps were read as a simple shape`);
+  // The few that are surely something to do, each with all that is read of it. Any other one of them that is read is a mistake.
+  const sure: Record<string, [string, string]> = { 'Remind me to buy 3 mangoes': ['buy 3 mangoes', ''], 'Call home next week': ['Call home', 'next-week'], 'Buy a cake in two weeks': ['Buy a cake', '2026-12-31'], 'Pay Kiran on the 5th': ['Pay Kiran', '2027-01-05'] };
+  const open = ['Review: Q4 plan', 'Passport form', 'Call Amma', 'Guitar practice', 'Gym'];
+  for (const l of [...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt'), ...evals('assistant/traps-3.txt')]) { const r = read(l, { open, today }); if (r) { assert.equal(r.tier, 'pattern', l); assert.deepEqual(r.acts.map((x) => [x.do, x.what, x.day, x.time, x.until, x.amount]), [['task', sure[l]?.[0], sure[l]?.[1], '', '', '']], l); } }
 });
 test('simple shapes are read without a model, and several of them only when each is sure', () => {
   const open = ['Review: Q4 plan', 'Passport form'], first = (s: string) => read(s, { open })?.acts[0];

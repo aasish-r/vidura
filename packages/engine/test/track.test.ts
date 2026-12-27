@@ -74,7 +74,7 @@ test('Body: medicines of today with the ones for when needed, what needs a day f
 });
 test('Track opens on the first page that has something, and its four words always stand there (#184)', async () => {
   const e = empty(); const FOUR = ['goals', 'money', 'body', 'time']; assert.deepEqual([(await e.once('track', {})).page, (await e.once('track', {})).pages], ['goals', FOUR]); put(e, line('w', 'Weight', 'g', 'level'), read('w', '2026-12-16', 64_000, 'g')); const t = await e.once('track', {}); assert.deepEqual([t.page, t.pages], ['body', FOUR]);
-  put(e, { id: 'g', role: 'goal', name: 'Learn to swim', by: 'me', via: 'said' }); const g = await e.once('track', {}); assert.equal(g.page, 'goals'); assert.deepEqual(g.rows, [{ id: 'g', name: 'Learn to swim', go: { to: 'goal', id: 'g' } }]);          // a goal with no line is still a goal
+  put(e, { id: 'g', role: 'goal', name: 'Learn to swim', by: 'me', via: 'said' }); const g = await e.once('track', {}); assert.equal(g.page, 'goals'); assert.deepEqual(g.groups.map((x) => [x.name, x.go, x.cards.map((k) => [k.value, k.empty])]), [['Learn to swim', { to: 'goal', id: 'g' }, [['nothing yet', true]]]]);          // a goal with no line is still a goal
 });
 test('one payment at a time is asked about, with the kinds this person uses, and the answer sorts it', async () => {
   const e = demoEngine(), loose = (id: string, day: string) => ({ id, act: 'do' as const, by: 'meera', via: 'read' as const, state: 'done' as const, text: id, when: { day }, effects: [{ thing: 'account', kind: 'moves' as const, n: -900_00, unit: 'INR' }, { thing: 'unsorted', kind: 'moves' as const, n: 900_00, unit: 'INR' }] });

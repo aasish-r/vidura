@@ -54,6 +54,8 @@ const BREAKS = [
   ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
   ['every page may speak to Google', 'apps/front/build.ts', '[rule(\'/*\', HEADERS)', '[rule(\'/*\', { ...HEADERS, \'Content-Security-Policy\': AT_GOOGLE })', 'apps/front/test/front.test.ts'],
   ['at /g the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
+  ['the first red rule hides the others', 'tools/safe/quick.ts', 'while (next < beside.length)', 'while (next < beside.length && !red.length)', 'tools/safe/test/quick.test.ts', 'also after a red one'],
+  ['a list of planted faults is left out of the quick rules', 'tools/safe/quick.ts', "'workers/count-breaks.mjs', ", '', 'tools/safe/test/quick.test.ts', 'no list of planted faults'],
   ['mail is switched on by itself', 'apps/front/google.json', '"mail": ""', '"mail": "1-a.apps.googleusercontent.com"', 'apps/front/test/front.test.ts', 'both switches are off'],
   ['the switch of the calendar opens the mail too', 'apps/front/build.ts', "['/m', s.mail, AT_MAIL]", "['/m', s.mail || s.calendar, AT_MAIL]", 'apps/front/test/front.test.ts', 'one empty setting is the switch'],
   ['a calendar can be read at Google and the page about privacy does not say so', 'apps/front/build.ts', "(ids[what] ? inside : '')", "''", 'apps/front/test/front.test.ts'],

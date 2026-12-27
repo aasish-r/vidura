@@ -23,7 +23,7 @@ const BREAKS = [
   ['"Not now" to a leave for focus is asked about with the next focus', 'src/screens/day/focus-leave.tsx', "no(which); void look();", "asks.value = undefined;", 'is not asked about again, and the focus runs'],
   ["Android's page for the time in apps opens twice", 'src/phone.ts', "if (was) await askPhone('screen')", "await askPhone('screen')", 'where Android holds the setting back'],
   ['a phone that holds the leave back says nothing of how to go on', 'src/screens/day/focus-leave.tsx', 'tried.value = which;', '', 'where Android holds the setting back'],
-  ['words nobody should be left alone with only open the app', 'src/phone.ts', 'm.send(o.words);', '', 'are answered with the page of numbers'],
+  ['words nobody should be left alone with only open the app', 'src/phone.ts', 'send(o.words);', ';', 'are answered with the page of numbers'],
   ['the phone never hears that the focus is over', '../../packages/phone/src/join.ts', 'phone.focus?.set(focus ?? null)', '(focus ? phone.focus?.set(focus) : undefined)?', 'the first focus asks for the two leaves'],
   ['anything that is typed is an invite', 'src/screens/keys/google.tsx', 'if (!code) { await', 'if (false) { await', 'an invite is given to the app by hand'],
   ['Google\'s calendar is offered to everybody while the owner tries it', 'src/google-on.ts', 'head?.dataset.for === \'all\' || trying() ? given', 'head ? given', 'offered only in a browser that was opened for it'],

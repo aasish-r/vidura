@@ -12,6 +12,7 @@ import { came } from './mail-said.ts';
 import { speaksOften } from './say/spoken.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';
+import { send } from './say/say.ts';
 
 declare const __HOSTS__: string[];
 /** Passkeys belong to Vidura's address. In the shell the page's own is `localhost`, so there it is the one the app was built for. */
@@ -32,7 +33,7 @@ export function follow(o: Opened) {
   // Any app can start this one with words of its own, so what is not a place in Vidura leads nowhere. And through the address, so that a place this version does not have leads to today.
   else if (o.by === 'reminder' && o.go) { const to = placeIn(o.go); if (to) go(placeAt(address(to))); }
   // Words written over another app during a focus, that nobody should be left alone with (#191). Said here like any sentence, so the page with the numbers comes by the road it always takes.
-  else if (o.by === 'care') void import('./say/say.ts').then((m) => { m.send(o.words); });
+  else if (o.by === 'care') send(o.words);
   // An invite, or the link for a second device. Its page reads the address before anything else does, so the page is loaded at it.
   else if (o.by === 'link') { const to = doorIn(o.url); if (to) location.replace(to); }
 }

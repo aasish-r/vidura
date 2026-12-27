@@ -30,13 +30,17 @@ const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time 
 
 /** The deeds of one answer. `on`: what each sign stands for. */
 function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
-  const out: Made = { deeds: [], cards: [], queries: [], medicine: [], lines: [], lost: false, doubt: false }, quiet = plainVoice(v), lose = () => { out.lost = true; };
+  const out: Made = { deeds: [], cards: [], queries: [], medicine: [], lines: [], lost: false, doubt: false }, quiet = plainVoice(v), lose = () => { out.lost = true; }, whole = new Set<Deed>();
   const who = (x: string | undefined): Who | undefined => { if (!x) return undefined; const p = on.is.get(x); return p ? { name: p.name, id: p.ids[0] } : { name: x }; };
   for (const a of got.acts) {
     const what = (a.what ?? '').trim(), of = a.id ? on.is.get(a.id) : undefined, w = who(a.who ?? a.whose), whose = w ? { who: w } : {}, ahead = a.remind === undefined ? {} : { ahead: a.remind };
     const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {};
     if (a.id && !of) { lose(); continue; }
-    if (MONEY.has(a.do)) { out.deeds.push({ do: a.do as 'spend', what, ...whose, ...money, ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) }); continue; }
+    if (MONEY.has(a.do)) {
+      // A share of the bill beside it is a part of that sum and no second payment. What came back already is not spent, and what is still owed stands as owed.
+      const bill = a.kind === 'share' && (a.do === 'lend' || a.do === 'receive') ? out.deeds.findLast((d) => d.do === 'spend') : undefined, part = 'money' in money ? money.money : undefined;
+      if (bill?.money && part && bill.money.currency === part.currency && bill.money.minor >= part.minor) { if (!whole.has(bill)) { whole.add(bill); bill.what = `${bill.what || 'Paid'}, ${h.f.money(bill.money.minor, bill.money.currency)} in all`; } bill.money = { ...bill.money, minor: bill.money.minor - part.minor }; if (a.do === 'receive') continue; }
+      out.deeds.push({ do: a.do as 'spend', what, ...whose, ...money, ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) }); continue; }
     if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); out.queries.push({ do: a.do as Query['do'], what: a.do === 'choice' ? what || said : of?.name ?? what, ...(a.do === 'choice' ? { ...(of ? { of: of.ids[0] } : {}), way: (WAYS as readonly string[]).includes(a.kind ?? '') ? a.kind as Query['way'] : 'go' as const } : {}), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
     if (a.do.startsWith('med_')) { medicine(a, got, of, on, h, out); continue; }
     const day = next(a, h), when: When = { ...(day ? { day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}), ...(a.until ? { untilDay: a.until } : {}) };
@@ -56,6 +60,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       default: break;                                                          // undo, forget, plan_now, help, foreign and care are no deeds: see `oneRoad`
     }
   }
+  out.deeds = out.deeds.filter((d) => !(whole.has(d) && d.money!.minor === 0));   // all of it was somebody else's
   return out;
 }
 /** A dose that was taken or left out goes to the turn it belongs to. What is set, changed or stopped goes onto the card. Doubt marks nothing. */

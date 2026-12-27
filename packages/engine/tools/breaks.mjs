@@ -831,6 +831,8 @@ const BREAKS = [
   ['the one road: a medicine filed as a reminder stays one', 'packages/assistant/src/acting.ts', "if (!a.medicine || a.medicine === 'no' ||", "if (a.medicine !== 'yes' ||", 'one-road', 'files as an ordinary reminder'],
   ['the one road: a telephone number goes to the model', 'packages/assistant/src/road.ts', "const s = contacts(raw, (m) =>", "const s = ((x: string, _: (m: string) => string) => x)(raw, (m) =>", 'one-road', 'numbers, addresses and links'],
   ['the one road: a medicine is changed past its card', 'packages/assistant/src/acting.ts', "move: 'med_set', correct: 'med_set',", "move: 'med_set',", 'one-road', 'goes past its card'],
+  ['the one road: a share of a bill is a second payment', 'packages/assistant/src/one-road.ts', "bill.money = { ...bill.money, minor: bill.money.minor - part.minor };", "", 'one-road', 'a shared bill leaves the account once'],
+  ['the one road: medicines are taken in where they are not open', 'packages/assistant/src/one-road.ts', "const shut = !!h.me.noMedicines &&", "const shut = false &&", 'one-road', 'where medicines are not open'],
   ['the one road: danger waits for a connection', 'packages/assistant/src/one-road.ts', "(danger(said) ? { ...care(keep, h, v), again: true } : ", "(false ? { ...care(keep, h, v), again: true } : ", 'one-road', 'danger still opens the page'],
   ['"Right" writes over what has changed since the card was drawn', 'packages/engine/src/turns.ts', 'if (stale(o.ctx(), r.medicines)) {', 'if (false) {', 'medicine-card', 'the card stands with its sentence'],
   ['a medicine without an hour is filed', 'packages/engine/src/medicine-card.ts', "if (!now.times.length) out.push('times');", '', 'medicine-card', 'without an hour, a name'],

@@ -13,7 +13,7 @@ export type Label = 'opening' | 'closing' | 'previousDue' | 'totalDue' | 'leastD
 
 /** How one bank words one kind of alert. `text` is a regular expression with named groups: amount, cur, ends, payee, date, time, ref. `{A}` stands for a currency and an amount. */
 export interface MailPattern { id: string; issuer: string; what: 'entry' | 'coming' | 'bill' | 'renews'; kind?: Kind; way?: 'out' | 'in'; on?: 'card'; text: string; seen: boolean }   // seen: confirmed on a real mail. Until then it is hearsay
-export interface Issuer { id: string; name: string; words: string[]; signers: string[] }
+export interface Issuer { id: string; name: string; words: string[] }
 
 /** The part of a pack that a payment needs which was only said. */
 export type SaidPack = Pick<Pack, 'country' | 'unit' | 'noise' | 'shops' | 'issuers'>;

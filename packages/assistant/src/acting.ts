@@ -3,11 +3,13 @@ import type { Clock, Day } from '@vidura/core';
 
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
   'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'help', 'cannot', 'foreign', 'care'] as const;
-export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
+export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'skip', 'move', 'buy', 'go'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
 /** `app`: what an app of the phone is to them. */
 const APP: readonly string[] = ['takes', 'useful', 'none'], CANNOT: readonly string[] = KINDS.slice(0, 11);
 /** One act, as the model writes it. Whatever was not said is left out. */
 export interface Done {
+  /** Has to be filled for every act, so that no medicine is filed as an ordinary reminder. */
+  medicine?: 'no' | 'yes' | 'unsure';
   do: (typeof DOES)[number]; what?: string; who?: string; sum?: string; currency?: string; n?: number; unit?: string; day?: Day; until?: Day; time?: Clock; end?: Clock;
   every?: (typeof EVERY)[number]; each?: number; on?: number[]; id?: string; name?: string; dose?: string; times?: Clock[]; whose?: string; needed?: boolean; remind?: number; kind?: (typeof KINDS)[number];
 }
@@ -34,15 +36,20 @@ export function wrongForm(a: Done, ids: Set<string>): string | undefined {
 /** The answer of the model with every act whose form holds, and what did not. An act that is wrong is asked about, and is never bent into shape. */
 export function heard(out: unknown, ids: Set<string>): { got: Heard; bad: { act: Done; field: string }[] } | undefined {
   const o = out as { acts?: unknown; sure?: unknown; ask?: unknown; options?: unknown } | null; if (!o || !Array.isArray(o.acts)) return undefined; const acts: Done[] = [], bad: { act: Done; field: string }[] = [];
-  for (const x of o.acts as Done[]) { if (!x || typeof x !== 'object') return undefined; const a = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== '' && v !== null && !(Array.isArray(v) && !v.length))) as unknown as Done, field = wrongForm(a, ids); if (field) bad.push({ act: a, field }); else acts.push(a); }
+  for (const x of o.acts as Done[]) { if (!x || typeof x !== 'object') return undefined; const a = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== '' && v !== null && !(Array.isArray(v) && !v.length))) as unknown as Done, field = wrongForm(a, ids); if (field) bad.push({ act: a, field }); else acts.push(asMedicine(a)); }
   return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
 }
 
+/** A task, an event or a move that may be about a medicine is a medicine, and goes onto the card: only `no` keeps it off. Said for one time, it is for that day alone. */
+export function asMedicine(a: Done): Done {
+  if (!a.medicine || a.medicine === 'no' || !/^(?:task|event)$/.test(a.do)) return a; const { do: _, what, time, who, name, whose, id: __, end: ___, ...rest } = a, of = whose ?? who, once = !a.every && !a.on?.length && a.day ? { until: a.until ?? a.day } : {};
+  return { ...rest, do: 'med_set', name: name ?? what ?? '', ...(of ? { whose: of } : {}), ...(rest.times ? {} : time ? { times: [time] } : {}), ...once };
+}
 /** What a medicine act is on the card (medicine-act.ts): the same facts under the names of that form, and nothing worked out. Doses that were taken or left out are no matter for the card, and neither is doubt. */
 export function cardRow(a: Done, h: Pick<Heard, 'sure' | 'ask'>): Record<string, unknown> | undefined {
   const how = a.do === 'med_set' ? (a.id ? 'change' : 'set') : a.do === 'med_stop' ? 'end' : a.do === 'med_skip' ? 'pause' : undefined; if (!how) return undefined;
   const week = a.every === 'week' || (a.every !== 'month' && !!a.on?.length), n = (a.each ?? 1) * (a.every === 'year' ? 12 : 1), unit = a.every === 'month' || a.every === 'year' ? 'month' : week ? 'week' : 'day';
   const unplaced = [a.what ?? '', a.every === 'month' && a.on?.length ? `on ${a.on.join(', ')} of the month` : ''].filter(Boolean).join('; ');
   return { do: 'medicine', how, ...(a.id ? { ref: a.id } : {}), ...(a.name ? { name: a.name } : {}), ...(a.dose ? { dose: a.dose } : {}), ...(a.whose ?? a.who ? { who: a.whose ?? a.who } : {}), ...(a.needed ? { needed: true } : a.times ? { times: a.times } : {}), ...(week && a.on ? { on: a.on } : {}),
-    ...(a.every || (a.each ?? 1) > 1 ? { every: { n, unit } } : {}), ...(how === 'end' ? (a.day ?? a.until ? { until: a.day ?? a.until } : {}) : { ...(a.day ? { from: a.day } : {}), ...(a.until ? { until: a.until } : {}) }), ...(h.sure ? {} : { unsure: ['name'] }), ...(h.ask ? { ask: h.ask.text } : {}), ...(unplaced ? { unplaced } : {}) };
+    ...(a.every || (a.each ?? 1) > 1 ? { every: { n, unit } } : {}), ...(how === 'end' ? (a.day ?? a.until ? { until: a.day ?? a.until } : {}) : { ...(a.day ? { from: a.day } : {}), ...(a.until ? { until: a.until } : {}) }), ...(h.sure && a.medicine !== 'unsure' ? {} : { unsure: ['name'] }), ...(h.ask ? { ask: h.ask.text } : {}), ...(unplaced ? { unplaced } : {}) };
 }

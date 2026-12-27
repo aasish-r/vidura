@@ -15,7 +15,7 @@ export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefine
 }
 
 export { inSentence } from '@vidura/assistant/phrase';
-export const nameOf = (s: Store, h: Happening): string => unanswered(h) ? L.invitation : h.text ?? s.find(h.thing)?.name ?? '';
+export const nameOf = (s: Store, h: Happening): string => unanswered(h) ? L.invitation : h.focus && h.text ? h.text.charAt(0).toUpperCase() + h.text.slice(1) : h.text ?? s.find(h.thing)?.name ?? '';
 
 /** What repeats has a page where it can be ended, whether it rings or not: a class and the rent as well (027). Not what Vidura made, what only holds hours free, or what was read: a calendar would bring it back. */
 export const ends = (t: Thing): boolean => t.role === 'rhythm' && t.by !== 'vidura' && t.via !== 'read' && t.give !== 'hold';
@@ -46,7 +46,7 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
 export function cameTo(c: Ctx, h: Happening): string | undefined {
   const read = h.effects.find((e) => e.kind === 'reads' && e.n !== undefined && e.unit !== 'cycle' && e.unit !== 'dose');
   if (read) return c.f.amount(read.n!, read.unit!, { decimals: h.lab?.decimals });
-  const paid = spent(h); return paid ? c.f.money(paid.n, paid.unit) : undefined;
+  const paid = spent(h); return paid ? c.f.money(paid.n, paid.unit) : h.focus && h.when.minutes ? c.f.minutes(h.when.minutes) : undefined;
 }
 /** What a payment was, as one positive figure and where it went. A refund is negative. */
 export function spent(h: Happening): { n: number; unit: string; into: string } | undefined {

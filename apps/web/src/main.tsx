@@ -29,7 +29,7 @@ import { start } from './start.ts';
 import { followTextSize } from './text-size.ts';
 
 // Back from Google with a no, or with an answer that nobody here asked for: the page has nothing to do, and is loaded afresh before the engine has begun.
-const google = arrived.way !== undefined ? await import('./google-way.ts') : arrived.google !== undefined ? await import('./google.ts') : undefined; await google?.turnedAway(phone);
+const google = arrived.way !== undefined ? await import('./google-way.ts') : arrived.google !== undefined ? await import('./google.ts') : arrived.mail !== undefined ? await import('./mail.ts') : undefined; await google?.turnedAway(phone);
 // The engine starts in a thread of its own while the page is drawn, and the first draw never waits for a database.
 const opening = start();
 startRouter();

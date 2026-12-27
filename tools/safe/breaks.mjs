@@ -1,7 +1,8 @@
 // Tests of the tests: takes one protection away at a time and expects its test to fail. `node tools/safe/breaks.mjs`
-// It changes files and puts them back, so it runs in CI and not beside someone's work.
-import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+// It breaks copies, several side by side, and changes no file here. Words of a fault's name run only those: `node tools/safe/breaks.mjs 'the switch'`.
+import { execFile, execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pick } from './changed.ts';
 
@@ -61,6 +62,10 @@ const BREAKS = [
   ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
   ['every page may speak to Google', 'apps/front/build.ts', '[rule(\'/*\', HEADERS)', '[rule(\'/*\', { ...HEADERS, \'Content-Security-Policy\': AT_CALENDAR })', 'apps/front/test/front.test.ts'],
   ['at /calendar the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
+  ['the first red rule hides the others', 'tools/safe/quick.ts', 'while (next < beside.length)', 'while (next < beside.length && !red.length)', 'tools/safe/test/quick.test.ts', 'also after a red one'],
+  ['a list of planted faults is left out of the quick rules', 'tools/safe/quick.ts', "'workers/count-breaks.mjs', ", '', 'tools/safe/test/quick.test.ts', 'no list of planted faults'],
+  ['mail is offered in the phone app, where stopping it would end the way in too', 'apps/front/google.json', '"app": false', '"app": true', 'apps/front/test/front.test.ts', 'offers the mail of banks to everybody'],
+  ['the switch of the calendar opens the mail too', 'apps/front/build.ts', "[s.mail, '/m', AT_MAIL]", "[s.mail || s.calendar, '/m', AT_MAIL]", 'apps/front/test/front.test.ts', 'one empty setting is the switch'],
   ['the page about privacy speaks of a key on paper where Google is the way in', 'apps/front/build.ts', "on.way ? '' : before + after", 'before + after', 'apps/front/test/front.test.ts'],
   ['a calendar can be read at Google and the page about privacy does not say so', 'apps/front/build.ts', "(id ? inside : '')", "''", 'apps/front/test/front.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
@@ -116,7 +121,7 @@ const BREAKS = [
   ['what the runtime ended is not told', 'workers/usage.ts', "!['success', ", "!['exceededResources', 'success', ", 'workers/shared/test/usage.unit.test.ts'],
   ['a preview that nobody could count is none', 'workers/usage.ts', '!answer.success || !Array.isArray(answer.result)', '!Array.isArray(answer.result)', 'workers/shared/test/usage.unit.test.ts'],
 ];
-const say = (s) => process.stdout.write(`${s}\n`), run = (test, name) => spawnSync('node', ['--test', ...(name ? ['--test-name-pattern', name] : []), test], { cwd: root, encoding: 'utf8' });
+const say = (s) => process.stdout.write(`${s}\n`);
 // --lines: only whether each line to break is still there, and the test that must notice it. No file is changed (npm run lines).
 if (process.argv[2] === '--lines') {
   let bad = 0; for (const [what, file, from, , test, name] of BREAKS) {
@@ -125,15 +130,29 @@ if (process.argv[2] === '--lines') {
   }
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
 }
-// --since origin/main: only those near what has changed. Words of a fault's name: only those.
-const words = process.argv[2] ?? '', mine = pick(root, BREAKS, (b) => [b[1], b[4]], (b) => b[2]) ?? BREAKS.filter((b) => b[0].includes(words)); if (!mine.length) { say(`No fault has "${words}" in its name, so nothing is proven`); process.exit(1); }
-for (const test of new Set(mine.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
-let missed = 0;
-for (const [what, file, from, to, test, name] of mine) {
-  const at = path.join(root, file), whole = readFileSync(at, 'utf8'), broken = whole.replace(from, typeof to === 'string' ? () => to : to);
-  if (broken === whole) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }
-  let r; try { writeFileSync(at, broken); r = run(test, name); } finally { writeFileSync(at, whole); }
-  if (!r.status) missed++;
-  say(`${r.status ? 'noticed ' : 'MISSED  '} ${what}`);
-}
-process.exit(missed ? 1 : 0);
+// --since origin/main: only those near what has changed. Any other words: only the faults with these in their name.
+const words = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--since').join(' ');
+const mine = (pick(root, BREAKS, (b) => [b[1], b[4]], (b) => b[2]) ?? BREAKS).filter(([what]) => what.includes(words));
+if (!mine.length) { say(words ? `No fault here has "${words}" in its name, so nothing is proven` : 'No fault stands near what has changed'); process.exit(words ? 1 : 0); }
+// Each lane breaks a copy of its own, so nothing here is changed. It was once done in place: a run that was cut off left its fault in the files, and a commit took it along (27 December).
+const lanes = Math.min(4, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'gates-'));
+process.on('exit', () => rmSync(home, { recursive: true, force: true })); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
+const files = execFileSync('git', ['ls-files', '-coz', '--exclude-standard'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter((f) => f && existsSync(path.join(root, f)));
+const all = Array.from({ length: lanes }, (_, i) => {
+  const at = path.join(home, `${i}`); for (const f of files) cpSync(path.join(root, f), path.join(at, f), { verbatimSymlinks: true });
+  // Links and not copies where the disk allows it: nothing here writes into a package that is there. Some tests ask git which files there are.
+  try { execFileSync('cp', ['-al', path.join(root, 'node_modules'), at], { stdio: 'pipe' }); } catch { rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); execFileSync('cp', ['-a', path.join(root, 'node_modules'), at]); }
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, path.join(at, '.its')]); execFileSync('mv', [path.join(at, '.its/.git'), path.join(at, '.git')]); rmSync(path.join(at, '.its'), { recursive: true }); execFileSync('git', ['add', '-A'], { cwd: at, stdio: 'pipe' });
+  return at;
+});
+const runIn = (at, test, name) => new Promise((done) => execFile('node', ['--test', ...(name ? ['--test-name-pattern', name] : []), test], { cwd: at, encoding: 'utf8', maxBuffer: 1 << 28 }, (e, out) => done({ ok: !e, out })));
+/** Every lane takes the next one as soon as it is free. */
+const share = (list, one) => { let next = 0; return Promise.all(all.map(async (at) => { while (next < list.length) await one(at, list[next++]); })); };
+let red = 0; await share([...new Set(mine.map((b) => b[4]))], async (at, test) => { const r = await runIn(at, test); if (!r.ok) { red++; say(`${test} fails before anything is broken.\n${r.out.split('\n').filter((l) => /^(not ok|✖)|Error/.test(l)).slice(0, 6).join('\n')}`); } });
+if (red) process.exit(1);
+let missed = 0; await share(mine, async (dir, [what, file, from, to, test, name]) => {
+  const at = path.join(dir, file), whole = readFileSync(at, 'utf8'), broken = whole.replace(from, typeof to === 'string' ? () => to : to);
+  if (broken === whole) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); return; }
+  writeFileSync(at, broken); const r = await runIn(dir, test, name); writeFileSync(at, whole); if (r.ok) missed++; say(`${r.ok ? 'MISSED  ' : 'noticed '} ${what}`);
+});
+say(missed ? `${missed} of ${mine.length} went unnoticed` : `All ${mine.length} were noticed`); process.exit(missed ? 1 : 0);

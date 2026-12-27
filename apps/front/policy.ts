@@ -10,6 +10,8 @@ const also = (addresses: string): string => POLICY.replace("connect-src 'self'",
 export const AT_CALENDAR = also('https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke');
 /** At /g alone, for the way in with a Google account (issue 171): the files of the person's own Drive, of which the leave reaches only this app's hidden folder. */
 export const AT_WAY = also('https://www.googleapis.com/drive/v3/files https://www.googleapis.com/drive/v3/files/ https://www.googleapis.com/upload/drive/v3/files');
+/** At /m alone, where the page comes back from Google with the leave to read mail: it may also speak to Gmail, and give the leave back (docs/decisions/170). */
+export const AT_MAIL = also('https://gmail.googleapis.com https://oauth2.googleapis.com/revoke');
 
 /** On every file. */
 export const HEADERS: Record<string, string> = {

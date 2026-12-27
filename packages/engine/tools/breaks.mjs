@@ -590,8 +590,8 @@ const BREAKS = [
   ['the rent cannot be forgotten by a sentence', 'packages/assistant/src/turn.ts', "if (!found.length) found = await h.find(query, 'open'); }", "}", 'put-right', 'each finds what was meant'],
   ['what is put into a fund is spent', 'packages/assistant/src/for-plan.ts', "if (one?.fund && real && SAVES.test(", "if (one?.fund && !real && SAVES.test(", 'put-right', 'is put away and not spent'],
   ['what somebody wants to spend is spent', 'packages/assistant/src/turn.ts', "if (a.wish) {", "if (a.wish && !a.wish) {", 'put-right', 'is put away and not spent'],
-  ['"that is not mine" makes it mine', 'packages/assistant/src/whose-now.ts', "if (/[?？]/.test(s)) return undefined; if (MINE.test(s)) return '';", "if (/[?？]/.test(s)) return undefined; if (/(?:mine|meri|minha)/i.test(s)) return '';", 'right-person', 'changes no medicine'],
-  ["the old one rings on for the wrong person", 'packages/assistant/src/whose-now.ts', "deeds: [{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }, ...fresh]", "deeds: [...fresh]", 'right-person', 'rings for the right person alone'],
+  ['"that is not mine" makes it mine', 'packages/assistant/src/whose-now.ts', "if (/[?？]/.test(s)) return undefined;", "if (/[?？]/.test(s)) return undefined; if (/(?:mine|meri|minha)/i.test(s)) return '';", 'right-person', 'changes no medicine'],
+  ["the old one rings on for the wrong person", 'packages/assistant/src/whose-now.ts', "return [{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }, ...hours.map(", "return [...hours.map(", 'right-person', 'rings for the right person alone'],
   ['a medicine goes over long after it was set up', 'packages/engine/src/turns.ts', "...(oneSetUp ? { fresh: true as const } : {})", "...(last ? { fresh: true as const } : {})", 'right-person', 'after two medicines in one sentence'],
   ['one of two medicines goes over, and nobody says so', 'packages/engine/src/turns.ts', "new Set(setUp.map((x) => doseName(s, x))).size === 1", "new Set(setUp.map((x) => doseName(s, x))).size > 0", 'right-person', 'after two medicines in one sentence'],
   // Money for a plan (decision 204).
@@ -2245,6 +2245,11 @@ const BREAKS = [
   ['a day put right cannot be taken back beside a sum', 'packages/engine/src/deeds.ts', 'if (!x.money) { this.change([next]); return; }', '', 'right-person', 'either is taken back alone'],
   ['a correction that changes nothing forgets what it was about', 'packages/engine/src/turns.ts', ' ?? stands,', ',', 'right-person', 'the next one is still about it'],
   ['the changed row does not stand below the answer', 'packages/engine/src/answers/said.ts', '...changedIds(c, id, true)', '...changedIds(c, id)', 'right-person', 'stands below the answer'],
+  ['my own tablet is cut short by the end of hers', 'packages/assistant/src/whose-now.ts', "some((x) => x.at && fold(x.name) === fold(thing))) return undefined;", "some((x) => !x.name && fold(x.name) === fold(thing))) return undefined;", 'right-person', 'keeps their own hours and days'],
+  ['the hour she had before goes over with the new one', 'packages/engine/src/turns.ts', "every((t) => setUp.some((x) => x.id === t.id))", "every((t) => !!t.id)", 'right-person', 'is not taken from her'],
+  ['a yes to an old question ends what was set since', 'packages/assistant/src/turn.ts', "if (!x?.stillSo(o.deeds, h, await stands()))", "if (!x)", 'right-person', 'ends nothing, and says how it stands'],
+  ['it rings before its first day', 'packages/assistant/src/whose-now.ts', "...(from ? { from } : {})", "...(from ? {} : {})", 'right-person', 'the first day goes along'],
+  ['"for both" is somebody', 'packages/assistant/src/whose-now.ts', "|| NOBODY.test(name) || !/^\\p{Lu}/u.test(name)", "|| !name", 'right-person', 'a word that is no name'],
   // "Nothing was changed", also when the disk is gone (025)
   ['the disk is gone, and nobody is told', 'packages/engine/src/host.ts', 'vault?.reopened(); } catch { drift(); }', 'vault?.reopened(); } catch { /* */ }', 'adrift', 'takes nothing and gives nothing'],
   ['half of a change is drawn', 'packages/engine/src/host.ts', 'soon = undefined; if (adrift) return;', 'soon = undefined;', 'adrift', 'takes nothing and gives nothing'],

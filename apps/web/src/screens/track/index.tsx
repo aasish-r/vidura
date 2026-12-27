@@ -47,7 +47,7 @@ function Money({ v }: { v: Track }) {
   return (
     <>
       <AllLanes groups={lines} />
-      {(v.past || v.mailed) && <div class="cards">{v.past && <Past p={v.past} hand={handOver} />}{v.mailed && <Past p={v.mailed} />}</div>}
+      {/* Both always stand here: what "Take out" came to, and its Undo, are said when nothing is left to take out. */}<div class="cards"><Past p={v.past} hand={handOver} /><Past p={v.mailed} /></div>
       {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
     </>

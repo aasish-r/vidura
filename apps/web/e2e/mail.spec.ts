@@ -15,7 +15,7 @@ const spent = (n: string, shop: string, ends = '4321') => mail('hdfc', `Rs.${n} 
 
 /** Google as far as this page meets it. `says`: what its page answers. */
 async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes', there = SITE) {
-  const g = playGmail({ me: ME, mails }), went = { asked: [] as URLSearchParams[], revoked: 0, else: [] as string[], says };
+  const g = playGmail({ me: ME, mails }, { now: Date.now() }), went = { asked: [] as URLSearchParams[], revoked: 0, else: [] as string[], says };
   await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
   for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/m', AT_MAIL]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
     const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-mail" content=""', `name="google-mail" content="${CLIENT}" data-at="${there}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
@@ -62,7 +62,7 @@ test('Money brings in the past year from the bank\'s mail when it is asked for, 
   await page.goto('/#/track/money'); await expect(card).toContainText('I can go back a year.'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-money-year.png`, fullPage: true }); const n = went.asked.length; await card.getByRole('button', { name: 'Go back a year' }).click();
   await expect(row(page)).toContainText('2 entries from your mail.', { timeout: 30_000 }); expect(went.asked).toHaveLength(n + 1); await expect(row(page).getByRole('button', { name: 'Go back a year' }), 'it is all read').toHaveCount(0);
   await page.goto('/#/track/money'); await expect(came).toContainText('From your bank’s mail,'); await expect(card).toHaveCount(0); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-money-came.png`, fullPage: true });
-  await came.getByRole('button', { name: 'Take out' }).click(); await expect(card).toContainText('3 entries are out.'); await expect(came).toHaveCount(0); await card.getByRole('button', { name: 'Undo' }).click(); await expect(came).toContainText('From your bank’s mail,'); expect(await held(page)).not.toContain(TOKEN);
+  await came.getByRole('button', { name: 'Take out' }).click(); const out = card.filter({ hasText: '3 entries are out.' }); await expect(out).toBeVisible(); await expect(came).toHaveCount(0); await out.getByRole('button', { name: 'Undo' }).click(); await expect(came).toContainText('From your bank’s mail,'); expect(await held(page)).not.toContain(TOKEN);
 });
 test('a no at Google, a box that was not ticked, and an answer nobody asked for: nothing is read, and that is said', async ({ page, context }) => {
   const { g, went } = await google(context, [spent('50.00', 'A SAMPLE')]);

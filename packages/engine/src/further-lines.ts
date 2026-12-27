@@ -25,9 +25,12 @@ export const P = {
   planShort: (name: string, by: string, day: string) => `What is planned for ${name} is ${by} short for ${day}.`,
   behind: (name: string, by: string) => `${name} is ${by} behind its path.`,
   /** What changed, and nothing about whether that is good. */
-  whereWent: (month: string) => `Where ${month} went`,
-  lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
-  whenNeeded: 'when needed', usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
+  bodyMoved: (all: { name: string; by: string; how: 'lower' | 'higher' | 'shorter' | 'longer' }[], month: string) => all.map((x, i) => (i ? `${x.name} is ${x.by} ${x.how}.` : `${x.name} is ${x.by} ${x.how} than in ${month}.`)).join(' '),
+  countThisMonth: (n: number, one: string, many: string) => `${upper(inWords(n))} ${n === 1 ? one : many} this month.`,
+  matched: (a: string, b: string, each: string, address: string) => `${a} matched ${b} last week${address}: ${each} each.`,
+  tookMore: (a: string, x: string, b: string, y: string) => `${a} took ${x} last week, and ${b} ${y}.`, whereWent: (month: string) => `Where ${month} went`, goalIs: (name: string) => `Goal: ${name}`, workHours: (when: string) => `Work hours, ${when}`, lastWeek: 'last week', soFar: 'this week so far', screenTime: 'Screen time', notSeen: 'Not seen',
+  weekIs: (from: string, state: string) => `Week of ${from}: ${state}`, noted: 'noted', noneThen: 'none noted', notCounting: 'not counted yet', lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
+  noDayFor: 'no day yet', whenNeeded: 'when needed', papersKept: 'Papers', healthRecord: 'Health record', eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // What a lab measured, written down by a later version. Only the lab's own range, named as the lab's.
   lab: {
     paper: 'Lab report', of: (who: string) => `${who}: lab report`, call: 'The lab marked this. Please call the lab or your doctor today.', marked: 'marked by the lab',
@@ -53,13 +56,10 @@ export const P = {
   },
   courseOver: (day: string) => `over, the last day was ${day}`, yesterday: 'yesterday',
   stopStep: 'Stop this step',
-  leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', goalEmpty: 'Nothing is on it yet. Say what you want to see move, or what has to be done.',
-  moneySpent: 'Money spent', timeGiven: 'Time given',
-  // entries, have and owe
-  givesWay: 'Spending outside the plan comes out of the next deposit here.', otherGives: (name: string) => `Spending outside the plan comes out of the next deposit for ${name}.`, noneChosen: 'Not chosen yet: which fund gives way when you spend outside the plan.', noneGives: 'No fund gives way when you spend outside the plan.', letItGive: 'Let this one give way',
+  leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', goalEmpty: 'Nothing is on it yet. Say what you want to see move, or what has to be done.', timeGiven: 'Time given',
   // the health record
   shelfPlaces: 'Places', placesNote: 'Where these are is used on your phone, for reminders when you come or go. No model is told.', forgetPlace: (name: string) => `Forget where ${name} is? Its reminders ring by their hour.`,
-  medicines: 'Medicines', noMedicine: 'No medicine is written down.', whatIKnow: 'What Vidura knows',
+  photo: 'photo', file: 'file', noHealth: 'Nothing is written down here. Tell me what a doctor should know, or hand over a report.', whatIKnow: 'What Vidura knows',
   // what is known, and what leaves
   you: 'You', callsYou: (as: string) => `Vidura calls you ${as}.`,
   thisPhone: 'This phone',
@@ -74,7 +74,7 @@ export const P = {
   cardFoot: (most: number, n: number) => `The card holds ${most === 20 ? 'twenty' : inWords(most)} lines at most, so a new line has to earn its place.${n ? ' Tap a line to change it or take it off.' : ''}`,
   comesWith: (name: string) => `These come along when a plan, a task or a note is about ${name}, and at no other time.`,
   cardLine: (n: number, called: boolean) => n ? `${upper(inWords(n))} ${n === 1 ? 'line goes' : 'lines go'} with every answer.${called ? ' How I address you stays on this device.' : ''} Everything else comes only when its subject does.` : 'No line goes with every answer yet.', yourNote: (name: string) => `Your note “${name}”`, neverUsed: 'Kept as history, never used.',
-  keptOn: (day: string) => `Kept ${day}.`, youSaidWith: (words: string) => `You said: “${words}”`, notRead: 'Vidura keeps files and does not read them.', openFile: 'Open the file', forgetFile: 'Forget this file for good? Nothing brings it back.', forgetFact: 'Forget this for good? Nothing brings it back.', forgetWithOld: 'Forget this for good, and what it replaced? Nothing brings them back.',
+  keptOn: (day: string) => `Kept ${day}.`, youSaidWith: (words: string) => `You said: “${words}”`, openFile: 'Open the file', forgetFile: 'Forget this file for good? Nothing brings it back.', forgetFact: 'Forget this for good? Nothing brings it back.', forgetWithOld: 'Forget this for good, and what it replaced? Nothing brings them back.',
   factFoot: (kind: 'phone' | 'web', joined: boolean, note: boolean) => `Forgetting takes it off this ${kind === 'phone' ? 'phone' : 'device'}${joined ? ', off your other devices, and out of the locked copy' : ''}.${note ? ' Your note stays.' : ''} An answer that used it keeps what it said then.`,
   fromYourDay: 'From your day and your lines', fromKnown: 'From what I know', fromWords: 'From your words', leftOut: 'Left out', wrongFact: 'This is wrong', rightNotThis: 'Right, but not for this',
   didNotGo: 'It did not go with this answer', yourNotes: 'your notes', cardWent: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer`,
@@ -93,13 +93,12 @@ export const P = {
     ...(counts ? [{ id: 'counts' as const, title: 'About how Vidura is used', text: `One small answer in seven days at most, to the people who make Vidura: a yes or no from the list below, or that you are still here. With it goes whether this is the Android app, an iPhone or a browser. ${upper(it)} works it out by itself. No words, amounts or names go, and nothing says which two answers are yours. About your life, such as money or the body, it gives the wrong answer one time in four, by chance, so that one answer proves little. Our server sees an internet address, as with every request, and does not keep it.`,
       when: counts === 'yes' ? 'Once a week at most' : counts === 'elsewhere' ? 'Another device of yours answers. This one sends nothing.' : counts === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes before you say yes', change: counts === 'yes' ? { on: false, label: 'Stop answering' } : { on: true, label: counts === 'elsewhere' ? 'Let this device answer instead' : 'Yes, it may answer' } },
     { id: 'makers' as const, title: 'To the people who make Vidura', text: 'What you write in the box below, when you send it and not before. It goes with the month, whether it is a wish, and whether this is the Android app, an iPhone or a browser. It is deleted within about three months.', when: 'Only when you tap Send' }] : []),
-    { id: 'never' as const, title: 'Never', text: `What is kept under Sealed, to a model. What you write in Notes, before you ask about it. The files you hand over: they are kept and not read.` }]; },
+    { id: 'never' as const, title: 'Never', text: `What is kept under Sealed, to a model. What you write in Notes, before you ask about it. Your statements and mail: they are read on ${it}.` }]; },
   leavesFoot: (kind: 'phone' | 'web') => `While it works, the model does read the masked text. Vidura does not claim that nothing leaves this ${kind === 'phone' ? 'phone' : 'device'}.`,
   keyIsKept: 'You have a key on paper. It opens your records if every device is lost. Vidura keeps no copy of it.',
   keyAbout: (kind: 'phone' | 'web', more: boolean) => more ? 'A way back in that needs no device.' : `The one way back in if this ${kind === 'phone' ? 'phone' : 'device'} is lost.`,
   keyLast: (a: string) => `If your devices are ever all gone${a}, and their lock with them, only this key lets you back in. Nobody else can.`,
   keyWarning: (kind: 'phone' | 'web', a: string) => `Lose this ${kind === 'phone' ? 'phone' : 'device'} without one${a}, and I cannot let you back in. Nor can anyone else.`,
   noLines: 'A line is one thing you want to see move. Name one, or only count something.',
-  tooFew: (n: number) => `${n} so far. A line needs a few more.`,
-  noneNoted: (during: string) => `none noted ${during}`,
+  tooFew: (n: number) => `${n} so far. A line needs a few more.`, noneNoted: (during: string) => `none noted ${during}`,
 };

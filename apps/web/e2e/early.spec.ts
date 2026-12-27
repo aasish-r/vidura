@@ -75,8 +75,8 @@ test('when they do not load, the words stand in the bar again and nothing of the
     s.breaks(/assets\/india-/); await madam(page, s.at); await bar(page).fill('रिक्शा एक हजार दोनशे'); await page.keyboard.press('Enter');
     await expect(page.locator('.turn .voice', { hasText: 'I could not read that yet. Your words are in the bar again.' })).toBeVisible(); await expect(bar(page)).toHaveValue('रिक्शा एक हजार दोनशे');
     s.mend(); await page.reload(); await expect(bar(page)).toHaveValue('रिक्शा एक हजार दोनशे'); await bar(page).click(); await page.keyboard.press('Enter');
-    // Now it is taken in whole, in the words it was said in.
-    await expect(page.locator('.turn .said')).toHaveText('रिक्शा एक हजार दोनशे'); await expect(page.locator('.turn .voice', { hasText: 'I could not read that yet' })).toHaveCount(0); await expect(bar(page)).toHaveValue('');
+    // Now it is read whole: one sum, and a question about it.
+    await expect(page.getByRole('button', { name: /₹1,200/ })).toBeVisible(); await expect(bar(page)).toHaveValue('');
   } finally { await s.close(); }
 });
 // ---- The page of a sentence that was not read is gone after a reload, and the day takes its place by itself. The words are in the bar before that, and somebody may have the bar in hand already.

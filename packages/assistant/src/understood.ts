@@ -1,7 +1,6 @@
 // What is done with a model's reading before anything is made of it: the names are put back, and what the sentence says plainly wins over what was written.
 // Every opening did without it until a model had answered, so it is fetched while one reads (turn.ts, `understand`).
 export { takings } from './dose-mark.ts';
-import { pillsApart } from './pills-apart.ts';
 import { figuresSaid } from './amounts.ts';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, onTheList, partly, shareOnly, stillToCome, theSame } from './told.ts';
@@ -63,7 +62,6 @@ export function understood(out: unknown, text: string, me: Me, mask: Mask): { re
   if (me.medicines?.some((m) => m.at) && !/\d/.test(text) && aboutIt(text) && !namedIn(text, me.medicines).length) for (const [i, a] of acts.entries()) if (a.do === 'log' && !a.amount && a.who && !own(a.who, text)) acts[i] = { ...a, who: '', what: own(a.what, text) ? a.what : 'it' };
   const byName = (a: Act) => /^(?:move|done|drop|log)$/.test(a.do) && (saysMedicine(text) || namedIn(text, me.medicines ?? []).length > 0) && !!me.medicines?.some((m) => m.name.toLowerCase() === a.what.trim().toLowerCase());
   const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, me.people, me.last?.outside ? '' : me.last?.text); return { ...r, acts: [...named.map((a) => (figuresSaid(a.gloss, text) ? a : { ...a, gloss: '' })), ...(rest.length ? ownWords({ ...r, acts: rest }, text, me.people, me.last?.outside ? '' : me.last?.text).acts : [])] }; };
-  if (acts.some((a) => ['task', 'track'].includes(a.do))) acts.splice(0, acts.length, ...pillsApart(acts, text, me.medicines ?? [], [...me.people.map((x) => x.name), ...me.places ?? [], ...me.open.map((o) => o.name)]));
   if (bad.length) return { why: 'doubt' };
   const listed = (r: Reading): Reading => (me.rest ? r : onTheList(r, text, me.today));
   const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, me), read = taken(words(listed(mishap(claims(held, text), text))), text, me), { acts: filing, loose } = loosened(read.acts, text, mask.marks);

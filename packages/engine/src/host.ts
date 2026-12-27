@@ -17,6 +17,7 @@ import type { papersOf, Reader, Shared } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { COUNTS, type Counting, countsFrom, nextWords, nothing } from './counting.ts';
 import { plain, type Used, words as toldWords } from '@vidura/assistant/counting';
+import { type Files, filesOf } from './files.ts';
 import { TooLong, current, keep, kept, type Life, load, renewed, type Rows, save, type Statement, remaking } from './saved.ts';
 import type { Eight, KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
@@ -100,6 +101,10 @@ export interface Options {
   seal?(kind: string, value: string): Promise<void>;
   /** The way to a vault and to the relay behind it. Opened when this device has a place in one, or when `keys` first asks. Left out: this device stays alone. */
   joins?: Joins;
+  /** What this device keeps of files that lie at the server as well, in bytes. For tests: files.ts says what it is. */
+  room?: number;
+  /** Files that are handed over go to the server, locked (files.ts). Left out: they stay where they are. */
+  files?: boolean;
   /** Whether what a lab measured is written down, from a report or a sentence. Off, unless it is said: these records carry the later format, and a version from before that one could never read them again (docs/decisions/162). What another device wrote is read and shown either way. */
   labs?: true;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
@@ -176,14 +181,14 @@ export function createEngine(given: Options): Host {
     if (words.includes('medicines') && life.store.find(READ)) try { change(() => { life.store.commit(me, [{ id: READ, gone: true }]); }); } catch { /* the disk is full: then the old tap stands */ } refresh();
   };
   let askedOpens = -Infinity; const askOpens = async (): Promise<void> => { const now = o.clock(); if (!vault?.account.vault || over || now - askedOpens < 60_000) return; askedOpens = now; try { const r = await vault.account.call('opens', { code: '' }); if (!('no' in r)) heardOpens(r.opens, r.decided); else askedOpens = -Infinity; } catch { askedOpens = -Infinity; /* offline, or a server from before this */ } };
-  const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } catch { drift(); } };
+  const land = (more: Statement[]) => { const gone = life.store.forgotten.size ? depot.forgotten(life.store.forgotten) : []; if (o.sql) { save(o.sql, life, [...more, ...gone]); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); depot.changed(true); vault?.reopened(); } catch { drift(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
    * holds, so a person is never shown something that will be gone after a restart. If it cannot be read either, this engine is over (`drift`).
    */
   const change = <T>(work: () => T, more?: (out: T) => Statement[]): T => {
     fast(); const had = life.store.seen.get(life.store.device) ?? '';
-    try { const out = work(), mine = o.sql ? life.store.written(had) : []; if (mine.some(tooLarge)) throw new TooLong(); const parcels = vault?.send(o.sql ? mine : life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
+    try { const out = work(), mine = o.sql ? life.store.written(had) : []; if (mine.some(tooLarge)) throw new TooLong(); const parcels = vault?.send(o.sql ? mine : life.store.written(had)) ?? []; land([...more?.(out) ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); later(filesGo); }
   };
   /**
    * Once a day, values older than thirty days leave the undo history: some dozens on an ordinary day. After a long absence, or in records that come from
@@ -231,9 +236,12 @@ export function createEngine(given: Options): Host {
   /** Facts from the phone that are filed already, the newest last. The phone may hand one over again after a crash, and a second "Taken" would mark a tablet that was unmarked since. */
   let taken = (o.sql && kept<string[]>(o.sql, 'taken')) ?? [];
 
-  const stored = (id: Id, bytes: Uint8Array): Statement[] => { if (!o.sql) files.set(id, bytes); return [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, bytes] }]; };
-  const bytesOf = (id: Id): Uint8Array | undefined => (o.sql ? o.sql.all<{ bytes: Uint8Array }>('SELECT bytes FROM file WHERE id = ?', [id])[0]?.bytes : files.get(id));
+  const stored = (id: Id, bytes: Uint8Array): Statement[] => { if (!o.sql) files.set(id, bytes); depot.changed(); return [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, bytes] }]; };
 
+  /** Where the bytes of files lie: here, at the server, or both (files.ts). */
+  const depot: Files = filesOf({ ...(o.sql ? { sql: o.sql } : {}), ctx: () => bare(), clock: o.clock, vault: () => vault, hasVault: () => hasVault(), over: () => over || !!adrift, mem: files, go: !!o.files, ...(o.room === undefined ? {} : { room: o.room }), change: (work, more) => change(work, more), mistake: (e) => { mistake(e); }, refresh: () => { refresh(); } });
+  /** Files go after the records and beside them, and nobody waits for one. */
+  const filesGo = (): void => { if (over || adrift || !vault) return; try { depot.known(); } catch (e) { mistake(e); return; } void depot.work(); };
   const newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   /** `at`: as it was when a sentence was said, for one that is read later. */
   const bare = (): Ctx => { const store = life.store, w: World = { s: store, now: Math.floor(o.clock() / 60_000), zone: o.zone, me }; return { s: store, w, f, place: { kind: 'web' }, address: '', country: countryOf(o.locale, o.zone), today: dayToday(w), now: wallAt(w.now, w.zone), id: newId }; };
@@ -285,6 +293,7 @@ export function createEngine(given: Options): Host {
   const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
     const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store), ...(leave ? { ring: leave } : {}), ...(where ? { where } : {}) }, ...(o.sql && indexed ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    if (o.joins || vault) c.fileAt = (t) => depot.state(t);
     const { is, ends } = medicines(c.today); if (is !== 'open') { c.medicines = is; if (ends) c.ends = ends; }
     if (o.shelves ?? SHELVES) c.groups = { all: () => groups?.now()?.all() ?? [], coming: () => !groups?.now() && shares(), from: (refs) => groups?.from(c, refs) ?? [] };
     if (coach) c.coach = coach; if (bank) c.bank = bank;
@@ -331,7 +340,7 @@ export function createEngine(given: Options): Host {
   /** What this thread holds beside the records goes with them. */
   /** Goes up when everything is forgotten: what was still being fetched then writes nothing any more. */
   let forgets = 0;
-  const nothingHeld = () => { forgets++; heard = undefined; askedOpens = -Infinity; doubts.empty(); files.clear(); papers?.clear(); beside.clear(); taken = []; mistakes = []; counting = nothing(); };
+  const nothingHeld = () => { forgets++; heard = undefined; askedOpens = -Infinity; doubts.empty(); depot.clear(); papers?.clear(); beside.clear(); taken = []; mistakes = []; counting = nothing(); };
   const theKeys = async () => {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
@@ -416,7 +425,7 @@ export function createEngine(given: Options): Host {
     const t = new Store(life.store.device, clock); t.restore({ recs: rs.flatMap((r) => life.store.recs.get(r.id) ?? []), regs: [], forgotten: [], seen: [] }); return tooLarge(t.commit(me, rs));
   };
   /** What takes a paper apart asks and files. Fetched when one is handed over, or when one still waits: no other opening pays for it. */
-  let papers: ReturnType<typeof papersOf> | undefined; const paperwork = async () => { if (!o.papers) return undefined; const [{ papersOf }] = await Promise.all([import('./papers.ts'), bankTold()]); papers ??= papersOf({ ...(o.labs ? { labs: o.labs } : {}), secrets, over: () => over, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, tooLong, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] }); return papers; };
+  let papers: ReturnType<typeof papersOf> | undefined; const paperwork = async () => { if (!o.papers) return undefined; const [{ papersOf }] = await Promise.all([import('./papers.ts'), bankTold()]); papers ??= papersOf({ ...(o.labs ? { labs: o.labs } : {}), secrets, over: () => over, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: depot.bytes, tooLong, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] }); return papers; };
   const beside = besideOf({ clock: o.clock, ctx: () => ctx(), change: (work) => change(work) });
   const onShow = new Set<Id>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -477,9 +486,9 @@ export function createEngine(given: Options): Host {
         // Asked for as a whole: what is said while the reader is fetched belongs to this file too.
         return beside.file(paperwork().catch(() => undefined).then((paper) => was !== forgets ? { ok: false } : paper ? paper.hand({ bytes: cmd.bytes, type: cmd.type, name: cmd.name }) : change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at, line: L.paper.keptUnread(cmd.name), kept: id }; }, () => stored(id, cmd.bytes))));
       }
-      case 'open': { const t = life.store.find(cmd.id), bytes = t?.role === 'file' ? bytesOf(cmd.id) : undefined; return t && bytes ? { ok: true, file: { name: /\.\w{2,4}$/.test(t.name) ? t.name : `${t.name}${t.file?.type === 'application/pdf' ? '.pdf' : ''}`, type: t.file?.type ?? '', bytes } } : { ok: false, line: L.noBytes }; }
+      case 'open': { const t = life.store.find(cmd.id), bytes = await depot.open(cmd.id); if (typeof bytes === 'string') return { ok: false, line: bytes }; return t ? { ok: true, file: { name: /\.\w{2,4}$/.test(t.name) ? t.name : `${t.name}${t.file?.type === 'application/pdf' ? '.pdf' : ''}`, type: t.file?.type ?? '', bytes } } : { ok: false, line: L.noBytes }; }
       case 'read': {
-        const t = life.store.find(cmd.id), bytes = t?.role === 'file' && t.file ? bytesOf(cmd.id) : undefined; const was = forgets, paper = await paperwork().catch(() => undefined); if (was !== forgets) return { ok: false }; if (!paper || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
+        const t = life.store.find(cmd.id), was = forgets, bytes = t?.role === 'file' && t.file ? await depot.open(cmd.id) : undefined; if (typeof bytes === 'string') return { ok: false, line: bytes }; const paper = await paperwork().catch(() => undefined); if (was !== forgets) return { ok: false }; if (!paper || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return paper.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
@@ -525,9 +534,9 @@ export function createEngine(given: Options): Host {
         const { on, lasting, none, all } = elsewhere(); if (none) return { ok: false, line: called(L.keys.leaveLone, own) };
         // One that was lost and never taken out looks like one in use. Only she knows, so what is relied on is named.
         if (!lasting.length && cmd.still !== all) return { ok: false, line: L.keys.leaveOn(on.map((d) => d.name)), still: all };
-        // What lies on this device alone would go with it: files are not copied yet, and what is sealed needs somebody else who opens it.
+        // What lies on this device alone would go with it: a file that did not go out yet, and what is sealed needs somebody else who opens it.
         if (!cmd.without && doubts.all().length) return { ok: false, line: L.waitsToo(doubts.all().length, 'goes'), files: true };
-        if (!cmd.without && life.store.things('file').some((t) => bytesOf(t.id))) return { ok: false, line: L.keys.leaveFiles, files: true, ...(cmd.still ? { still: cmd.still } : {}) };
+        if (!cmd.without && depot.loose()) return { ok: false, line: L.keys.leaveFiles, files: true, ...(cmd.still ? { still: cmd.still } : {}) };
         // A lock that stays on one device is on the one that wrote its name down, as far as anybody knows.
         const at = (id: Id) => { const s = life.store, t = s.find(`holder:${id}`), w = t && s.wrote(t.id, t.text ? 'text' : 'name'); return w && account.holderOf(deviceOf(w)); }, inside = account.holders.filter((h) => h.sealed), lies = (h: { id: Id; kind: string }) => (h.kind === 'passkey' ? at(h.id) : h.id);
         if (life.store.things().some((t) => t.sealed) && inside.some((h) => h.me || (h.kind === 'passkey' && account.holders.some((x) => x.me && x.id === lies(h)))) && !inside.some((h) => lasting.some((w) => w.id === h.id) || on.some((d) => d.id === lies(h)))) return { ok: false, line: called(L.keys.leaveSealed, own) };
@@ -644,7 +653,7 @@ export function createEngine(given: Options): Host {
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
     async groups(s: GroupStep): Promise<GroupBack> { try { return await (await theGroups()).step(s); } catch { return { ok: false, line: L.keys.failed }; } },
-    get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); refresh(); readWaiting(); countNow(); if (paced) busy(pace()); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
+    get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); refresh(); filesGo(); readWaiting(); countNow(); if (paced) busy(pace()); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch(view, input, draw, failed) {
       used++;
       const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer'); const wants = lacks(view); if (!wants) return begin();
@@ -657,7 +666,7 @@ export function createEngine(given: Options): Host {
     },
     async once(view, input) { used++; const wants = lacks(view); if (wants) await wants; const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
     async vault(setup) {
-      const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); }); }, up: () => { readWaiting(true); void askOpens(); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
+      const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); filesGo(); }); }, up: () => { readWaiting(true); void askOpens(); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       // The records went to another window while this opened: the copy here must not go on.
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       // It said that it was closed, and here it is: it was not emptied.

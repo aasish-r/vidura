@@ -33,6 +33,8 @@ export const GUESTS = {
 /** `seeds`: where this device keeps its keys. `host`: the app's full host name. `clockwork`: timers, for tests. */
 /** `transport` may be a promise of one, so that nobody without a vault loads what only a vault needs. */
 export interface VaultSetup { seeds: Seeds; transport: Transport | (() => Promise<Transport>); host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void> }
+/** Nobody answered, or the server asks for a rest. */
+
 export interface Vault {
   readonly account: Account;
   /** Take in and send, now. Also after `account.begin` or after this device was let in: from then on it goes by itself. */
@@ -65,6 +67,8 @@ export interface Vault {
   pushKey(): Promise<Uint8Array | undefined>;
   /** Where this browser is reached. null: it rings no more, and what waits is dropped. false: the server said no. */
   reach(url: string | null): Promise<boolean>;
+  /** The way of files to the server and back: files-far.ts, which comes when there is a file. */
+  files(): { sync: Sync; account: Account };
   /** When this device last had everything and had sent everything, in milliseconds. */
   copied(): number | undefined;
   /** Copying has stopped, and this is why. */
@@ -81,7 +85,7 @@ interface Around { /** The connection is back, or this device has just come in. 
 const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'synced', waiting: 'waiting', offline: 'offline', resting: 'resting' };
 
 /** The records are gone, and with them whatever a round was still to do. */
-class Ended extends Error { override name = 'Ended'; }
+export class Ended extends Error { override name = 'Ended'; }
 /** There is no server to listen to any more: it would only be asked again and again. */
 const GONE = new Set<State>(['removed', 'forgotten']);
 const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), day = livedOn(c.w, w); return `${day === c.today ? '' : `${spoken(c.f, day, c.today)}, `}${c.f.clock(w)}`; };
@@ -154,6 +158,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     odd: () => [...sync?.odd ?? []].flatMap(([dev, at]) => { const id = account.holderOf(tagOf(dev)); return id === undefined ? [] : [{ id, at }]; }),
     devOf: (holder) => { const { ring } = account.lock; return ring.members.has(holder) ? ring.joined.get(holder) : undefined; },
     async remind(what) { const r = await account.call('remind', what); return 'no' in r ? undefined : r.waits; }, async pushKey() { const r = await account.call('pushKey', {}); return 'no' in r ? undefined : r.key; }, async reach(url) { return !('no' in await account.call('endpoint', { url })); },
+    files() { open(); return { sync: sync!, account }; },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     unsent: () => sync?.waiting ?? 0,
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },

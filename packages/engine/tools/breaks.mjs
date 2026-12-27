@@ -592,6 +592,11 @@ const BREAKS = [
   ['what somebody wants to spend is spent', 'packages/assistant/src/turn.ts', "if (a.wish) {", "if (a.wish && !a.wish) {", 'put-right', 'is put away and not spent'],
   ['"that is not mine" makes it mine', 'packages/assistant/src/whose-now.ts', "if (/[?？]/.test(s)) return undefined;", "if (/[?？]/.test(s)) return undefined; if (/(?:mine|meri|minha)/i.test(s)) return '';", 'right-person', 'changes no medicine'],
   ["the old one rings on for the wrong person", 'packages/assistant/src/whose-now.ts', "return [{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }, ...hours.map(", "return [...hours.map(", 'right-person', 'rings for the right person alone'],
+  ['a tablet that rings is only "the rest"', 'packages/assistant/src/turn.ts', "a && (rest.some(mayRing) && a.line ? a.line :", "a && (rest.length < 0 && a.line ? a.line :", 'tablet-lines', 'named with its hour'],
+  ['a tablet that was taken sounds as if it rang again', 'packages/assistant/src/confirm.ts', "return took ? say('marked'", "return took === '' ? say('marked'", 'tablet-lines', 'it is marked, and nothing rings'],
+  ['a name in Tamil or Malayalam letters is another word', 'packages/core/src/search.ts', "PAIRS(s).replace(SPOKEN", "s.replace(SPOKEN", 'tablet-lines', 'letters of Tamil and Malayalam'],
+  ['"that is not mine" makes it mine', 'packages/assistant/src/whose-now.ts', "if (/[?？]/.test(s)) return undefined; if (MINE.test(s)) return '';", "if (/[?？]/.test(s)) return undefined; if (/(?:mine|meri|minha)/i.test(s)) return '';", 'right-person', 'changes no medicine'],
+  ["the old one rings on for the wrong person", 'packages/assistant/src/whose-now.ts', "deeds: [{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }, ...fresh]", "deeds: [...fresh]", 'right-person', 'rings for the right person alone'],
   ['a medicine goes over long after it was set up', 'packages/engine/src/turns.ts', "...(oneSetUp ? { fresh: true as const } : {})", "...(last ? { fresh: true as const } : {})", 'right-person', 'after two medicines in one sentence'],
   ['one of two medicines goes over, and nobody says so', 'packages/engine/src/turns.ts', "new Set(setUp.map((x) => doseName(s, x))).size === 1", "new Set(setUp.map((x) => doseName(s, x))).size > 0", 'right-person', 'after two medicines in one sentence'],
   // Money for a plan (decision 204).

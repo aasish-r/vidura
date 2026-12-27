@@ -5,7 +5,7 @@ import { appOfSite } from '@vidura/phone/site-apps';
 import { guessOf } from '../../../packages/engine/src/app-words.ts';
 import type { Store, Told } from './keep.ts';
 
-export const FIVE = 300_000, WORDS = 300, KEPT = 14 * 86_400_000;
+export const FIVE = 300_000, WORDS = 200, KEPT = 14 * 86_400_000;
 type App = Focusing['apps'][number];
 /** One question. tab: where it stands. It is open as long as nobody has gone a way from it. */
 interface Pull { id: string; at: number; focus: string; app: string; tab: number; open?: true; why?: string; own?: string; way?: 'back' | 'open' }
@@ -42,7 +42,7 @@ export function puller(store: Store, clock: () => number) {
   return {
     runs, wants,
     /** The focus as it is now, or null. What was answered in it holds on when only its end has moved. */
-    async set(x: unknown): Promise<boolean> { if (x === null) { await store.drop(['focus', 'quiet']); return true; } const f = focusing(x); if (!f) return false; await store.put({ focus: f }); if ((await one<Quiet>('quiet'))?.focus !== f.id) await store.drop(['quiet']); return true; },
+    async set(x: unknown): Promise<boolean> { if (x === null) { await store.drop(['focus']); return true; } const f = focusing(x); if (!f) return false; await store.put({ focus: f }); if ((await one<Quiet>('quiet'))?.focus !== f.id) await store.drop(['quiet']); return true; },
     /** The page is there and asks what to say. The same page loaded again is the same question. */
     async question(site: string | undefined, tab: number): Promise<Question | undefined> {
       const w = await wants(site); if (!w) return undefined; const { f, app } = w, list = await all(), had = list.find((p) => p.open && p.tab === tab && p.app === bare(app.id) && p.focus === f.id), p: Pull = had ?? { id: `${f.id}:${clock()}`, at: clock(), focus: f.id, app: bare(app.id), tab, open: true };

@@ -29,7 +29,7 @@ For whoever goes on building without having been there. Every task is small enou
 
 **B. Focus (#191)**
 - [x] B1. Join `build/focus-care`. (V3, 1)
-- [ ] B2. "What pulled you here?" in Chrome. (V4)
+- [x] B2. "What pulled you here?" in Chrome. All five of its page tests were green before the switch of A1. The last one, "the whole way", begins with a sentence, so it comes over with A6. (V4)
 - [x] B3. Focus said in words. The real model has not been asked yet: `evals/road/more.jsonl`, f1 to f12, before it goes online. (PL1, 1)
 
 **C. Medicines on two devices**
@@ -41,8 +41,8 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] D2. A phone notices what others changed: only who is asked by name gets a notice, and a locked screen says only "Something new in Flat 402".
 
 **E. Smaller ones**
-- [ ] E1. "About 7 h left" on a project (#144). (PL1, 3)
-- [ ] E2. "Take out" for a bank statement (#186). (V1, 5)
+- [x] E1. "About 7 h left" on a project (#144). (PL1, 3)
+- [x] E2. "Take out" for a bank statement (#186). (V1, 5)
 - [ ] E3. The mail of banks brings in the past for Money (#186). (V1, 4)
 - [ ] E4. The limits of size go back down after A7. (PL1, 4)
 - [ ] E5. Old branches whose work is in `main` are deleted.

@@ -134,8 +134,9 @@ test('a tick that is taken back where its medicine gave way to the other device:
   }
 });
 test('one device takes its answer about the medicine back and the other gives one, while apart: the milk stays, and what the line says rings', async () => {
-  for (const i of [0, 1]) {
-    const l = await everyDay(' and buy milk', A('task', { what: 'Buy milk' })), u = await l.tap(i, 'Only today'); await l.t.e[i].run({ do: 'undo', change: u.change! }); l.t.at(`${D}T10:30`); const w = await l.tap(1 - i, 'Only today'); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', 'Buy milk'], `${i} took it back`);
+  // The Undo first and the other tap after it, and the other way round: then the Undo knew nothing of that answer either (#190).
+  for (const i of [0, 1]) for (const later of [false, true]) {
+    const l = await everyDay(' and buy milk', A('task', { what: 'Buy milk' })), u = await l.tap(i, 'Only today'), undo = () => l.t.e[i].run({ do: 'undo', change: u.change! }); if (!later) await undo(); l.t.at(`${D}T10:30`); const w = await l.tap(1 - i, 'Only today'); if (later) { l.t.at(`${D}T10:40`); await undo(); } await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', 'Buy milk'], `${i} took it back`);
     await l.t.e[i].run({ do: 'undo', change: w.change! }); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '20:00 planned', 'Buy milk'], `${i} took the other one back too`); l.t.stop();
     const W = 'Remind me to take Zorbix every day at 9 pm and buy milk', t = await town(); await t.link(); await t.e[0].say(W); await t.e[0].idle(); await t.meet(); const id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id; t.cut();
     await t.e[i].run({ do: 'choose', turn: id, key: 'no' }); await t.e[i].run({ do: 'undo', change: (await t.e[i].once('turn', { id })).change! }); t.at(`${D}T10:30`); await t.e[1 - i].run({ do: 'choose', turn: id, key: 'yes' }); await t.meet(); for (const e of t.e) { assert.deepEqual(e.store.things('task').map((x) => x.name), ['Buy milk'], `${i}`); assert.deepEqual(hours(e).map((x) => x.name), ['Zorbix'], `${i}`); } t.stop();

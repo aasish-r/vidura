@@ -17,7 +17,7 @@ const DAY = 86_400_000, START = Date.parse('2026-12-16T13:00:00+05:30');
 /** One person with a clock of their own, and everything that leaves. */
 function person(o: Partial<Options> & { cut?: () => boolean } = {}) {
   let now = START; const sent: { to: string; body: string; at: number }[] = [], tries: number[] = [];
-  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN',
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN',
     send: async (to, body) => { tries.push(now); if (o.cut?.()) throw new Error('cut'); sent.push({ to, body, at: now }); return { ok: true }; }, ...o });
   const go = async (days: number) => { now += days * DAY; e.tick(); await e.idle(); }, messages = () => sent.filter((x) => x.to === 'count').map((x) => JSON.parse(x.body) as Message);
   return { e, sent, tries, messages, go, now: () => now, async live(days: number, step = 1) { for (let d = 0; d < days; d += step) await go(step); } };

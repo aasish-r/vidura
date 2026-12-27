@@ -4,7 +4,7 @@ const [,,folder,file,to,part,of]=process.argv; const {createEngine}=await import
 const at=(s)=>Date.parse(s+':00+05:30'),clock=(ms)=>new Date(ms+19800000).toISOString().slice(5,16);
 const bytes=(seed)=>{let x=seed;return(n)=>{const b=new Uint8Array(n);for(let i=0;i<n;i++){x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;b[i]=x&255}return b}};
 const B={do:'',what:'',gloss:'',who:'',amount:'',day:'',time:'',until:'',repeat:''};
-let acts; const make=(now,seed)=>createEngine({ rules: true,clock:now,random:bytes(seed),zone:'Asia/Kolkata',locale:'en-IN',place:()=>({kind:'phone'}),relay:async(job)=>job==='understand'&&acts?{ok:true,out:{acts:acts.map(a=>({...B,...a})),unsure:'none'}}:{ok:false,why:'offline'}});
+let acts; const make=(now,seed)=>createEngine({ clock:now,random:bytes(seed),zone:'Asia/Kolkata',locale:'en-IN',place:()=>({kind:'phone'}),relay:async(job)=>job==='understand'&&acts?{ok:true,out:{acts:acts.map(a=>({...B,...a})),unsure:'none'}}:{ok:false,why:'offline'}});
 const LIFE=['Take Metformin every day at 8 pm','Give Amma Telma every day at 9 am','Take the BP tablet every day at 7 am','Take Thyronorm every day at 6 am','Dentist on Friday at 5 pm','Remind me to call Kiran at 6 pm','Lunch 400'];
 const lives=[LIFE,[...LIFE.filter(x=>!x.startsWith('Take Met')),'Take Metformin every day at 8 pm']].map((told)=>null);
 const snaps=[]; for(const told of [LIFE,[...LIFE.slice(1),LIFE[0]]]){let start=at('2026-12-23T07:30');const f=make(()=>start,7);await f.run({do:'ringing',ring:'yes'});await f.run({do:'connect',source:'model',on:false});for(const s of told){start+=60000;await f.say(s)}await f.idle();f.change(()=>f.store.commit(f.ctx().w.me,[{id:'web',role:'project',name:'Website',by:f.ctx().w.me,via:'said'}]));snaps.push(f.store.snapshot());f.stop()}

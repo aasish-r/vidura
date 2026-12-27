@@ -9,7 +9,7 @@ import { nodeSql } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 11, 23, 5, 12), FILE = Buffer.from(BIG.pdf), bytes = (s: string): Uint8Array => new Uint8Array(Buffer.from(s, 'latin1')), cut = (part: number): Uint8Array => new Uint8Array(FILE.subarray(0, Math.floor(FILE.length * part)));
 async function handed(b: Uint8Array, name = 'report.pdf', labs = true) {
-  const e = createEngine({ rules: true, sql: nodeSql(), clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...(labs ? { labs } : {}) });
+  const e = createEngine({ sql: nodeSql(), clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...(labs ? { labs } : {}) });
   await e.run({ do: 'address', as: 'Meera' }); await e.say('Call Kiran on Friday at 5 pm'); const before = [...e.store.recs.values()].filter((r) => !('role' in r) || r.role !== 'file').map((r) => JSON.stringify(r)), from = own(), d = await e.run({ do: 'file', name, type: 'application/pdf', bytes: b }), ms = own() - from;
   return { e, d, ms, before, values: () => [...e.store.haps()].filter((h) => h.lab) };
 }

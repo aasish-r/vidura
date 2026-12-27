@@ -10,7 +10,7 @@ const DAY = '2026-12-22', rows = readFileSync(new URL('../../../evals/care/body.
 /** `reads`: a reader that takes everything for a dose that was taken. */
 async function life(reads: boolean, locale = 'en-IN', zone = 'Asia/Kolkata') {
   let now = Date.parse(`${DAY}T05:00:00+05:30`) - 86_400_000, asked = 0;
-  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, locale, place: () => ({ kind: 'phone' }), relay: (async () => (asked++, { ok: true, out: { acts: [{ do: 'log', what: 'BP tablet', gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' }], unsure: 'none' } })) as never });
+  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, locale, place: () => ({ kind: 'phone' }), relay: (async () => (asked++, { ok: true, out: { acts: [{ do: 'log', what: 'BP tablet', gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' }], unsure: 'none' } })) as never });
   e.change(() => e.store.commit(e.ctx().w.me, medicine('BP tablet', '09:00'))); now = Date.parse(`${DAY}T10:00:00+05:30`); await e.run({ do: 'connect', source: 'model', on: reads });
   return { e, asked: () => asked, taken: () => e.store.between(DAY, DAY).filter((h) => h.act === 'do' && h.state === 'done' && isDose(e.store, h)).length };
 }

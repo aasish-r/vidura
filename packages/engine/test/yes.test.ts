@@ -12,7 +12,7 @@ const HARD = 'The plumber wants to be called back sometime', task = A('task', { 
 /** An engine with a model that writes down everything it is shown. */
 function made(o: Partial<Options> = {}) {
   const sent: string[] = [], relay: Relay = async (job, input) => { sent.push(JSON.stringify(input)); return job === 'understand' ? { ok: true, out: { acts: [task], unsure: 'none' } } : { ok: false, why: 'late' }; };
-  const e = createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay, ...o });
+  const e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay, ...o });
   return { e, sent };
 }
 const status = (e: Host) => new Promise<Status>((yes) => { const stop = e.status((s) => { stop(); yes(s); }); });

@@ -27,7 +27,7 @@ type Body = { job: string; input: Record<string, string> };
 function made(answer: (b: Body, n: number) => unknown, o: { sql?: NodeSql; tickets?: () => string[] | 'full'; reaches?: () => boolean; clock?: () => number } = {}) {
   const went: Body[] = [], way = { on: answer };
   const relay = relayOver({ tickets: async () => (o.tickets ?? (() => Array.from({ length: 50 }, (_, i) => `t${i}`)))(), ...(o.reaches ? { reaches: o.reaches } : {}), post: async (b) => { const out = way.on(b as Body, went.length + 1); if (out instanceof Error && out.name === 'NotSent') throw out; went.push(b as Body); if (out instanceof Error) throw out; return out; } });
-  const e = createEngine({ rules: true, clock: o.clock ?? (() => NOON), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...(o.sql ? { sql: o.sql } : {}) }); return { e, went, way };
+  const e = createEngine({ clock: o.clock ?? (() => NOON), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...(o.sql ? { sql: o.sql } : {}) }); return { e, went, way };
 }
 const yes = (e: Host) => e.run({ do: 'connect', source: 'model', on: true });
 const sentOf = (e: Host, id: string) => { const all = allSent(e.store.get(id)); return all.length ? all : undefined; };

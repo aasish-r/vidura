@@ -11,7 +11,7 @@ const base = { by: 'me', via: 'said' as const }, person = (id: string, name: str
 const account = (id = 'account', name = 'Account'): Rec => ({ id, role: 'line', name, ...base, line: { unit: 'INR', shape: 'level', kind: 'account' } });
 function start(recs: Rec[] = [account()]) {
   let acts: Act[] = [], now = Date.parse('2026-12-17T04:30:00Z');                  // ten in the morning in Kolkata
-  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) });
   e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'reads:model', role: 'service', name: 'model', ...base, state: 'open' }, person('kiran', 'Kiran'), person('asha', 'Asha'), ...recs]));
   const today = () => e.ctx().today, of = (id: string) => { const t = e.store.find(id); return t ? (balance(e.store, t, today()) ?? 0) / 100 : 0; };
   const sum = (id: string) => [...e.store.haps()].filter((h) => h.act === 'do' && !h.gone).flatMap((h) => h.effects).filter((x) => x.thing === id && x.kind === 'moves').reduce((n, x) => n + x.n!, 0) / 100;

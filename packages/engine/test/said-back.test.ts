@@ -8,7 +8,7 @@ import { createEngine } from '../src/host.ts';
 const blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, YOGA = { do: 'event', what: 'yoga', day: 'mon', time: '19:00', repeat: 'weekly' };
 /** Wednesday 23 December 2026, ten in the morning in India. `acts`: what a model has read, by hand. */
 async function said(words: string, ...acts: object[]) {
-  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-23T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts: acts.map((x) => ({ ...blank, ...x })), unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  const e = createEngine({ clock: () => Date.parse('2026-12-23T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts: acts.map((x) => ({ ...blank, ...x })), unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
   const t = await e.say(words), out = { line: `${t.line ?? ''} ${t.question?.text ?? ''}`, again: e.store.things('rhythm').length, note: e.store.things('rhythm')[0]?.text, page: (await e.once('task', { id: e.store.things('rhythm')[0]?.id ?? '' }).catch(() => undefined))?.facts }; e.stop(); return out;
 }
 // First, because a file that has come once is not asked for again.

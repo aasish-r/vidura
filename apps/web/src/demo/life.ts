@@ -35,7 +35,7 @@ const at = (moment: string) => Date.parse(`${moment}:00+05:30`), THURSDAY = '202
 /** `?demo=new`: somebody's first minute, with nothing kept yet and nothing agreed to. The records are gone with the window, so it can be walked through again and again. */
 export const newLife = (): Host => {
   const now = at('2026-12-17T18:42');
-  return createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job, input) => { await new Promise((r) => setTimeout(r, 250)); return model(job, input); } });
+  return createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job, input) => { await new Promise((r) => setTimeout(r, 250)); return model(job, input); } });
 };
 
 /** Her laptop, on which the example is looked at, and her phone. A demo has no vault, so these are only for the eyes. */
@@ -80,7 +80,7 @@ export async function stepLife(): Promise<Host> {
 /** `?demo=ask`: a quiet afternoon in somebody's second week, when Vidura asks whether this device may answer. `?demo=counted`: weeks after a yes. Nothing is sent anywhere: a demo has no server. */
 export async function countedLife(which: 'ask' | 'counted'): Promise<Host> {
   let now = at('2026-12-17T13:00'), n = 0; const relay: Relay = async (job) => (job === 'understand' ? { ok: true, out: { acts: [act('cannot', { what: 'share' })], unsure: 'none' } } : { ok: false, why: 'resting' });
-  const life = createEngine({ rules: true, clock: () => now, random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => HERS, send: async () => ({ ok: true }), ...(which === 'counted' ? { relay } : {}) });
+  const life = createEngine({ clock: () => now, random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => HERS, send: async () => ({ ok: true }), ...(which === 'counted' ? { relay } : {}) });
   life.store.commit('me', [{ id: 'kiran', role: 'person', name: 'Kiran', by: 'me', via: 'said' }]); await life.say('Paid 600 for dinner'); now += 8 * 864e5;
   if (which === 'counted') { await life.run({ do: 'connect', source: 'model', on: true }); await life.run({ do: 'connect', source: 'counts', on: true }); for (let d = 0; d < 60; d++) { now += 864e5; life.tick(); await life.idle(); } }
   return life;

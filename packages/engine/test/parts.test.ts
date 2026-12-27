@@ -9,7 +9,7 @@ import { ALL } from './every-view.ts';
 const NOW = Date.parse('2026-12-17T11:12:00Z');
 /** What the model hands over, or undefined: then the sentence is read on the device alone. */
 function engine(acts?: () => Act[]): Host {
-  const e = createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(acts ? { relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts(), unsure: 'none' } } : { ok: false, why: 'late' }) as never } : {}) });
+  const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(acts ? { relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts(), unsure: 'none' } } : { ok: false, why: 'late' }) as never } : {}) });
   if (acts) e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'reads:model', role: 'service', name: 'model', by: 'me', via: 'said', state: 'open' }])); return e;
 }
 async function opens(e: Host, why: string): Promise<void> {

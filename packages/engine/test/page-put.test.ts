@@ -7,7 +7,7 @@ import { createEngine } from '../src/host.ts';
 const SESSION = 'Session about my suicidal thoughts with the therapist on Friday at 5 pm';
 async function life(reads = false) {
   let now = Date.parse('2026-12-22T09:40:00+05:30'); const sent: string[] = [], act = { do: 'care', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
-  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: (async (job: string) => { sent.push(job); return { ok: true, out: { acts: [act], unsure: 'none' } }; }) as never });
+  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: (async (job: string) => { sent.push(job); return { ok: true, out: { acts: [act], unsure: 'none' } }; }) as never });
   await e.run({ do: 'connect', source: 'model', on: reads }); const page = async (text: string) => { const id = (await e.say(text)).id; for (let i = 0; i < 40; i++) { if ((await e.once('turn', { id })).care?.put) break; await new Promise((r) => setTimeout(r, 5)); } return e.once('turn', { id }); };
   return { e, page, sent, tasks: () => [...e.store.things('task')].filter((x) => x.state !== 'dropped').map((x) => x.name), filed: () => [...e.store.haps()].filter((h) => h.act === 'do' && !e.store.isOff(h.id)).map((h) => h.when.start) };
 }

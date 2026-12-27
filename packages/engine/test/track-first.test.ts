@@ -5,7 +5,7 @@ import type { Rec } from '@vidura/core';
 import { createEngine, type Host } from '../src/host.ts';
 
 const put = (e: Host, ...r: Rec[]) => { e.change(() => e.store.commit(e.ctx().w.me, r)); };
-const empty = (acts?: () => object[]) => createEngine({ rules: true, clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(Math.random() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(acts ? { relay: (async () => ({ ok: true, out: { acts: acts(), unsure: 'none' } })) as never } : {}) });
+const empty = (acts?: () => object[]) => createEngine({ clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(Math.random() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(acts ? { relay: (async () => ({ ok: true, out: { acts: acts(), unsure: 'none' } })) as never } : {}) });
 const page = async (e: Host, p: 'money' | 'body') => e.once('track', { page: p }), card = async (e: Host, p: 'money' | 'body', id: string) => (await page(e, p)).groups.flatMap((g) => g.cards).find((k) => k.id === id);
 const line = (id: string, name: string, unit: string, shape: 'level' | 'sum' | 'mean', more: object = {}): Rec => ({ id, role: 'line', name, by: 'me', via: 'said', page: 'body', line: { unit, shape, kind: 'body' }, ...more }) as Rec;
 const read = (thing: string, day: string, n: number, unit: string, more: object = {}): Rec => ({ id: `${thing}@${day}`, act: 'do', by: 'me', via: 'said', state: 'done', when: { day }, effects: [{ thing, kind: 'reads', n, unit }], ...more }) as Rec;

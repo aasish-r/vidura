@@ -9,7 +9,7 @@ import { agenda, medicine } from './medicines.ts';
 
 const ms = (at: string) => Date.parse(`${at}:00+05:30`), D = '2026-12-22', NEXT = '2026-12-23';
 function phone(...recs: Rec[]) {
-  const t = { now: ms(`${D}T06:00`) }, e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); if (recs.length) e.change(() => e.store.commit(e.ctx().w.me, recs));
+  const t = { now: ms(`${D}T06:00`) }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); if (recs.length) e.change(() => e.store.commit(e.ctx().w.me, recs));
   let plan: Agenda | undefined; const shown = new Map<string, { at: number; key: string }>(), lies = new Map<string, string>(), answered = new Set<string>();
   const ring = () => { for (const x of plan?.entries ?? []) { const key = x.about ?? `#${x.id}`; if (x.at <= t.now && t.now < x.until && !shown.has(x.id) && !answered.has(key) && !x.after) { shown.set(x.id, { at: x.at, key }); lies.set(key, x.title); } } };
   /** The app is opened, or something changed in it: the phone hears the new agenda. */

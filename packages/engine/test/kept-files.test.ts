@@ -7,7 +7,7 @@ import { nodeSql, onDisk, whole } from './node-sql.ts';
 /** A picture, as far as anybody here looks. */
 const PICTURE = '\x89PNG and nothing that could be read';
 const bytes = () => new TextEncoder().encode(PICTURE), at = { now: Date.UTC(2026, 11, 24, 5, 0) };
-const engine = (sql = nodeSql()): Host => createEngine({ rules: true, sql, clock: () => (at.now += 5), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
+const engine = (sql = nodeSql()): Host => createEngine({ sql, clock: () => (at.now += 5), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
 const hand = (e: Host, name = 'receipt.png') => e.run({ do: 'file', name, type: 'image/png', bytes: bytes() });
 
 test('it is found by its name and by the words that were said with it, it opens as it came, and once it is forgotten nothing of it is left', async () => {

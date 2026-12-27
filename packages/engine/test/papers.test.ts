@@ -13,7 +13,7 @@ import { forgetAll } from './twice.ts';
 import { own } from '../../../tools/safe/own-time.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
-const engine = (records: Store = meera(), more: Partial<Options> = {}): Host => createEngine({ rules: true, records, sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...more });
+const engine = (records: Store = meera(), more: Partial<Options> = {}): Host => createEngine({ records, sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...more });
 const hand = (e: Host, bytes: Uint8Array): Promise<Done> => e.run({ do: 'file', name: 'december.pdf', type: 'application/pdf', bytes }), pick = (e: Host, d: Done, option: string) => e.run({ do: 'paper', paper: d.asks!.paper, key: d.asks!.key, option });
 const small = (txs: Tx[], more: Partial<Account> = {}): Account => ({ opening: 10_000_000, ends: '1234', from: '2026-12-01', to: '2026-12-17', txs, ...more }), face = (e: Host) => JSON.stringify([...e.store.haps()].map((h) => [h.id, h.effects, h.state]).sort());
 const stored = (e: Host) => e.ctx().sql!.all<{ id: string }>('SELECT id FROM file').map((x) => x.id);
@@ -70,7 +70,7 @@ test('a statement shared from another app is read at once; one that needs an ans
   await give('s2', accountPdf({ ...month().account, holder: 'ARJUN SAMPLE', ends: '9999' })); assert.equal(e.store.find('in:s2')?.role, 'file'); const d = await e.run({ do: 'read', id: 'in:s2' }); assert.ok(d.asks); let y = await pick(e, d, 'mine'); while (y.asks) y = await pick(e, y, 'new'); assert.ok(y.change); assert.equal(e.store.get('in:s2'), undefined);
 });
 test('everything forgotten while a paper is being read: nothing of it comes back', async () => {
-  const e = createEngine({ rules: true, clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }), reading = hand(e, accountPdf(month().account)); await forgetAll(e); await reading; assert.equal(e.store.recs.size, 0);
+  const e = createEngine({ clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }), reading = hand(e, accountPdf(month().account)); await forgetAll(e); await reading; assert.equal(e.store.recs.size, 0);
 });
 test('a year of payments is one change that can be sent; more than a change can hold is refused whole, and said', async () => {
   const lines = (n: number): Tx[] => Array.from({ length: n }, (_, i) => ({ day: addDays('2026-01-01', Math.floor((i * 340) / n)), n: -(1000 + i * 7), words: `UPI-SHOP NUMBER ${i}-pay@okbank`, ref: String(600_000_000_000 + i) })), paper = (n: number) => accountPdf(small(lines(n), { opening: 1e9, from: '2026-01-01', to: '2026-12-10' }));
@@ -90,7 +90,7 @@ const pdf = accountPdf(month().account), MINE = { ...month().account, holder: 'A
 let seen = 0; const share = async (e: Host, bytes: Uint8Array) => { const id = `s${++seen}`; assert.deepEqual(await e.take([{ id, at: NOW, source: 'share', kind: 'file', body: { name: 'november.pdf', type: 'application/pdf', size: bytes.length } }], async () => bytes as Uint8Array<ArrayBuffer>), [id]); await e.idle(); return `in:${id}`; };
 const card = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.asks), rung = (e: Host) => { let n = -1; e.status((s) => { n = s.bell; }); return Promise.resolve().then(() => n); };
 /** The same records opened again, as after the phone was switched off. */
-const again = async (sql: ReturnType<typeof nodeSql>): Promise<Host> => { const e = createEngine({ rules: true, sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }); await Promise.resolve(); await e.idle(); return e; };
+const again = async (sql: ReturnType<typeof nodeSql>): Promise<Host> => { const e = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }); await Promise.resolve(); await e.idle(); return e; };
 
 test('shared, asked, restarted, answered, filed, undone: the question waits in the bell and counts, and the undone paper asks again', async () => {
   const sql = nodeSql(), first = engine(meera(), { sql }), was = await rung(first), before = face(first), id = await share(first, whose), [q] = await card(first);
@@ -128,19 +128,19 @@ test('a paper whose reading ended the app is never read by itself again: it is k
   const sql = nodeSql(), good = accountPdf(month(true).account); let calls = 0; const dies = { thread: () => { calls++; return { port: { addEventListener() {}, removeEventListener() {}, postMessage() {} } as unknown as Worker, stop() {} }; } };
   // The first app never hears back about it, and is gone in the middle. What it had written is all that the next one knows.
   const one = engine(meera(), { sql, papers: dies }); await give(one, 'bad', good); await give(one, 'next', accountPdf({ ...month(true).account, ends: '9999', holder: 'ARJUN SAMPLE' })); for (let i = 0; i < 40 && !calls; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.equal(calls, 1, 'one at a time'); one.stop();
-  let again = 0; const two = createEngine({ rules: true, sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => { again++; return 'here'; } } }); await two.idle(); await new Promise((r) => { setTimeout(r, 20); }); await two.idle();
+  let again = 0; const two = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => { again++; return 'here'; } } }); await two.idle(); await new Promise((r) => { setTimeout(r, 20); }); await two.idle();
   assert.equal(again, 1, 'only the other one is read'); assert.equal(two.store.find('in:bad')?.role, 'file'); const bell = await opens(two), bad = bell.find((q) => q.id === 'unread:in:bad')!; assert.equal(bad.title, 'bad.pdf'); assert.equal(bad.asks!.text, 'I could not read this paper. It is kept as a file.'); assert.equal(bell.length, 2);
   assert.ok((await two.run({ do: 'read', id: 'in:bad' })).change, 'by hand it is read'); assert.ok(!(await opens(two)).some((q) => q.id === 'unread:in:bad'));
 });
 test('the bell lets go of a paper that could not be read, and the file stays', async () => {
   const sql = nodeSql(), one = engine(meera(), { sql, papers: { thread: () => ({ port: { addEventListener() {}, removeEventListener() {}, postMessage() {} } as unknown as Worker, stop() {} }) } }); await give(one, 'bad', accountPdf(month(true).account)); await new Promise((r) => { setTimeout(r, 50); }); one.stop();
-  const two = createEngine({ rules: true, sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }); await two.idle(); const [q] = await opens(two);
+  const two = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } }); await two.idle(); const [q] = await opens(two);
   assert.ok((await two.run({ do: 'paper', paper: q.asks!.paper, key: q.asks!.key, option: 'leave' })).ok); assert.deepEqual(await opens(two), []); assert.equal(two.store.find('in:bad')?.role, 'file'); assert.equal(stored(two).length, 1);
 });
 test('a paper that was read and can never be filed is tried once, and not at every start', async () => {
   const sql = nodeSql(), pdf = accountPdf(month(true).account), e = engine(meera(), { sql });
   const refuse = e.store.rule; e.store.rule = (r, get) => ('role' in r && r.role === 'file' && r.id.startsWith('file:') ? ['never'] : refuse?.(r, get) ?? []); await give(e, 'long', pdf); await e.idle(); await e.idle(); e.stop();
-  let calls = 0; const two = createEngine({ rules: true, sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => { calls++; return 'here'; } } }); await Promise.resolve(); await two.idle(); assert.equal(calls, 0); assert.deepEqual((await opens(two)).map((q) => q.id), ['unread:in:long']);
+  let calls = 0; const two = createEngine({ sql, me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => { calls++; return 'here'; } } }); await Promise.resolve(); await two.idle(); assert.equal(calls, 0); assert.deepEqual((await opens(two)).map((q) => q.id), ['unread:in:long']);
 });
 const LONG = 'AT THE CORNER OF THE LONG STREET NEAR THE OLD TOWN';
 // Issue 9, the second way: a question that is open is asked for by the bell and its count at every change and every minute.

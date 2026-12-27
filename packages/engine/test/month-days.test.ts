@@ -9,7 +9,7 @@ import { yes } from './medicines.ts';
 
 const START = Date.parse('2026-12-17T14:00:00+05:30');
 function life(acts?: Partial<Act>[], start = START) {
-  let now = start; const e = createEngine({ rules: true, clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: acts.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
+  let now = start; const e = createEngine({ clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: acts.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
   const all = (to: string) => e.store.between('2026-12-17', to as never).filter((h) => h.when.start && h.state === 'planned').map((h) => h.when.start!).sort();
   return { e, all, to: (iso: string) => { now = Date.parse(`${iso}:00+05:30`); }, say: async (words: string) => { await e.run({ do: 'connect', source: 'model', on: !!acts }); const t = await e.say(words); await e.idle(); return e.once('turn', { id: t.id }); } };
 }

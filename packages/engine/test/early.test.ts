@@ -19,7 +19,7 @@ if (!isMainThread) {
   const { said, warm } = workerData as { said: string; warm: boolean };
   await import('../src/reading.ts');                 // the file with the rules is there, and none of its tables is made
   const later = await import('../../assistant/src/later.ts'), { createEngine } = await import('../src/host.ts'), { replyOf } = await import('../src/reply.ts'), went: string[] = [];
-  const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN',
+  const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN',
     relay: async (_job, input, leaves) => { leaves?.(); went.push(JSON.stringify(input)); return { ok: true, out: { acts: [], unsure: 'none' } }; } });
   if (warm) await later.makeReady(async () => {}); e.run({ do: 'connect', source: 'model', on: true });
   const waiting = later.stillWaiting(); await e.say(said); await e.idle();

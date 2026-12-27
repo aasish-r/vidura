@@ -8,7 +8,7 @@ import { medicine } from './medicines.ts';
 
 const DAY = '2026-12-22', ms = (at: string, day = DAY) => Date.parse(`${day}T${at}:00+05:30`);
 function life(at: string, ...recs: Rec[]) {
-  const t = { now: ms('05:00', '2026-12-21') }, e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); e.change(() => e.store.commit(e.ctx().w.me, recs)); t.now = ms(at);
+  const t = { now: ms('05:00', '2026-12-21') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); e.change(() => e.store.commit(e.ctx().w.me, recs)); t.now = ms(at);
   return { e, to: (x: string, day = DAY) => { t.now = ms(x, day); }, line: async (words: string) => (await e.say(words)).line };
 }
 test('"Which medicines do I take?" is answered with what is on record, and "should I" still goes to the pharmacist', async () => {

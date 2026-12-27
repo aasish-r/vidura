@@ -17,7 +17,7 @@ function sentences(): string[] {
 /** What stands on record, without the words that were said. */
 const records = (e: Host) => new Map([...e.store.haps(), ...e.store.things()].filter((r) => !('act' in r && r.act === 'said') && !r.id.startsWith('reads:')).map((r) => [r.id, JSON.stringify(r)]));
 async function walk(first: string, said: string[]): Promise<{ lost: string[]; undo: string; shown: boolean; options: string[] }> {
-  let now = START; const e = createEngine({ rules: true, clock: () => now, random: bytes(), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
+  let now = START; const e = createEngine({ clock: () => now, random: bytes(), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
   try {
     await e.run({ do: 'connect', source: 'model', on: false }); const say = async (s: string, on?: string) => { now += 60_000; const t = await e.say(s, on ? { to: 'turn', id: on } : undefined); await e.idle(); return t; };
     await say(first); const was = records(e); let t = await say(said[0]); const options = (t.question?.options ?? []).map((o) => o.label).slice(0, 3); for (const s of said.slice(1)) t = await say(s, t.id);

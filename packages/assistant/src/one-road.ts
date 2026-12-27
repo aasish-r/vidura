@@ -127,9 +127,26 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   return a.line ? a : { ...a, line: say('kept', {}, quiet) };
 }
+/** "Make it a task", under a sentence that no AI will read: the words stand on the list as they are. Nobody reads a day or an hour out of them. */
+export async function asItStands(said: string, h: Hands): Promise<Answer> { const v: Voice = { address: h.me.address, lang: 'en' }; return written([{ do: 'task', what: keepable(said, h.me.cleared), when: {} }], h, v, nothing(keepable(said, h.me.cleared))); }
+/** A button was tapped. It does what stands on it and nothing is read again. */
+export async function tapped(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
+  const v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), base = nothing(keepable(said, h.me.cleared));
+  if (o.stands || o.drops) return { ...base, state: 'done', line: say('noted', {}, quiet) };
+  if (o.unread) return { ...base, line: without(o.unread, h, v), again: true };
+  if (o.undo) { const u = await h.undo(o.undo); return { ...base, state: 'done', line: ('line' in u ? u.line : undefined) ?? say(u.is === 'done' ? 'undone' : 'nothingToUndo', {}, quiet) }; }
+  if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, base);
+  if (o.deeds?.length) {
+    // Where medicines are not open to somebody, a button of an earlier day sets none either.
+    if (h.me.noMedicines && o.deeds.some((d) => d.dose !== undefined)) return { ...base, state: 'done', line: (await import('./not-ready.ts')).notReadyLine(true, quiet) };
+    return written(o.deeds, h, v, base, o.instead ? before : undefined);
+  }
+  // A question of a version before this one, that would have gone on asking by rules that are gone. Nothing is guessed, and that is said.
+  return { ...base, line: say('sayOnceMore', {}, quiet) };
+}
 /** One change with one Undo, and the line that says what it was. */
-async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer): Promise<Answer> {
-  const done = await h.commit(deeds), quiet = plainVoice(v); if (!done.change && deeds.every((d) => d.do === 'words')) return { ...base, state: 'done', deeds, line: say('kept', {}, quiet) }; if (done.cannot || !done.change) return { ...base, line: say(done.same ? 'standsSo' : 'notChanged', {}, quiet) };
+async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?: string): Promise<Answer> {
+  const done = await h.commit(deeds, instead), quiet = plainVoice(v); if (!done.change && deeds.every((d) => d.do === 'words')) return { ...base, state: 'done', deeds, line: say('kept', {}, quiet) }; if (done.cannot || !done.change) return { ...base, line: say(done.same ? 'standsSo' : 'notChanged', {}, quiet) };
   const a: Answer = { ...base, state: 'done', deeds, change: done.change }; if (deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week')) return { ...a, opens: 'planned', line: done.placed ? say('placed', { n: `${done.placed}` }, v) : say('nothingToPlace', {}, v) };
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];

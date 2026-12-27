@@ -37,7 +37,7 @@ class Town {
     const transport: typeof real = { ...real, call: ((c, b, as) => (c === d.no ? Promise.resolve({ no: 'bad' }) : real.call(c, b, as))) as typeof real.call, ...(real.listen ? { listen: (...a: Parameters<NonNullable<typeof real.listen>>) => { d.lines++; return real.listen!(...a); } } : {}) };
     const joins: Joins & { transport: typeof transport } = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async (ms) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time + (o.off ?? 0), random: () => 0.5, after: () => 0, cancel: () => {} },
       post: async (body) => { if (d.cut) throw new Error('cut'); this.asked.push(body); return this.answer(); }, send: async (to, body) => { if (d.cut) throw new Error('cut'); this.told.push([to, body]); return { ok: true }; } };
-    const e = createEngine({ rules: true, clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.files ? { files: true } : {}), papers: { thread: () => 'here' }, ...(o.wipe ? { wipe: o.wipe } : {}), ...(o.phone || o.own ? { place: () => ({ kind: o.phone ? 'phone' as const : 'web' as const, ...(o.own ? { own: o.own } : {}) }) } : {}) });
+    const e = createEngine({ clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.files ? { files: true } : {}), papers: { thread: () => 'here' }, ...(o.wipe ? { wipe: o.wipe } : {}), ...(o.phone || o.own ? { place: () => ({ kind: o.phone ? 'phone' as const : 'web' as const, ...(o.own ? { own: o.own } : {}) }) } : {}) });
     return { e, d, sql, seeds, joins };
   }
 }
@@ -73,7 +73,7 @@ test('the hour is tapped after the vault has answered, for a sentence from befor
 });
 test('the vault answers in the middle of a tap: the answer counts what stands and not what it has just replaced, at whatever moment', async () => {
   const tap = async (at: number) => {
-    const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), t = await e.say('Remind me to call the bank'); let done = false; const p = e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }).then((d) => { done = true; return d; });
+    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), t = await e.say('Remind me to call the bank'); let done = false; const p = e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }).then((d) => { done = true; return d; });
     for (let i = 0; i < at; i++) await Promise.resolve(); const middle = !done; if (at >= 0 && middle) e.store.renumber('zzzzzz', e.store.retold()); assert.ok((await p).ok); const { counts } = (e.store.get(t.id) as unknown as { reply: { counts: string[] } }).reply;
     assert.ok(counts.every((c) => e.store.log.has(c)), 'it counts what is there'); const { change } = await e.once('turn', { id: t.id }); assert.ok((await e.run({ do: 'undo', change: change! })).ok); assert.ok(!JSON.stringify(await e.once('tasks', { side: 'personal' })).includes('Call the bank')); e.stop(); return { middle, n: counts.length };
   };
@@ -325,7 +325,7 @@ test('three days without a copy are said in the bell, and a day is not', async (
 });
 test('before anything opens the records but this device, that is said; and a private window says that it can hold none', async () => {
   const { a } = await begun(); assert.match((await a.e.once('devices', {})).line!, /only device that can open your records/); await paperKey(a); assert.equal((await a.e.once('devices', {})).line, undefined);
-  const w = createEngine({ rules: true, clock: () => NOON, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', about: () => ({ forgets: true }) }); assert.match((await w.keys({ step: 'invite', code: 'ABCDEFGHJK' })).line!, /keeps nothing after you close it.*not used up/);
+  const w = createEngine({ clock: () => NOON, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', about: () => ({ forgets: true }) }); assert.match((await w.keys({ step: 'invite', code: 'ABCDEFGHJK' })).line!, /keeps nothing after you close it.*not used up/);
 });
 test('forget everything: the vault, the seeds of the person’s place in it, and what waits are gone, and a new life can begin', async () => {
   const { t, a, f } = await begun(); await lockIt(a, f); await round(a); a.d.cut = true; await touch(a, f); assert.match((await forgetAll(a.e)).line!, /nothing is forgotten yet/); assert.equal((await notes(a)).length, 1); a.d.cut = false; await touch(a, f);
@@ -349,7 +349,7 @@ test('a server that wants a newer Vidura: the page is told so, and the invite is
 });
 test('forget everything is not said to be done when the browser did not let go of the records', async () => {
   for (const gone of [true, false]) {
-    const e = createEngine({ rules: true, clock: () => NOON, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', wipe: async () => gone }), d = await forgetAll(e);
+    const e = createEngine({ clock: () => NOON, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', wipe: async () => gone }), d = await forgetAll(e);
     assert.equal(d.ok, gone); assert.match(d.line!, gone ? /^Gone from this device/ : /still here/);
   }
 });

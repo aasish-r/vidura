@@ -6,7 +6,7 @@ import { createEngine } from '../src/host.ts';
 import { agenda } from './medicines.ts';
 
 function life(acts?: Partial<Act>[]) {
-  let now = Date.parse('2026-12-17T14:00:00+05:30'); const e = createEngine({ rules: true, clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: acts.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
+  let now = Date.parse('2026-12-17T14:00:00+05:30'); const e = createEngine({ clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: acts.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
   const asks = async () => (await agenda(e)).entries.filter((x) => x.about?.startsWith('hour@') && !x.after), at = (n: number) => new Date(n + 19_800_000).toISOString().slice(5, 16);
   return { e, asks, rings: async () => (await asks()).map((x) => at(x.at)), to: (iso: string) => { now = Date.parse(`${iso}:00+05:30`); }, say: async (words: string) => { await e.run({ do: 'connect', source: 'model', on: !!acts }); const t = await e.say(words); await e.idle(); return e.once('turn', { id: t.id }); } };
 }

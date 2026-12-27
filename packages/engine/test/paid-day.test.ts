@@ -8,7 +8,7 @@ import { createEngine } from '../src/host.ts';
 const ZONES = { IN: ['+05:30', 'Asia/Kolkata'], US: ['-05:00', 'America/New_York'], GB: ['+00:00', 'Europe/London'] } as const;
 async function life(country: keyof typeof ZONES, model: boolean, today = '2026-12-27') {
   let next: Partial<Act>[] = [{ do: 'note', what: 'a first line' }]; const [off, zone] = ZONES[country], act = (x: Partial<Act>) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
-  const e = createEngine({ rules: true, clock: () => Date.parse(`${today}T15:26:00${off}`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: `en-${country}`, place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (model && job === 'understand' ? { ok: true, out: { acts: next.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ clock: () => Date.parse(`${today}T15:26:00${off}`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: `en-${country}`, place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (model && job === 'understand' ? { ok: true, out: { acts: next.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   await e.run({ do: 'connect', source: 'model', on: model }); if (model) await e.say('Note: a first line');
   const paid = () => [...e.store.haps()].flatMap((h) => (h.act !== 'said' && h.effects.some((f) => f.n === -50_000) ? [h.when.day ?? h.when.start?.slice(0, 10) ?? ''] : []));
   return { e, paid, async say(said: string, ...acts: Partial<Act>[]) { next = acts; const t = await e.say(said); return e.once('turn', { id: t.id }); } };

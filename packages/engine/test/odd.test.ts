@@ -23,8 +23,8 @@ const BROKEN: Record<string, Record<string, unknown>> = {
 for (const [why, r] of Object.entries(BROKEN)) test(`a broken record takes no page with it: ${why}`, async () => {
   const records = meera(), sql = nodeSql(), life = load(sql, at, () => 'aaaa'); life.store.join(records.snapshot()); arrives(life.store, { id: 'odd', ...r }); save(sql, life);
   // Without a database every record is read for a search, and not only what its index names.
-  const bare = () => { const s = meera(); arrives(s, { id: 'odd', ...r }); return createEngine({ rules: true, ...base, records: s }); };
-  for (const e of [createEngine({ rules: true, ...base, sql }), ...(why.startsWith('a person') || why === 'no day' ? [bare()] : [])]) {
+  const bare = () => { const s = meera(); arrives(s, { id: 'odd', ...r }); return createEngine({ ...base, records: s }); };
+  for (const e of [createEngine({ ...base, sql }), ...(why.startsWith('a person') || why === 'no day' ? [bare()] : [])]) {
     await every(e, why); if (why.includes('nobody knows')) { e.stop(); continue; }
     const bell = await e.once('bell', {}), row = bell.questions.find((q) => q.id === 'aside:odd'); assert.ok(row?.asks, 'the bell says that one cannot be shown'); let n = 0; const stop = e.status((s) => { n = s.bell; }); await e.idle(); await new Promise((y) => { setTimeout(y, 5); }); const had = n; assert.ok(had >= 1);
     if (r.text === 'Zebra' || r.name === 'Zebra') { assert.match(row.title, /Zebra/); const f = await e.once('find', { words: 'zebra' }); assert.deepEqual(f.groups.flatMap((g) => g.rows.map((x) => x.name)), ['Zebra']); }

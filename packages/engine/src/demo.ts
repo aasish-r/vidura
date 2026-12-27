@@ -8,5 +8,5 @@ export const agreed = (records: Store, by = 'meera'): Store => { const s = new S
 /** `at`: another moment of the same life. The clock stands still unless one is given. */
 export function demoEngine(o: Partial<Options> & { at?: number } = {}): Host {
   const at = o.at ?? NOW * 60_000; let n = 0;
-  return createEngine({ rules: true, records: agreed(meera()), clock: () => at, random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 73 + 41) % 251)), zone: IST, locale: 'en-IN', me: 'meera', ...o });
+  return createEngine({ records: agreed(meera()), clock: () => at, random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 73 + 41) % 251)), zone: IST, locale: 'en-IN', me: 'meera', ...o });
 }

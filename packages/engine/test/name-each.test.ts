@@ -8,7 +8,7 @@ import { createEngine } from '../src/host.ts';
 const act = (x: Partial<Act>) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x }), pill = (what: string, time: string) => act({ what, time: time as Act['time'], repeat: 'daily' });
 async function answer(said: string, acts?: object[]) {
   let before = true, now = Date.parse('2026-12-23T15:26:00+05:30');
-  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job !== 'understand' || (!before && !acts) ? { ok: false, why: 'late' } : { ok: true, out: { acts: before ? [act({ do: 'event', what: 'Dentist', day: 'sat' as Act['day'], time: '16:00' })] : acts, unsure: 'none' } }) } as never);
+  const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job !== 'understand' || (!before && !acts) ? { ok: false, why: 'late' } : { ok: true, out: { acts: before ? [act({ do: 'event', what: 'Dentist', day: 'sat' as Act['day'], time: '16:00' })] : acts, unsure: 'none' } }) } as never);
   await e.run({ do: 'connect', source: 'model', on: true }); await e.say('Dentist on Saturday at 4'); before = false;
   const { id } = await e.say(said); await e.idle(); const t = await e.once('turn', { id }); return { line: t.line ?? '', asks: t.question?.text, on: e.store.things('rhythm').filter((x) => !e.store.isOff(x.id) && x.state !== 'dropped' && x.rule?.at).map((x) => x.name).sort() };
 }

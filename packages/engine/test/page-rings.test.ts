@@ -37,7 +37,7 @@ test('dice over whole lives: what a page shows with an hour is what the phone is
   let rings = 0, ticks = 0;
   for (let seed = 1; seed <= 160; seed++) {
     const roll = dice(seed), pick = <T,>(xs: T[]) => xs[Math.floor(roll() * xs.length)]; let acts: Act[] = [], now = Date.UTC(2026, 11, 17, 5, 0);
-    const e = createEngine({ rules: true, clock: () => (now += 7), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' } }); await e.run({ do: 'connect', source: 'model', on: true });
+    const e = createEngine({ clock: () => (now += 7), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' } }); await e.run({ do: 'connect', source: 'model', on: true });
     const log: string[] = [], changes: string[] = [], asks: Id[] = [], did = (r: { change?: string }, what: string) => { if (r.change) changes.push(r.change); log.push(what); };
     for (let i = 0; i < 10; i++) {
       const d = roll(), own = [...e.store.things()].filter((t) => t.role === 'task' || t.role === 'rhythm'); now += 60_000;

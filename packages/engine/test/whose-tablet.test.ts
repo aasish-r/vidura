@@ -9,7 +9,7 @@ import { agenda, medicine, rings } from './medicines.ts';
 
 const DAY = '2026-12-22', ms = (at: string) => Date.parse(`${at}:00+05:30`), base = { by: 'meera', via: 'said' as const, made: '2026-12-01T10:00' };
 function life(...recs: Rec[]) {
-  const t = { now: ms(`${DAY}T06:00`) }, e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); if (recs.length) e.change(() => e.store.commit(e.ctx().w.me, recs)); let n = 0;
+  const t = { now: ms(`${DAY}T06:00`) }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); if (recs.length) e.change(() => e.store.commit(e.ctx().w.me, recs)); let n = 0;
   return { e, to: (at: string) => { t.now = ms(at); }, press: (about: string, at: string, button = 'taken') => e.take([{ id: `p${n++}`, at: ms(at), source: 'reminder', kind: 'answered', body: { entry: 'x', about, button } }], async () => null) };
 }
 const person = (id: string, name: string): Rec => ({ id, role: 'person', name, ...base }) as Rec;

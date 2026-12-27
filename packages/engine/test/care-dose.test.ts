@@ -7,7 +7,7 @@ import { createEngine } from '../src/host.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30');
 async function person(reads?: unknown[]) {
-  const e = createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => (reads ? { ok: true, out: { acts: reads, unsure: 'none' } } : { ok: false, why: 'late' })) as never });
+  const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => (reads ? { ok: true, out: { acts: reads, unsure: 'none' } } : { ok: false, why: 'late' })) as never });
   await e.run({ do: 'connect', source: 'model', on: !!reads }); return e;
 }
 const MEDICAL = [act('cannot', { what: 'medical' })], CARE = [act('care')];

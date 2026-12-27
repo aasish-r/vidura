@@ -6,7 +6,7 @@ import { createEngine, type Host } from '../src/host.ts';
 import type { Fact, What } from '../src/phone.ts';
 
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), NOW = ist('2026-12-17', '16:42'), none = async () => null, base = { by: 'me', via: 'said' as const, made: '2026-12-01T10:00' };
-const life = (kind: 'phone' | 'web' = 'phone'): Host => createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind }) });
+const life = (kind: 'phone' | 'web' = 'phone'): Host => createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind }) });
 let n = 0; const fact = (w: What): Fact => ({ id: `f${++n}`, at: NOW, ...w } as Fact), put = (e: Host, ...r: Rec[]) => e.change(() => e.store.commit('me', r)), span = { from: ist('2026-11-18', '00:00'), to: NOW };
 const DAYS = ['2026-11-19', '2026-11-27', '2026-12-04', '2026-12-11', '2026-12-16'];
 const month = () => [fact({ source: 'weight', kind: 'readings', body: { ...span, readings: DAYS.map((d, i) => ({ at: ist(d, '07:00'), grams: 66_000 - i * 400 })) } }), fact({ source: 'steps', kind: 'days', body: { ...span, days: DAYS.map((day, i) => ({ day, steps: 7000 + i * 200 })) } }), fact({ source: 'sleep', kind: 'nights', body: { ...span, nights: DAYS.map((d) => ({ from: ist(d, '00:10'), to: ist(d, '07:00'), asleep: 400 })) } }), fact({ source: 'exercise', kind: 'sessions', body: { ...span, sessions: [{ from: ist('2026-12-16', '07:10'), to: ist('2026-12-16', '07:52'), what: 'running' }] } })];

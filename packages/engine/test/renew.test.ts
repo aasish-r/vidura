@@ -17,7 +17,7 @@ const last = [...'rx'].map((x) => parseInt(x, 36)), dice = (n: number) => Uint8A
 function device(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout'] }); const dir = mkdtempSync(path.join(tmpdir(), 'renew-')), file = path.join(dir, 'life.db'), sql = nodeSql(file); t.after(() => { sql.db.close(); rmSync(dir, { recursive: true, force: true }); });
   let time = Date.UTC(2026, 11, 17, 11), renewed = 0, full = false; const run = sql.run.bind(sql); sql.run = (q, a) => { if (q === 'VACUUM') { if (full) throw new Error('database or disk is full'); renewed++; } run(q, a); };
-  const start = () => createEngine({ rules: true, clock: () => time, random: dice, zone: 'Asia/Kolkata', locale: 'en-IN', me: 'meera', sql });
+  const start = () => createEngine({ clock: () => time, random: dice, zone: 'Asia/Kolkata', locale: 'en-IN', me: 'meera', sql });
   const quiet = async (ms = 60_000) => { for (let i = 0; i < ms; i += 500) { t.mock.timers.tick(500); await new Promise((r) => { setImmediate(r); }); } };
   return { start, quiet, sql, file, day() { time += DAY; }, raw: () => readFileSync(file).toString('latin1').toLowerCase().split('zorblax').length - 1, times: () => renewed, full(yes: boolean) { full = yes; } };
 }

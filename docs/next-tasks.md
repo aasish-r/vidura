@@ -30,7 +30,7 @@ For whoever goes on building without having been there. Every task is small enou
 **B. Focus (#191)**
 - [x] B1. Join `build/focus-care`. (V3, 1)
 - [ ] B2. "What pulled you here?" in Chrome. (V4)
-- [ ] B3. Focus said in words. After A1. (PL1, 1)
+- [x] B3. Focus said in words. The real model has not been asked yet: `evals/road/more.jsonl`, f1 to f12, before it goes online. (PL1, 1)
 
 **C. Medicines on two devices**
 - [ ] C1. #190, a tablet that falls silent. (V2; H1, 6)

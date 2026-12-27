@@ -33,3 +33,15 @@
 {"id":"t3","text":"was at the kiln from 9 till 1, orders to finish","want":"log","takes":240}
 {"id":"t4","text":"an hour and a half on the phone with the insurance this morning","want":"log","takes":90}
 {"id":"t5","text":"played chess with Kiran for 45 minutes last night","want":"log","takes":45,"notKind":"work"}
+{"id":"f1","text":"Focus on the Meridian deck till half past eleven","want":"focus","keeps":"11:30","not":["task","event"]}
+{"id":"f2","text":"been on the website since 9, going on till noon","want":"focus","keeps":"09:00","not":["log"]}
+{"id":"f3","text":"Stopped at 6","want":"focus_end","not":["med_stop"]}
+{"id":"f4","text":"ok done with the pitch for today","want":"focus_end","not":["done"],"open":[{"name":"Write the pitch","note":"2026-12-29"}],"id_":"T1"}
+{"id":"f5","text":"The pitch is finished!","want":"done","not":["focus_end"],"open":[{"name":"Write the pitch","note":"2026-12-29"}],"id_":"T1"}
+{"id":"f6","text":"another quarter of an hour","want":"focus_more","takes":15}
+{"id":"f7","text":"Worked 3 hours on the pitch yesterday","want":"worked","takes":180,"day":"2026-12-27","not":["log"],"open":[{"name":"Write the pitch","note":"2026-12-29"}],"id_":"T1"}
+{"id":"f8","text":"Started on metformin","not":["focus"]}
+{"id":"f9","text":"I want to focus on my health this year","not":["focus"]}
+{"id":"f10","text":"Focus on the deck tomorrow at 10","want":"event|task","not":["focus"]}
+{"id":"f11","text":"I could not focus at all today","not":["focus","focus_end"]}
+{"id":"f12","text":"Stopped the Telma, the doctor said so","want":"med_stop","not":["focus_end"]}

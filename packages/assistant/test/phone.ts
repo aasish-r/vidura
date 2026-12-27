@@ -1,7 +1,7 @@
 // A small engine for tests: it keeps records in a list, and one change for each turn, under the turn's id.
 
-import type { Deed, Reading } from '../src/acts.ts';
-import { type Act, act, type Verb } from '../src/acts.ts';
+import type { Done } from '../src/acting.ts';
+import type { Deed } from '../src/acts.ts';
 import { CHOICE, COSTS } from '../src/choice-lines.ts';
 import { setCosts } from '../src/costs.ts';
 import type { Hands, Me, Named, Reply } from '../src/hands.ts';
@@ -13,7 +13,8 @@ setChoice(CHOICE); setCosts(COSTS);
 /** Every line, wherever it is kept. */
 export const LINES = { ...CORE, ...CHOICE };
 
-export const reading = (...acts: [Verb, Partial<Act>?][]): Reading => ({ acts: acts.map(([v, more]) => act(v, more)), unsure: 'none' });
+/** What the one reader answers. */
+export const heard = (...acts: Done[]): { act: { acts: Done[]; sure: true } } => ({ act: { acts, sure: true } });
 export const me: Me = {
   now: '2026-12-17T16:40', today: '2026-12-17', zone: 'Asia/Kolkata', currency: 'INR', country: 'IN', address: 'madam', name: 'Meera', hours: 'Mon-Fri 09:30-18:00', rules: [],
   people: [{ id: 'p1', name: 'Asha', is: 'close friend' }, { id: 'p2', name: 'Kiran', is: 'brother' }], places: ['Indiranagar'],
@@ -43,7 +44,8 @@ export class Engine {
         return { change: id, placed: 3, left: 1 };
       },
       undo: async () => { const last = this.live.at(-1); if (last) last.gone = true; return { is: last ? 'done' : 'nothing' }; },
-      futures: async () => null, givesWay: async () => '', look: async () => ({ found: [], sums: [], missing: [] }), step: (a) => { this.steps.push(a); }, ...this.more,
+      futures: async () => null, givesWay: async () => '', look: async () => ({ found: [], sums: [], missing: [] }),
+      road: async () => ({ on: { now: m.now, currency: m.currency, people: m.people, medicines: [], open: m.open, goals: [] }, before: [], is: new Map<string, { ids: string[]; name: string }>([...m.people.map((p, i) => [`P${i + 1}`, { ids: [p.id], name: p.name }] as const), ...m.open.map((o, i) => [`T${i + 1}`, { ids: [o.id], name: o.name }] as const)]) }), step: (a) => { this.steps.push(a); }, ...this.more,
     };
   }
 }

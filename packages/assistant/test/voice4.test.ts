@@ -1,5 +1,4 @@
 // The faults that two blind readers and the reviewers of the foundation found in our own code, one test each.
-import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fact } from '@vidura/core';

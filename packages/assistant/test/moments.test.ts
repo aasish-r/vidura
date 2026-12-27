@@ -1,4 +1,3 @@
-import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '@vidura/core';

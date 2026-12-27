@@ -37,8 +37,8 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] C2. The same dose said on two devices apart stands there once. (I1, 3)
 
 **D. Groups (#169)**
-- [ ] D1. The Android app opens the link to a group: `build/group-link`. (U2)
-- [ ] D2. A phone notices what others changed: only who is asked by name gets a notice, and a locked screen says only "Something new in Flat 402".
+- [x] D1. The Android app opens the link to a group: `build/group-link`. (U2)
+- [x] D2. A phone notices what others changed: only who is asked by name gets a notice, and a locked screen says only "Something new in Flat 402".
 
 **E. Smaller ones**
 - [x] E1. "About 7 h left" on a project (#144). (PL1, 3)

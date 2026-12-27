@@ -3,32 +3,34 @@ import assert from 'node:assert/strict';
 import { after } from 'node:test';
 import { MemoryServer } from '../../sync/src/memory.ts';
 import { createEngine, type Host } from '../src/host.ts';
+import type { Done } from '../../assistant/src/acting.ts';
 import { nodeSql } from './node-sql.ts';
+import { ACTS } from './shelf-acts.ts';
 
 export const BASE = 'https://app.example'; const running: Host[] = []; after(() => { for (const e of running) e.stop(); });
 export class Town {
   /** What the place it runs in does to empty itself. */ wipe?: () => Promise<boolean>;
-  time = Date.parse('2026-12-28T09:00:00+05:30'); server = new MemoryServer(() => this.time); asked: string[] = []; wire: Uint8Array[] = [];
-  open(sql = nodeSql(), seeds: Record<string, Uint8Array> = {}, on: boolean | 'as it is' = true, model = false) {
-    const lock = { is: 'yes' as 'yes' | 'no' }, e = createEngine({ rules: true, clock: () => this.time, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, place: () => ({ kind: 'phone' }), ...(on === 'as it is' ? {} : { shelves: on }), ...(this.wipe ? { wipe: this.wipe } : {}), ...(model ? { relay: (async (job: string, input: unknown) => { this.asked.push(`${job} ${JSON.stringify(input)}`); return { ok: false, why: 'late' }; }) as never } : {}),
+  time = Date.parse('2026-12-28T09:00:00+05:30'); server = new MemoryServer(() => this.time); asked: string[] = []; wire: Uint8Array[] = []; /** What the invented model has no answer for is a mistake in the test. */ unknown: string[] = []; acts: Record<string, Partial<Done>[]> = { ...ACTS };
+  open(sql = nodeSql(), seeds: Record<string, Uint8Array> = {}, on: boolean | 'as it is' = true) {
+    const lock = { is: 'yes' as 'yes' | 'no' }, e = createEngine({ clock: () => this.time, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, place: () => ({ kind: 'phone' }), ...(on === 'as it is' ? {} : { shelves: on }), ...(this.wipe ? { wipe: this.wipe } : {}), relay: (async (job: string, input: { said?: string }) => { this.asked.push(`${job} ${JSON.stringify(input)}`); if (job !== 'act') return { ok: false, why: 'late' }; const acts = this.acts[input.said ?? '']; if (!acts) this.unknown.push(input.said ?? ''); return acts ? { ok: true, out: { acts, sure: true } } : { ok: false, why: 'late' }; }) as never,
       joins: { base: BASE, host: 'app.example', name: 'Pixel', seeds: { load: async (w: string) => (seeds[w] ?? null) as never, save: async (w: string, s: Uint8Array) => { seeds[w] = s; }, prove: async () => lock.is }, transport: this.server.transport((_c, bytes, late) => { if (!late) this.wire.push(bytes); }), wait: async (ms: number) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, post: async () => { throw new Error('no'); }, send: async () => ({}) } } as never);
     running.push(e); return { e, sql, seeds, lock };
   }
-  async person(model = false) { const d = this.open(undefined, undefined, true, model); await d.e.keys({ step: 'invite', code: this.server.invite() }); await d.e.wake(); await d.e.keys({ step: 'paper' }); await d.e.keys({ step: 'wrote' }); return d; }
+  async person() { const d = this.open(); await d.e.keys({ step: 'invite', code: this.server.invite() }); await d.e.wake(); await d.e.keys({ step: 'paper' }); await d.e.keys({ step: 'wrote' }); await d.e.run({ do: 'connect', source: 'model', on: true }); return d; }
   async round(...ds: Person[]) { for (let i = 0; i < 4; i++) for (const d of ds) { this.time += 1000; await (await d.e.shelves())!.round(); } }
-  async say(d: Person, text: string) { this.time += 60_000; const t = await d.e.say(text); await d.e.idle(); return t; }
+  async say(d: Person, text: string) { this.time += 60_000; const t = await d.e.say(text); await d.e.idle(); assert.deepEqual(this.unknown, [], 'the model of the test knows this sentence'); return t; }
 }
 export type Person = ReturnType<Town['open']>;
 export const items = async (d: Person) => ((await d.e.shelves())!.all()[0]?.items ?? []).map((i) => `${i.name}${i.done ? ' (done)' : i.holder ? ` (${i.holder.name})` : ''}`).sort();
-export async function family(model = false) {
-  const t = new Town(), meera = await t.person(model), arjun = await t.person(), kiran = await t.person(), hers = (await meera.e.shelves())!, sid = await hers.make('The family', 'Meera');
+export async function family() {
+  const t = new Town(), meera = await t.person(), arjun = await t.person(), kiran = await t.person(), hers = (await meera.e.shelves())!, sid = await hers.make('The family', 'Meera');
   for (const [d, name] of [[arjun, 'Arjun'], [kiran, 'Kiran']] as const) { const { link, meeting } = await hers.invite(sid, BASE), [a, b] = await Promise.all([meeting, (await d.e.shelves())!.join(link, name)]); assert.equal(a.digits, b.digits); await Promise.all([a.yes(), b.yes()]); }
   await t.round(meera, arjun, kiran); return { t, meera, arjun, kiran, all: [meera, arjun, kiran] as const, sid, hers };
 }
 
 /** Meera in three groups. Arjun is in the flat and in the one for two, Papa in the parents' alone. Nobody has an invite of the owner's for a group. */
 export async function groups() {
-  const t = new Town(), meera = await t.person(true), arjun = await t.person(), papa = await t.person(), hers = (await meera.e.shelves())!, ids: Record<string, string> = {};
+  const t = new Town(), meera = await t.person(), arjun = await t.person(), papa = await t.person(), hers = (await meera.e.shelves())!, ids: Record<string, string> = {};
   for (const [name, who] of [['Flat 402', [arjun]], ['Parents', [papa]], ['Arjun and me', [arjun]]] as [string, Person[]][]) {
     const sid = await hers.make(name, name === 'Parents' ? 'Beti' : 'Meera'); ids[name] = sid; for (const d of who) { const { link, meeting } = await hers.invite(sid, BASE), [a, b] = await Promise.all([meeting, (await d.e.shelves())!.join(link, d === papa ? 'Papa' : 'Arjun')]); await Promise.all([a.yes(), b.yes()]); }
   }

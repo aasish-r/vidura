@@ -15,6 +15,7 @@ import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
 import { page, privacy } from '../../../front/build.ts';
 import { AT_WAY, HEADERS } from '../../../front/policy.ts';
+import { ACTS } from '../../../../packages/engine/test/shelf-acts.ts';
 import { lies, search } from './search.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), BASE = Number(process.env.WORLD ?? 4170), INSIDE = BASE, DOORS = [BASE + 11, BASE + 12, BASE + 13];
@@ -48,8 +49,9 @@ async function model(req) {
   if (mode === 'hangs') await new Promise((r) => { setTimeout(r, 20_000); });
   if (mode === 'busy') return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'later' } }, { status: 529 });
   const what = JSON.stringify(asked.messages), choice = /costumes/.test(what), words = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim().replace(/^remind me to /i, '') ?? '', title = choice ? 'forty costumes' : /[Zz]ephyr/.test(what) ? 'Oil the gate' : words ? words[0].toUpperCase() + words.slice(1) : 'Something';
-  const act = { do: choice ? 'choice' : 'task', medicine: 'no', what: title };
-  return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify({ acts: [act], sure: true }) }] });
+  // What is said to a group has its answer from the same list as in the engine's tests.
+  const acts = ACTS[/\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '']?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
+  return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify({ acts, sure: true }) }] });
 }
 
 /** Every box passes here, inside the vault, on its way to the disk. It is written down, so that a test can find that very box there. `leak`: words that a faulty device sent along unlocked.

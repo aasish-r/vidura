@@ -4,6 +4,10 @@ import type { Clock, Day } from '@vidura/core';
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
   'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'focus', 'focus_end', 'focus_more', 'worked', 'help', 'cannot', 'foreign', 'care'] as const;
 export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'skip', 'move', 'buy', 'go', 'share'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
+/** What is to happen with others, beside the act: onto a list that is shared, told to them, one of them asked by name, taken on, given back, done, a copy of what is there, what is on the list, and what this person calls them. */
+export const HOWS = ['put', 'tell', 'ask', 'take', 'give', 'done', 'copy', 'list', 'call'] as const;
+/** `with`: whom, in the words of the sentence. `asks`: the one person who is asked. The model does not hear whether there is a group: which one it is, if any, the device finds (shelf-said.ts). */
+export interface ToOthers { how: (typeof HOWS)[number]; with?: string; asks?: string; things?: string[] }
 /** `app`: what an app of the phone is to them. */
 const APP: readonly string[] = ['takes', 'useful', 'none'], CANNOT: readonly string[] = KINDS.slice(0, 11);
 /** One act, as the model writes it. Whatever was not said is left out. */
@@ -12,6 +16,7 @@ export interface Done {
   medicine?: 'no' | 'yes' | 'unsure';
   do: (typeof DOES)[number]; what?: string; who?: string; sum?: string; currency?: string; n?: number; unit?: string; day?: Day; until?: Day; time?: Clock; end?: Clock;
   every?: (typeof EVERY)[number]; each?: number; on?: number[]; id?: string; name?: string; dose?: string; times?: Clock[]; whose?: string; needed?: boolean; remind?: number; kind?: (typeof KINDS)[number];
+  shared?: ToOthers;
   /** Not from the model: `times` holds the one hour that becomes another one. */
   one?: true;
 }
@@ -36,10 +41,16 @@ export function wrongForm(a: Done, ids: Set<string>): string | undefined {
   if (/^(?:spend|receive|lend|borrow|put_in|take_out)$/.test(a.do) && a.sum === undefined) return 'sum'; if (a.do === 'med_set' && !a.name && !a.id) return 'name'; if ((a.do === 'cannot' && !CANNOT.includes(a.kind ?? '')) || (a.do === 'app' && !APP.includes(a.kind ?? ''))) return 'kind'; if (a.do === 'app' && !a.what) return 'what'; if (a.do === 'worked' && !a.what && !a.id) return 'what'; if (a.do === 'worked' && !(a.time && a.end) && !(a.n && a.n > 0)) return 'n'; if (a.do === 'focus_more' && !a.end && !(a.n && a.n > 0)) return 'n'; if (a.do === 'work_hours' && (!a.time || !a.end)) return 'time'; if (a.do === 'week_was' && (!a.day || !a.until)) return 'day'; if (a.do === 'avoid' && !a.what) return 'what'; if (a.remind !== undefined && !(Number.isInteger(a.remind) && a.remind > 0 && a.remind <= 20_160)) return 'remind';
   return a.day && a.until && a.until < a.day ? 'until' : undefined;
 }
+/** Whatever is no such thing is left out, and the act is done as it stands: nothing goes to others by half an order. */
+function toOthers(x: unknown): ToOthers | undefined {
+  const o = x as { how?: unknown; with?: unknown; asks?: unknown; things?: unknown } | null, word = (w: unknown): string | undefined => (typeof w === 'string' && w.trim() && w.length <= 200 ? w.trim() : undefined); if (!o || typeof o !== 'object' || !HOWS.includes(o.how as never)) return undefined;
+  if (o.things !== undefined && !(Array.isArray(o.things) && o.things.length <= 30 && o.things.every((t) => typeof t === 'string'))) return undefined; const w = word(o.with), asks = word(o.asks);
+  return { how: o.how as ToOthers['how'], ...(w ? { with: w } : {}), ...(asks ? { asks } : {}), ...(o.things ? { things: o.things as string[] } : {}) };
+}
 /** The answer of the model with every act whose form holds, and what did not. An act that is wrong is asked about, and is never bent into shape. */
 export function heard(out: unknown, ids: Set<string>): { got: Heard; bad: { act: Done; field: string }[] } | undefined {
   const o = out as { acts?: unknown; sure?: unknown; ask?: unknown; options?: unknown } | null; if (!o || !Array.isArray(o.acts)) return undefined; const acts: Done[] = [], bad: { act: Done; field: string }[] = [];
-  for (const x of o.acts as Done[]) { if (!x || typeof x !== 'object') return undefined; const a = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== '' && v !== null && !(Array.isArray(v) && !v.length))) as unknown as Done, field = wrongForm(a, ids); if (field) bad.push({ act: a, field }); else acts.push(asMedicine(a)); }
+  for (const x of o.acts as Done[]) { if (!x || typeof x !== 'object') return undefined; const a = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== '' && v !== null && !(Array.isArray(v) && !v.length))) as unknown as Done, others = toOthers(a.shared), field = wrongForm(a, ids); if (others) a.shared = others; else delete a.shared; if (field) bad.push({ act: a, field }); else acts.push(asMedicine(a)); }
   return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
 }
 

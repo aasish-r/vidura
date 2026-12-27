@@ -4,6 +4,8 @@
 
 Held by: `packages/engine/test/news.test.ts` "hears that it was asked by name", "nothing older and nothing newer", "writes nothing, names nobody", "say nothing and stop nothing", "ends the looking"; `packages/engine/test/shelf-say.test.ts` "one person is asked by name"
 
+That the privacy page says it before groups are switched on: `apps/web/test/privacy.test.ts` "groups are not switched on before the page says". Who is asked is understood as [228](228-the-ai-hears-of-no-group.md) says.
+
 The Kotlin half is held by `LookTest.kt`, and on a real Android by `OnTheEmulatorTest.kt` (`aClosedPhoneSaysThatOneWasAskedByName_alsoWhenItIsLocked`), with seven planted faults in `apps/android/breaks.mjs`.
 
 ## What the person gets
@@ -17,7 +19,16 @@ The Kotlin half is held by `LookTest.kt`, and on a real Android by `OnTheEmulato
 
 Every 30 minutes at best, with a connection and a battery that is not low, Android starts a small piece of Kotlin. It asks our server for each group whether there is a row after the last one the app saw. Mostly there is none, and it ends there. If there is one, our own code opens the boxes in Android's small JavaScript engine, which has no network and no files, and answers with yes or no. A look that fails changes nothing.
 
-**What was measured** is on [#169](https://github.com/aasish-r/vidura/issues/169).
+**What a look costs** is on [#169](https://github.com/aasish-r/vidura/issues/169). **How often Android lets a phone look that lies still, off its charger,** for five hours (an emulated phone, Android 17, asked for every 15 minutes, 27 December):
+
+| How often the app is used, in Android's classes | A look came |
+| --- | --- |
+| active, or used most days | every 27 to 33 minutes, ten in five hours |
+| used now and then | the same for four hours, and then none until the end |
+| used rarely | about once an hour |
+| the same with an alarm in place of the ordinary way | once in five hours |
+
+So 30 minutes is what one gets, asking more often brings nothing, and the notice comes within the hour or two that is promised above. A real phone and its battery are not measured.
 
 ## What lies on the phone for it
 

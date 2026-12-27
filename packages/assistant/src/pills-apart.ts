@@ -4,7 +4,7 @@ import type { Act } from './acts.ts';
 import type { Medicine } from './hands.ts';
 import { KIN } from './alike.ts';
 import { plain } from './meals.ts';
-import { inPlace } from './whose.ts';
+import { inPlace } from './in-place.ts';
 import { doseIn, ERRAND, namedIn, namesOne, saysMedicine, strange } from './medicine.ts';
 
 /** What joins two names. A plus or a comma is said by hand. */
@@ -37,16 +37,20 @@ function apart(a: Act, medicines: Medicine[], names: string[]): Act[] {
 }
 /** "Switch from Telma to Ecosprin at 8 am", "instead of Telma": the old one stops, where it is on record, and the new one rings every day. As one errand it rang once, and nobody could mark it. */
 function changed(acts: Act[], said: string, medicines: Medicine[], names: string[]): Act[] {
-  const put = inPlace(said), old = put?.old, is = (a: Act, x: string): boolean => bare(a.what).toLowerCase() === bare(x).toLowerCase(), a = old && acts.find((x) => (x.do === 'task' || x.do === 'track') && x.time && !is(x, old)); if (!put || !old || !a) return acts;
-  const n = bare(a.what.replace(/,? instead of .+$/i, '').replace(/^.* (?:to|with) (?=\S+(?: \d+(?: ?mg)?)?$)/i, '')), rest = acts.filter((x) => x !== a && !((x.do === 'task' || x.do === 'track') && is(x, old))); if (!put.said.toLowerCase().includes(n.toLowerCase()) || !pill(n, medicines, names)) return acts;
-  return [...rest, ...(namedIn(old, medicines).length && !rest.some((x) => x.do === 'drop') ? [{ ...a, do: 'drop' as const, what: bare(old), gloss: '', day: '', time: '', until: '', repeat: '' as const }] : []), { ...a, do: 'task' as const, what: `Take ${n}`, gloss: '', day: '', repeat: 'daily' as const }];
+  const put = inPlace(said, medicines), own = (x: string): string => x.replace(/^\p{L}+['’]s /u, '').replace(/ (?:tablet|pill|capsule)$/i, ''), is = (a: Act, x: string): boolean => bare(own(a.what)).toLowerCase() === bare(own(x)).toLowerCase(), a = put?.old && acts.find((x) => (x.do === 'task' || x.do === 'track') && x.time && !is(x, put.old!)); if (!put?.old || !a) return acts;
+  const n = bare(own(a.what.replace(/,? (?:instead|in place|rather) (?:of|than) .+$/i, '').replace(/^.* (?:to|with|by) (?=\S+(?: \d+(?: ?mg)?)?$)/i, ''))), rest = acts.filter((x) => x !== a && !((x.do === 'task' || x.do === 'track') && is(x, put.old!))), there = medicines.some((m) => namedIn(put.old!, [m]).length); if (!put.said.toLowerCase().includes(n.toLowerCase()) || !(pill(n, medicines, names) || there)) return acts;
+  // "Switch from Telma to Ecosprin", and only Kiran takes Telma: then it is Kiran's, the one that goes and the one that comes.
+  const theirs = there || a.who ? [] : medicines.filter((m) => /^\p{L}+['’]s /u.test(m.name) && namedIn(put.old!, [{ ...m, name: own(m.name) }]).length), whose = theirs.length === 1 ? /^\p{L}+['’]s /u.exec(theirs[0].name)![0] : /^\p{L}+['’]s /u.exec(put.old)?.[0] ?? '', who = a.who || whose.replace(/['’]s $/, '');
+  const old = `${whose}${bare(own(put.old))}`, on = medicines.some((m) => namedIn(old, [m]).length);
+  return [...rest, ...(on && !rest.some((x) => x.do === 'drop') ? [{ ...a, do: 'drop' as const, what: old, who: '', gloss: '', day: '', time: '', until: '', repeat: '' as const }] : []), { ...a, do: 'task' as const, what: whose ? `${whose}${n}` : `Take ${n}`, who, gloss: '', day: '', repeat: 'daily' as const }];
 }
 /** "Pause Telma" read as something to do: it is to leave Telma out, and no reminder of that name. */
 const paused = (medicines: Medicine[]) => (a: Act): Act => { const n = a.do === 'task' && !a.time ? /^(?:pause|hold|suspend|stop) (?:my |the )?(.+)$/i.exec(a.what)?.[1] : undefined; return n && (namedIn(n, medicines).length || namesOne(n)) ? { ...a, do: 'drop', what: n, gloss: '', repeat: '' } : a; };
 export function pillsApart(acts: Act[], said: string, medicines: Medicine[], names: string[]): Act[] {
-  const known = saysMedicine(said) || namesOne(said) || namedIn(said, medicines).length > 0; let out = SHARED_OUT.test(said) || ERRAND.test(plain(said)) ? acts : changed(acts, said, medicines, names).map(paused(medicines)).flatMap((a) => apart(a, medicines, names));
+  const known = saysMedicine(said) || namesOne(said) || namedIn(said, medicines).length > 0;
   // Somebody whom the sentence does not name, neither by name nor as "her": a reader took them from what it knows, and the tablet would ring as theirs. In another script nobody here can tell, so it stays.
-  if (known && !/[^\p{Script=Latin}\p{P}\p{N}\p{S}\s]/u.test(said) && !SOMEBODY.test(said) && !RELATIVE.test(said)) out = out.map((a) => (a.who && names.some((n) => n.toLowerCase() === a.who.toLowerCase()) && !said.toLowerCase().includes(a.who.toLowerCase().slice(0, 3)) ? { ...a, who: '' } : a));
+  if (known && !/[^\p{Script=Latin}\p{P}\p{N}\p{S}\s]/u.test(said) && !SOMEBODY.test(said) && !RELATIVE.test(said)) acts = acts.map((a) => (a.who && names.some((n) => n.toLowerCase() === a.who.toLowerCase()) && !said.toLowerCase().includes(a.who.toLowerCase().slice(0, 3)) ? { ...a, who: '' } : a));
+  let out = SHARED_OUT.test(said) || ERRAND.test(plain(said)) ? acts : changed(acts, said, medicines, names).map(paused(medicines)).flatMap((a) => apart(a, medicines, names));
   // "Telma for 10 days" is Telma, and its end stands in a field of its own.
   out = out.map((a) => { const n = a.do === 'task' && a.until ? /^(.+?) for (?:the next )?\d{1,3} (?:days?|nights?|weeks?)$/i.exec(a.what)?.[1] : undefined; return n && pill(n, medicines, names) === 'sure' ? { ...a, what: n } : a; });
   // "The doctor gave Telma, 9 pm", read as something to keep count of: a tablet with an hour is one that rings.

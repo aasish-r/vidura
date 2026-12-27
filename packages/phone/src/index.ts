@@ -117,7 +117,7 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
-  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };   // whole: the phone still knew the full day
+  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } };   // whole: the phone still knew the full day
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });

@@ -15,7 +15,7 @@ export interface Raw {
   exercise?: { from: number; to: number; type: number; title: string }[];
   /** The phone's service said no to these. */
   refused?: string[];
-  screen?: { home: string[]; names: Record<string, string>; events: { at: number; app: string; kind: number }[] };
+  screen?: { home: string[]; names: Record<string, string>; /** ApplicationInfo.category, where the app gives one. */ kinds?: Record<string, number>; events: { at: number; app: string; kind: number }[] };
 }
 
 const MINUTE = 60_000, DAY = 86_400_000;
@@ -65,10 +65,12 @@ const EXERCISE: Record<number, string> = {
   73: 'swimming', 74: 'swimming', 75: 'table tennis', 76: 'tennis', 78: 'volleyball', 79: 'walking', 81: 'weights', 83: 'yoga',
 };
 
+/** Android's own numbers for what an app is. */
+const KIND: Record<number, string> = { 0: 'game', 1: 'audio', 2: 'video', 3: 'image', 4: 'social', 5: 'news', 6: 'maps', 7: 'productivity', 8: 'accessibility' };
 const RESUMED = 1, PAUSED = 2, SCREEN_OFF = 16, STOPPED = 23, SHUTDOWN = 26;
 /** Which app was in front, and for how long. The home screen is not an app someone was using. */
 function screen(raw: Raw): What[] {
-  const { home, names, events: all } = raw.screen!, away = new Set(home);
+  const { home, names, kinds = {}, events: all } = raw.screen!, away = new Set(home);
   const sorted = [...all].sort((a, b) => a.at - b.at), first = sorted[0]?.at;
   if (first === undefined) return [];
   const spans: { app: string; from: number; to: number }[] = [];
@@ -81,9 +83,9 @@ function screen(raw: Raw): What[] {
   }
   close(raw.now);
   return raw.days.filter((d) => d.to > first && d.from < raw.now).map((d) => {
-    const apps = new Map<string, number>();
-    for (const s of spans) { const ms = Math.min(s.to, d.to) - Math.max(s.from, d.from); if (ms > 0 && !away.has(s.app)) apps.set(s.app, (apps.get(s.app) ?? 0) + ms); }
-    const list = [...apps].map(([app, ms]) => ({ name: names[app] ?? app, minutes: minutes(ms) })).filter((a) => a.minutes > 0).sort((a, b) => b.minutes - a.minutes);
+    const apps = new Map<string, number>(), at = new Map<string, [number, number][]>();
+    for (const s of spans) { const a = Math.max(s.from, d.from), b = Math.min(s.to, d.to); if (b <= a || away.has(s.app)) continue; apps.set(s.app, (apps.get(s.app) ?? 0) + b - a); at.set(s.app, [...at.get(s.app) ?? [], [a, b]]); }
+    const list = [...apps].map(([app, ms]) => ({ id: app, name: names[app] ?? app, ...(KIND[kinds[app]] ? { kind: KIND[kinds[app]] } : {}), minutes: minutes(ms), at: at.get(app)! })).filter((a) => a.minutes > 0).sort((a, b) => b.minutes - a.minutes);
     return { source: 'screen', kind: 'day', body: { day: d.day, minutes: minutes([...apps.values()].reduce((a, b) => a + b, 0)), whole: first <= d.from && d.to <= raw.now, apps: list } };
   });
 }

@@ -14,7 +14,7 @@ import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
 import { page } from '../../../front/build.ts';
-import { atGoogle, HEADERS } from '../../../front/policy.ts';
+import { AT_WAY, HEADERS } from '../../../front/policy.ts';
 import { lies, search } from './search.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), BASE = Number(process.env.WORLD ?? 4170), INSIDE = BASE, DOORS = [BASE + 11, BASE + 12, BASE + 13];
@@ -35,7 +35,7 @@ function file(req) {
   if (!path.extname(name) && existsSync(path.join(dist, `${name}.html`))) name += '.html';
   const at = path.join(dist, name);
   if (!at.startsWith(dist + path.sep) || !existsSync(at) || !statSync(at).isFile()) return new Response('nothing here', { status: 404, headers: HEADERS });
-  if (way && name === '/index.html') return new Response(page(readFileSync(at, 'utf8'), { way }, 'localhost').replaceAll('https://localhost', () => origin), { headers: { ...HEADERS, ...(back ? { 'Content-Security-Policy': atGoogle({ way: true }) } : {}), 'content-type': TYPES.html } });
+  if (way && name === '/index.html') return new Response(page(readFileSync(at, 'utf8'), { way }, 'localhost').replaceAll('https://localhost', () => origin), { headers: { ...HEADERS, ...(back ? { 'Content-Security-Policy': AT_WAY } : {}), 'content-type': TYPES.html } });
   return new Response(readFileSync(at), { headers: { ...HEADERS, 'content-type': TYPES[at.split('.').pop()] ?? 'application/octet-stream' } });
 }
 

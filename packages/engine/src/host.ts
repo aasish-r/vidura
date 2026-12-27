@@ -543,6 +543,8 @@ export function createEngine(given: Options): Host {
         if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => turns.answered(cmd.on), () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
         if (mine) { counting = mine; refresh(); if (cmd.on) countNow(); return { ...done, ok: true, line: cmd.on ? L.counts.said : L.counts.saidNo }; } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
+      // Fetched with the hours of work: nobody needs them for the first day.
+      case 'limits': { const m = await import('./hours-record.ts'), { do: _, ...most } = cmd, wrong = m.limitWrong(ctx(), most); return wrong ? { ok: false, line: wrong === 'no' ? L.dayHas24 : L.usualIsLonger(m.usualDay(ctx())) } : change(() => { const c = ctx(), recs = m.limitRecs(c, most); if (!recs.length) return { ok: true }; return { ok: true, change: c.s.commit(c.w.me, recs).at }; }); }
       case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
       case 'mistake': { const { at, made, what } = cmd, m = { at, made, what }; if (!isMistake(m)) return { ok: false }; note(m); return { ok: true }; }
       case 'ringHere': return ringHere(cmd);

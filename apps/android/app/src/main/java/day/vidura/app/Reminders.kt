@@ -32,7 +32,10 @@ class RemindersPlugin : Plugin() {
     fun answered(call: PluginCall) { Bell.ring(context); leave(call) }
 
     @PluginMethod
-    fun set(call: PluginCall) = call.answer { Bell.set(context, JSONObject(call.getString("agenda")!!)); null }
+    fun set(call: PluginCall) = call.answer {
+        val agenda = JSONObject(call.getString("agenda")!!); Bell.set(context, agenda)
+        runCatching { Places.set(context, agenda.optJSONObject("places")) }; null   // the hours are set, whatever comes of the places
+    }
 }
 
 // Android does not tell "never asked" from "said no for good". So we remember that we asked.

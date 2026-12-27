@@ -31,7 +31,8 @@ test('two reports make a line with the lab\'s own range behind it, and the paper
   }
   await page.goto('/?labs#/track/body'); await expect(page.locator('.labs-card .lane')).toHaveCount(3); await expect(page.locator('.lab-band')).toHaveCount(3); await picture(page, 'LabLanes', info.project.name);
   await page.locator('.labs-card').getByRole('link', { name: /Haemoglobin/ }).click(); await expect(page.getByRole('heading', { name: 'Haemoglobin' })).toBeVisible(); await expect(page.locator('.chart .lab-band')).toHaveCount(1); await expect(page.locator('.row-card .list-row')).toHaveCount(3); await picture(page, 'LabLine', info.project.name);
-  await page.getByRole('link', { name: /Lab report, 19 December/ }).click(); const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Open the paper' }).click()]); expect(d.suggestedFilename()).toBe('Lab report.pdf');
+  await page.getByRole('link', { name: /Lab report, 19 December/ }).click(); // A PDF opens in a tab of its own, and the button beside it saves it. That one names the paper, for whoever hears the page.
+  const [tab] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Open the paper', exact: true }).click()]); await tab.close(); const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save: Lab report', exact: true }).click()]); expect(d.suggestedFilename()).toBe('Lab report.pdf');
 });
 test('what the lab marked as critical stands first, with no colour of alarm', async ({ page }, info) => {
   await start(page); await choose(page, LABS.find((x) => x.name === 'the mark in a column of its own')!.pdf); const card = page.locator('.handed .question'); await card.getByRole('button', { name: 'Mine' }).click({ timeout: 20_000 });

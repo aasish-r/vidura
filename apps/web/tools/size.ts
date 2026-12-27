@@ -45,6 +45,8 @@ const PARTS: Part[] = [
   { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
   { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 5_000, without: [PAPER] },
   { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
+  // Fetched by `load` in bank-mail.ts: when a device that reads mail has read some, or an account it asked about is answered.
+  { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 25_000, without: [PAPER] },
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
   { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 40_000, bare: true },
   { what: 'what cannot be read beside a secret', when: 'with the row above', is: /^unread-/, most: 6_000, bare: true },

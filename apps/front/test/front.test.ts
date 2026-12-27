@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { files, page, privacy, site, unanswered } from '../build.ts';
-import { AT_GOOGLE, HEADERS } from '../policy.ts';
+import { AT_GOOGLE, AT_MAIL, HEADERS } from '../policy.ts';
 import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
 
@@ -67,6 +67,17 @@ test('the files the address needs come from the settings', () => {
   for (const bad of ['unsafe-inline', "'unsafe-eval'", 'http:', '*.']) assert.ok(!now._headers.includes(bad), bad);
   assert.ok(now._headers.split('\n').every((l) => l.length < 2000), 'Pages takes 2,000 characters a line');
 });
+test('mail switched off, nothing of ours may speak to Gmail; switched on, one address may, and every other rule stands there too', () => {
+  const ID = '1234-abc.apps.googleusercontent.com', with1 = (mail: string) => site(settings, android, JSON.stringify({ mail })), off = files(site(settings, android)), on = files(with1(ID)), html = '<meta name="google-calendar" content="" /><meta name="google-mail" content="" />';
+  assert.doesNotMatch(off._headers + off._redirects, /google|\/m\b/); assert.ok(on._redirects.includes('/m / 200\n')); assert.doesNotMatch(on._redirects, /\/g\b/, 'each has a switch of its own'); assert.equal(page(html, { calendar: '', mail: '' }, 'vidura.day'), html);
+  const rules = on._headers.split('\n\n').filter((r) => /google/i.test(r)); assert.equal(rules.length, 1); assert.match(rules[0], /^\/m\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /); assert.match(rules[0], /no-store/);
+  const plain = HEADERS['Content-Security-Policy'].split('; '), there = AT_MAIL.split('; '); assert.ok(rules[0].includes(AT_MAIL)); assert.deepEqual(there.filter((x) => !plain.includes(x)), ["connect-src 'self' https://gmail.googleapis.com https://oauth2.googleapis.com/revoke"]); assert.equal(there.length, plain.length);
+  for (const bad of ['x" onload="', 'abc', `${ID}.evil.example`]) assert.throws(() => with1(bad)); assert.ok(page(html, { calendar: '', mail: ID }, with1(ID).hosts[0]).endsWith(`<meta name="google-mail" content="${ID}" data-at="https://vidura.day" />`), 'the one address Google comes back to'); assert.throws(() => page('<p>', { calendar: '', mail: ID }, 'vidura.day'));
+});
+test('the page about privacy speaks of bank mail where it can be read, and only there', () => {
+  const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, { calendar: '', mail: '' }), on = privacy(html, { calendar: '', mail: 'x' }); assert.doesNotMatch(off, /bank mail|Gmail/); assert.match(on, /<h2>If you let it read your bank mail<\/h2>/); assert.doesNotMatch(on, /Your calendar at Google|data-when|hidden>/);
+  for (const x of ['whole mailbox', 'never reach our server or a model', 'given back to Google']) assert.ok(on.includes(x), x);
+});
 test('the servers of our tests answer for a file as Pages does', () => {
   const there = ['/index.html', '/privacy.html', '/404.html', '/sw.js', '/assets/a.js'], ask = (path: string) => pages(path, (f) => there.includes(f));
   assert.deepEqual(['/', '/i', '/link', '/privacy', '/sw.js', '/assets/a.js'].map((p) => ask(p).file), ['/index.html', '/index.html', '/index.html', '/privacy.html', '/sw.js', '/assets/a.js']);
@@ -96,9 +107,9 @@ test('the phone app is named only with a whole certificate', () => {
   assert.throws(() => site(settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "https://vidura.day"'), android));
 });
 test('one empty setting is the switch for Google’s calendar: off, there is no address, no wider policy and no id in the page', () => {
-  const ID = '1234-abc.apps.googleusercontent.com', made = (calendar: string) => files(site(settings, android, JSON.stringify({ calendar }))), off = made(''), on = made(ID), html = '<meta name="google-calendar" content="" />';
-  assert.deepEqual(files(site(settings, android)), off); assert.doesNotMatch(off._headers + off._redirects, /google|\/g\b/); assert.equal(page(html, '', 'vidura.day'), html);
-  assert.match(on._redirects, /^\/g \/ 200$/m); assert.match(page(html, ID, 'vidura.day'), /data-at="https:\/\/vidura\.day"/); for (const bad of ['x', `${ID}" onload="x`, 'https://evil.example']) assert.throws(() => made(bad));
+  const ID = '1234-abc.apps.googleusercontent.com', made = (calendar: string) => files(site(settings, android, JSON.stringify({ calendar }))), off = made(''), on = made(ID), html = '<meta name="google-calendar" content="" /><meta name="google-mail" content="" />', at = (calendar: string) => page(html, { calendar, mail: '' }, 'vidura.day');
+  assert.deepEqual(files(site(settings, android)), off); assert.doesNotMatch(off._headers + off._redirects, /google|\/g\b/); assert.equal(at(''), html);
+  assert.match(on._redirects, /^\/g \/ 200$/m); assert.match(at(ID), /data-at="https:\/\/vidura\.day"/); for (const bad of ['x', `${ID}" onload="x`, 'https://evil.example']) assert.throws(() => made(bad));
   const rule = on._headers.split('\n/').find((x) => x.startsWith('g\n'))!; assert.match(rule, /! Content-Security-Policy/); assert.match(rule, /no-store/); assert.equal(on._headers.split('googleapis').length, 3, 'at /g and nowhere else');
 });
 test('at /g the page may ask Google at two addresses and do nothing else that it may not do elsewhere', () => {
@@ -106,7 +117,7 @@ test('at /g the page may ask Google at two addresses and do nothing else that it
   for (const [k, v] of b) assert.equal(v, k === 'connect-src' ? "connect-src 'self' https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke" : a.get(k));
 });
 test('the page about privacy names Google where a calendar can be read, and only there', () => {
-  const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, ''), on = privacy(html, 'x'); assert.doesNotMatch(off, /Your calendar at Google|data-when/); assert.match(on, /<h2>Your calendar at Google<\/h2>/); assert.doesNotMatch(on, /data-when|hidden>/);
-  for (const x of [off, on]) assert.match(x, /What goes to a model/); assert.throws(() => privacy('<p>', '')); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to an AI model', 'kept nowhere']) assert.ok(on.includes(x), x);
+  const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, { calendar: '', mail: '' }), on = privacy(html, { calendar: 'x', mail: '' }); assert.doesNotMatch(off, /Your calendar at Google|data-when/); assert.match(on, /<h2>Your calendar at Google<\/h2>/); assert.doesNotMatch(on, /data-when|hidden>/);
+  for (const x of [off, on]) assert.match(x, /What goes to a model/); assert.throws(() => privacy('<p>', { calendar: '', mail: '' })); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to an AI model', 'kept nowhere']) assert.ok(on.includes(x), x);
 });
-test('the switch is off in what is deployed today', () => { assert.equal(JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')).calendar, ''); });
+test('both switches are off in what is deployed today, and the phone app offers no mail', () => { assert.deepEqual(JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')), { calendar: '', mail: '', app: false }); });

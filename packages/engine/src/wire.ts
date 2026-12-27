@@ -9,7 +9,7 @@ import type { Bytes, Fact } from './phone.ts';
  * What the page must tell the worker once: how this person reads, and on the phone the database key, which the shell unlocked.
  * `papers`: the address of the thread that reads papers, from `import papers from '@vidura/money/pdf-thread?worker&url'`. Without it a statement is kept and not read.
  */
-export interface Start { locale: string; zone: string; key?: Uint8Array; papers?: string;
+export interface Start { locale: string; zone: string; key?: Uint8Array; papers?: string; /** Bank mail can be read here. */ mail?: true;
   /** The way to a vault. `base`: the app's address, to which its passkeys belong, with `https://`. `name`: this device in the list of devices. `keeps`: the page keeps the seeds, because only the phone's shell can. Left out: this window stays alone, as the demo does. */
   joins?: { base: string; host: string; name: string; keeps?: true };
   /** This window's own name among the others, and the life it held before. The client sets both. */

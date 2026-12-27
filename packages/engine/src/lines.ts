@@ -67,6 +67,8 @@ export const L = {
   },
   /** Sentences under the question about a secret are on one device and in no copy. Said wherever that device is emptied, given up or taken along. */
   waitsToo: (n: number, how: 'goes' | 'shut') => { const it = n === 1 ? 'One sentence still waits' : `${upper(inWords(n))} sentences still wait`, one = n === 1; return `${it} here for your answer. ${how === 'goes' ? `${one ? 'It is' : 'They are'} on this device only, and ${one ? 'goes' : 'go'} too.` : `${one ? 'It is' : 'They are'} on this device only, so answer first if you want to keep ${one ? 'it' : 'them'}.`}`; },
+  /** What was read in a bank's mail: the one sentence it stands in. */
+  mailWhy: (when: string, words: string) => `Read on your device in a mail${when ? ` of ${when}` : ''}: “${words}”`, mailNote: 'Bank mail only, read on this device', mailElsewhere: 'Read on another of your devices',
   noBytes: 'That file lies on another device of yours, and not here.',
   /** To whoever asks for everything as a file. */
   noFile: 'I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.',
@@ -265,7 +267,7 @@ export const L = {
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
   readAt: (day: string, at: string) => `Read ${day} at ${at}`,
   onlyOnPhone: 'Only the phone app can read this', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
-  readsLine: (kind: 'phone' | 'web', n: number, a: string, google = false) => google ? `Here, your calendar at Google, and what you hand over${a}. None of it is required.` : kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
+  readsLine: (kind: 'phone' | 'web', n: number, a: string, google = false, mail = false) => google ? `Here, your calendar at Google${mail ? ', your bank mail if you say yes,' : ','} and what you hand over${a}. None of it is required.` : kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, ${mail ? `what you hand over${a}, and your bank mail if you say yes` : `only what you hand over${a}`}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
 };
 /** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
 export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };

@@ -1,6 +1,6 @@
 // From what Android hands over to facts. The same code runs in the page and, with no screen, in Android's JavaScript engine,
 // so there is one reading of a calendar and not two. No clock, no page, no network: text in, facts out.
-import type { CalendarEvent, Fact, What } from './index.ts';
+import type { CalendarEvent, Fact, MailBody, What } from './index.ts';
 
 /** What the Kotlin side read, untouched. A part is missing when it was not asked for or not allowed. */
 export interface Raw {
@@ -13,6 +13,8 @@ export interface Raw {
   weight?: { at: number; grams: number }[];
   cycle?: { from: string; to: string }[];
   exercise?: { from: number; to: number; type: number; title: string }[];
+  /** One reading of the mailbox, made by the rules in packages/money. */
+  mail?: MailBody;
   /** The phone's service said no to these. */
   refused?: string[];
   screen?: { home: string[]; names: Record<string, string>; events: { at: number; app: string; kind: number }[] };
@@ -98,6 +100,8 @@ export function facts(raw: Raw): Fact[] {
   if (raw.cycle) out.push({ source: 'cycle', kind: 'days', body: { ...over, days: cycleDays(raw.cycle) } });
   if (raw.exercise) out.push({ source: 'exercise', kind: 'sessions', body: { ...over, sessions: raw.exercise.filter((e) => e.to > e.from).map((e) => ({ from: e.from, to: e.to, what: EXERCISE[e.type] ?? 'exercise', ...(e.title.trim() ? { title: clip(e.title.trim(), 200) } : {}) })) } });
   if (raw.screen) out.push(...screen(raw));
+  if (raw.mail) out.push({ source: 'mail', kind: 'read', body: raw.mail });
   // Each day of screen time has a place of its own in the inbox, because Android forgets the old ones.
-  return out.map((w) => ({ id: `${w.source}${w.source === 'screen' ? `:${w.body.day}` : ''}@${raw.now}`, at: raw.now, ...w }) as Fact);
+  // One reading of mails says what the one before did not, so none may take the other's place.
+  return out.map((w) => ({ id: w.source === 'mail' ? `mail:${raw.now}` : `${w.source}${w.source === 'screen' ? `:${w.body.day}` : ''}@${raw.now}`, at: raw.now, ...w }) as Fact);
 }

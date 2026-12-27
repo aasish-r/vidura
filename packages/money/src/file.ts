@@ -100,7 +100,7 @@ const idFor = (w: As, l: Line) => (typeof w.id === 'string' ? w.id : w.id(l));
 export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Past, out: Filing): void {
   if (!lines.length) return;
   const days = lines.map((l) => l.day).sort(), pool = new Map(d.between(addDays(days[0], -8), addDays(days.at(-1)!, 36)).map((h) => [h.id, h])), used = new Set<Id>(), left = new Set(lines), mail = w.as === 'bank mail', free = (h: Happening) => mail || !used.has(h.id);      // a mail that comes twice finds the payment the first one made, and `fit` keeps the others apart
-  const refsOf = new Set([...pool.values()].flatMap((h) => (h.from ?? []).flatMap((s) => (s.ref ? [s.ref] : [])))), odds = (h: Happening, l: Line) => { const has = (h.from ?? []).filter((s) => s.ref); return l.ref && has.some((s) => s.ref === l.ref) ? 0 : !has.length === !l.ref ? 1 : 2; };      // 0: the same number
+  const refsOf = new Set([...pool.values()].flatMap((h) => (h.from ?? []).flatMap((s) => (s.ref ? [s.ref] : [])))), odds = (h: Happening, l: Line) => { const has = (h.from ?? []).filter((s) => s.ref); return (l.ref && has.some((s) => s.ref === l.ref)) || (mail && l.at && h.from?.some((s) => s.as === w.as && s.at === atOf(l))) ? 0 : !has.length === !l.ref ? 1 : 2; };      // 0: the same number, or the bank's second mail about the same minute
   const agreeWith = (h: Happening, l: Line) => { const next = settle(d, h, l, account, w, seen, out); d.set(next); pool.set(h.id, next); used.add(h.id); left.delete(l); };
   const fits = (l: Line, want: 'yes' | 'maybe') => [...pool.values()].filter((h) => free(h) && gap(h.when.day, l.day) <= 36 && fit(d, h, l, account, w.unit, idFor(w, l), w.as) === want).sort((a, b) => odds(a, l) - odds(b, l) || Number(fold(nameOf(d, b)) === fold(l.payee)) - Number(fold(nameOf(d, a)) === fold(l.payee)) || Number(b.state === 'done') - Number(a.state === 'done') || gap(a.when.day, l.day) - gap(b.when.day, l.day));
   // What shares a number or a day is settled first, or a line of another day would take its place. Then the rest, from the oldest on.
@@ -125,13 +125,13 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
  * Whoever reads next puts them together. What a person said or a statement printed stays, and the one that only a mail made goes.
  */
 export function oneEach(d: Draft): void {
-  const all = d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), byMail = (s: Source) => s.as === 'bank mail' && s.at !== undefined, only = (h: Happening) => !!h.from?.length && h.via === 'read' && h.from.every(byMail);
+  const paid = () => d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), byMail = (s: Source) => s.as === 'bank mail' && s.at !== undefined, only = (h: Happening) => !!h.from?.length && h.via === 'read' && h.from.every(byMail);
   const loose = new Set<Id>(), first = new Map<Id, Happening>(), join = (to: Happening, h: Happening) => { const have = new Set((to.from ?? []).map((s) => s.id)), next = { ...to, from: [...(to.from ?? []), ...(h.from ?? []).filter((s) => !have.has(s.id))] }; d.drop(h.id); d.set(next); for (const s of next.from) first.set(s.id, next); return next; };
-  for (const h of all.toSorted((a, b) => Number(only(a)) - Number(only(b)) || a.id.localeCompare(b.id))) for (const s of (h.from ?? []).filter(byMail)) { const to = first.get(s.id); if (!to) { first.set(s.id, h); continue; } if (to.id === h.id) continue; if (only(h)) { join(to, h); break; }
+  for (const h of paid().sort((a, b) => Number(only(a)) - Number(only(b)) || a.id.localeCompare(b.id))) for (const s of (h.from ?? []).filter(byMail)) { const to = first.get(s.id); if (!to) { first.set(s.id, h); continue; } if (to.id === h.id) continue; if (only(h)) { join(to, h); break; }
     // Both hold something else as well, so they are two payments: the mail stays with the one a statement printed, and the other is free for a mail of its own.
     const now = d.get(h.id) as Happening, strong = (x: Happening) => x.from!.some((y) => y.as === 'statement'), [keep, give] = strong(now) && !strong(to) ? [now, d.get(to.id) as Happening] : [to, now]; const next = { ...give, from: give.from!.filter((x) => x.id !== s.id) }; d.set(next); loose.add(next.id); first.set(s.id, keep);
   }
-  const lone = d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), booked = new Map(lone.filter((h) => (loose.has(h.id) || h.from?.some((s) => s.as === 'statement')) && !h.from!.some(byMail)).map((h) => [h.id, h]));
+  const lone = paid(), booked = new Map(lone.filter((h) => (loose.has(h.id) || h.from?.some((s) => s.as === 'statement')) && !h.from!.some(byMail)).map((h) => [h.id, h]));
   // A turn of something that repeats goes by its own name, "Salary", and the paper says who paid.
   if (booked.size) for (const h of lone.filter(only).sort((a, b) => a.when.day.localeCompare(b.when.day) || a.id.localeCompare(b.id))) for (const e of h.effects) {
     if (e.kind !== 'moves' || !e.unit || !d.isHeld(e.thing)) continue; const s = h.from![0], l: Line = { day: s.at!.slice(0, 10), n: e.n!, words: s.words ?? '', payee: nameOf(d, h), kind: 'spend', ...(s.ref ? { ref: s.ref } : {}), ...(s.at!.length > 10 ? { at: s.at!.slice(11) } : {}) };
@@ -229,18 +229,4 @@ export function bill(d: Draft, card: Id, due: Due, unit: string, src: Source, pr
 function onlyDue(d: Draft, id: Id, due: Due, ends: string | undefined, issuer: string | undefined, answers: Answers, out: Filing): void {
   const card = home(d, { kind: 'card', unit: d.k.pack.unit, proof: 'none', from: d.k.today, to: d.k.today, lines: [], left: 0, ...(ends ? { ends } : {}), ...(issuer ? { issuer } : {}) }, answers, out);
   out.counts.unread++; if (card) bill(d, card, due, d.k.pack.unit, { id, as: 'statement', n: due.n }, addDays(due.by ?? d.k.today, -30));
-}
-
-/** She says something the bank has already told: "Paid 600 for dinner." The bank's figure stays, and what it was for becomes hers. Returns what to write in place of the new entry. */
-export function explain(said: Happening, k: Known): { records: Rec[]; joined?: Id; figure?: { said: number; bank: number; unit: string } } {
-  const d = new Draft(k), unit = said.effects.find((e) => e.kind === 'moves')?.unit; if (!unit || said.state !== 'done') return { records: [said] };
-  const probe = (h: Happening): 'yes' | 'maybe' | 'no' => {
-    const w = (h.from ?? []).find((s) => s.n && s.as !== 'said'), from = h.effects.find((e) => e.kind === 'moves' && e.n! < 0 && d.isHeld(e.thing)); if (!w || !from || (h.from ?? []).some((s) => s.as === 'said')) return 'no';
-    return fit(d, { ...said, via: 'said' }, { day: h.when.day, n: from.n!, words: w.words ?? '', payee: nameOf(d, h), kind: 'spend' }, 'not hers yet', unit, w.id, w.as);
-  };
-  const near = d.between(addDays(said.when.day, -1), addDays(said.when.day, 1)).filter((h) => h.id !== said.id && h.state === 'done' && h.act === 'do' && !onlySaid(h)), sure = near.filter((h) => probe(h) === 'yes'), maybe = near.filter((h) => probe(h) === 'maybe');
-  const h = sure[0] ?? (maybe.length === 1 ? maybe[0] : undefined); if (!h) return { records: [said] };
-  const n = total(h, unit), heldBy = h.effects.filter((e) => e.kind === 'moves' && e.n! < 0), hers = rescale(said.effects, n, unit).filter((e) => !(e.kind === 'moves' && e.n! < 0)), told = hers.some((e) => d.isSpend(e.thing) && e.thing !== d.find(UNSORTED, unit));
-  d.set({ ...h, effects: told ? [...heldBy, ...hers] : [...h.effects, ...hers.filter((e) => e.kind === 'serves')], from: [...(h.from ?? []), ...(said.from ?? []).map((s) => ({ ...s, n: total(said, unit) }))] });
-  return { records: d.records(), joined: h.id, ...(total(said, unit) === n ? {} : { figure: { said: total(said, unit), bank: n, unit } }) };
 }

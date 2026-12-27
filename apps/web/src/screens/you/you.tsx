@@ -1,17 +1,18 @@
 // You: what is known, what is read, what leaves, and the way out. And what one answer used.
 import { useSignal } from '@preact/signals';
-import type { Go, Out } from '@vidura/engine';
+import type { Asks, Go, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { client } from '../../google-on.ts';
+import { byPhone, client as mailClient, elsewhere } from '../../mail-on.ts';
 import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
+import { Button, FootNote, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { askPhone, lookAgain, rowState } from '../../phone.ts';
 import { firstPage } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
@@ -77,10 +78,11 @@ type Source = Out<'reads'>['rows'][number];
 const list = new Intl.ListFormat('en', { type: 'conjunction' }), upper = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** What the phone found wins over what the records know, because it is about now. "On" is said only of what was really read. */
 type Row = typeof import('./google-row.tsx')['GoogleRow'];
-/** Google's row is fetched where it is offered at all. A calendar that a phone brings needs no second way, and keeps the plain row. */
-function Calendar({ r }: { r: Source }) {
-  const Google = useSignal<Row | undefined>(undefined); useEffect(() => { void import('./google-row.tsx').then((m) => { Google.value = m.GoogleRow; }).catch(() => { /* then nothing is offered */ }); }, []);
-  const G = Google.value; return G ? <G r={r} /> : <Reading r={r} />;
+const theirs = { calendar: () => import('./google-row.tsx').then((m) => m.GoogleRow), mail: () => import('./mail-row.tsx').then((m) => m.MailRow) };
+/** The rows about Google are fetched where they are offered at all. A calendar that a phone brings needs no second way, and keeps the plain row. */
+function Fetched({ r, row }: { r: Source; row: () => Promise<Row> }) {
+  const Its = useSignal<Row | undefined>(undefined); useEffect(() => { void row().then((R) => { Its.value = R; }).catch(() => { /* then nothing is offered */ }); }, []);
+  const G = Its.value; return G ? <G r={r} /> : <Reading r={r} />;
 }
 function Reading({ r }: { r: Source }) {
   const refused = useRefused(), connect = async (source: Exclude<Source['source'], 'files'>, on: boolean) => { refused.told(await run({ do: 'connect', source, on })); };
@@ -95,7 +97,7 @@ function Reading({ r }: { r: Source }) {
       : r.can && (shut ? <Button small onClick={() => void askPhone(r.source)}>{COPY.connect}</Button>
         : r.on ? <button type="button" class={on ? 'right plan strong is-on' : 'right is-on'} aria-label={on ? COPY.turnOff(r.name) : S.turnOff(r.name)} onClick={() => void connect(turn, false)}>{on ? S.on : S.notYet}</button>
         : <Button small onClick={() => void connect(turn, true)}>{COPY.connect}</Button>)}
-  </div>{again && <div class="ways"><button type="button" class="used" onClick={lookAgain}>{S.again}</button></div>}</li>
+  </div>{again && <div class="ways"><button type="button" class="used" onClick={() => void lookAgain()}>{S.again}</button></div>}</li>
   );
 }
 
@@ -107,8 +109,9 @@ export function ReadsScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <div class="line"><Voice heading>{v.line}</Voice></div>}
-      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => (client && r.source === 'calendar' && !r.can && (r.google || !r.came) ? <Calendar key={r.source} r={r} /> : <Reading key={r.source} r={r} />))}</ul></div>
+      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => (client && r.source === 'calendar' && !r.can && (r.google || !r.came) ? <Fetched key={r.source} r={r} row={theirs.calendar} /> : r.source === 'mail' && (mailClient || byPhone) ? <Fetched key={r.source} r={r} row={theirs.mail} /> : <Reading key={r.source} r={r} />))}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
+      {v && elsewhere && <p class="gutter mail-elsewhere">{COPY.mailElsewhere}<a class="used" href={`${elsewhere}/#/reads`}>{new URL(elsewhere).host}</a>.</p>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v && <Speaks />}
     </Page>

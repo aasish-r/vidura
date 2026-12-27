@@ -11,6 +11,7 @@ import { createFormat, type Format, spoken } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { endOf, type Ends, type Heard, isOpen, marksOne, type Medicines, medicinesAre, newMedicine, READ, readIt } from './opens.ts';
 import { own as called } from './own-lock.ts';
+import type { MailKept, mailOf, MailRead, Post } from './bank-mail.ts';
 import { agendaOf } from './agenda.ts';
 import type { papersOf, Reader, Shared } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
@@ -94,6 +95,8 @@ export interface Options {
   joins?: Joins;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
   papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;
+  /** Whether bank mail can be read here at all, and how its rules are fetched. Left out: mail is not offered. */
+  mail?: Pick<Post, 'rules'>;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
 export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'];
@@ -261,7 +264,7 @@ export function createEngine(given: Options): Host {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
       return { where: where ?? L.keys.aDevice, when: `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}` };
     };
-    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers) c.papers = () => papers?.open(c) ?? []; return c;
+    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) c.mail = (on) => mail?.note(c, on) ?? L.mailNote; return c;
   };
   const doubts: Doubts = doubtsOf({ read: (k) => o.sql && kept(o.sql, k), keep(k, v) { o.sql?.transaction([keep(k, v)]); }, clock: o.clock, unlock: (open) => unlock(open), changed: () => refresh() });
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
@@ -299,7 +302,7 @@ export function createEngine(given: Options): Host {
   /** What this thread holds beside the records goes with them. */
   /** Goes up when everything is forgotten: what was still being fetched then writes nothing any more. */
   let forgets = 0;
-  const nothingHeld = () => { forgets++; heard = undefined; askedOpens = -Infinity; doubts.empty(); files.clear(); papers?.clear(); beside.clear(); taken = []; mistakes = []; counting = nothing(); };
+  const nothingHeld = () => { forgets++; heard = undefined; askedOpens = -Infinity; doubts.empty(); files.clear(); papers?.clear(); mail?.clear(); beside.clear(); taken = []; mistakes = []; counting = nothing(); };
   const theKeys = async () => {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
@@ -380,6 +383,8 @@ export function createEngine(given: Options): Host {
   };
   /** What takes a paper apart asks and files. Fetched when one is handed over, or when one still waits: no other opening pays for it. */
   let papers: ReturnType<typeof papersOf> | undefined; const paperwork = async () => { if (!o.papers) return undefined; const { papersOf } = await import('./papers.ts'); papers ??= papersOf({ secrets, over: () => over, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, tooLong, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] }); return papers; };
+  /** What was read in bank mail. Fetched when a mailbox is read, stopped or asks something: no other opening pays for it. */
+  let mail: ReturnType<typeof mailOf> | undefined; const theMail = async () => { const { mailOf } = await import('./bank-mail.ts'); return mail ??= mailOf({ ...o.mail, ctx: () => ctx(), locale: o.locale, zone: o.zone, clock: o.clock, change, kept: () => (o.sql ? kept<MailKept>(o.sql, 'mail') : undefined) }); };
   const beside = besideOf({ clock: o.clock, ctx: () => ctx(), change: (work) => change(work) });
   const onShow = new Set<Id>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -445,9 +450,11 @@ export function createEngine(given: Options): Host {
         const t = life.store.find(cmd.id), bytes = t?.role === 'file' && t.file ? bytesOf(cmd.id) : undefined; const was = forgets, paper = await paperwork().catch(() => undefined); if (was !== forgets) return { ok: false }; if (!paper || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return paper.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
+      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); return cmd.read ? m.take(cmd.read as MailRead) : { ok: m.on(), since: m.since() }; }
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
         if (cmd.key === BOTH) return change(() => answerBoth(ctx(), cmd.paper, cmd.option));
         if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
+        if (cmd.paper === 'mail') return (await theMail()).answer(cmd.key, cmd.option);
         if (cmd.key === VERSIONS) return change(() => { const c = ctx(), rs = settled(c, cmd.paper, cmd.option); if (!rs.length) return { ok: false }; const ch = c.s.commit(me, rs); return { ok: true, change: ch.at }; });
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       // The answer may be the care page. It is shown where it was asked for, and nobody comes back to it.
@@ -502,6 +509,7 @@ export function createEngine(given: Options): Host {
       case 'connect': {
         // For this device a yes to counting is the record and its own mark together, so they are written together.
         let mine: Counting | undefined; const done = change(() => run(ctx(), cmd), () => { if (cmd.source !== 'counts') return []; const { yes: _, next: __, ...rest } = readCounting(), at = life.store.writes(COUNTS).at(-1); mine = cmd.on && at ? { ...rest, yes: at } : rest; return [keep('counting', mine)]; });
+        if (cmd.source === 'mail') { if (cmd.on || done.ok) { const m = await theMail(), more = cmd.on ? m.began() : m.stopped(); refresh(); return { ...done, ok: true, ...more }; } return done; }
         if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => turns.answered(cmd.on), () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
         if (mine) { counting = mine; refresh(); if (cmd.on) countNow(); return { ...done, ok: true, line: cmd.on ? L.counts.said : L.counts.saidNo }; } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
@@ -525,6 +533,8 @@ export function createEngine(given: Options): Host {
     if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;
     // Which hour a medicine has was answered on the reminder. It is the button of that sentence, pressed at that minute.
     if (hour && f.source === 'reminder') { const m = Math.floor(Math.min(f.at, o.clock()) / 60_000); await (await read()).turns.choose(hour, f.body.button, { day: dayToday({ ...ctx().w, now: m }), now: wallAt(m, o.zone) }); }
+    // What a mailbox said has its own way: its rules are fetched first, and one reading is one change.
+    if (f.source === 'mail') { const next = [...taken, f.id].slice(-1000); await (await theMail()).take(f.body as MailRead, () => [keep('taken', next)]); taken = [...taken, f.id].slice(-1000); return; }
     const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     // Fetched with the first fact. When it does not come the fact stays in the phone's inbox, and is handed over again.
     const { filed } = await import('./inbox.ts'), paper = shared && String.fromCharCode(...shared.subarray(0, 5)) === '%PDF-' ? await paperwork() : undefined;
@@ -560,8 +570,10 @@ export function createEngine(given: Options): Host {
     const fetch = () => { if (!over) busy(read().catch(inAMinute)); }; if (o.shown) void o.shown.then(fetch); else fetch();
   };
   /** So is a paper that was shared and not filed. */
+  /** Mail may have a question in the bell, or a line about its last reading. Where it was never read, nothing is fetched. */
+  const wakeMail = () => { if (o.mail && o.sql && kept(o.sql, 'mail')) busy(theMail().then(() => { if (!over) refresh(); }, () => { /* it is asked for again at the next opening */ })); };
   const wakeAll = () => { for (const p of papers?.wake() ?? []) busy(p); }, readShared = () => { if (papers) wakeAll(); else if (o.papers && o.sql && kept<Shared[]>(o.sql, 'shared')?.length) busy(paperwork().then(() => { if (!over) { wakeAll(); refresh(); } }, () => { /* it is asked for again at the next opening */ })); };
-  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(met);
+  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(wakeMail); later(met);
   const hasPlace = (): boolean => hasSlot('me');
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {

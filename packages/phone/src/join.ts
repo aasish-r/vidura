@@ -53,33 +53,36 @@ export interface Reader {
   /** The whole list of what is switched on, each time it is drawn. */
   list(names: SourceName[]): Promise<void>;
   /** Reads what is on once more: the person may have been in the phone's settings meanwhile. */
-  again(): Promise<void>;
+  again(asked?: boolean): Promise<void>;
   /** Shows the phone's own question for these, and reads. */
   ask(names: SourceName[]): Promise<void>;
 }
 /** Keeps the phone reading what the person switched on, and nothing else.
  *  The first list is what was on already: it is read, and nobody is asked. A source that is new after that was switched on just now, so then the phone may ask.
  *  `tell`: what came of each. That something is switched on says nothing about it. */
-export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>, tell: (states: Partial<Record<SourceName, SourceState>>) => void = () => {}): Reader {
+export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>, tell: (states: Partial<Record<SourceName, SourceState>>) => void = () => {}, mailGone: (gone: boolean) => void = () => {}): Reader {
   let last: SourceName[] | undefined, after: Promise<void> = Promise.resolve();
-  const read = async (names: SourceName[]) => {
+  let states: Partial<Record<SourceName, SourceState>> = {};
+  // The first ninety days of a mailbox take minutes, and nothing else waits for them.
+  const read = async (names: SourceName[], asked = false) => { states = {}; const rest = names.filter((n) => n !== 'mail'); if (rest.length || !names.length) await some(rest); if (names.includes('mail')) await some(['mail'], asked); };
+  const some = async (names: SourceName[], asked = false) => {
     if (!names.length) { tell({}); return; }
     try {
-      const { facts, refused } = await phone.sources.read(names), leave = await phone.sources.leave();
+      const { facts, refused } = await phone.sources.read(names, undefined, asked), leave = await phone.sources.leave();
       if (facts.length) await take(facts);
-      tell(Object.fromEntries(names.map((n): [SourceName, SourceState] => {
+      states = { ...states, ...Object.fromEntries(names.map((n): [SourceName, SourceState] => {
         const got = facts.filter((f) => f.source === n), may = leave[n];
         return [n, got.some(holds) ? 'had' : may !== 'yes' ? may : got.length ? 'empty' : refused.includes(n) ? 'refused' : 'failed'];
-      })));
-    } catch (e) { tell(Object.fromEntries(names.map((n) => [n, 'failed']))); throw e; }
+      })) }; tell(states);
+    } catch (e) { states = { ...states, ...Object.fromEntries(names.map((n) => [n, 'failed'])) }; tell(states); throw e; }
   };
   const now = async (names: SourceName[]) => {
     const before = last; last = names;
     if (before && names.join() === before.join()) return;
     const fresh = before ? names.filter((n) => !before.includes(n)) : [];
     if (fresh.length) await phone.sources.ask(fresh);
-    await phone.sources.follow(names); await read(names);
+    const left = await phone.sources.follow(names); if (left?.mailGone !== undefined) mailGone(left.mailGone); await read(names, fresh.includes('mail'));
   };
   const next = (work: () => Promise<void>) => (after = after.then(work).catch(() => {}));      // what could not be read is not known, and is read again when the app opens
-  return { list: (names) => next(() => now(names)), again: () => next(() => read(last ?? [])), ask: (names) => next(async () => { await phone.sources.ask(names); await read(last ?? []); }) };
+  return { list: (names) => next(() => now(names)), again: (asked) => next(() => read(last ?? [], asked)), ask: (names) => next(async () => { await phone.sources.ask(names); await read(last ?? []); }) };
 }

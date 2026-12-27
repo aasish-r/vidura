@@ -7,6 +7,8 @@ export const POLICY = [
 
 /** At /g alone, where the page comes back from Google with the leave to see the calendar: it may also ask for the events, at that one address, and give the leave back (docs/decisions/200). */
 export const AT_GOOGLE = POLICY.replace("connect-src 'self'", "connect-src 'self' https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke");
+/** At /m alone, where the page comes back from Google with the leave to read mail: it may also speak to Gmail, and give the leave back (docs/decisions/170). */
+export const AT_MAIL = POLICY.replace("connect-src 'self'", "connect-src 'self' https://gmail.googleapis.com https://oauth2.googleapis.com/revoke");
 
 /** On every file. */
 export const HEADERS: Record<string, string> = {

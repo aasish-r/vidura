@@ -41,6 +41,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.17.1")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")   // passkeys on Android 12 and 13
+    implementation("com.google.android.gms:play-services-auth:21.1.1")   // the leave to read bank mail. The line above brings this very version already, so nothing is new in the app
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("androidx.work:work-runtime:2.12.0")
     implementation("androidx.javascriptengine:javascriptengine:1.1.1")

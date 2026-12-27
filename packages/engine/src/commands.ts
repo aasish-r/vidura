@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { isThing, addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -159,7 +159,9 @@ export function forget(c: Ctx, asked: Id[], by?: Id): Happening[] {
   const names = (q: Asks | undefined): boolean => !!q && (q.options.some((o) => o.deeds?.some((d) => d.do === 'forget' && d.id !== undefined && all.has(d.id))) || !!q.next?.some(names));
   const requests = [...c.s.haps()].filter((h) => said(h) && !all.has(h.id) && names(replyOf(h)?.question));
   const went = [...ids, ...requests.map((h) => h.id)].some((id) => { return sentOf(c.s.get(id)).length > 0; });
-  c.s.forget([...ids, ...requests.map((h) => h.id)], c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
+  // The mails that told of a payment are forgotten with it, by their ids: else the next reading, here or on another device, would write it down again.
+  const mails = ids.flatMap((id) => { const r = c.s.get(id); return r && !isThing(r) ? (r.from ?? []).filter((s) => s.id.startsWith('mail:')).map((s) => s.id) : []; });
+  c.s.forget([...ids, ...requests.map((h) => h.id), ...new Set(mails)], c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
   if (requests.length) c.s.commit(c.w.me, requests.map((h): Happening => ({ id: h.id, act: 'said', seed: c.id(), by: h.by, via: 'said', text: L.askedToForget, state: 'done', effects: [], when: h.when, reply: { state: 'done', line: L.forgotten(!!c.joined) } })));
   return left.filter((h) => !requests.includes(h));
 }
@@ -197,7 +199,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'mail' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {

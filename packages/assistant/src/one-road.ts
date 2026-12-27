@@ -2,7 +2,7 @@
 // but for the two things that stay: what is under the lock is blanked before anything leaves, and where no model can be reached the help page still opens.
 import { addDays, type Day, dow, fold, wall } from '@vidura/core';
 import { cardRow, type Done, type Heard, heard, worked } from './acting.ts';
-import type { Deed, Query, When, Who } from './acts.ts';
+import { ABOUT, type Deed, type Query, type When, type Who } from './acts.ts';
 import { decimals, parseMeasure } from './amounts.ts';
 import { answerIt } from './answered.ts';
 import { danger, keepable, secrets } from './care.ts';
@@ -14,10 +14,10 @@ import { medicineAct, type MedicineAct } from './medicine-act.ts';
 import { given } from './road.ts';
 import { care, nothing, secretStop, without } from './turn.ts';
 
-const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', takes: 'notMine', useful: 'notMine', none: 'notMine', cycle: 'notMine' } as const;
+const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', } as const;
 const MONEY = new Set<Done['do']>(['spend', 'receive', 'lend', 'borrow']), ASKS = new Set<Done['do']>(['choice', 'ask_records', 'ask_words', 'ask_known']);
 /** What stands in the acts beside the deeds. `lost`: nothing on record is meant for sure, so nothing was changed. */
-interface Made { deeds: Deed[]; cards: MedicineAct[]; queries: Query[]; lines: string[]; lost: boolean; doubt: boolean }
+interface Made { deeds: Deed[]; cards: MedicineAct[]; queries: Query[]; medicine: string[]; lines: string[]; lost: boolean; doubt: boolean }
 
 const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days'> => {
   const n = a.each ?? 1; if (!a.every && !a.on?.length && n === 1) return {};
@@ -31,14 +31,14 @@ const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time 
 
 /** The deeds of one answer. `on`: what each sign stands for. */
 function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
-  const out: Made = { deeds: [], cards: [], queries: [], lines: [], lost: false, doubt: false }, quiet = plainVoice(v), lose = () => { out.lost = true; };
+  const out: Made = { deeds: [], cards: [], queries: [], medicine: [], lines: [], lost: false, doubt: false }, quiet = plainVoice(v), lose = () => { out.lost = true; };
   const who = (x: string | undefined): Who | undefined => { if (!x) return undefined; const p = on.is.get(x); return p ? { name: p.name, id: p.ids[0] } : { name: x }; };
   for (const a of got.acts) {
     const what = (a.what ?? '').trim(), of = a.id ? on.is.get(a.id) : undefined, w = who(a.who ?? a.whose), whose = w ? { who: w } : {}, ahead = a.remind === undefined ? {} : { ahead: a.remind };
     const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {};
     if (a.id && !of) { lose(); continue; }
     if (MONEY.has(a.do)) { out.deeds.push({ do: a.do as 'spend', what, ...whose, ...money, ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) }); continue; }
-    if (ASKS.has(a.do)) { out.queries.push({ do: a.do as Query['do'], what: what || said, ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
+    if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); out.queries.push({ do: a.do as Query['do'], what: of?.name ?? (what || (a.do === 'choice' ? said : '')), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
     if (a.do.startsWith('med_')) { medicine(a, got, of, on, h, out); continue; }
     const day = next(a, h), when: When = { ...(day ? { day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}), ...(a.until ? { untilDay: a.until } : {}) };
     switch (a.do) {
@@ -53,7 +53,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       case 'note': case 'words': out.deeds.push({ do: a.do, what: what || said, when: {} }); break;
       case 'correct': { const id = of?.ids[0] ?? h.me.last?.id; if (id) out.deeds.push({ do: 'correct', what, id, ...whose, ...money, ...measure, when }); else lose(); break; }
       case 'plan_day': case 'plan_week': out.deeds.push({ do: a.do, what, when: { day: a.day ?? h.me.today } }); break;
-      case 'cannot': out.lines.push(say(LINE[a.kind ?? 'other'], {}, quiet)); break;
+      case 'cannot': out.lines.push(say(LINE[a.kind as keyof typeof LINE] ?? 'notMine', {}, quiet)); break;
       default: break;                                                          // undo, forget, plan_now, help, foreign and care are no deeds: see `oneRoad`
     }
   }
@@ -82,7 +82,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
   const on = await h.road?.(); if (!on) return { ...base, line: say('failed', {}, quiet) };
   const before = answers ? [...on.on.before ?? [], `They said: ${keep}. Nothing of it is written down yet. Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown } = given({ ...on.on, ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
-  const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), took: Took[] = [{ field: 'people', of: all('P') }, { field: 'medicines', of: all('M') }, { field: 'open', of: all('T') }, { field: 'goals', of: all('G') }, { field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'before', of: h.me.from?.last ?? [] }];
+  const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), took: Took[] = [{ field: 'people', of: all('P') }, { field: 'medicines', of: all('M') }, { field: 'open', of: all('T') }, { field: 'goals', of: all('G') }, { field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'before', of: [...on.before, ...h.me.from?.last ?? []] }];
   const r = await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (danger(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), ...(why === 'no' || why === 'alone' ? {} : { again: true as const }) });
   if (!r.ok) return late(r.why); const x = heard(shown(r.out), ids); if (!x) return late('broken');
   const { got, bad } = x; if (got.acts.some((a) => a.do === 'care')) return { ...care(keep, h, v), sent };
@@ -95,6 +95,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // What is wrong in its form is said, and never bent into shape.
   const aside = [...m.lines, m.doubt ? say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet))].filter(Boolean);
   let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; if (aside.length) a = { ...a, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
+  if (m.doubt) a = { ...a, state: 'done', beside: true };
   if (m.cards.length) return { ...a, state: 'asking', medicines: m.cards };
   if (gone) {
     const f = gone.id ? on.is.get(gone.id) : undefined, one = f ? [{ id: f.ids[0], name: f.name }] : await h.find(gone.what ?? '', 'known'); if (!one.length) return { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') };
@@ -102,14 +103,14 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
     return { ...a, state: 'asking', question: { text: one.length === 1 ? say('forgetThis', { thing: one[0].name }, quiet) : say('whichMeant', {}, quiet), options: [...one.slice(0, 4).map((o, i): Option => ({ key: `f${i + 1}`, label: one.length === 1 ? 'Forget it' : o.name, deeds: [{ do: 'forget', id: o.id, what: '', when: {} }] })), { key: 'leave', label: 'Leave it', stands: true }] } };
   }
   const own = await settings(got.acts, h, v); if (own) return { ...a, ...own, state: 'done', line: [a.line, own.line].filter(Boolean).join(' '), ...(a.change ?? own.change ? { change: a.change ?? own.change } : {}) };
-  if (m.queries.length) return answerIt(m.queries, keep, h, new Mask(h.me), v, a, false);
+  if (m.queries.length) { const choice = m.queries.filter((q) => q.do === 'choice'); return choice.length ? answerIt(choice, keep, h, new Mask(h.me), v, a, false) : (await import('./road-answers.ts')).answersTo(m.queries, answers ? `${keep} (${answers.with})` : keep, m.medicine, h, v, a); }
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };
   if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   return a.line ? a : { ...a, line: say('kept', {}, quiet) };
 }
 /** One change with one Undo, and the line that says what it was. */
 async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer): Promise<Answer> {
-  const done = await h.commit(deeds), quiet = plainVoice(v); if (done.cannot || !done.change) return { ...base, line: say(done.same ? 'standsSo' : 'notChanged', {}, quiet) };
+  const done = await h.commit(deeds), quiet = plainVoice(v); if (!done.change && deeds.every((d) => d.do === 'words')) return { ...base, state: 'done', deeds, line: say('kept', {}, quiet) }; if (done.cannot || !done.change) return { ...base, line: say(done.same ? 'standsSo' : 'notChanged', {}, quiet) };
   const a: Answer = { ...base, state: 'done', deeds, change: done.change }; if (deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week')) return { ...a, opens: 'planned', line: done.placed ? say('placed', { n: `${done.placed}` }, v) : say('nothingToPlace', {}, v) };
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];

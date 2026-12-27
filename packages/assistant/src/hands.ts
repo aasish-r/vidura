@@ -103,7 +103,7 @@ export interface Looked { /** They asked for the day of something by its name, a
  *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
 export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
 /** A sentence that nobody read since the day that is asked about, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
-export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left' }
+export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left'; /** It was read, and stands as words or as a note. */ words?: true }
 export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
   /** Several funds could give way and none is marked. The person is asked which, once. */
   among?: { id: Id; name: string }[] }
@@ -172,7 +172,7 @@ export interface Hands {
 }
 
 /** `is`: the record behind each sign. For a medicine all of its hours, in the order of the day. `goal`: money can be put into it. */
-export interface OnRoad { on: OnRecord; is: Map<string, { ids: Id[]; name: string; goal?: true }> }
+export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; goal?: true }> }
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 /** `wished`: what this begins was wished for, and one question may follow it. `drops`: not now. Nothing is written, and nothing comes back to it. */

@@ -63,3 +63,18 @@ test('the hours of work are a record, a week that is over is looked at on the de
   const l = await life(), t = await l.say('nine to five on weekdays', [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }]); assert.ok(t.change, t.line); await l.say('hm', []); assert.match(l.asked.at(-1)!.input.hours, /Monday to Friday 09:00 to 17:00/);
   assert.match((await l.say('last week?', [{ do: 'week_was', day: '2026-12-14', until: '2026-12-20' }])).line ?? '', /on record/); const a = await l.say('Chess.com is work', [{ do: 'app', what: 'Chess.com', kind: 'useful' }]); assert.ok(!a.change);
 });
+test('"did I take it" is answered from the marks alone, with what was doubtful since, and no model words it', async () => {
+  const l = await life(), t = await l.say('telma 4 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] }); l.wait(40);
+  const ask = () => l.say('what about the white one', [{ do: 'ask_records', kind: 'dose', id: 'M1', day: '2026-12-27' }]), a = await ask(); assert.match(a.line ?? '', /Telma.*nothing is marked/); assert.match(a.line ?? '', /cannot tell whether you took it/);
+  await l.say('it came up again', [{ do: 'med_doubt', id: 'M1', what: 'It came up again' }]); assert.match((await ask()).line ?? '', /You said at .*“it came up again”/); await l.say('lovely evening', [{ do: 'words', what: 'Lovely evening' }]);
+  await l.say('had it', [{ do: 'med_taken', id: 'M1' }]); const b = await ask(); assert.match(b.line ?? '', /Telma.*marked at/); assert.doesNotMatch(b.line ?? '', /cannot tell|lovely/); assert.ok(!l.asked.some((x) => x.job === 'recall' || x.job === 'widen_search'));
+});
+test('what a question is about comes from the model: the same words, another answer', async () => {
+  const l = await life(); await l.say('x', [{ do: 'spend', what: 'Lunch', sum: '450' }]); await l.say('y', [{ do: 'lend', who: 'Kiran', sum: '900', what: 'Tickets' }]); await l.say('z', [{ do: 'event', what: 'Dentist', day: '2026-12-29', time: '16:00' }]);
+  const ask = async (more: Partial<Done>) => (await l.say('and?', [{ do: 'ask_records', ...more }])).line ?? '';
+  assert.match(await ask({ kind: 'day', day: '2026-12-29' }), /Dentist/); assert.match(await ask({ kind: 'when', what: 'Dentist' }), /29|Tue/); assert.match(await ask({ kind: 'spent', day: '2026-12-01', until: '2026-12-31' }), /450/); assert.match(await ask({ kind: 'owed', who: 'Kiran' }), /900/);
+});
+test('what is forgotten goes from what was sent with a sentence as well', async () => {
+  const l = await life(); await l.say('collect the marmalade', [{ do: 'task', what: 'Collect the marmalade' }]); const id = [...l.e.store.things()].find((t) => t.name === 'Collect the marmalade')!.id, t = await l.say('and call me', [{ do: 'task', what: 'Call' }]); assert.match(JSON.stringify(l.asked.at(-1)), /marmalade/);
+  assert.match(JSON.stringify(l.e.store.get(t.id)), /marmalade/, 'it stands in what was sent'); await l.e.run({ do: 'forget', id }); assert.doesNotMatch(JSON.stringify(l.e.store.get(t.id)), /marmalade/);
+});

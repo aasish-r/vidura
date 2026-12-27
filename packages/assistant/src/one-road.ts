@@ -25,6 +25,8 @@ const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days'> => {
   if (a.every === 'week' || a.on?.length) { const on = (a.on ?? []).filter((d) => d < 7); return { repeat: 'weekly', days: { ...(on.length ? { on } : {}), ...(n > 1 ? { weeks: n } : {}) } }; }
   return { repeat: 'daily', ...(n > 1 ? { days: { every: n } } : {}) };
 };
+/** Nobody whom the model names beside a title is lost from it. */
+const titled = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${what}, ${who.name}` : what);
 /** An hour without a day is the next time the clock shows it. */
 const next = (a: Done, h: Hands): Day | undefined => a.day ?? (a.time && !a.every ? (wall(h.me.today, a.time) > h.me.now ? h.me.today : addDays(h.me.today, 1)) : undefined);
 const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}) });
@@ -41,12 +43,13 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       // A share of the bill beside it is a part of that sum and no second payment. What came back already is not spent, and what is still owed stands as owed.
       const bill = a.kind === 'share' && (a.do === 'lend' || a.do === 'receive') ? out.deeds.findLast((d) => d.do === 'spend') : undefined, part = 'money' in money ? money.money : undefined;
       if (bill?.money && part && bill.money.currency === part.currency && bill.money.minor >= part.minor) { if (!whole.has(bill)) { whole.add(bill); bill.what = `${bill.what || 'Paid'}, ${h.f.money(bill.money.minor, bill.money.currency)} in all`; } bill.money = { ...bill.money, minor: bill.money.minor - part.minor }; if (a.do === 'receive') continue; }
-      out.deeds.push({ do: a.do as 'spend', what, ...whose, ...money, ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) }); continue; }
+      out.deeds.push({ do: a.do as 'spend', what, ...whose, ...money, ...(a.kind === 'owed' && (a.do === 'lend' || a.do === 'borrow') ? { owes: true as const } : {}), ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) }); continue; }
     if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); out.queries.push({ do: a.do as Query['do'], what: a.do === 'choice' ? what || said : of?.name ?? what, ...(a.do === 'choice' ? { ...(of ? { of: of.ids[0] } : {}), way: (WAYS as readonly string[]).includes(a.kind ?? '') ? a.kind as Query['way'] : 'go' as const } : {}), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
     if (a.do.startsWith('med_')) { medicine(a, got, of, on, h, out); continue; }
     const day = next(a, h), when: When = { ...(day ? { day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}), ...(a.until ? { untilDay: a.until } : {}) };
     switch (a.do) {
-      case 'task': case 'event': out.deeds.push({ do: a.do, what: what || said, ...whose, ...money, when, ...rhythm(a), ...ahead }); break;
+      // A sum on something to come stands in its title, where it is read. An event does not say which way the money goes, so nothing is planned to leave.
+      case 'task': case 'event': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money && !a.every ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, ...whose, ...(a.do === 'task' || a.every ? money : {}), when, ...rhythm(a), ...ahead }); break;
       case 'move': case 'done': case 'drop': { const d: Deed = { do: a.do, what: of?.name ?? what, ...(of ? { id: of.ids[0] } : {}), ...money, when: a.do === 'move' ? when : past(a), ...ahead }; if (of || a.do === 'done') out.deeds.push(d); else lose(); break; }
       case 'log': out.deeds.push({ do: 'log', what: of?.name ?? (what || said), ...(a.kind === 'cycle' ? { gloss: 'Period started' } : a.kind === 'work' ? { job: true as const } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
       case 'track': out.deeds.push({ do: 'track', what: a.kind === 'cycle' ? 'Cycle' : what || said, ...measure, when: {} }); break;
@@ -54,7 +57,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       case 'put_in': case 'take_out': if (of?.goal) out.deeds.push({ do: 'log', what: of.name, id: of.ids[0], ...money, flow: a.do === 'put_in' ? 'in' : 'out', when: past(a) }); else lose(); break;
       case 'remember': out.deeds.push({ do: 'remember', what: what || said, ...whose, when: {} }); break;
       case 'avoid': out.deeds.push({ do: 'remember', what: `Must not have ${what}`, ...whose, when: {} }); break;
-      case 'note': case 'words': out.deeds.push({ do: a.do, what: what || said, when: {} }); break;
+      case 'note': case 'words': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, when: {} }); break;
       case 'correct': { const id = of?.ids[0] ?? h.me.last?.id; if (id) out.deeds.push({ do: 'correct', what, id, ...whose, ...money, ...measure, when }); else lose(); break; }
       case 'plan_day': case 'plan_week': out.deeds.push({ do: a.do, what, when: { day: a.day ?? h.me.today } }); break;
       case 'cannot': out.lines.push(say(LINE[a.kind as keyof typeof LINE] ?? 'notMine', {}, quiet)); break;

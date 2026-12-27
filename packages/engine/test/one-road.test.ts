@@ -169,3 +169,14 @@ test('what waited for a connection is read on the same road, on the day it was s
   l.reach(); l.wait(24 * 60); l.answers({ acts: [{ do: 'med_set', name: 'Telma', times: ['21:00'] }], sure: true }); await l.e.run({ do: 'readOlder' }); for (let i = 0; i < 40; i++) { await l.e.idle(); await new Promise((r) => setImmediate(r)); }
   const late = l.asked.slice(2); assert.ok(late.length >= 2 && late.every((x) => x.job === 'act'), late.map((x) => x.job).join()); assert.match(late[0].input.now, /2026-12-27/); assert.equal((await l.e.once('turn', { id: b.id })).medicines?.rows[0].now.name, 'Telma'); assert.ok(!l.things().includes('Telma'));
 });
+test('a name that the model gives beside a title is in the title, and the last day stays beside the day it is begun', async () => {
+  const l = await life(); await l.say('pick up amma at 3', [{ do: 'task', what: 'Pick up', who: 'P1', time: '18:00' }]); assert.ok(l.things().includes('Pick up, Amma'), l.things().join()); await l.say('call amma', [{ do: 'task', what: 'Call Amma', who: 'P1' }]); assert.ok(l.things().includes('Call Amma'));
+  await l.say('returns by the 31st, start on the 29th', [{ do: 'task', what: 'File the returns', day: '2026-12-29', until: '2026-12-31' }]); const t = [...l.e.store.things()].find((x) => x.name === 'File the returns')!; assert.equal(t.due?.day, '2026-12-31'); assert.ok(l.haps().some((h) => h.thing === t.id && h.when.day === '2026-12-29'));
+});
+test('money leaves the account only when it has left: not for a claim, and not for a sum on something to come', async () => {
+  const left = (l: Awaited<ReturnType<typeof life>>) => l.haps().flatMap((h) => h.effects).filter((f) => f.kind === 'moves' && ['account', 'cash'].includes(l.e.store.find(f.thing)?.line?.kind ?? '')).reduce((n, f) => n + f.n!, 0);
+  const a = await life(); await a.say('850 to come from Priya', [{ do: 'lend', who: 'Priya', sum: '850', what: 'Kitchen shelves', kind: 'owed' }]); assert.equal(left(a), 0); assert.ok(a.haps().some((h) => h.effects.some((f) => f.n === 85_000 && a.e.store.find(f.thing)?.line?.kind === 'loan')));
+  const b = await life(); await b.say('FD matures', [{ do: 'event', what: 'Fixed deposit matures', sum: '200000', day: '2027-02-14' }]); assert.equal(left(b), 0); assert.ok(b.haps().some((h) => /2,00,000/.test(h.text ?? '')), 'and the sum is read there');
+  const c = await life(); await c.say('electricity 3,120 by the 30th', [{ do: 'task', what: 'Electricity bill', sum: '3120', until: '2026-12-30' }]); assert.ok(c.things().some((n) => /Electricity bill, ₹3,120/.test(n)), c.things().join());
+  const d = await life(); await d.say('gave Kiran 500', [{ do: 'lend', who: 'Kiran', sum: '500' }]); assert.equal(left(d), -50_000);
+});

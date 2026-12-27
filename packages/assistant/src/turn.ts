@@ -1235,6 +1235,8 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (heard) for (const d of p.deeds) d.heard = true;
   const refusal = first && [refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v), onList(first, p.deeds, h, v)].filter(Boolean).join(' ');
   if (p.deeds.length && p.lost) p.over ??= p.lost;
+  // A number, an hour, a sum or a share of the sentence that stands in no entry (#182): put back where the words leave no doubt, and else named. Not where a question looks at the words anyway, or something was declined.
+  let left = ''; if (!('tier' in r) && p.deeds.length && !p.queries.length && !p.question && !p.cannot.length && !p.over && !r.loose && FIGURE.test(keep)) { const m = await import('./left-out.ts').catch(() => undefined); if (m) { p.deeds = m.putBack(keep, p.deeds); left = m.leftOutOf(keep, p.deeds).join(', '); } else p.unlooked = true; }
   // A reader that made work of it, on days that come again: the same record, and nothing that stands at an hour (#148). Where it left the end out, the words have it.
   if (h.worksAt && p.deeds.length > 0 && p.deeds.length < 3 && !p.queries.length && !p.question && p.deeds.every((d) => d.repeat && d.do !== 'drop' && d.what === p.deeds[0].what && JSON.stringify(d.days) === JSON.stringify(p.deeds[0].days) && d.repeat === p.deeds[0].repeat) && SAYS_WORK.test(said)) {
     const [d, d2] = p.deeds, on = d.days?.on ?? (d.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : d.repeat === 'daily' && !d.days ? [0, 1, 2, 3, 4, 5, 6] : undefined), named = on && /^(?:(?:i |go to |at |in |my |the )*)(?:work(?:ing)?|office|job|duty|shift|kaam)(?: hours?)?$/i.test(on.length > 3 ? d.what.trim().replace(/ (?:at|in|for) [\p{L} ]{2,40}$/iu, '') : d.what.trim());
@@ -1254,7 +1256,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   // What was named and not touched is said beside what was done, or it would seem to be done as well.
   if (also && !refusal) { if (p.question) p.question = { ...p.question, text: `${also} ${p.question.text}` }; else if (a.line && p.deeds.length) a = { ...a, line: `${a.line} ${also}` }; }
   // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
-  const aside = refusal ? '' : p.over ? say('notUnderstood', { words: p.over }, quiet) : p.unlooked && p.deeds.length ? say('notAllChecked', {}, quiet) : '';
+  const aside = refusal ? '' : p.over ? say('notUnderstood', { words: p.over }, quiet) : left ? say('detailLeft', { words: left }, quiet) : p.unlooked && p.deeds.length ? say('notAllChecked', {}, quiet) : '';
   if (aside) { const line = aside; if (p.question) p.question = { ...p.question, text: `${line} ${p.question.text}` }; else if (a.line) a = { ...a, line: `${a.line} ${line}` }; }
   if (!refusal && a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
   // A number that nobody can name was left out. One question, and only when nothing more pressing is asked.
@@ -1367,7 +1369,9 @@ const EVERY_DAY = /(?<!\p{L})(?:every|each|daily|twice a day|\p{L}+ times a day|
 /** What people do every day, and `strange` does not know. Beside a tablet nobody asks whether football is one. */
 const DOINGS = /^(?:football|cricket|badminton|tennis|chess|karate|ballet|choir|netflix|physio\p{L}*|prayers?|journal|plants|aerobics|crossfit|exercises?|skincare|moisturi[sz]er|sunscreen|mosque|aarti|riyaz|sadhana|news|podcast|bedtime|sleep)$/iu;
 /** "Kiran needs Xyzol at 9 pm every day". */
-const NEEDS = /(?<!\p{L})(?:needs?|braucht|necesita|precisa|a besoin|ha bisogno|chahiye)(?!\p{L}| to(?!\p{L}))/iu;
+const NEEDS = /\bneeds?\b(?! to\b)/i;
+/** May there be a figure, an hour or a share in it? The beginnings of the words are enough: left-out.ts looks properly. */
+const FIGURE = /\d|\b(?:tw|th[ir]|fo|fi|si|se|ei|ni|no|te|el|half|mid|quar)/i;
 const TAKES = /(?<!\p{L})(?:take|taking|give|giving|dose|doses|dosage|swallow|dosis|dosi|tomar\p{L}*|tomo|dar(?:le|e|gli|ne|me|lhe)?|doy|dou|prendere\p{L}*|prendo|donner|prendre|prends|nehmen|nehme|geben|gebe|einnehmen|le ?lu+n?|leni|lena|de ?du+n?|dena|deni|khila\p{L}*|kha ?lu+n?|minum|kunywa|uminom|inumin|wziąć|dać)(?!\p{L})/iu;
 const READS = /\d{2,3} ?\/ ?\d{2,3}|(?<!\p{L})(?:reading|report|result|bp|pressure|sugar|glucose|cholesterol|hba1c|tensi[oó]n|press[aã]o|pressione|blutdruck|az[uú]car|a[cç][uú]car|glicemia|zucker|tension art\p{L}*|weight|bmi|scan|symptom\p{L}*|normal\p{L}*|high|low|alt[ao]|baix[ao]|bass[ao]|hoch|zyada|kam)(?!\p{L})/iu;
 /** What was declined stands on the list, and the line says so. Where the line has the day in it, it has said it already. */

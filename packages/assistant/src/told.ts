@@ -117,6 +117,20 @@ export function lastDay(r: Reading, said: string, today: Day): Reading {
   }); return { ...r, acts };
 }
 
+/** Last night, and not "about last night" or "last night's dishes", which are still to be dealt with. */
+const NIGHT = /(?<!\b(?:about|from|since|like) )\b(?:last|yesterday) (?:night|evening)\b(?!['’]s)/;
+/** Sleep belongs to the morning on which one wakes up, and is drawn there. */
+const SLEPT = /\b(?:sle(?:pt|ep\w*)|nap\w*|awake|woke\w*|insomnia)\b/, OTHER_DAY = /\b(?:today|tonight|tomorrow|this (?:morning|evening|afternoon))\b/;
+/** "Had dinner with Julio last night" was read as today, and stood among what is still to come (#182, A3). The evening before is yesterday; an hour after midnight is of today. `now`: at 00:50 the evening before may still be today's, so nothing is changed. */
+export function lastNight(r: Reading, said: string, today: Day, now: string): Reading {
+  const s = flat(said); if (now.slice(0, 10) !== today || !NIGHT.test(s)) return r;
+  const each = clauses(said).map(flat).filter((c) => c.trim()), mine = (a: Act): string[] => { const own = each.filter((c) => (a.amount && c.includes(flat(a.amount))) || wordsOf(a).some((w) => new RegExp(`(?<![\\p{L}\\p{M}])${w}(?![\\p{L}\\p{M}])`, 'u').test(c))); return own.length && r.acts.length > 1 ? own : r.acts.length === 1 ? [s] : []; };
+  return { ...r, acts: r.acts.map((a) => {
+    const c = mine(a).join(' , '), told = PAST.has(a.do); if (!(told || (a.do === 'event' && !a.repeat)) || !NIGHT.test(c) || OTHER_DAY.test(c) || SLEPT.test(c)) return a;
+    if ((a.day && a.day !== 'today') || (a.time && a.time < '05:00')) return a; return { ...a, do: a.do === 'event' ? 'log' as const : a.do, day: 'yesterday' };
+  }) };
+}
+
 // ---- A part is not the whole
 
 const COUNT = new Map(['one two three four five six seven eight nine ten eleven twelve', 'uno dos tres cuatro cinco seis siete ocho nueve diez', 'uma duas - quatro - - sete oito nove dez', 'um dois', 'une deux trois quatre cinq - sept huit neuf dix', 'eins zwei drei vier funf sechs sieben acht neun zehn', '- due tre quattro cinque sei sette otto - dieci', 'ek do teen char paanch chhe saat aath nau das', '- - - chaar panch cheh']

@@ -1,6 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
-import { useSignal } from '@preact/signals';
+import { onlyGoogle } from '../../google-on.ts';
+import { type Signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
@@ -16,7 +17,8 @@ import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
-import { answers, onItsWay, putAway, show } from '../../say/say.ts';
+import { mayBeSeen, thereNow } from '../../phone.ts';
+import { answers, bar, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { ForAdults, WentWrong } from '../you/makers.tsx';
@@ -96,7 +98,7 @@ function WhatNow() {
 }
 
 const Shown = ({ shows, of, silent }: { shows: NonNullable<Turn['shows']>; of: string; silent: boolean }) =>
-  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : null;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
@@ -116,12 +118,22 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
   );
 }
 
+/** "I am there now". First why, and only then the phone's own questions. A no costs the place, and the hour stands. */
+function ThereNow({ why, where, label, choose, lost }: { why: Signal<boolean>; where: NonNullable<Turn['where']>; label: string; choose: (key: string) => () => Promise<Done>; lost: (words: string) => void }) {
+  const busy = useSignal(false), { button, box, opened, closed } = useInPlace();
+  const look = async () => { if (busy.value) return; busy.value = true; try { const is = await thereNow(where.place).catch(() => 'lost' as const); if (is === 'lost') { lost(COPY.there.lost); why.value = false; closed(); } else await choose(is === 'known' ? 'here' : 'later')(); } finally { busy.value = false; } };
+  const begin = async () => { if (await mayBeSeen()) await look(); else { why.value = true; opened(); } };
+  if (!why.value) return <Button small ref={button} disabled={busy.value} onClick={() => void begin()}>{busy.value ? COPY.there.looking : label}</Button>;
+  return <fieldset class="forget why-place" aria-label={label} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}><p>{where.why}</p><Pair><Button small look="firm" disabled={busy.value} onClick={() => void look()}>{busy.value ? COPY.there.looking : COPY.there.goOn}</Button><Button small disabled={busy.value} onClick={() => void choose('later')()}>{COPY.there.notNow}</Button></Pair></fieldset>;
+}
+
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
-  useAsks(); const lock = useLock(), refused = useRefused(), picking = useSignal(false), { pick } = q, choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
+  useAsks(); const lock = useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal')), refused = useRefused(), picking = useSignal(false), { pick } = q, choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
   // "Not now" is no way to begin. It stands under the others, and quieter.
-  const quiet = q.options.filter((o) => o.quiet);
-  const buttons = <><Pair>{q.options.filter((o) => !o.quiet).map((o, i) => <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
+  // While the reason is read, its own "Not now" is the only one.
+  const { where } = t, why = useSignal(false), options = q.options.filter((o) => !why.value || o.key === 'here'), quiet = options.filter((o) => o.quiet);
+  const buttons = <><Pair>{options.filter((o) => !o.quiet).map((o, i) => o.key === 'here' && where ? <ThereNow key={o.key} why={why} where={where} label={o.label} choose={choose} lost={refused.say} /> : <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
   // Two ways of the same weight: neither is the one we would like.
   if (t.doubt) return <div class="gutter-card stack"><p class="second">{q.text}</p><Pair>{q.options.map((o) => <Button key={o.key} small look="firm" disabled={lock.busy} onClick={() => void (o.key === 'go' ? choose(o.key)() : lock.open(choose(o.key)))}>{o.label}</Button>)}</Pair>{lock.gate}</div>;
   if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
@@ -200,7 +212,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} quiet={!!t.near} /></div>}
       {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. On the page of a look the picture says how to say it. */}
       {t.alone?.try && !t.near && !beside && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
-      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
+      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} {!onlyGoogle && <To place={{ to: 'enter' }}>{t.alone.have}</To>}</FootNote>}
       {t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
@@ -232,8 +244,8 @@ function Follow({ id }: { id: string }) {
   // The records say "reading" until the whole answer is written, while its first figures are on the page already. So that state,
   // and a sentence the engine does not know yet, never take the place of what is shown.
   useEffect(() => { if ((v?.said || v?.doubt) && v.state !== 'reading') show(v); }, [v]);
-  // Nothing is there any more, or nothing that may be opened again: the page is the day, and its address is gone from the way back.
-  useEffect(() => { if (v && !v.said && !v.doubt && !answers.value.has(id)) void onItsWay(id).then((yes) => { const at = place.value; if (!yes && !answers.value.has(id) && at.to === 'turn' && at.id === id) go({ to: 'today' }, { replace: true }); }); }, [v]);
+  // Nothing is there any more, or nothing that may be opened again: the page is the day, and its address is gone from the way back. Whoever has the bar in hand by then keeps it: after a reload their words are back in it before the engine is there.
+  useEffect(() => { if (v && !v.said && !v.doubt && !answers.value.has(id)) void onItsWay(id).then((yes) => { const at = place.value; if (!yes && !answers.value.has(id) && at.to === 'turn' && at.id === id) go({ to: 'today' }, { replace: true, stay: bar.held() }); }); }, [v]);
   return null;
 }
 

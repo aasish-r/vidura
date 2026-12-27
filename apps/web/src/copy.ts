@@ -6,13 +6,15 @@ import type { PlaceName, Word } from './routes.ts';
 export const WORDS: Record<Word, string> = { day: 'Day', tasks: 'Tasks', track: 'Track', notes: 'Notes' };
 export const SIDES = { work: 'Work', personal: 'Personal' } as const;
 
+export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time' } as const;
 
 /** What each place is called beside the back arrow and in the window's title. */
 export const NAMES: Record<PlaceName, string> = {
   today: 'Day', day: 'Day', week: 'Timetable', night: 'Day', words: 'What you said', said: 'What you said', turn: 'Answer', care: 'Day',
-  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', health: 'Medicines',
+  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health',
   notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', known: 'What Vidura knows', card: 'Always with Vidura', fact: 'Known',
   used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key', devices: 'Your devices', device: 'Device', link: 'A second device', enter: 'I have used Vidura before',
+  groups: 'Your groups', group: 'Group', groupInvite: 'Invite', groupOut: 'Group', join: 'A group',
 };
 
 export const COPY = {
@@ -40,6 +42,7 @@ export const COPY = {
   },
   asksYou: 'Vidura asks',
   cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'A page in a browser cannot ring. It waits in your day.', open: 'Open settings' },
+  there: { goOn: 'Go on', notNow: 'Not now', looking: 'Looking where you are', lost: 'Your phone could not tell where you are just now. The hour stands.' },
   toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', rangOnce: 'Good. I have just rung once, so that you know how it looks. If you saw nothing, look in the settings of this browser and of your device.', ringFailed: 'That did not work just now. It waits in your day, and I ask again another time.', planMyWeek: 'Plan my week',
   tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before' },
@@ -60,7 +63,7 @@ export const COPY = {
     ],
     leaves: { title: 'To Google', text: 'That you use Vidura, and when you read your calendar there. The events come from there to this device. What an event is called goes to no model.', when: 'Only when you tap' },
     read: (n: number, cut: boolean) => `${n === 0 ? 'Nothing stands in your calendar for the next 90 days.' : n === 1 ? 'One event from your calendar.' : `${n} events from your calendar.`}${cut ? ' There were more than I take in, so the later ones are missing.' : ''}`,
-    refused: 'Then I read no calendar.', failed: 'Google did not hand the calendar over, so nothing was changed.', late: 'That took too long, so I read nothing. Tap again when you like.', notAsked: 'Somebody sent you here with an answer I did not ask for. I read nothing.',
+    refused: 'Then I read no calendar.', mayTry: 'You can try your Google calendar in this browser now.', failed: (no?: number) => `Google did not hand the calendar over${no ? `, with the number ${no}` : ''}, so nothing was changed.`, late: 'That took too long, so I read nothing. Tap again when you like.', notAsked: 'Somebody sent you here with an answer I did not ask for. I read nothing.',
     otherLeave: 'Google gave me something else than I had asked for, so I read nothing.', nowhere: 'This window keeps nothing, so I could not tell Google’s answer from another. I asked for nothing.',
     gaveBack: 'Everything from your calendar is gone here, and Google has taken the leave back.', notBack: 'Everything from your calendar is gone here. I could not see Google take the leave back. What I had ends within the hour, and you can end it at Google yourself.', atGoogle: 'Your connections at Google',
   },
@@ -77,6 +80,8 @@ export const COPY = {
   invite: { have: 'You have an invite.', adults: 'Vidura is for adults, 18 and over.', early: 'This is an early version.', alone: 'Please do not rely on it alone.', copy: 'With the invite, a locked copy of your records is kept on our server, so that your other devices can have them. We can’t open it.', use: 'I am 18 or over. Use my invite', notNow: 'Not now', kept: 'Not used yet' },
   makers: { next: 'What goes next', went: 'What went to the people who make Vidura', all: 'Read the questions', wish: 'It is a wish: something Vidura cannot do', look: 'Show me what goes', thisGoes: 'This is all that goes, with the month, whether it is a wish, and where you use Vidura. Read it: I do not recognise every name. Change it as you like.', send: 'Send it', leave: 'Leave it' },
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
+  /** `where`: where a file lies, under its name (engine, files.ts). */
+  file: { save: 'Save', fetching: 'Fetching it.', where: { only: 'On this device only, until you have an account', going: 'On its way to your other devices', waiting: 'Waiting for a connection', full: 'On this device only. There is no room left for it in the cloud', lone: 'On this device only. There is room for more once a second way in opens your records', kept: 'Kept encrypted, on all your devices', elsewhere: 'Still only on the device where you gave it to me' } },
   saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', 
   savedHalf: 'It did not get there, and part of a file may be left in that place. Take it away before you try again.',
   forgetAll: 'Forget everything', forgetYes: 'Yes, forget it all', keepAll: 'Keep it all',
@@ -92,8 +97,10 @@ export const COPY = {
   },
   newer: { app: 'A newer Vidura wrote these records. Update the app on this phone to open them.', load: 'Load the page again', getting: 'Getting the newer one.', away: 'I could not get it just now. Your records are safe where they are. Try again when there is a connection.' },
   lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
-  medicinesToday: 'Medicines today', nothingHere: 'There is nothing here any more.',
-  handed: 'Handed over', handOver: 'Hand over a statement or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`,
+  every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', comingUp: 'Coming up', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
+  rowsWait: (n: number) => `${n === 1 ? 'One result waits' : `${n} results wait`} for your look.`, lookOver: 'Look them over',
+  putRight: 'put right by you', thisIsRight: 'This is right', leaveOut: 'Leave it out', takeIn: 'Take it in again', whatIRead: 'What I read', labs: 'What labs measured', openNow: 'Opening it.',
+  handed: 'Handed over', handOver: 'Hand over a statement, a lab report or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`,
   onlyPapers: 'I can take a PDF or a picture.', tooBig: 'A file can be 25 MB at most, and not empty.', notHanded: 'I could not take that file. Nothing was changed.',
   again: 'Try again', call: (number: string) => `Call ${number}`,
   trouble: {
@@ -122,6 +129,9 @@ export const COPY = {
     device: { mine: 'It is mine', notMine: 'Not mine', number: 'The number on the screen of that device', where: 'On that device, open You and then Your devices.', why: 'Why?',
       whyNote: 'It is you on another device, or somebody who has seen the key. Until that is said, the key does not count. “Not mine” shuts out everybody who came in with it and ends the key. Then make a new one.', lost: 'Is it lost?', out: 'Shut it out', outBoth: 'Shut out both', outOnly: 'Only the device', not: 'Not lost', close: 'Close this way in', closeNote: 'It will open nothing any more. Your devices stay as they are.', thisOne: 'This is the device you are holding.', leave: 'Close Vidura here', leaveWithout: 'Close it without the files', leaveStill: 'Yes, close this one', leaveNote: 'For a device that is not yours, or not yours any more. It lets go of everything it holds. Your other devices and the locked copy stay as they are.' },
     link: { code: 'A code for your other device', show: 'Point your other device’s camera at this.', how: 'With it your other device finds this one. It opens nothing before both show the same number and you say yes on both. If this one has the camera, open “Let another device in” on the other, and point this one at it. The code is good for ten minutes.', copy: 'Copy the link', notCopied: 'I could not copy it. Use the code above.', waiting: 'Waiting for the other device.', oldAsks: 'Is your new device here, showing this number?', oldWhy: 'It will open all your records. If somebody told you this number or sent you here, say no.', newAsks: 'Does the other device show this number?', yes: 'It is the same', no: 'It is not', again: 'Start again', done: 'Done', paper: 'Use my key on paper' },
+    google: { go: 'Continue with Google', about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are locked on your device, and the key lies in your own Google account. No sentence goes to an AI model before you say yes.', still: 'Then your records open on your other devices too.', busy: 'One moment. I am speaking to Google.', no: 'You said no at Google. Nothing was changed.', notAsked: 'That answer from Google does not fit what was asked here. Please try again.', noAnswer: 'Google did not answer. Nothing was changed. Please try again.', noFolder: 'Google did not give me the place where your key lies. Please try again, and leave its box ticked.', late: 'That took too long. Please try again.', cannot: (no?: number) => `This phone could not ask Google${no ? `, with the number ${no}` : ''}. Nothing was changed.`,
+      none: 'Your key is not in this Google account. Was it another one?', another: 'Use another account', notNow: 'Not now', invite: 'I have an invite', inviteField: 'The link of your invite, or its code', inviteUse: 'Continue with it', inviteNot: 'That is no invite. Its link ends in ten letters and numbers.',
+      noRecordsApp: 'There are no records for this Google account yet. Was it another account?', noRecords: 'There are no records for this Google account yet. Was it another account? If you have an invite, open its link first.', over: 'What this Google account opened was forgotten. A new invite begins anew.', /** Nobody could tell that they were in: the page before and the page after began with the same words (the owner, 27 December 2026). */ first: 'You are in. Tell me the first thing.', back: 'You are in. Your records are here.', used: 'This invite was used already. If that was you, tap Continue with Google with the same account.', anew: 'This begins anew. What this device kept before goes.', gate: 'This needs your Google account.', goOn: 'Go on' },
     told: 'Who can open your records',
     asked: { stop: 'Stop it', leave: 'It was me' },
     enter: { passkey: 'Use {mine}', cannot: 'This browser cannot open your records with {lock}. The other two ways work.', byPaper: 'Use my key on paper', paper: 'Your key on paper', open: 'Open', other: 'Use my other device', usedWhy: 'It may also be too old, or a letter in it is wrong. Whoever gave it to you can give you a new one.', note: 'Without one of these, nobody can open your records. Vidura cannot either.' },

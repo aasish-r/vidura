@@ -12,8 +12,13 @@
 - *The point in the name of the unit.* No page could forget it. But it is no unit, and an older version would print it. Not taken.
 - *The smallest unit, as with paise.* True on every version, and in words that stand on no paper. Not taken.
 
-Held by: `packages/engine/test/reads-two.test.ts` "what a later version wrote about a report"
+**On since 27 December 2026,** by the lead's word: only the owner's own devices use Vidura, and all of them read the mark. `labs` in the engine's `Options` switches the writing, and the app passes it (`apps/web/src/start.ts`). A version from before 25 December that opens such records shows no value of a report, keeps all of it, and shows it once it is updated. **There is no way back:** taking the switch out again leaves what was written, and it is still read.
+
+Held by: `packages/engine/test/lab-older.test.ts` "an older version shows no figure of a report"
+Held by: `packages/engine/test/lab.test.ts` "no page shows a figure without its point"
 
 **The four questions.** 1. New to read: nothing. 2. and 3. Nobody gains anything by it. 4. When a page forgets to hand `decimals` over, a figure is a million times too large. That cannot be overlooked, and the test above looks at every page for it.
 
 **What would change our mind.** A value that needs more than six places. Then the field says more, and nothing else changes.
+Held by: `packages/engine/test/reads-two.test.ts` "what a later version wrote about a report"
+Held by: `packages/engine/test/lab.test.ts` "switched off, a report is kept like any other file"

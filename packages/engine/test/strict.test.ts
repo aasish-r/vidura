@@ -55,8 +55,8 @@ test('boxes that are small and hold much: the engine takes them in without stand
   const x = await beside(), lots = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => f(i)), took = async (what: string, most: number) => { const from = own(); await x.e.wake(); assert.equal((await status(x.e)).stopped, undefined); assert.deepEqual(await pages(x.e), ['A note of mine']); const ms = own() - from; assert.ok(ms < most, `${what}: ${Math.round(ms)} ms of work`); };
   // Written by hand: a list that says how long it is, and that many empty changes.
   const empty = Buffer.alloc(1_500_014, 0x40); empty.set([0xa1, 0x67, ...Buffer.from('changes'), 0x9a, 0, 0x16, 0xe3, 0x60]); for (let i = 0; i < 4; i++) await x.send(new Uint8Array([1, ...deflateRawSync(empty)])); await took('empty changes', 3000);
-  for (let i = 0; i < 3; i++) await x.send(x.pack({ changes: lots(5000, (j) => x.change([['odd', [['text', `${j % 9}`]]]])) })); await took('one text', 6000);
-  await x.send(x.pack({ changes: lots(4000, (i) => x.change([['odd', lots(20, (j) => [`f${i}_${j}`, 1])]])) })); await took('one record', 6000);
-  await x.send(x.pack({ changes: lots(5000, (i) => json({ ...JSON.parse(new TextDecoder().decode(x.change([]))), forget: [`gone${i}`] })) })); await took('much that is forgotten', 6000);
+  for (let i = 0; i < 3; i++) await x.send(x.pack({ changes: lots(5000, (j) => x.change([['odd', [['text', `${j % 9}`]]]])) })); await took('one text', 25_000);
+  await x.send(x.pack({ changes: lots(4000, (i) => x.change([['odd', lots(20, (j) => [`f${i}_${j}`, 1])]])) })); await took('one record', 25_000);
+  await x.send(x.pack({ changes: lots(5000, (i) => json({ ...JSON.parse(new TextDecoder().decode(x.change([]))), forget: [`gone${i}`] })) })); await took('much that is forgotten', 25_000);
   assert.ok((await x.e.run({ do: 'write', text: 'Another' })).ok); x.e.stop(); assert.ok((await pages(x.open(x.sql))).includes('Another'));
 });

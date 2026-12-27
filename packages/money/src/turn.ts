@@ -3,7 +3,7 @@
 // Never of a mail either: it is one line without the ones beside it, and what is kept of it does not always say who paid.
 import type { Happening, Id } from '@vidura/core';
 import { type Draft, gap, leg, total, whole } from './draft.ts';
-import { noise } from './match.ts';
+import { noise } from './noise.ts';
 import { named } from './payee.ts';
 import type { Line } from './statement.ts';
 import { telling } from './text.ts';

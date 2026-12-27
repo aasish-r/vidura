@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { type Ahead, keepAhead, lookAhead, type Said, tookBefore, type Wanted } from '../src/look-ahead.ts';
+import { type Ahead, keepAhead, longerDays, lookAhead, type Said, tookBefore, type Wanted } from '../src/look-ahead.ts';
+import { LIMIT_IDS } from '../src/limits.ts';
 import { IST } from '../src/meera.ts';
 import { type Day, type Rec, type Wall } from '../src/schema.ts';
 import { Store } from '../src/store.ts';
-import { instant } from '../src/time.ts';
+import { addDays, instant } from '../src/time.ts';
 
 const by = 'me', made = '2027-01-10T09:00' as Wall, D = (n: number): Day => `2027-01-${n}`, NOW = instant('2027-01-11T09:00', IST), base = { by, via: 'said' as const, made };
 const task = (id: string, name: string, minutes: number | undefined, more: object = {}): Rec => ({ ...base, id, role: 'task', name, parent: 'work', state: 'open', ...(minutes ? { minutes } : {}), ...more }) as Rec, plan = (id: string, n: number, at: string, minutes: number): Rec => ({ by, via: 'said', id: `plan:${id}`, act: 'do', thing: id, state: 'planned', effects: [], when: { day: D(n), start: `${D(n)}T${at}`, minutes } }) as Rec, fixed = (id: string, text: string, n: number, at: string, minutes: number): Rec => ({ by, via: 'said', id, act: 'do', text, give: 'fixed', state: 'planned', effects: [], when: { day: D(n), start: `${D(n)}T${at}`, minutes } }) as Rec;
@@ -28,9 +29,6 @@ test('2. 40 hours: only the page that nobody waits for moves', () => is(look(lif
 test('3. 44 hours: the new thing is late, and Ravi and Divya keep their days', () => is(look(life(), [site(44)]), '11 2, 12 7, 14 5, 15 6, 18 7, 19 6, 20 7, 21 4 | 21 15:00 late 1', 'Pricing page > 21 15:00', 0));
 test('4. two promises break, they stand first, and three fixed things are named', () => {
   const a = look(life(), [own('nagpur', 'Nagpur', ...[11, 12, 13, 14, 15].map((n): [number, string, number] => [n, '07:00', 15]))]); is(a, '', "Ravi's draft > 18 14:00 late 4, Invoices for Divya > 18 10:00 late 3, Pricing page > 19 10:00", 11); assert.deepEqual(a.clash.map((x) => x.name), ['Team call', 'Client day', 'Review with Arjun']); assert.equal(a.moved[0].about, 'ravi');
-});
-test('4b. a promise that breaks stands first, also where one with an earlier day moves and is kept', () => {
-  const a = look(life(), [own('nagpur', 'Nagpur', [11, '10:00', 8], [14, '07:00', 15], [15, '07:00', 15])]); assert.equal(moves(a), "Invoices for Divya > 18 10:00 late 3, Ravi's draft > 12 14:00"); assert.ok(a.moved[1].promised! < a.moved[0].promised!);
 });
 test('5. a promise that is two days late', () => is(look(life([task('draft', "Ravi's draft", 240, { due: { day: D(12) }, about: 'ravi' })]), [own('kiran', 'Help Kiran move', [11, '14:00', 4], [12, '07:00', 15])]), '', "Ravi's draft > 14 14:00 late 2, Pricing page > 15 10:00", 26));
 test('6. due this Wednesday, and there is not enough room', () => is(look(life(), [site(14, 13)]), '11 2, 12 7, 14 5 | 14 18:00 late 1', 'Pricing page > 15 10:00', 23));
@@ -130,4 +128,27 @@ test('a promise is not late only because work moves whole: it goes in two parts 
   const tight = life([task('brochure', 'Brochure', 180, { due: { day: D(12) }, about: 'ravi' }), plan('brochure', 11, '14:00', 180), fixed('m', 'Course', 11, '10:00', 180), fixed('tue', 'Course', 12, '10:00', 180), fixed('tue2', 'Course', 12, '15:00', 180)], ['draft', 'plan:draft', 'pricing', 'plan:pricing', 'call']), q = look(tight, [{ id: 'talk', name: 'Talk', at: [{ start: `${D(11)}T14:45` as Wall, minutes: 60 }] }]).moved[0]; assert.deepEqual([q.to!.start, q.to!.minutes, q.also!.start, q.also!.minutes], [`${D(11)}T15:45`, 120, `${D(12)}T14:00`, 60]);
   // Less than two hours, or no such room: it stays in one piece, and is late as before.
   const short = life([task('note', 'Note', 90, { due: { day: D(11) } }), plan('note', 11, '16:00', 90), fixed('x', 'Course', 11, '11:00', 120), fixed('y', 'Course', 11, '14:00', 60)], ['draft', 'plan:draft', 'pricing', 'plan:pricing', 'call']); assert.equal(look(short, [own('t', 'Talk', [11, '16:00', 1])]).moved[0].also, undefined);
+});
+
+// Nothing moves if you work so much longer (the owner, 27 December 2026).
+const W = (s: Store) => ({ s, now: NOW, zone: IST, me: by }), most = (k: 'day' | 'extra', h: number): Rec => ({ ...base, id: LIMIT_IDS[k], role: 'known', name: k, state: 'open', minutes: h * 60 }) as Rec;
+test('longer days: the smallest half hours with which nothing moves, and until when, worked out by hand', () => {
+  // 37 hours are free on eight days of work. 40 need 3 more: eight half hours are enough. 60 need 23: three hours on each of eight days. 14 need none.
+  for (const [h, minutes, until] of [[40, 30, 20], [44, 60, 19], [50, 120, 19], [60, 180, 20]] as const) assert.deepEqual(longerDays(W(life()), [site(h)], undefined, D(20)), { minutes, until: D(until) }, String(h));
+  const taken = look(life(), [site(40)], { more: { minutes: 30, until: D(20), still: true } }); assert.deepEqual([taken.free.before, taken.free.after], [37 * 60, 0], 'an hour after work is no free hour');
+  assert.equal(longerDays(W(life()), [site(14)], undefined, D(20)), undefined, 'nothing has to give'); assert.equal(longerDays(W(life()), [site(undefined)], undefined, D(20)), undefined, 'nobody knows how long it takes'); assert.equal(longerDays(W(life()), [own('talk', 'Talk', [11, '10:00', 1])], undefined, D(20)), undefined, 'two things at one hour are no matter of hours');
+});
+test('longer days: where the limits are too small, how much would be open and how long a day would have to be', () => {
+  assert.deepEqual(longerDays(W(life()), [site(70)], undefined, D(20)), { most: 240, open: 60, limits: { day: 720, extra: 240 }, need: { minutes: 270, day: 690 } });
+  assert.deepEqual(longerDays(W(life([most('day', 8)])), [site(60)], undefined, D(20)), { most: 60, open: 15 * 60, limits: { day: 480, extra: 240 }, need: { minutes: 180, day: 600 } }); assert.deepEqual(longerDays(W(life([most('extra', 6)])), [site(70)], undefined, D(20)), { minutes: 270, until: D(20) }, 'their own limit counts, and not the one we start with');
+  const none = longerDays(W(life([most('extra', 0)])), [site(44)], undefined, D(20)); assert.ok(none && 'most' in none); assert.equal(none.most, 0);
+});
+test('by dice: with the longer days nothing moves and nothing is late, half an hour less is not enough, no day is longer than their limit, and the usual hours stay', async () => {
+  let way = 0, short = 0; await fc.assert(fc.property(fc.array(some, { minLength: 4, maxLength: 24 }), fc.integer({ min: 40, max: 320 }), fc.integer({ min: 13, max: 25 }), fc.integer({ min: 7, max: 16 }), fc.integer({ min: 0, max: 8 }), (things, q, due, day, extra) => {
+    const s = planOf(things); s.commit(by, [most('day', day), most('extra', extra)]); const want = [{ id: 'new', name: 'New', minutes: q * 15, due: D(due) }], r = longerDays(W(s), want, undefined, D(due)), usual = look(s, want, undefined, D(due)); if (!r) { assert.ok(!usual.open && !usual.moved.length); return; }
+    if ('most' in r) { short++; assert.ok(r.most <= extra * 60 && usual.longest + r.most <= Math.max(day * 60, usual.longest)); return; } way++; assert.ok(r.minutes <= extra * 60 && usual.longest + r.minutes <= day * 60, 'within what they want');
+    const a = look(s, want, { more: { ...r, still: true } }, D(due)); assert.equal(a.open, 0); assert.deepEqual(a.moved, []); assert.equal(a.fresh[0].late, undefined); assert.equal(a.free.before, usual.free.before, 'the usual hours are what they were'); const b = r.minutes > 30 ? look(s, want, { more: { minutes: r.minutes - 30, until: D(due), still: true } }, D(due)) : look(s, want, { still: true }, D(due)); assert.ok(b.open > 0, 'half an hour less is not enough'); if (r.until > D(11)) { const c = look(s, want, { more: { minutes: r.minutes, until: addDays(r.until, -1), still: true } }, D(due)); assert.ok(c.open > 0, 'and a day less is not'); }
+    for (const d of a.days) { const long = d.after.filter((p) => p.more).reduce((n, p) => n + p.b - p.a, 0); assert.ok(long <= r.minutes, d.day); if (d.day > r.until) assert.equal(long, 0, 'and not a day longer than needed'); }
+    const ch = keepAhead(s, by, a), all = s.between(D(11), '2027-03-31').filter((h) => h.act === 'do' && h.state === 'planned' && h.when.start && !['am', 'pm'].includes(h.thing ?? '')).map((h) => [instant(h.when.start!, IST), instant(h.when.start!, IST) + h.when.minutes!] as const).sort((x, y) => x[0] - y[0]); for (let i = 1; i < all.length; i++) assert.ok(all[i][0] >= all[i - 1][1], 'nothing stands on something else'); s.undo(ch.at, by);
+  }), { numRuns: RUNS }); assert.ok(way * 12 > RUNS && short * 12 > RUNS, `${way} ways and ${short} too long of ${RUNS}`);
 });

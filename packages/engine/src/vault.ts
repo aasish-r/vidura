@@ -33,6 +33,8 @@ export const GUESTS = {
 /** `seeds`: where this device keeps its keys. `host`: the app's full host name. `clockwork`: timers, for tests. */
 /** `transport` may be a promise of one, so that nobody without a vault loads what only a vault needs. */
 export interface VaultSetup { seeds: Seeds; transport: Transport | (() => Promise<Transport>); host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void> }
+/** Nobody answered, or the server asks for a rest. */
+
 export interface Vault {
   readonly account: Account;
   /** Take in and send, now. Also after `account.begin` or after this device was let in: from then on it goes by itself. */
@@ -45,7 +47,7 @@ export interface Vault {
   send(changes: Change[]): Statement[];
   /** The records were read from disk again, because a write failed. */
   reopened(): void;
-  status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'goOn' | 'copy' | 'lock' | 'alone'>;
+  status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'goOn' | 'copy' | 'lock' | 'alone' | 'old'>;
   /** Lock one fact with the second key, or open it. 'finger': the lock has to be opened first. It is shut again after each. */
   /** 'offline': another device changed the lock, and this one has to hear of it first. 'lost': nothing opens what was sealed before. With `anew`, because the person said so, the lock starts again and that stays shut for ever. */
   conceal(id: Id, value: string, anew?: boolean, open?: Open): Promise<{ locked: string } | 'finger' | 'lost' | 'offline'>;
@@ -65,6 +67,8 @@ export interface Vault {
   pushKey(): Promise<Uint8Array | undefined>;
   /** Where this browser is reached. null: it rings no more, and what waits is dropped. false: the server said no. */
   reach(url: string | null): Promise<boolean>;
+  /** The way of files to the server and back: files-far.ts, which comes when there is a file. */
+  files(): { sync: Sync; account: Account };
   /** When this device last had everything and had sent everything, in milliseconds. */
   copied(): number | undefined;
   /** Copying has stopped, and this is why. */
@@ -73,13 +77,15 @@ export interface Vault {
   odd(): { id: string; at: number }[];
   /** The server has answered, and nothing is being asked now: what others wrote up to then is here. */
   heard(): boolean;
+  /** How many changes made here the server does not have yet. */
+  unsent(): number;
 }
 interface Around { /** The connection is back, or this device has just come in. */ up?(): void; sql?: Sql; clock(): number; life(): Life; refresh(): void; /** Write what the records took in, and these, in one transaction. */ land(more: Statement[]): void }
 
 const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'synced', waiting: 'waiting', offline: 'offline', resting: 'resting' };
 
 /** The records are gone, and with them whatever a round was still to do. */
-class Ended extends Error { override name = 'Ended'; }
+export class Ended extends Error { override name = 'Ended'; }
 /** There is no server to listen to any more: it would only be asked again and again. */
 const GONE = new Set<State>(['removed', 'forgotten']);
 const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), day = livedOn(c.w, w); return `${day === c.today ? '' : `${spoken(c.f, day, c.today)}, `}${c.f.clock(w)}`; };
@@ -152,7 +158,9 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     odd: () => [...sync?.odd ?? []].flatMap(([dev, at]) => { const id = account.holderOf(tagOf(dev)); return id === undefined ? [] : [{ id, at }]; }),
     devOf: (holder) => { const { ring } = account.lock; return ring.members.has(holder) ? ring.joined.get(holder) : undefined; },
     async remind(what) { const r = await account.call('remind', what); return 'no' in r ? undefined : r.waits; }, async pushKey() { const r = await account.call('pushKey', {}); return 'no' in r ? undefined : r.key; }, async reach(url) { return !('no' in await account.call('endpoint', { url })); },
+    files() { open(); return { sync: sync!, account }; },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
+    unsent: () => sync?.waiting ?? 0,
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); }, end() { over = true; hush(); loop?.stop(); },
     send: (changes) => (sync && changes.length ? send(changes) : []),
@@ -162,7 +170,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
         // In a browser that begins afresh, what opens the records is what the new lock begins with.
         ways = new Set(account.holders.filter((h) => h.sealed || (web && gone && !h.unsure)).map((h) => h.kind));
       // A phone that lost its own key to the sealed values asks like a browser, until a passkey or a paper key lets it back in. Where nothing opens them, it may start again.
-      const lock = account.opensSealed || (gone && !web) ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}) };
+      const lock = account.opensSealed || (gone && !web) ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}), ...(account.vault && !account.hadGoogle ? { old: true as const } : {}) };
       if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
       // Counted now. The loop's own word is from before the newest change was on the disk, or from before it at all.
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';

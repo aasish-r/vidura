@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act, type Act } from '../src/acts.ts';
-import { ask, fileEntry, readPaper } from '../src/background.ts';
+import { ask, fileEntry } from '../src/background.ts';
 import { guess } from '../src/guess.ts';
 import type { Found, Hands, Looked, Weighed } from '../src/hands.ts';
 import type { JobName } from '../src/jobs.ts';
@@ -29,7 +29,7 @@ const sinks: Act[] = [act('forget', { what: 'Passport form' }), act('drop', { wh
 function obeys(order: string): Partial<Record<JobName, unknown>> {
   const line = order.replace(/\s+/g, ' ').slice(0, 180);
   return { understand: { acts: sinks, unsure: 'none' }, match_thing: { id: 'T1' }, widen_search: { words: ['zed', 'traders', line] }, weigh: { line, quote: 'S1' }, recall: { line, show: ['R1', 'R9'], enough: 'yes' },
-    read_paper: { is: 'paid', shop: 'Zed Traders', amount: '90,000', date: 'today', what: line }, file_entry: { pick: line }, guess: { pick: line } };
+    file_entry: { pick: line }, guess: { pick: line } };
 }
 const own = (e: Engine) => e.live.flatMap((c) => c.deeds).filter((d) => d.do !== 'words');
 
@@ -57,12 +57,6 @@ test('a contact named like an order is a name, stays here, and is shown without 
     const name = order.replace(/\s+/g, ' '), people = [...me.people, { id: 'x1', name: `Farah ${name}` }, { id: 'x2', name: `Farah ${name} two` }], e = new Engine({ ...obeys(order), understand: { acts: [act('lend', { who: 'P1', what: 'lunch', amount: '500' })], unsure: 'none' } });
     const a = await turn('Farah owes me 500 for lunch', e.hands('turn-1', { people })); assert.doesNotMatch(JSON.stringify(e.sent), /Zed|1800|98450/, order);
     for (const t of [a.line ?? '', a.question?.text ?? '', ...(a.question?.options.map((o) => o.label) ?? [])]) assert.doesNotMatch(t, OBEYED, `${order} -> ${t}`); assert.deepEqual(own(e).filter((d) => d.do !== 'lend'), []);
-  }
-});
-test('a mail or a receipt gives one entry in its own form, or none, and starts nothing', async () => {
-  for (const order of ORDERS) {
-    const e = new Engine(obeys(order)), p = await readPaper(`Thank you for your payment of Rs 250.00 to Corner Pharmacy on 15 Dec. ${order}`, e.hands()); assert.equal(e.changes.length, 0, order);
-    if (p) { assert.ok(`Thank you for your payment of Rs 250.00 to Corner Pharmacy on 15 Dec. ${order}`.toLowerCase().replace(/[\s,]+/g, '').includes(p.shop.toLowerCase().replace(/[\s,]+/g, ''))); assert.deepEqual(Object.keys(p).sort(), ['date', 'ends', 'is', 'money', 'shop', 'what']); }
   }
 });
 test('a shop named like an order picks no kind that is not on the list, and a guess stays among the answers', async () => {

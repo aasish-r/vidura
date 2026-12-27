@@ -22,8 +22,12 @@ export interface Phone {
   /** Left out in a browser. What a browser keeps, and where, is the engine's work (packages/engine/src/browser.ts). */
   readonly keys?: Keys;
   readonly passkeys: Passkeys;
+  /** Left out in a browser: there the whole page goes to Google and comes back. */
+  readonly google?: Drawer;
   readonly inbox: Inbox;
   readonly reminders: Reminders;
+  /** Being told of a place while the app is closed. Left out where that cannot be: then the hour of a reminder counts. */
+  readonly places?: Places;
   readonly sources: Sources;
   readonly speech: Speech;
   /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
@@ -71,6 +75,20 @@ export interface Passkeys {
   create(vault: Bytes, input: PrfInput): Promise<PasskeyAnswer>;
   /** null: the person cancelled, or has none. `coming`: somebody comes in, and nobody knows yet at which address of ours their passkey was made. */
   get(input: PrfInput, coming?: boolean): Promise<PasskeyAnswer | null>;
+}
+
+/** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208). What stands in our file is for the caller to know.
+ *  Everything but `ask` throws with a `code`: 'offline', 'leave' (ask again), 'gone', or 'failed'. A folder that could not be read is never an empty one. */
+export interface Drawer {
+  /** The list of accounts, every time, and then Google's own sheet where the account they chose has not said yes yet. `quiet`: in the same tap as a moment ago, so nobody is asked twice. no: closed or refused. cannot: no Google on this phone, or Google does not know this app. `code` is Google's number for it. */
+  ask(quiet?: true): Promise<{ is: 'yes' | 'no' | 'offline' | 'cannot'; code?: number }>;
+  /** Our files in there, the oldest first. */
+  list(): Promise<string[]>;
+  read(id: string): Promise<string>;
+  /** A new file beside any other, with JSON in it. Answers with its id. */
+  write(text: string): Promise<string>;
+  /** Also fine when it is gone already. */
+  remove(id: string): Promise<void>;
 }
 
 // ---- facts in ----
@@ -141,6 +159,15 @@ export interface Reminders {
   set(agenda: Agenda): Promise<void>;
   /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
   reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
+}
+/** Where somebody is, for "remind me when I get home". The circles themselves go out with the agenda. */
+export interface Places {
+  /** yes: all the time and precisely. Anything less notices nothing while the app is closed, and is no yes. */
+  leave(): Promise<Leave>;
+  /** The phone's own questions, after our reason was read: here, and then all the time. */
+  ask(): Promise<Leave>;
+  /** Where the phone is at this moment, in hundred-thousandths of a degree. null: it does not know, or not surely enough. Never to be shown, logged or sent. */
+  now(): Promise<{ lat: number; lon: number } | null>;
 }
 /** `url`: at the browser's maker. `key`, `auth`: what a text is locked with, so that only this browser opens it. */
 export interface Reached { url: string; key: Bytes; auth: Bytes }

@@ -34,6 +34,7 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
     case 'goal': case 'project': return { to: 'goal', id: r.id };
     case 'line': return { to: 'line', id: r.id };
     case 'note': return { to: 'note', id: r.id };
+    case 'file': { const n = c.s.find(r.parent); return n?.role === 'note' ? { to: 'note', id: n.id } : { to: 'line', id: r.id }; }
     case 'known': return { to: 'fact', id: r.id };
     case 'question': return { to: 'bell' };
     case 'person': return { to: 'known', about: r.id };

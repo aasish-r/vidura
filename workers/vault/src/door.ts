@@ -2,7 +2,7 @@
 // locked notes that lead a paper key to its vault, and the mailboxes two devices meet in. Asking it for something it does
 // not have never writes a row. Beside them stand three sums of people (docs/measuring/how.md): the door is told that somebody moved, and not who.
 import { DurableObject } from 'cloudflare:workers';
-import { TIMES } from '@vidura/sync/protocol';
+import { SHELF, TIMES } from '@vidura/sync/protocol';
 import { group, monthOf, stepsFrom } from '@vidura/server';
 import type { Env } from './env.ts';
 
@@ -11,6 +11,8 @@ const same = (a: ArrayBuffer, b: Uint8Array): boolean => { const x = new Uint8Ar
 
 /** The word for invites of our own checks. Whoever comes with one is no person, and is counted nowhere. */
 export const CHECK = 'check';
+/** The word for an invite that makes a shelf, which several people share (docs/decisions/212). A shelf is no person either. */
+export const NOBODY = new Set([CHECK, SHELF]);
 
 export class Door extends DurableObject<Env> {
   sql = this.ctx.storage.sql;
@@ -29,7 +31,7 @@ export class Door extends DurableObject<Env> {
   /** `how`: a word of the owner's for a whole batch, such as `friends`. It says which way people come, and goes with the invite. */
   async invite(codes: Uint8Array[], until: number, how = '', opens: string[] = []): Promise<void> {
     for (const c of codes) { this.sql.exec('INSERT OR IGNORE INTO invite(code, until, ring) VALUES(?, ?, NULL)', buf(c), until); if (how) this.sql.exec('INSERT OR IGNORE INTO way(code, how) VALUES(?, ?)', buf(c), how); for (const w of opens) this.sql.exec('INSERT OR IGNORE INTO opens(code, what) VALUES(?, ?)', buf(c), w); }
-    if (how !== CHECK) this.count('invited', how, codes.length);
+    if (!NOBODY.has(how)) this.count('invited', how, codes.length);
     await this.wake(until);
   }
   /** One invite, one ring. The same ring may ask again for a day, because an answer can get lost on the way back. Then the
@@ -47,7 +49,7 @@ export class Door extends DurableObject<Env> {
   /** What this code opens for the vault that it makes. */
   opensOf(code: Uint8Array): string[] { return this.sql.exec<{ what: string }>('SELECT what FROM opens WHERE code = ?', buf(code)).toArray().map((r) => r.what); }
   /** The same code for a vault that exists already. It is spent like any other, once and for one vault; one that opens nothing stays as it was. */
-  async openFor(code: Uint8Array, ring: Uint8Array): Promise<string[] | null> { const what = this.opensOf(code); return what.length && await this.redeem(code, ring) ? what : null; }
+  async openFor(code: Uint8Array, ring: Uint8Array): Promise<string[] | null> { const what = this.opensOf(code); return what.length && !what.includes(SHELF) && await this.redeem(code, ring) ? what : null; }
 
   find(name: Uint8Array): Uint8Array | null {
     const row = this.sql.exec<{ note: ArrayBuffer }>('SELECT note FROM note WHERE name = ?', buf(name)).toArray()[0];
@@ -90,7 +92,7 @@ export class Door extends DurableObject<Env> {
   /** Which way did the invite come that this code was? Its vault asks once, when it is made. False: a check of ours, and no person. */
   came(code: Uint8Array): boolean {
     const how = this.sql.exec<{ how: string }>('SELECT how FROM way WHERE code = ?', buf(code)).toArray()[0]?.how ?? '';
-    if (how === CHECK) return false; this.count('came', how); return true;
+    if (NOBODY.has(how)) return false; this.count('came', how); return true;
   }
   left(): void { this.count('left', ''); }
   /** Somebody was given the last of a day's tickets of this kind. If that is ordinary use, the limit is wrong. */

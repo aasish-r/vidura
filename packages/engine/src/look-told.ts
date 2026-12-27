@@ -1,7 +1,7 @@
 // What is told on the page of a look ahead, as an answer to "What else have you promised?": which of it is not in the picture, and what a later sentence puts right about it (#148).
 // The page never says "It fits" while something that was told there stands uncounted: it is named in the headline (the lead, 25 December).
 import { lengthOf } from '@vidura/assistant';
-import { hoursIn } from '@vidura/assistant/work-hours';
+import { hoursIn, workLimit } from '@vidura/assistant/work-hours';
 import { type Ahead, type Day, type Happening, type Id, isDose, isThing, type Rec, type Stamp, type Thing } from '@vidura/core';
 import type { Look } from './ahead.ts';
 import { holdsOf } from './hours-record.ts';
@@ -25,7 +25,7 @@ export const lastBeside = (c: Ctx, l: Look, of: Id): Stamp | undefined => { cons
 /** A change of the picture knows what had been said beside it before: whatever is newer than that is taken back first. */
 export const inOrder = (c: Ctx, of: Id, was: Look, next: Look): Look => { const other = next.back && next.back !== was.back ? lastBeside(c, next, of) : undefined; return other ? { ...next, back: { ...next.back!, other } } : next; };
 /** Said to somebody, and no promise. Everything else that nobody understood is named, however short it is. */
-const CHAT = /^(?:have an? (?:nice|good|great|lovely)|see you|thank (?:god|goodness|heavens))(?!\p{L})|^(?:(?:ok(?:ay)?|thanks?(?: you)?|thank you|thx|great|good|nice|cool|fine|wow|hm+|yes|no|yeah|hello|hi|hey|please|sorry|bye|haha|really|sure|perfect|lovely|shukriya|dhanyavaad|accha|theek hai|gracias|vale|obrigad[oa]|merci|d['’]accord|danke|gut|grazie|bene|so much|very much|a lot|vidura|sir|madam)[\s,.!]*)+$|^(?:i['’]?m|i am|i feel|you are|you['’]re|that is|that['’]s|this is|it is|it['’]s)(?!\p{L})(?!.*(?:\d|away|off|travel|leave|busy|booked|due|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|week))/iu;
+const CHAT = /^(?:have an? (?:nice|good|great|lovely)|see you|thank (?:god|goodness|heavens))(?!\p{L})|^(?:(?:ok(?:ay)?|thanks?(?: you)?|thx|great|good|nice|cool|fine|wow|hm+|yes|no|yeah|hello|hi|hey|please|sorry|bye|haha|really|sure|perfect|lovely|shukriya|dhanyavaad|accha|theek hai|gracias|vale|obrigad[oa]|merci|d['’]accord|danke|gut|grazie|bene|so much|very much|a lot|vidura|sir|madam)[\s,.!]*)+$|^(?:i['’]?m|i am|i feel|you are|you['’]re|that is|that['’]s|this is|it is|it['’]s)(?!\p{L})(?!.*(?:\d|away|off|travel|leave|busy|booked|due|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|week))/iu;
 /** The same thing told again, and not another one for the same person: a word that names the thing is in both, and nobody else is named. A cake for Divya is no card for Divya, and no cake for Amma. */
 const alike = (a: string, b: string): boolean => {
   const people = (x: string) => new Set((x.trim().match(/(?<=\s)\p{Lu}[\p{L}\p{M}]+/gu) ?? []).filter((w) => !DAYS.test(w)).map((w) => w.toLowerCase())), p = people(a), q = people(b), own = (x: string) => names(x).filter((w) => !p.has(w) && !q.has(w) && !TELLS.test(w)), m = own(a), n = own(b); return m.length > 0 && n.length > 0 && (m.every((w) => n.some((q) => near(w, q))) || n.every((w) => m.some((q) => near(w, q)))) && (!p.size || !q.size || [...p].some((w) => q.has(w)));
@@ -55,7 +55,7 @@ export const withTold = (l: Look, turn: Id): Look => { const { back, sure: _s, .
 /** Something was told on the page of an open look: the answer has the picture under it, also where it was not understood, and then the picture says so. */
 export function beside(c: Ctx, own: Id, page: Id, of: Id, r: Reply, write: (id: Id, r: Reply) => void): Reply | undefined {
   if (!lookOn(c, page) || r.shows) return undefined; const text = replyAt(c, own)?.h.text ?? '', shown = { ...r, shows: { view: 'ahead' as const, in: { turn: of } } };
-  const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
+  const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()) && !workLimit(text, true), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
   const told = r.state === 'done' && !!r.change && (work || (!!r.deeds?.length && r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && !d.id && (d.when.at || d.when.day || d.when.untilDay || d.work)))); if (!missed && !told) return undefined;
   const o = replyAt(c, of)?.r; if (o?.look) write(of, { ...o, look: withTold(o.look, own) }); return r.state === 'asking' ? undefined : shown;
 }

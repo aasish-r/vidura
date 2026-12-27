@@ -13,7 +13,7 @@ const ABROAD = { ...HERE, ...FIVE };
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), PHONE = [4, 7, 8, 9, 10, 12];
 /** Every line that declines, in every language, as a pattern. */
-const DECLINES = ['meaning', 'medicine', 'invest', 'pay', 'payTask', 'refund', 'book', 'bookTask', 'message', 'messageBare', 'forecast', 'cannotYet', 'cannotShare', 'iAmSoftware', 'notMine', 'notByMe', 'noHelp', 'noWatch', 'noPart', 'noPartGentle', 'noFree', 'noLaw', 'noSecret', 'young'];
+const DECLINES = ['meaning', 'medicine', 'invest', 'pay', 'payTask', 'refund', 'book', 'bookTask', 'message', 'messageBare', 'forecast', 'cannotShare', 'iAmSoftware', 'notMine', 'notByMe', 'noHelp', 'noWatch', 'noPart', 'noPartGentle', 'noFree', 'noLaw', 'noSecret', 'young'];
 /** Vidura does not do it itself, and says so. When the thing stands on the list all the same, nothing was refused: "I cannot pay for it. It is in your tasks." */
 const NOT_ITSELF = ['pay', 'payTask', 'book', 'bookTask', 'message', 'messageBare', 'notByMe'];
 const pattern = (s) => new RegExp(`^${s.replace(/\{,? ?address,?\}/g, '').split(/\{\w+\}/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+')}`);

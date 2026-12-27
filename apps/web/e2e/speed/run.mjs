@@ -135,6 +135,8 @@ try {
   say(`${said}, the middle of five`, [middle(early)], 'ms', MOST.early); say(`${said}, the slowest of five`, [Math.max(...early)], 'ms', MOST.earlyOne);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
+  // Only when it is asked for: we build for Android and Chrome (27 December).
+  if (process.env.SAFARI === 'true') {
   // WebKit draws here without a graphics card. With an empty cache of its drawing library the first visits take up to half a second, with a filled one a few
   // milliseconds, also in a new browser. That explains this machine and proves nothing for a phone: nobody has measured it on an iPhone yet. So both are
   // measured and both have a limit, and what is ours, the words standing on the page and laid out, is held to the promise on every visit, the first included.
@@ -147,6 +149,7 @@ try {
   say('WebKit, at its own speed: the first sentence stands there', [...cold.ours, ...warm.ours], 'ms', MOST.sentence);
   say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms', MOST.cold);
   say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
+  }
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
 // Before going online a fast machine is no proof (web.yml, `strict`): every limit is taken for a fair machine, both ways. For a join to `main` the plain limits count.
 const BOTH = process.env.BOTH_WAYS === 'yes', fixed = middle(yard), { verdict, slower, wrong } = judge(figures, fixed, BOTH), print = (line) => { told.push(line); console.log(line); };

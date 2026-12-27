@@ -197,6 +197,12 @@ main > .card { margin-top: 16px; }
 .look-head strong { font-weight: 600; }
 .look-head span { color: var(--ink-2); }
 .look-ahead > .voice { padding: 0 4px; min-height: 3lh; }
+.look-longer { background: var(--surface); border: 1px solid var(--edge-button); border-radius: var(--radius-card); padding: 11px 14px; min-height: 48px; width: 100%; text-align: start; color: var(--ink); font: var(--type-voice); }
+button.look-longer[aria-pressed='true'] { border: 2px solid var(--plan); padding: 10px 13px; }
+.limits-ways { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.limits form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-block: 4px 8px; font: var(--type-body); }
+.limits form .button { grid-column: 1 / -1; }
+[data-text='large'] .limits form { grid-template-columns: minmax(0, 1fr); }
 .look-ahead .segmented span { padding: 4px 8px; text-align: center; font-weight: 600; }
 .look-asks { background: var(--surface); border-radius: var(--radius-card); padding: 12px 14px; display: grid; gap: 10px; font: var(--type-second); }
 .look-asks.told { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding-block: 4px; }
@@ -223,6 +229,8 @@ main > .card { margin-top: 16px; }
 .look-bars i { flex: 1 1 0; min-width: 0; border: 1px solid var(--block-done); border-radius: 5px; background: var(--block-done); overflow: hidden; font: var(--type-label); padding-block: 3px; text-align: center; white-space: nowrap; text-overflow: clip; }
 .look-bars .is-free { background: var(--surface); border-color: var(--edge-button); }
 .look-bars .is-new { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
+/* After the usual hours: the same thing, and a line where the usual day ends. */
+.look-bars .more { border-inline-start: 3px double var(--surface); border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -2px; }
 .look-bars .is-moved { background: var(--ink-2); border-color: var(--ink-2); color: var(--on-attention-fill); }
 .look-bars .is-promise { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
 .look-bars .is-room { background: var(--surface); border: 1.5px dashed var(--ink-2); color: var(--ink); }
@@ -256,3 +264,4 @@ main > .card { margin-top: 16px; }
 [data-text='large'] .look-row, [data-text='large'] .look-days ol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 [data-text='large'] .look-row > :nth-child(1 of :not(.hidden)) { grid-column: 1 / -1; }
 .laptop .look-ahead { padding-inline: 0; max-width: 640px; }
+.listed.spent { margin-bottom: 20px; }

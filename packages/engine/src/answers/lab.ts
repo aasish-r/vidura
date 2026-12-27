@@ -1,11 +1,16 @@
 // The values of a lab on the pages: what they are, on which day, and the lab's own range beside them. Nothing here says what a value means, and no word or colour of it judges one.
+import { whereIs } from '../files.ts';
 import { addDays, type Day, type Id, type Thing } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken, upper } from '../format.ts';
 import { P } from '../further-lines.ts';
+import type { Card } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { draw, long } from './drawing.ts';
-import { type Value, valuesOf, valuesOn } from './lab-records.ts';
+import { isLabLine, isValue, type Value, valuesOf } from './lab-records.ts';
+
+/** Everything that was ever read of a line, the newest first. */
+export const valuesOn = (c: Ctx, line: Id): Value[] => (c.s.touching(line).filter((h) => isValue(h) && h.state === 'done') as Value[]).sort((a, b) => (a.when.day < b.when.day ? 1 : a.when.day > b.when.day ? -1 : a.id < b.id ? 1 : -1));
 
 /** Labs write "13.0 - 17.0". Said, it is "13.0 to 17.0". */
 export const plainRange = (s: string): string => s.replace(/^([\d.,]+)\s*[-–—−]\s*([\d.,]+)$/, '$1 to $2').replace(/^<\s*(?=\d)/, 'below ').replace(/^>\s*(?=\d)/, 'above ');
@@ -23,7 +28,7 @@ const valueRow = (c: Ctx, h: Value): Row => { const line = h.effects[0]?.thing, 
 export function reportPage(c: Ctx, paper: Thing) {
   const all = valuesOf(c, paper.id), h = all[0], who = whoseIt(c, paper); if (!h) return undefined;
   const rows = all.map((x) => ({ x, row: valueRow(c, x) })).sort((a, b) => Number(!!b.x.lab.crit) - Number(!!a.x.lab.crit)).map((x) => x.row), crit = all.some((x) => x.lab.crit);
-  return { title: who ? P.lab.of(who) : P.lab.paper, text: [crit ? P.lab.call : '', `${upper(long(c, h.when.day))}${h.lab.dated ? P.lab.dayOfReport : ''}. ${P.lab.values(all.length)}. ${P.lab.printedRange}`].filter(Boolean).join(' '), list: [], values: rows, open: { id: paper.id, name: P.lab.open }, forget: { id: paper.id, ask: P.forgetFact } };
+  return { title: who ? P.lab.of(who) : P.lab.paper, parent: { name: P.healthRecord, go: { to: 'health' as const } }, text: [crit ? P.lab.call : '', `${upper(long(c, h.when.day))}${h.lab.dated ? P.lab.dayOfReport : ''}. ${P.lab.values(all.length)}. ${P.lab.printedRange}`].filter(Boolean).join(' '), list: [], values: rows, open: { id: paper.id, name: P.lab.open, called: paper.name, type: paper.file?.type ?? '', ...whereIs(c, paper) }, forget: { id: paper.id, ask: P.forgetFact } };
 }
 /** How far back a line of a lab is shown: from its first value, with a little room. Reports come once or twice a year. */
 const over = (c: Ctx, first: Day) => { const from = addDays(first, -20); return { from: from < addDays(c.today, -40) ? from : addDays(c.today, -40), to: addDays(c.today, 14) }; };
@@ -41,3 +46,15 @@ function drawn(c: Ctx, t: Thing, all: Value[], first: Day) {
   if (new Set(all.filter((x) => x.effects.length).map((x) => x.when.day)).size < 2) return undefined; const { lo, hi, range } = all[0].lab;
   return draw(c, t, over(c, first), { per: 'day', ...(lo !== undefined || hi !== undefined ? { band: { lo, hi, text: P.lab.bandIs(plainRange(range ?? '')) } } : {}) });
 }
+/** Body: the newest report, what of it stands outside the lab's own range, and what has moved since the one before. One value is a figure. A line needs two. */
+export function labCards(c: Ctx, lines: Thing[]): { cards: Card[]; row?: Row } | undefined {
+  const own = lines.filter(isLabLine).map((t) => ({ t, all: valuesOn(c, t.id) })).filter((x) => x.all.length), papers = c.s.things('file').filter((p) => p.page === 'body' && p.state !== 'dropped' && !p.with).map((p) => ({ p, all: valuesOf(c, p.id) })).filter((x) => x.all.length).sort((a, b) => (a.all[0].when.day < b.all[0].when.day ? 1 : a.all[0].when.day > b.all[0].when.day ? -1 : a.p.id < b.p.id ? 1 : -1)), last = papers[0]; if (!own.length && !last) return undefined;
+  const moved = own.filter((x) => new Set(x.all.map((h) => h.effects[0]?.n)).size > 1), first = (x: (typeof own)[number]) => Number(!!x.all[0].lab.out), said = own.filter((x) => x.t.via === 'said');
+  const wide = moved.map((x) => x.all.at(-1)!.when.day).sort()[0], lanes = [...moved].sort((a, b) => first(b) - first(a) || (a.all[0].when.day < b.all[0].when.day ? 1 : -1) || (a.t.id < b.t.id ? -1 : 1)).slice(0, 4), shown = new Set(lanes.map((x) => x.t.id));
+  const beside = own.filter((x) => !shown.has(x.t.id) && (x.all[0].lab.crit || (x.all[0].lab.out && x.all[0].when.day === last?.all[0].when.day) || said.includes(x))).sort((a, b) => Number(!!b.all[0].lab.crit) - Number(!!a.all[0].lab.crit)).slice(0, 5);
+  const card = (x: (typeof own)[number], line: boolean): Card => { const h = x.all[0], drawing = line ? drawn(c, x.t, x.all, wide) : undefined; return { id: x.t.id, name: x.t.name, value: figureOf(c, h), note: [spoken(c.f, h.when.day, c.today), h.lab.crit ? P.lab.marked : '', range(h)].filter(Boolean).join(', '), go: { to: 'line', id: x.t.id }, ...(drawing ? { drawing } : {}) }; };
+  return { cards: [...lanes.map((x) => card(x, true)), ...beside.map((x) => card(x, false))], ...(last ? { row: { id: last.p.id, name: `${whoseIt(c, last.p) ? P.lab.of(whoseIt(c, last.p)!) : P.lab.paper}, ${long(c, last.all[0].when.day)}`, right: P.lab.values(last.all.length), go: { to: 'line', id: last.p.id } } } : {}) };
+}
+/** What the health record says beside a paper that was read. */
+export const paperNote = (c: Ctx, paper: Thing): string | undefined => { const all = valuesOf(c, paper.id); return all.length ? `${long(c, all[0].when.day)}, ${P.lab.values(all.length)}` : undefined; };
+export * as pages from './lab.ts';

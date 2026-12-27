@@ -27,7 +27,7 @@ const BREAKS = [
   ['a small group is a number', RULES, "n < GROUP ? 'few'", "n < 0 ? 'few'", 'vault', 'only in groups of twenty'],
   ['a month that is not over is shown', DOOR, "'SELECT * FROM people WHERE month < ?'", "'SELECT * FROM people WHERE month <= ?'", 'vault', 'before the month is over'],
   ['somebody is counted at each visit', VAULT, 'const here = row.month === month,', 'const here = row.month === month && !month,', 'vault', 'counted once'],
-  ['our own checks are people', DOOR, 'if (how === CHECK) return false;', '', 'vault', 'leaves our own checks out'],
+  ['our own checks are people', DOOR, 'if (NOBODY.has(how)) return false;', '', 'vault', 'leaves our own checks out'],
 ];
 const run = (project, name) => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', project, '--silent', '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '' } });
 const say = (s) => process.stdout.write(`${s}\n`), missed = []; let n = 0;
@@ -39,7 +39,7 @@ if (only === '--lines') {
 }
 /** The files in which a test of this name stands. */
 const filesOf = (test) => globSync('workers/*/test/**/*.ts', { cwd: root }).filter((f) => readFileSync(path.join(root, f), 'utf8').includes(test));
-for (const [what, file, from, to, project, test] of pick(root, BREAKS, (b) => [b[1], ...filesOf(b[5])]) ?? BREAKS.filter((b) => b[0].includes(only))) {
+for (const [what, file, from, to, project, test] of pick(root, BREAKS, (b) => [b[1], ...filesOf(b[5])], (b) => b[2]) ?? BREAKS.filter((b) => b[0].includes(only))) {
   const at = path.join(root, file), whole = readFileSync(at, 'utf8'); if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }
   let r; try { const before = run(project, test); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(project, test); } finally { writeFileSync(at, whole); }
   const noticed = r.status !== 0 && /Tests\s+\d+ failed/.test(r.stdout); n++; say(`${noticed ? 'noticed' : 'MISSED '}  ${what}`); if (!noticed) missed.push(`"${what}": no test failed`);

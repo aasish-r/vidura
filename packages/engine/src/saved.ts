@@ -31,11 +31,13 @@ export const VERSION = STEPS.length;
  * `fold`, `searchable` and `dayOf`, and a step above cannot make them again, because a step is SQL. So whoever changes what one of the three gives adds one
  * here, and every device makes them again after its update (`remaking`). A test holds what they give and is red until that is done (docs/decisions/089).
  */
-export const RULES = 1;
+export const RULES = 2;
 /** The newest `format` this version reads counts as well: a record that was set aside is in no index, and has to come in when it can be read. */
 const NOW_BY = `${RULES}.${FORMAT}`;
 
 /** A later Vidura wrote these records. This one must not touch them. */
+/** More than one change can hold. */
+export class TooLong extends Error {}
 export class Newer extends Error { override name = 'Newer'; }
 
 export function prepare(sql: Sql): void {

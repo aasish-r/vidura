@@ -3,7 +3,8 @@ import { trust, type Happening, type Id, type Source } from '@vidura/core';
 import { type Draft, gap, leg, total } from './draft.ts';
 import { digitsOf } from './money.ts';
 import type { Line } from './statement.ts';
-import { alike, fold } from './text.ts';
+import { noise } from './noise.ts';
+import { alike } from './text.ts';
 
 /** People round when they speak: "600" can be 612.40 and "1200" can be 1,184, but not 700. A figure said to the rupee is meant to the rupee. */
 export function saidFits(said: number, real: number, unit: string): boolean {
@@ -63,6 +64,3 @@ function planned(d: Draft, h: Happening, l: Line, account: Id, unit: string, sam
   if (!near || (t !== n && !(h.slot && Math.abs(t - n) <= n / 4))) return 'no';                              // what repeats may cost a little more this time
   return bill || (l.kind === 'save' && kind === 'fund') || (l.kind === 'salary' && kind === 'income') || same() || (!!other && alike(other.name, l.words, noise(d))) ? 'yes' : 'no';
 }
-
-const noises = new WeakMap<object, ReadonlySet<string>>();
-export const noise = (d: Draft): ReadonlySet<string> => { const p = d.k.pack, set = noises.get(p) ?? new Set(p.noise.map(fold)); noises.set(p, set); return set; };

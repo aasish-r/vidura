@@ -13,7 +13,7 @@
 // And one gate: whatever changes who can open the records passes `#gate`, which asks for the lock afresh, and `#change` sends no such change without
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
-  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, RULES, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
+  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, RULES, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, googlesId, isGoogles, counted, create,
   deviceId, digits, equal, hasSpare, holder, kem, known, keepKey, keptKey, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, leadsTo, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, replay, sealNote, signIn, stopPaper, text, unb64, unpackRing, utf8,
 } from '@vidura/crypto';
@@ -69,7 +69,7 @@ export class Unopenable extends Error {}
 
 /** One line of "Who can open this". Names are the app's: it keeps them as records, by `id`. `unsure`: a paper key nobody has said they wrote down, which
  *  does not count as a way in. `sealed`: it opens the sealed values too. */
-export interface HolderLine { id: string; kind: Kind; me: boolean; /** Six digits that this device shows too. A name can be written by anybody who is in. */ number: string; /** It came in with a key that nobody has confirmed, and nobody has vouched for it. */ guest?: true; unsure?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
+export interface HolderLine { id: string; kind: Kind; me: boolean; /** Six digits that this device shows too. A name can be written by anybody who is in. */ number: string; /** It came in with a key that nobody has confirmed, and nobody has vouched for it. */ guest?: true; unsure?: true; /** Google keeps this one. */ google?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
 /** Somebody came or went, or asked for a key on paper. `at`: when, in milliseconds. `heard`: when this device learned of it. */
 export interface Heard extends Omit<Told, 'at'> { at: number; heard: number }
 /** A key on paper that was asked for on the device `by`. It can be made there from `from` until `until`. */
@@ -217,7 +217,7 @@ export class Account {
   others(): number[] { const { members, joined } = this.#lock.ring; return [...members.values()].filter((m) => m.kind === 'device' && m.id !== this.#me).map((m) => joined.get(m.id)!); }
   get holders(): HolderLine[] {
     const { members, unsure, since, guests } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
-    return [...members.values()].filter((m) => !this.#over(m.id)).map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, number: numberOf(this.#lock.ring, m), ...(guests.has(m.id) ? { guest: true as const } : {}), sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
+    return [...members.values()].filter((m) => !this.#over(m.id)).map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, number: numberOf(this.#lock.ring, m), ...(guests.has(m.id) ? { guest: true as const } : {}), ...(isGoogles(m.id) ? { google: true as const } : {}), sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
   }
   /** The hour, as the server has it. */
   now(): number { return (this.#s.now ?? Date.now)() + this.#ahead; }
@@ -550,10 +550,10 @@ export class Account {
   // ---- more ways in ----
 
   /** Make a passkey that opens the vault. false: it can sign in but gives no secret, so it would open nothing and was not added. Whether it opens the sealed values too is in `holders`. */
-  async addPasskey(p: Passkeys): Promise<{ credential: Bytes; host: string; id: string } | false> {
+  async addPasskey(p: Passkeys, google = false): Promise<{ credential: Bytes; host: string; id: string } | false> {
     const leave = await this.#gate(), made = await p.create(this.#needVault(), PRF_INPUT);
     if (!made.prf) return false;
-    const id = newMemberId(), h = await passkeyHolder(made.prf, 'vault'), s = await passkeyHolder(made.prf, 'sealed');
+    const id = google ? googlesId() : newMemberId(), h = await passkeyHolder(made.prf, 'vault'), s = await passkeyHolder(made.prf, 'sealed');
     await this.#change(async (v, sealed) => { await v.letIn(memberEntry(v.ring.ring, h, 'passkey', id)); await sealed?.letIn(memberEntry(sealed.ring.ring, s, 'passkey', id)); }, leave);
     return { credential: made.credential, host: made.host, id };
   }
@@ -701,6 +701,13 @@ export class Account {
     if (!a.prf) return false;
     await this.#enter(a.vault, await passkeyHolder(a.prf, 'vault'), await passkeyHolder(a.prf, 'sealed'));
     return true;
+  }
+  /** Was there ever a key at Google for these records? By the ring as this device has it, those that have gone included. */
+  get hadGoogle(): boolean { return [...this.#lock.ring.past.keys()].some(isGoogles); }
+  /** Does this lock open any records? It signs in with it, and nobody comes in. false: nothing any more. */
+  async opensAny(p: Passkeys): Promise<boolean> {
+    const a = await p.get(PRF_INPUT); if (!a?.prf) return false; const as = await this.#session(await passkeyHolder(a.prf, 'vault'), a.vault);
+    if (!('no' in as)) return true; if (as.no === 'unknown' || as.no === 'gone') return false; throw new Refused(as.no);
   }
   /** Open the vault on this device with the paper key as typed. false: mistyped, or no longer in use. */
   async enterWithPaper(typed: string): Promise<boolean> {

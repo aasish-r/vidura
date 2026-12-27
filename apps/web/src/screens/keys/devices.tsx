@@ -13,7 +13,10 @@ import { LoadAgain } from '../../parts/load-again.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Title, Voice, Why } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
+import { onlyGoogle } from '../../google-on.ts';
+import { toGoogle } from '../../google-way.ts';
 import { useLock } from './gate.tsx';
+import { GoogleButton } from './google.tsx';
 import { Mine } from './mine.tsx';
 
 const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
@@ -31,7 +34,7 @@ export function LockOffer({ when, first, onDone }: { when: boolean; first?: stri
     try { const d = await makePasskey(undefined, first); if (d.ok) finish(d); else if (d.need) gate.ask(async () => { const e = await makePasskey(true, first); if (e.ok) finish(e); return e; }); else { said.value = d.line ?? COPY.keys.failed; announce(said.value); } } finally { busy.value = false; }
   };
   if (done.value) return <div class="gutter keys-form"><p class="second">{said.value}</p>{done.value.stays && <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To>}</div>;
-  if (!when || passkeys.value === undefined) return null;
+  if (onlyGoogle || !when || passkeys.value === undefined) return null;
   if (!passkeys.value) return <Card><p>{mine(LOCK.cannot)}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Card>;
   return (
     <Card>
@@ -61,12 +64,13 @@ export function DevicesScreen() {
       {lock.gate}
       {(s?.stopped === 'fault' || asking.value) && <div class="gutter"><Button look="main" onClick={() => void ask('again')}>{D.again}</Button></div>}
       <LockOffer when={!!v?.passkey && !s?.stopped} />
+      {onlyGoogle && v && !v.google && !s?.stopped && <div class="gutter"><GoogleButton /></div>}
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
-      {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
-      {v?.link && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
+      {v && v.ways.length > 0 && !onlyGoogle && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {v?.link && !onlyGoogle && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
       {promised.value === false && <div class="gutter"><p class="second">{D.mayClear}</p><Button look="text" onClick={() => void askToKeep()}>{D.askIt}</Button></div>}
-      {v && v.devices.length > 0 && !v.link && <FootNote>{mine(D.lone)}</FootNote>}
-      {v && !v.devices.length && <div class="gutter"><Button onClick={() => go({ to: 'enter' })}>{D.enter}</Button></div>}
+      {v && v.devices.length > 0 && !v.link && !onlyGoogle && <FootNote>{mine(D.lone)}</FootNote>}
+      {v && !v.devices.length && !onlyGoogle && <div class="gutter"><Button onClick={() => go({ to: 'enter' })}>{D.enter}</Button></div>}
     </Page>
   );
 }
@@ -75,7 +79,7 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
   const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), still = useSignal<string | undefined>(undefined), leaving = useSignal(false);
   /** Needs no lock: whoever closes it opens nothing, and nothing goes that is not elsewhere. */
   const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}), ...(still.value ? { still: still.value } : {}) }); if (!d.ok) { files.value = !!d.files; still.value = d.still; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
-  const out = (key?: 'goes' | 'stays') => lock.open(async () => { const d = await step({ step: 'remove', id: at.id, ...(key ? { key } : {}) }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
+  const out = (key?: 'goes' | 'stays') => onlyGoogle && v?.is === 'device' ? toGoogle({ how: 'out', id: at.id }) : lock.open(async () => { const d = await step({ step: 'remove', id: at.id, ...(key ? { key } : {}) }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   const mine = (number: string) => lock.open(async () => { const d = await step({ step: 'vouch', id: at.id, number }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
     <Page ready={!!v}>

@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -7,7 +7,7 @@ import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
 import { spoken, weekday } from './format.ts';
-import { goesWithPaper } from './answers/lab-records.ts';
+import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
@@ -80,6 +80,11 @@ export function pieceMoves(c: Ctx, id: Id): { id: Id; n: number; from: Day; stay
   const t = happening(c, id) ? undefined : c.s.find(id), next = t && nextDay(c, t), open = t ? piecesOf(c, t).filter((x) => x.state === 'planned' && x.id !== next?.id && x.when.day >= c.today && !!x.when.minutes) : []; if (!next?.when.minutes || !open.length) return undefined;
   const stays = new Map<Day, number>(); for (const x of open) stays.set(x.when.day, (stays.get(x.when.day) ?? 0) + x.when.minutes!); return { id: next.id, n: next.when.minutes, from: next.when.day, stays: [...stays].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, n]) => ({ day, n })) };
 }
+/** What comes again has one turn on a day. Where the one that is moved meets the day's own, that one stands, and the moved one is left out. */
+export function ownTurn(c: Ctx, id: Id, day: Day | null | undefined): Happening | undefined {
+  const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of?.role === 'rhythm' ? c.s.between(c.today, addDays(c.today, 60)).find((x) => x.thing === id && x.state === 'planned' && (x.when.start ?? `${x.when.day}T24`) > c.now) : undefined); if (!day || !from?.slot || from.state !== 'planned' || from.when.day === day || isDose(c.s, from)) return undefined;
+  return c.s.between(day, day).find((x) => x.id !== from.id && x.act === 'do' && x.state === 'planned' && x.thing === from.thing);
+}
 /** Another day or hour for one thing. `null` takes its day away. */
 export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { id: Id; gone: true })[] {
   const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of && nextDay(c, of));
@@ -93,6 +98,7 @@ export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { 
   if (from?.state === 'done' && day > c.today) return [];                       // what has happened did not happen tomorrow
   // A dose put on a day that has its own would be one left out and one doubled. Vidura does neither.
   if (from?.slot && day !== from.when.day && isDose(c.s, from) && c.s.between(day, day).some((x) => x.id !== from.id && x.act === 'do' && isDose(c.s, x) && sameDose(doseName(c.s, x), doseName(c.s, from)))) return [];
+  const own = from && ownTurn(c, id, day); if (from && own) return [{ ...from, state: 'skipped' }, ...(clock && own.when.start?.slice(11) !== clock ? moved(c, own.id, day, clock) : [])];
   if (from) return [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }] }];
   return of?.role === 'task' ? [{ id: `plan:${of.id}`, act: 'do', by: c.w.me, via: 'said', thing: of.id, state: 'planned', effects: [], when }] : [];
 }
@@ -108,7 +114,7 @@ export function withAmount(es: Effect[], n: number): Effect[] | undefined {
 const FIELDS: Record<string, (v: unknown, c: Ctx) => boolean> = {
   name: (v) => typeof v === 'string' && !!v.trim(), text: (v) => typeof v === 'string', minutes: (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 1440,
   due: (v) => v === null || (!!v && typeof v === 'object' && isDay((v as { day?: unknown }).day)), day: isDay, amount: (v) => Number.isInteger(v) && (v as number) > 0,
-  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && c.s.find(v)?.line?.kind === 'spend', givesWay: (v) => v === true,
+  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && (c.s.find(v)?.line?.kind === 'spend' || v === 'gift' || v === 'shopping'), givesWay: (v) => v === true,
 };
 /** This fund gives way from now on, and no other one in its currency. Empty: it is no fund that could, or it does already. */
 export function marked(c: Ctx, id: Id): Thing[] {
@@ -124,7 +130,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
     if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
     // What is known is not written over. The old line stays as history and is never used again.
     if (t.role === 'known' && ('text' in plain || 'name' in plain)) {
-      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
+      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (t.id === LIMIT_IDS.day || t.id === LIMIT_IDS.extra) return undefined; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
@@ -133,6 +139,9 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
   const { minutes, ...words } = plain as { minutes?: number; text?: string }; let effects = amount === undefined ? h.effects : withAmount(h.effects, amount); if (!effects) return undefined;
+  // What an entry was for, tapped. One of the bank's teaches the shop as well (#128). Any other is found again by its name, the next time (lastTime in packages/money).
+  if (into && c.bank && h.via === 'read' && Object.keys(set).length === 1) { const unit = spent(h)?.unit, next = unit ? c.bank.taught(c, h, unit, into) : []; return next.length ? next : undefined; }
+  if (into && !c.s.find(into)) return undefined;
   if (into) { const from = spent(h)?.into; if (!from) return undefined; effects = effects.map((e) => e.thing === from ? { ...e, thing: into } : e); }
   const at = h.when.start?.slice(11); return [{ ...h, ...words, effects, when: { ...h.when, ...(day ? { day, ...(at ? { start: wall(day, at) } : {}) } : {}), ...(minutes ? { minutes } : {}) } }];
 }
@@ -184,7 +193,7 @@ export const goesWith = (c: Ctx, id: Id): Id[] => {
   const t = c.s.find(id), funds = t?.line?.kind === 'fund' ? [id] : t?.role === 'goal' || t?.role === 'project' ? c.s.things('line').filter((l) => l.parent === id && l.line!.kind === 'fund').map((l) => l.id) : [];
   // A deposit for a goal that is forgotten would leave the account every month, for nothing. What was put in has moved and stays, and so does the line that it lies on.
   const deposits = deposited(c, id).map((r) => r.id), ahead = deposits.flatMap((x) => c.s.touching(x).filter((h) => h.thing === x && h.state === 'planned').map((h) => h.id)), empty = funds.filter((x) => x !== id && !c.s.touching(x).some((h) => h.state === 'done'));
-  const report = t?.role === 'file' ? goesWithPaper(c, id) : [];
+  const report = t?.role === 'file' ? goesWithPaper(c, id) : t?.role === 'person' ? goesWithPerson(c, id) : [];
   const hours = [...report, ...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
   const all = [id, ...hours, ...[id, ...hours].flatMap((x) => around(c, x))]; return t ? [...new Set([...all, ...forgottenWith(c, all)])].filter((x) => x !== id) : [];
 };
@@ -197,7 +206,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'clearOld' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'letGo' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {
@@ -274,8 +283,8 @@ function answered(c: Ctx, id: Id, key: string): Done {
   const q = c.s.find(id);
   // The offer to stop asking. Its answer is a line on the card, where it can be read and taken off again.
   if (id.startsWith('ask:')) {
-    const kind = id.slice(4); if (q || (key !== 'stop' && key !== 'keep') || !record(c, kind).length) return nothing;
-    return save(c, [{ id, role: 'known', name: L.stopped(kindText(c, kind)), about: c.w.me, by: c.w.me, via: 'said', made: c.now, ...(key === 'stop' ? { always: true as const } : { state: 'dropped' as const, closed: c.now }) }]);
+    const kind = id.slice(4); if ((q && q.text !== 'lost') || (key !== 'stop' && key !== 'keep') || !record(c, kind).length) return nothing;
+    return save(c, [{ id, role: 'known', ...(q ? { text: '' } : {}), name: L.stopped(c.coach?.kind(c, kind) ?? kind), about: c.w.me, by: c.w.me, via: 'said', made: c.now, ...(key === 'stop' ? { always: true as const } : { state: 'dropped' as const, closed: c.now }) }]);
   }
   if (q?.role === 'question') {
     const way = q.state === 'open' ? waysOf(c, q).find((w) => w.key === key) : undefined; if (!way) return nothing;
@@ -290,8 +299,6 @@ function answered(c: Ctx, id: Id, key: string): Done {
   if (q?.role === 'task' && later) return later > c.today ? { ...save(c, [{ ...q, needs: { ...q.needs, notBefore: wall(later, '00:00') } }]), line: L.leftForNow } : nothing;
   const way = q && waysToPlace(c, q, key); return way ? save(c, toSave(c, way, { task: q })) : nothing;
 }
-/** renewal<2000: the kind of a question, said in words. */
-const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = c.s.things().find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
 /** A note is called by its first line, cut at a word. */
 export const title = (text: string): string => { const line = text.split('\n')[0].trim(); if (line.length <= 60) return line; const cut = line.slice(0, 60); return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`; };
 /** "Note: tiles from Kajaria" is called "Tiles from Kajaria": a large letter makes no other line of it. */

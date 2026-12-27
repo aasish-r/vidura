@@ -5,11 +5,11 @@ import { L } from './lines.ts';
 import type { Vault } from './vault.ts';
 import type { Place } from './views/types.ts';
 
-const DAY = 864e5, STAYS = 14 * DAY, T = L.keys.told;
+const DAY = 864e5, STAYS = 14 * DAY, T = L.keys.told, G = L.keys.byGoogle;
 
 /** The name of a device, as it is shown. Whoever is in may write one, so it is short, and at most two signs of a number stand in it, in any script: the six that somebody is asked for never do. */
 export const deviceName = (name: string | undefined): string => { let left = 2; return (name ?? '').replace(/\p{N}/gu, (n) => (left-- > 0 ? n : '')).replace(/\s+/g, ' ').trim().slice(0, 24).trim() || L.keys.aDevice; };
-export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string, f: Format, day: (ms: number) => Day, today: Day, clock: number): Pick<Place, 'told' | 'asked'> {
+export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string, f: Format, day: (ms: number) => Day, today: Day, clock: number, google = false): Pick<Place, 'told' | 'asked'> {
   type Told = NonNullable<Place['told']>[number]; const now = vault?.account.now() ?? clock, isFresh = (heard: number) => (day(heard) >= day(now - DAY) ? { fresh: true as const } : {}), all: { at: number; row: Told }[] = [];
   const newest = (): Told[] => all.sort((a, b) => b.at - a.at).map((x) => x.row);
   if (!vault?.account.vault) return all.length ? { told: newest() } : {};
@@ -19,12 +19,12 @@ export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string
     const by = t.by.kind === 'device' ? nameOf(t.by.id) : '', right = f.day(day(t.at), { from: today }), fresh = isFresh(t.heard);
     t.who.forEach((w, i) => {
       const it = here.get(w.id), name = w.kind === 'device' ? nameOf(w.id) : '', row = (words: string, note: string, more: object = fresh) => { all.push({ at: t.at + t.n / 1000, row: { id: `told:${t.n}:${i}`, name: words, note, right, ...more } }); };
-      if (t.did === 'remove') row(w.kind === 'device' ? T.out(name) : w.kind === 'passkey' ? T.closed : T.ended, t.lapsed ? T.lapsed : by ? T.from(by) : '');
+      if (t.did === 'remove') row(w.kind === 'device' ? T.out(name) : w.kind === 'passkey' ? google ? G.closed : T.closed : T.ended, t.lapsed ? T.lapsed : by ? T.from(by) : '');
       else if (t.did === 'ask') row(T.asked, T.on(name));
       else if (t.did === 'stop' && t.times) row(t.times === 1 ? T.askedOften('once') : T.askedOften(t.times === 2 ? 'twice' : `${inWords(t.times)} times`), T.on(name));
       else if (t.did === 'stop') row(T.stopped, by ? T.from(by) : '');
       // This device's own coming in is no news here. It stands there all the same.
-      else row(w.kind === 'device' ? T.came(name) : w.kind === 'passkey' ? T.added : T.made, w.kind === 'device' ? by ? T.letIn(by) : t.by.kind === 'paper' ? T.withPaper : T.withPasskey : t.waited ? T.waited(by) : T.on(by),
+      else row(w.kind === 'device' ? T.came(name) : w.kind === 'passkey' ? google ? G.added : T.added : T.made, w.kind === 'device' ? by ? T.letIn(by) : t.by.kind === 'paper' ? T.withPaper : google ? G.with : T.withPasskey : t.waited ? T.waited(by) : T.on(by),
         { ...(it?.me ? {} : fresh), ...(it && !it.me ? { go: { to: 'device' as const, id: w.id } } : {}) });
     });
   }

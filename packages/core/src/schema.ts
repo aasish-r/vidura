@@ -83,6 +83,7 @@ export interface Thing extends Base {
   page?: 'goals' | 'money' | 'body' | 'time';
   ask?: Ask;                     // card: the question it answers afresh each time
   file?: { type: string; size: number };   // file: what kind of paper. Its bytes live apart, under the same id
+  cloud?: true;                  // file: every part of it lies at the server, locked. Said by the device that sent the last one, so that each device knows it, also without a connection (decision 191)
   locked?: string;               // on a sealed record: the value under its second lock, base64url. No list, search, export or model ever gets it
   // a place
   spot?: Spot;                   // where it is, once the person has said "I am there now". Without it the hour alone counts
@@ -90,6 +91,7 @@ export interface Thing extends Base {
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;
+    /** Vidura answered it by itself, after a yes to that. Answered by the person all the same: they took it back. */ auto?: true; /** Asked although Vidura need not. */ checked?: true;
     yesOf?: Id[] };              // everyone whose yes it needs. Each yes is a happening (act 'answer') by that person
 }
 

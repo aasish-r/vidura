@@ -9,6 +9,7 @@ The web app's screens in a Capacitor shell, and the Kotlin for what a page canno
 | `Locks`, `Secrets`, `Keys` | Keys in the phone's hardware, and the three secrets they lock ([decision 031](../../docs/decisions/031-keys-on-the-phone.md)) |
 | `Envelope`, `Inbox` | Facts on their way in, each locked by itself, also on a locked phone |
 | `Rings`, `Bell`, `Reminders` | The agenda: what rings, what was answered, the next alarm |
+| `Near`, `Places` | A place that brings a ring forward ([decision 171](../../docs/decisions/171-a-place-only-brings-the-hour-forward.md)): which ring and when, and the circles that Android watches |
 | `Sources`, `Follow` | Calendar, Health Connect and screen time; reading them with no screen |
 | `Speech` | Speech into words on the phone, or not at all |
 | `Passkeys` | Android's Credential Manager, with the values that open the vault |
@@ -31,5 +32,15 @@ CI (`.github/workflows/android.yml`) builds both APKs, runs the Kotlin tests, br
 
 The build never meets our signing key. Gradle signs with a stand-in, and [`sign.sh`](sign.sh) puts the right signature in its place, in a job of its own that installs no package:
 
-- **For testing**, on every branch: a test key, made once and kept in the workflow's cache, so that an update installs over the last build (`apks`). GitHub throws a cache away after a week without use; the run then warns that a new key was made. The test key is not a secret. Its certificate must never be listed for the address that people use.
+- **For testing**, on every branch: a test key, made once and kept in the workflow's cache, so that an update installs over the last build (`apks`). What to do when it is gone: "The test key", below. The test key is not a secret. Its certificate must never be listed for the address that people use.
 - **For people**, on `main` only, started by hand with `release`, after the emulator has passed: the real key (`release`). It lies in the GitHub environment `signing` as `ANDROID_KEYSTORE` (the file, in base64), `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. Before the key is put there, that environment has to be limited to the branch `main`, or any branch could ask for it. Without a key the job makes nothing.
+
+### The test key
+
+Google lets the app in by its name and its signature (issue 171). So every build looks whether the test key is the one in [`signed-by.txt`](signed-by.txt), and is red when it is another one or none: an app that Google does not know cannot open anybody's records. GitHub throws a cache away after a week without use, or when there is too much in it.
+
+When it is gone:
+1. Start the workflow Android on `main` by hand, with `new_key`. Its summary shows the new SHA-1.
+2. Put that into `signed-by.txt`.
+3. The owner changes the fingerprint of both Android clients at Google (`day.vidura.app` and `day.vidura.app.debug`).
+4. The app has to be taken off a phone before the new one installs. The records come back with Google.

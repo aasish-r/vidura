@@ -1,15 +1,18 @@
 // The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
+import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
 import type { Desk } from './phone.ts';
 import type { Clock, Day, Id } from '@vidura/core';
 import type { Views } from './views/index.ts';
 import type { Offer } from './views/first.ts';
 import type { Drawing } from './views/track.ts';
+import type { GroupBack, GroupFrom, GroupStep } from './views/groups.ts';
 
 export type { Device, Offer } from './views/first.ts';
 export type { Drawing } from './views/track.ts';
 export type { KeyBack, KeyStep, Touched } from './keys.ts';
+export type { GroupBack, GroupFace, GroupFrom, GroupPerson, GroupPoint, GroupRow, GroupStep } from './views/groups.ts';
 
 export type { Views } from './views/index.ts';
 export type ViewName = keyof Views;
@@ -25,10 +28,11 @@ export type Line = string;
 export type Go =
   | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id } | { to: 'care' }
   | { to: 'tasks'; side?: 'work' | 'personal' | 'shared' } | { to: 'task'; id: Id }
-  | { to: 'track' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'health' }
+  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
   | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' }
-  | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
+  | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' }
+  | { to: 'groups' } | { to: 'group'; id: string } | { to: 'groupInvite'; id: string } | { to: 'groupOut'; id: string; who: string } | { to: 'join' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
 
 /** One row that stands for a record, wherever it is listed. */
 export interface Row {
@@ -40,6 +44,8 @@ export interface Row {
   time?: { from: Clock; to?: Clock };
   lead?: Text;                                                   // a day in front, where a clock would stand: 2 May
   dose?: true;                                                   // it says something about a medicine, so its words are drawn as plainly as any on the page
+  opens?: string;                                                // a file, and what kind: a tap opens it (`open`), and `where` says where its bytes lie
+  where?: FileState;
   strong?: true;                                                 // the one that matters most. One a day at most
 }
 
@@ -79,7 +85,9 @@ export interface Turn {
   leaving?: 'forget';             // the way out. The page shows the buttons for `forgetEverything`, which is asked here and nowhere else
   used?: { count: number; go: Go };                                     // "What I used"
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
-  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } };
+  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } } | { view: 'group'; in: { id: string } };
+  /** The answer is from what people share: whose words, and from which group. Drawn under the line. */
+  from?: GroupFrom[];
   /** Filed, and its days can be looked at. Send `choose` with the key `fit`. */
   fits?: Text;
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
@@ -116,6 +124,10 @@ export type Command =
   | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
+  /** Something in a group (views/groups.ts). `edit` takes `set`. What was forgotten there is gone for everybody, and has no Undo. */
+  | { do: 'shared'; group: string; id: string; how: 'done' | 'open' | 'take' | 'give' | 'forget' | 'edit'; set?: { name?: string; text?: string } }
+  | { do: 'groupName'; group: string; as: string }               // my own name for it, which the others never hear. Empty takes it away
+  | { do: 'letGo'; group: string }                               // a group that is over goes from this device and from my own records
   | { do: 'forget'; id: Id }                                     // for good, on every device
   | { do: 'answer'; id: Id; key: string }                        // a question in the bell
   | { do: 'always'; id: Id; on: boolean }                        // on the card that goes with every answer
@@ -123,6 +135,7 @@ export type Command =
   | { do: 'write'; id?: Id; text: string; goal?: Id | null }     // a note
   | { do: 'pin'; answer: Id; page: 'goals' | 'money' | 'body' | 'time' }
   | { do: 'seal'; kind: string; value: string; over?: true }     // there is room for one of each kind. `over`: yes, take the place of the one that is there
+  | { do: 'limits'; day?: number; extra?: number }                // the longest day of work, and the most on top of a usual one, in minutes. Refused, with a line, where it cannot be
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
   | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere: a statement, a photo, a paper. A statement is read, and may come back with `asks`
   | { do: 'open'; id: Id }                                       // the file itself, as it was handed over. It comes back as `file`
@@ -143,6 +156,7 @@ export type Command =
   | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'leaveHere'; without?: true; still?: string }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
+  | { do: 'clearOld' }                                           // records that never had a key at Google go, from here and from the server. Any others stay, and `ok` is false
   | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
@@ -153,11 +167,13 @@ export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; cha
   files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them
-  care?: true;                                                   // for `tell`: this is no line for us. Say it in the bar, where the care page answers
+  care?: true;                                                   // for `tell`, and for a step in their own words: this is no line for us. Say it in the bar, where the care page answers
   again?: Line;                                                  // nothing was done yet: ask this, and send the command again with `again: true`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
 export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];
+  /** What was read, before any of it counts. `edit`: the figure, to be put right: send `paper` with the row's key and the figure, or `out` to leave it out. `mark`: the lab marked it. */
+  rows?: { key: string; name: Text; value: Text; note?: Text; mark?: Text; own?: true; left?: true; edit?: string; unit?: Text }[];
   finger?: true }                                                // open the lock with `keys` (step `finger`) before `open` is sent
 
 export interface Status {
@@ -172,6 +188,7 @@ export interface Status {
   model?: 'ask' | 'yes' | 'no';                                  // may words go to a model? ask: nobody has been asked. Absent while there is no way to one, because then there is nothing to ask
   tells?: true;                   // there is a way to the people who make Vidura: the answer to "Tell us what went wrong"
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`
+  old?: true;                                                    // records from before Google was the way in: no key at Google was ever made for them
   start?: 'hello' | 'say';                                       // the first minute. hello: nobody has said how to be addressed. say: that is answered, and nothing has been said yet
   forgets?: true;                                                // this window keeps nothing after it closes
   trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere' | 'forgetting' | 'held' | 'silent';   // silent: the browser does not answer about its own store, and is asked again.  broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it. forgetting: everything is being forgotten, here or in another window. held: a window has not let go yet, and the wiping waits for it
@@ -187,6 +204,8 @@ export interface Engine extends Desk {
   run(c: Command): Promise<Done>;
   /** Everything about keys. Never through a view or a command: a page keeps what those give back. */
   keys(s: KeyStep): Promise<KeyBack>;
+  /** Who comes into a group and who goes. As `keys`: a link and digits are for the eyes once. */
+  groups(s: GroupStep): Promise<GroupBack>;
   /** `here`: the screen it was said on, so "move it to Friday" knows what "it" is.
    *  `id`: made by the screen and used as the turn's id. The same id twice is one sentence, so a screen may send again after a crash. */
   say(text: string, here?: Go, onStep?: (t: Turn) => void, id?: Id): Promise<Turn>;

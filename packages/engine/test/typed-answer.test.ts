@@ -1,8 +1,9 @@
 // Vidura asks, and somebody types the answer in place of tapping it (#131). Wednesday 23 December at 15:26. The danger on the other side: an open question must not swallow a new sentence.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from '../src/host.ts';
 
 type Some = Partial<Act> & Pick<Act, 'do'>;
 async function life(model = false) {
@@ -36,19 +37,17 @@ test('after "undo", "no" or "I don\'t know" the answer still reaches the questio
   for (const words of [ASHA, 'Call Asha on Wednesday at 5 pm']) for (const between of ['undo', 'no', "I don't know", 'hmm']) { const l = await life(); await l.say('Lunch 400'); const q = await l.say(words); await l.say(between); await l.say('Friday'); assert.deepEqual([l.at(), await l.open(q.id)], [['2026-12-25T17:00'], false], between); }
   // A bare day finds its question by another way as well (#149). A sum and a button have only this one.
   for (const between of ['undo', 'no', "I don't know", 'hmm']) {
-    { const l = await life(true); website(l.e); const q = await l.say('I paid for the website', { do: 'spend', what: 'Website' }); await l.say(between); await l.say('640'); assert.deepEqual([l.spent(), await l.open(q.id)], [[-64_000], false], `a sum after "${between}"`); }
+    { const l = await life(true), q = await l.say('I paid the plumber', { do: 'spend', what: 'Plumber' }); await l.say(between); await l.say('640'); assert.deepEqual([l.spent(), await l.open(q.id)], [[-64_000], false], `a sum after "${between}"`); }
     { const l = await life(); await l.say('BP tablet every day at 9 am'); const q = await l.say('BP tablet every day at 9 pm'); await l.say(between); await l.say('As well'); assert.deepEqual([l.rings(), await l.open(q.id)], [['BP tablet 09:00', 'BP tablet 21:00'], false], `a button after "${between}"`); }
   }
 });
-/** A plan that money can be for (#142). */
-const website = (e: Host) => e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'site', role: 'project', name: 'Website', by: e.ctx().w.me, via: 'said' }]));
 test('the quarter of an hour begins when the question is put, and not with the first sentence', async () => {
   const l = await life(true); await l.say('Dentist on Saturday at 4 pm', { do: 'task', what: 'Dentist', day: 'sat', time: '16:00' });
-  website(l.e); const q = await l.say('I paid for the website and move the dentist', { do: 'spend', what: 'Website' }, { do: 'move', what: 'Dentist' }); l.wait(10); await l.say('640'); assert.deepEqual(l.spent(), [-64_000]); assert.ok(await l.open(q.id)); l.wait(10); await l.say('Friday'); assert.deepEqual([l.at('Dentist'), await l.open(q.id)], [['2026-12-25T16:00'], false]);
+  const q = await l.say('I paid the plumber and move the dentist', { do: 'spend', what: 'Plumber' }, { do: 'move', what: 'Dentist' }); l.wait(10); await l.say('640'); assert.deepEqual(l.spent(), [-64_000]); assert.ok(await l.open(q.id)); l.wait(10); await l.say('Friday'); assert.deepEqual([l.at('Dentist'), await l.open(q.id)], [['2026-12-25T16:00'], false]);
   const late = await life(true); await late.say('Dentist on Saturday at 4 pm', { do: 'task', what: 'Dentist', day: 'sat', time: '16:00' }); const old = await late.say('Move the dentist', { do: 'move', what: 'Dentist' }); late.wait(16); await late.say('Friday'); assert.deepEqual([late.at('Dentist'), await late.open(old.id)], [['2026-12-26T16:00'], true], 'a quarter of an hour after the question it is a new sentence');
 });
 test('an answer that asks something itself: the yes is heard, and the sum after it too', async () => {
-  const l = await life(true); website(l.e); await l.say('Take Metformin every month and I paid for the website', { do: 'task', what: 'Metformin', repeat: 'monthly' }, { do: 'spend', what: 'Website' }); await l.say('10 pm'); await l.say('yes'); await l.say('640'); assert.deepEqual([l.spent(), l.rings()], [[-64_000], ['Metformin 22:00']]);
+  const l = await life(true); await l.say('Take Metformin every month and I paid the plumber', { do: 'task', what: 'Metformin', repeat: 'monthly' }, { do: 'spend', what: 'Plumber' }); await l.say('10 pm'); await l.say('yes'); await l.say('640'); assert.deepEqual([l.spent(), l.rings()], [[-64_000], ['Metformin 22:00']]);
 });
 test('a new sentence is no answer: the question stays open, and nothing is filed for it', async () => {
   for (const typed of ['Lunch 400', 'Call Kiran on Friday', 'Friday lunch with Kiran', 'Leave it at the door', 'next week is busy', 'not Friday', 'Friday or Saturday', 'every Friday', 'Friday was hard', '5 pm', '300', 'Christmas cake', 'I leave in 3 days', 'Did I call on Friday?', 'yesterday']) {
@@ -71,4 +70,16 @@ test('"When shall I remind you?" keeps the day that is typed beside the hour', a
 });
 test('an hour that is over is no answer: the day is asked again, and nothing else is made of the words', async () => {
   const l = await life(); await l.say(ASHA); const t = await l.say('today at 2 pm'); assert.deepEqual([t.state, t.question?.text, l.at()], ['asking', 'Which day, for calling Asha on her birthday?', []]); await l.say('Friday'); assert.deepEqual(l.at(), ['2026-12-25T17:00']);
+});
+// On 27 December this froze the app: the answer read the first sentence again, and that reading found the same answer. In a process of its own, because what never ends cannot be waited for here; it takes along what lays a planted fault over the code.
+test('a typed yes or no to "Is tablet a medicine?" ends, and does what the button does', () => {
+  const play = `import { createEngine } from ${JSON.stringify(new URL('../src/host.ts', import.meta.url).href)};
+    const out = []; for (const first of ['Marta takes her tablet at nine', 'My tablet at 9 pm every day', 'Charge the tablet at 8 pm']) for (const key of ['Yes', 'No']) for (const typed of [true, false]) {
+      let now = Date.parse('2026-12-23T15:26:00+05:30'), k = 0; const e = createEngine({ clock: () => (now += 5), random: (n) => new Uint8Array(n).map(() => (k = (k * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
+      await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(first); await e.idle(); const o = t.question?.options.find((x) => x.label === key); if (!o) { out.push([first, key, typed, 'no question']); continue; }
+      let id = t.id; if (typed) { id = (await e.say(key)).id; await e.idle(); } else await e.run({ do: 'choose', turn: t.id, key: o.key });
+      const r = await e.once('turn', { id }); out.push([first, key, typed, r.state, r.question?.text ?? r.line ?? '', [...e.store.recs.values()].filter((x) => x.act !== 'said' && !x.id.startsWith('reads:')).map((x) => x.name ?? x.text ?? '').sort()]);
+    } console.log(JSON.stringify(out)); process.exit(0);`;
+  const all = JSON.parse(execFileSync(process.execPath, [...process.execArgv.flatMap((x, i, all) => (x === '--import' ? [x, all[i + 1]] : [])), '--input-type=module', '-e', play], { timeout: 30_000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })) as [string, string, boolean, ...unknown[]][];
+  assert.ok(all.some((x) => x[3] !== 'no question')); for (let i = 0; i < all.length; i += 2) assert.deepEqual(all[i].slice(3), all[i + 1].slice(3), `${all[i][0]} / ${all[i][1]}: typed, and tapped`);
 });

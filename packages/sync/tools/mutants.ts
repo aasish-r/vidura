@@ -231,6 +231,8 @@ export const MUTANTS: Mutant[] = [
   m('sizes', RULES, 'an heir is an id', '{ heir: id }', "{ heir: (v) => typeof v === 'string' }"),
   m('sizes', RULES, 'the sealed ring has a name of 32 bytes', 'to: b32', "to: (v) => typeof v === 'string'"),
   m('sizes', RULES, 'nothing stands between the fields', ' && JSON.stringify(op) === said', ''),
+  m('crypto', RULES, 'a new key keeps the number of the old one', 'had.sign === m.sign && ', ''),
+  m('crypto', RULES, 'another ring shows the number of this one', 'had.ring === r.ring && ', ''),
   m('sizes', RULES, 'or before them', 's.body.length === said.length && ', ''),
   m('sizes', RULES, 'a signature has 64 bytes', 's.sig.length === 64 && ', ''),
   m('sizes', PROTOCOL, 'the largest change fits through the door', 'ringChange: 56_500', 'ringChange: 54_000'),

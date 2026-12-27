@@ -84,7 +84,8 @@ export function SayBar() {
     seen.observe(e, { box: 'border-box' });
     return () => seen.disconnect();
   }, []);
-  useEffect(moveOn, [place.value]);
+  // The page itself, and not the step back in the history with which the sheet over it closes: a file is kept so quickly that its line would go in the moment it came.
+  useEffect(moveOn, [JSON.stringify(place.value)]);
   // Let go of in the same moment in which the sheet closes. Once the page is painted, somebody may have pressed the bar again, and their letters would fall beside it.
   useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);
 

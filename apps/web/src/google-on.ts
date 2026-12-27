@@ -2,5 +2,23 @@
 import { demoAt } from './keep.ts';
 
 const head = demoAt === null && 'document' in globalThis && !('Capacitor' in globalThis) ? document.querySelector<HTMLMetaElement>('meta[name=google-calendar]') : null, at = head?.dataset.at ?? '';
-/** Empty: switched off. In the phone's own app the phone reads, and Google comes back to one address of ours and to no other. */
-export const client: string = at && at === location.origin ? head!.content : '';
+/** Whoever opens /calendar#try is offered it in this browser before everybody is. It is no secret and protects nothing: it only keeps a first try from being shown to people who did not ask for it. */
+const TRY = 'google-try';
+const trying = (): boolean => { try { return localStorage.getItem(TRY) === 'yes'; } catch { return false; } };
+export const mayTry = (): void => { try { localStorage.setItem(TRY, 'yes'); } catch { /* then it is not offered */ } };
+/** The id is there, and Google comes back to one address of ours and to no other. In the phone's own app the phone reads. */
+export const given: string = at && at === location.origin ? head!.content : '';
+/** Empty: nothing offers it. */
+export const client: string = head?.dataset.for === 'all' || trying() ? given : '';
+
+// ---- the way in (issue 171). Where this is set, Google is the only way in that anybody sees.
+/** The app's own trials on an emulator, where no Google is, begin with the ways from before. It is said on the device itself, opens nothing and protects nothing: the locks of those ways are what they were. */
+const asBefore = (): boolean => { try { return localStorage.getItem('ways-before') === 'yes'; } catch { return false; } };
+const inApp = 'Capacitor' in globalThis, key = demoAt === null && 'document' in globalThis ? document.querySelector<HTMLMetaElement>('meta[name=google-way]') : null, site = key?.dataset.at ?? '';
+/** The client id, at the one address that Google comes back to. In the phone's app Google's own sheet asks and no address is needed: there it only says that this is the way in. Empty: switched off, and the ways from before stand there. */
+export const way: string = site && (inApp ? !asBefore() : site === location.origin) ? key!.content : '';
+/** Google is the way in, on this device. */
+export const onlyGoogle: boolean = !!way;
+/** The pages of the ways from before: a key on paper, a code between two devices, "I have used Vidura before". Where Google is the way in no address opens them. */
+export const SHUT: readonly string[] = ['recovery', 'link', 'enter'];
+export const ASKED = 'google-way', CAME = 'google-way-came';

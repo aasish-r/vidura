@@ -46,7 +46,6 @@ export const jobs = {
   recall: job({ ...SPEAKS, version: 7, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 640,
     fields: { question: { max: 400 }, found: { max: 6000, many: true }, sums: { max: 1200, many: true }, missing: { max: 400, many: true }, ...SPOKEN } }),
   // In the background
-  read_paper: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 300, timeoutMs: 15000, units: 14, fields: { paper: { max: 8000, many: true } } }),
   file_entry: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 40, timeoutMs: 10000, units: 3, fields: { shop: { max: 80 }, size: { max: 20 }, before: { max: 400, many: true }, kinds: { max: 1000, many: true } } }),
   guess: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 40, timeoutMs: 10000, units: 4, fields: { question: { max: 200 }, answers: { max: 400, many: true }, like: { max: 1000, many: true }, known: { max: 400, many: true } } }),
 } satisfies Record<string, Job>;

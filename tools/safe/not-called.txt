@@ -2,22 +2,12 @@
 # `node tools/safe/called.ts` is red for whatever is missing here, and for a line that is no longer true. A line here is a debt and not a permission: #127 was one for three days before anybody saw it.
 
 # Waits for its half in the app
-packages/sync/src/sync.ts Sync.sendFile: the app does not send files yet, #127
-packages/sync/src/sync.ts Sync.getFile: the app does not fetch files yet, #127
-packages/sync/src/sync.ts Sync.dropFile: the app does not take files out of the bucket one by one yet, #127
+packages/sync/src/sync.ts Sync.sendFile: a whole file at once, for the tests. The app sends part by part with sendPart, so that it goes on after a stop (191)
 packages/money/src/mail-file.ts proposeMail: mail is not read yet, #78
 packages/money/src/mail.ts readMail: mail is not read yet, #78
 packages/money/src/mail.ts check: mail is not read yet, #78
 packages/money/src/mail.ts fromGmail: mail is not read yet, #78
-packages/money/src/categories.ts teach: no page lets a person say what an entry was for, #128
-packages/money/src/file.ts explain: a payment that is said is not held against the bank's line for it yet, #128
-packages/money/src/ahead.ts commitTo: a yes to a repeating payment does not come this way, #128
 packages/assistant/src/background.ts fileEntry: no model is asked which kind an entry is, #128
-packages/assistant/src/guess.ts kindOf: the sealed guess has no page yet, #128
-packages/assistant/src/guess.ts intact: the sealed guess has no page yet, #128
-packages/assistant/src/guess.ts mayOffer: the sealed guess has no page yet, #128
-packages/assistant/src/guess.ts stillAsk: the sealed guess has no page yet, #128
-packages/core/src/coach.ts choose: the coach judges a step and does not choose the next one yet, #128
 packages/core/src/futures.ts agreed: sharing with somebody else is not in the app yet, #128
 packages/core/src/store.ts Store.wire: sharing with somebody else is not in the app yet, #128
 packages/crypto/src/shared.ts rotate: sharing with somebody else is not in the app yet, #128
@@ -47,6 +37,7 @@ packages/assistant/src/beside.ts setList: takes the words beside a secret away, 
 packages/assistant/src/lines-unsaid.ts UNSAID: sentences that nothing says yet; only the tests read them, so no phone fetches them
 packages/assistant/src/later.ts stillWaiting: lets a test see what is still to come
 packages/engine/src/answers/index.ts setFurther: takes the later pages away, for tests
+packages/engine/src/answers/lab-here.ts setLabs: takes the pages of a lab away, for tests
 packages/engine/src/keys.ts STEPS: the gate's test tries every step that is in it
 packages/assistant/src/amounts.ts cutsIn: counts needless questions, evals/heard/slips.mjs
 packages/assistant/src/relay.ts worst: the paid evaluations keep their cap by it
@@ -66,7 +57,5 @@ workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/people.ts People: the relay calls it through Cloudflare, named in its wrangler.jsonc
 workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
 
-# Issue 142: what rests is cut in parts. Each of these goes with its cut, and all of them with the file before the issue is closed.
-packages/core/src/resting.ts MAIL_RESTS: its cut comes with the offers and the list of what is read, #142
-packages/core/src/resting.ts PAPERS_REST: its cut comes with files that are only kept, #142
-packages/core/src/screens.ts haveOwe: the tests of papers ask it what a statement left behind; it goes with them, when files are only kept, #142
+# Issue 142: what rests.
+packages/core/src/resting.ts MAIL_RESTS: it goes when mail comes back, #142

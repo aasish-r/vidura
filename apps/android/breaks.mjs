@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pick } from '../../tools/safe/changed.ts';
+import { careful, pick } from '../../tools/safe/changed.ts';
 
 const here = import.meta.dirname, code = join(here, 'app/src/main/java/day/vidura/app');
 const BREAKS = [
@@ -22,6 +22,17 @@ const BREAKS = [
   ['the notice of an answered hour goes when the answer is filed', 'Rings.kt', 'id == it || id.startsWith("$it/")', 'id == it'],
   ['a locked phone shows whose tablet it is, on the button', 'Rings.kt', '.map { it to it.label }', '.map { it to (it.open ?: it.label) }'],
   ['an open phone does not say whose tablet it marks', 'Rings.kt', 'it to (it.open ?: it.label)', 'it to it.label'],
+  ['passing by is coming home', 'Near.kt', 'const val STAY = 2 * 60_000L', 'const val STAY = 0L'],
+  ['a position that jumps is leaving', 'Near.kt', 'const val AWAY = 5 * 60_000L', 'const val AWAY = 0L'],
+  ['being there already counts as coming', 'Near.kt', 'return if (crossed) step', 'return if (true) step'],
+  ['back from an errand is back from dinner', 'Near.kt', 'it.on == on && now >= it.from &&', 'it.on == on &&'],
+  ['a circle stays after its reminder is done', 'Near.kt', 'return circles.filter { c -> early.any { it.circle == c.id && it.entry in open } }', 'return circles'],
+  ['what was known of a place outlives its circle', 'Near.kt', 'copy(seen = seen.filterKeys(on::contains), handles', 'copy(seen = seen, handles'],
+  ['who was out is forgotten when no circle is taken', 'Near.kt', 'restarted().copy(handles = emptyMap())', 'blind()'],
+  ['a place that moved keeps who was seen there', 'Near.kt', 'circles.filterTo(HashSet()) { it in this.circles }', 'circles'],
+  ['a place rings what has rung already', 'Rings.kt', 'fun open(now: Long) = waiting().filter', 'fun open(now: Long) = entries.filter'],
+  ['a ring by the place asks to be told by the place again', 'Rings.kt', 'buttons = r.buttons.filter { b -> entries.none { it.after == "${r.key}/${b.key}" } }', 'buttons = r.buttons'],
+  ['a ring that came early is remembered by the minute it rang', 'Rings.kt', 'r.copy(title = c.title', 'r.copy(at = now, title = c.title'],
   ['two tablets have one place in the inbox', 'Inbox.kt', "id.substringBeforeLast('@')", "id.substringBefore('@')"],
   ['a newer answer lies beside the older one', 'Inbox.kt', "id.substringBeforeLast('@')", 'id'],
   ['a long key is longer than the name of a file', 'Inbox.kt', `MessageDigest.getInstance("SHA-256").digest(id.substringBeforeLast('@').toByteArray()).hex()`, "id.substringBeforeLast('@').toByteArray().hex()"],
@@ -36,6 +47,14 @@ const BREAKS = [
   ['another language is listened for in the place of a missing one', 'Speech.kt', '}.distinct()', '}.distinct().ifEmpty { has.take(1) }'],
   ['a link of another host opens the app', 'Guard.kt', ' && l.host == BuildConfig.HOST', ''],
   ['a link to any place opens the app', 'Guard.kt', ' && l.path in setOf("/i", "/link")', ''],
+  ['a detour takes the leave to another address', 'Drawer.kt', 'c.instanceFollowRedirects = false', 'c.instanceFollowRedirects = true'],
+  ['a strange answer from Google is an empty folder', 'Drawer.kt', 'page.optJSONArray("files") ?: throw Refused("failed")', 'page.optJSONArray("files") ?: JSONArray()'],
+  ['a list without an end counts as a whole one', 'Drawer.kt', "        throw Refused(\"failed\")\n    }\n\n    fun read", "        return ids\n    }\n\n    fun read"],
+  ['an id leads to another place', 'Drawer.kt', 'if (Regex("[A-Za-z0-9_-]{1,200}").matches(s)) s else throw Refused("failed")', 's'],
+  ['the file of another is taken for ours', 'Drawer.kt', "name = '$NAME' and trashed", "name = 'other.json' and trashed"],
+  ['a leave that is over is an empty folder', 'Drawer.kt', '401, 403 -> throw Refused("leave")', '401, 403 -> "{\\"files\\":[]}"'],
+  ['no connection is told as a refusal', 'Drawer.kt', 'is IOException -> "offline"', 'is IOException -> "leave"'],
+  ['a huge answer is taken in', 'Drawer.kt', 'if (all.size() > MOST) throw Refused("failed")', ''],
   ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
 ];
 // --lines: only whether each line to break is still there. No file is changed and nothing is built (npm run lines).
@@ -44,7 +63,7 @@ if (process.argv[2] === '--lines') {
   process.stdout.write(gone.length ? `${gone.length} of ${BREAKS.length} prove nothing\n` : `All ${BREAKS.length} of the Android app are there\n`); process.exit(gone.length ? 1 : 0);
 }
 // --since origin/main: only those near what has changed. Any change to the Kotlin tests is near to all of them.
-const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS]) ?? BREAKS;
+const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS], (b) => b[2], undefined, (b) => careful(b[1])) ?? BREAKS;
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
 const say = (s) => process.stdout.write(`${s}\n`);
 const first = run();

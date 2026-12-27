@@ -1,9 +1,11 @@
 import type { Ends } from '../opens.ts';
-import type { Store, World } from '@vidura/core';
+import type { Store, Thing, World } from '@vidura/core';
 import type { Message } from '@vidura/assistant/counting';
+import type { FileState } from '../files.ts';
 import type { Telling } from '../telling.ts';
-import type { Asks, Go } from '../api.ts';
+import type { Asks, Go, Row } from '../api.ts';
 import type { Open } from '../doubt.ts';
+import type { GroupsHere } from '../groups.ts';
 import type { OwnLock } from '../own-lock.ts';
 import type { Format } from '../format.ts';
 import type { Sql } from '../sql.ts';
@@ -16,6 +18,12 @@ export interface Place { kind: 'web' | 'phone'; /** May it ring? Said by the pag
   /** A key on paper was made here and never confirmed: is it at hand? */ eight?: true;
   /** A device that came in with a key on paper which is not confirmed yet: is it the person's own? */ came?: { id: string; line: string };
   /** Who came and who went, the newest first, for two weeks after this device heard of it. `fresh`: heard today or yesterday, so the bell counts it. */ told?: { id: string; name: string; note: string; right: string; go?: Go; fresh?: true }[]; /** A key on paper that waits its three days. */ asked?: { line: string; here: boolean; ready: boolean } }
+type LineOut = import('./track.ts').TrackViews['line']['out'];
+/** Made in coach-view.ts. `line`: the one line for which a step is offered now. */
+export interface Coach {
+  line?: { id: string; name: string }; row(line: { id: string; name: string }): Row; tonight(c: Ctx): NonNullable<import('./day.ts').DayViews['day']['out']['asks']>; why(c: Ctx, q: Thing): { note?: string }; by(q: Thing): { by?: string }; right(c: Ctx, q: Thing, n: number, of: number): string | undefined;
+  earned(c: Ctx, q: Thing): boolean; size(c: Ctx, s: Thing): number; kind(c: Ctx, kind: string): string | undefined; step(c: Ctx, t: Thing, s: Thing): { half?: { key: string; label: string }; today?: NonNullable<NonNullable<LineOut['step']>['today']> }; offer(c: Ctx, t: Thing): LineOut['offer'] | undefined;
+}
 /** What a view may look at. It reads and never writes. `today` is the day being lived, `now` the wall clock. `address` is "madam", "sir", a name, or empty. No `sql`: everything is in memory. */
 export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; address: string; /** Where they live, as far as the clock and the language can tell: IN. Empty when they cannot. */ country: string; today: string; now: string; /** Shared papers with a question open. */ papers?(): { id: string; title: string; asks: Asks }[]; /** A new id for a new record. For commands; a view has no use for one. */ id(): string;
   /** Where and when something was written: the device by its name, and the moment ready to draw. */
@@ -26,10 +34,16 @@ export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; a
   medicines?: 'closed' | 'still'; ends?: Ends;
   /** Sentences that wait for the answer to "Is there a secret in this?". */
   doubts?(): Open[];
+  /** What this person shares with others. Absent: the switch is off. `from`: whose words an answer is made of, once the pages about groups are here. */
+  groups?: GroupsHere;
   /** The rules about a person's words, once they are there. Before that nobody is asked anything that rests on them. */
-  telling?: Telling;
+  telling?: Telling; /** Where the bytes of a file lie. Absent: there is no server to have them, as in the example. */ fileAt?(t: Thing): FileState | undefined;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */
   counts?: { state: 'ask' | 'yes' | 'elsewhere' | 'no'; next?: { m: Message; truth?: boolean; day: string }; went: { m: Message; truth?: boolean; day: string }[] };
+  /** What the pages show of the coach and of an earned trust. There once its file is, and only for somebody who has it open. */
+  coach?: Coach;
+  /** What is asked and said about payments that the bank has told of. There once its file is (bank-told.ts), for whoever has such payments. */
+  bank?: typeof import('../bank-told.ts');
   model?: 'ask' | 'yes' | 'no' }                                          // whether words may go to a model. Absent: there is no way to one from here
 /** One area's views: a function for each, from the records and an input to something ready to draw. */
 export type Impl<V> = { [K in keyof V]: V[K] extends { in: infer I; out: infer O } ? (c: Ctx, input: I) => O | Promise<O> : never };

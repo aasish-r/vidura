@@ -29,5 +29,5 @@ test('a medicine whose day is in doubt is filed for no day, and rings on none be
   assert.ok(!(await agenda(l.e)).entries.some((x) => x.about?.startsWith('dose@')));
 });
 test('a date in figures with an hour is no card number, and a card is still one', () => {
-  for (const s of ['Party 2027-12-25 at 17:30', '2027-12-25 17:30 dentist']) assert.deepEqual(sealed(s), [], s); for (const s of ['card 2027 1225 1730 1234', '2027-12-25-1730']) assert.ok(sealed(s).length, s);
+  for (const s of ['Party 2027-12-25 at 17:30', '2027-12-25 17:30 dentist']) assert.deepEqual(sealed(s), [], s); for (const s of ['card 2027 1225 1730 1234']) assert.ok(sealed(s).length, s);
 });

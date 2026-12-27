@@ -25,7 +25,7 @@ function brings(first: string): Map<string, string> {
     }
   }; go(path.resolve(root, first), ''); return got;
 }
-const RULES = ['packages/assistant/src/before.ts', 'packages/assistant/src/numbers.ts', 'packages/assistant/src/digits.ts', 'packages/assistant/src/sealed.ts', 'packages/engine/src/turns.ts', 'packages/engine/src/reading.ts', 'packages/engine/src/deeds.ts'];
+const RULES = ['packages/assistant/src/before.ts', 'packages/assistant/src/secrets.ts', 'packages/engine/src/turns.ts', 'packages/engine/src/reading.ts', 'packages/engine/src/deeds.ts'];
 test('what is loaded before the first day holds none of the rules for reading a sentence', () => {
   for (const r of RULES) assert.ok(existsSync(`${root}/${r}`), r);
   const first = brings('packages/engine/src/worker.ts'), names = new Map([...first].map(([f, by]) => [of(f), of(by)])); assert.ok(names.has('packages/engine/src/host.ts') && names.has('packages/engine/src/answers/first.ts') && names.has('packages/assistant/src/lines.ts'));

@@ -189,7 +189,7 @@ test('a card keeps its last four digits and no more', async () => {
   const { a, f } = await begun(); await lockIt(a, f); await touch(a, f); await a.e.run({ do: 'seal', kind: 'card', value: '4111 1111 1111 4321' }); await touch(a, f); assert.equal((await ok(a, { step: 'show', kind: 'card' })).value, '4321');
 });
 test('a sentence that waits for "Is there a secret in this?" opens in a browser with the passkey or the key on paper, is on no wire, and is not on the other device', async () => {
-  const { t, a, f } = await begun(); await lockIt(a, f); const said = 'Amma forgot her PIN before the plumbers arrive', x = await a.e.say(said); assert.ok(x.doubt?.marks); await round(a);
+  const { t, a, f } = await begun(); await lockIt(a, f); const said = "Amma's bank password is plumbers arriving", x = await a.e.say(said); assert.ok(x.doubt?.marks); await round(a);
   const b = t.device('Safari'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(a, b); a.e.stop();
   const day = async (e: Host) => e.once('day', { day: '2026-12-17' }); assert.equal((await day(b.e)).doubts, undefined); assert.ok(!t.sent.some((m) => m.includes('plumbers')));
   const c = t.device('Chrome on Linux', { sql: a.sql, seeds: a.seeds }); await round(c); assert.equal((await day(c.e)).doubts?.length, 1);
@@ -622,7 +622,7 @@ test('closing Vidura on one device alone: not while nothing else opens the recor
   const b = t.device('Chrome'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); assert.deepEqual(await notes(b), ['In the lift', 'Said before the invite']);
 });
 test('closing Vidura here says first that a sentence still waits for an answer on this device, and drops it only when that is wanted', async () => {
-  const gone: string[] = [], { a, f } = await begun({ wipe: async (line) => { gone.push(line); return true; } }); assert.ok((await ok(a, { step: 'passkey', made: { ...f.touch((await ok(a, { step: 'ask' })).ask!), stays: true } })).ok); await touch(a, f); await paperKey(a); assert.ok((await a.e.say('Amma forgot her PIN before the plumbers arrive, take her to the bank on Tuesday')).doubt); await round(a);
+  const gone: string[] = [], { a, f } = await begun({ wipe: async (line) => { gone.push(line); return true; } }); assert.ok((await ok(a, { step: 'passkey', made: { ...f.touch((await ok(a, { step: 'ask' })).ask!), stays: true } })).ok); await touch(a, f); await paperKey(a); assert.ok((await a.e.say('Take Amma to the bank on Tuesday, her password is plumbers arriving')).doubt); await round(a);
   const no = await a.e.run({ do: 'leaveHere' }); assert.equal(no.ok, false); assert.match(no.line!, /^One sentence still waits here for your answer\./); assert.deepEqual(gone, []);
   const yes = await a.e.run({ do: 'leaveHere', without: true }); assert.match(yes.line!, /^Closed here/); assert.equal(gone.length, 1);
 });

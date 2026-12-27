@@ -127,7 +127,10 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   if (asks.length) { const [{ ...first }, ...next] = asks; return { ...a, state: 'asking', question: { ...first, ...(next.length ? { next } : {}) } }; }
   if (gone) {
     // Two of the same name are told apart by whom each is about, or by its day: two buttons never look the same (issue 136, row 40).
-    const f = gone.id ? on.is.get(gone.id) : undefined, of = gone.who ?? gone.whose, one: Named[] = f ? [{ id: f.ids[0], name: f.name }] : await h.find([gone.what ?? '', of ? on.is.get(of)?.name ?? of : ''].filter(Boolean).join(' '), 'known'), called = (x: Named) => [x.name, x.note].filter(Boolean).join(', '); if (!one.length) return { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') };
+    const f = gone.id ? on.is.get(gone.id) : undefined, of = gone.who ?? gone.whose, one: Named[] = f ? [{ id: f.ids[0], name: f.name }] : [], words = [gone.what ?? '', of ? on.is.get(of)?.name ?? of : ''].filter(Boolean).join(' ');
+    // A fact first, then an entry, then what stands on a list. A medicine is stopped on its card, and is never forgotten by a loose word.
+    for (const among of ['known', 'entry', 'open'] as const) if (!one.length) one.push(...(await h.find(words, among)).filter((n) => !n.theirs && !h.me.medicines?.some((x) => x.id === n.id)));
+    const called = (x: Named) => [x.name, x.note].filter(Boolean).join(', '); if (!one.length) return { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') };
     // What is forgotten does not come back, so it is asked, whoever understood it.
     return { ...a, state: 'asking', question: { text: one.length === 1 ? say('forgetThis', { thing: called(one[0]) }, quiet) : say('whichMeant', {}, quiet), options: [...one.slice(0, 4).map((o, i): Option => ({ key: `f${i + 1}`, label: one.length === 1 ? 'Forget it' : called(o), deeds: [{ do: 'forget', id: o.id, what: '', when: {} }] })), { key: 'leave', label: 'Leave it', stands: true }] } };
   }

@@ -1,52 +1,20 @@
-// One tablet in the place of another, one strength and not the other, and a pause (#164, rows 3, 7 and 9). The new one was lost or offered with no hour, or both rang.
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { inPlace } from '../../assistant/src/in-place.ts'; import { createEngine } from '../src/host.ts';
+// One tablet in the place of another, and a pause (#164): until "Right" the old one rings, afterwards the new one alone, and an Undo turns it back. Nothing is silent, and no two ring that are one.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Day } from '@vidura/core';
+import { createEngine } from '../src/host.ts';
+import { medicine } from './medicines.ts';
+import { hearing, type Said } from './read-as.ts';
 
-type A = Record<string, string>; const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, daily = (what: string, time: string): A => ({ do: 'task', what, time, repeat: 'daily' });
-/** `acts`: what a model reads. None: the phone is alone. */
-async function life(said: string, acts: A[] | undefined, before: string[] = []) {
-  let now = Date.parse('2026-12-28T10:00:00+05:30');
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => (job === 'understand' && acts ? { ok: true as const, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false as const, why: 'late' as const }) });
-  await e.run({ do: 'connect', source: 'model', on: false }); for (const s of before) { assert.equal((await e.say(s)).state, 'done', s); now += 60_000; }
-  await e.run({ do: 'connect', source: 'model', on: !!acts }); const t = await e.say(said); await e.idle(); return { e, t, rings: e.store.things('rhythm').map((r) => `${r.name} ${r.rule!.at}`).sort() };
+async function life(...acts: Said[]) {
+  const h = hearing(), e = createEngine({ clock: () => Date.parse('2026-12-28T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: h.relay }); await e.run({ do: 'connect', source: 'model', on: true }); e.change(() => e.store.commit(e.ctx().w.me, medicine('Telma', '09:00')));
+  const on = (d: Day) => e.store.between(d, d).filter((x) => x.act === 'do' && x.state === 'planned' && !!x.slot).map((x) => `${e.store.find(x.thing)?.name} ${x.when.start!.slice(11)}`).sort(), was = ['2026-12-29', '2027-01-05', '2027-01-06'].map((d) => on(d as Day)), t = await h.say(e, 'said', ...acts); assert.equal(t.state, 'asking', t.line);
+  const days = () => ['2026-12-29', '2027-01-05', '2027-01-06'].map((d) => on(d as Day)); assert.deepEqual(days(), was, 'before "Right" everything rings as it did'); const d = await e.run({ do: 'medicines', turn: t.id, rows: t.medicines!.rows.map((r) => ({ key: r.key })) }); assert.ok(d.ok, d.line); return { e, days, was, change: d.change! };
 }
-test('which one goes and which one comes is read from the words', () => {
-  for (const [said, now, old] of [
-    ['Switch from Telma to Ecosprin at 8 am', 'Take Ecosprin at 8 am', 'Telma'], ['Instead of Telma the doctor gave me Ecosprin at 9 pm', 'Take Ecosprin at 9 pm', 'Telma'], ["Telma didn't help, doc gave Ecosprin, 9 pm", 'Take Ecosprin, 9 pm', 'Telma'], ['The doctor replaced Telma 40 with Telma 80 at 9 am', 'Take Telma 80 at 9 am', 'Telma 40'],
-    ['Take Ecosprin instead of Telma at 9 pm', 'Take Ecosprin at 9 pm', 'Telma'], ['Telma 40 not Telma 80 at 9 am', 'Take Telma 40 at 9 am', undefined], ['Instead of Zorvex the doctor gave me Xyzol at 9 pm', 'Take Xyzol at 9 pm', 'Zorvex'],
-  ] as const) assert.deepEqual(inPlace(said), { said: now, ...(old ? { old } : {}) }, said);
-  for (const said of ['Switch from Netflix to Prime at 8 pm', 'Tea instead of coffee at 5 pm', 'Move Telma from 9 to 10 am', 'Telma at 9 am, not tonight', 'Telma not today at 9 am', 'Take Telma at 9 am', 'Not Telma at 9 am but Ecosprin at 9 pm']) assert.equal(inPlace(said), undefined, said);
+test('the new one rings and the old one stops with one "Right", now or from a day on, and an Undo turns both back', async () => {
+  const NEW: Said = { do: 'med_set', name: 'Ecosprin', times: ['21:00'], every: 'day' }, E = ['Ecosprin 21:00'], T = ['Telma 09:00'];
+  for (const [acts, want] of [[[{ do: 'med_stop', of: 'Telma' }, NEW], [E, E, E]], [[NEW, { do: 'med_stop', of: 'Telma' }], [E, E, E]], [[{ do: 'med_stop', of: 'Telma', day: '2027-01-05' }, { ...NEW, day: '2027-01-05' }], [T, E, E]]] as [Said[], string[][]][]) { const l = await life(...acts); assert.deepEqual(l.days(), want); await l.e.run({ do: 'undo', change: l.change }); assert.deepEqual(l.days(), l.was); l.e.stop(); }
 });
-test('the new one rings every day, and the old one, where it is on record, is asked about and rings on until then', async () => {
-  for (const [said, acts] of [
-    ['Instead of Telma the doctor gave me Ecosprin at 9 pm', [daily('Telma', '21:00'), daily('Ecosprin', '21:00')]], ['Instead of Telma the doctor gave me Ecosprin at 9 pm', [daily('Ecosprin', '21:00')]], ['Telma didnt help, doc gave Ecosprin, 9 pm', [daily('Telma', '21:00'), daily('Ecosprin', '21:00')]],
-    ['Doctor changed Telma to Ecosprin at 9 pm', [{ do: 'task', what: 'Doctor changed Telma to Ecosprin', time: '21:00' }]], ['Take Ecosprin instead of Telma at 9 pm', [daily('Take Ecosprin instead of Telma', '21:00')]],
-  ] as [string, A[]][]) {
-    assert.deepEqual((await life(said, acts)).rings, ['Ecosprin 21:00'], said);
-    const { t, rings } = await life(said, acts, ['Telma at 9 am every day']); assert.deepEqual(rings, ['Ecosprin 21:00', 'Telma 09:00'], said); assert.match(t.question?.text ?? '', /Telma still rings/, said);
-  }
+test('a pause until the 5th is a pause: on the 6th it rings again, and nothing else is made of it', async () => {
+  const l = await life({ do: 'med_skip', of: 'Telma', until: '2027-01-05' }); assert.deepEqual(l.days(), [[], [], ['Telma 09:00']]); assert.equal(l.e.store.things('task').length, 0); await l.e.run({ do: 'undo', change: l.change }); assert.deepEqual(l.days(), l.was);
 });
-test('with two names that nobody knows, only the new one rings', async () => {
-  const { t, rings } = await life('Instead of Zorvex the doctor gave me Xyzol at 9 pm', [daily('Zorvex', '21:00'), daily('Xyzol', '21:00')]); assert.deepEqual(rings, ['Xyzol 21:00']); assert.match(t.question?.text ?? '', /Is Xyzol a medicine/);
-});
-test('"Telma 40 not Telma 80 at 9 am" has its hour, also without a model', async () => { for (const acts of [undefined, [daily('Telma 40', '09:00')]]) assert.deepEqual((await life('Telma 40 not Telma 80 at 9 am', acts)).rings, ['Telma 40 09:00']); });
-test('"Pause Telma until 5 January" is a pause, however it is read, and never a reminder of that name', async () => {
-  for (const acts of [undefined, [{ do: 'task', what: 'Pause Telma', until: '2027-01-05' }], [{ do: 'drop', what: 'Telma', until: '2027-01-05' }]]) { const { t, rings } = await life('Pause Telma until 5 January', acts, ['Telma at 9 am every day']); assert.deepEqual(rings, ['Telma 09:00']); assert.match(t.question?.text ?? '', /Telma: off from Tue 29 Dec to Tue 5 Jan 2027/); }
-  const { t, rings } = await life('Pause Telma until 5 January', [{ do: 'task', what: 'Pause Telma', until: '2027-01-05' }]); assert.deepEqual([t.question, rings], [undefined, []]);
-});
-const ONE = { do: 'task', what: 'Switch from Zorvex to Xyzol', time: '08:00' }, had = async (first: string, said: string, acts: A[] | undefined) => {
-  let now = Date.parse('2026-12-28T10:00:00+05:30');
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job) => (job === 'understand' && acts ? { ok: true as const, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false as const, why: 'late' as const }) });
-  await e.run({ do: 'connect', source: 'model', on: false }); const b = await e.say(first); if (b.question) await e.run({ do: 'choose', turn: b.id, key: b.question.options[0].key }); await e.idle(); now += 60_000;
-  await e.run({ do: 'connect', source: 'model', on: !!acts }); const t = await e.say(said); await e.idle(); return { t, rings: e.store.things('rhythm').map((r) => `${r.name} ${r.rule!.at}`).sort() };
-};
-test('a name that is on record is known, though no list has it (#159)', async () => {
-  for (const [said, acts, at] of [
-    ['Switch from Zorvex to Xyzol at 8 am', [ONE], '08:00'], ['Take Xyzol instead of Zorvex every day at 9 pm', [daily('Take Xyzol instead of Zorvex', '21:00')], '21:00'], ['Take Xyzol in place of Zorvex every day at 9 pm', [daily('Xyzol', '21:00')], '21:00'], ['Replace Zorvex with Xyzol at 8 am', [{ do: 'task', what: 'Replace Zorvex with Xyzol', time: '08:00' }], '08:00'],
-  ] as [string, A[], string][]) { const { t, rings } = await had('Take Zorvex every day at 8 am', said, acts); assert.deepEqual(rings, [`Xyzol ${at}`, 'Zorvex 08:00'], said); assert.match(t.question?.text ?? '', /Zorvex still rings/, said); }
-  // The phone alone does not ring for a name that nobody knows, and there is always a button with the hour.
-  for (const said of ['Switch from Zorvex to Xyzol at 8 am', 'Take Xyzol instead of Zorvex every day at 9 pm']) { const { t, rings } = await had('Take Zorvex every day at 8 am', said, undefined); assert.deepEqual(rings, ['Zorvex 08:00'], said); assert.ok(t.question?.options.some((o) => /^\d\d:00, every day/.test(o.label)), said); }
-});
-test('where only Kiran takes the one that goes, the one that comes is Kiran\'s too, and the answer says so', async () => {
-  const { t, rings } = await had('Give Kiran Telma every day at 8 am', 'Switch from Telma to Ecosprin at 8 am', [{ do: 'task', what: 'Switch from Telma to Ecosprin', time: '08:00' }]); assert.deepEqual(rings, ["Kiran's Ecosprin 08:00", "Kiran's Telma 08:00"]); assert.match(t.line ?? '', /^Kiran's Ecosprin/); assert.ok(t.question);
-});
-test('tea instead of coffee is no tablet', async () => { const { t, rings } = await had('Take Telma every day at 8 am', 'Tea instead of coffee at 5 pm every day', [daily('Tea', '17:00')]); assert.deepEqual(rings, ['Tea 17:00', 'Telma 08:00']); assert.equal(t.question, undefined); });

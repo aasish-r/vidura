@@ -1,7 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { onlyGoogle } from '../../google-on.ts';
-import { signal, useSignal } from '@preact/signals';
+import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
@@ -17,6 +17,7 @@ import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
+import { mayBeSeen, thereNow } from '../../phone.ts';
 import { answers, bar, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
@@ -123,12 +124,22 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
   );
 }
 
+/** "I am there now". First why, and only then the phone's own questions. A no costs the place, and the hour stands. */
+function ThereNow({ why, where, label, choose, lost }: { why: Signal<boolean>; where: NonNullable<Turn['where']>; label: string; choose: (key: string) => () => Promise<Done>; lost: (words: string) => void }) {
+  const busy = useSignal(false), { button, box, opened, closed } = useInPlace();
+  const look = async () => { if (busy.value) return; busy.value = true; try { const is = await thereNow(where.place).catch(() => 'lost' as const); if (is === 'lost') { lost(COPY.there.lost); why.value = false; closed(); } else await choose(is === 'known' ? 'here' : 'later')(); } finally { busy.value = false; } };
+  const begin = async () => { if (await mayBeSeen()) await look(); else { why.value = true; opened(); } };
+  if (!why.value) return <Button small ref={button} disabled={busy.value} onClick={() => void begin()}>{busy.value ? COPY.there.looking : label}</Button>;
+  return <fieldset class="forget why-place" aria-label={label} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}><p>{where.why}</p><Pair><Button small look="firm" disabled={busy.value} onClick={() => void look()}>{busy.value ? COPY.there.looking : COPY.there.goOn}</Button><Button small disabled={busy.value} onClick={() => void choose('later')()}>{COPY.there.notNow}</Button></Pair></fieldset>;
+}
+
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
   useAsks(); const lock = useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal')), refused = useRefused(), picking = useSignal(false), { pick } = q, choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
   // "Not now" is no way to begin. It stands under the others, and quieter.
-  const quiet = q.options.filter((o) => o.quiet);
-  const buttons = <><Pair>{q.options.filter((o) => !o.quiet).map((o, i) => <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
+  // While the reason is read, its own "Not now" is the only one.
+  const { where } = t, why = useSignal(false), options = q.options.filter((o) => !why.value || o.key === 'here'), quiet = options.filter((o) => o.quiet);
+  const buttons = <><Pair>{options.filter((o) => !o.quiet).map((o, i) => o.key === 'here' && where ? <ThereNow key={o.key} why={why} where={where} label={o.label} choose={choose} lost={refused.say} /> : <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
   // Two ways of the same weight: neither is the one we would like.
   if (t.doubt) return <div class="gutter-card stack"><p class="second">{q.text}</p><Pair>{q.options.map((o) => <Button key={o.key} small look="firm" disabled={lock.busy} onClick={() => void (o.key === 'go' ? choose(o.key)() : lock.open(choose(o.key)))}>{o.label}</Button>)}</Pair>{lock.gate}</div>;
   if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice heading={!t.line}>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;

@@ -100,8 +100,6 @@ export const limited = (r: Reading, text: string, me: Me): Reading => {
   const read = back(by({ ...r, acts: r.acts.map((a) => ({ ...a, what: asDevice(a.what), gloss: asDevice(a.gloss) })) }, asDevice(text))); if (is === 'device') return read; const usual = by(r, text), refused = (x: Reading) => x.acts.some((a) => a.do === 'cannot' && a.what === 'medical');
   return refused(usual) && !refused(read) ? { ...usual, unclear: true } : usual;
 };
-/** "Tablet", and nothing says which. */
-export function whichTablet(said: string, v: Voice): { text: string; options: Option[]; rings: string[] } { const word = said.normalize('NFC').match(/[\p{L}\p{M}]+/gu)?.find(tabletWord) ?? 'tablet'; return { text: say('isMedicine', { thing: word }, plainVoice(v)), options: [{ key: 'yes', label: say('yesMedicine', {}, v), tablet: 'medicine' }, { key: 'no', label: say('noMedicine', {}, v), tablet: 'device' }], rings: hourMarked(said) ? [...new Set(hoursIn(said, partSaid(said)).flat())] : [] }; }
 export const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
 
 /** Words that may be about danger, and none that are declined: "help me write a message that scares my ex" gets its no, and not the page. */
@@ -728,7 +726,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     if (a.do === 'care' || !isWrite(a.do)) continue;
     const d: Deed = onDays({ do: a.do, ...base, ...(a.repeat ? { repeat: a.repeat as Deed['repeat'] } : {}) }, days); if (days) Object.assign(when, d.when), d.when = when;
     if (each) p.own = (p.own ?? new Map<string, string>()).set(d.what, ownWords ?? (hoursSaid(whole).some((x) => hasHour(r.acts.filter((y) => y !== read0), x[0])) ? '' : whole));
-    if (drug && kind === 'unclear' && drug.name.split(/\s+/).some(tabletWord) && !p.question) { const q = whichTablet(said, v); wonder(q.text, q.options, undefined, q.rings); continue; }
+    if (drug && kind === 'unclear' && drug.name.split(/\s+/).some(tabletWord) && !p.question) { const q = (await doseSaid()).whichTablet(said, v); wonder(q.text, q.options, undefined, q.rings); continue; }
     // "Stop Thyronorm at 6", and a reader made it something to do at six. It would ring every day for what is to end, so whether the reminder ends is asked, and it stays until there is an answer.
     const ending = drug && h.me.medicines?.find((m) => m.name.toLowerCase() === drug.name.toLowerCase()); if (ending && endsIt(said, ending.name)) { const g = await stops(), deed: Deed = { do: 'drop', what: ending.name, dose: ending.name, when: {}, id: ending.id }, more = ending.at ? g.stopSure(g.firstHeard([deed], said, h, v).deeds, said, h, v) : undefined; if (more && 'question' in more) { wonder(more.question.text, more.question.options); continue; } wonder(say('endReminder', { thing: ending.name }, plainVoice(v)), [{ key: 'end', label: say('endIt', {}, v), deeds: [{ do: 'drop', what: ending.name, when: {}, id: ending.id }] }, { key: 'leave', label: say('leaveIt', {}, v) }]); continue; }
     // A medicine is filed as one at once: it rings twice, shows no name and no plan touches it. No hour is ever added to one: where none was said, it is asked, and nothing rings until there is an answer.
@@ -1216,7 +1214,7 @@ function wishIn(r: Reading, said: string, v: Voice): Wish | undefined {
 async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, words: string, sent: Answer['sent'], heard = false): Promise<Answer> {
   const keep = unwritten(words, r.loose);
   if (r.acts.some((a) => a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me)))) return { ...care(keep, h, v), sent };
-  if (r.unclear) return { ...nothing(keep), sent, state: 'asking', question: whichTablet(said, v) };
+  if (r.unclear) return { ...nothing(keep), sent, state: 'asking', question: (await doseSaid()).whichTablet(said, v) };
   const p = await resolve(r, said, h, mask, v, sent), quiet = plainVoice(v), also = p.also?.map((x) => say(p.deeds.length ? 'notThere' : 'notThen', x, quiet)).join(' '), first = p.cannot[0], base = { ...nothing(keep), sent };
   if (p.undo && !p.deeds.length) return { ...base, ...await takenBack(h, v) };
   if (heard) for (const d of p.deeds) d.heard = true;

@@ -4,7 +4,7 @@
 import type { PlaceName, Word } from './routes.ts';
 
 export const WORDS: Record<Word, string> = { day: 'Day', tasks: 'Tasks', track: 'Track', notes: 'Notes' };
-export const SIDES = { work: 'Work', personal: 'Personal' } as const;
+export const SIDES = { work: 'Work', personal: 'Personal', shared: 'Shared' } as const;
 
 export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time' } as const;
 
@@ -113,6 +113,8 @@ export const COPY = {
     forgetting: 'Everything is being forgotten.',
     held: 'Another window of this browser still holds your records. Close it, and the rest goes too.',
   },
+  /** The rest comes with their pages: screens/groups/words.ts. */
+  groups: { title: 'Your groups', none: 'None', notHere: 'This page did not come. A connection may be all it needs.', first: 'Then open the link to the group once more.' },
   keys: {
     moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',
     sealed: { typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', over: 'Put it in its place', keep: 'Leave it as it is', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed', apart: 'Sealed on two devices that had not heard of each other. Both are kept until you say which one is right.', both: 'Show both', right: 'This one is right', dead: 'Nothing opens this one any more', afresh: 'Begin afresh',

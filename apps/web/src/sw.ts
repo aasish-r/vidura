@@ -8,7 +8,7 @@ const SHELF = `files-${VERSION}`;
 /** The app's page, by the one name a site answers to. Under any other name it would be sent on, and a page that was sent on cannot be opened from here. */
 const PAGE = './';
 /** Addresses that open the same page: an invite, and the link for a second device. */
-const SAME = ['./i', './link'];
+const SAME = ['./i', './link', './with'];
 /** Where Google comes back with a leave behind the `#`, which this file may see in the address it is asked for. It does nothing there: no answer, nothing kept, and the site itself gives the page, with the policy that belongs to it. */
 const NEVER = ['./calendar', './g'];
 

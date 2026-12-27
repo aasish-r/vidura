@@ -12,7 +12,7 @@ const BREAKS = [
   ['Google\'s calendar is offered to everybody while the owner tries it', 'src/google-on.ts', 'head?.dataset.for === \'all\' || trying() ? given', 'head ? given', 'offered only in a browser that was opened for it'],
   ['the page that opens a try at Google keeps the right to speak to Google', 'src/google.ts', 'afresh(given ? { line: M.mayTry } : undefined); await', 'location.hash = \'#/reads\'; await', 'offered only in a browser that was opened for it'],
   ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
-  ['with Google as the way in the bar stands beside the one button', 'src/app.tsx', 'if (first && onlyGoogle && status.value?.sync === \'none\') return', 'if (false) return', 'one button, the page about privacy, and nothing else to press'],
+  ['with Google as the way in the bar stands beside the one button', 'src/app.tsx', 'if (onlyGoogle && (status.value?.old || (first && status.value?.sync === \'none\'))) return', 'if (false) return', 'one button, the page about privacy, and nothing else to press'],
   ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', 'if (SHUT.includes(place.value.to))', 'if (false)', 'no address opens a way from before'],
   ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
   ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],

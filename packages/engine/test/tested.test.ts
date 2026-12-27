@@ -12,7 +12,7 @@ const EN = 'Vidura is still being tested. Do not rely on it alone for medicines 
 function person() {
   let now = 0; const at = (t: string) => { now = Date.parse(`2026-12-${t}:00+05:30`); }; at('17T10:00');
   const relay: Relay = async () => ({ ok: false, why: 'offline' });
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay });
+  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay });
   return { e, at, async says(words: string) { const t = await e.say(words); return e.once('turn', { id: t.id }); } };
 }
 

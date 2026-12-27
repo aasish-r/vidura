@@ -112,7 +112,7 @@ async function pair() {
   const relay: Relay = async (job) => (job === 'understand' && reads ? { ok: true, out: { acts: [reads], unsure: 'none' } } : { ok: false, why: 'offline' });
   const make = async () => {
     const d = { cut: false } as { e: Host; cut: boolean; go(): Promise<void> }, kept = new Map<string, Uint8Array>(), seeds: Seeds = { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); } };
-    d.e = createEngine({ clock: () => { t.time += 1000; return t.time; }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay });
+    d.e = createEngine({ rules: true, clock: () => { t.time += 1000; return t.time; }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay });
     const v = await d.e.vault({ seeds, host: 'app.example', clockwork: { now: () => t.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (d.cut) throw new Offline('cut'); }) });
     d.go = async () => { await v.go(); await d.e.idle(); await new Promise((yes) => { setTimeout(yes, 5); }); }; return { d, v };
   };

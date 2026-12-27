@@ -5,11 +5,11 @@ import type { Done } from '../../assistant/src/acting.ts';
 import { createEngine } from '../src/host.ts';
 
 const NOW = '2026-12-27T15:26:00+05:30';
-async function life(o: { on?: boolean; why?: 'offline' | 'no' } = {}) {
+async function life(o: { on?: boolean; why?: 'offline' | 'no'; shut?: true; ask?: true } = {}) {
   let next: unknown = { acts: [], sure: true }, now = Date.parse(NOW), why = o.why; const asked: { job: string; input: Record<string, string> }[] = [];
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), oneRoad: () => o.on !== false,
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...(o.on === false ? { rules: true as const } : {}), ...(o.shut ? { medicines: false } : {}),
     relay: async (job, input) => { asked.push({ job, input: input as Record<string, string> }); return why ? { ok: false, why } : job === 'act' ? { ok: true, out: next } : { ok: false, why: 'late' }; } });
-  await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'ringing', ring: 'yes' });
+  if (!o.ask) await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'ringing', ring: 'yes' });
   e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'amma', role: 'person', name: 'Amma', by: 'vidura', via: 'said', made: '2026-12-20T09:00' }]));
   return { e, asked, wait: (m: number) => { now += m * 60_000; }, reach: (w?: 'offline') => { why = w; }, answers: (x: unknown) => { next = x; }, things: () => [...e.store.things()].map((t) => t.name), haps: () => [...e.store.haps()].filter((h) => h.act !== 'said'),
     async say(said: string, acts: Partial<Done>[], more: object = {}) { next = { acts, sure: true, ...more }; const t = await e.say(said); return e.once('turn', { id: t.id }); } };
@@ -67,7 +67,7 @@ test('an act of the wrong form is said and not bent, and a sign that is on no re
   const l = await life(), a = await l.say('x', [{ do: 'task', what: 'Pay the rent', day: '2026-02-31' as never }]); assert.match(a.line ?? '', /did not understand “Pay the rent”/); assert.ok(!l.things().includes('Pay the rent'));
   const b = await l.say('done', [{ do: 'done', id: 'T9' }]); assert.ok(!b.change);
 });
-test('the switch is off unless somebody turns it on', async () => { const l = await life({ on: false }); await l.say('buy milk', []); assert.ok(!l.asked.some((x) => x.job === 'act')); });
+test('only a test that asks for the old rules gets them', async () => { const l = await life({ on: false }); await l.say('buy milk', []); assert.ok(!l.asked.some((x) => x.job === 'act')); });
 test('the hours of work are a record, a week that is over is looked at on the device, and an app that nobody saw changes nothing', async () => {
   const l = await life(), t = await l.say('nine to five on weekdays', [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }]); assert.ok(t.change, t.line); await l.say('hm', []); assert.match(l.asked.at(-1)!.input.hours, /Monday to Friday 09:00 to 17:00/);
   assert.match((await l.say('last week?', [{ do: 'week_was', day: '2026-12-14', until: '2026-12-20' }])).line ?? '', /on record/); const a = await l.say('Chess.com is work', [{ do: 'app', what: 'Chess.com', kind: 'useful' }]); assert.ok(!a.change);
@@ -127,4 +127,15 @@ test('which medicines somebody takes is told from the list, whole and with whose
   const l = await life(), t = await l.say('two', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['21:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }, { key: 'm2' }] });
   const all = (await l.say('which ones?', [{ do: 'ask_records', kind: 'medicines' }])).line ?? ''; assert.match(all, /Telma, 16:00, every day/); assert.match(all, /Amma: Ecosprin, 21:00/); const hers = (await l.say('and hers?', [{ do: 'ask_records', kind: 'medicines', who: 'P1' }])).line ?? ''; assert.match(hers, /Ecosprin/); assert.doesNotMatch(hers, /Telma/);
   assert.match((await l.say('left?', [{ do: 'ask_records', kind: 'stock', id: 'M1' }])).line ?? '', /do not count how many are left/); assert.ok(!l.asked.some((x) => x.job === 'recall'));
+});
+test('where medicines are not open nothing of one is taken in or marked, the words are a note, and the rest of the sentence is done', async () => {
+  const l = await life({ shut: true }), t = await l.say('telma at eight and call the plumber', [{ do: 'med_set', name: 'Telma', times: ['20:00'] }, { do: 'task', what: 'Call the plumber' }]);
+  assert.ok(!t.medicines); assert.match(t.line ?? '', /not ready for medicines yet.*Notes/s); assert.ok(l.things().includes('Call the plumber')); assert.ok(!l.things().includes('Telma')); assert.ok([...l.e.store.things()].some((x) => x.role === 'note' && /telma at eight/.test(x.text ?? '')));
+});
+test('a very large sum goes under a sign and is the same sum again when it comes back', async () => {
+  const l = await life(); await l.say('sold the flat for 1,20,00,000', [{ do: 'receive', what: 'The flat', sum: 'X1' }]); assert.doesNotMatch(l.asked[0].input.said, /1,20/); assert.ok(l.haps().some((h) => h.effects.some((f) => f.n === 1_200_000_000)));
+  await l.say('lunch 1,250', [{ do: 'spend', what: 'Lunch', sum: '1250' }]); assert.equal(l.asked.at(-1)!.input.said, 'lunch 1,250');
+});
+test('without a yes nothing is sent, the words are kept, and what the AI would get is said with the question', async () => {
+  const l = await life({ ask: true }), t = await l.say('buy milk', []); assert.equal(l.asked.length, 0); assert.equal(t.state, 'kept'); assert.match(t.mayGo?.gets ?? '', /medicines and their hours.*signs like P1.*goes as you typed it/s); assert.ok(!l.things().includes('Buy milk'));
 });

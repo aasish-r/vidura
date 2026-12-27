@@ -91,9 +91,11 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   if (has('undo') && got.acts.length === 1) { const u = await h.undo(); return { ...b, state: 'done', line: u.is === 'doubt' ? say('whichMeant', {}, quiet) : ('line' in u ? u.line : undefined) ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.is === 'done' && u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)) }; }
   const m = made(got, on, said, h, v), gone = has('forget');
   if (m.doubt) m.deeds.push({ do: 'words', what: keep, when: {} });
+  // Medicines are not open for this person: nothing of one is taken in or marked, the words are a note, and they are told to keep the alarm they have.
+  const shut = !!h.me.noMedicines && (m.cards.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.cards = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true, quiet)); }
   // What is wrong in its form is said, and never bent into shape.
   const aside = [...m.lines, m.doubt ? say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet))].filter(Boolean);
-  let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; if (aside.length) a = { ...a, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
+  let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
   if (m.doubt) a = { ...a, state: 'done', beside: true };
   if (m.cards.length) return { ...a, state: 'asking', medicines: m.cards };
   if (gone) {

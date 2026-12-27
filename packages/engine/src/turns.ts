@@ -62,8 +62,8 @@ export interface Told {
   may(): boolean;
   /** May this person ask for help with a choice? Left out: yes. */
   weighs?(): boolean;
-  /** The one road (#192): a model reads the sentence whole, and no rule reads it after that. Left out: today's road. */
-  oneRoad?(): boolean;
+  /** Only for tests: the old rules read the sentence, and no model alone (#192). */
+  rules?: true;
   /** How the table of number words is fetched, when a test wants another way. */
   fetches?(): Promise<void>;
   /** Whether a value that is told is written down: see `Options`. */
@@ -233,7 +233,7 @@ export function turnsOf(o: Told): Turns {
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near, ...(a.nearSays ? { nearSays: a.nearSays } : {}) } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
       ...(a.from?.length ? { from: a.from } : {}), ...(a.on ? { shows: { view: 'group' as const, in: { id: a.on } } } : a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'different' && a.week ? { shows: { view: 'different' as const, in: { day: a.week } } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
-      ...(a.fits ? { fit: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
+      ...(a.fits ? { fit: true as const } : {}), ...(a.whole ? { whole: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
   }
 
@@ -279,10 +279,10 @@ export function turnsOf(o: Told): Turns {
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     const before = askedBy(o.ctx(at), id);
-    let r: Reply; try { const onRoad = !!o.oneRoad?.(), seen = onRoad ? undefined : await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => onRoad ? road().then((m) => m.oneRoad(text, hands)) : turn(text, hands)); r = replyFor(id, a, kept, why.last); r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
+    let r: Reply; try { const onRoad = !o.rules, seen = onRoad ? undefined : await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => onRoad ? road().then((m) => m.oneRoad(text, hands)) : turn(text, hands)); r = replyFor(id, a, kept, why.last); r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     for (const x of lent) began.delete(x); lent.clear();
-    closed(id); if (replyOf(get(id))?.state === 'care') void dayOnPage(id, here); return draw(id);
+    closed(id); if (o.rules && replyOf(get(id))?.state === 'care') void dayOnPage(id, here); return draw(id);
   }
   /** The help page stands at once. Then, at its very end, the appointment that the sentence names: read here on the device, and nothing is filed before a tap. Without it the page is whole. */
   async function dayOnPage(id: Id, here: Go | undefined): Promise<void> {

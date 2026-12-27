@@ -18,7 +18,7 @@ async function life(said: string, without?: RegExp) {
   setFive(undefined); gone = without;
   try {
     let now = Date.parse('2026-12-23T10:00:00+05:30'); const lines: string[] = [], labels: string[] = [], keys: string[][] = [];
-    const e = createEngine({ clock: () => (now += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) }); await e.run({ do: 'ringing', ring: 'yes' });
+    const e = createEngine({ rules: true, clock: () => (now += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) }); await e.run({ do: 'ringing', ring: 'yes' });
     let t = await e.say(said);
     for (let i = 0; i < 4; i++) {
       lines.push(...[t.line, t.question?.text].filter((x): x is string => !!x)); labels.push(...(t.question?.options ?? []).map((o) => o.label)); const q = t.question; if (!q) break; keys.push(q.options.map((o) => o.key));

@@ -6,7 +6,7 @@ import { begin, stop } from './on-now.ts';
 import type { Agenda, Fact } from '../src/phone.ts';
 
 async function life(at = '2026-12-22T10:00') {
-  let t = Date.parse(`${at}:00+05:30`), n = 0; const sent: string[] = [], e = createEngine({ clock: () => t, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (x: unknown) => { sent.push(JSON.stringify(x)); return { ok: false, why: 'late' }; }) as never });
+  let t = Date.parse(`${at}:00+05:30`), n = 0; const sent: string[] = [], e = createEngine({ rules: true, clock: () => t, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (x: unknown) => { sent.push(JSON.stringify(x)); return { ok: false, why: 'late' }; }) as never });
   await e.run({ do: 'connect', source: 'model', on: false }); const c = e.ctx(), base = { by: c.w.me, via: 'measured' as const, made: c.now, role: 'service' as const };
   c.s.commit(c.w.me, [{ ...base, id: 'app:com.instagram.android', name: 'Instagram', parent: 'apps:takes' }, { ...base, id: 'app:com.slack', name: 'Slack', parent: 'apps:useful' }, { ...base, via: 'said', id: 'dw', role: 'line', name: 'Deep work', page: 'time', line: { unit: 'min', shape: 'mean', kind: 'time' } }]);
   let last!: Agenda; const end = e.agenda((a) => { last = a; }), rest = async () => { await e.idle(); await new Promise((r) => { setTimeout(r, 40); }); }; await rest();

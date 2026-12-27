@@ -5,7 +5,7 @@ import { createEngine } from '../src/host.ts';
 
 async function empty() {
   let now = Date.parse('2026-12-28T09:00:00+05:30');
-  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
   const say = async (text: string) => { const t = await e.say(text); await e.idle(); return e.once('turn', { id: t.id }); };
   const took = async (text: string) => { const t = await say(text), v = await e.once('ahead', { turn: t.id }); await e.run({ do: 'choose', turn: t.id, key: v.keep!.key }); await e.idle(); };
   return { e, say, took, work: () => e.store.things('task').find((t) => /website/i.test(t.name))! };

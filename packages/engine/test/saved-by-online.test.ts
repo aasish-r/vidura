@@ -17,7 +17,7 @@ const all = (s: Store) => {
 };
 async function life() {
   let now = Date.parse('2026-11-02T10:00:00+05:30'), acts: Act[] = []; const sql = nodeSql(), other = nodeSql();
-  const make = (on: typeof sql) => old.engine.createEngine({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: on, relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
+  const make = (on: typeof sql) => old.engine.createEngine({ rules: true, clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: on, relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
   const e = make(sql), b = make(other), say = async (x: typeof e, words: string, ...as: Act[]) => { acts = as; now += DAY; x.tick(); const t = await x.say(words); await x.idle(); return t; };
   await say(e, 'Lunch with Asha 400', A('spend', { what: 'Lunch with Asha', amount: '400' })); await say(e, 'Remind me to take my BP tablet every day at 9 pm', A('task', { what: 'take my BP tablet', time: '21:00', repeat: 'daily' }));
   await say(e, 'Yoga every Friday at 7 am', A('event', { what: 'yoga', day: 'fri', time: '07:00', repeat: 'weekly' })); await say(e, 'Remember that Kiran likes tea', A('remember', { what: 'likes tea', who: 'Kiran' })); await say(e, 'Milk 60', A('spend', { what: 'Milk', amount: '60' }));

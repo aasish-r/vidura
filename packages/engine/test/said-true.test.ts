@@ -6,13 +6,13 @@ import { createEngine } from '../src/host.ts';
 const blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
 /** Monday 28 December 2026, ten in the morning. The reading of a sentence is given by hand, in place of a model. */
 async function life() {
-  let acts: object[] = []; const e = createEngine({ clock: () => Date.parse('2026-12-28T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  let acts: object[] = []; const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-28T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
   const say = async (x: string) => { const t = await e.say(x); await e.idle(); return e.once('turn', { id: t.id }); };
   const as = async (x: string, ...a: readonly object[]) => { acts = a.map((y) => ({ ...blank, ...y })); return say(x); };
   const day = (d: string) => e.store.between(d as never, d as never).filter((h) => h.act === 'do' && h.state !== 'skipped').map((h) => `${e.store.find(h.thing)?.name ?? h.text} ${h.when.start?.slice(11) ?? ''}`.trim());
   return { e, say, as, day };
 }
-const alone = async (x: string) => { const e = createEngine({ clock: () => Date.parse('2026-12-28T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); return { e, t: await e.say(x) }; };
+const alone = async (x: string) => { const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-28T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); return { e, t: await e.say(x) }; };
 const spent = (e: Awaited<ReturnType<typeof life>>['e']) => e.store.between('2026-12-01', '2027-01-31').flatMap((h) => (h.act === 'do' && h.state === 'done' ? h.effects.filter((f) => f.kind === 'moves' && f.n! > 0).map((f) => [h.when.day, f.n]) : []));
 const DENTIST = ['Dentist on Thursday at 10', { do: 'event', what: 'dentist', day: 'thu', time: '10:00' }] as const, BANK = ['Remind me to call the bank on Thursday at 10', { do: 'task', what: 'call the bank', day: 'thu', time: '10:00' }] as const;
 

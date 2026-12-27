@@ -11,7 +11,7 @@ import { nodeSql } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
 async function life(relay?: Relay) {
-  const e: Host = createEngine({ records: meera(), sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', mail: {}, papers: { thread: () => 'here' }, ...(relay ? { relay } : {}) }); if (relay) await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'mail', on: true });
+  const e: Host = createEngine({ rules: true, records: meera(), sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', mail: {}, papers: { thread: () => 'here' }, ...(relay ? { relay } : {}) }); if (relay) await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'mail', on: true });
   const had = new Set([...e.store.haps()].map((h) => h.id)), was = spending(e.store, '2026-12-01', '2026-12-31').total ?? 0;
   return { e, spent: () => ((spending(e.store, '2026-12-01', '2026-12-31').total ?? 0) - was) / 100, made: () => [...e.store.haps()].filter((h) => !had.has(h.id) && h.act === 'do') as Happening[],
     async mails(...texts: string[]) { const { since } = await e.run({ do: 'mail' }), g = playGmail({ me: ME, mails: texts.map((t) => mail('hdfc', t)) }); return e.run({ do: 'mail', read: { ...(await readBox(gmailReader(since), (p) => g.ask(p), async () => {}))!, from: NOW } }); } };

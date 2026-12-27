@@ -9,7 +9,7 @@ import { medicine, minuteOf, rings } from './medicines.ts';
 
 const DAY = '2026-12-22', ms = (at: string, day = DAY) => Date.parse(`${day}T${at}:00+05:30`), BP = () => medicine('BP tablet', '09:00'), THYROID = () => medicine('Thyroid tablet', '06:00');
 function life(at: string, ...recs: Rec[]) {
-  const t = { now: ms('05:00', '2026-12-21') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); e.change(() => e.store.commit(e.ctx().w.me, recs)); const to = (at: string, day = DAY) => { t.now = ms(at, day); }; to(at);
+  const t = { now: ms('05:00', '2026-12-21') }, e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); e.change(() => e.store.commit(e.ctx().w.me, recs)); const to = (at: string, day = DAY) => { t.now = ms(at, day); }; to(at);
   return { e, to, taken: (a = DAY, b = a) => e.store.between(a, b).filter((h) => h.act === 'do' && h.state === 'done' && isDose(e.store, h)).map((h) => `${h.effects[0].thing} ${h.when.start}`).sort() };
 }
 const pressed = async (l: ReturnType<typeof life>, words: string, ...labels: string[]) => { let t = await l.e.say(words); for (const label of labels) { const o = t.question!.options.find((x) => x.label === label); assert.ok(o, `${words}: ${label} of ${t.question!.options.map((x) => x.label)}`); await l.e.run({ do: 'choose', turn: t.id, key: o.key }); t = await l.e.once('turn', { id: t.id }) as typeof t; } return t; };
@@ -23,7 +23,7 @@ test('what people say after a tablet marks it without any service, and the answe
   const at = life('09:20', ...BP()); await at.e.say('took my BP tablet at 9'); assert.deepEqual(at.taken(), [`bptablet ${DAY}T09:00`]);
 });
 test('with a service that cannot be reached it is the same answer, and nothing is left to be read again', async () => {
-  const t = { now: ms('09:20') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => ({ ok: false, why: 'offline' }) }); e.change(() => e.store.commit(e.ctx().w.me, BP())); await e.run({ do: 'connect', source: 'model', on: true });
+  const t = { now: ms('09:20') }, e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => ({ ok: false, why: 'offline' }) }); e.change(() => e.store.commit(e.ctx().w.me, BP())); await e.run({ do: 'connect', source: 'model', on: true });
   const x = await e.say('I have taken the BP tablet'); assert.deepEqual([x.line, x.provisional], ['BP tablet, 09:00: taken.', undefined]);
 });
 test('what only sounds like it marks nothing, and nobody is asked which one it was', async () => {

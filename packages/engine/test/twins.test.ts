@@ -22,7 +22,7 @@ async function pair(): Promise<{ a: Dev; b: Dev; meet(): Promise<void>; t: { tim
   const t = { time: Date.UTC(2026, 11, 17, 11, 12) }, server = new MemoryServer(() => t.time), m = meeting();
   const make = async () => {
     const d = { acts: undefined, cut: false } as unknown as Dev, relay: Relay = async (job) => { const { acts } = d; d.asked = (d.asked ?? 0) + 1; if (d.gate) await d.gate; return job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }; };
-    d.e = createEngine({ clock: () => { t.time += 1000; return t.time + (d.skew ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay });
+    d.e = createEngine({ rules: true, clock: () => { t.time += 1000; return t.time + (d.skew ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay });
     const v = await d.e.vault({ seeds: wallet(), host: 'app.example', clockwork: { now: () => t.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: slow(d, server.transport((call, _, after) => { m.heard(call, after); if (d.cut) throw new Offline('cut'); })) });
     d.go = async () => { await v.go(); await d.e.idle(); }; return { d, v };
   };

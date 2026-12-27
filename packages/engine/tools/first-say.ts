@@ -12,7 +12,7 @@ function fixed(): number {
 }
 async function first(): Promise<number> {
   const { createEngine } = await import('../src/host.ts'), { longLife, NOW } = await import('./life.ts');
-  const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', me: 'meera' }); e.store.join(longLife(20_000).snapshot());
+  const e = createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', me: 'meera' }); e.store.join(longLife(20_000).snapshot());
   await e.run({ do: 'connect', source: 'model', on: false }); e.tick(); await e.idle(); const t = performance.now(), said = await e.say('Lunch 400'), ms = performance.now() - t; if (said.state === 'reading') throw new Error('it was not read'); return ms;
 }
 if (process.argv[2] === '--one') { console.log(await (process.argv[3] === 'fixed' ? fixed() : first())); process.exit(0); }

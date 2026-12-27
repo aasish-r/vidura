@@ -19,7 +19,7 @@ const said = (id: string, day: Day, text: string, more: object = {}): Rec => ({ 
 const usual = (weeks = 8): Rec[] => Array.from({ length: weeks }, (_, k) => back(k + 1)).flatMap((m) => [...days(m).map((d) => night(d, 425)), paid(m, 7_900 + (m.endsWith('5') ? 100 : 0)), ...days(m).map((d, i) => apps(d, i ? 84 : 86))]);
 const HARD: Rec[] = [...days(WEEK).map((d) => night(d, 350)), paid(WEEK, 11_900), ...days(WEEK).map((d, i) => apps(d, i ? 123 : 122))];
 const APP: Rec = { id: 'app:com.x', role: 'service', name: 'Qwortle', ...base, parent: 'apps:takes' } as Rec;
-const life = (recs: Rec[], o: { sent?: unknown[] } = {}): Host => { const e = createEngine({ clock: () => Date.parse(`${NOW}:00+05:30`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...(o.sent ? { relay: (async (_j: string, b: unknown) => { o.sent!.push(b); return { ok: false }; }) as never } : {}) }); e.change(() => e.store.commit(e.ctx().w.me, recs.map((r) => ({ ...r, by: e.ctx().w.me }) as Rec))); return e; };
+const life = (recs: Rec[], o: { sent?: unknown[] } = {}): Host => { const e = createEngine({ rules: true, clock: () => Date.parse(`${NOW}:00+05:30`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...(o.sent ? { relay: (async (_j: string, b: unknown) => { o.sent!.push(b); return { ok: false }; }) as never } : {}) }); e.change(() => e.store.commit(e.ctx().w.me, recs.map((r) => ({ ...r, by: e.ctx().w.me }) as Rec))); return e; };
 /** With the rules about a person's words, which a sentence brings along. */
 const card = async (recs: Rec[], day: Day = WEEK) => { const e = life(recs); await e.say('Hello'); await e.idle(); return e.once('different', { day }); };
 
@@ -91,7 +91,7 @@ test('asked about a week with nothing unusual it says so plainly, and too little
   assert.equal((await life([]).say('How was last week?')).line, 'Nothing is on record of last week.');
 });
 test('from an empty app: what was said week after week is what the card is made of', async () => {
-  let now = Date.parse('2026-10-05T20:00:00+05:30'); const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
+  let now = Date.parse('2026-10-05T20:00:00+05:30'); const e = createEngine({ rules: true, clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
   for (let k = 0; k < 6; k++, now += 7 * 86_400_000) { e.tick(); const t = await e.say(k === 5 ? 'Groceries 2600' : 'Groceries 900'); assert.ok(t.change, t.line); await e.idle(); }
   e.tick(); const t = await e.say('How was last week?'); assert.equal(t.line, 'The week of 9 November stands out.'); const v = await e.once('different', t.shows!.in as { day: Day });
   assert.deepEqual(v.rows.map((r) => [r.name, r.value, r.usual]), [['Spending', '₹2,600', 'usually ₹900']]); assert.equal(v.line, 'The week had more spending than usual.');

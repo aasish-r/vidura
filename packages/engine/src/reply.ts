@@ -35,6 +35,7 @@ export interface Reply {
   hush?: true;
   wish?: Answer['wish'];         // what may be offered to the people who make Vidura
   asksDose?: true;               // a question about a tablet: no task is offered for it
+  whole?: true;                  // no other line takes the place of this one
   beside?: true;                 // taken twice, or it came up again
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;

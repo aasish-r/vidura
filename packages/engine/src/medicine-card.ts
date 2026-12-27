@@ -48,6 +48,11 @@ function ruleOf(x: Stands, at: Clock): Rule {
   return { freq: 'day', ...(x.every ? { every: x.every.n } : {}), ...base };
 }
 
+/** The last that is known of a medicine of this name, stopped or over, had days of its own. With a strength behind it on one side it is the same name: a mark too many costs a look, and one too few may cost more. */
+const hadDays = (c: Ctx, now: Stands): boolean => {
+  const mine = ` ${calledOf(now)} `.toLowerCase(), like = (x: string) => { const y = ` ${x} `.toLowerCase(); return y.startsWith(mine) || mine.startsWith(y); };
+  const last = [...c.s.things('rhythm')].filter((t) => t.rule?.at && isDose(c.s, t) && (like(t.name) || like(doseName(c.s, t)))).sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? -1 : 1)).at(-1); return !!last && (onOf(last.rule!).length > 0 || !!everyOf(last.rule!));
+};
 /** The rows for what a model understood. A sign that is on no record makes no change to anything: it is a new one, and its name is asked for. `taken` and `left` are no matter for a card. */
 export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
   const all = onRecord(c), whoOf = (a: MedicineAct) => (a.who ? [...c.s.things('person')].find((p) => p.id === a.who || sameDose(p.name, a.who!)) : undefined); return acts.filter((a) => a.how !== 'taken' && a.how !== 'left').map((x) => partly(x, all)).map((a, i): CardRow => {
@@ -57,7 +62,10 @@ export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
     const who = a.who ? { who: person?.id ?? '' as const, whoName: person?.name ?? a.who } : { who: was?.who ?? '' as const, whoName: was?.whoName ?? '' }, plain = a.every?.n === 1 && a.every.unit === 'day' && !a.on, days = a.on || a.every ? { on: a.on ?? [], ...(plain ? {} : { every: a.every }) } : { on: was?.on ?? [], every: was?.every }, from = a.from ?? (was && was.from > c.today ? was.from : c.today), until = a.until ?? (how === 'change' ? was?.until : undefined);
     const now: Stands = { name: a.name ?? was?.name ?? '', dose: a.dose ?? was?.dose ?? '', ...who, ...(a.needed || (was?.needed && !a.times) ? { needed: true as const } : {}), times: a.needed ? [] : known && a.times ? [...new Set([...was!.times, ...a.times])].sort() : a.times ?? was?.times ?? [], on: days.on, ...(days.every ? { every: days.every } : {}), from, ...(until ? { until } : {}) };
     // Every day, of one that has days of its own: it is drawn as said, and the days are marked, for nothing is worse than a weekly tablet that rings daily by mistake.
-    const alike = !!was && oftenIs(now) === oftenIs(was); if (plain && was && !alike) unsure.add('days'); const said = how === 'change' && was ? [...((a.on || a.every) && alike ? ['days' as const] : []), ...(a.times && canon(now.times) === canon(was.times) ? ['hour' as const] : [])] : [];
+    const alike = !!was && oftenIs(now) === oftenIs(was); if (plain && was && !alike) unsure.add('days');
+    // New by the lists, and yet they had it before, on days of its own: a tablet of Sundays that is over does not begin again as one of every day without a look.
+    if (how === 'set' && !now.needed && !now.on.length && !now.every && now.until !== now.from && hadDays(c, now)) unsure.add('days');
+    const said = how === 'change' && was ? [...((a.on || a.every) && alike ? ['days' as const] : []), ...(a.times && canon(now.times) === canon(was.times) ? ['hour' as const] : [])] : [];
     // An end says its last day. Without one it ends now.
     const row = { key: `m${i + 1}`, how, now: how === 'end' || how === 'pause' ? { ...was!, ...(how === 'end' && a.until ? { until: a.until } : {}) } : now, ...(rec ? { of: rec.line, before: was } : {}), ...(how === 'pause' ? { pause: { first: a.from ?? c.today, ...(a.until ? { last: a.until } : {}), ...(a.times && was && was.times.some((t) => !a.times!.includes(t)) ? { at: sorted([...new Set([...was.times, ...was.next?.times ?? []])]).filter((t) => a.times!.includes(t)) } : {}) } } : {}) };
     return { ...row, unsure: [...unsure], ...(said.length ? { said } : {}), ...(a.unplaced ? { unplaced: a.unplaced } : {}), ...(a.ask ? { ask: a.ask } : {}), lacks: lacks(c, row) };

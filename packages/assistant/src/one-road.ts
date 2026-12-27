@@ -27,8 +27,8 @@ const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days'> => {
 };
 /** Nobody whom the model names beside a title is lost from it. */
 const titled = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${what}, ${who.name}` : what);
-/** An hour without a day is the next time the clock shows it. */
-const next = (a: Done, h: Hands): Day | undefined => a.day ?? (a.time && !a.every ? (wall(h.me.today, a.time) > h.me.now ? h.me.today : addDays(h.me.today, 1)) : undefined);
+/** An hour without a day is the next time the clock shows it. "Tonight at half past twelve" is of today as it is lived, and of tomorrow by the calendar: taken by the letter it would be over already, and never ring. */
+const next = (a: Done, h: Hands): Day | undefined => (a.day === h.me.today && a.time && a.time < '04:00' && wall(a.day, a.time) < h.me.now ? addDays(a.day, 1) : a.day) ?? (a.time && !a.every ? (wall(h.me.today, a.time) > h.me.now ? h.me.today : addDays(h.me.today, 1)) : undefined);
 const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}) });
 
 /** The deeds of one answer. `on`: what each sign stands for. */

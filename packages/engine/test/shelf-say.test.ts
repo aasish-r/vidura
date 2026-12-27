@@ -89,6 +89,9 @@ test('the model hears of no group: not of its name, not of who is in it, and not
   const { t, meera, arjun, all } = await family(); await t.say(arjun, 'Tell the family that the car papers are in the blue folder'); await t.round(...all); t.asked.length = 0;
   for (const s of ['Add milk to our list', 'Who has the car papers?', "I'll take the milk", 'Buy milk']) await t.say(meera, s); const sent = t.asked.join('\n'); assert.equal(t.asked.length, 4); assert.doesNotMatch(sent, /the family|kiran|arjun|blue folder|group/i); assert.match(sent, /They said: Add milk to our list\. Vidura did it/);
 });
+test('a group whose name looks like an address is found, although only a sign for it leaves the phone', async () => {
+  const { t, meera, arjun, all, has } = await groups(); t.asked.length = 0; const a = await t.say(meera, 'Add milk to the Flat 402 list'); assert.equal(a.line, 'Milk: with Flat 402 now.'); assert.doesNotMatch(t.asked.join(), /402/); await t.round(...all); assert.deepEqual(await has(arjun, 'Flat 402'), ['Milk']);
+});
 test('a group that nobody named is none, whatever the model says, and what they only pointed at is shown before it goes', async () => {
   const { t, meera, arjun, all, sid } = await family(), none = async () => { await t.round(...all); assert.deepEqual(await items(arjun), []); };
   t.acts['Buy a ring for Asha'] = [{ do: 'task', what: 'Buy a ring for Asha', shared: shares('put', ['A ring for Asha'], { with: 'our' }) }]; let a = await t.say(meera, 'Buy a ring for Asha'); assert.equal(a.state, 'done'); assert.ok([...meera.e.store.things('task')].some((x) => x.name === 'Buy a ring for Asha')); await none();

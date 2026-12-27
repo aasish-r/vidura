@@ -71,6 +71,7 @@ const BREAKS = [
   ["a line that was asked for is not on Track while it is empty", "packages/engine/src/answers/track.ts", "page === 'body' && t.via === 'said'", "false", "lab-said", "before anything stands on it"],
   ["a lab: a value that is told is written although that is switched off", "packages/engine/src/lab-said.ts", "(o.writes ? await toldOfLab(", "(true ? await toldOfLab(", "lab", "switched off"],
   ["a damaged report is read", "packages/money/src/work.ts", "&& (badWidths(bytes) || await isDamaged(bytes)) ? 'unread' : lab", "&& badWidths(bytes) ? 'unread' : lab", "../money/hostile", "a damaged report"],
+  ["a sign that no PDF calls a space parts two widths", "packages/money/src/damage.ts", "m[1].split(GAP)", "m[1].split(/\\s+/)", "lab-broken", "a list of widths"],
   ["letters of another width move a range", "packages/money/src/work.ts", "(badWidths(bytes) || await isDamaged(bytes))", "(await isDamaged(bytes))", "lab-broken", "a list of widths"],
   ["figures that are no range stand as one", "packages/money/src/lab/read.ts", "if (!range && !more.length && !/[\\p{L}<>≤≥]/u.test(whole)) return undefined;", "", "../money/lab", "no range proves nothing"],
   ["the pages of a lab are there and a page that is open does not hear of it", "packages/engine/src/answers/lab-here.ts", "for (const f of onLabs) f();", "", "further", "whoever has values of one"],

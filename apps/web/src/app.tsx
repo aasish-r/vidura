@@ -145,8 +145,8 @@ export function App() {
   const coming = away(trouble) && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   if (!known.value && at.to !== 'enter' && at.to !== 'link') return <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main>;
-  // The one button and nothing beside it, not even the bar.
-  if (onlyGoogle && (status.value?.old || (first && status.value?.sync === 'none'))) return <><div class="phone beginning"><main><CannotShow /><Safe><OneButton /></Safe></main></div><Announcer /></>;
+  // The one button and nothing beside it, not even the bar. At whatever address somebody new comes in: a link to a group, or a page that somebody sent them.
+  if (onlyGoogle && (status.value?.old || (status.value?.start && status.value.sync === 'none'))) return <><div class="phone beginning"><main><CannotShow /><Safe><OneButton /></Safe></main></div><Announcer /></>;
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
   // Under a finger the page is dim behind the open examples, and nothing there can be read or pressed. By keyboard it is neither: Tab goes on to it, and the examples close.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.

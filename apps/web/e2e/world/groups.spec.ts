@@ -64,3 +64,22 @@ test('with two groups a sentence that names none is asked about, and nothing is 
   await say(page, 'Tell Parents Mr Rao came for the geyser'); await say(page, 'What did Parents say about the geyser?'); await expect(page.locator('.from-group')).toContainText('geyser', SLOW); await expect(page.locator('main')).toContainText('From Parents'); await expect(page.locator('main')).toContainText('Only the people in Parents see this.'); await seen(page, 's4-answer');
   await a.context.close();
 });
+/** Everybody has a Google account of their own here, so everybody a folder of their own. Only as much of Google as the way in meets (google-way.spec.ts plays the rest). */
+async function withGoogle(browser: Browser): Promise<{ page: Page; context: BrowserContext }> {
+  await world('google', '1234-tests.apps.googleusercontent.com'); const context = await browser.newContext(usual), files = new Map<string, string>(); await context.addInitScript(() => { localStorage.setItem('groups', 'try'); });
+  await context.route('https://accounts.google.com/**', async (r) => { const q = new URL(r.request().url()).searchParams, back = new URLSearchParams({ state: q.get('state')!, access_token: 'a-leave', token_type: 'Bearer', expires_in: '3599', scope: q.get('scope')! }); await r.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${q.get('redirect_uri')}#${back}`)})</script>` }); });
+  await context.route('https://www.googleapis.com/**', async (route) => {
+    const r = route.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': '*' }, one = /\/files\/(.+)$/.exec(new URL(r.url()).pathname)?.[1]; if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (r.method() === 'POST') { const id = `file${files.size + 1}`; files.set(id, /\{"v":1[^}]*\}/.exec(r.postData()!)![0]); return route.fulfill({ headers: cors, json: { id } }); }
+    return one ? route.fulfill({ headers: cors, contentType: 'application/json', body: files.get(one)! }) : route.fulfill({ headers: cors, json: { files: [...files.keys()].map((id) => ({ id })) } });
+  });
+  const page = await context.newPage(); await page.goto(at(`i#${await world<string>('invite')}`)); await button(page, 'Continue with Google').click(); await expect(page.getByRole('textbox', { name: 'Tell Vidura, or ask' })).toBeVisible(SLOW); await say(page, 'Remind me to water the plants'); return { page, context };
+}
+test('with Google as the way in nobody is asked for a lock on the way into a group, and whoever has no records yet is told to open the link again', async ({ browser }) => {
+  try {
+    const a = await withGoogle(browser), b = await withGoogle(browser), meera = a.page, arjun = b.page; await makes(meera, 'Flat 402', 'Meera'); await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); const link = await linkOf(meera);
+    const c = await browser.newContext(usual), stranger = await c.newPage(); await c.addInitScript(() => { localStorage.setItem('groups', 'try'); }); await stranger.goto(link); await expect(button(stranger, 'Continue with Google')).toBeVisible(SLOW); await expect(says(stranger, 'Then open the link to the group once more.')).toBeVisible(); expect(await left(stranger)).not.toContain(link.split('#')[1].slice(0, 20)); await c.close();
+    await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('What the others call you').fill('Arjun'); await button(arjun, 'Join').click(); expect(await digits(arjun)).toBe(await digits(meera)); await button(meera, 'Yes, the same').click(); await button(arjun, 'Yes, the same').click(); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
+    await goes(meera, '#/groups'); await meera.getByRole('link', { name: /Flat 402/ }).click(); await meera.getByRole('link', { name: /Arjun/ }).click(); await button(meera, 'Take Arjun out').click(); await expect(says(meera, 'Arjun gets nothing new from Flat 402 now.')).toBeVisible(SLOW); await a.context.close(); await b.context.close();
+  } finally { await world('google'); }
+});

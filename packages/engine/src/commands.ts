@@ -16,6 +16,7 @@ import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './t
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
 import { bothSaid, forgottenWith, meant } from './both-said.ts';
+import { stillTold, toldBeside } from './one-dose.ts';
 import type { Ctx } from './views/types.ts';
 
 const nothing: Done = { ok: false };
@@ -195,6 +196,7 @@ export function stillSaid(c: Ctx, left: Happening[]): { text: string; label: str
 export const goesWith = (c: Ctx, id: Id): Id[] => {
   // What pulled somebody during a focus is about that focus, so it is forgotten with it.
   const on = c.s.get(id); if (on && 'act' in on && on.focus) return pulls(c.s, id).map((h) => h.id);
+  if (on && 'act' in on && on.act === 'do' && !on.thing) return toldBeside(c, id);
   // A medicine that is forgotten takes its hours with it, or it would go on ringing without a name. Forgetting anything else never touches one.
   const t = c.s.find(id), funds = t?.line?.kind === 'fund' ? [id] : t?.role === 'goal' || t?.role === 'project' ? c.s.things('line').filter((l) => l.parent === id && l.line!.kind === 'fund').map((l) => l.id) : [];
   // A deposit for a goal that is forgotten would leave the account every month, for nothing. What was put in has moved and stays, and so does the line that it lies on.
@@ -226,6 +228,8 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); const along = sameMarks(c); along?.(); look();
       // What two devices marked is put together only now, so only now it is known whether the tablet stands as they meant it.
       const mark = meant(c, change.at), dose = mark ? named(c, mark.of) : []; if (mark) left = [...left.filter((n) => !dose.includes(n)), ...mark.not ? dose.slice(0, 1) : []];
+      // The other device told the same dose, so it still stands, and the person hears so.
+      const told = named(c, stillTold(c, change.at)); left = [...left.filter((n) => !told.includes(n)), ...told];
       // Ticked or moved, and then "No, it is no medicine": what was ticked is gone, and what it became goes on. Nothing was put back, so that is not said (#86).
       if (away && !left.length && !along) return { ok: true, change: change.at, line: L.leftAlone(away) };
       const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }

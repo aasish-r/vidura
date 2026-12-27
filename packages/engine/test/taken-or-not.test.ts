@@ -40,3 +40,21 @@ test('"for BP" is nobody, and football beside a tablet is none', async () => {
   { const e = await life([{ do: 'task', what: 'Telma', time: '08:00', ...DAILY }]); await e.say('Telma for BP at 8 am every day'); await e.idle(); assert.ok(!rings(e).some((x) => /BP's/.test(x)), rings(e).join()); }
   { const e = await life([{ do: 'task', what: 'Telma', time: '08:00', ...DAILY }, { do: 'task', what: 'Football', time: '17:00', ...DAILY }]), t = await e.say('Telma at 8 am and football at 5 pm every day'); await e.idle(); assert.doesNotMatch(t.question?.text ?? '', /Football a medicine/i); }
 });
+
+test('"Kiran needs Xyzol": it is Kiran\'s, it rings at once, and a no makes it an ordinary reminder of the same hour', async () => {
+  const e = await life([{ do: 'task', what: 'Xyzol', who: 'Kiran', time: '21:00', ...DAILY }], ['Give Kiran Dolo at 1 pm every day']), t = await e.say('Kiran needs Xyzol at 9 pm every day'); await e.idle();
+  assert.match(t.question?.text ?? '', /Is Xyzol a medicine/); assert.ok(rings(e).some((x) => /Kiran's Xyzol 21:00/.test(x)), rings(e).join()); await e.run({ do: 'choose', turn: t.id, key: 'no' }); await e.idle(); assert.deepEqual(rings(e).filter((x) => /Xyzol/.test(x)), ['Kiran: Xyzol 21:00']);
+  for (const what of ['Milk', 'Football']) { const o = await life([{ do: 'task', what, who: 'Kiran', time: '17:00', ...DAILY }], ['Give Kiran Dolo at 1 pm every day']), x = await o.say(`Kiran needs ${what.toLowerCase()} at 5 pm every day`); assert.equal(x.question, undefined, what); }
+});
+test('"the tablet is for Amma" is heard with a name that nobody knows', async () => {
+  const e = await life([{ do: 'task', what: 'Zorvex', who: 'Amma', time: '21:00', ...DAILY }]), t = await e.say('Zorvex at 9 pm every day, the tablet is for Amma'); await e.idle(); assert.match(t.question?.text ?? '', /Is Zorvex a medicine/); assert.ok(rings(e).some((x) => /Amma's Zorvex 21:00/.test(x)), rings(e).join());
+});
+test('"Switch from Telma to Ecosprin at 8": the new one rings every day, and the old one is asked about', async () => {
+  const acts = [{ do: 'task', what: 'Switch from Telma to Ecosprin', day: 'tomorrow', time: '08:00' }], e = await life(acts, ['Telma at 9 am every day']), t = await e.say('Switch from Telma to Ecosprin at 8 am'); await e.idle();
+  assert.deepEqual(rings(e), ['Ecosprin 08:00', 'Telma 09:00']); assert.match(t.question?.text ?? '', /^Telma (?:still rings|does not ring then)/); assert.ok(e.store.things('rhythm').every((r) => r.rule!.until === undefined));
+  { const n = await life(acts); await n.say('Switch from Telma to Ecosprin at 8 am'); await n.idle(); assert.deepEqual(rings(n), ['Ecosprin 08:00']); }
+  { const n = await life([{ do: 'task', what: 'Switch from Netflix to Prime', day: 'today', time: '22:00' }]), x = await n.say('Switch from Netflix to Prime at 10 pm'); await n.idle(); assert.equal(x.question, undefined); assert.deepEqual(rings(n), []); }
+});
+test('"Give Telma to Amma at 8 am and Zorvex to me at 9 pm": each for its own, and mine is not lost', async () => {
+  const e = await life([{ do: 'task', what: 'Telma', who: 'Amma', time: '08:00', ...DAILY }, { do: 'task', what: 'Zorvex', time: '21:00', ...DAILY }]); await e.say('Give Telma to Amma at 8 am and Zorvex to me at 9 pm every day'); await e.idle(); assert.deepEqual(rings(e), ["Amma: Amma's Telma 08:00", 'Zorvex 21:00']);
+});

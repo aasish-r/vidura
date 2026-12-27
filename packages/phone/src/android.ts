@@ -137,6 +137,10 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       leave: () => call('Reminders', 'leave'), ask: () => call('Reminders', 'ask'),
       set: (agenda: Agenda) => call('Reminders', 'set', { agenda: JSON.stringify(agenda) }),
     },
+    places: {
+      leave: async () => (await call<{ leave: Leave }>('Places', 'leave')).leave, ask: async () => (await call<{ leave: Leave }>('Places', 'ask')).leave,
+      now: async () => { const { lat, lon } = await call<{ lat?: number; lon?: number }>('Places', 'now'); return lat === undefined || lon === undefined ? null : { lat, lon }; },
+    },
     sources: {
       leave: () => call<Record<SourceName, Leave>>('Sources', 'leave'),
       ask: (names) => call<Record<SourceName, Leave>>('Sources', 'ask', { names }),

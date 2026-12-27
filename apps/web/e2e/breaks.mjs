@@ -9,6 +9,9 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],
+  ['a position is looked up after a no', 'src/phone.ts', "if (may !== 'yes') return 'no';\n  const spot", 'const spot', 'a no to the phone costs the place alone'],
+  ['the phone asks for the place before anybody said why', 'src/screens/say/turn.tsx', 'if (await mayBeSeen()) await look();', 'if (true) await look();', 'why comes before the phone'],
   ['after an empty folder no other account is offered', 'src/google-flow.ts', ': G.noRecords, other: true });', ': G.noRecords });', 'the wrong one of four accounts'],
   ['an invite given by hand is lost on the way to Google', 'src/invited.ts', "invited.value = code; await keep('invite', code); };", 'invited.value = code; };', 'an invite is given to the app by hand'],
   ['anything that is typed is an invite', 'src/screens/keys/google.tsx', 'if (!code) { await', 'if (false) { await', 'an invite is given to the app by hand'],

@@ -68,7 +68,7 @@ The card "Now in your Vidura", with where each thing went, and Undo. Then **one*
 
 | Order | If | Vidura says | Button |
 | --- | --- | --- | --- |
-| 1 | Something will ring: a medicine, or a task with an hour. Not an appointment | To ring you at eight, I need your phone's leave. | Allow |
+| 1 | Something will ring: a medicine, a task with an hour, or whatever somebody wants to be reminded of. Not an appointment by itself | To ring you at eight, I need your phone's leave. | Allow |
 | 2 | The browser may forget, or this is the third thing kept. Again after a week, while one lost device would take everything | Lock this with your fingerprint, the way you unlock your phone. Your phone checks it, and I never receive it. Your records can then open on your other devices too. | Lock it |
 | 3 | A connection bears on what was said | Doctor's appointments can come from your calendar. | Connect |
 

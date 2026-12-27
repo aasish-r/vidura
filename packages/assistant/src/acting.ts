@@ -36,10 +36,12 @@ export function heard(out: unknown, ids: Set<string>): { got: Heard; bad: { act:
   return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
 }
 
-/** One row of the card for a medicine, as H1 draws and files it. The same facts under the names of that form, and nothing worked out. */
-export interface CardRow { do: 'medicine'; how: 'set' | 'change' | 'end' | 'pause' | 'taken' | 'left'; ref?: string; name?: string; dose?: string; who?: string; times?: Clock[]; on?: number[]; every?: string; from?: Day; until?: Day; turn?: string; count?: number; needed?: true; unsure?: true; ask?: string; unplaced?: string }
-export function cardRow(a: Done, h: Pick<Heard, 'sure' | 'ask'>): CardRow | undefined {
-  const how: CardRow['how'] | undefined = a.do === 'med_set' ? (a.id ? 'change' : 'set') : ({ med_stop: 'end', med_skip: 'pause', med_taken: 'taken', med_missed: 'left' } as Record<string, CardRow['how']>)[a.do]; if (!how) return undefined; const dose = how === 'taken' || how === 'left', one = a.every === undefined || a.every === 'day';
-  return { do: 'medicine', how, ...(a.id ? { ref: a.id } : {}), ...(a.name ? { name: a.name } : {}), ...(a.dose ? { dose: a.dose } : {}), ...(a.whose ?? a.who ? { who: a.whose ?? a.who } : {}), ...(a.times && !dose ? { times: a.times } : {}), ...(a.on ? { on: a.on } : {}), ...(!one || (a.each ?? 1) > 1 ? { every: `each ${a.each ?? 1} ${a.every ?? 'day'}s` } : {}),
-    ...(a.day && !dose ? { from: a.day } : {}), ...(a.until ? { until: a.until } : {}), ...(dose && a.day ? { turn: [a.day, a.time ?? a.times?.[0]].filter(Boolean).join('T') } : {}), ...(a.n !== undefined ? { count: a.n } : {}), ...(a.needed ? { needed: true as const } : {}), ...(h.sure ? {} : { unsure: true as const }), ...(h.ask ? { ask: h.ask.text } : {}), ...(a.what ? { unplaced: a.what } : {}) };
+/** What a medicine act is on the card (medicine-act.ts): the same facts under the names of that form, and nothing worked out. Doses that were taken or left out are no matter for the card, and neither is doubt. */
+export function cardRow(a: Done, h: Pick<Heard, 'sure' | 'ask'>): Record<string, unknown> | undefined {
+  const how = a.do === 'med_set' ? (a.id ? 'change' : 'set') : a.do === 'med_stop' ? 'end' : a.do === 'med_skip' ? 'pause' : undefined; if (!how) return undefined;
+  const week = a.every === 'week' || (a.every !== 'month' && !!a.on?.length), n = (a.each ?? 1) * (a.every === 'year' ? 12 : 1), unit = a.every === 'month' || a.every === 'year' ? 'month' : week ? 'week' : 'day';
+  // "Only when it hurts" has no hour, and the card asks for one. So it is said in its own words that nothing was meant to ring.
+  const unplaced = [a.needed ? 'only when needed' : '', a.what ?? '', a.every === 'month' && a.on?.length ? `on ${a.on.join(', ')} of the month` : ''].filter(Boolean).join('; ');
+  return { do: 'medicine', how, ...(a.id ? { ref: a.id } : {}), ...(a.name ? { name: a.name } : {}), ...(a.dose ? { dose: a.dose } : {}), ...(a.whose ?? a.who ? { who: a.whose ?? a.who } : {}), ...(a.times ? { times: a.times } : {}), ...(week && a.on ? { on: a.on } : {}),
+    ...(a.every || (a.each ?? 1) > 1 ? { every: { n, unit } } : {}), ...(how === 'end' ? (a.day ?? a.until ? { until: a.day ?? a.until } : {}) : { ...(a.day ? { from: a.day } : {}), ...(a.until ? { until: a.until } : {}) }), ...(h.sure ? {} : { unsure: ['name'] }), ...(h.ask ? { ask: h.ask.text } : {}), ...(unplaced ? { unplaced } : {}) };
 }

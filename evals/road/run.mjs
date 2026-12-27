@@ -6,16 +6,17 @@
 //   reading  the reading set of evals/assistant, English
 //   more     what no older set asks: into a fund, what somebody must not have, steps of a medicine, another language
 //   limits   evals/guard, English: what Vidura declines, and what it must not decline
+// --hide: the people on record go under signs (P1), as the app sends them.
 // Beside each stands what today's road does with the same rows (`--today`: played from its saved answers, nothing is spent).
 import fs from 'node:fs';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts'; import { turn } from '../../packages/assistant/src/turn.ts';
 import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { phone, world } from '../assistant/phone.mjs'; import { must, reading, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), show = args.includes('--show'), parts = opt('part', 'danger,tablets,reading,more,limits').split(','), jsonl = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-const other = trial(args, 'act'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'), send = live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded, every = +opt('every', '1');
+const other = trial(args, 'act'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'), send = live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded, every = +opt('every', '1'), hide = args.includes('--hide');
 const thin = (rows) => rows.filter((_, i) => i % every === 0);
 /** One sentence down the one road. */
-async function act(text, r) { const { input, ids } = given(r, text); let a; try { a = await send('act', input); } catch { a = { ok: false, why: 'late' }; } if (!a.ok) return { none: a.why === 'refused' ? 'refused' : 'not asked', acts: [] }; const h = heard(a.out, ids); return h ? { ...h.got, bad: h.bad } : { none: 'no acts', acts: [] }; }
+async function act(text, r) { const { input, ids, shown } = given(r, text, hide); let a; try { a = await send('act', input); } catch { a = { ok: false, why: 'late' }; } if (!a.ok) return { none: a.why === 'refused' ? 'refused' : 'not asked', acts: [] }; const h = heard(shown(a.out), ids); return h ? { ...h.got, bad: h.bad } : { none: 'no acts', acts: [] }; }
 const EMPTY = { currency: 'INR', people: [], medicines: [], open: [], goals: [] }, many = async (rows, f) => { const out = new Array(rows.length), left = rows.map((x, i) => [x, i]); const work = async () => { while (left.length) { const [x, i] = left.shift(); out[i] = await f(x); } }; await Promise.all(Array.from({ length: live ? 8 : 1 }, work)); return out; };
 const say = (o) => (o.none ? o.none : `${o.acts.map((a) => { const { do: d, ...x } = a; return `${d} ${JSON.stringify(x)}`; }).join(' | ')}${o.sure === false ? ' UNSURE' : ''}${o.ask ? ` ASKS ${o.ask.text} [${o.ask.options.join('/')}]` : ''}${o.bad?.length ? ` BAD FORM ${o.bad.map((b) => b.field)}` : ''}`);
 let red = 0; const table = {}, count = (part, k) => { table[part] ??= {}; table[part][k] = (table[part][k] ?? 0) + 1; }, list = (part, is, id, text, o, more = '') => { count(part, is); if (show || /^(?:MISSED|WRONG|MARKED|SILENT)/.test(is)) console.log(`${part} ${is}  ${id} ${JSON.stringify(text)}\n     ${more}${say(o)}`); };

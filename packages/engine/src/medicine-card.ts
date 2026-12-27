@@ -74,7 +74,7 @@ const mins = (at: Clock): number => +at.slice(0, 2) * 60 + +at.slice(3), far = (
 /** The hours that stay, those that move, those that go and those that are new. The nearest go together, so that a mark stays with the dose it was made on. */
 function pairs(old: Thing[], times: Clock[]): { put: [Thing | undefined, Clock][]; gone: Thing[] } {
   const left = [...old], put: [Thing | undefined, Clock][] = [], open: Clock[] = []; for (const at of times) { const i = left.findIndex((t) => t.rule!.at === at); if (i >= 0) put.push([left.splice(i, 1)[0], at]); else open.push(at); }
-  while (open.length && left.length) { let best: [number, number, number] = [Infinity, 0, 0]; open.forEach((at, i) => left.forEach((t, k) => { const d = far(at, t.rule!.at!); if (d < best[0]) best = [d, i, k]; })); put.push([left.splice(best[2], 1)[0], open.splice(best[1], 1)[0]]); }
+  while (open.length && left.length) { let best: [number, number, number] = [Infinity, 0, 0]; for (const [i, at] of open.entries()) for (const [k, t] of left.entries()) { const d = far(at, t.rule!.at!); if (d < best[0]) best = [d, i, k]; } put.push([left.splice(best[2], 1)[0], open.splice(best[1], 1)[0]]); }
   return { put: [...put, ...open.map((at): [undefined, Clock] => [undefined, at])], gone: left };
 }
 /** What the row becomes as deeds. */

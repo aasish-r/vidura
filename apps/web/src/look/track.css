@@ -107,6 +107,7 @@
 .waits .list-row .lead { min-width: 0; }
 .step { display: grid; gap: 8px; }
 .ideas { display: grid; gap: 14px; justify-items: start; }
+.ideas p { margin: 0; }
 .ideas li { display: grid; gap: 6px; justify-items: start; }
 .ideas .field { width: 100%; }
 .step-is { font: var(--type-future); }

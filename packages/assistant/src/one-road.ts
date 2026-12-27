@@ -112,7 +112,11 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
     // What is forgotten does not come back, so it is asked, whoever understood it.
     return { ...a, state: 'asking', question: { text: one.length === 1 ? say('forgetThis', { thing: one[0].name }, quiet) : say('whichMeant', {}, quiet), options: [...one.slice(0, 4).map((o, i): Option => ({ key: `f${i + 1}`, label: one.length === 1 ? 'Forget it' : o.name, deeds: [{ do: 'forget', id: o.id, what: '', when: {} }] })), { key: 'leave', label: 'Leave it', stands: true }] } };
   }
-  const run = got.acts.find((x) => FOCUS[x.do]); if (run && h.focus) { const f = await h.focus(focusIn(run, on)); return { ...a, state: 'done', line: [a.line, f?.line ?? 'No focus is running that this could be about.'].filter(Boolean).join(' '), ...(a.change ?? f?.change ? { change: a.change ?? f?.change } : {}) }; }
+  const run = got.acts.filter((x) => FOCUS[x.do]); if (run.length && h.focus) {
+    const f = await h.focus(run.map((x) => focusIn(x, on))), x = f.other && run.find((y) => on.is.get(y.id ?? '')?.ids[0] === f.other), over = x ? on.is.get(x.id!) : undefined;
+    if (over && !a.change) return written([{ do: 'done', what: over.name, id: over.ids[0], when: past(x as Done) }], h, v, b);
+    const change = a.change ?? f.change; return { ...a, state: 'done', line: [a.line, f.line].filter(Boolean).join(' '), ...(change ? { change } : {}) };
+  }
   const own = await settings(got.acts, h, v); if (own) return { ...a, ...own, state: 'done', line: [a.line, own.line].filter(Boolean).join(' '), ...(a.change ?? own.change ? { change: a.change ?? own.change } : {}) };
   if (m.queries.length) { const choice = m.queries.filter((q) => q.do === 'choice'); return choice.length ? (await import('./answered.ts')).answerIt(choice, keep, h, new Mask(h.me), v, a, false) : (await import('./road-answers.ts')).answersTo(m.queries, answers ? `${keep} (${answers.with})` : keep, m.medicine, on.on.medicines, h, v, a); }
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };

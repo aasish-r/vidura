@@ -160,8 +160,9 @@ export interface Hands {
   differs?(mondays: Day[]): Promise<{ day: Day; line: string } | { why: 'none' | 'few' | 'empty' }>;
   /** What stands against giving or eating this. */
   /** Shows their days before and after it, with nothing saved. False: this is no matter for that, and it is answered as before. */
-  /** A focus that begins, ends or gets more time, and hours that were told afterwards (#191). The device knows which one runs. Undefined: it cannot be, or none runs. */
-  focus?(x: FocusSaid): Promise<{ change: string; line: string } | undefined>;
+  /** A focus that begins, ends or gets more time, and hours that were told afterwards (#191), all of one sentence as one change. The device knows which one runs. Without a change it could not be, and the line says why.
+   *  `other`: they are done with something that no focus is on, so it is the thing itself. */
+  focus?(all: FocusSaid[]): Promise<{ change?: string; line: string; other?: Id }>;
   /** When they work, as they said it: a record of its own, one change with one Undo. */
   worksAt?(rule: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<string>;
   /** How long a day of work may become. `usual`: it is shorter than their usual day, and nothing was changed. */

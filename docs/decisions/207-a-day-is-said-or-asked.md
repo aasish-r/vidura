@@ -1,4 +1,4 @@
-# 188 · A day is one that was said, or it is asked
+# 207 · A day is one that was said, or it is asked
 
 25 December 2026 · team PL1, issue 130, on the lead's word: the English ways first, and no guess
 

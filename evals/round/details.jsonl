@@ -9,3 +9,9 @@
 {"id":"a9","text":"Ran 5 km in 32 minutes","keeps":["5","32"]}
 {"id":"b2","text":"had dinner with Asha last night","past":"2026-12-27"}
 {"id":"b5","text":"paid 400 for dinner last night","past":"2026-12-27"}
+{"id": "c1", "text": "30k cash from Kamau, the rest is Monday", "keeps": ["30000|30k", "2026-12-28|monday|mon"]}
+{"id": "c2", "text": "marco has my saturday", "none": "2027-01-02"}
+{"id": "c3", "text": "Kamau wedding 9 Jan, 60k, half paid", "keeps": ["2027-01-09", "60000|60k", "half|30000|30k"]}
+{"id": "c4", "text": "Paid 280 for the court, split by ten, eight have paid already", "keeps": ["280", "ten|10|28", "eight|8"]}
+{"id": "c5", "text": "Sleeping till noon", "keeps": ["12:00|noon"]}
+{"id": "c6", "text": "Priya is covering my shift on Friday", "none": "2027-01-01"}

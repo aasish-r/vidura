@@ -62,7 +62,7 @@ const PARTS: Part[] = [
   { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It goes back to 68 or lower with the ledger and the body out of Track (issue 142).
   // 74 and not 73 since 27 December 2026: a file is opened, seen and saved on a line's own page too (#127).
-  { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 74_000, quiet: true },
+  { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 76_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_300, quiet: true, without: ["what stands on one's own days"] },
   // Half a KB more, and as much for a tablet among several things: the whole pack at once, and one of two hours that ends (#167). Neither is in the first download.
@@ -134,6 +134,7 @@ const PARTS: Part[] = [
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 6_000, without: [GATE] },
   { what: 'a bill among many, something half paid, and the rest', when: 'when a sentence has such words', is: /^misread-/, most: 8_000, without: [PAPER, GATE] },
   { what: 'how much is in a fund', when: 'when somebody has one and says a figure', is: /^fund-said-/, most: 4_000, bare: true },
+  { what: 'how long a task took, and what has gone into a project', when: 'when the page of a goal or project is opened, or the question is answered', is: /^took(?:-told)?-/, most: 9_000 },
   { what: 'the records of a focus', when: 'when one is begun or ended', is: /^focus-record-/, most: 6_500 },
   { what: 'what the phone gets of a focus, and what it says back', when: 'when one runs', is: /^focus-handed-/, most: 9_500 },
   { what: 'nights that somebody counts', when: 'when somebody counts the nights they are up', is: /^nights-told-/, most: 12_000, bare: true },

@@ -6,6 +6,7 @@ import { inWords, spoken, upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
 import { M } from '../money-lines.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
+import { goneIn, tookAsk } from '../took.ts';
 import { stillTested } from '../tested.ts';
 import { UNSORTED } from '@vidura/money';
 import type { Card, Drawing, TrackViews } from '../views/track.ts';
@@ -139,12 +140,12 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
   goal(c, { id }) {
     const g = c.s.find(id); if (g?.role !== 'goal' && g?.role !== 'project') return { title: '', cards: [], todo: [], given: [], notes: [] }; const kind = g.role === 'goal' ? P.goalKind : P.projectKind;
     const all = goal(c.s, id), paid = paidFor(c, id), order = (t: Thing) => `${t.state === 'done' ? 1 : 0}${nextDay(c, t)?.when.day ?? t.due?.day ?? '9'}${t.id}`, todo = all.tasks.filter((t) => t.state !== 'dropped').sort((a, b) => (order(a) < order(b) ? -1 : 1)), left = todo.filter((t) => t.state !== 'done').length;
-    const cards = all.lines.flatMap((t) => { const k = lineCard(c, t) ?? { id: t.id, name: t.name, value: P.yet, empty: true as const, drawing: frame(c, t), go: { to: 'line' as const, id: t.id } }; return [k.empty ? k : farCard(c, t, k)]; }), course = courseLine(c, all.lines, true), giving = givingOf(c, all.lines), evening = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min')).every((h) => (h.when.start?.slice(11) ?? '') >= '17:00');
+    const cards = all.lines.flatMap((t) => { const k = lineCard(c, t) ?? { id: t.id, name: t.name, value: P.yet, empty: true as const, drawing: frame(c, t), go: { to: 'line' as const, id: t.id } }; return [k.empty ? k : farCard(c, t, k)]; }), course = courseLine(c, all.lines, true), giving = givingOf(c, all.lines), evening = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min')).every((h) => (h.when.start?.slice(11) ?? '') >= '17:00'), gone = g.role === 'project' ? goneIn(c, id, (h) => nameOf(c.s, h)) : all.time.times ? [{ id: 'time', name: P.timeGiven, right: `${c.f.minutes(all.time.n)}, ${evening ? c.f.count(all.time.times, 'evening', 'evenings') : c.f.count(all.time.times, 'time', 'times')}`, go: { to: 'track' as const, page: 'time' as const } }] : [], took = tookAsk(c, all.tasks);
     // A goal always has its three parts. An empty one says what will stand there.
-    const given = [...paid, ...(all.time.times ? [{ id: 'time', name: P.timeGiven, right: `${c.f.minutes(all.time.n)}, ${evening ? c.f.count(all.time.times, 'evening', 'evenings') : c.f.count(all.time.times, 'time', 'times')}`, go: { to: 'track' as const, page: 'time' as const } }] : [])], yet = { ...(cards.length || kind !== P.goalKind ? {} : { cards: P.noLineOf }), ...(todo.length ? {} : { todo: P.noTodo }), ...(given.length || all.notes.length ? {} : { given: P.noGiven }) };
+    const given = [...paid, ...gone], yet = { ...(cards.length || kind !== P.goalKind ? {} : { cards: P.noLineOf }), ...(todo.length ? {} : { todo: P.noTodo }), ...(given.length || all.notes.length ? {} : { given: P.noGiven }) };
     const line = [course, left ? P.leftToArrange(left) : todo.length ? P.allArranged : undefined].filter(Boolean).join(' ');
     return {
-      title: g.name, kind, ...(line ? { line } : {}), cards, ...(giving ? { giving } : {}), todo: todo.map((t) => taskRow(c, t)), notes: all.notes.map((n) => ({ id: n.id, name: n.name, right: P.noteKind, go: goTo(c, n)! })),
+      ...(took ? { took } : {}), title: g.name, kind, ...(line ? { line } : {}), cards, ...(giving ? { giving } : {}), todo: todo.map((t) => taskRow(c, t)), notes: all.notes.map((n) => ({ id: n.id, name: n.name, right: P.noteKind, go: goTo(c, n)! })),
       given, ...(Object.keys(yet).length ? { yet } : {}),
     };
   },

@@ -96,12 +96,13 @@ test('the phone app is named only with a whole certificate', () => {
   assert.throws(() => site(settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "https://vidura.day"'), android));
 });
 test('one empty setting is the switch for Google’s calendar: off, there is no address, no wider policy and no id in the page', () => {
-  const ID = '1234-abc.apps.googleusercontent.com', made = (calendar: string) => files(site(settings, android, JSON.stringify({ calendar }))), off = made(''), on = made(ID), html = '<meta name="google-calendar" content="" />';
-  assert.deepEqual(files(site(settings, android)), off); assert.doesNotMatch(off._headers + off._redirects, /google|\/g\b/); assert.equal(page(html, '', 'vidura.day'), html);
-  assert.match(on._redirects, /^\/g \/ 200$/m); assert.match(page(html, ID, 'vidura.day'), /data-at="https:\/\/vidura\.day"/); for (const bad of ['x', `${ID}" onload="x`, 'https://evil.example']) assert.throws(() => made(bad));
-  const rule = on._headers.split('\n/').find((x) => x.startsWith('g\n'))!; assert.match(rule, /! Content-Security-Policy/); assert.match(rule, /no-store/); assert.equal(on._headers.split('googleapis').length, 3, 'at /g and nowhere else');
+  const ID = '1234-abc.apps.googleusercontent.com', made = (calendar: string) => files(site(settings, android, JSON.stringify({ calendar, for: 'try' }))), off = made(''), on = made(ID), html = '<meta name="google-calendar" content="" />';
+  assert.deepEqual(files(site(settings, android)), off); assert.doesNotMatch(off._headers + off._redirects, /google|\/calendar\b/); assert.equal(page(html, '', 'vidura.day'), html);
+  assert.match(on._redirects, /^\/calendar \/ 200$/m); assert.match(page(html, ID, 'vidura.day'), /data-at="https:\/\/vidura\.day"/); assert.match(page(html, ID, 'vidura.day'), /data-for="try"/); assert.match(page(html, ID, 'vidura.day', 'all'), /data-for="all"/); assert.throws(() => site(settings, android, JSON.stringify({ calendar: ID }))); assert.throws(() => site(settings, android, JSON.stringify({ calendar: ID, for: 'everybody' })));
+  for (const bad of ['x', `${ID}" onload="x`, 'https://evil.example']) assert.throws(() => made(bad));
+  const rule = on._headers.split('\n/').find((x) => x.startsWith('calendar\n'))!; assert.match(rule, /! Content-Security-Policy/); assert.match(rule, /no-store/); assert.equal(on._headers.split('googleapis').length, 3, 'at /calendar and nowhere else');
 });
-test('at /g the page may ask Google at two addresses and do nothing else that it may not do elsewhere', () => {
+test('at /calendar the page may ask Google at two addresses and do nothing else that it may not do elsewhere', () => {
   const parts = (p: string) => new Map(p.split('; ').map((x) => [x.split(' ')[0], x])), a = parts(HEADERS['Content-Security-Policy']), b = parts(AT_GOOGLE); assert.deepEqual([...b.keys()], [...a.keys()]);
   for (const [k, v] of b) assert.equal(v, k === 'connect-src' ? "connect-src 'self' https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke" : a.get(k));
 });
@@ -109,4 +110,7 @@ test('the page about privacy names Google where a calendar can be read, and only
   const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, ''), on = privacy(html, 'x'); assert.doesNotMatch(off, /Your calendar at Google|data-when/); assert.match(on, /<h2>Your calendar at Google<\/h2>/); assert.doesNotMatch(on, /data-when|hidden>/);
   for (const x of [off, on]) assert.match(x, /What goes to a model/); assert.throws(() => privacy('<p>', '')); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to an AI model', 'kept nowhere']) assert.ok(on.includes(x), x);
 });
-test('the switch is off in what is deployed today', () => { assert.equal(JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')).calendar, ''); });
+test('what is deployed today holds the owner’s client id for the calendar, and offers it to nobody who did not open the address for a try', () => {
+  const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { calendar, for: whom } = JSON.parse(now) as { calendar: string; for: string }; assert.match(calendar, /^457833672633-/); assert.equal(whom, 'try', 'for everybody only after the owner has tried it, and by a change of this line');
+  assert.match(page('<meta name="google-calendar" content="" />', calendar, site(settings, android, now).hosts[0], site(settings, android, now).calendarFor), /data-at="https:\/\/vidura\.day" data-for="try"/);
+});

@@ -36,6 +36,12 @@ export class Even extends RegExp {
     const from = source instanceof RegExp ? source.source : source, f = flags ?? (source instanceof RegExp ? source.flags : ''), any = source instanceof Even ? source.anyCase : f.includes('i'); if (any && /\\[pP]\{L[ult]\}/.test(from)) throw new Error('in any case there are no capitals to ask for'); super(any && !(source instanceof Even) ? smallSource(from) : from, f.replace('i', '')); this.anyCase = any;
     const plain = plainSource(this.source, any); if (plain !== undefined) this.light = new RegExp(plain, this.flags);
   }
+  /** Every match in a text. The built-in way makes a new expression of the same kind each time it is asked, and to make one of ours is most of the work: it was a tenth of what a sentence took. */
+  override [Symbol.matchAll](s: string): RegExpStringIterator<RegExpExecArray> {
+    const from = this.lastIndex, all: RegExpExecArray[] = []; if (!this.global) { const m = this.exec(s); return (m ? [m] : [])[Symbol.iterator]() as RegExpStringIterator<RegExpExecArray>; }
+    for (let m = this.exec(s); m; m = this.exec(s)) { all.push(m); if (m[0] === '') this.lastIndex += (s.codePointAt(this.lastIndex) ?? 0) > 0xffff ? 2 : 1; }
+    this.lastIndex = from; return all[Symbol.iterator]() as RegExpStringIterator<RegExpExecArray>;
+  }
   override exec(s: string): RegExpExecArray | null {
     const { is: text, plain } = look(s, this.anyCase); let m: RegExpExecArray | null;
     if (this.light && plain) { this.light.lastIndex = this.lastIndex; m = this.light.exec(text); this.lastIndex = this.light.lastIndex; } else m = super.exec(text);

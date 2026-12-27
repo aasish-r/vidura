@@ -4,7 +4,7 @@ import type { Input } from './jobs.ts';
 import { contacts } from './mask.ts';
 
 export interface OnRecord {
-  now: string; currency: string; hours?: string; people: { name: string; is?: string; also?: string[] }[]; medicines: { name: string; whose?: string; times: Clock[]; days?: string; until?: Day; today?: string }[]; open: { name: string; note?: string }[]; goals: { name: string; note?: string }[]; before?: string[]; /** Only so that they can be hidden: they stand on no list. */ places?: string[]; /** Their own name, for the same reason. */ name?: string;
+  now: string; currency: string; hours?: string; people: { name: string; is?: string; also?: string[] }[]; medicines: { name: string; whose?: string; times: Clock[]; days?: string; until?: Day; next?: string; today?: string }[]; open: { name: string; note?: string }[]; goals: { name: string; note?: string }[]; before?: string[]; /** Only so that they can be hidden: they stand on no list. */ places?: string[]; /** Their own name, for the same reason. */ name?: string;
 }
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], line = (s: string): string => s.replace(/\s+/g, ' ').trim(), weekday = (d: Day): string => WD[new Date(`${d}T00:00:00Z`).getUTCDay()];
 /** The ids stand for the place in each list, so that the app can find the record again. */
@@ -15,7 +15,7 @@ export function given(open: OnRecord, words: string, hide = false): { input: Inp
   const people = list(r.people, 'P', 40, (p) => `${p.name}${p.is ? `, ${p.is}` : ''}${p.also?.length ? `, also called ${p.also.join(' or ')}` : ''}`, 1150).replaceAll('\n', '; ');
   return { ids, shown, input: {
     now: `${weekday(today)} ${today}, ${r.now.slice(11, 16)}`, days, currency: r.currency, ...(r.hours ? { hours: line(r.hours).slice(0, 80) } : {}), ...(people ? { people } : {}),
-    medicines: list(r.medicines, 'M', 20, (m) => `${m.name}, ${m.whose ? `for ${m.whose}` : 'their own'}, ${m.times.length ? `${m.times.join(' and ')}, ` : ''}${m.days ?? 'every day'}${m.until ? ` until ${m.until}` : ''}${m.today ? `; today: ${m.today}` : ''}`, 1600) || 'none',
+    medicines: list(r.medicines, 'M', 20, (m) => `${m.name}, ${m.whose ? `for ${m.whose}` : 'their own'}, ${m.times.length ? `${m.times.join(' and ')}, ` : ''}${m.days ?? 'every day'}${m.until ? ` until ${m.until}` : ''}${m.next ? `, then ${m.next}` : ''}${m.today ? `; today: ${m.today}` : ''}`, 1600) || 'none',
     open: list(r.open, 'T', 40, (t) => `${t.name}${t.note ? `, ${t.note}` : ''}`, 2400), goals: list(r.goals, 'G', 20, (g) => `${g.name}${g.note ? `, ${g.note}` : ''}`, 800),
     before: (r.before ?? []).map((x) => line(x).slice(0, 260)).slice(-3).join('\n'), said: line(said).slice(0, 1200),
   } };

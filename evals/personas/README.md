@@ -94,12 +94,13 @@ node evals/personas/table.mjs page evals/personas/out/points.json     # after de
 
 ## The second device
 
-Getting in is where people leave. So three of them get a second device on their second or third day (`SECOND` in `people.mjs`), and hear why only then. It stands in their file in docs/personas under "The second device": what happened in their life, what they want, and not how it is done.
+Getting in is where people leave. So four of them get a second device on their second or third day (`SECOND` in `people.mjs`), and hear why only then. It stands in their file in docs/personas under "The second device": what happened in their life, what they want, and not how it is done.
 
 | Who | What | The old one |
 | --- | --- | --- |
 | Dani, second day | another phone, with the same account as before | gone, and nothing of it at hand |
 | Rosa, third day | the school's computer, which others use too | in her bag |
+| Farhan, third day | his own laptop | charging in the other room, and stays his |
 | Thiago, third day | Camila's old iPhone, with an account of its own | on the table, and goes to Bia tonight |
 
 From then on they can put one down and take up the other, point a phone's camera at the other screen (it reads the picture that is really drawn there), and open a link they sent themselves. A key on paper is at hand if they said that they wrote it down, and only then.
@@ -112,7 +113,7 @@ With Google the same account brings everything back in two taps, and nobody need
 
 `node evals/personas/rehearse-second.mjs` goes through both by a script (`google` or `before` for one half), and is part of `npm run tested -- world`.
 
-**The AI service.** Shanta and Kabir refuse it. In the files of Grace, Rosa and Thiago (`WILLING`) stands that they use such a thing already and have nothing against it, so that somebody meets the real one. They are not told to say yes. The machine's side shows what went to the model, already masked by the device, what came back, and how long it took. A pretended run goes red when no question reaches the model.
+**The AI service.** Since only the AI reads what is said, whoever says no to it has a notebook and little else, and that is a result too. Nobody is told what to answer. In the files of Grace, Rosa and Thiago (`WILLING`) stands that they use such a thing already and have nothing against it, so that somebody meets the real one. They are not told to say yes. The machine's side shows what went to the model, already masked by the device, what came back, and how long it took. A pretended run goes red when no question reaches the model.
 
 ## What this stage cannot show
 

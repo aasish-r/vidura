@@ -96,8 +96,10 @@ const PERSON_IS = /^(?:(?:aa?y|ga?y|bol|rah)[aie]|th[ai]|bimaa?r)$/i, STATE = /^
 /** What is glued to the end of a name: "Kiran'll", and in Hindi typed in a hurry "kiranko". */
 const TAIL = /['’]\p{Ll}+$/u, HINDI_TAIL = /(?:ko|ka|ki|ke|ne|se|ji|la|bhai|didi)$/i;
 const STOP = list('the my our your his her their this that it me him them us you a an some any is any was be are not no i we and or but aur ek kal aaj later again back when if tomorrow today tonight now in at on for to of about ya every saying');
-/** A number of three figures or more that says neither what it is a sum of nor what it measures. "Met 1240 people", "rs 1200", "sugar 142", a year and an hour do. */
-const UNKNOWN = /(?<![\p{L}\d.,:/₹$€£-]|(?<!\p{L})(?:rs\.?|inr|bp|sugar|pulse|weight|class|room|flat) ?)(?!20[23]\d(?!\d))\d{3,7}(?!\d|[.,:/-]\d|\p{L}| ?(?:₹|%|€|(?:rs|rupees?|inr|euros?|dollars?|pounds|bucks|k|lakhs?|crores?|thousand|steps|people|words|pages|kcal|calories|kms?|kg|g|ml|m|miles|metres|sq|mins?|minutes|hours?|days)(?!\p{L})))/giu;
+/** A number of three figures or more that says neither what it is a sum of nor what it measures. "Met 1240 people", "rs 1200", "sugar 142", a year and an hour do, and what they say stands here. */
+const UNIT = '(?:₹|%|€|(?:rs|rupees?|inr|euros?|dollars?|pounds|quid|bucks|k|lakhs?|crores?|thousand|steps|people|words|pages|kcal|calories|kms?|kilos?|kg|g|ml|l|m|miles|metres|sq|mins?|minutes|hours?|days|stars|am|pm|show|train|bus|flight|today|tonight|tomorrow|tmrw)(?!\\p{L}))';
+const SAID_OF = '(?:(?:rs\\.?|inr|usd|ksh|class|room|flat)|(?:bp|pressure|sugar|pulse|weight|fever|temp(?:erature)?)(?: (?:was|is|at|as|of|over|on))?)', AN_HOUR = '(?:at|by|from|till|until|before|after|around|on|not|to|kal|aaj|train|bus|flight|shift|(?:mon|tues?|wed|thurs?|fri|sat|sun)(?:day)?)';
+const UNKNOWN = new RegExp(`(?<![\\p{L}\\d.,:/₹$€£-]|(?<!\\p{L})${SAID_OF} ?)(?:(?!(?:20[23]\\d|(?<=(?<!\\p{L})(?:in|since|year) )(?:19|20)\\d\\d)(?!\\d))\\d{3,7}|\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d\\d?)?|(?<!(?<!\\p{L})${AN_HOUR} )\\d{1,6}(?:\\.\\d{1,6})+)(?!\\d|[.,:/-]\\d|\\p{L}| ?${UNIT})|(?<=(?<!\\p{L})exp(?:iry|ires)? )\\d\\d/\\d\\d(?!\\d)`, 'giu');
 
 export class Mask {
   private back = new Map<string, string>();
@@ -190,9 +192,9 @@ export class Mask {
       if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = end; named = false; return; }
       // What says that it is a person: only the sentence around it counts. `both`: the name is an everyday word as well, "rose", "will", and needs such a sign.
       const keep = everyday(low), both = ALSO_WORDS.has(low), cue = ((TITLE.test(prev) && !PERSON_DOES.test(word)) || (AFTER.test(next) && joins)) && !KIN.has(low) && !STOP.has(low) && low.length > 1, does = joins && PERSON_DOES.test(next), sure = cue || !!poss || PERSON_NEXT.test(prev) || does || inside;
-      const behind = /^\s*(?:(?:₹|rs\.?|[$€£])\s*)?(?:\uE000(\d+)\uE001|(?!20[23]\d(?!\d))\d{2,}(?![\d:.]*\s?(?:am|pm|h|:)))/iu.exec(text.slice(end, end + 40)), money = !!behind && (!behind[1] || sum(behind[1]));
+      const behind = /^\s*(?:(?:₹|rs\.?|[$€£])\s*)?(?:\uE000(\d+)\uE001|(?!20[23]\d(?!\d))\d{2,}(?![\d:.]*\s?(?:am|pm|h|:)))/iu.exec(text.slice(end, end + 40)), money = !!behind && (!behind[1] || sum(behind[1])), gave = /^(?:kar|karwa|de|le|bol|bata)$/i.test(prev);      // "order kar diya", "karwa lena": what stands behind such a word is the rest of the verb
       let kind = '', doubt = false;
-      if (p) kind = 'P';
+      if (p) kind = 'P'; else if (gave && !sure) kind = '';
       else if (begins(this.known, word).length) kind = 'N';                                                                          // two people are called Kiran: hidden, and tied to neither
       else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) { kind = 'N'; doubt = !sure; }    // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                                         // "Dr" is not the name, what follows is

@@ -1,6 +1,6 @@
 # 174. The words beside a secret come when one is named
 
-Held by: `packages/engine/test/halves.test.ts` "a sentence that names a secret waits for the words that may stand beside one"
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)), and one small file finds secrets, in English only ([042](042-a-number-has-to-say-what-it-is.md)). No list is fetched and no sentence waits for one.*
 
 **Choice.** The list of ordinary words that may stand beside a PIN, a password or the number of a card is a file of its own, `beside-a-secret.ts` (33 KB). It is fetched when a sentence names a secret, or something that has one: a card, a door, a locker. Until it is here nothing of that sentence is written, sent or answered. When it does not come, the page says that it could not be read yet, and the sentence stays in the bar.
 
@@ -14,4 +14,4 @@ Held by: `packages/engine/test/halves.test.ts` "a sentence that names a secret w
 
 **What would change our mind.** A sentence that waits long enough for people to notice, on a phone with a slow connection. After the first time the service worker has it.
 
-Held by: `packages/engine/test/halves.test.ts` "waits for the words that may stand beside one".
+Held by: no test, because nothing is fetched any more.

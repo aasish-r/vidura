@@ -1,5 +1,22 @@
 # 042: A number leaves the phone only when the phone can say what it is
 
+## Today: one small file, in English
+
+**27 December 2026 (#192).** Vidura is in English only and is tried by friends and family. So the lists in 118 languages are gone, and with them the rule that a number nobody can name stops a sentence. `packages/assistant/src/secrets.ts` finds a secret in two ways:
+
+- **By its shape:** the number of a card, Aadhaar, PAN, GST, a passport or voter number beside its word, a US social security number, a private key, a token.
+- **By its name:** a PIN, a code or the code of a door with its figures, a password or the wifi with what follows, the words of a wallet.
+
+A few Hindi words in Latin letters are known, and the figures of every script. The two degrees below, the one question, the ring and "I do not keep those" are as they were.
+
+- **What it costs:** a secret in another language, or one that is only hinted at, goes to the model like any other sentence. Fewer everyday sentences are asked about: of the 253 in `evals/masking/ordinary.txt` none.
+- **Weighed:** keeping the old rules for English alone. They asked what every number is, and the model has to know numbers that no list knows.
+- **What would change our mind:** a second language in the app, or a secret that somebody said plainly and that left.
+
+Held by: `packages/assistant/test/secrets.test.ts` "a number that opens something is stopped for certain", "an everyday sentence is neither stopped nor asked about"; `packages/engine/test/doubt.test.ts` "it is asked before anything is sent or written".
+
+**What follows is how it was until then.**
+
 **V4, 22 December 2026.** Asked for by the lead after a PIN, a password or an identity number reached the model in five of eighteen unseen sentences.
 
 **Choice.** The question is turned round. Not "does this look like a secret?" but "do we know what this number is?" (`numbers.ts`).
@@ -96,7 +113,7 @@ This is never certain, because such a secret is made of ordinary words. So it is
 
 Such a row in a request that we wrote ourselves is a list of somebody's things and stops nothing. What the person says was asked about before.
 
-Held by: `packages/assistant/test/by-another-name.test.ts` "a secret by another name is asked about", `packages/engine/test/doubt.test.ts` "a secret that is called neither PIN nor password"
+Held by: `packages/engine/test/doubt.test.ts` "a secret that is called neither PIN nor password"
 
 ### Until the answer the question rings
 

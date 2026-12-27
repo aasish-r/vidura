@@ -1,6 +1,7 @@
 // A look ahead (#143): something is asked for, their days stand before it and after it, and nothing is saved until they keep it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { life as begin } from './acted.ts';
 import { IST } from '@vidura/core/demo';
 import type { Out } from '../src/api.ts';
 import { createOwn as createEngine } from './ai.ts';
@@ -118,4 +119,7 @@ test('forgetting the work leaves none of its hours on the plan', async () => { c
 test('"undo", said on that page, takes back what was kept and nothing older', async () => {
   const l = await life(); await l.say('Call Asha on Friday', [{ do: 'task', what: 'Call Asha', in: 4 }]); const was = l.plans(), n = l.tasks(), id = await opened(l), v = await l.see(id); await l.tap(id, v.keep!.key); assert.equal(l.tasks(), n + 1); assert.notDeepEqual(l.plans(), was); assert.equal((await l.see(id)).saved, true);
   await l.say('undo', [], id); assert.deepEqual(l.plans(), was); assert.equal(l.tasks(), n, 'what stood there before is still there'); assert.equal((await l.see(id)).saved, false);
+});
+test('shoes that are taken off are no day off', async () => {
+  const l = await begin('2026-12-17T10:00'); assert.equal((await l.say('Can I take my shoes off on Friday?', [{ do: 'choice', kind: 'go', what: 'Take my shoes off', day: '2026-12-18' }])).shows, undefined); assert.ok((await l.say('Can I take Friday off?', [{ do: 'choice', kind: 'go', what: 'Take Friday off', day: '2026-12-18' }])).shows);
 });

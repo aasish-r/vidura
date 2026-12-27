@@ -75,3 +75,6 @@ test('a move with a reminder in it does both, to the thing that is there, and ma
   const l = await life(); await l.say('dentist', [DENTIST]); await l.say('to saturday at 11, an hour before', [{ do: 'move', of: 'Dentist', day: '2026-12-26', time: '11:00', remind: 60 }]); assert.deepEqual(kept(l), [['2026-12-26T11:00', 60]]); assert.deepEqual(await at(l), ['12-26 10:00']);
   const m = await life(), t = await m.say('to saturday at 11', [{ do: 'move', what: 'Dentist', day: '2026-12-26', time: '11:00', remind: 60 }]); assert.deepEqual([kept(m), await rung(m)], [[], []]); assert.ok(!t.change); assert.ok(t.line);
 });
+test('a question about the hour promises to ring only where something can', async () => {
+  for (const [ring, promises] of [['yes', true], ['no', false]] as const) { const l = await life(ring), t = await l.asks('Call Kiran', [], { sure: false, ask: 'This does not ring yet. When shall I remind you?', options: ['17:00', '18:00'] }); assert.equal(/remind you/.test(t.question!.text), promises, t.question!.text); if (!promises) assert.match(t.question!.text, /nothing rings/); }
+});

@@ -1,6 +1,7 @@
 // A payment that is said and also comes from the bank is one entry, whichever is first (#128). Invented people, shops and mails.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { life as begin } from './acted.ts';
 import { type Happening, spending } from '@vidura/core';
 import { meera } from '@vidura/core/demo';
 import { gmailReader, readBox } from '@vidura/money';
@@ -53,4 +54,8 @@ test('a statement covers its days, and a mail covers none: what comes after the 
   const was = await open(); assert.match(was, /covers Fri 11 to today/); const had = made().length;
   await mails(...[11, 12, 13, 14, 15, 16, 17].map((n) => `Rs.${n}0.00 is debited from account 1234 to VPA shop${n}@okbank SHOP SAMPLE on ${n}-12-26. Avl bal Rs.8,00,000.00. Your UPI transaction reference number is 6000000002${n}.`));
   assert.ok(made().length > had, 'no mail was filed, so nothing is proven'); assert.equal(await open(), was);
+});
+test('what was paid in cash leaves the cash and not the account', async () => {
+  const l = await begin('2026-12-17T10:00'); await l.say('200 in cash for the auto', [{ do: 'spend', what: 'cash auto', sum: '200' }]);
+  assert.deepEqual([...l.e.store.haps()].flatMap((h) => h.effects).map((x) => l.e.store.find(x.thing)?.name).sort(), ['Cash taken out', 'Travel']);
 });

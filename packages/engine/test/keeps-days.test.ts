@@ -55,3 +55,6 @@ test('a new one that is not for every day begins today while its hour is still t
 test('from a later day on, across the night: no night has two and none has none', async () => {
   const l = await life(M); await l.say('at 1 am from the 28th', [{ do: 'med_set', of, times: ['01:00'], day: '2026-12-28' }]); assert.deepEqual(l.days('2026-12-26', 5), ['12-26 20:00', '12-28 01:00', '12-29 01:00', '12-30 01:00']); await l.say('back to 8 pm from the 30th', [{ do: 'med_set', of, times: ['20:00'], day: '2026-12-30' }]); assert.deepEqual(l.days('2026-12-28', 4), ['12-28 01:00', '12-29 01:00', '12-30 01:00', '12-30 20:00', '12-31 20:00']);
 });
+test('a weekly dose that rang, was not taken and is put to an hour of the night: the line names the night on which it rings', async () => {
+  const l = await life({ do: 'med_set', name: 'Methotrexate', times: ['09:30'], every: 'week', on: [new Date(`${D}T00:00:00Z`).getUTCDay()], day: D }); assert.match((await l.say('at 1 am', [{ do: 'med_set', of: 'Methotrexate', times: ['01:00'] }])).line!, /rings next on .* at 01:00/);
+});

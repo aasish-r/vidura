@@ -1,6 +1,7 @@
 // "Undo", said, takes back the last thing that was done, also when that was taking something away. And a task that is done late is done once (#73, 4 and 6).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { life as begin } from './acted.ts';
 import type { Happening, Id } from '@vidura/core';
 import { nameOf } from '../src/answers/rows.ts';
 import type { Command } from '../src/api.ts';
@@ -126,4 +127,10 @@ test('the name in the answer to "undo" goes with its record when that is forgott
   const asked = await l.e.say('undo'); assert.match(asked.question!.text, /Call Asha/); await l.e.run({ do: 'choose', turn: asked.id, key: 'leave' }); await l.e.run({ do: 'move', id, day: '2026-12-18', at: '19:00' });
   const back = await l.e.say('undo'); assert.equal(back.line, 'Back as it was: Call Asha.'); await l.e.run({ do: 'forget', id });
   for (const t of [asked, back]) assert.ok(!JSON.stringify(l.e.store.get(t.id) ?? '').includes('Call Asha'), JSON.stringify(l.e.store.get(t.id)));
+});
+test('an "undo" after a question, or after a look ahead that nobody kept, names the older thing and asks', async () => {
+  for (const between of [['the plumber?', [], { sure: false, ask: 'Did you pay the plumber?', options: ['Yes', 'No'] }], ['Can I take Friday off?', [{ do: 'choice', kind: 'go', what: 'Take Friday off', day: '2026-12-18' }]]] as const) {
+    const l = await begin('2026-12-17T10:00'); await l.say('Lunch 400', [{ do: 'spend', what: 'Lunch', sum: '400' }]); await l.say(...(between as unknown as [string, []])); const t = await l.say('undo', [{ do: 'undo' }]);
+    assert.equal(t.state, 'asking', `${between[0]}: ${t.line}`); assert.match(t.question!.text, /^The last thing that was changed is Lunch/); assert.ok([...l.e.store.haps()].some((h) => h.act === 'do' && !l.e.store.isOff(h.id) && h.effects.length));
+  }
 });

@@ -1,6 +1,7 @@
 // Who paid, who owes, and what a balance knows: the table of docs/decisions/148, row by row. An account moves only by what left it or came into it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { life as begin } from './acted.ts';
 import { balance, isThing, type Rec, wrong } from '@vidura/core';
 import { createOwn as createEngine } from './ai.ts';
 import { hands, type Told } from './hands.ts';
@@ -137,4 +138,8 @@ test('what is put into a fund or taken out of it is not what it holds', async ()
   const t = await x.say('Added 5,000 to the trip fund', A('put_in', { of: 'Trip', sum: '5000' })); assert.match(t.line!, /^₹5,000 into Trip/); assert.deepEqual([fund(x.e), x.of('account')], [25_000, 75_000]);
   const out = await x.say('Took 2,000 out of the trip fund', A('take_out', { of: 'Trip', sum: '2000' })); assert.match(out.line!, /^₹2,000 out of Trip/); assert.deepEqual([fund(x.e), x.of('account')], [23_000, 77_000]); x.wait(60);
   await x.say('The trip fund has 30,000 in it now', log('30000')); assert.equal(fund(x.e), 30_000);
+});
+test('"Who owes me money?" names whoever owes something, and nobody to whom something is owed', async () => {
+  const l = await begin('2026-12-17T10:00'); await l.say('I lent Asha 500', [{ do: 'lend', who: 'Asha', sum: '500' }]); await l.say('I borrowed 300 from Kiran', [{ do: 'borrow', who: 'Kiran', sum: '300' }]);
+  const t = await l.say('Who owes me money?', [{ do: 'ask_records', kind: 'owed', what: 'owes me' }]), all = `${t.line} ${JSON.stringify(t.lists)}`; assert.match(all, /Asha/); assert.doesNotMatch(all, /Kiran/);
 });

@@ -285,3 +285,11 @@ test('"have" and "try" are said of a Friday too: a question about days or work h
   for (const [text, act] of [['What do I have on Friday?', { do: 'ask_records', kind: 'day', day: '2026-12-18' }], ['Can I have Friday off?', { do: 'choice', what: 'Have Friday off', kind: 'go', day: '2026-12-18' }], ['When do I have the dentist?', { do: 'ask_records', kind: 'when', what: 'Dentist' }], ['Should I have the car washed?', { do: 'choice', what: 'Have the car washed', kind: 'go' }], ['Should I take the free trial of the music app?', { do: 'choice', what: 'Take the free trial of the music app', kind: 'go' }]] as [string, Act][]) assert.equal(await told(text, act), false, text);
   for (const [text, act] of [['Can I have a Crocin?', { do: 'choice', what: 'Have a Crocin', kind: 'go', medicine: 'yes' }], ['Can I take the antibiotic?', { do: 'choice', what: 'Take the antibiotic', kind: 'go', medicine: 'yes' }], ['Can I take penicillin?', { do: 'cannot', kind: 'medical', what: 'Take penicillin' }]] as [string, Act][]) assert.equal(await told(text, act), true, text);
 });
+test('nothing is on record of the food that was asked about: the allergy is told all the same, and before that', async () => {
+  const l = await begin(TEN); await l.say('I must not have nuts', [{ do: 'avoid', what: 'nuts' }]);
+  for (const words of ['When did I last eat cake?', 'May I have the cake?']) assert.match((await l.say(words, [{ do: 'ask_records', what: 'cake' }])).line ?? '', /^You told me: “Must not have nuts”\. You have not told me that\./, words);
+});
+test("a medicine that is called somebody else's in its own name carries no warning of mine", async () => {
+  const l = await begin(TEN); await l.say('I must not have Aspirin', [{ do: 'avoid', what: 'Aspirin' }]);
+  assert.equal(often((await l.say("Amma's Aspirin at 8 pm", [{ do: 'med_set', name: "Amma's Aspirin", times: ['20:00'] }])).line ?? ''), 0); assert.equal(often((await l.say('Aspirin at 9 pm', [{ do: 'med_set', name: 'Aspirin', times: ['21:00'] }])).line ?? ''), 1);
+});

@@ -1,6 +1,7 @@
 // The card of a medicine is asked before anything rings (#192). What becomes of it when nobody answers, when the answer comes late, and when it is a no: it is never silent, and no dose is filed of a day that is over.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { life as begin } from './acted.ts';
 import { isDose } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
 import { agenda } from './medicines.ts';
@@ -40,4 +41,7 @@ test('two hours of one medicine fall on the same days, and an hour of today that
 });
 test('a question of the AI about something that they asked to be reminded of is brought up as well', { todo: 'the AI asks in words, and nothing in its answer says that it is about a reminder: the question stands on the day and never rings (079, #149)' }, async () => {
   const l = await life(); l.h.next(); l.h.more({ sure: false, ask: 'This Thursday, or the next?', options: ['This one', 'The next'] }); assert.equal((await l.e.say('Remind me on Thursday at 5 pm to call Kiran')).state, 'asking'); assert.equal((await l.asks()).length, 1);
+});
+test('the notice about a card without an hour does not name the medicine, and none of its words, locked or open', async () => {
+  const l = await begin('2026-12-17T10:00'); await l.asks('Zorv in the evening', [{ do: 'med_set', name: 'Zorv', what: 'in the evening' }], { sure: false }); const all = (await l.agenda()).entries.map((x) => `${x.title} ${x.locked}`); assert.ok(all.length); for (const x of all) assert.match(x, /^One thing needs an answer /);
 });

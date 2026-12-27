@@ -14,7 +14,7 @@ const PAGES: Page[] = ['goals', 'money', 'body', 'time'], cards = async (e: Awai
 
 test('with no records every page of Track has its frame: the four words, the months, now, and lanes with nothing on them', async () => {
   const e = await told(); for (const page of PAGES) {
-    const v = await e.once('track', { page }); assert.deepEqual([v.page, v.pages], [page, PAGES]); assert.deepEqual(v.frame.months.map((m) => m.text), ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar']); assert.ok(v.frame.now > 0.3 && v.frame.now < 0.6); assert.equal(v.line, undefined);
+    const v = await e.once('track', { page }); assert.deepEqual([v.page, v.pages], [page, PAGES]); assert.deepEqual(v.frame.months.map((m) => m.text), ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar']); assert.ok(v.frame.now > 0.3 && v.frame.now < 0.6); if (page === 'money' || page === 'body') assert.match(v.line!, /^Tell me what [^\d]+$/); else assert.equal(v.line, undefined);
     for (const k of v.groups.flatMap((g) => g.cards)) { assert.equal(k.empty, true, k.name); if (page !== 'time') assert.deepEqual([k.value, points(k), k.drawing!.path], ['nothing yet', 0, undefined], k.name); }
   }
   const names = async (p: Page) => (await cards(e, p)).map((k) => k.name); assert.deepEqual([await names('goals'), await names('money'), await names('body')], [[], ['Spending', 'Put away'], ['Weight', 'Sleep', 'Steps']]);

@@ -300,7 +300,7 @@ class Filing {
     // Which one it is was decided before it came here. With no name nothing is marked, which is the safe side.
     if (!x.dose) return false; if (x.another) return this.oneMore(x, day);
     // Which hour was settled with the person's own words. If another device marked just that one meanwhile, there is nothing left to mark, and no other dose takes its place.
-    if (x.turn) { const it = happening(c, x.turn.id); if (it?.state === 'done') return true; if (it) { this.change(x.left ? [{ ...it, state: 'skipped' }] : ticked(c, it.id, true).map((r) => (w.at && !isThing(r) ? { ...r, when: { ...r.when, start: this.at(day, w.at) } } : r))); return true; } }
+    if (x.turn) { const it = happening(c, x.turn.id); if (it?.state === 'done') return true; if (it) { this.change(x.left ? [{ ...it, state: 'skipped' }] : ticked(c, it.id, true).map((r) => (isThing(r) ? r : { ...r, ...(x.many ? { effects: r.effects.map((e) => (e.unit === 'dose' ? { ...e, n: x.many! } : e)) } : {}), ...(w.at ? { when: { ...r.when, start: this.at(day, w.at) } } : {}) }))); return true; } }
     const h = this.nearest(all, w.at);
     if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: this.at(day, w.at) } } : r)); return true; }
     if (x.left || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false; return this.oneMore(x, day);

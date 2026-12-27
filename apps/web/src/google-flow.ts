@@ -8,10 +8,11 @@ import { held, hold, type Key, newKey, readKey, touched, written } from './googl
 export interface Folder { all(): Promise<{ id: string; words: string }[]>; put(words: string): Promise<string>; drop(id: string): Promise<void> }
 /** go: open the records here, or begin them. open: this device needs its lock once more. out: shut out that device, with a new key for everybody else. */
 export type How = { how: 'go' } | { how: 'open' } | { how: 'out'; id: string };
-/** `anew`: what was here has gone, and it all begins once more. */
-export interface Came { ok: boolean; line: string; anew?: true }
+/** `anew`: what was here has gone, and it all begins once more. `other`: it may be the wrong account, so another one is offered. */
+export interface Came { ok: boolean; line: string; anew?: true; other?: true }
 /** What this device itself holds: the code it was opened with, whether it began records under Google already, and clearing away what is from before. */
 export interface Here { code(): Promise<string | undefined>; done(): void; begins(yes: boolean): Promise<void>; begun(): Promise<boolean>; clear(): Promise<{ ok: boolean; line?: string }> }
+const nothing = (keys: Key[]): Came => ({ ok: false, line: keys.length ? G.over : 'Capacitor' in globalThis ? G.noRecordsApp : G.noRecords, other: true });
 type Step = (s: KeyStep) => Promise<KeyBack>;
 const G = COPY.keys.google, clean = (t: Awaited<ReturnType<typeof touched>>) => { t.prf?.vault.fill(0); t.prf?.sealed.fill(0); };
 const by = async (k: Key, step: Step, to: (t: Awaited<ReturnType<typeof touched>>) => KeyStep): Promise<KeyBack> => { const t = await touched(k); try { return await step(to(t)); } finally { clean(t); } };
@@ -21,17 +22,17 @@ export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Pro
   let keys: Key[]; try { keys = (await f.all()).flatMap(({ id, words }) => { const k = readKey(words); return k ? [{ ...k, id }] : []; }); } catch { return { ok: false, line: G.noAnswer }; }
   let vault = (await step({ step: 'ask' })).ask?.user; const mine = vault && keys.find((x) => same(x.vault, vault!));
   if (o.how !== 'go') {
-    if (!mine) return { ok: false, line: G.none };
+    if (!mine) return { ok: false, line: G.none, other: true };
     if (o.how === 'open') { const d = await by(mine, step, (t) => ({ step: 'finger', with: t })); if (!d.ok) return said(d); await hold(mine); return { ok: true, line: '' }; }
     return shutOut(f, mine, o.id, step);
   }
-  if (mine) { await hold(mine); await here.begins(false); return { ok: true, line: G.already }; }
+  if (mine) { await hold(mine); await here.begins(false); return { ok: true, line: G.back }; }
   if (vault && !await here.begun()) return fromBefore(keys, step, here);
   if (!vault) {
     // The newest first. One that opens nothing any more is passed over: its records were forgotten. A server that does not answer is no such thing.
-    for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'enter', with: t })); if (d.ok) { await hold(k); here.done(); return said(d); } if (!d.nothing) return said(d); }
-    const code = await here.code(); if (!code) return { ok: false, line: keys.length ? G.over : G.noRecords };
-    await here.begins(true); const d = await step({ step: 'invite', code }); if (!d.ok) { if (d.used) here.done(); return said(d); }
+    for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'enter', with: t })); if (d.ok) { await hold(k); here.done(); return d.whole ? { ok: true, line: G.back } : said(d); } if (!d.nothing) return said(d); }
+    const code = await here.code(); if (!code) return nothing(keys);
+    await here.begins(true); const d = await step({ step: 'invite', code }); if (!d.ok) { if (d.used) { here.done(); return { ok: false, line: G.used }; } return said(d); }
     vault = (await step({ step: 'ask' })).ask?.user; if (!vault) return { ok: false, line: d.line ?? COPY.keys.failed }; here.done();                // no connection: the invite is kept, and used later
   }
   // The key first, and then its place among those who open the records: one that opens nothing yet does no harm.
@@ -41,7 +42,7 @@ export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Pro
 /** Records from before Google are cleared away in the same tap (the owner, 27 December 2026). Only when something comes in their place: a key in the folder that opens records, or an invite. The engine looks whether they are really from before, and says no otherwise. */
 async function fromBefore(keys: Key[], step: Step, here: Here): Promise<Came> {
   let live = false; for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'whose', with: t })); if (d.ok) { live = true; break; } if (!d.nothing) return said(d); }
-  if (!live && !await here.code()) return { ok: false, line: keys.length ? G.over : G.noRecords };
+  if (!live && !await here.code()) return nothing(keys);
   const d = await here.clear(); return d.ok ? { ok: true, line: '', anew: true } : { ok: false, line: d.line ?? G.none };
 }
 

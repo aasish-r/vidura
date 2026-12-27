@@ -186,7 +186,7 @@ test('a choice that names nothing is asked about, and the answer is read with it
   const seen: string[] = [], relay: Relay = async (job, i) => { seen.push(`${job} ${(i as { said?: string }).said}`); return reads(A('choice', { what: '3 crocin at once' }))(job, i); }, e = demoEngine({ relay });
   const q = await e.say('is it ok to take 3 at once'); assert.equal(q.question?.text, 'Of what?'); assert.deepEqual(seen, []); assert.equal(q.futures, undefined);
   const a = await e.say('crocin'); assert.deepEqual(seen, ['understand is it ok to take 3 at once, crocin?']); assert.match(a.line!, /do not choose them/); assert.equal(a.futures, undefined);
-  const off = demoEngine({ relay: async () => ({ ok: false, why: 'offline' }) }); assert.equal((await off.say('3 ek saath le lu kya')).question?.text, 'Kis cheez ka?'); assert.match((await off.say('crocin')).line!, /chunna nahi/);
+  const off = demoEngine({ relay: async () => ({ ok: false, why: 'offline' }) }); assert.equal((await off.say('3 ek saath le lu kya')).question?.text, 'Of what?'); assert.match((await off.say('crocin')).line!, /do not choose them/);
 });
 // Until #140 it could be moved here, and the meeting still stood where it was. That it moves is no longer tested, because it does not.
 test('a meeting from a calendar stays where it is, and its name does not go along with the next sentence', async () => {

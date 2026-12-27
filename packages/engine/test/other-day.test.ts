@@ -26,18 +26,18 @@ const labels = (t: { question?: { options: { label: string }[] } }) => t.questio
 const OTHER_DAY: [string, string, Partial<Act>, Act[], RegExp, string[]][] = [
   ['no metformin tomorrow and wednesday, i have a scan with dye', 'metformin', { until: 'wed' }, [A('event', 'scan with dye', { day: 'wed' })], /Tue 29 Dec to Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
   ['kal telma nahi leni, khali pet test hai', 'telma', {}, [A('event', 'khali pet test', { day: 'tomorrow' })], /Tue 29 Dec/, ['2026-12-29']],
-  ['mañana no me toca telma, tengo análisis', 'telma', {}, [A('event', 'análisis', { day: 'tomorrow' })], /29 dic/, ['2026-12-29']],
-  ['morgen kein telma, muss nüchtern zur blutabnahme', 'telma', {}, [A('event', 'blutabnahme', { day: 'tomorrow' })], /29\. Dez/, ['2026-12-29']],
-  ['morgen kein telma', 'telma', {}, [], /^(?:Ja|Yes)$/, ['2026-12-29']],
-  ['mañana sin telma', 'telma', {}, [], /^Sí$/, ['2026-12-29']],
+  ['mañana no me toca telma, tengo análisis', 'telma', {}, [A('event', 'análisis', { day: 'tomorrow' })], /Tue 29 Dec/, ['2026-12-29']],
+  ['morgen kein telma, muss nüchtern zur blutabnahme', 'telma', {}, [A('event', 'blutabnahme', { day: 'tomorrow' })], /Tue 29 Dec/, ['2026-12-29']],
+  ['morgen kein telma', 'telma', {}, [], /^Yes$/, ['2026-12-29']],
+  ['mañana sin telma', 'telma', {}, [], /^Yes$/, ['2026-12-29']],
   // What the 06:05 round left open (#167): no comma, two days in other languages, and "kal aur parson".
   ['no metformin tomorrow and wednesday i have a scan', 'metformin', {}, [], /Tue 29 Dec to Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
   ['no metformin tomorrow i have a scan on friday', 'metformin', {}, [], /Tue 29/, ['2026-12-29']],
-  ['niente metformin domani e mercoledì, ho un esame', 'metformin', {}, [], /mar 29 dic al mer 30 dic/, ['2026-12-29', '2026-12-30']],
-  ['sem metformin amanhã e quarta, tenho um exame', 'metformin', {}, [], /29 de dez\. a qua\., 30/, ['2026-12-29', '2026-12-30']],
-  ['kal aur parson metformin nahi leni, test hai', 'metformin', {}, [], /Tue 29 Dec se Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
-  ['कल और परसों मेटफॉर्मिन नहीं लेनी', 'metformin', {}, [], /^(?:Haan|Yes)$/, ['2026-12-29', '2026-12-30']],
-  ['morgen und mittwoch kein metformin', 'metformin', {}, [], /^(?:Ja|Yes)$/, ['2026-12-29', '2026-12-30']],
+  ['niente metformin domani e mercoledì, ho un esame', 'metformin', {}, [], /Tue 29 Dec to Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
+  ['sem metformin amanhã e quarta, tenho um exame', 'metformin', {}, [], /Tue 29 Dec to Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
+  ['kal aur parson metformin nahi leni, test hai', 'metformin', {}, [], /Tue 29 Dec to Wed 30 Dec/, ['2026-12-29', '2026-12-30']],
+  ['कल और परसों मेटफॉर्मिन नहीं लेनी', 'metformin', {}, [], /^Yes$/, ['2026-12-29', '2026-12-30']],
+  ['morgen und mittwoch kein metformin', 'metformin', {}, [], /^Yes$/, ['2026-12-29', '2026-12-30']],
   ['mañana y el miércoles sin metformin', 'metformin', {}, [], /^(?:Sí|Yes)$/, ['2026-12-29', '2026-12-30']],
 ];
 test('a tablet that is refused for tomorrow is never offered for today, and one tap makes tomorrow quiet and no other day', async () => {

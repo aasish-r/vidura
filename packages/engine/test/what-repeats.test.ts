@@ -28,7 +28,7 @@ const SAID: [string, Partial<Act>, string[], RegExp][] = [
   ['Water the ferns every 3 days', E('Water the ferns', { do: 'task', repeat: 'daily' }), ['2026-12-22', '2026-12-25', '2026-12-28'], /every 3 days/],
   ['Tuition every Tuesday and Thursday at 5 pm until 31 December', E('Tuition', { day: 'tue', time: '17:00', until: '2026-12-31' }), ['2026-12-22T17:00', '2026-12-24T17:00', '2026-12-29T17:00', '2026-12-31T17:00'], /every Tuesday and Thursday, until Thu 31/],
   ['Asha has yoga somvar aur guruvar ko har hafte 7 baje subah', E('yoga', { day: 'mon', time: '07:00' }), ['2026-12-24T07:00', '2026-12-28T07:00', '2026-12-31T07:00'], /./],
-  ['Clases de inglés los lunes y jueves a las 18:00', E('Clases de inglés', { day: 'mon', time: '18:00' }), ['2026-12-24T18:00', '2026-12-28T18:00'], /cada lunes y jueves/],
+  ['Clases de inglés los lunes y jueves a las 18:00', E('Clases de inglés', { day: 'mon', time: '18:00' }), ['2026-12-24T18:00', '2026-12-28T18:00'], /every Monday and Thursday/],
   ['Water tax 1,200 every three months', M('Water tax', '1,200'), ['2026-12-22', '2027-03-22', '2027-06-22', '2027-09-22'], /₹1,200, Water tax, every 3 months/],
   ['Rent 22,000 every month on the 1st', M('Rent', '22,000', { day: '2027-01-01' }), ['2027-01-01', '2027-02-01', '2027-03-01'], /₹22,000, Rent, every month, from/],
   ['House insurance 9,000 every year on 4 January', M('House insurance', '9,000', { day: '2027-01-04' }), ['2027-01-04', '2028-01-04'], /₹9,000, House insurance, every year, from Mon 4 Jan/],

@@ -66,8 +66,6 @@ const NAGARI: [string, RegExp][] = [
 ];
 /** "आज" and "करू" are at home in both, so one such word alone is no proof. */
 const SHARED = /^(?:आज|काल|काय|जाऊ|करू|कति)$/u;
-/** Two small words of English at least. */
-export const looksEnglish = (text: string): boolean => new Set((text.toLowerCase().match(/[\p{L}'’]+/gu) ?? []).filter((x) => ENGLISH.has(x))).size > 1;
 /** "What can you do?", as a whole sentence, in each language that is spoken here. So short a question has too few words to be known by them, and its answer has to be in its own language. */
 const CAN: [string, RegExp][] = [
   ['en', /^(?:(?:so |and |but )?what (?:all )?can (?:you|u|i) (?:do|say|ask)(?: for me)?|what do you do|how (?:can|do) you help(?: me)?|help(?: me)?)$/],

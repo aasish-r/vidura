@@ -1,14 +1,14 @@
 // Sentences that were written and read with the others and that nothing says yet, or no longer. No file of the app may import this one, so no phone fetches them. What begins to say one moves it to lines.ts.
 // The tests hold them to the same rules as the others: the voice, the words for the address, and no English in the Hindi ones.
 export const UNSAID = {
-  correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.', hi: 'Woh galat tha. Ab {now} hai.' },
+  correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.' },
   wrongForThis: { en: 'Noted. I will not use that line for this again.' },
   wrongTwice: { en: 'I have got this wrong twice. Tell me the rule and I will keep it.' },
   statementDiffers: { en: 'You said {said}. The statement says {proof}. I count {proof}, and keep your words.' },
-  whatNowFree: { en: 'Nothing needs you before {time}.', hi: '{time} tak kuch zaroori nahi.' },
-  nothingNeedsYou: { en: 'Nothing else needs you today.', hi: 'Aaj aur kuch nahi hai.' },
-  doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
-  guessWrong: { en: 'I guessed the other way. I will keep asking.', hi: 'Andaaza ulta tha. Poochhna jaari rahega.' },
+  whatNowFree: { en: 'Nothing needs you before {time}.' },
+  nothingNeedsYou: { en: 'Nothing else needs you today.' },
+  doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.' },
+  guessWrong: { en: 'I guessed the other way. I will keep asking.' },
   guessOffer: { en: 'Right {right} of the last 20. Shall I stop asking about {kind}{, address}?' },
   guessRule: { en: 'Shall I always choose {answer} for {kind}{, address}?' },
   guessBack: { en: 'Two of my last choices were wrong. I will ask about {kind} again.' },

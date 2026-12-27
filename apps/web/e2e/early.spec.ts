@@ -75,8 +75,8 @@ test('when they do not load, the words stand in the bar again and nothing of the
     s.breaks(/assets\/india-/); await madam(page, s.at); await bar(page).fill('रिक्शा एक हजार दोनशे'); await page.keyboard.press('Enter');
     await expect(page.locator('.turn .voice', { hasText: 'I could not read that yet. Your words are in the bar again.' })).toBeVisible(); await expect(bar(page)).toHaveValue('रिक्शा एक हजार दोनशे');
     s.mend(); await page.reload(); await expect(bar(page)).toHaveValue('रिक्शा एक हजार दोनशे'); await bar(page).click(); await page.keyboard.press('Enter');
-    // Now it is read whole: one sum, and a question about it.
-    await expect(page.getByRole('button', { name: /₹1,200/ })).toBeVisible(); await expect(bar(page)).toHaveValue('');
+    // Now it is read whole, and it is in another language: kept word for word, and that is said (#183).
+    await expect(page.locator('.turn .voice', { hasText: 'I work in English for now. Your words are kept in Notes.' })).toBeVisible(); await expect(bar(page)).toHaveValue('');
   } finally { await s.close(); }
 });
 // One about something sealed does, and world.spec.ts walks through it.

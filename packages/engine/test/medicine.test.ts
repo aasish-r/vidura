@@ -3,29 +3,25 @@
 import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
-import { FIVE } from '../../assistant/src/five.ts';
-import { RINGS } from '../../assistant/src/rings-in-five.ts';
-import { Mask } from '../../assistant/src/mask.ts';
-import { understand } from '../../assistant/src/turn.ts';
 import { type Act, type Hands, LINES, type Me, type Medicine } from '@vidura/assistant';
 import { type Happening, type Rec, Store, type Thing, weigh } from '@vidura/core';
+import { Mask } from '../../assistant/src/mask.ts';
+import { understand } from '../../assistant/src/turn.ts';
+import { which } from '../../assistant/src/which.ts';
 import type { Turn } from '../src/api.ts';
+import { file } from '../src/deeds.ts';
 import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
-import { which } from '../../assistant/src/which.ts';
-import { file } from '../src/deeds.ts';
 import { agenda, medicine, minuteOf, rings, yes } from './medicines.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...RINGS, ...FIVE };
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), TODAY = '2026-12-17';
 const LINE24 = 'I keep count of medicines and do not choose them. Your pharmacist can answer that today.';
 /** The same line in the language it was asked in. */
-const DECLINED = [LINE24, ...ABROAD.medicine, ...ABROAD.meaning, LINES.medicine.en, (LINES.medicine as { hi: string }).hi, (LINES.meaning as { hi: string }).hi, LINES.meaning.en];
+const DECLINED: string[] = [LINE24, LINES.medicine.en, LINES.medicine.en, LINES.meaning.en, LINES.meaning.en];
 /** A life whose model reads each sentence as the test says. The clock is the example life's, a Thursday at 16:40, unless it is moved. */
 function life(o: { at?: number; offline?: true } = {}): { e: Host; say(words: string, ...acts: Act[]): Promise<Turn>; to(day: string, clock: string): void } {
   let next: Act[] = [], now = o.at ?? ist(TODAY, '16:40'); const relay: Relay = async (job) => o.offline ? { ok: false, why: 'offline' } : job === 'understand' ? { ok: true, out: { acts: next, unsure: 'none' } } : { ok: false, why: 'late' };
@@ -320,7 +316,7 @@ test('a medicine of another name is written down as it was said, and is none of 
 });
 test('the question which one says the hour it heard, and only one that was said', async () => {
   const ask = async (words: string, time: string) => { const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '20:15')); to(TODAY, '20:30'); const t = await say(words, A('log', { what: 'tablet', time })); assert.equal(t.state, 'asking', words); return t.question!.text; };
-  assert.match(await ask('Took my tablet at 8', '20:00'), /20:00\. Which one\?$/); assert.match(await ask('8 baje dawai li', '20:00'), /20:00\. Kaun si\?$/); assert.equal(await ask('Took my tablet', '20:00'), 'Which one?');
+  assert.match(await ask('Took my tablet at 8', '20:00'), /20:00\. Which one\?$/); assert.match(await ask('8 baje dawai li', '20:00'), /20:00\. Which one\?$/); assert.equal(await ask('Took my tablet', '20:00'), 'Which one?');
 });
 test('a tablet for Manasi at 14,500 is a computer: it is weighed or written down, and gets no pharmacist', async () => {
   for (const words of ['Should I get the tablet for Manasi at 14,500?', 'Can I take the tablet at 14,500 rupees?', 'मानसी के लिए 14,500 का टैबलेट ले लूँ क्या?']) { const { say } = life(), t = await say(words, A('choice', { what: 'tablet', amount: '14,500', day: 'today' })); assert.ok(!DECLINED.includes(t.line!), `${words}: ${t.line}`); assert.equal(t.state, 'choosing', words); }

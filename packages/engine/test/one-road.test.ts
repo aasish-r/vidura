@@ -116,3 +116,14 @@ test('hours of work are work because the model says so, and then they stand in t
   for (const [kind, want] of [['work', { told: '6h', usual: '2h' }], [undefined, { told: '6h', usual: '8h' }]] as const) { const l = await life(); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [usual])); await l.say('six hours at the kiln on Friday', [{ do: 'log', what: 'At the kiln', day: '2026-12-25', n: 6, unit: 'h', ...(kind ? { kind } : {}) }]);
     const k = (await l.e.once('time', {})).week.kinds, of = (is: string) => k.find((x) => x.is === is)?.text; assert.deepEqual({ told: of('told'), usual: of('usual') }, want); assert.equal(l.haps().some((h) => h.job), !!kind); }
 });
+test('whatever verb points at a medicine, nothing of it changes past the card, and "done" marks the dose', async () => {
+  const doses = (l: Awaited<ReturnType<typeof life>>) => [...l.e.ctx().s.between('2026-12-28', '2026-12-30')].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot).map((h) => h.when.start!.slice(8).replace('T', ' ')).sort();
+  for (const [act, how, after] of [
+    [{ do: 'drop' }, 'end', []], [{ do: 'drop', day: '2026-12-29' }, 'pause', ['28 20:00', '30 20:00']], [{ do: 'move', day: '2026-12-29', time: '22:00' }, 'change', ['28 20:00', '29 22:00', '30 20:00']],
+    [{ do: 'move', time: '21:00' }, 'change', ['28 21:00', '29 21:00', '30 21:00']], [{ do: 'correct', what: 'at seven', time: '19:00' }, 'change', ['28 19:00', '29 19:00', '30 19:00']],
+  ] as [Partial<Done>, string, string[]][]) {
+    const l = await life(); await l.say('telma at 8 pm', [{ do: 'med_set', name: 'Telma', times: ['20:00'] }]).then((t) => l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] })); const before = doses(l), t = await l.say('about the telma', [{ ...act, id: 'M1' }]);
+    assert.equal(t.state, 'asking', JSON.stringify(act)); assert.equal(t.medicines!.rows[0].how, how); assert.deepEqual(doses(l), before, 'nothing before "Right"'); assert.ok((await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] })).ok); assert.deepEqual(doses(l), after, JSON.stringify(act)); assert.ok(l.things().includes('Telma'), 'its name stays'); l.e.stop();
+  }
+  const l = await life(); await l.say('telma at 2 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]).then((t) => l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] })); l.wait(60); const d = await l.say('done with telma', [{ do: 'done', id: 'M1' }]); assert.equal(d.state, 'done', d.line); assert.equal(l.haps().filter((h) => h.state === 'done' && h.effects.some((f) => f.unit === 'dose')).length, 1);
+});

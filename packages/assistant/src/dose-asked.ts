@@ -12,13 +12,14 @@ import { later } from './later.ts';
 import { dayOf, isTomorrow, monthOf } from './day-names.ts';
 import type { Asks, DoseSeen, Hands, Me, Medicine, Unread } from './hands.ts';
 import { say, type Voice } from './lines.ts';
+import { seven } from './seven.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { BESIDE, usual } from './said-open.ts';
 import { tookSaid } from './taken.ts';
 import { aboutIt, hoursIn } from './which.ts';
 
 /** `odd`: something in it says a day, and nobody understood which. `again`: a day of the week that is today's, so it can be this one or the last. `night`: the night of that day, up to four in the morning. `rest`: the sentence without its days. */
-export interface DaysAsked { days: Day[]; odd?: true; again?: Day; part?: DayPart; night?: true; at?: string[][]; rest: string }
+export interface DaysAsked { days: Day[]; odd?: true; again?: Day; part?: DayPart; night?: true; at?: string[][]; rest: string; /** All days of a week, told together. */ week?: true }
 const alt = (s: string) => [...new Set(s.split('|').map((x) => bare(x.replace(/_/g, ' '))))].sort((a, b) => b.length - a.length).join('|'), re = (s: string, f = 'gu') => new RegExp(`(?<= )(?:${s})(?= )`, f);
 /** "Yesterday" and the day before in the other languages, from the platform itself. */
 const FAR = later(() => ([-1, -2] as const).map((n) => re([...new Set('mr kn ml bn gu pa ur nl sv da pl cs ru uk tr ar fa he id vi el ro hu fi'.split(' ').map((code) => bare(new Intl.RelativeTimeFormat(code, { numeric: 'auto' }).format(n, 'day'))).filter((w) => w.length > 3 && !/[\p{N}.()]/u.test(w)))].join('|') || '#')));
@@ -128,6 +129,16 @@ export function dayName(day: Day, h: Hands, v: Voice): string {
   const today = h.me.today, late = h.me.now.slice(0, 10) !== today, code = v.other ?? (v.lang === 'hi' ? 'hi' : 'en'), word = day === today || day === addDays(today, -1) ? (code === 'hi' ? (day === today ? 'aaj' : 'kal') : new Intl.RelativeTimeFormat(code, { numeric: 'auto' }).format(day === today ? 0 : -1, 'day')) : '';
   if (day === today && !late) return word; const date = v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`)) : h.f.day(day); return [word, date].filter(Boolean).join(', ');
 }
+/** "Which tablets did I take this week?" (#77 j): its days so far. Only where nothing else in the sentence speaks of a day. */
+const WEEKS: [RegExp, (today: Day, monday: Day) => [Day, Day]][] = [
+  [/(?<!\p{L})(?:(?:in )?(?:the )?(?:last|past) (?:7|seven) days|(?:over |in )?the past week|pich+h?le (?:7|saat) din)(?!\p{L})/iu, (t) => [addDays(t, -6), t]], [/(?<!\p{L})(?:last week|pich+h?le ha?fte)(?!\p{L})/iu, (_, m) => [addDays(m, -7), addDays(m, -1)]],
+  [/(?<!\p{L})(?:(?:so far )?this week(?: so far)?|is+ ha?fte)(?!\p{L})/iu, (t, m) => [m, t]]];
+export function weekAsked(said: string, today: Day): Day[] | undefined {
+  for (const [r, of] of WEEKS) { const m = r.exec(said); if (!m) continue; const rest = daysAsked(`${said.slice(0, m.index)} ${said.slice(m.index + m[0].length)}`, today), [a, b] = of(today, addDays(today, -((dow(today) + 6) % 7))); if (rest.odd || rest.days.length || rest.at?.length || rest.part) return undefined; const all: Day[] = []; for (let d = a; d <= b; d = addDays(d, 1)) all.push(d); return all; }
+  return undefined;
+}
+// en, hi, es, pt, fr, de, it
+const WEEK_LINES = { had: ['{x}, marked: {d}.', '{x}, mark hai: {d}.', '{x}, marcado: {d}.', '{x}, marcado: {d}.', '{x}, marqué : {d}.', '{x}, abgehakt: {d}.', '{x}, segnato: {d}.'], not: ['{x}, not marked: {d}.', '{x}, mark nahi hai: {d}.', '{x}, sin marcar: {d}.', '{x}, sem marcação: {d}.', '{x}, pas marqué : {d}.', '{x}, nicht abgehakt: {d}.', '{x}, non segnato: {d}.'], left: ['{x}, left out: {d}.', '{x}, chhodi gayi: {d}.', '{x}, omitido: {d}.', '{x}, pulado: {d}.', '{x}, sauté : {d}.', '{x}, ausgelassen: {d}.', '{x}, saltato: {d}.'], none: ['{x}: nothing is on record for these days.', '{x}: in dinon ka kuch likha nahi hai.', '{x}: no hay nada anotado de esos días.', '{x}: nada está anotado desses dias.', '{x} : rien n’est noté pour ces jours-là.', '{x}: Von diesen Tagen ist nichts aufgeschrieben.', '{x}: di questi giorni non è segnato niente.'] };
 /** The question which day. A tap asks the same sentence again about that day. */
 export function whichDay(d: DaysAsked, h: Hands, v: Voice): Asks {
   const t = h.me.today, all = [...new Set([...d.days, ...(d.again ? [t, d.again] : []), t, addDays(t, -1), addDays(t, -2)])].filter((x) => x <= t).slice(0, 4).sort().reverse();
@@ -204,6 +215,15 @@ export function doseAnswer(seen: DoseSeen, said: string, asked: DaysAsked, h: Ha
     // Not marked is not "not taken", and that is said wherever the first is said.
     return [...(open.length ? open.map((dose) => say('unmarked', { dose }, quiet)) : [say('noMarks', { day: up(on(day)) }, quiet)]), say(open.length > 1 ? 'cannotTellOf' : 'cannotTell', {}, quiet)].join(' ');
   }));
+  // A week is told by the medicine and not by the day: each day stands with its name under what is on record of it, and what is still to come today is left out.
+  if (asked.week) {
+    let open = 0; const put = (k: keyof typeof WEEK_LINES, x: string, d = ''): string => seven(WEEK_LINES[k], quiet, { x: up(x), d });
+    for (const n of of) {
+      const all = asked.days.flatMap(of1).filter((x) => is(x, n) && (took(x) || x.state === 'skipped' || !x.at || x.at <= now)), often = new Set(all.map((x) => x.at?.slice(11))).size > 1, of2 = (xs: Seen[]) => xs.map((x) => `${h.f.day(x.day)}${often && x.at ? ` ${clock(x.at)}` : ''}`).join(', '), had = all.filter(took), left = all.filter((x) => x.state === 'skipped'), not = all.filter((x) => !took(x) && x.state !== 'skipped');
+      open += not.length + (all.length ? 0 : 1); lines.push(...(had.length ? [put('had', n, of2(had))] : []), ...(left.length ? [put('left', n, of2(left))] : []), ...(not.length ? [put('not', n, of2(not))] : []), ...(all.length ? [] : [put('none', n)]));
+    }
+    return end(...lines, ...(open ? [say('cannotTellOf', {}, quiet)] : []));   // not marked is not "not taken", and nothing on record is no "nothing was due"
+  }
   for (const day of asked.days) {
     for (const n of of) {
       const all = of1(day).filter((x) => is(x, n)), at = asked.at?.length ? all.filter((x) => x.at && asked.at!.some((y) => y.includes(x.at!.slice(11, 16)))) : [], part = asked.part ? all.filter((x) => (x.at || x.took) && inPart(x.at ?? x.took!, asked.part!)) : [], mine = at.length ? at : part.length ? part : all;

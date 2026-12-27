@@ -74,3 +74,5 @@ export function missing(notes) {
   if (/\b\d+(?:[.,]\d+)?\s*(?:\/|out of|von|de)\s*(?:5|10|100)\b|★|⭐/i.test(notes)) out.push('Please no mark and no stars. Say it in words.');
   return out;
 }
+/** Can the stage look at what was filed? It did so through "Give me everything", which left the app on 25 December, and no other way to all records is made for a tool. What was not looked at is not missing, so nobody is judged by it. */
+export const READS = false;

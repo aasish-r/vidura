@@ -4,8 +4,10 @@
 const DEVA: Record<string, string> = { अ: 'a', आ: 'a', इ: 'i', ई: 'i', उ: 'u', ऊ: 'u', ऋ: 'ri', ए: 'e', ऐ: 'ai', ओ: 'o', औ: 'au', ऑ: 'o', ऍ: 'e', क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'n', च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'n', ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n', त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n', प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm', य: 'y', र: 'r', ल: 'l', व: 'v', श: 'sh', ष: 'sh', स: 's', ह: 'h', ळ: 'l' };
 const SIGN: Record<string, string> = { 'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o', 'ॅ': 'e' };
 /** Devanagari to rough Latin, dropping the silent vowel at the end of a word. */
-export function latin(s: string): string {
-  let out = ''; const c = [...s.normalize('NFC').replace(/\u093c/g, '')];
+export function latin(s: string): string { return s.normalize('NFC').replace(/\u093c/g, '').replace(/[\u0900-\u097f]+/g, letters); }
+/** One stretch of Devanagari. All other letters stay as they are, and nobody goes through them one by one: that was a fifth of what a long text took. */
+function letters(run: string): string {
+  let out = ''; const c = [...run];
   c.forEach((x, i) => { if (DEVA[x]) { out += DEVA[x]; const n = c[i + 1]; if (/[क-ह]/.test(x) && n && /[क-हंँः]/.test(n)) out += 'a'; } else if (SIGN[x]) out += SIGN[x]; else if (x === 'ं' || x === 'ँ') out += 'n'; else if (x !== '्' && x !== 'ः') out += x; });
   return out;
 }
@@ -16,7 +18,9 @@ const TWIN: Record<string, string> = { ऎ: 'ए', ऒ: 'ओ', 'ॆ': 'े', '�
 const SPOKEN = /([\u0c15-\u0c39\u0c95-\u0cb9\u0d15-\u0d39])(?![\p{L}\p{M}])/gu;
 /** Two letters that are one sound: ஃப in Tamil is an f, and റ്റ in Malayalam a t, as in "Metformin" (#141). */
 const PAIRS = (s: string): string => s.replace(/ஃப/g, 'फ').replace(/റ്റ/g, 'ട്ട');
-const twin = (s: string): string => PAIRS(s).replace(SPOKEN, '$1\u0c3e').replace(/[\u0980-\u0d7f]/g, (c) => TWIN[c] ?? ((t) => TWIN[t] ?? t)(String.fromCharCode(0x0900 + (c.charCodeAt(0) & 0x7f)))).replace(/[\u200b-\u200d]/g, '');
+/** The other scripts of India, and the signs without width between their letters. */
+const SOUTH = /[\u0980-\u0d7f\u200b-\u200d]/;
+const twin = (s: string): string => !SOUTH.test(s) ? s : PAIRS(s).replace(SPOKEN, '$1\u0c3e').replace(/[\u0980-\u0d7f]/g, (c) => TWIN[c] ?? ((t) => TWIN[t] ?? t)(String.fromCharCode(0x0900 + (c.charCodeAt(0) & 0x7f)))).replace(/[\u200b-\u200d]/g, '');
 /** Plain letters have no other script and no accent to take off. */
 const PLAIN = /^[ -~\n\t]*$/;
 /** One spelling for the many ways a Hindi word is typed: kharcha, karcha, kharchaa and खर्चा all become "karca". English folds too; both sides fold alike. */

@@ -8,6 +8,7 @@ import { L } from './lines.ts';
 import { PAPER } from './paper-lines.ts';
 import { currencyOf } from './place.ts';
 import { keep, type Statement, TooLong } from './saved.ts';
+import { pdfThread } from '@vidura/money/thread';
 import type { Ctx } from './views/types.ts';
 
 type Rules = Pick<typeof import('./paper-rules.ts'), 'empty' | 'propose' | 'readPaper'>; type Banks = typeof import('./bank-papers.ts');
@@ -23,7 +24,7 @@ export interface Reader {
   ctx(): Ctx; locale: string; zone: string;
   change<T>(work: () => T, more?: (out: T) => Statement[]): T;
   /** The other thread, one for each file, so that a file that never ends can be ended. */
-  thread(): ReadWith['thread'];
+  thread(): ReadWith['thread'] | { /** Its address: it is started here, with the first paper. */ at: string | object };
   /** The rules for reading one, if not the usual file that is fetched for it. */
   rules?(): Promise<Rules>;
   /** What banks make passwords of, from the lock. Asked for only when a file is locked, used and dropped. */
@@ -147,7 +148,7 @@ export function papersOf(o: Reader) {
     const mine = era; [rules, banks] = await Promise.all([rules ?? (o.rules ?? (() => import('./paper-rules.ts')))().catch(() => undefined), banks ?? import('./bank-papers.ts').catch(() => undefined)]); if (mine !== era) return { ok: false };
     // They did not come: the file is kept, and that it was not read is said. No sum is filed from it.
     if (!rules || !banks) return keepFile(h, PAPER.notRead);
-    const c = o.ctx(), thread = o.thread();
+    const c = o.ctx(), given = o.thread(), thread = typeof given === 'object' && 'at' in given ? pdfThread(given.at) : given;
     // pdf.js takes the bytes away to its own thread, and these are still to be kept.
     const paper = await rules.readPaper(h.bytes.slice(), { pack: banks!.packFor(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
     if (mine !== era) return { ok: false };   // everything was forgotten while it was read

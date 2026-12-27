@@ -29,7 +29,10 @@ export interface TrackViews {
     values?: Row[]; open?: { id: string; name: Text };
     /** A medicine: its doses of today, and what it repeats by, each of which can be stopped. */
     doses?: Row[]; hours?: { id: string; name: Text; stop: Text }[];
-    step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[]; bars?: Bar[] }; kinds?: Bar[]; kindsTitle?: Text } };
+    step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[]; /** Not said yet for today: the evening's question can be answered here as well. */ today?: { text: Text; options: { key: string; label: Text }[] } };
+    /** Something to try, for the one line that gets a step, or in the place of one that did not do it. The answer goes to `answer`: `take:` with the name, `own:` with their words, `rest`. */
+    offer?: { id: string; line: Line; ideas: { key: string; name: Text; why: Text }[]; take: Text; own: { label: Text; button: Text }; rest?: Text };
+    broke?: { title: Text; rows: Row[]; bars?: Bar[] }; kinds?: Bar[]; kindsTitle?: Text } };
   /** `asks` on a row: what kind it was is not known. The answer is `edit` with `into`, by the option's key. `uncovered`: days that no statement covers. */
   entries: { in: { line?: string; month?: string }; out: { title: Text; month?: Text; line?: Line; groups: { title: Text; rows: (Row & { asks?: { text: Text; options: { key: string; label: Text }[] } })[] }[]; months: { key: string; label: Text }[]; before?: Row; after?: Row; uncovered?: Text; foot?: Text; examples?: Text[] } };
   haveOwe: { in: Record<string, never>; out: { day?: Text; have: Row[]; owe: Row[]; free?: { text: Text; note: Text }; foot?: Text; examples?: Text[] } };

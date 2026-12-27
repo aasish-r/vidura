@@ -1,0 +1,33 @@
+// Google as the one way in (issue 171), as far as a page shows it before anybody has gone there: one button, no bar, and no address that leads to a way from before. The road to Google and back is tested beside this.
+import type { BrowserContext, Page } from '@playwright/test';
+import { expect, test as base, usualWindow } from './errors.ts';
+import type { Look } from './playwright.config.ts';
+import { SITE } from './port.ts';
+
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] }).extend(usualWindow);
+const CLIENT = '1234-abc.apps.googleusercontent.com', OLD = /fingerprint|on paper|used Vidura before|another device|recovery/i;
+/** The site says that Google is the way in. */
+const oneWay = (context: BrowserContext) => context.route((u) => u.origin === SITE && ['/', '/i', '/link'].includes(u.pathname), async (r) => { const got = await r.fetch({ url: `${SITE}/` }); await r.fulfill({ response: got, body: (await got.text()).replace('name="google-way" content=""', `name="google-way" content="${CLIENT}" data-at="${SITE}"`) }); });
+const google = (page: Page) => page.getByRole('button', { name: 'Continue with Google' });
+/** All there is to press or to follow. */
+const ways = (page: Page) => page.locator('button:visible, a:visible, input:visible, textarea:visible').allInnerTexts();
+
+test('the first page: who this is, one button, the page about privacy, and nothing else to press', async ({ page, context }) => {
+  await oneWay(context); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toContainText('I am Vidura.'); await expect(google(page)).toBeVisible();
+  expect((await ways(page)).map((x) => x.trim())).toEqual(['Continue with Google', 'Privacy, in plain words']); await expect(page.locator('main')).not.toContainText(OLD);
+  for (const words of ['software that uses AI', 'adults, 18 and over', 'the key lies in your own Google account', 'before you say yes']) await expect(page.locator('.notice')).toContainText(words);
+  const box = (await google(page).boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  // By keyboard the button is the first thing.
+  await page.keyboard.press('Tab'); if (test.info().project.name.startsWith('chromium')) await expect(google(page)).toBeFocused();
+});
+test('an invite is only a link: the same page, its code is out of the address, and nothing is used up before Google', async ({ page, context }) => {
+  const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
+  await oneWay(context); await page.goto('/i#ABCDEFGHJK'); await expect(google(page)).toBeVisible(); expect(page.url()).not.toContain('ABCDEFGHJK'); expect((await ways(page)).length).toBe(2); expect(sent).toEqual([]);
+});
+test('no address opens a way from before', async ({ page, context }) => {
+  await oneWay(context);
+  for (const at of ['/#/enter', '/#/link', '/#/recovery', `/link#${'a'.repeat(43)}`]) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); await expect(page.locator('main'), at).not.toContainText(OLD); expect(page.url(), at).not.toMatch(/enter|link|recovery|aaaa/); }
+});
+test('where Google comes back to another address nothing of it is shown, and the ways from before stand there', async ({ page }) => {
+  await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toContainText('I am Vidura.'); await expect(page.getByRole('button', { name: 'I have used Vidura before' })).toBeVisible(); await expect(google(page)).toHaveCount(0);
+});

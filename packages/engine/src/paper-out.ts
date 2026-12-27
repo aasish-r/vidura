@@ -9,7 +9,7 @@ type Next = Rec | { id: Id; gone: true };
 const FIELDS = ['when', 'effects', 'text', 'thing', 'state'] as const;
 export const OUT = 'Taken out, the papers too. What you said or changed yourself is still here, and so is what a mail told. You can hand a statement over again.';
 
-export function papersOut(c: Ctx): Next[] {
+export function takenOut(c: Ctx): Next[] {
   const all = [...c.s.haps()].filter((h) => h.from?.some(byPaper)), papers = new Set(all.flatMap((h) => h.from!.filter(byPaper).map((s) => s.id))), src = (id: Id, f: string) => c.s.regs.get(id)?.[f]?.src;
   const stamps = new Set([...papers].flatMap((id) => src(id, 'role') ?? [])), printed = (id: Id, f: string): boolean => stamps.has(src(id, f) ?? '');
   /** A field that somebody wrote after the record was made, and no paper: it is theirs. Where nobody can say who it was, it is taken for theirs, and stays. */
@@ -20,23 +20,19 @@ export function papersOut(c: Ctx): Next[] {
 
   const goes = new Set<Id>(papers), stays = new Map<Id, Happening>();
   for (const h of all) {
-    const { from, ...bare } = h, rest = from!.filter((s) => !byPaper(s)), made = printed(h.id, 'act') || (h.via === 'read' && !rest.length && !stamps.size);
+    const { from, ...bare } = h, rest = from!.filter((s) => !byPaper(s)), made = printed(h.id, 'act') || (h.via === 'read' && !rest.length && from!.some((s) => !src(s.id, 'role')));     // the file itself may be forgotten
     if (made && !rest.length && !FIELDS.some((f) => own(h.id, f, 'act'))) { goes.add(h.id); continue; }     // a turn of something that repeats stands there again as its rule has it
-    const next = { ...bare, ...(rest.length ? { from: rest } : {}) } as Happening; if (made || rest.some((s) => s.as !== 'said' && s.as !== 'note')) { stays.set(h.id, next); continue; }
-    // It was there before the paper: planned, or said with another figure. A paper only ever makes something planned into something done, so that is known for good.
+    const next = { ...bare, ...(rest.length ? { from: rest } : {}) } as Happening; if (made || rest.some((s) => s.at !== undefined && !['said', 'note'].includes(s.as))) { stays.set(h.id, next); continue; }
+    // It was there before the paper: planned, announced by a mail, or said with another figure. A paper only ever makes something planned into something done, so that is known for good.
     const was = back(next, FIELDS); stays.set(h.id, printed(h.id, 'state') && was.state === 'done' ? { ...was, state: 'planned' } : was);
   }
-  const next: Next[] = [...stays.values()], left = (h: Happening): Happening | undefined => (goes.has(h.id) ? undefined : stays.get(h.id) ?? h), fields = (id: Id) => Object.keys(c.s.regs.get(id) ?? {}).filter((f) => f !== 'gone');
+  const next: Next[] = [...stays.values()], left = (h: Happening): Happening | undefined => (goes.has(h.id) ? undefined : stays.get(h.id) ?? h);
   // The task of a bill was ticked by the paper that showed it paid.
   for (const t of c.s.things('task')) if (t.state === 'done' && printed(t.id, 'state') && !c.s.touching(t.id).some((h) => !isThing(h) && h.thing === t.id && left(h)?.state === 'done')) next.push({ ...t, state: 'open' });
   for (const q of c.s.things('question')) if (q.state === 'open' && printed(q.id, 'role')) goes.add(q.id);
-  // A line that a paper made goes when nothing that stays needs it. One that they named anew or gave a target stays. One goes only with another that stood on it, so they are looked at until none is left.
-  const lines = c.s.things('line'), may = new Set(lines.filter((t) => printed(t.id, 'role') && !fields(t.id).some((f) => own(t.id, f, 'role'))).map((t) => t.id));
-  const needs = (id: Id): boolean => c.s.touching(id).some((r) => { if (isThing(r as Rec)) return !goes.has(r.id) && !may.has(r.id); const h = left(r); return !!h && (h.thing === id || h.effects.some((e) => e.thing === id)); })
-    || [...stays.values()].some((h) => h.effects.some((e) => e.thing === id)) || c.s.things().some((t) => t.id !== id && !goes.has(t.id) && !may.has(t.id) && (t.parent === id || t.serves === id || t.does?.some((e) => e.thing === id)));
-  for (let more = true; more;) { more = false; for (const id of [...may]) if (needs(id)) { may.delete(id); more = true; } }
-  for (const id of may) goes.add(id);
+  // A line that a paper made goes too, but not one that they named anew or gave a target. What still leans on one holds it: the store sees to that (`FRAMES`), as with every Undo.
+  const lines = c.s.things('line'); for (const t of lines) if (printed(t.id, 'role') && !Object.keys(c.s.regs.get(t.id) ?? {}).some((f) => f !== 'gone' && own(t.id, f, 'role'))) goes.add(t.id);
   // The last digits that a paper showed for an account that was there already.
-  for (const t of lines) if (!goes.has(t.id) && !printed(t.id, 'role') && printed(t.id, 'ends')) { const was = back(t as Thing, ['ends']); if (was.ends?.join() !== t.ends?.join()) next.push(was); }
+  for (const t of lines) if (!goes.has(t.id) && !printed(t.id, 'role') && printed(t.id, 'ends')) { const was = back(t, ['ends']); if (was.ends?.join() !== t.ends?.join()) next.push(was); }
   return [...next, ...[...goes].filter((id) => c.s.get(id)).map((id) => ({ id, gone: true as const }))];
 }

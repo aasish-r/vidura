@@ -9,7 +9,7 @@ import { onlyEnglish, say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
-import { sumAsked } from './rests.ts';
+import { sumAsked } from './for-plan.ts';
 import type { Send } from './speak.ts';
 import { grief, tender } from './tender.ts';
 import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
@@ -71,11 +71,10 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     if (!h.me.doseDay && !last && (dosing.odd || (!dosing.days.length && (w.week || w.month || w.untilDay || (w.day && w.day > h.me.today))))) return { ...a, state: 'asking', question: rules!.whichDay(dosing, h, v) };
     const l = await h.look({ ...q[0], took: { days, ...(last ? { last: true as const } : {}) } }); if (l.dose) return { ...a, state: 'done', line: rules!.doseAnswer(l.dose, said, { ...dosing, days }, h, v) };
   }
-  // Money that is asked for: what was told for a plan, or the notes, and never a total (rests.ts).
+  // Money for a plan that is asked for by its name: what was told for it (for-plan.ts).
   const asks = q.length ? sumAsked(q[0], said, h.me) : undefined; if (asks) {
-    const of = asks.plan ? [asks.plan] : asks.among ?? [], l = await h.look({ ...q[0], spent: of }), show = l.found.map((f) => f.id);
-    if (of.length) return { ...a, state: 'done', show, line: of.map((p) => { const own = l.sums.filter((s) => s.of?.includes(p.id)); return own.length ? say('planSoFar', { plan: p.name, sums: own.map((s) => s.value).join(', ') }, quiet) : say('planNothing', { plan: p.name }, quiet); }).concat(l.sums.length ? say('onlyTold', {}, quiet) : []).join(' ') };
-    return { ...a, state: 'done', show, line: `${say('notCounted', {}, quiet)} ${say(show.length ? 'notesOfIt' : 'noNoteOfIt', {}, quiet)}` };
+    const of = asks.plan ? [asks.plan] : asks.among ?? [], l = await h.look({ ...q[0], spent: of });
+    return { ...a, state: 'done', show: l.found.map((f) => f.id), line: of.map((p) => { const own = l.sums.filter((s) => s.of?.includes(p.id)); return own.length ? say('planSoFar', { plan: p.name, sums: own.map((s) => s.value).join(', ') }, quiet) : say('planNothing', { plan: p.name }, quiet); }).concat(l.sums.length ? say('onlyTold', {}, quiet) : []).join(' ') };
   }
   for (const x of q) await look(x);
   // Whole days are told whole, by code: a model that words them could leave out the dentist (#153).

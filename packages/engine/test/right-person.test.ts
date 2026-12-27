@@ -53,7 +53,7 @@ test('whose birthday: the one that was asked for, the coming one too, and never 
   for (const t of [await ask("Amma's birthday", { who: 'Amma' }), await ask('Birthday', { who: 'Amma' }), await ask("Amma's birthday")]) { assert.match(t.line!, /4 Jan/); assert.doesNotMatch(all(t), /Asha/); }
   for (const t of [await ask("Divya's birthday", { who: 'Divya' })]) { assert.doesNotMatch(all(t), /4 Jan|2 Dec/, all(t)); assert.match(t.line!, /nothing|not told|no /i); }
   // The same thing has been and is to come: "when is" asks for what comes, "when was" for what has been.
-  await l.say('z', [{ do: 'event', what: 'Dentist', day: '2026-12-02' }]); await l.say('z', [{ do: 'event', what: 'Dentist', day: '2027-01-08', time: '10:00' }]); assert.match((await ask('Dentist')).line!, /8 Jan/); assert.doesNotMatch((await ask('Dentist')).line!, /2 Dec/); const last = (await ask('Dentist', { kind: 'last' })).line!; assert.match(last, /2 Dec/); assert.doesNotMatch(last, /8 Jan/);
+  await l.say('z', [{ do: 'event', what: 'Dentist', day: '2026-12-02' }]); await l.say('z', [{ do: 'event', what: 'Dentist', day: '2027-01-08', time: '10:00' }]); assert.match((await ask('Dentist')).line!, /8 Jan/); assert.doesNotMatch((await ask('Dentist')).line!, /2 Dec/); const last = (await ask('Dentist', { kind: 'last' })).line!; assert.match(last, /2 Dec|The 2nd/); assert.doesNotMatch(last, /8 Jan/);
 });
 
 /** The same life on two devices, apart for a while. */

@@ -1,5 +1,6 @@
 # The phone app: built, tested, signed apart from all that, and tried on an emulator. Pictures and both APKs are kept with each run.
 name: Android
+run-name: "Android${{ (inputs.only || inputs.again) && ', only a part' || '' }}"
 on:
   push:
     branches: [main]
@@ -15,7 +16,15 @@ permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
+  # A commit that its team has tested whole is not tested again when it comes to main.
+  seen:
+    if: github.event_name == 'push'
+    permissions: { contents: read, actions: read }
+    uses: ./.github/workflows/seen.yml
+    with: { file: android.yml }
   build:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -46,6 +55,7 @@ jobs:
   # A test key is made here once and kept in the cache, so that a build installs over the last one. It is not a secret and proves nothing about who built the app.
   sign:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -68,7 +78,7 @@ jobs:
   # The app that people install. The real key is in the environment `signing`, which lets in `main` only, and beside it runs Android's own signing tool and nothing else.
   # Asked for by hand: a run that waits for that approval keeps every later one of `main` waiting behind it. On 25 December eight were thrown out so.
   release:
-    if: github.ref == 'refs/heads/main' && inputs.release
+    if: ${{ !cancelled() && needs.emulator.result == 'success' && github.ref == 'refs/heads/main' && inputs.release }}
     needs: emulator
     runs-on: ubuntu-latest
     environment: signing
@@ -91,6 +101,8 @@ jobs:
 
   # Breaks one rule at a time and expects a Kotlin test to fail.
   breaks:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -106,6 +118,7 @@ jobs:
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:
     needs: sign
+    if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Two phones side by side, each with half of the checks, because every join waits for this job. One phone where only one thing was asked for.
@@ -142,6 +155,7 @@ jobs:
   # Android 12, with the web view it came with.
   oldest:
     needs: sign
+    if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -29,7 +29,8 @@ export interface Forgetting { letGo(): Promise<unknown>; gone(line: string): voi
  *   and it shows the end only when all of them have let go. Whoever was closed or asleep meanwhile finds out from the life that is there (`Start.life`).
  */
 export function openEngine(make: () => Worker, given: Start, shell?: Shell, app?: Forgetting, mistake: (what: string) => void = () => {}): Engine {
-  const start: Start = { ...given, id: crypto.randomUUID() };
+  // The bundler's address counts from the page, and the worker lives elsewhere.
+  const start: Start = { ...given, ...(given.papers ? { papers: new URL(given.papers, location.href).href } : {}), id: crypto.randomUUID() };
   /** The windows of one browser compare these, so they come from one clock, the page's, and not from when a worker got round to it. */
   const moment = () => performance.timeOrigin + performance.now(); let looked = document.visibilityState === 'visible' ? moment() : 0;
   let worker: Worker | undefined, life: string | undefined, leave = () => {}, going: { line: string; mine: boolean } | undefined, over = false, patience = given.patience, again = false, done: Promise<unknown> | undefined;

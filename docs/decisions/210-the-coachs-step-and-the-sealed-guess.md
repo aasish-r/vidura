@@ -2,7 +2,7 @@
 
 M1, 27 December 2026, for #128. Both were built and called by nothing. Both stand in the philosophy.
 
-Held by: `packages/engine/test/coach-step.test.ts` "gets an offer", "does not have it open", "switched off for whoever has a vault", "right after an opening", "are left alone", "the one step in play", "never a tablet", "quiet for four weeks", "asked about in the evening", "made smaller by half"; `packages/engine/test/renewals.test.ts` "no model hears of it", "plainly a subscription", "written with the question", "after 19 of 20", "decides by itself", "always asks", "one in twenty", "one question afterwards"; `packages/core/test/core.test.ts` "an idea has its reason in the records"
+Held by: `packages/engine/test/coach-step.test.ts` "gets an offer", "does not have it open", "switched off for whoever has a vault", "right after an opening", "are left alone", "the one step in play", "never a tablet", "quiet for four weeks", "asked about in the evening", "made smaller by half"; `packages/engine/test/renewals.test.ts` "no model hears of it", "plainly a subscription", "written with the question", "after 19 of 20", "decides by itself", "always asks", "one in twenty", "one question afterwards"; `packages/engine/test/step-from-empty.test.ts` "an aim is said", "a subscription is said"; `packages/core/test/core.test.ts` "an idea has its reason in the records"
 
 **The choice, for both.** Everything is worked out on the device from what is on record. No model is asked and nothing new leaves the device. They are open for whoever has help with choices open, by the vault's word `choices` ([190](190-one-switch-in-the-vault.md)). That is the owner first. **Both are switched off until then:** `COACH` in `packages/engine/src/opens.ts` is `false`, and only tests and the example (`?demo=step`) have them.
 
@@ -28,6 +28,6 @@ Held by: `packages/engine/test/coach-step.test.ts` "gets an offer", "does not ha
 
 **Taken out:** the hash that was to prove that a guess was not changed. The record of changes shows that already, the question is older than the answer, and nobody would have looked at a hash. **Left, and called by nothing:** the `guess` job, which would ask a model where there is no habit.
 
-**Not covered.** A renewal needs a payment that comes again on record. Today that is only what somebody has said; with the pages of money and with bank mail there will be more. Names of subscriptions outside India and the largest makers are few. Nothing rings for either.
+**Not covered.** A renewal needs a payment that comes again on record. Today that is what somebody has said; with bank mail there will be more. Names of subscriptions outside India and the largest makers are few. Nothing rings for either.
 
 **What would change our mind.** People who tap "Not now" on most steps, or who answer the evening's question on fewer than half the days: then the step costs more than it gives.

@@ -38,10 +38,10 @@ test('after an update every search finds everything at once, and the index is ma
   assert.ok(drawn && current(sql)); assert.equal(kept(sql, 'remade'), undefined); assert.deepEqual(indexed(sql, fold('Kiran')).filter((x) => x.startsWith('zk')), ALL6); assert.deepEqual(await found(e, 'కిరణ్'), ALL6); whole(sql); stop(); e.stop();
 });
 test('a sum over the name of a shop is whole while the index is not', async () => {
-  const sql = old(), relay = async (job: string) => (job === 'understand' ? { ok: true as const, out: { acts: [{ do: 'ask_records', what: 'zepto', gloss: '', who: '', amount: '', day: '2026-12', time: '', until: '', repeat: '' }], unsure: 'none' } } : { ok: false as const, why: 'late' as const });
+  const sql = old(), relay = async (job: string) => (job === 'act' ? { ok: true as const, out: { acts: [{ do: 'ask_records', kind: 'spent', what: 'Zepto', day: '2026-12-01', until: '2026-12-31' }], sure: true } } : { ok: false as const, why: 'late' as const });
   const pay = (id: string, n: number): Rec => ({ id, act: 'do', state: 'done', text: 'Zepto', by: 'meera', via: 'said', when: { day: '2026-12-12' }, effects: [{ thing: 'account', kind: 'moves', n: -n, unit: 'INR' }, { thing: 'food', kind: 'moves', n, unit: 'INR' }] });
   const life = load(sql, () => NOW * 60_000, () => 'aaaa'); life.store.commit('meera', [pay('z1', 10_000), pay('z2', 20_000)]); save(sql, life); for (const _ of [1]) remaking(sql, () => life.store).next();   // the old index is gone, and nothing is in the new one
-  const e = createEngine({ ...o, sql, relay }); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('How much did I spend at Zepto this month?'); assert.match(JSON.stringify(t), /₹300/); e.stop();
+  const e = createEngine({ ...o, sql, relay }); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('And at Zepto this month, all in all?'); assert.match(JSON.stringify(t), /₹300/); e.stop();
 });
 test('it is made in pieces, a stop loses one of them, and what is saved, taken away or forgotten meanwhile is right in the end', () => {
   const file = join(dir, 'pieces.db'), sql = old(file, 900), life = load(sql, () => NOW * 60_000, () => 'aaaa'), written: number[] = [], real = sql.transaction.bind(sql); sql.transaction = (all) => { written.push(all.length); real(all); };

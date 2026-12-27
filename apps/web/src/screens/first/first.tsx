@@ -9,6 +9,7 @@ import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { onlyGoogle } from '../../google-on.ts';
 import { begun } from '../../invited.ts';
+import { enoughToday } from '../../google-way.ts';
 import { GoogleButton, InviteHere } from '../keys/google.tsx';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
@@ -91,8 +92,8 @@ export function OneButton() {
     <Page ready={!!v}>
       {v && (
         <div class="first hello one-way">
-          <Voice heading first>{v.line}</Voice>
-          <div class="ways"><GoogleButton /><InviteHere /></div>
+          <Voice heading first>{enoughToday() ? COPY.keys.google.enough : v.line}</Voice>
+          <div class="ways">{enoughToday() ? <GoogleButton look="plain">{COPY.keys.google.another}</GoogleButton> : <GoogleButton />}<InviteHere /></div>
           {/* The link itself is kept nowhere, so it does not come back from Google with them. */}
           {arrived.group && <p class="second">{COPY.groups.first}</p>}
           <p class="notice">{COPY.keys.google.about} {status.value?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>

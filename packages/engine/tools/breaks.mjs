@@ -1960,6 +1960,8 @@ const BREAKS = [
   ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'return v.copied() !== undefined ? all :', 'return all ? all :', 'keys', 'the records have not come'],
   ['what has not come is called nothing', 'packages/engine/src/answers/you.ts', 'c.place.coming || c.place.behind ? L.keys.sealedNotHere', 'false ? L.keys.sealedNotHere', 'keys', 'the records have not come'],
   ['while the server is asked, the old answer stands', 'packages/engine/src/vault.ts', "heard: () => loop?.status.state === 'synced' ||", "heard: () => loop?.status.state === 'working' || loop?.status.state === 'synced' ||", 'keys', 'the records have not come'],
+  ['several devices of one day stand one by one in the bell', 'packages/engine/src/told.ts', 'if (same.length < 2)', 'if (same.length < 99)', 'keys', 'that came in on one day are one line'],
+  ['a device that nobody confirmed hides among several', 'packages/engine/src/told.ts', "w.kind === 'device' && !it?.guest", "w.kind === 'device'", 'keys', 'a key on paper that nobody has confirmed'],
   ['the device that began the records waits for them', 'packages/engine/src/host.ts', ' && !vault.account.onlyHere ? last', ' ? last', 'keys', 'that began the records never says'],
   ['a device whose records are on their way is greeted as new', 'packages/engine/src/host.ts', 'c.place.coming || !store.haps()', '!store.haps()', 'keys', 'the records have not come'],
   ['a round goes on after everything was forgotten', 'packages/engine/src/vault.ts', 'end() { over = true; hush();', 'end() { hush();', 'keys', 'a round that still waits for the server'],

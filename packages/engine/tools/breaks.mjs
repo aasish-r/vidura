@@ -834,7 +834,7 @@ const BREAKS = [
   ['a single day keeps its old hour under a new word about it', 'packages/engine/src/medicine-card.ts', 'recs.push(...single(c, [t], a, until));', '', 'card-dice', 'after any changes'],
   ['one name stands on two lines, and rings twice', 'packages/engine/src/medicine-card.ts', 'return x && x !== rec.line ? [x] : [];', 'return [];', 'card-dice', 'after any changes'],
   ['what is set from a later day on is not seen, and "nothing changes" loses it', 'packages/engine/src/medicine-card.ts', '!r.before || !!r.before.next ||', '!r.before ||', 'card-dice', 'after any changes'],
-  ['a dose that was left out rings again after a change for some days', 'packages/engine/src/medicine-card.ts', 'recs.push({ id: h.id, gone: true }, { ...h, id: occ(on, h.slot), thing: on });', '', 'card-dice', 'after any changes'],
+  ['a dose that was left out rings again after a change for some days', 'packages/engine/src/medicine-card.ts', 'recs.push({ id: h.id, gone: true }, { ...h, id: occ(on, h.slot), thing: on });', ';', 'card-dice', 'after any changes'],
   ['one of two hours is left out, and the other one with it', 'packages/engine/src/medicine-card.ts', '(at ?? [undefined]).map(', '[undefined].map(', 'medicine-card', 'one of two hours'],
   ['a verb that points at a medicine goes past the card', 'packages/assistant/src/acting.ts', "if (a.id?.[0] === 'M' && OF_ONE[a.do]) {", 'if (false) {', 'one-road', 'whatever verb points'],
   ['one hour of two is named, and the other one is lost', 'packages/engine/src/medicine-card.ts', '(a.one || (a.until &&', '(false && (a.until &&', 'medicine-card', 'one hour named of two'],

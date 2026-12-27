@@ -115,6 +115,7 @@ const PARTS: Part[] = [
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE, LAST] },
   { what: 'whether somebody is to be in the app too', when: 'when a sentence may ask for that', is: /^together-/, most: 7_000, without: [GATE] },
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 6_000, without: [GATE] },
+  { what: 'a bill among many, something half paid, and the rest', when: 'when a sentence has such words', is: /^misread-/, most: 8_000, without: [PAPER, GATE] },
   { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },
   { what: 'several things in one breath, and an errand', when: 'when a sentence nobody read sounds like one', is: /^first-said-/, most: 11_000, without: [PAPER, GATE] },
   { what: 'something moved, called off or put on the list, and what was spent', when: 'when a sentence sounds like one', is: /^plain-asks-/, most: 15_000, without: [PAPER, GATE] },

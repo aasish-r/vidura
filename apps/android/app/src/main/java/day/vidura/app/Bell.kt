@@ -129,6 +129,6 @@ class RingReceiver : BroadcastReceiver() {
         if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
         else Bell.ring(ctx)
         // The hours are set. What a place has to say comes after them, and cannot hold them up. Before the first unlock it has nothing to say.
-        runCatching { Places.wake(ctx, anew = intent.action != Bell.PRESS && intent.action != Bell.RING, restarted = intent.action == Intent.ACTION_BOOT_COMPLETED) }
+        runCatching { waitFor(Places.wake(ctx, anew = intent.action != Bell.PRESS && intent.action != Bell.RING, restarted = intent.action == Intent.ACTION_BOOT_COMPLETED)) }
     }
 }

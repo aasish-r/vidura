@@ -12,6 +12,8 @@ import android.location.Location
 import android.location.LocationManager
 import android.location.LocationRequest
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.os.UserManager
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -25,9 +27,11 @@ import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.tasks.Task
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToLong
 
 /**
@@ -55,10 +59,10 @@ object Places {
 
     /** After anything that rang, was answered or restarted. `anew`: Android may have forgotten the circles. */
     @Synchronized
-    fun wake(ctx: Context, anew: Boolean = false, restarted: Boolean = false) {
-        if (!opened(ctx) || !file(ctx).exists()) return
+    fun wake(ctx: Context, anew: Boolean = false, restarted: Boolean = false): Task<*>? {
+        if (!opened(ctx) || !file(ctx).exists()) return null
         val now = System.currentTimeMillis(); val near = read(ctx).let { if (restarted) it.restarted() else it }
-        act(ctx, near.settled(Bell.rings(ctx), now), now, anew)
+        return act(ctx, near.settled(Bell.rings(ctx), now), now, anew)
     }
 
     @Synchronized
@@ -70,13 +74,17 @@ object Places {
         act(ctx, Near.Step(near, call), now, anew = false)
     }
 
-    private fun act(ctx: Context, step: Near.Step, now: Long, anew: Boolean) {
+    /** Location was switched off, and Android has dropped every circle. Nothing is known any more. They are set again the next time anything wakes us. */
+    @Synchronized
+    fun lost(ctx: Context) { if (opened(ctx) && file(ctx).exists()) file(ctx).writeWhole(Locks.lock(Locks.Name.NEAR, read(ctx).blind().json().toByteArray())) }
+
+    private fun act(ctx: Context, step: Near.Step, now: Long, anew: Boolean): Task<*>? {
         if (step.call.isNotEmpty()) Bell.early(ctx, step.call)
-        keep(ctx, step.near.tidy(Bell.rings(ctx), now), now, anew)
+        return keep(ctx, step.near.tidy(Bell.rings(ctx), now), now, anew)
     }
 
     /** Writes what is known, and gives Android exactly the circles that are needed. A circle outlives neither its reminder nor the leave. */
-    private fun keep(ctx: Context, near: Near, now: Long, anew: Boolean) {
+    private fun keep(ctx: Context, near: Near, now: Long, anew: Boolean): Task<*>? {
         val rings = Bell.rings(ctx); val needed = near.needed(rings, now); val may = may(ctx); val before = read(ctx).handles
         val next = if (may) near.copy(handles = needed.associate { it.id to (near.handles[it.id] ?: UUID.randomUUID().toString()) }) else near.blind()
         if (needed.isEmpty()) { file(ctx).delete(); Locks.remove(Locks.Name.NEAR) } else file(ctx).writeWhole(Locks.lock(Locks.Name.NEAR, next.json().toByteArray()))
@@ -84,10 +92,10 @@ object Places {
         val gone = before.values - next.handles.values.toSet(); val watcher = LocationServices.getGeofencingClient(ctx)
         if (next.handles.isEmpty()) watcher.removeGeofences(told(ctx)) else if (gone.isNotEmpty()) watcher.removeGeofences(gone)
         // Android forgets them by itself when the last ring that needs one could not be shown any more.
-        val until = rings.entries.filter { e -> near.early.any { it.entry == e.id } }.maxOfOrNull { it.until } ?: return
-        val add = needed.filter { c -> next.handles[c.id]?.let { anew || it !in before.values } == true }; if (add.isEmpty() || until <= now) return
+        val until = rings.entries.filter { e -> near.early.any { it.entry == e.id } }.maxOfOrNull { it.until } ?: return null
+        val add = needed.filter { c -> next.handles[c.id]?.let { anew || it !in before.values } == true }; if (add.isEmpty() || until <= now) return null
         @SuppressLint("MissingPermission")   // looked at above: without the leave there are no handles, and nothing to add
-        watcher.addGeofences(GeofencingRequest.Builder().setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT).addGeofences(add.map { c ->
+        return watcher.addGeofences(GeofencingRequest.Builder().setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT).addGeofences(add.map { c ->
             Geofence.Builder().setRequestId(next.handles.getValue(c.id)).setCircularRegion(c.lat / DEGREE, c.lon / DEGREE, c.metres.toFloat()).setExpirationDuration(until - now)
                 .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT).setNotificationResponsiveness(SOON).build()
         }).build(), told(ctx))
@@ -106,13 +114,19 @@ object Places {
     const val LOOK = "day.vidura.app.LOOK"
 }
 
+/** Android may end us as soon as a receiver is done, and Google's service needs a moment to take the circles. Eight seconds at most: after ten Android ends us itself. */
+fun BroadcastReceiver.waitFor(task: Task<*>?) {
+    if (task == null) return
+    val more = goAsync(); val once = AtomicBoolean(); val end = { if (once.compareAndSet(false, true)) more.finish() }
+    task.addOnCompleteListener { end() }; Handler(Looper.getMainLooper()).postDelayed(end, 8000)
+}
+
 /** A circle was crossed, or something has lasted long enough. Before the first unlock Android does not call this one. */
 class PlaceReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         runCatching {
-            if (intent.action == Places.LOOK) return Places.wake(ctx)
-            // An error means that location was switched off: Android has dropped the circles. They are set again the next time anything wakes us.
-            val event = GeofencingEvent.fromIntent(intent) ?: return; if (event.hasError()) return
+            if (intent.action == Places.LOOK) { waitFor(Places.wake(ctx)); return }
+            val event = GeofencingEvent.fromIntent(intent) ?: return; if (event.hasError()) return Places.lost(ctx)
             val inside = when (event.geofenceTransition) { Geofence.GEOFENCE_TRANSITION_ENTER -> true; Geofence.GEOFENCE_TRANSITION_EXIT -> false; else -> return }
             Places.sign(ctx, event.triggeringGeofences.orEmpty().map { it.requestId }, inside)
         }

@@ -20,11 +20,11 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
 const BEFORE = 700_000;
 /** What the first day and a sentence need. */
-const EVERY = 1_600_000;      // 9 more for the card of a focus and its offer (#191), until the other languages have left (#183). 2 more for the switch to the one road, until the old road is out (#192). 4 more, 1 of it for the card of a medicine, until the medicine files are out (#192). 5 more on 27 December, by the lead's word, until the other languages have left `main` (#183): then it goes back to 1,580 or lower. Before that 71 less on 27 December: three files had no row below and counted for everybody, though no opening fetches them. With them went what only they brought along, so some rows below are a little larger. It had been raised eight times in two days, a few KB for each join. What needs more room now finds it, and says so here.
+const EVERY = 1_552_000;      // 48 less on 27 December, the 9 for the card of a focus (#191) among them: the sentences in six other languages have left (#192), and with them the loan for #183. Before that 2 more for the switch to the one road, until the old road is out (#192). 4 more, 1 of it for the card of a medicine, until the medicine files are out (#192). 5 more on 27 December, by the lead's word, until the other languages have left `main` (#183): then it goes back to 1,580 or lower. Before that 71 less on 27 December: three files had no row below and counted for everybody, though no opening fetches them. With them went what only they brought along, so some rows below are a little larger. It had been raised eight times in two days, a few KB for each join. What needs more room now finds it, and says so here.
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
-const ALL = 1_696_000;      // 9 more for the card of a focus and its offer (#191), for as long. 2 more for the switch to the one road, until the old road is out (#192). 6 more, 1 of it for the card of a medicine; the rest came with main (#192). 3 more on 27 December for the question about the past on three pages of Track (#186), until the other languages have left (#183). 6 more on 27 December for the frames of Track (#184), until the other languages have left (#183). The same 5 more, with the first day that is counted in it, for the same time and reason: then back to 1,665 or lower. Before that 75 less on 27 December, for the same reason as above. The pages about money and the body are in it.
+const ALL = 1_650_000;      // 46 less on 27 December, for the same reason. Before that 2 more for the switch to the one road, until the old road is out (#192). 6 more, 1 of it for the card of a medicine; the rest came with main (#192). 3 more on 27 December for the question about the past on three pages of Track (#186), until the other languages have left (#183). 6 more on 27 December for the frames of Track (#184), until the other languages have left (#183). The same 5 more, with the first day that is counted in it, for the same time and reason: then back to 1,665 or lower. Before that 75 less on 27 December, for the same reason as above. The pages about money and the body are in it.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -61,8 +61,6 @@ const PARTS: Part[] = [
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 11_500 },
   { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, most: 3_000 },
   { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, most: 40_000 },
-  { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 46_000 },
-  { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It goes back to 68 or lower with the ledger and the body out of Track (issue 142).
   // 74 and not 73 since 27 December 2026: a file is opened, seen and saved on a line's own page too (#127).
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 76_000, quiet: true },
@@ -85,7 +83,6 @@ const PARTS: Part[] = [
   { what: WISH, when: 'with the first sentence', is: /^wish-(?!end-)/, most: 50_000, files: 2 },
   { what: 'a wish that ends a longer sentence', when: 'when a sentence has more than one part', is: /^wish-end-/, most: 3_000, without: [WISH] },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 68_000, files: 0, without: [PAPER, GATE, WISH] },
-  { what: 'the same in five languages', when: 'when it is told or asked in one of the five', is: /^labs-in-five-/, most: 5_000 },
   { what: "all of today's tablets", when: 'when that is the answer to the question', is: /^todays-/, most: 3_000, without: [PAPER, GATE, DOSE, 'which dose of today is meant'] },
   { what: 'a sentence that waited', when: 'when it is read once more', is: /^again-/, most: 4_000, without: [PAPER, GATE, DOSE] },
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 15_000 },
@@ -95,10 +92,10 @@ const PARTS: Part[] = [
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 32_500, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
-  { what: 'the one road', when: 'when the switch is on and a sentence is said (#192)', is: /^one-road-/, most: 19_000, without: [] },
+  { what: 'the one road', when: 'when the switch is on and a sentence is said (#192)', is: /^one-road-/, most: 20_000, without: [] },
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000, without: [] },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 3_000, without: [] },
-  { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 14_000, without: [PAPER, GATE, DOSE] },
+  { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 17_000, without: [PAPER, GATE, DOSE] },
   { what: 'which dose of today is meant', when: 'before one is marked', is: /^dose-turn-/, most: 5_000, without: [PAPER, GATE, DOSE] },
   { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, most: 9_000, without: [PAPER, GATE, DOSE] },
   // One KB more, and one for the gate: two days in seven languages, a reason without a comma, and the last day of a tablet that begins (#167). Neither is in the first download.
@@ -130,7 +127,6 @@ const PARTS: Part[] = [
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 5_000, without: [PAPER, GATE] },
   { what: LAST, when: 'when a sentence says a day', is: /^last-day-/, most: 13_000 },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE, LAST] },
-  { what: 'the small words around an answer in five languages', when: 'with the sentences in them', is: /^around-in-five-/, most: 6_000 },
   { what: 'what "undo" means', when: 'when it is said', is: /^take-back-/, most: 5_000 },
   { what: 'more words of five languages', when: 'when a sentence looks like one of the five', is: /^more-words-/, most: 9_000 },
   { what: 'questions about Vidura itself, and who has not paid', when: 'when a sentence may ask one', is: /^asked-of-me-/, most: 12_000, without: [GATE] },

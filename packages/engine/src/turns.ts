@@ -384,6 +384,7 @@ export function turnsOf(o: Told): Turns {
     let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.near === true) next.hush = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && (a.question.pending?.need === 'time' || !a.change)) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
     // The sentence behind what was forgotten still stands. That is said, with one way on, after whatever else there is to ask.
     if (behind.asks) next = next.state === 'asking' && next.question ? { ...next, question: { ...next.question, next: [...next.question.next ?? [], behind.asks] } } : { ...next, state: 'asking', question: behind.asks }; if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };
+    if (next.state !== 'asking') next = { ...next, tapped: true };
     write(id, next); closed(id); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** The card of a medicine. Only a touch comes here. What the page sends are fields; which record a row belongs to stands on the card that was drawn. */
@@ -394,7 +395,7 @@ export function turnsOf(o: Told): Turns {
     if (stale(o.ctx(), r.medicines)) { write(id, { ...r, medicines: redrawn(o.ctx(), r.medicines) }); return { ok: false, line: L.changedSince }; }
     const c = o.ctx(), rows = r.medicines.flatMap((row) => { const p = set.find((x) => x.key === row.key); return !p || p.off ? [] : [setOn(c, row, p)]; }); if (!rows.length) return medicines(id, null);
     if (rows.some((x) => x.lacks.length)) { write(id, { ...r, medicines: r.medicines.map((x) => rows.find((y) => y.key === x.key) ?? x) }); return { ok: false, line: L.stillMissing }; }
-    const change = o.change((x) => { const recs = fileCard(x, rows, id, currencyOf(x.s, o.locale, o.zone)), ch = recs && x.s.commit(x.w.me, recs, { from: id }); return ch?.ops.length ? ch.at : undefined; }); if (!change) return { ok: false, line: L.notTwice };
+    let already = false; const change = o.change((x) => { const recs = fileCard(x, rows, id, currencyOf(x.s, o.locale, o.zone)); already = recs?.length === 0; const ch = recs && x.s.commit(x.w.me, recs, { from: id }); return ch?.ops.length ? ch.at : undefined; }); if (already) { const { medicines: _, question: __, ...rest } = r; write(id, { ...rest, state: 'done', line: L.standsAlready }); return { ok: true, line: L.standsAlready }; } if (!change) return { ok: false, line: L.notTwice };
     const { medicines: _, question: __, ...rest } = r, line = L.medicinesStand(rows.length); write(id, { ...rest, state: 'done', line, change: r.change ?? change, counts: [...r.counts ?? [], change] }); return { ok: true, change, line };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */

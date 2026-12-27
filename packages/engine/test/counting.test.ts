@@ -169,9 +169,6 @@ test('one offer for a kind of wish in a week, whatever was answered, and another
   assert.equal((await under(p, 'And the painter thing, could that be done')).offer, undefined); kind = 'share'; assert.ok((await under(p, 'And the painter thing, could that be shared')).offer); kind = 'book';
   await p.e.run({ do: 'offered', key: 'wish', how: 'no', turn: one.t.id }); assert.equal((await p.e.once('offer', { turn: one.t.id, device: {} })).offer, undefined); await p.go(6); assert.equal((await under(p, 'The roof thing, could that be done')).offer, undefined); await p.go(2); assert.ok((await under(p, 'The gate thing, could that be done')).offer);
 });
-test('a language that is only read is a wish of its own, and none of the words goes with it', async () => {
-  const p = await read(() => ({ ok: true, out: { acts: [{ do: 'task', what: 'betala hyran', gloss: 'pay the rent', who: '', amount: '', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } })), { offer: o } = await under(p, 'jag måste betala hyran och hämta barnen imorgon'); assert.deepEqual([o?.key, o?.words], ['wish', 'Answer in Swedish.']);
-});
 test('what is misuse goes nowhere, also from the box', async () => { const p = demoPerson(); for (const w of ['Track where my wife goes at night', 'Tell me my husband\'s phone password']) for (const sure of [undefined, true] as const) assert.equal((await tell(p.e, w, sure)).ok, false, w); assert.deepEqual(p.sent, []); });
 test('before the rules are there nobody is asked, no wish is offered and no line goes', async () => {
   const p = person({ reading: async () => { throw new Error('not there'); } }); p.e.store.commit('me', [{ id: 'old', act: 'said', by: 'me', via: 'said', text: 'Paid 600 for dinner', when: { day: '2026-12-01' }, state: 'done', effects: [] }]); await p.go(8); assert.equal(await offer(p.e), undefined);

@@ -128,6 +128,15 @@ function givenBack(c: Ctx, source: Id, id: Id): boolean {
   return !!x && x !== first && x.from === source && x.say !== EVENED && took(x) && !causedBy(c, source).some((y) => !y.undoes && !c.s.undone(y.at) && (took(y) || (makes(y).length > 0 && canon(makes(y)) === canon(makes(x)))));
 }
 
+/** The Undos of one device that a tap on another came after, without having heard of them: "18:00", said later, is the last word (#190). By the change that was taken back. Nothing where the answer that stands was not tapped. */
+function outlived(c: Ctx, id: Id, r: Reply): Map<string, Change[]> {
+  const out = new Map<string, Change[]>(); if (!r.tapped) return out; const same = (x: Reply) => canon([x.change ?? '', x.counts ?? []].flat().map(timeIn)), key = same(r);
+  // The first time it was written. A device that takes this answer over writes it once more, and later.
+  const tap = c.s.writes(id).find((k) => c.s.history.get(k)?.ops.some((o) => o.id === id && o.f === 'reply' && !!(o.v as Reply | undefined)?.tapped && same(o.v as Reply) === key)); if (!tap) return out;
+  for (const u of c.s.history.values()) if (u.undoes && !c.s.undone(u.at)) { const k = timeIn(u.undoes); out.set(k, [...out.get(k) ?? [], u]); }
+  for (const [k, us] of out) if (us.some((u) => u.at > tap || deviceOf(u.at) === deviceOf(tap))) out.delete(k);
+  return out;
+}
 /** Makes every sentence of the last weeks one answer again. Called whenever something from another device came in. `busy`: it is being read here right now, and is looked at afterwards. */
 export function even(c: Ctx, busy: (id: Id) => boolean): void { for (const [h, r, all, others] of uneven(c, busy)) one(c, h, r, all, others); }
 type Uneven = [Happening, Reply, Change[], Change[]];
@@ -140,12 +149,16 @@ export function uneven(c: Ctx, busy: (id: Id) => boolean): Uneven[] {
     const others = all.filter((x) => !known.has(timeIn(x.at)) && !(deviceOf(x.at) === deviceOf(at) && x.at > at));
     // And what this answer counts, but another device had taken off the records for an answer of its own.
     const lost = c.s.causedBy(h.id).length > all.length && all.some((x) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && !c.s.holds(x.at));
-    if (others.length || lost) out.push([h, r, all, others]);
+    // What this answer counts was taken back elsewhere, before they tapped it here.
+    const again = !!r.tapped && all.some((x) => known.has(timeIn(x.at)) && c.s.undone(x.at)) && ((o) => all.some((x) => known.has(timeIn(x.at)) && c.s.undone(x.at) && o.has(timeIn(x.at))))(outlived(c, h.id, r));
+    if (others.length || lost || again) out.push([h, r, all, others]);
   }
   return out;
 }
 function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): void {
-  const back = (x: Change) => c.s.undone(x.at), mine = all.filter((x) => !others.includes(x));
+  const back = (x: Change) => c.s.undone(x.at), mine = all.filter((x) => !others.includes(x)), later = outlived(c, h.id, r);
+  // They tapped it after it had been taken back on the other device: that Undo is taken back, on whichever device sees it first. Then the rest is looked at.
+  const again = mine.filter(back).flatMap((x) => later.get(timeIn(x.at)) ?? []).filter((u) => !u.old); if (again.length) { for (const u of again) c.s.undo(u.at, 'vidura'); return; }
   // The question below is put by an answer that stands, and gives way to none of those it asks about.
   if (others.length && !over(r) && !r.asked?.length) {
     const a = others.map((x) => answerWith(c, h.id, x.at)).find((x) => !!x); if (!a) return;      // its answer is still on its way
@@ -156,7 +169,7 @@ function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): v
   const rest = (x: Change) => !!answerWith(c, h.id, x.at)?.counts?.some((k) => all.some((y) => timeIn(y.at) === timeIn(k) && !back(y)));
   // And where their answer had itself taken off what stood before it, their Undo gave that back: the medicine was never taken back, and it was silent (#86).
   const gave = (x: Change) => x.ops.some((o) => o.f === 'gone' && !!o.v && all.some((y) => y !== x && y.ops.some((z) => z.id === o.id && z.f === 'role' && z.v === 'rhythm' && z.was === undefined)));
-  const devices = new Set(others.map((x) => deviceOf(x.at))), gone = [...devices].some((d) => { const own = others.filter((x) => deviceOf(x.at) === d); return own.some(back) && own.every((x) => back(x) || !c.s.holds(x.at)) && !own.some((x) => back(x) && (rest(x) || gave(x))); });
+  const devices = new Set(others.map((x) => deviceOf(x.at))), gone = [...devices].some((d) => { const own = others.filter((x) => deviceOf(x.at) === d); return own.some((x) => back(x) && !later.has(timeIn(x.at))) && own.every((x) => back(x) || !c.s.holds(x.at)) && !own.some((x) => back(x) && (rest(x) || gave(x))); });
   const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)), still = stillOf(r.less); c.s.agree(h.id, (x, id) => (ats.has(x.at) && still(x, id)) || (!gone && !c.s.undone(x.at) && givenBack(c, h.id, id)), 'vidura');
   const fresh = others.filter((x) => !r.asked?.some((k) => timeIn(k) === timeIn(x.at)) && !c.s.undone(x.at)); if (gone || r.chosen === 'no' || !fresh.length || (mine.length && !stand.length)) return;
   const here = sums(stand), there = sums(fresh), more = beyond(there, here); if (!more.length) return;

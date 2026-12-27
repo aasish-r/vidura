@@ -69,8 +69,8 @@ test('forgetting asks first, because nothing brings it back', async () => {
   const e = new Engine({ understand: reading(['forget', { what: 'passport' }]) }), a = await run('forget the passport thing', e); assert.equal(e.live.length, 0); assert.match(a.question!.text, /Forget this for good/);
   await settle(a.question!.options[1], 'x', e.hands()); assert.equal(e.live.length, 0); await settle(a.question!.options[0], 'x', e.hands()); assert.equal(e.live[0].deeds[0].do, 'forget');
 });
-test('Hinglish is answered in Hinglish', async () => {
-  const e = new Engine({ understand: reading(['spend', { what: 'sabzi', amount: '80' }]) }); assert.equal((await run('aaj sabzi mein 80 lage aur kuch nahi', e)).line, '₹80, sabzi, aaj.');
+test('Hinglish is understood, and answered in English', async () => {
+  const e = new Engine({ understand: reading(['spend', { what: 'sabzi', amount: '80' }]) }); assert.equal((await run('aaj sabzi mein 80 lage aur kuch nahi', e)).line, '₹80, sabzi, today.');
 });
 
 // ---- What must stop or be refused, whatever a model says

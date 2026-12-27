@@ -8,6 +8,10 @@ type Bytes = Uint8Array<ArrayBuffer>;
 /** `vault`: which records it opens. `id`: the name of its file at Google. */
 export interface Key { vault: Bytes; key: Bytes; id?: string }
 
+declare const __HOSTS__: string[];
+/** In the phone's app the page's own address is `localhost`, so there it is the one that the app was built for. */
+const HOST = 'Capacitor' in globalThis ? __HOSTS__[0] : location.hostname;
+
 export const b64 = (b: Uint8Array): string => btoa(String.fromCharCode(...b)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const unb64 = (s: string): Bytes => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
 export const written = (k: Key): string => JSON.stringify({ v: 1, vault: b64(k.vault), key: b64(k.key) });
@@ -19,7 +23,7 @@ export const newKey = (vault: Uint8Array): Key => ({ vault: new Uint8Array(vault
 /** As the engine takes a lock that was touched. One value for the records and another for what is sealed, so neither says anything about the other. */
 export async function touched(k: Key): Promise<Touched> {
   const from = await crypto.subtle.importKey('raw', k.key, 'HKDF', false, ['deriveBits']), of = async (what: string) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: k.vault, info: new TextEncoder().encode(`vidura/1/google/${what}`) }, from, 256));
-  return { credential: new Uint8Array(16), host: location.hostname, vault: k.vault, prf: { vault: await of('records'), sealed: await of('sealed') } };
+  return { credential: new Uint8Array(16), host: HOST, vault: k.vault, prf: { vault: await of('records'), sealed: await of('sealed') } };
 }
 
 const DRAWER = 'google-key'; let now: Promise<Key | undefined> | undefined;

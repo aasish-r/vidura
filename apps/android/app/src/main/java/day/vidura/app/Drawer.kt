@@ -2,7 +2,9 @@ package day.vidura.app
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -51,12 +53,18 @@ class Drawer(private val at: String = GOOGLE, private val wait: Int = 20_000) {
             c.setRequestProperty("Authorization", "Bearer $leave")
             if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "multipart/related; boundary=$LINE"); c.outputStream.use { it.write(body.toByteArray()) } }
             return when (c.responseCode) {
-                200, 204 -> c.inputStream.use { s -> val b = s.readNBytes(MOST + 1); if (b.size > MOST) throw Refused("failed"); String(b) }
+                200, 204 -> c.inputStream.use { some(it) }
                 401, 403 -> throw Refused("leave")
                 404 -> throw Refused("gone")
                 else -> throw Refused("failed")
             }
         } finally { c.disconnect() }
+    }
+
+    /** To its end, or to where it is too much. */
+    private fun some(from: InputStream): String {
+        val all = ByteArrayOutputStream(); val part = ByteArray(4096)
+        while (true) { val n = from.read(part); if (n < 0) return String(all.toByteArray()); all.write(part, 0, n); if (all.size() > MOST) throw Refused("failed") }
     }
 
     private fun parsed(s: String) = try { JSONObject(s) } catch (_: Exception) { throw Refused("failed") }

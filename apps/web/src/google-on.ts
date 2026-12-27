@@ -12,9 +12,9 @@ export const given: string = at && at === location.origin ? head!.content : '';
 export const client: string = head?.dataset.for === 'all' || trying() ? given : '';
 
 // ---- the way in (issue 171). Where this is set, Google is the only way in that anybody sees.
-const key = demoAt === null && 'document' in globalThis && !('Capacitor' in globalThis) ? document.querySelector<HTMLMetaElement>('meta[name=google-way]') : null, site = key?.dataset.at ?? '';
-/** The client id, at the one address that Google comes back to. Empty: switched off, and the ways from before stand there. */
-export const way: string = site && site === location.origin ? key!.content : '';
+const inApp = 'Capacitor' in globalThis, key = demoAt === null && 'document' in globalThis ? document.querySelector<HTMLMetaElement>('meta[name=google-way]') : null, site = key?.dataset.at ?? '';
+/** The client id, at the one address that Google comes back to. In the phone's app Google's own sheet asks and no address is needed: there it only says that this is the way in. Empty: switched off, and the ways from before stand there. */
+export const way: string = site && (inApp || site === location.origin) ? key!.content : '';
 /** Google is the way in, on this device. */
 export const onlyGoogle: boolean = !!way;
 export const ASKED = 'google-way', CAME = 'google-way-came';

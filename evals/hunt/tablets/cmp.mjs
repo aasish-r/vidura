@@ -1,0 +1,4 @@
+import fs from 'node:fs'; const [,,A='m7',B='mine7',n='2',show='ring']=process.argv; const rd=(v)=>Object.assign({},...Array.from({length:+n},(_,i)=>JSON.parse(fs.readFileSync(`${v}.${i}`,'utf8')))),a=rd(A),b=rd(B);
+let c={plays:0,rings:0,doses:0,asks:0,says:0,fails:0};const groups={rings:[],doses:[],asks:[],says:[],fails:[]};
+for(const k of Object.keys(a)){c.plays++;const x=a[k],y=b[k];for(const f of ['fails','rings','doses','asks','says']){if(JSON.stringify(x[f])!==JSON.stringify(y[f])){c[f]++;const p=x[f]??[],q=y[f]??[];groups[f].push([k,p.filter(s=>!q.includes(s)).slice(0,3),q.filter(s=>!p.includes(s)).slice(0,3)]);break}}}
+console.log(JSON.stringify(c));const want=show.split(',');for(const f of want)for(const [k,m,p] of groups[f]??[])console.log(`\n${f}: ${k}\n  - ${m.join(' | ')}\n  + ${p.join(' | ')}`);

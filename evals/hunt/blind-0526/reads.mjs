@@ -1,0 +1,5 @@
+import fs from 'node:fs';
+export const R = {};
+for (const f of ['reads.txt', 'reads2.txt']) if (fs.existsSync(new URL(f, import.meta.url))) for (const l of fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n')) { const [s, a] = l.split(' >> '); R[s] = a.split(';').map((x) => { const [d, what = '', who = '', day = '', time = '', until = '', repeat = '', amount = ''] = x.split('|').map((y) => y.trim()); return { do: d, what, who, day, time, until, repeat, amount }; }); }
+/** What the phone hid, the model gives back as the stand-in: word beside word. */
+export function hidden(acts, text, input) { const said = String(input.said ?? ''), a = text.split(/\s+/), b = said.split(/\s+/); if (a.length !== b.length) return acts; const m = new Map(); a.forEach((w, i) => { const s = /[NP]\d+/.exec(b[i]); if (s && !b[i].includes(w)) m.set(w.replace(/[^\p{L}\p{M}]/gu, ''), s[0]); }); const f = (x) => { let y = x; for (const [w, s] of m) if (w) y = y.replaceAll(w, s).replaceAll(w.toLowerCase(), s); return y; }; return acts.map((x) => ({ ...x, what: f(x.what), who: f(x.who) })); }

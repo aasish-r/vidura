@@ -25,8 +25,8 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['a run on main that the next push cuts off', 'check.yml', /cancel-in-progress: "[^"]+"/, 'cancel-in-progress: true', /cut off on main/],
   ['a branch that will be gone', 'web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", /names the branch build\/first/],
   ['a branch that will be gone, in a push', 'check.yml', 'branches: [main]', 'branches: [main, step9]', /names the branch step9/],
-  ['a branch that will be gone, in a command', 'engine.yml', 'origin/main HEAD', 'origin/next HEAD', /names the branch next/],
-  ['a branch that will be gone, in a choice', 'engine.yml', 'in build/*) team=yes', 'in build/first|build/ui) team=no ;; build/*) team=yes', /names the branch build\/ui/],
+  ['a branch that will be gone, in a command', 'check.yml', 'npm run types', 'npm run types && git merge-base origin/next HEAD', /names the branch next/],
+  ['a branch that will be gone, in a choice', 'check.yml', 'npm run types', 'case "$B" in build/first|build/ui) npm run types ;; esac', /names the branch build\/ui/],
   ['a commit without a version', 'check.yml', / # v[\d.]+/, '', /does not say its version/],
   ['install scripts', 'deploy.yml', 'npm ci --ignore-scripts', 'npm ci', /is not "npm ci --ignore-scripts"/],
   ['a package outside the lock', 'deploy.yml', 'npm ci --ignore-scripts', 'npm ci --ignore-scripts && npm install --no-save left-pad', /npm install/],
@@ -59,4 +59,20 @@ for (const [what, file, from, to, found] of SPOILED) test(`it is found: ${what}`
   const spoiled = read(file).replace(from, () => to);
   assert.notEqual(spoiled, read(file), 'there is nothing left to spoil');
   assert.match(faults(file, spoiled).join('\n'), found);
+});
+
+/** What a workflow does when somebody pushes to main, and nobody asked for anything. */
+const KINDS = ['check.yml', 'web.yml', 'engine.yml', 'android.yml', 'sync.yml', 'evals.yml'];
+test('every run on main first looks whether its commit was tested already, and each says which file it is', () => {
+  for (const f of KINDS) { const y = read(f); assert.match(y, new RegExp(`uses: \\./\\.github/workflows/seen\\.yml\\n    with: \\{ file: ${f.replace('.', '\\.')} \\}`), f);
+    const jobs = y.split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m).slice(1).filter((j) => !j.startsWith('  seen:')); assert.ok(jobs.length > 1);
+    // A job that waits for nothing has to ask, or it would run all the same.
+    for (const j of jobs) if (!/^ {4}needs: /m.test(j)) assert.match(j, /^ {4}if: \$\{\{ inputs\.others \}\}$/m, `${f}: ${j.slice(0, 40)}`); else { assert.match(j, /^ {4}if: \$\{\{ !cancelled\(\) && needs\./m, `${f}: ${j.slice(0, 40)} is passed over in silence when "seen" is`); assert.match(j, /^ {4}needs: \[?seen/m.test(j) ? /needs\.seen\.outputs\.green != 'yes'/ : /needs\.\w+\.(result == 'success'|outputs\.\w+ == 'yes')/, `${f}: ${j.slice(0, 40)}`); } }
+});
+test("Safari's engine, Firefox and the Mac run only when somebody asks", () => {
+  for (const f of KINDS) for (const job of read(f).split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m)) for (const l of job.split('\n').map((x) => x.replace(/(^|\s)#.*$/, ''))) {
+    // What stands behind the switch is taken away. What is left runs always.
+    const always = l.replace(/inputs\.(?:safari|others) && '[^']*'/g, '').replace(/\$\{SAFARI:\+[^}]*\}/g, ''); if (!/^ {4}if: \$\{\{ inputs\.others \}\}$/m.test(job)) assert.doesNotMatch(always, /webkit|firefox|runs-on: macos/i, `${f}: ${l.trim()}`);
+  }
+  assert.match(read('web.yml'), /safari: \{[^\n]*default: false/); assert.match(read('engine.yml'), /others: \{[^\n]*default: false/);
 });

@@ -1,0 +1,228 @@
+took my thyronorm >> log|thyronorm||today
+just had my telma >> log|telma||today
+both morning ones are done >> done|both morning ones||today
+didnt take telma yet >> words|didnt take telma yet
+forgot my thyronorm today >> words|forgot my thyronorm today
+think i took telma but cant remember >> words|think i took telma but cant remember
+took my telma >> log|telma||today
+oh no wait i didnt >> undo|
+sorry that was thyronorm not telma >> correct|thyronorm
+skip the 2 o clock metformin today, late lunch >> drop|metformin||today|14:00
+evening metformin at 9 tonight instead of 8 >> move|metformin||today|21:00
+from now on my night metformin is at 9 >> move|night metformin|||21:00||daily
+stop reminding me about telma >> drop|telma
+actually keep telma on >> undo|
+im not taking thyronorm anymore >> drop|thyronorm
+no telma tomorrow, got a fasting test >> drop|telma||tomorrow;event|fasting test||tomorrow
+dont remind me of metformin this week >> drop|metformin||this-week
+i took all of them today >> log|all of them||today
+took everything except the telma >> log|tablets except telma||today
+havent taken any of them today >> words|havent taken any of them today
+did i take my telma >> ask_records|telma||today
+what have i not taken today >> ask_records|tablets not taken||today
+ran out of telma >> task|buy telma
+telma makes me dizzy im not taking it >> log|dizzy||today;drop|telma
+ill take telma after breakfast >> move|telma||today|morning
+remind me again in half an hour for telma >> task|telma||today|09:36
+took it >> log|it||today
+had my metfornin >> log|metformin||today
+had my metformin >> log|metformin||today
+had the night one too >> log|the night one||today
+missed last nights metformin >> words|missed last nights metformin
+my wife says i already took the telma >> log|telma||today
+you dont have to remind me about thyronorm, i never forget it >> drop|thyronorm reminder
+pause all my tablets till new year >> drop|all tablets||today||2027-01-01
+telma every other day starting tomorrow >> move|telma||tomorrow|||every other day
+telma only on mondays and thursdays now >> move|telma||mon|||weekly
+dont stop my telma >> words|dont stop my telma
+whatever happens never let me miss thyronorm >> remember|never let me miss thyronorm
+can i stop taking telma if my bp is fine >> cannot|medical
+bp was 100/60 should i skip telma today >> log|bp||today|||| 100/60;cannot|medical
+threw up right after my telma >> log|threw up||today;log|telma||today
+only took half my telma >> log|half telma||today
+telma done, thyronorm not yet >> done|telma||today
+not today for the telma >> drop|telma||today
+buy more thyronorm on friday >> task|buy more thyronorm||fri
+vitamin d every sunday at 10 am >> task|vitamin d||sun|10:00||weekly
+start calcium at night >> task|calcium|||night||daily
+crocin if i get a fever >> note|crocin if i get a fever
+from tomorrow all my tablets one hour later >> move|all tablets||tomorrow
+delete telma >> drop|telma
+nope didnt take the night metformin and not going to >> drop|night metformin||today
+took telma an hour ago and thyronorm at 7 >> log|telma||today|08:21;log|thyronorm||today|07:00
+took my tablet >> log|tablet||today
+and the other one too >> log|the other one||today
+im skipping thyronorm today >> drop|thyronorm||today
+ok took it after all >> log|it||today
+stop thyronorm for 3 days >> drop|thyronorm||today||+2d
+which tablets do i take tomorrow >> ask_records|tablets||tomorrow
+are my reminders on for telma >> ask_known|telma reminders
+when is my next metformin >> ask_records|metformin
+gave amma her telma >> log|telma|Amma|today
+amma took her tablet >> log|tablet|Amma|today
+amma hasnt had her telma yet >> words|amma hasnt had her telma yet
+amma refused her telma today >> words|amma refused her telma today
+gave her the metformin >> log|metformin|Amma|today
+took my metformin early >> log|metformin||today
+metformin done >> done|metformin||today
+took metformin >> log|metformin||today
+stop ammas metformin >> drop|metformin|Amma
+stop my metformin >> drop|metformin
+is ammas metformin still on >> ask_known|metformin|Amma
+stop metformin >> drop|metformin
+ammas at my sisters till sunday dont ring hers >> drop|hers|Amma|today||sun
+no reminders for amma this week shes with kiran >> drop|reminders|Amma|this-week
+shes back, start them again >> undo|
+amma threw up skip her night tablet >> log|threw up|Amma|today;drop|night tablet|Amma|today|night
+give amma crocin at 4 today >> task|crocin|Amma|today|16:00
+amma has an antibiotic now 8 am and 8 pm for 5 days >> task|antibiotic|Amma|today|20:00|+4d|daily;task|antibiotic|Amma|tomorrow|08:00|+5d|daily
+we both had our metformin >> log|metformin||today;log|metformin|Amma|today
+amma had hers, i havent yet >> log|hers|Amma|today
+i took mine but amma hasnt >> log|mine||today
+change ammas telma to 10 >> move|telma|Amma||10:00
+no put it back to 9 >> correct||||09:00
+change ammas telma to 10 am >> move|telma|Amma||10:00
+ammas in hospital they give her everything now >> words|ammas in hospital they give her everything now
+kiran already gave amma her telma >> log|telma|Amma|today
+did amma get her telma >> ask_records|telma|Amma|today
+she had it >> log|it|Amma|today
+doctor says amma doesnt need telma any more >> drop|telma|Amma
+dont let me forget ammas telma >> task|telma|Amma
+move my metformin to 10 pm >> move|metformin|||22:00
+amma took my metformin by mistake >> log|my metformin by mistake|Amma|today
+amma passed away last night >> words|amma passed away last night
+i take telma too now, 9 at night >> task|telma||today|21:00||daily
+stop my telma >> drop|telma
+stop her tablets >> drop|her tablets
+stop all ammas medicines >> drop|all medicines|Amma
+whose metformin is at 8 >> ask_known|metformin at 8
+dads metformin at 7 pm every day >> task|metformin|Dad|today|19:00||daily
+doctor stopped telma >> drop|telma
+doc changed telma to amlong same time >> drop|telma;task|amlong|||09:00||daily
+metformin 3 times a day now, morning too at 8 >> task|metformin||tomorrow|08:00||daily
+doctor says metformin only at night now >> move|metformin|||night||daily
+its telma 40 now not 20 >> correct|telma 40
+new tablet rosuvastatin at bedtime starting tonight >> task|rosuvastatin||today|night||daily
+stop telma after friday >> drop|telma||next-sat
+no metformin tomorrow and wednesday, i have a scan with dye >> drop|metformin||tomorrow||wed;event|scan with dye||wed
+doctor called, start telma again >> undo|
+doctor said stop thyronorm for a month >> drop|thyronorm||today||2027-01-28
+thyronorm alternate days from now on >> move|thyronorm|||||every other day
+pantoprazole before breakfast for 10 days >> task|pantoprazole||tomorrow|morning|+10d|daily
+doctor didnt stop telma, only metformin >> drop|metformin
+not telma i meant metformin >> correct|metformin
+doctor might stop telma next week >> words|doctor might stop telma next week
+surgery on wednesday so no tablets that morning >> event|surgery||wed;drop|tablets||wed|morning
+replace metformin with glycomet >> correct|glycomet
+asked the doctor about telma, he said carry on >> words|asked the doctor about telma, he said carry on
+azithromycin 8 pm for 3 days from today >> task|azithromycin||today|20:00|+2d|daily
+took azithromycin >> log|azithromycin||today
+azithromycin finished >> drop|azithromycin
+i stopped telma last week doctor knows >> drop|telma
+thyronorm at 6 and telma at 10 from tomorrow >> move|thyronorm||tomorrow|06:00||daily;move|telma||tomorrow|10:00||daily
+drop the afternoon metformin, keep the night one >> drop|metformin|||14:00
+doctor halved my telma >> remember|telma halved by the doctor
+doctor says take telma at night instead of morning >> move|telma|||night||daily
+metformin after food not before >> remember|metformin after food not before
+stop metformin and telma >> drop|metformin;drop|telma
+doctor has not changed anything >> words|doctor has not changed anything
+doctor took me off thyronorm >> drop|thyronorm
+what do i take in the morning now >> ask_records|morning tablets
+start prednisolone 8 am, stop on saturday >> task|prednisolone||tomorrow|08:00|sat|daily
+continue metformin but stop telma from tomorrow >> drop|telma||tomorrow
+the chemist gave telmikind instead of telma, same thing >> remember|telmikind instead of telma, same thing
+dr rao says no more thyronorm till my next blood test >> drop|thyronorm
+telma le li >> log|telma||today
+thyronorm lena bhul gaya aaj >> words|thyronorm lena bhul gaya aaj
+telma abhi nahi li >> words|telma abhi nahi li
+telma band kar do >> drop|telma
+nahi nahi chalu rakho telma >> undo|
+kal telma nahi leni, khali pet test hai >> drop|telma||tomorrow;event|khali pet test||tomorrow
+aaj ki saari dawai le li >> log|saari dawai||today
+raat wali metformin le li >> log|metformin||today|night
+raat wali metformin ab 9 baje >> move|raat wali metformin|||21:00||daily
+doctor ne telma band karne ko bola >> drop|telma
+doctor ne telma band nahi ki, metformin band ki hai >> drop|metformin
+metformin sirf raat ko leni hai ab >> move|metformin|||night||daily
+telma ki jagah amlong subah 9 baje >> drop|telma;task|amlong|||09:00||daily
+azithromycin 3 din tak raat 8 baje >> task|azithromycin||today|20:00|+2d|daily
+kya maine telma li >> ask_records|telma||today
+amma ko telma de di >> log|telma|Amma|today
+amma ne dawai nahi khayi >> words|amma ne dawai nahi khayi
+metformin de di >> log|metformin|Amma|today
+aur meri bhi le li >> log|meri||today
+amma ki metformin band karo >> drop|metformin|Amma
+amma kiran ke yahan hai sunday tak, unki yaad mat dilana >> drop|yaad|Amma|today||sun
+meri metformin band karo >> drop|metformin
+amma wali chalu hai na >> ask_known|amma wali|Amma
+mummy ki telma 10 baje kar do >> move|telma|Mummy||10:00
+maine apni le li amma ne nahi li >> log|apni||today
+telma aaj rehne do >> drop|telma||today
+टेल्मा ले ली >> log|टेल्मा||today
+आज थायरोनॉर्म लेना भूल गई >> words|आज थायरोनॉर्म लेना भूल गई
+Telma बंद कर दो >> drop|Telma
+Telma मत बंद करना >> words|Telma मत बंद करना
+आज की सारी दवाइयाँ ले लीं >> log|सारी दवाइयाँ||today
+डॉक्टर ने Metformin बंद कर दी है >> drop|Metformin
+कल Telma नहीं लेनी है >> drop|Telma||tomorrow
+Thyronorm अब सुबह 6 बजे >> move|Thyronorm|||06:00||daily
+अम्मा को Telma दे दी >> log|Telma|अम्मा|today
+अम्मा ने अभी Telma नहीं ली >> words|अम्मा ने अभी Telma नहीं ली
+अम्मा की Metformin बंद कर दो >> drop|Metformin|अम्मा
+मेरी वाली चालू है ना >> ask_known|मेरी वाली
+मैंने अपनी Metformin ले ली >> log|Metformin||today
+रोज़ रात 10 बजे Calcium याद दिलाना >> task|Calcium|||22:00||daily
+Telma ले ली >> log|Telma||today
+नहीं, Telma नहीं ली >> undo|
+telma vesukunna >> log|telma||today
+thyronorm vesukovadam marchipoya >> words|thyronorm vesukovadam marchipoya
+telma inka vesukoledu >> words|telma inka vesukoledu
+telma apeyyi >> drop|telma
+telma apakandi >> words|telma apakandi
+ee roju mandulu anni vesukunna >> log|mandulu anni||today
+doctor metformin apeyyamannaru >> drop|metformin
+repu telma vaddu, test undi >> drop|telma||tomorrow;event|test||tomorrow
+metformin ratri matrame ippudu >> move|metformin|||night||daily
+amma ki telma ichanu >> log|telma|Amma|today
+amma telma vesukoledu >> words|amma telma vesukoledu
+amma metformin apeyyi >> drop|metformin|Amma
+naa metformin unda >> ask_known|metformin
+టెల్మా వేసుకున్నాను >> log|టెల్మా||today
+Telma ఆపేయండి >> drop|Telma
+అమ్మకి Telma ఇచ్చాను >> log|Telma|అమ్మ|today
+roju ratri 10 ki calcium gurtu cheyyi >> task|calcium|||22:00||daily
+ya me tomé el telma >> log|telma||today
+se me olvidó el thyronorm hoy >> words|se me olvidó el thyronorm hoy
+todavía no me he tomado el telma >> words|todavía no me he tomado el telma
+quita el telma >> drop|telma
+no me quites el telma >> words|no me quites el telma
+me las he tomado todas hoy >> log|todas||today
+el médico me ha quitado la metformin >> drop|metformin
+mañana no me toca telma, tengo análisis >> drop|telma||tomorrow;event|análisis||tomorrow
+la metformin solo por la noche a partir de ahora >> move|metformin|||night||daily
+le he dado el telma a amma >> log|telma|Amma|today
+amma no ha querido tomarse el telma >> words|amma no ha querido tomarse el telma
+quita la metformin de amma >> drop|metformin|Amma
+la mía sigue, no? >> ask_known|la mía
+azitromicina a las 8 de la tarde durante 3 días >> task|azitromicina||today|20:00|+2d|daily
+me tomé el telma >> log|telma||today
+no, mentira, no me lo tomé >> undo|
+me he tomado mi metformin >> log|metformin||today
+telma a las 10 en vez de a las 9 >> move|telma|||10:00
+telma genommen >> log|telma||today
+hab heute thyronorm vergessen >> words|hab heute thyronorm vergessen
+telma noch nicht genommen >> words|telma noch nicht genommen
+telma absetzen >> drop|telma
+telma nicht absetzen >> words|telma nicht absetzen
+heute alle tabletten genommen >> log|alle tabletten||today
+der arzt hat metformin abgesetzt >> drop|metformin
+morgen kein telma, muss nüchtern zur blutabnahme >> drop|telma||tomorrow;event|blutabnahme||tomorrow
+metformin nur noch abends >> move|metformin|||evening||daily
+hab amma ihr telma gegeben >> log|telma|Amma|today
+amma wollte ihr telma nicht nehmen >> words|amma wollte ihr telma nicht nehmen
+ammas metformin absetzen >> drop|metformin|Amma
+meins läuft weiter oder >> ask_known|meins
+jeden abend um 22 uhr calcium >> task|calcium|||22:00||daily
+stimmt nicht, doch nicht genommen >> undo|
+ich hab meins genommen, amma ihres nicht >> log|meins||today
+thyronorm ab morgen um 6 >> move|thyronorm||tomorrow|06:00||daily

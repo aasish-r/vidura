@@ -1,0 +1,120 @@
+is telma still on >> ask_known|telma
+stop amma's metformin >> drop|metformin|Amma
+is my metformin still on >> ask_known|metformin
+is amma's metformin still on >> ask_known|metformin|Amma
+did i take my metformin >> ask_records|metformin||today
+gave amma the metformin >> log|metformin|Amma|today
+what tablets do i take today >> ask_records|tablets||today
+ok she took it now >> log|it|Amma|today
+amma doesn't need telma any more >> drop|telma|Amma
+what does amma take now >> ask_known|what amma takes|Amma
+dont ring amma's tablets till sunday >> drop|tablets|Amma|today||sun
+amma took metformin and so did i >> log|metformin|Amma|today;log|metformin||today
+dad's metformin at 7 pm every day >> task|metformin|Dad|today|19:00||daily
+stop dad's metformin >> drop|metformin|Dad
+what do i take tomorrow >> ask_records|tablets||tomorrow
+doctor says take telma again at 9 am >> task|telma||tomorrow|09:00||daily
+test cancelled, telma as usual >> undo|
+actually i had it now >> log|it||today
+skip my metformin tonight >> drop|metformin||today|night
+when do i stop telma >> ask_records|telma
+when does thyronorm start again >> ask_records|thyronorm
+stop thyronorm for a month >> drop|thyronorm||today||2027-01-28
+stop telma and thyronorm >> drop|telma;drop|thyronorm
+thyronorm at 6 from tomorrow >> move|thyronorm||tomorrow|06:00||daily
+move telma to 10 >> move|telma|||10:00
+telma at 10 instead of 9 >> move|telma|||10:00
+telma at 10 now >> move|telma|||10:00
+thats 10 in the morning >> correct||||10:00
+stop amlong too >> drop|amlong
+finished the azithromycin early >> drop|azithromycin
+azithromycin at 8 pm for 3 days >> task|azithromycin||today|20:00|+2d|daily
+skip azithromycin tonight >> drop|azithromycin||today|night
+pantoprazole at 7 am for 10 days >> task|pantoprazole||tomorrow|07:00|+10d|daily
+doctor stopped pantoprazole >> drop|pantoprazole
+did i take telma today >> ask_records|telma||today
+took all my tablets >> log|all tablets||today
+the telma >> log|telma||today
+no the other one >> correct|the other one
+took thyronorm and telma >> log|thyronorm||today;log|telma||today
+undo that >> undo|
+pause telma till friday >> drop|telma||today||fri
+start telma again now >> undo|
+is telma on tomorrow >> ask_records|telma||tomorrow
+no i didnt take it >> undo|
+skip it today >> drop|it||today
+that was amma not me >> correct||Amma
+took mine >> log|mine||today
+not taking it anymore >> drop|it
+amma ki telma band karo >> drop|telma|Amma
+meri dawai kab hai >> ask_records|dawai
+telma phir se chalu karo >> undo|
+kal telma nahi leni >> drop|telma||tomorrow
+aaj wali le li >> log|aaj wali||today
+nahi li galti se bola >> undo|
+amma ko metformin de di >> log|metformin|Amma|today
+aur maine bhi le li >> log|||today
+मेरी Metformin बंद कर दो >> drop|Metformin
+डॉक्टर ने Telma बंद कर दी >> drop|Telma
+Telma फिर से शुरू करो >> undo|
+गलती से बोला, नहीं ली >> undo|
+naadi undi kada >> ask_known|naadi
+doctor telma apeyyamannaru >> drop|telma
+malli telma start cheyyi >> undo|
+kadu vesukoledu >> undo|
+le he dado la metformin a mi madre >> log|metformin|madre|today
+der arzt hat telma abgesetzt >> drop|telma
+telma doch wieder nehmen >> undo|
+mutter hat ihr metformin bekommen >> log|metformin|Mutter|today
+took my metformin >> log|metformin||today
+telma 10 baje kar do >> move|telma|||10:00
+telma um 10 statt um 9 >> move|telma|||10:00
+telma 10 ki marchu >> move|telma|||10:00
+pasa el telma a las 10 >> move|telma|||10:00
+amma's telma at 10 instead of 9 >> move|telma|Amma||10:00
+stop my mothers metformin >> drop|metformin|mothers
+stop moms metformin >> drop|metformin|mom
+stop amma metformin >> drop|metformin|Amma
+end ammas metformin >> drop|metformin|Amma
+skip ammas metformin tonight >> drop|metformin|Amma|today|night
+ammas metformin done >> done|metformin|Amma|today
+gave ammas metformin >> log|metformin|Amma|today
+move ammas metformin to 9 >> move|metformin|Amma||21:00
+doctor stopped ammas metformin >> drop|metformin|Amma
+did amma get her metformin >> ask_records|metformin|Amma|today
+did amma take her telma today >> ask_records|telma|Amma|today
+has amma had her telma >> ask_records|telma|Amma|today
+when does telma end >> ask_records|telma
+when should telma ring again >> ask_records|telma
+morgen kein telma >> drop|telma||tomorrow
+mañana sin telma >> drop|telma||tomorrow
+no telma tomorrow, blood test >> drop|telma||tomorrow;event|blood test||tomorrow
+no telma tomorrow and wednesday >> drop|telma||tomorrow||wed
+telma nahi li aaj, kal lunga >> drop|telma||today
+she didnt have it >> undo|
+telma every other day >> move|telma|||||every other day
+thyronorm at 6 and telma at 10 >> move|thyronorm|||06:00;move|telma|||10:00
+half a telma today >> log|half a telma||today
+had two telma today by mistake >> log|two telma||today
+took a double telma >> log|double telma||today
+पापा की Metformin बंद कर दो >> drop|Metformin|पापा
+अम्मा की Telma बंद कर दो >> drop|Telma|अम्मा
+ammas telma absetzen >> drop|telma|Amma
+move ammas metformin to 7 pm >> move|metformin|Amma||19:00
+move amma's metformin to 7 pm >> move|metformin|Amma||19:00
+stop the afternoon metformin >> drop|afternoon metformin
+doctor stopped the 2 pm metformin >> drop|metformin|||14:00
+stop the 2 pm metformin >> drop|metformin|||14:00
+dopahar wali metformin band karo >> drop|dopahar wali metformin
+amma just had it >> log|it|Amma|today
+yes she took it >> log|it|Amma|today
+gave it to her >> log|it||today
+no, the thyronorm >> correct|thyronorm
+no i meant thyronorm >> correct|thyronorm
+how long do i take telma >> ask_records|telma
+is amma done with her telma today >> ask_records|telma|Amma|today
+metformin only at night >> move|metformin|||night||daily
+das metformin mittags weglassen >> drop|metformin|||14:00
+quita la metformin de las 2 >> drop|metformin|||14:00
+ammas telma genommen >> log|telma|Amma|today
+swap ammas metformin to 7 pm >> move|metformin|Amma||19:00

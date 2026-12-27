@@ -59,3 +59,7 @@ test('an act of the wrong form is said and not bent, and a sign that is on no re
   const b = await l.say('done', [{ do: 'done', id: 'T9' }]); assert.ok(!b.change);
 });
 test('the switch is off unless somebody turns it on', async () => { const l = await life({ on: false }); await l.say('buy milk', []); assert.ok(!l.asked.some((x) => x.job === 'act')); });
+test('the hours of work are a record, a week that is over is looked at on the device, and an app that nobody saw changes nothing', async () => {
+  const l = await life(), t = await l.say('nine to five on weekdays', [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }]); assert.ok(t.change, t.line); await l.say('hm', []); assert.match(l.asked.at(-1)!.input.hours, /Monday to Friday 09:00 to 17:00/);
+  assert.match((await l.say('last week?', [{ do: 'week_was', day: '2026-12-14', until: '2026-12-20' }])).line ?? '', /on record/); const a = await l.say('Chess.com is work', [{ do: 'app', what: 'Chess.com', kind: 'useful' }]); assert.ok(!a.change);
+});

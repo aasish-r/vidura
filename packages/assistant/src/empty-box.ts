@@ -20,6 +20,8 @@ const DOCTOR = word('doctors?|dr|prescri\\w*|arzt|arztin|medico|medica|medecin')
 const MEAL = word('breakfast|lunch|dinner|supper|meals?|food|khana|nashta|tiffin|saap+a\\w*');
 /** A question, a doubt, a no, a condition, or only today's. */
 const NOT_SO = word("if|when|once|until|before|unless|not|isn't|hasn't|never|today's|for today|for now|for tonight|for the day|jab|agar|yadi|jab tak|nahi+n?|aaj ki|wenn|sobald|nicht|cuando|si|quando|quand|remind\\w*|yaad|wish");
+/** In the south a verb carries its "not" at the end: "it has not run out". */
+const NOT_AT_END = /(?:లేదు|ல்லை|ல்ல|ಿಲ್ಲ|ില്ല)(?![\p{L}\p{M}])/u;
 /** The tablets are what ends: said of a thing, and not of a person. */
 const OUT = word('(?:ran|run|runs|running) out|(?:is|are|am|was|almost|nearly) (?:all )?out of|running (?:low|short)|used up|last (?:strip|tablet|pill|one)', "(?:is|are|'s|got|has|have|was|were|almost|nearly|all|completely) (?:just |already |now |almost |nearly |all |completely |about to be |getting )*(?:finished|finishing|finish|over|empty|gone)", '(?:box|bottle|strip|packet|pack) (?:is )?(?:empty|finished|over)', '(?:no|not any|none|few|two|three|one|only \\S+)(?: more)? (?:\\S+ ){0,3}left',
   'khat+a?m|khallas|khali|samapt|sanpal\\w*|sampal\\w*|sampl\\w*|sampat\\w*|shesh|sesh|phur\\w*|furi\\w*|puri thai|muk+ ga\\w*|muka?i?|bachi nahin?', 'a?yi?poy\\w*|ai ?poy\\w*|kh?aa?li\\w*|(?:t|th)+i+r(?:n|nth?)\\w*|(?:mudi\\w*|mutin\\w*) ?(?:po\\w*|chu\\w*|du\\w*|tu\\w*)?|mugi\\w*|theer\\w*|tirnn?\\w*',
@@ -40,7 +42,7 @@ const namesIn = (x: string, all: Medicine[]): Medicine[] => { const found = name
 const nameless = (x: string, only: Medicine[]): boolean => only.length === 1 && saysMedicine(x) && !otherName(x) && ownerOf(x) === ownerOf(only[0].name);
 /** `of`: the medicines whose box is empty. `whole`: nothing else is said, so it needs no reader. */
 export function emptyBox(said: string, all: Medicine[]): { of: Medicine[]; whole: boolean; took: boolean } | undefined {
-  if (!all.length || /[?？]/.test(said)) return undefined; const s = told(said); if (TREATMENT.test(s) || NOT_SO.test(s)) return undefined; const more = MORE.test(s); if (!more && DOCTOR.test(s)) return undefined; if (!OUT.test(s) && !(more && ANY_END.test(s))) return undefined;
+  if (!all.length || /[?？]/.test(said) || NOT_AT_END.test(said.normalize('NFC'))) return undefined; const s = told(said); if (TREATMENT.test(s) || NOT_SO.test(s)) return undefined; const more = MORE.test(s); if (!more && DOCTOR.test(s)) return undefined; if (!OUT.test(s) && !(more && ANY_END.test(s))) return undefined;
   // "Calcium and D3", "Telma 2.5": what stands inside a name on record parts nothing.
   const known = [...new Set(all.map((m) => m.name.trim()))].filter((n) => /[,;.!]|\s/.test(n)).sort((x, y) => y.length - x.length), kept: string[] = []; let whole = said; for (const n of known) for (let at = whole.toLowerCase().indexOf(n.toLowerCase()); at >= 0; at = whole.toLowerCase().indexOf(n.toLowerCase())) { kept.push(whole.slice(at, at + n.length)); whole = `${whole.slice(0, at)}\ue000${kept.length - 1}\ue001${whole.slice(at + n.length)}`; }
   const parts = whole.split(/[,;.!।\n]+|(?<!\p{L})(?:and|so|aur|y|e|et|und)(?!\p{L}|\p{M})/iu).map((x) => x.replace(/\ue000(\d+)\ue001/g, (_, i: string) => kept[+i]).trim()).filter(Boolean), is = parts.map((x) => { const p = told(x); return { x, out: (OUT.test(p) && (more || (!took(x) && !MEAL.test(p)))) || (more && ANY_END.test(p)), more: MORE.test(p),

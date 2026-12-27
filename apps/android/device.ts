@@ -3,13 +3,15 @@
 //   node apps/android/device.ts emulator <folder>   in CI, with nobody there. Saves pictures in the folder
 // It talks to the app the way a computer over USB can: adb, and the web view's own debugging door, which only the debug build has.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { site } from '../front/build.ts';
 import { accountPdf, BIG, month } from '@vidura/money/fixtures';
 import { NO_SERVER } from '../web/e2e/opens.ts';
 import { inFront, toRing } from './in-front.ts';
+import { type Held, ourServer } from './our-server.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
@@ -83,6 +85,8 @@ const ringing = () => sh('dumpsys notification --noredact').split('NotificationR
 
 interface Answer { id: number; result?: { result?: { value?: unknown }; exceptionDetails?: { text: string; exception?: { description?: string; value?: unknown } } }; error?: { message: string }; method?: string; params?: { sessionId: string; targetInfo: { type: string } } }
 let socket: WebSocket | undefined, asked = 0, workers: string[] = [];
+/** Who answers what the app asks of Vidura's own address, instead of the internet (our-server.ts). */
+let answers: ((h: Held) => Promise<object>) | undefined;
 const waiting = new Map<number, (a: Answer) => void>();
 const pid = () => trySh(`pidof ${APP}`).split(' ')[0];
 async function connect() {
@@ -93,7 +97,7 @@ async function connect() {
     const pages = await (await fetch('http://127.0.0.1:9333/json')).json() as { type: string; url: string; webSocketDebuggerUrl: string }[], ours = pages.find((p) => p.type === 'page' && p.url.startsWith('https://localhost'));
     if (!ours) return false;
     socket = await new Promise<WebSocket>((ok, no) => { const w = new WebSocket(ours.webSocketDebuggerUrl); w.onopen = () => ok(w); w.onerror = () => no(new Error('no socket')); });
-    socket.onmessage = (e) => { const a = JSON.parse(String(e.data)) as Answer; if (a.method === 'Target.attachedToTarget' && a.params?.targetInfo.type === 'worker') workers.push(a.params.sessionId); waiting.get(a.id)?.(a); waiting.delete(a.id); };
+    socket.onmessage = (e) => { const a = JSON.parse(String(e.data)) as Answer; if (a.method === 'Target.attachedToTarget' && a.params?.targetInfo.type === 'worker') workers.push(a.params.sessionId); if (a.method === 'Fetch.requestPaused') { const h = a.params as unknown as Held; void answers?.(h).then((x) => send('Fetch.fulfillRequest', x), () => send('Fetch.failRequest', { requestId: h.requestId, errorReason: 'ConnectionRefused' })).catch(() => { /* the page has gone meanwhile */ }); } waiting.get(a.id)?.(a); waiting.delete(a.id); };
     return await page<number>('1', 2) === 1;                        // a page whose process has ended is still listed for a moment, and never answers
   });
 }
@@ -119,13 +123,14 @@ const reach = (address: string, worker?: string) => page<'reached' | 'stopped' |
 /** Asks the person's own records for a view, in the worker that holds them, for what no page shows yet. */
 const records = (view: string, input: object = {}) => core({ k: 'once', view, input });
 /** Anything the page itself may ask of the core, asked in the page's place. The steps of an answer that is still being found are passed over. */
-async function core(ask: { k: 'once' | 'run' | 'say' | 'agenda' } & Record<string, unknown>): Promise<string> {
+async function core(ask: { k: 'once' | 'run' | 'say' | 'agenda' | 'keys' } & Record<string, unknown>, seconds = 30): Promise<string> {
   const worker = await engine();
-  return page<string>(`new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); if (m.k === 'step') return; self.postMessage = real; ok(JSON.stringify(m)); };
-    self.dispatchEvent(new MessageEvent('message', { data: { ...${JSON.stringify(ask)}, n } })); })`, 30, worker);
+  // Held by name: a promise that only the debugging door waits for is thrown away with the next tidying of the memory.
+  return page<string>(`self.asked = new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); if (m.k === 'step') return; self.postMessage = real; ok(JSON.stringify(m)); };
+    self.dispatchEvent(new MessageEvent('message', { data: { ...${JSON.stringify(ask)}, n } })); })`, seconds, worker);
 }
 /** The same, and what came of it. */
-const told = async <T>(ask: Parameters<typeof core>[0]): Promise<T> => { const m = JSON.parse(await core(ask)) as { k: string; what?: string; out: T }; must(m.k !== 'fault', `the core said ${m.what}`); return m.out; };
+const told = async <T>(ask: Parameters<typeof core>[0], seconds?: number): Promise<T> => { const m = JSON.parse(await core(ask, seconds)) as { k: string; what?: string; out: T }; must(m.k !== 'fault', `the core said ${m.what}`); return m.out; };
 /** One call to one of our Kotlin plugins, as `android.ts` makes it. */
 const kotlin = <T>(plugin: string, method: string, o: object = {}, seconds = 30) => page<T>(`Capacitor.nativePromise(${JSON.stringify(plugin)}, ${JSON.stringify(method)}, ${JSON.stringify(o)}).catch((e) => { throw e.code || e.message; })`, seconds);
 const bar = () => until('the page is drawn', 30, () => page<boolean>("document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded'"));
@@ -419,6 +424,31 @@ await check('A damaged statement waits in the bell with its question, also after
   must((await records('haveOwe')).includes('Bank account 2'), 'the account is not in the records'); await picture('08-paper-filed'); return undefined;
 });
 
+// The way to our own server on this computer. The phone has no internet meanwhile, so nothing of this can reach the real one, and the app is the one that people get.
+const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); };
+if (!byHand) await check('A picture from another device opens on this phone, a paper from this phone opens there, and forgotten on one it is gone from both and from the server (#127)', async () => {
+  const [host] = site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts, s = await ourServer(host), fine = async (p: Promise<{ ok: boolean; line?: string }>) => { const got = await p; must(got.ok, got.line ?? 'refused'); }, meet = async () => { await s.other.wake(); }; let at = 'the other device begins';
+  /** Somebody looks at the app again. Without internet the phone has no open line, and hears of others only then or after some minutes. */
+  const looked = async () => page("self.dispatchEvent(new MessageEvent('message', { data: { k: 'front', at: performance.timeOrigin + performance.now() } }))", 30, await engine());
+  /** Our server answers this page. A page that was opened anew has to be told so again. */
+  const through = () => send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] });
+  try {
+    await fine(s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); await fine(s.other.keys({ step: 'wrote' }));
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0DAQGvZt8wAAAAAElFTkSuQmCC', 'base64'); await fine(s.other.run({ do: 'file', name: 'ladder.png', type: 'image/png', bytes: new Uint8Array(png), here: { to: 'notes' } }));
+    await until('the picture at the server', 30, async () => { await meet(); return await s.ask<number>('files') === 1; });
+    internet(false); answers = s.answer; at = 'the switch'; await start(); await page("localStorage.setItem('files', 'try')"); await ownDay(); await through(); at = 'the key on paper'; await fine(told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    at = 'the picture'; await page("location.hash = '#/notes'"); await until('the note on the phone', 60, () => page<boolean>("!!document.querySelector('.note-row a')")); await page("document.querySelector('.note-row a').click()");
+    await until('it says where the file lies', 60, () => page<boolean>("/Kept encrypted, on all your devices/.test(document.querySelector('.file-open')?.textContent ?? '')")); await tap('.file-open .file-name');
+    await until('the picture is drawn', 60, () => page<boolean>("document.querySelector('.file-open img')?.naturalWidth === 2")); await picture('08-file-from-another-device');
+    at = 'the paper'; const paper = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); share('vidura-try-cloud.pdf', paper); await connect(); await through(); const there = () => s.other.store.things('file').find((f) => f.name === 'vidura-try-cloud.pdf');
+    await until('the paper at the server', 90, async () => { await meet(); return there()?.cloud && await s.ask<number>('files') === 3; }); sh('rm /sdcard/Download/vidura-try-cloud.pdf');
+    const got = await s.other.run({ do: 'open', id: there()!.id }); must(got.file && Buffer.from(got.file.bytes).equals(paper), got.line ?? 'it is not the same paper');
+    // Forgotten there, and then here.
+    at = 'the forgetting';
+    await fine(s.other.run({ do: 'forget', id: s.other.store.things('note').find((n) => n.name === 'ladder')!.id })); await page("location.hash = '#/notes'"); await until('the note is gone here too', 60, async () => { await meet(); await looked(); return page<boolean>("!document.querySelector('.note-row a')"); });
+    await fine(told({ k: 'run', c: { do: 'forget', id: there()!.id } })); await until('nothing is left at the server', 60, async () => { await meet(); return !there() && await s.ask<number>('files') === 0; }); return undefined;
+  } catch (e) { await picture(`cloud-${at.replaceAll(' ', '-')}`); throw new Error(`${at}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }      // this phone belongs to nobody again
+});
 // An invented report. The LEAD's condition for switching this on (27 December): the whole way, from another app to an answer, and back out again.
 await check('A lab report shared from another app is read, asked about in the bell, kept after a yes, shown under Body, told when asked, and gone when it is forgotten', async () => {
   await start(); await example(); share('vidura-try-lab.pdf', BIG.pdf); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-lab.pdf');

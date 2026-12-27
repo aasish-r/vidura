@@ -1,5 +1,5 @@
 // One person, several browsers, and a server that is ours in every line: from the invite to a lost phone. Each door is a device of its own.
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { BrowserContext } from '@playwright/test';
@@ -311,6 +311,19 @@ test('forget everything: here, on the server, and the way back in with it', asyn
   await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });
 
+test('a picture handed over in one browser is opened in another, and forgotten in both; the server has it locked', { tag: '@anywhere' }, async ({ context }) => {
+  await context.addInitScript(() => { try { localStorage.setItem('files', 'try'); } catch { /* the empty page before ours */ } });      // the switch is off for everybody else (191)
+  const page = await context.newPage(), other = await context.newPage(); await begun(page); const key = await paperKey(page); await other.goto(at(TWO, '#/enter')); await typeKey(other, key); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW);
+  // Larger than one part, so that it goes in two, and a picture all the same: what stands behind the end of a PNG is not looked at.
+  const png = Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0DAQGvZt8wAAAAAElFTkSuQmCC', 'base64'), Buffer.from('zephyr quilt marmalade '.repeat(60_000))]);
+  await page.bringToFront(); await goes(page, '#/notes'); const window = page.waitForEvent('filechooser'); await page.locator('.clip').click(); await (await window).setFiles([{ name: 'ladder.png', mimeType: 'image/png', buffer: png }]);
+  const chip = (p: Page) => p.locator('.file-open', { hasText: 'ladder.png' }), note = async (p: Page) => { await goes(p, '#/notes'); await p.locator('.note-row a').first().click(); await expect(chip(p)).toBeVisible(SLOW); };
+  await note(page); await expect(chip(page)).toContainText('Kept encrypted, on all your devices', SLOW); await expect(async () => { await note(other); }).toPass(SLOW); await expect(chip(other)).toContainText('Kept encrypted, on all your devices', SLOW);
+  await chip(other).getByRole('button', { name: /^ladder\.png/ }).click(); const img = chip(other).getByRole('img'); await expect(img).toBeVisible(SLOW); expect(await img.evaluate((x: HTMLImageElement) => x.naturalWidth)).toBe(2);
+  const down = other.waitForEvent('download'); await chip(other).getByRole('button', { name: 'Save: ladder.png' }).click(); expect(readFileSync(await (await down).path()).equals(png)).toBe(true); await onlyLocked('zephyr quilt marmalade', 'ladder.png'); expect(await world<number>('files')).toBe(2);
+  // Forgotten in the browser that only looked at it: it goes at the server, and where it was handed over.
+  await button(other, 'Forget it').click(); await button(other, 'Forget it').click(); await expect.poll(() => world<number>('files'), SLOW).toBe(0); await expect(async () => { await goes(page, '#/notes'); await expect(page.locator('.note-row')).toHaveCount(0, { timeout: 500 }); }).toPass(SLOW);
+});
 test('somebody new with an ordinary invite: a tablet is not taken in, a word about a mistake arrives, and after "Forget everything" nothing is left here or there', async ({ context }) => {
   const page = await context.newPage(), was = Object.keys(await world<object>('changes')); await begun(page); const mine = async () => Object.keys(await world<object>('changes')).filter((x) => !was.includes(x)); await expect.poll(mine, SLOW).toHaveLength(1);
   await goes(page, '#/'); await say(page, 'Remind me to take my BP tablet at 8 every night'); await expect(says(page, /I am not ready for medicines yet\. Please keep the alarm you have for them\./)).toBeVisible(SLOW); await goes(page, '#/health'); await expect(page.locator('main')).not.toContainText('BP tablet');

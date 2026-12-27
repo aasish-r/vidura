@@ -63,7 +63,7 @@ export const L = {
   paper: {
     to: 'to', and: 'and', noReader: 'I cannot read papers here.',
     /** Kept, and what is in it was not read. That is said, and so is what would have been read. */
-    kept: (name: string, is: 'text' | 'picture' | 'file') => `I have kept ${name}. ${is === 'picture' ? 'It is a picture, and I cannot read what is in one.' : 'I could not read what is in it.'} What I can read is a statement of a bank, a card or a payment app${is === 'text' ? '' : ', as a PDF with text in it'}.`,
+    kept: (name: string, is: 'text' | 'picture' | 'file', labs?: true) => `I have kept ${name}. ${is === 'picture' ? 'It is a picture, and I cannot read what is in one.' : 'I could not read what is in it.'} What I can read is ${labs ? 'a lab’s report and ' : ''}a statement of a bank, a card or a payment app${is === 'text' ? '' : ', as a PDF with text in it'}.`,
   },
   /** Sentences under the question about a secret are on one device and in no copy. Said wherever that device is emptied, given up or taken along. */
   waitsToo: (n: number, how: 'goes' | 'shut') => { const it = n === 1 ? 'One sentence still waits' : `${upper(inWords(n))} sentences still wait`, one = n === 1; return `${it} here for your answer. ${how === 'goes' ? `${one ? 'It is' : 'They are'} on this device only, and ${one ? 'goes' : 'go'} too.` : `${one ? 'It is' : 'They are'} on this device only, so answer first if you want to keep ${one ? 'it' : 'them'}.`}`; },

@@ -5,7 +5,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, isMoney, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, type Wall, goesBy } from '@vidura/core';
-import { type Deed, again, type Answer, askFirst, blank, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, putIt, putOn, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
+import { type Deed, again, type Answer, askFirst, blank, BODY, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, putIt, putOn, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
@@ -35,6 +35,7 @@ import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
 import { takeBack } from './take-back.ts';
 import { asPlanned, untold } from './untold.ts';
+import type { Near } from './lab-said.ts';
 import { NotRead } from './not-read.ts';
 import { hushed, listed } from './hush.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
@@ -57,6 +58,10 @@ export interface Told {
   weighs?(): boolean;
   /** How the table of number words is fetched, when a test wants another way. */
   fetches?(): Promise<void>;
+  /** Whether a value that is told is written down: see `Options`. */
+  labs?: true;
+  /** The report that was handed over in the same breath, once it is read. */
+  report?(): Promise<Near | undefined>;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
   met(): void;
 }
@@ -185,6 +190,14 @@ export function turnsOf(o: Told): Turns {
       never(q, how) { const c = listed(o.ctx(at)), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
       async days(q) { const { ownDays, idsIn } = await import('./own-days.ts').catch(() => { throw new NotRead('the days could not be looked up'); }); const c = listed(o.ctx(at)), l = ownDays(c, q, id); if (l.days.some((d) => d.rows.some((r) => !c.s.get(r.id)))) l.partly = true; from(idsIn(l)); return l; },
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
+      async body(text) {
+        // Fetched with the first sentence of that kind. Without them it goes the usual way.
+        if (!BODY.test(text)) return undefined; const m = await import('./lab-said.ts').catch(() => undefined); if (!m) return undefined; const { askedOfLab, toldOfBody, toldOfLab } = m;
+        const c = o.ctx(at), got = await toldOfBody(c, text, async () => o.report?.(), !!o.labs) ?? (o.labs || c.s.things('line').some((t) => t.decimals !== undefined) ? await askedOfLab(c, text, !!o.labs) : undefined) ?? (o.labs ? await toldOfLab(c, text, () => idsFrom(o.ctx(), id)('do')) : undefined); if (!got) return undefined;
+        const { sums, recs, deeds, ...answer } = got; if (sums) kept.sums = sums; if (!get(id)) throw new Error('forgotten');
+        if (recs) { const ch = o.change((x) => x.s.commit(x.w.me, recs.map((r) => ({ ...r, from: [...r.from ?? [], { id, as: 'said' as const }] })), { from: id })); return { ...answer, ...(ch.ops.length ? { change: ch.at } : {}) }; }
+        return deeds ? { ...answer, deeds, change: (await hands.commit(deeds)).change } : answer;
+      },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
     return { hands, kept, why, behind };

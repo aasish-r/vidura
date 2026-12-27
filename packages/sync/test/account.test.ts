@@ -201,7 +201,7 @@ test('a stolen token alone reads locked boxes and does nothing else, however you
   const before = encode([t.space.log.map((r) => r.seq), t.space.rings.vault.changes.length, t.space.rings.sealed.changes.length, t.space.files.size, [...t.space.papers.values()]]);
   const tries: { [K in Call]?: In<K> } = {
     push: { items: [{ n: 1, box: junk }] }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: junk }, foldEnd: { snap: 1 }, ringAdd: { vault: [], sealed: [stranger.op] }, linkOpen: { name: rand(16) },
-    paperPut: { id: 'x', name: rand(16), note: rand(72) }, filePut: { file: rand(16), i: 0, parts: 1, box: junk }, fileDrop: { files: [file] }, tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [1] }, silence: { dev: 0 }, opens: { code: '' }, erase: { sure: true },
+    paperPut: { id: 'x', name: rand(16), note: rand(72) }, filePut: { file: rand(16), i: 0, parts: 1, box: junk }, fileDrop: { files: [file] }, tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [1] }, silence: { dev: 0 }, opens: { code: '' }, shelf: {}, erase: { sure: true },
   };
   for (const [name, body] of Object.entries(tries)) {
     assert.deepEqual(await call(name as Call, body as never, token), { no: 'proof' }, name);
@@ -376,4 +376,18 @@ test('a start needs no file for locking a key to a holder, and one that does not
     // Spoiled, or of another device: then the wrap in the ring is opened, as before.
     for (const bad of [rand(72), b.store.slot('key')!, new Uint8Array(3)]) { a.store.write({ slots: { key: bad } }); away(); await assert.rejects(t.device(a.store, a.wallet), Offline); back(); assert.ok(equal((await t.device(a.store, a.wallet)).account.lock.key, b.account.lock.key)); }
   } finally { back(); }
+});
+test('a second vault beside one\'s own can be shared (decision 212): each sees it and nothing of the other\'s, words written apart both stand, and whoever is taken out gets nothing new', async () => {
+  const t = new Town(), rounds = async (...d: Dev[]) => { for (let i = 0; i < 3; i++) for (const x of d) await x.sync.round(); }, self = (d: Dev) => d.account.holders.find((h) => h.me)!.id;
+  const meera = await t.device(), arjun = await t.device(); for (const d of [meera, arjun]) await d.account.begin(t.server.invite()); meera.say('the watch for his birthday'); arjun.say('a line of his own');
+  const hers = await t.device(), his = await t.device(); await hers.account.begin(t.server.invite()); const key = await onPaper(hers); hers.put('key', { name: key }); hers.put('milk', { name: 'Milk', text: 'two litres' });
+  await t.link(hers, his); await rounds(hers, his, meera, arjun); assert.equal(his.core.find('milk')?.name, 'Milk'); assert.deepEqual(his.hears(), ['two litres']); assert.deepEqual(arjun.hears(), ['a line of his own']);
+  his.put('milk', { text: 'three litres' }); hers.put('milk', { text: 'the blue one' }); await rounds(hers, his); assert.deepEqual(hers.hears(), ['the blue one', 'three litres']); assert.deepEqual(his.hears(), hers.hears()); assert.equal(hers.account.holderOf(his.core.device), self(his), 'from whom it came');
+  const tablet = await t.device(); assert.equal(await tablet.account.enterWithPaper(his.core.find('key')!.name), true); await rounds(tablet, hers, his); assert.equal(tablet.core.find('milk')?.name, 'Milk');
+  const kiran = await t.device(); await t.link(hers, kiran); await rounds(hers, kiran, his); assert.equal(kiran.core.find('milk')?.name, 'Milk'); await hers.account.refresh(); const lock = kiran.account.lock;
+  assert.equal(await hers.account.remove([self(kiran), hers.account.holders.find((h) => h.kind === 'paper')!.id]), true); const fresh = await onPaper(hers); hers.put('key', { name: fresh }); hers.put('new', { name: 'after Kiran' }); await rounds(hers, his, tablet);
+  await assert.rejects(kiran.sync.round(), Removed); assert.ok(!kiran.core.find('new')); assert.equal(await (await t.device()).account.enterWithPaper(key), false); for (const d of [his, tablet]) { assert.equal(d.core.find('key')?.name, fresh); assert.equal(d.core.find('new')?.name, 'after Kiran'); }
+  const shelf = [...t.server.spaces.values()].find((s) => s.rings.vault.ring!.members.has(self(hers)))!, row = shelf.log.at(-1)!; assert.throws(() => lock.open({ at: 'box', dev: row.dev, n: row.n }, row.box));
+  hers.forget('milk'); await rounds(hers, his, tablet); for (const d of [his, tablet]) assert.ok(!d.core.find('milk')?.name);
+  for (const w of t.wire) for (const x of ['Milk', 'watch', 'litres', 'after Kiran', key, fresh]) assert.ok(!Buffer.from(w.bytes).includes(Buffer.from(x)), w.call);
 });

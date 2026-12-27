@@ -20,7 +20,7 @@ async function two(times: string[] | 'needed' | 'none' = ['08:00'], n = 2, from 
     d.v = await d.e.vault({ seeds, host: 'app.example', clockwork: { now: () => t.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, later) => { m.heard(call, later); if (d.cut) throw new Offline('cut'); }) }); open.push(() => d.e.stop()); return d;
   }));
   const go = async (d: (typeof all)[number]) => { await d.v.go(); await d.e.idle(); await new Promise((yes) => { setTimeout(yes, 1); }); }, cut = () => { for (const d of all) d.cut = true; };
-  const meet = async () => { for (const d of all) d.cut = false; for (let i = 0; i < 4; i++) for (const d of all) await go(d); for (const d of all) assert.equal(d.e.store.face(), all[0].e.store.face(), 'the same records on both'); };
+  const meet = async (who = [...all.keys()]) => { const of = who.map((i) => all[i]); for (const d of of) d.cut = false; for (let i = 0; i < 4; i++) for (const d of of) await go(d); for (const d of of) assert.equal(d.e.store.face(), of[0].e.store.face(), 'the same records on both'); };
   await all[0].v.account.begin(server.invite()); await go(all[0]); await all[0].v.account.newPaper(); await all[0].v.account.wroteDown(); for (const d of all.slice(1)) { const s = newLinkSecret(), [old, fresh] = await Promise.all([all[0].v.account.linkOther(s), d.v.account.linkHere(s)]); await Promise.all([old.letIn(), fresh.come()]); }
   const at = (s: string) => { t.time = Math.max(t.time, Date.parse(`${s}:00+05:30`)); for (const d of all) d.e.tick(); };
   const say = async (i: number, text: string, acts: Partial<Done>[]) => {
@@ -86,9 +86,11 @@ test('put to another hour or taken away by hand after they have met, that is the
   }
 });
 test('put to another hour on a device that had not heard that it was one: what was put there is not lost', async () => {
-  for (const i of [0, 1]) {
-    const l = await two('needed', 3), e = l.e[2]; await l.say(i, 'at 8:10', took('08:10')); await l.meet(); l.cut(); const [h] = e.store.between(D, D).filter((x) => x.act === 'do' && x.state === 'done'); await l.say(1 - i, 'at 8:10', took('08:10')); e.change(() => e.store.commit('me', [{ ...h, when: { day: D, start: `${D}T08:40` } }]));
-    await l.meet(); assert.ok(l.marks(0).includes('08:40'), l.marks(0).join());
+  // The record that a third device knows is the one that is taken off, in one try of two: the lower id stays. So it is tried until it was.
+  for (let i = 0, done = 0; done < 2; i++) {
+    assert.ok(i < 40, 'chance never took it off'); const l = await two('needed', 3), e = l.e[2]; await l.say(0, 'at 8:10', took('08:10')); await l.meet(); l.cut(); const [h] = e.store.between(D, D).filter((x) => x.act === 'do' && x.state === 'done');
+    await l.say(1, 'at 8:10', took('08:10')); e.change(() => e.store.commit('me', [{ ...h, when: { day: D, start: `${D}T08:40` } }])); await l.meet([0, 1]); assert.deepEqual(l.marks(0), ['08:10']); if (!l.e[0].store.isOff(h.id)) continue; done++;
+    await l.meet(); l.both(['08:10', '08:40']);
   }
 });
 test('forgotten on one device, the other record of it goes too, and its name with it', async () => {

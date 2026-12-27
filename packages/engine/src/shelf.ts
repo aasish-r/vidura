@@ -6,17 +6,18 @@ import type { Clockwork, Seeds, Transport } from '@vidura/sync';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import { apart, dropped } from './shelf-sql.ts';
 import type { Sql } from './sql.ts';
+import type { Watched } from './news.ts';
 import { openVault, type Vault } from './vault.ts';
 import type { Ctx } from './views/types.ts';
 
 /** All that goes to others of a thing. Whatever is not named here stays: where it came from, the sentence, what stood there before, what it is about, which goal it serves. */
-export const SHARED = ['role', 'name', 'text', 'state', 'due', 'minutes', 'holder'] as const;
+export const SHARED = ['role', 'name', 'text', 'state', 'due', 'minutes', 'holder', 'meant'] as const;
 export const MOST_PEOPLE = 8, LONGEST_NAME = 200, LONGEST_TEXT = 2000;
 const ROLES = new Set(['task', 'note', 'known']);
 
 export interface ShelfPerson { id: Id; name: string; me: boolean; devices: Id[] }
 /** `by`: who wrote it, known from the device it came from and not from what it says. `also`: other versions of its words, written apart, that nobody has settled. */
-export interface ShelfItem { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: ShelfPerson | null; by?: ShelfPerson; made: string; day?: string; also?: string[] }
+export interface ShelfItem { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: ShelfPerson | null; /** Somebody was asked by name to take it, and has not said yes or no. */ asked?: ShelfPerson; by?: ShelfPerson; made: string; day?: string; also?: string[] }
 /** `over`: nothing new comes here any more. `left`: this person went. `out`: somebody took them out, or the shelf is gone. */
 /** `called`: what this person calls it for themselves. The others never hear of it. */
 export interface Shelf { id: string; name: string; called?: string; over?: 'left' | 'out'; people: ShelfPerson[]; items: ShelfItem[]; waiting: number }
@@ -28,6 +29,8 @@ export class NotShared extends Error { override name = 'NotShared'; readonly why
 
 /** The record in the person's own vault. `door`: the shelf's key on paper, which lets their next device in. `dev_…`: which holder of the shelf each of their devices is. An older version keeps all this and shows none of it. */
 type Mine = Thing & { door: string; who: Id; over?: 'left' | 'out'; called?: string; [dev: `dev_${string}`]: Id | undefined };
+/** `meant`: a field of a shelf alone: the id there of the one person who is asked by name. An older app keeps it and shows nothing of it. */
+export type Asking = Partial<Thing> & { meant?: Id };
 interface Around {
   sql: Sql; transport(): Promise<Transport>; host: string; clock(): number; random(n: number): Uint8Array; zone: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void>;
   ctx(): Ctx; /** The person's own records, and one change to them. */ own(): Store; change(work: (s: Store) => void): void; refresh(): void;
@@ -90,12 +93,14 @@ export function shelvesOf(o: Around) {
     const s = one.life.store, at = s.wrote(id, 'role'), device = at?.slice(11); if (!device) return undefined; const holder = one.vault.account.holderOf(device); if (device === s.device) return all.find((p) => p.me); if (!holder) return undefined;
     const who = s.find(`${DEV}${holder}`)?.about; return all.find((p) => p.devices.includes(holder)) ?? (typeof who === 'string' ? { id: who, name: line(s.find(who)?.name, 80), me: false, devices: [] } : undefined);
   };
+  /** Being asked is no yes: it stands "no one yet" until they take it. Whoever has gone is asked no more. */
+  const askedOf = (t: Thing & { meant?: unknown }, all: ShelfPerson[]): { asked?: ShelfPerson } => { const p = t.role === 'task' && t.state !== 'done' && !t.holder ? all.find((x) => x.id === t.meant) : undefined; return p ? { asked: p } : {}; };
   const live = (t: Thing | undefined): t is Thing => !!t && !t.gone && ROLES.has(t.role) && typeof t.name === 'string';
   function view(one: One): Shelf {
     if (one.at) return one.at.view; const s = one.life.store, all = people(one), mine = mineOf(one.sid!);
     const items = [...s.things()].filter(live).map((t): ShelfItem => {
       const text = words(t.text), also = [...s.versions(t.id, 'name'), ...s.versions(t.id, 'text')].map((v) => words(v.v)).filter(Boolean), by = writer(one, all, t.id);
-      return { id: t.id, role: t.role as ShelfItem['role'], name: line(t.name, LONGEST_NAME) || '…', ...(text ? { text } : {}), done: t.state === 'done', ...(t.holder === undefined ? {} : { holder: all.find((p) => p.id === t.holder) ?? null }), ...(by ? { by } : {}), made: line(t.made, 16), ...(typeof t.due?.day === 'string' ? { day: line(t.due.day, 10) } : {}), ...(also.length ? { also } : {}) };
+      return { id: t.id, role: t.role as ShelfItem['role'], name: line(t.name, LONGEST_NAME) || '…', ...(text ? { text } : {}), done: t.state === 'done', ...(t.holder === undefined ? {} : { holder: all.find((p) => p.id === t.holder) ?? null }), ...askedOf(t, all), ...(by ? { by } : {}), made: line(t.made, 16), ...(typeof t.due?.day === 'string' ? { day: line(t.due.day, 10) } : {}), ...(also.length ? { also } : {}) };
     }).sort((a, b) => (a.made + a.id < b.made + b.id ? -1 : 1));
     const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.called ? { called: mine.called } : {}), ...(mine?.over ? { over: mine.over } : {}), people: all, items, waiting: one.vault.account.vault ? one.vault.unsent() : 0 }; one.at = { view: v, for: v.id }; return v;
   }
@@ -186,12 +191,14 @@ export function shelvesOf(o: Around) {
       } catch (e) { drop(n); throw e; }
     },
     /** Something new, or a copy of something of one's own: only what stands in `SHARED` is taken, whatever else is handed in. */
-    add(sid: string, things: Partial<Thing>[]): string {
-      const { one, who } = ready(sid), as = newId(), recs = things.map((t, i) => { const x = Object.fromEntries(SHARED.flatMap((f) => (t[f] === undefined ? [] : [[f, t[f]]]))) as Partial<Thing>; if (!ROLES.has(x.role ?? '')) x.role = 'note'; if (!x.name?.trim()) throw new NotShared('none'); if (x.name.length > LONGEST_NAME || (x.text?.length ?? 0) > LONGEST_TEXT) throw new NotShared('long'); if (x.role === 'task') { x.state ??= 'open'; x.holder = null; } else delete x.holder; return { ...x, id: `${as}${String(i).padStart(3, '0')}`, by: who, via: 'said', made: now(one) } as Rec; });      // in the order they were said, on every device
+    add(sid: string, things: Asking[]): string {
+      const { one, who } = ready(sid), as = newId(), recs = things.map((t, i) => { const x = Object.fromEntries(SHARED.flatMap((f) => (t[f] === undefined ? [] : [[f, t[f]]]))) as Asking; if (!ROLES.has(x.role ?? '')) x.role = 'note'; if (!x.name?.trim()) throw new NotShared('none'); if (x.name.length > LONGEST_NAME || (x.text?.length ?? 0) > LONGEST_TEXT) throw new NotShared('long'); if (x.role === 'task') { x.state ??= 'open'; x.holder = null; if (!people(one).some((p) => !p.me && p.id === x.meant)) delete x.meant; } else { delete x.holder; delete x.meant; } return { ...x, id: `${as}${String(i).padStart(3, '0')}`, by: who, via: 'said', made: now(one) } as Rec; });      // in the order they were said, on every device
       return token(sid, change(one, (s) => s.commit(who, recs)));
     },
-    /** `take`: I do it. `give`: nobody has it. */
-    mark(sid: string, id: Id, how: 'done' | 'open' | 'take' | 'give'): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t)) throw new NotShared('none'); return token(sid, change(one, (s) => s.commit(who, [{ ...t, ...(how === 'done' || how === 'open' ? { state: how } : { holder: how === 'take' ? who : null }) }]))); },
+    /** Asks one person by name to take it. Their phone may ring for that, and for nothing else (docs/decisions/212). */
+    ask(sid: string, id: Id, of: Id): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t) || t.role !== 'task' || !people(one).some((p) => !p.me && p.id === of)) throw new NotShared('none'); return token(sid, change(one, (s) => s.commit(who, [{ ...t, meant: of } as Asking as Thing]))); },
+    /** `take`: I do it. `give`: nobody has it. Whichever it is, whoever was asked has their answer. */
+    mark(sid: string, id: Id, how: 'done' | 'open' | 'take' | 'give'): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t)) throw new NotShared('none'); return token(sid, change(one, (s) => s.commit(who, [{ ...t, meant: undefined, ...(how === 'done' || how === 'open' ? { state: how } : { holder: how === 'take' ? who : null }) } as Asking as Thing]))); },
     edit(sid: string, id: Id, set: { name?: string; text?: string }): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t)) throw new NotShared('none'); if ((set.name?.length ?? 0) > LONGEST_NAME || (set.text?.length ?? 0) > LONGEST_TEXT) throw new NotShared('long');
       return token(sid, change(one, (s) => { let c = s.commit(who, [{ ...t, ...set }]); for (const f of ['name', 'text'] as const) if (set[f] !== undefined && s.versions(id, f).length) c = s.settle(who, id, f, set[f]); return c; })); },      // of two that were written apart the one they chose stands, also when it is the one on top
     /** Off the shelf for everybody. What somebody has read they have read. */
@@ -213,6 +220,8 @@ export function shelvesOf(o: Around) {
     /** For the tests and for whoever waits: everything sent, taken in and seen to. */
     async round(): Promise<void> { for (const one of open.values()) if (one.sid && !mineOf(one.sid)?.over) await one.vault.go().catch(() => {}); await tendAll(); for (const one of open.values()) if (one.sid && !mineOf(one.sid)?.over) await one.vault.go().catch(() => {}); },
     wake(): void { for (const one of open.values()) if (one.sid && !mineOf(one.sid)?.over) void one.vault.go().catch(() => {}); tendSoon(); },
+    /** What a closed phone may hold of each group that is open here: enough to see that this person was asked by name. */
+    watched(): Omit<Watched, 'title' | 'text' | 'go'>[] { return [...open.values()].flatMap((one) => { const mine = one.sid ? mineOf(one.sid) : undefined, r = mine && !mine.over ? one.vault.reading() : undefined; return r ? [{ id: one.sid!, space: b64(r.space), token: r.token, after: r.after, epoch: r.epoch, key: b64(r.key), who: mine!.who, asked: view(one).items.filter((t) => t.asked?.me).map((t) => t.id) }] : []; }); },
     stop(): void { over = true; for (const one of open.values()) one.vault.stop(); },
     end(): void { over = true; for (const one of open.values()) one.vault.end(); },
   };

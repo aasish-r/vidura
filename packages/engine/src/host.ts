@@ -46,6 +46,7 @@ import type { Secrets } from '@vidura/money';
 import type { Open } from '@vidura/sync';
 import type { Shelves } from './shelf.ts';
 import type { Held } from './groups.ts';
+import type { Watched } from './news.ts';
 import type { GroupBack, GroupStep } from './views/groups.ts';
 import { ON as SHELVES } from './shelves-on.ts';
 import type { Ctx, Place } from './views/types.ts';
@@ -651,6 +652,8 @@ export function createEngine(given: Options): Host {
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
     agenda: (draw: (a: Agenda) => void) => watching((c) => agendaOf(listed(c)), draw as never),
+    // For the phone alone, and only once the groups are open: until then nobody knows which there are, and nothing is said.
+    news: (draw) => watching(() => (over || adrift ? null : groups?.now() ? groups.news() : !(o.shelves ?? SHELVES) || !shares() ? [] : null), ((all: Watched[] | null) => { if (all) draw(all); }) as never),
     async take(facts, bytes) {
       const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch (e) { mistake(e); /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
     },

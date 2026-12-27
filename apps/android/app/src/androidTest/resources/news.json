@@ -1,0 +1,31 @@
+{
+ "about": "One invented group, made by packages/engine/test/shelf-town.ts: something was added, and then Kiran was asked by name. The keys were made for this file and open nothing else.",
+ "group": {
+  "id": "36gnTUy_GByLCmkv",
+  "space": "9CkUD_0ZLpf-Zwx0dAviFOE5D-g_IKcQH44TVCHUmqk",
+  "token": "36gnTUy_GByLCmkvgqSpDIXeaytOtlzhEND6QO1ko2A.Y79Y_3utnpgBSbyw8G96BFfGytWHegiFP8HkSYhvlKRsnGI4Gn73kaHxqDLnq3KI",
+  "after": 4,
+  "epoch": 1,
+  "key": "7Wf_JNVBy4xNtQClQRTg2LBHqv_uvdjSWFdC3Wp-TMw",
+  "who": "who:7bh6rt15dht3u7ji",
+  "asked": [],
+  "title": "Something new in The family",
+  "text": "You were asked to take something.",
+  "go": "{\"to\":\"group\",\"id\":\"36gnTUy_GByLCmkv\"}"
+ },
+ "first": 1,
+ "rows": [
+  {
+   "seq": 5,
+   "dev": 0,
+   "n": 3,
+   "box": "AQEAAAABlN3jnBC80mlBvosKPtNkGRh8O6TBTBgM73d1tt_OUVCgPSqv12Bpa6Oy1LDI_7ETIfDV8QX4Am3DE9wfyrYSJyl3wt8daJ9nQeGiPnIqcG0CjSJX5fdrzNMV9OJI_lXOY_CWcp-GTIWaHqqNCX3-JD4vHyS0bdzgNvxagdLt-TdmuW78yWHx0hJSDmRy4IGBGw3K5yIKJYSN5bteQ08IddkY4-wLrsuj8FGivO-N8YL43bzfkh0BPk5kE1PaOXRRcrDicH5XrR_5uxoEPrxJk2eYJFmRC2bmUfItl0sVz1k66X-VAHsT7bbx9dSI-6a5fy1v-zrKkzL-hpI3f0hHAFIX0Nefs1ac5pCGHQjMHk47WacrpgzH6C1A74omWacHe3FMdcRQuLU"
+  },
+  {
+   "seq": 6,
+   "dev": 0,
+   "n": 4,
+   "box": "AQEAAAABcP6yod1DGSnGcl7OQvFhjYFHhGTVJLH_onofF5OE8guq0AmmYkqD3DY1reLwwmbTRsiA8lcBKjWy7ciXqG366LAvfhta_2HCuzy8c_TnTMjqCWwJC0Oi5f1nSsVpohEff9Jbv6rJFwFvqNY3lvmWySqgxRprqNuVyOWJQa3669I1BQ7NQfJbiGjy35g_V3PAxanx7-rgu39OFGSf-3iLAYTEGonddX-3gBno2h-XmrDHDIs7BHvnyXIiHIlv2IsPPf3hiEFuHyzlvGlLwaLv58sbhPNZOYYjWx2avXPEMMVBQle6WmHGyCim5gl4lO6QeUhTH2t8CABoyHAqbufVY7bSk1hQFjXGfgnorqvv2fCoAc8GsFnhpWM5gRSxZElj97bsJxE6aZY"
+  }
+ ]
+}

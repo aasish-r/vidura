@@ -7,6 +7,8 @@ export const G = {
   foot: 'Two people or eight, it works the same way. Leave a group when you move out: the others keep the list, and you get nothing new.',
   gone: 'There is no such group on this device.', opening: 'Your groups are being opened.',
   left: 'You left this group. What stood here stays with you, and nothing new comes.', out: 'Nothing new comes here any more. This was ended, or somebody took you out. What stood here stays.',
+  /** On the phone while the app is closed. The first is all that a locked screen shows, and neither says who asked or for what (the lead, 27 December). */
+  news: (g: string) => ({ title: `Something new in ${g || 'a group'}`, text: 'You were asked to take something.' }),
   alone: 'only you so far', someone: 'Somebody', you: 'you', nobody: 'no one yet', asked: (who: string) => (who ? `${who} was asked` : 'you were asked'), take: 'I’ll take it', give: 'Give it back',
   sees: 'The others see it the next time they open Vidura. Nobody’s phone buzzes.', only: 'Each group sees only its own part.', onlyOf: (g: string) => `Only the people in ${g} see this. Your other groups know nothing of it.`,
   waits: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'change goes' : 'changes go'} out when there is a connection.`, invite: 'Invite somebody', leave: 'Leave this group', letGo: 'Clear it away',

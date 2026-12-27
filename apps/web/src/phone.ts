@@ -110,6 +110,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
       for (const f of facts) if (f.source === 'share' && f.kind === 'text') { await offer(f.body.text); offered.push(f.id); } else rest.push(f);
       return rest.length ? [...offered, ...await e.take(rest, bytes)] : offered;   // the engine may still be opening. An app that is closed in that time would put the same words in the bar twice
     },
+    ...(e.news ? { news: (draw: Parameters<NonNullable<Engine['news']>>[0]) => e.news!(draw) } : {}),
     agenda: (draw) => e.agenda((a) => { draw(a); tell(may); void mayRing(p, a); }),   // said again each time: the engine may be a new one
   });
   const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; });

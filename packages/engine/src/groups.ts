@@ -9,6 +9,7 @@ import { LinkFailed, Offline, Resting, SaidNo } from '@vidura/sync';
 import { type Meeting, readLink, type Shelf, type ShelfItem, type ShelfPerson, type Shelves } from './shelf.ts';
 import { type Gathered, gather, type Lends, sharedBy } from './shelf-hands.ts';
 import type { Hands } from '@vidura/assistant';
+import type { Watched } from './news.ts';
 import type { GroupBack, GroupFace, GroupFrom, GroupPerson, GroupRow, GroupStep, GroupViews } from './views/groups.ts';
 import type { Ctx, Impl } from './views/types.ts';
 
@@ -124,7 +125,7 @@ export function hold(h: Omit<Lends, 'o'> & { o: Options; /** Is the switch on, a
   };
   const steps = stepsOf({ shelves: open, ctx: h.ctx, mistake: h.mistake });
   return {
-    open, step: steps.step, now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, sharing: (at: () => Ctx): Hands['shelves'] => shelves && sharedBy(shelves, at),
+    open, step: steps.step, now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, news: (): Watched[] => (shelves ? shelves.watched().map((w) => ({ ...w, ...G.news(shelves!.all().find((g) => g.id === w.id)?.name ?? ''), go: JSON.stringify({ to: 'group', id: w.id }) })) : []), sharing: (at: () => Ctx): Hands['shelves'] => shelves && sharedBy(shelves, at),
     run: async (cmd: Tap): Promise<Done> => groupDone(await open(), cmd, h.mistake),
     async out(): Promise<void> { await steps.end(); await shelves?.outOfAll(); shelves = undefined; opening = undefined; },
     stop(): void { void steps.end(); shelves?.stop(); },

@@ -6,6 +6,7 @@ import type { Clockwork, Seeds, Transport } from '@vidura/sync';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import { apart, dropped } from './shelf-sql.ts';
 import type { Sql } from './sql.ts';
+import type { Watched } from './news.ts';
 import { openVault, type Vault } from './vault.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -219,6 +220,8 @@ export function shelvesOf(o: Around) {
     /** For the tests and for whoever waits: everything sent, taken in and seen to. */
     async round(): Promise<void> { for (const one of open.values()) if (one.sid && !mineOf(one.sid)?.over) await one.vault.go().catch(() => {}); await tendAll(); for (const one of open.values()) if (one.sid && !mineOf(one.sid)?.over) await one.vault.go().catch(() => {}); },
     wake(): void { for (const one of open.values()) if (one.sid && !mineOf(one.sid)?.over) void one.vault.go().catch(() => {}); tendSoon(); },
+    /** What a closed phone may hold of each group that is open here: enough to see that this person was asked by name. */
+    watched(): Omit<Watched, 'title' | 'text' | 'go'>[] { return [...open.values()].flatMap((one) => { const mine = one.sid ? mineOf(one.sid) : undefined, r = mine && !mine.over ? one.vault.reading() : undefined; return r ? [{ id: one.sid!, space: b64(r.space), token: r.token, after: r.after, epoch: r.epoch, key: b64(r.key), who: mine!.who, asked: view(one).items.filter((t) => t.asked?.me).map((t) => t.id) }] : []; }); },
     stop(): void { over = true; for (const one of open.values()) one.vault.stop(); },
     end(): void { over = true; for (const one of open.values()) one.vault.end(); },
   };

@@ -133,6 +133,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       done: (ids) => call('Inbox', 'done', { ids }),
       bytes,
     },
+    news: { set: (all) => call('News', 'set', { all: JSON.stringify(all) }) },
     reminders: {
       leave: () => call('Reminders', 'leave'), ask: () => call('Reminders', 'ask'),
       set: (agenda: Agenda) => call('Reminders', 'set', { agenda: JSON.stringify(agenda) }),

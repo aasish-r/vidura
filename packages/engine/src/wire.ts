@@ -32,7 +32,7 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
   sqlite?: true }
 export type Ask =
-  | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'stop'; n: number }
+  | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'news'; n: number } | { k: 'stop'; n: number }
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
   | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
   | { k: 'groups'; n: number; s: GroupStep } | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true | 'cancelled'; lock?: 'yes' | 'no' | 'none' }
@@ -114,6 +114,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
     watch: (view, input, draw, failed) => watching((k) => ({ k: 'watch', n: k, view, input }), draw as never, failed),
     status: (draw, failed) => watching((k) => ({ k: 'status', n: k }), draw as never, failed),
     agenda: (draw) => watching((k) => ({ k: 'agenda', n: k }), draw as never),
+    news: (draw) => watching((k) => ({ k: 'news', n: k }), draw as never),
     // The files go along, because a function cannot cross to a worker. Handing facts over twice is harmless, so this is sent again to a new worker.
     take: async (facts, bytes) => { const files: [string, Bytes | null][] = []; for (const f of facts) if (f.source === 'share' && f.kind === 'file') files.push([f.id, await bytes(f.id)]); return ask((k) => ({ k: 'take', n: k, facts, files })); },
     once: (view, input) => ask((k) => ({ k: 'once', n: k, view, input })),
@@ -129,7 +130,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
  * An engine can be taken away and another attached (the database moved to another tab and came back): every watch goes on by itself.
  */
 export function serve(port: Port): { attach(e: Engine): void; detach(): void; say(s: Status): void; look(s: Status, day: (d: string) => Promise<unknown> | undefined): void; drop(last?: boolean): void; readonly shell: Shell } {
-  interface Held { ask: Extract<Ask, { k: 'watch' | 'status' | 'agenda' }>; last?: string; stop?: () => void }
+  interface Held { ask: Extract<Ask, { k: 'watch' | 'status' | 'agenda' | 'news' }>; last?: string; stop?: () => void }
   let engine: Engine | undefined, sent: { day: string; key: string } | undefined, glimpsed: ((d: string) => Promise<unknown> | undefined) | undefined; const held = new Map<number, Held>(), waiting: Ask[] = [];
   const seeds = new Map<number, { yes(s: Uint8Array | null): void; no(e: Error): void }>(); let asked = 0, closed = false;
   const locks = new Map<number, (s: 'yes' | 'no' | 'none') => void>();
@@ -138,7 +139,7 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
   const refuse = (m: Ask) => { if (m.k === 'once' || m.k === 'run' || m.k === 'keys' || m.k === 'groups' || m.k === 'say' || m.k === 'take') tell({ k: 'fault', n: m.n, what: 'NotOpen' }); };
   const begin = (h: Held) => {
     const draw = (out: unknown) => { const key = canon(out); if (key !== h.last) { h.last = key; tell({ k: 'draw', n: h.ask.n, out }); } }, failed = () => { delete h.last; tell({ k: 'failed', n: h.ask.n }); };
-    h.stop = h.ask.k === 'status' ? engine!.status(draw, failed) : h.ask.k === 'agenda' ? engine!.agenda(draw) : engine!.watch(h.ask.view, h.ask.input as never, draw, failed);
+    h.stop = h.ask.k === 'status' ? engine!.status(draw, failed) : h.ask.k === 'agenda' ? engine!.agenda(draw) : h.ask.k === 'news' ? engine!.news!(draw) : engine!.watch(h.ask.view, h.ask.input as never, draw, failed);
   };
   /** A day, from what could be read quickly. The same words are not sent twice when the engine says them too. */
   const glance = (h: Held) => { if (h.ask.k !== 'watch' || h.ask.view !== 'day') return; const { day } = h.ask.input as { day: string }; if (sent?.day === day) { h.last = sent.key; return; } void glimpsed?.(day)?.then((out) => { if (!engine && held.get(h.ask.n) === h) { h.last = canon(out); tell({ k: 'draw', n: h.ask.n, out }); } }, () => {}); };
@@ -148,7 +149,7 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
     if (m.k === 'seed' && locks.has(m.n)) { locks.get(m.n)!(m.lock ?? 'no'); locks.delete(m.n); return; }
     if (m.k === 'seed') { const w = seeds.get(m.n); seeds.delete(m.n); if (m.failed) w?.no(new Error(m.failed === 'cancelled' ? 'cancelled' : 'the phone could not open its lock')); else w?.yes(m.seed); return; }
     if (m.k === 'open' || m.k === 'sqlite' || m.k === 'front' || m.k === 'away') return;                               // for the worker itself
-    if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); else glance(h); return; }
+    if (m.k === 'watch' || m.k === 'status' || m.k === 'agenda' || m.k === 'news') { const h: Held = { ask: m }; held.set(m.n, h); if (engine) begin(h); else if (shown && m.k === 'status') tell({ k: 'draw', n: m.n, out: shown }); else glance(h); return; }
     if (m.k === 'stop') { held.get(m.n)?.stop?.(); held.delete(m.n); return; }
     if (!engine) { if (closed || shut(shown)) refuse(m); else waiting.push(m); return; }
     if (m.k === 'once') answer(m.n, engine.once(m.view, m.input as never));

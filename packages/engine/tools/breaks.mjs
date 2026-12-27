@@ -13,7 +13,7 @@ if (process.env.BREAK_ONE) {                                      // inside the 
   registerHooks({ load: (u, context, next) => { const got = next(u, context); if (u.split('?')[0] !== url) return got; appendFileSync(seen, 'x'); return { ...got, source: String(got.source).replace(from, () => to) }; } });
 } else {
   const since = process.argv[2] === '--since';
-  await main((since ? process.argv[4]?.replace(/^--count$/, '') : process.argv[2]) ?? '', since ? process.argv[3] ?? 'origin/main' : '');
+  await main((since ? process.argv.slice(4).find((a) => !['--count', '--careful'].includes(a)) : process.argv[2]) ?? '', since ? process.argv[3] ?? 'origin/main' : '');
 }
 
 async function main(only, since) {
@@ -237,8 +237,17 @@ const BREAKS = [
   ['a sentence that was put back before "Only today" was taken back counts as put back after it', 'packages/engine/src/twins.ts', 'y.at > when && put(', 'put(', 'held', 'after "Only today" was'],
   ['after a month a sentence that is put back brings what "No" had replaced', 'packages/engine/src/twins.ts', "if (lifted.size) c.s.commit(", "if (false) c.s.commit(", 'held', 'more than a month ago'],
   ['a medicine that begins tomorrow is said to ring at an hour of today', 'packages/engine/src/doses.ts', '(out || quiet || begins)', '(out || quiet)', 'held', 'set anew in the evening'],
-  ['"take out 2 chairs" is asked about 2 October', 'packages/assistant/src/days-said.ts', 'AWORD.test(b) && !/', 'false && !/', 'what-repeats', 'name no month'],
-  ['"5 de out" is no day any more', 'packages/assistant/src/days-said.ts', '(?:\\d{1,2}|de|di|[ºª])$/i.test(before)', 'x$/i.test(before)', 'what-repeats', 'name no month'],
+  ['a week on Friday is this Friday', 'packages/assistant/src/says-when.ts', 'PHRASE.test(said)', 'false', 'day-phrases', 'is that day, whoever reads it'],
+  ['3/4 is filed as the way of the country has it', 'packages/assistant/src/day-phrases.ts', 'return all.length > 1 ? { could: all }', 'return all.length > 1 ? { day: all[0] }', 'day-phrases', '3/4 is asked in every country'],
+  ['the end of the month is filed as its last day', 'packages/assistant/src/day-phrases.ts', 'return x.length > 1 ? { could: x }', 'return x.length > 1 ? { day: x[0] }', 'day-phrases', 'two readings of a day'],
+  ['a day that only a model wrote is filed', 'packages/assistant/src/turn.ts', 'if (other && (await daysSaid())', 'if (other || (await daysSaid())', 'day-phrases', 'only the person knows'],
+  ['a tablet on 3/4 is filed for one of the two', 'packages/assistant/src/turn.ts', 'if (!often && !times && saysPhrase(said) &&', 'if (false && saysPhrase(said) &&', 'day-phrases', 'a medicine on a day with two readings'],
+  ['the question about the day of a tablet does not ring', 'packages/assistant/src/turn.ts', 'wonder(q.text, q.options, q.pending, [when.at]); continue; }\n      if (often)', 'wonder(q.text, q.options, q.pending); continue; }\n      if (often)', 'day-phrases', 'a medicine on a day with two readings'],
+  ['a reminder for next week at five is said and never rings', 'packages/assistant/src/turn.ts', 'when.at && !when.day && (when.week || when.month)) {', 'false) {', 'day-phrases', 'asked for its day, because'],
+  ['a date with an hour is a card number', 'packages/assistant/src/sealed.ts', '.replace(DATED,', '.replace(/(?!)/g,', 'day-phrases', 'no card number'],
+  ['somebody of fourteen is taken for a date', 'packages/assistant/src/guard.ts', '|Mai(?:$|[.,]|', '|Mai(?:$|[.,]| [a-z]|', 'day-phrases', 'refuses nothing'],
+  ['"take out 2 chairs" is asked about 2 October', 'packages/assistant/src/days-said.ts', '!AWORD.test(bare(w)) ||', 'true ||', 'what-repeats', 'name no month'],
+  ['"5 de out" is no day any more', 'packages/assistant/src/days-said.ts', '(?:de|di|[ºª])$/i.test(before) ||', 'x$/i.test(before) ||', 'what-repeats', 'name no month'],
   ['days that are put back bring the hour of the sentence with them', 'packages/engine/src/commands.ts', 'asItWas(c, x, left0[i]);', '', 'held', 'and put back again are there again'],
   ['somebody\'s own days are written over when others are put back', 'packages/engine/src/twins.ts', "since.every((y) => y.say === EVENED)", 'true', 'held', 'and put back again are there again'],
   ['what "No" had replaced rings beside what is left of it', 'packages/engine/src/twins.ts', 'if (away.length) c.s.commit(', 'if (false) c.s.commit(', 'held', 'and it rings once'],
@@ -522,7 +531,7 @@ const BREAKS = [
   ['two currencies of a plan are added up', 'packages/engine/src/answers/paid.ts', "by.get(e.unit!) ?? { n: 0, times: 0 }; by.set(e.unit!,", "by.get('INR') ?? { n: 0, times: 0 }; by.set('INR',", 'plan-money', 'two currencies are never added up'],
   ['a tablet is lost in the name of what was paid for', 'packages/assistant/src/for-plan.ts', "if (m && (/[,;:]|", "if (m && said === '' && (/[,;:]|", 'plan-money', 'a dose beside money is never lost'],
   ['the words of a note go along with the next sentence', 'packages/engine/src/turns.ts', "it.role === 'note' ? 'Noted.'", "it.role === 'person' ? 'Noted.'", 'yes', 'a no ends what waited before it'],
-  ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "forPlans(noCount(read, said, h), said, h.me)", "forPlans(read, said, h.me)", 'who-meant', 'two to four can be one dose'],
+  ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "counted1 = noCount(read, said, h)", "counted1 = read", 'who-meant', 'two to four can be one dose'],
   ['three tablets are the one that is due', 'packages/assistant/src/who-meant.ts', " || (countOf(said)?.n ?? 0) > 1)", ")", 'who-meant', 'two to four can be one dose'],
   ['"my Telma 40 tablet" is forty of them', 'packages/assistant/src/taken.ts', "if (n < 2 || named(front) || (/^\\d\\d/.test(x) && /^\\p{L}{4,}$/u.test(front) &&", "if (n < 2 || (false &&", 'who-meant', 'may look like'],
   ['"Metformin tonight" beside one that was taken is taken as well', 'packages/assistant/src/who-meant.ts', "if (at && marks && !d.left && AHEAD.test(", "if (false && AHEAD.test(", 'who-meant', 'the one for later in the evening'],
@@ -762,6 +771,8 @@ const BREAKS = [
   ['a list of their things fetches the words beside a secret at every sentence', 'packages/engine/src/turns.ts', 'meOf(o, id, undefined, at)), true)', 'meOf(o, id, undefined, at)))', 'halves', 'other sentences fetch nothing'],
   ['the hours of work are looked for again from every letter', 'packages/assistant/src/turn.ts', 'const SAYS_WORK = /^(?=', 'const SAYS_WORK = /(?=', 'long-page', 'a page of signs is answered at once'],
   ['thanks may be read in two ways', 'packages/engine/src/look-told.ts', '|thanks?(?: you)?|thx', '|thanks?(?: you)?|thank you|thx', 'long-page', 'thanks said many times'],
+  ['words of a warning count in any order', 'packages/engine/src/warning.ts', 'r.lastIndex = at;', 'r.lastIndex = 0;', 'long-notes', 'in one line, in its order'],
+  ['a warning is put together over the end of a line', 'packages/engine/src/warning.ts', 'text.split(/[\\n\\r\\u2028\\u2029]/)', '[text]', 'long-notes', 'in one line, in its order'],
   ['a row of words with the numbers of a list between them is none', 'packages/assistant/src/beside.ts', 'else if (!number && ', 'else if (', '../assistant/long', 'twelve words in a row are still seen'],
   ['the rules for other names are not fetched', 'packages/assistant/src/beside.ts', 'STEMS.test(text) || (!ours', 'false || (!ours', '../assistant/by-another-name', 'any words behind any'],
   ['a full stop and then "it is" hides a secret', 'packages/assistant/src/unread.ts', 'open && !mine.length ? GOES_ON.exec(part) : null', 'null', 'doubt', 'a full stop and then'],
@@ -781,7 +792,7 @@ const BREAKS = [
   ['a no is remembered', 'packages/engine/src/turns.ts', 'if (!r || !openStill(r)) o.doubts.done(id);', '', 'doubt', 'read like any other'],
   ['a record can say by itself that it was cleared', 'packages/engine/src/turns.ts', '!replyOf(h)?.cleared || o.doubts.cleared(h.id, h.text)', 'true', 'doubt', 'from another device'],
   ['beside the version that is online: a new field says what an older one said', 'packages/core/src/schema.ts', 'if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;', "if (isThing(r)) return r; if (r.did === undefined && r.lasts === undefined) return r.moves ? { ...r, state: 'done' as const } : r;", 'beside-online', 'in any order'],
-  ['the class of 6 January is moved in English only', 'packages/assistant/src/days-said.ts', 'const m = monthOf(w); if (!m || used.has(i)) return;', 'const m = /^[a-z]+(?:ry|ch|ber|st)$/i.test(w) ? monthOf(w) : undefined; if (!m || used.has(i)) return;', '../assistant/right-one', 'in another language too'],
+  ['the class of 6 January is moved in English only', 'packages/assistant/src/days-said.ts', 'const m = monthOf(w); if (!m || used.has(i) ||', 'const m = /^[a-z]+(?:ry|ch|ber|st)$/i.test(w) ? monthOf(w) : undefined; if (!m || used.has(i) ||', '../assistant/right-one', 'in another language too'],
   ['a reminder may come a minute late', 'packages/engine/src/agenda.ts', 'exact: true, soft: true, about, title, body', 'exact: false, soft: true, about, title, body', 'notice-goes', 'at that very minute'],
   ['a plain reminder is as loud as a tablet', 'packages/engine/src/agenda.ts', 'exact: true, soft: true, about, title, body', 'exact: true, about, title, body', 'notice-goes', 'at that very minute'],
   ['the notice of an hour that a dose has left stays on the screen', 'packages/engine/src/agenda.ts', 'for (const x of hours(c, h)) left(x, h);', '', 'old-notice', 'its old notice goes'],
@@ -2165,7 +2176,7 @@ const BREAKS = [
   ['a meal does not say which half of the day', 'packages/assistant/src/meals.ts', 'return fit.length === 1 ? fit[0] : undefined;', 'return undefined;', '../assistant/dose-alone', 'a meal chooses between'],
   ['a dinner at nine is an hour of the tablet', 'packages/assistant/src/meals.ts', '|(?:${LANDS[k][0]}|${LANDS[k][1]})${THEN})(?!', '|(?:${LANDS[k][0]}|${LANDS[k][1]})${THEN}?)(?!', '../assistant/dose-alone', 'with several medicines too'],
   ['of two medicines one is read and the other is lost', 'packages/assistant/src/dose-alone.ts', "return all.every((d) => !!d) &&", "return all.some((d) => !!d) &&", '../assistant/dose-alone', 'with several medicines too'],
-  ['each of two medicines is given the hours of both', 'packages/assistant/src/turn.ts', "const said = doses?.[i]?.said ?? (each", "const said = (each", 'first-no', 'the hours of its own words'],
+  ['each of two medicines is given the hours of both', 'packages/assistant/src/turn.ts', ": doses?.[i]?.said ?? (each", ": (each", 'first-no', 'the hours of its own words'],
   ['two tablets are only "kept"', 'packages/assistant/src/confirm.ts', 'const named = each(deeds, h, v); if (named)', 'const named = each([], h, v); if (named)', 'first-no', 'the day of Shanta, in the languages'],
   ['"only today" for one tablet throws the other away', 'packages/assistant/src/turn.ts', "p.everyDay && p.deeds.filter((d) => d.dose).length === 1 &&", "p.everyDay &&", 'first-no', 'the other one stays'],
   ['"avoid the tablet" is a tablet of that name', 'packages/assistant/src/dose-alone.ts', 'if (odd && !asked && !oddName(', 'if (false && !oddName(', '../assistant/dose-alone', 'a word before "tablet"'],
@@ -2271,7 +2282,7 @@ const BREAKS = [
   ['a word nobody can place goes into the day and never rings', 'packages/assistant/src/turn.ts', "'tier' in r ? !/\\s/.test(d.what)", "'tier' in r ? false", 'how-often', 'a medicine by its name alone'],
   ['with a reader only the first of two days is kept', 'packages/assistant/src/turn.ts', "mine = may ? undefined : await comesAgain(r, read0, said, h, each && ownWords)", "mine = undefined", 'what-repeats', 'the days in the records'],
   ['the day of a payment is asked about for the call beside it', 'packages/assistant/src/turn.ts', 'const from = ownWords ?? (one', 'const from = (one ? whole : undefined) ?? (one', 'two-days', 'no day of the reminder'],
-  ['of two things a day that a model left out becomes today', 'packages/assistant/src/turn.ts', 'const unread = ownWords && !drug', 'const unread = ownWords && r.acts.length === 1 && !drug', 'two-days', 'one that nobody can read is asked'],
+  ['of two things a day that a model left out becomes today', 'packages/assistant/src/turn.ts', 'day: undefined } : ownWords && !drug', 'day: undefined } : ownWords && r.acts.length === 1 && !drug', 'two-days', 'one that nobody can read is asked'],
   ['of two that lack a day the second is lost', 'packages/assistant/src/turn.ts', 'const all = p.question ? inLine(p.question) : []', 'if (p.question) return; const all = p.question ? inLine(p.question) : []', 'two-days', 'neither is lost'],
   ['the second question of a sentence is dropped', 'packages/assistant/src/turn.ts', 'const all = p.question ? inLine(p.question) : []', 'if (p.question && !q.rings) return; const all = p.question ? inLine(p.question) : []', 'second-question', 'both are asked'],
   ['a question that rings waits behind one that does not', 'packages/assistant/src/turn.ts', 'at = q.rings ? all.filter((x) => x.rings).length : all.length', 'at = all.length', 'second-question', 'that rings comes first'],
@@ -2602,8 +2613,8 @@ const windows = (file, guard, broken) => { const mine = turn.then(() => new Prom
 const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(Number.isInteger(share) && Number.isInteger(of) && share >= 0 && share < of)) throw new Error(`no such share: ${process.env.SHARE}`);
 let list = BREAKS;
 if (since) {
-  const { changed, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
-  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]); if (process.argv[4] === '--count') { console.log(list.length); process.exit(0); } console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
+  const { careful, changed, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
+  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]).filter((b) => !process.argv.includes('--careful') || [b[1], testOf(b[4])].some(careful)); if (process.argv.at(-1) === '--count') { console.log(list.length); process.exit(0); } console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
 }
 const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 // Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.

@@ -22,5 +22,7 @@ export function startInvite(use: (code: string) => unknown): void {
 }
 /** The code this device was opened with, if it was not used yet. With Google as the way in it waits for that. */
 export const inviteCode = async (): Promise<string | undefined> => { invited.value ??= await read<string>('invite'); return invited.value; };
+/** This device begins records under Google. Until the key is at Google they look like records from before, and this says that they are not: it is made up for, and nothing is cleared. */
+export const begins = (yes: boolean): Promise<void> => keep('google-begins', yes || undefined), begun = async (): Promise<boolean> => (await read<boolean>('google-begins')) === true;
 /** It is used, or nobody can use it any more. */
 export const inviteDone = (): void => { invited.value = undefined; void keep('invite', undefined); };

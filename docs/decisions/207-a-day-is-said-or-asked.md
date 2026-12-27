@@ -25,10 +25,14 @@
 - **A medicine** is filed for neither reading. Its question rings at its hour until somebody answers.
 - **What only looks like a day** is asked nothing new: "it is urgent", "at the Leela", "1/2 kg", "take 2 out of the box".
 
+## What was paid (27 December, issue 170)
+
+It lies in the past, so a date without a year is the last one there was: "on 3 April" is the April that was. "On 3/4" is asked, with both days that were. "On 30 December", said on the 27th, is asked as well: a year ago, or a slip? Before, every such payment stood under today, and in the wrong month's sum.
+
 **Security.** Nothing new is read, kept or sent. If it fails, something stands on a wrong day; the answer names the day, with Undo.
 
-Held by: `packages/engine/test/day-phrases.test.ts` "is that day, whoever reads it"; `packages/engine/test/day-phrases.test.ts` "two readings of a day are asked once"; `packages/engine/test/day-phrases.test.ts` "3/4 is asked in every country"; `packages/engine/test/day-phrases.test.ts` "a day that only the person knows is asked"; `packages/engine/test/day-phrases.test.ts` "a medicine on a day with two readings"; `packages/engine/test/day-phrases.test.ts` "what only looks like a day is asked nothing"
+Held by: `packages/engine/test/paid-day.test.ts` "on the day that was said"; `packages/engine/test/paid-day.test.ts` "3/4 is asked once"; `packages/engine/test/day-phrases.test.ts` "is that day, whoever reads it"; `packages/engine/test/day-phrases.test.ts` "two readings of a day are asked once"; `packages/engine/test/day-phrases.test.ts` "3/4 is asked in every country"; `packages/engine/test/day-phrases.test.ts` "a day that only the person knows is asked"; `packages/engine/test/day-phrases.test.ts` "a medicine on a day with two readings"; `packages/engine/test/day-phrases.test.ts` "what only looks like a day is asked nothing"
 
 **What would change our mind.** People in one country who always tap the first button for "3/4".
 
-**Not covered.** "Next Friday" keeps its reading: the Friday of the week that begins on Monday. Money with a date in figures ("paid 500 on 3/4") still takes the way of the country.
+**Not covered.** "Next Friday" keeps its reading: the Friday of the week that begins on Monday. "Paid 500 last week" is filed for today.

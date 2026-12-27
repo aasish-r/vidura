@@ -37,6 +37,7 @@ packages/assistant/src/beside.ts setList: takes the words beside a secret away, 
 packages/assistant/src/lines-unsaid.ts UNSAID: sentences that nothing says yet; only the tests read them, so no phone fetches them
 packages/assistant/src/later.ts stillWaiting: lets a test see what is still to come
 packages/engine/src/answers/index.ts setFurther: takes the later pages away, for tests
+packages/engine/src/answers/lab-here.ts setLabs: takes the pages of a lab away, for tests
 packages/engine/src/keys.ts STEPS: the gate's test tries every step that is in it
 packages/assistant/src/amounts.ts cutsIn: counts needless questions, evals/heard/slips.mjs
 packages/assistant/src/relay.ts worst: the paid evaluations keep their cap by it

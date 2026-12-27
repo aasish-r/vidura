@@ -4,6 +4,7 @@ export { takings } from './dose-mark.ts';
 import { figuresSaid } from './amounts.ts';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, onTheList, partly, shareOnly, stillToCome, theSame } from './told.ts';
+import { bodily } from './felt.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './read-rules.ts';
 import { own, ownWords } from './guard.ts';
 import type { Me } from './hands.ts';
@@ -64,5 +65,6 @@ export function understood(out: unknown, text: string, me: Me, mask: Mask): { re
   if (bad.length) return { why: 'doubt' };
   const listed = (r: Reading): Reading => (me.rest ? r : onTheList(r, text, me.today));
   const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, me), read = taken(words(listed(mishap(claims(held, text), text))), text, me), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
-  return { reading: { ...read, acts: filing, ...(held.unclear && filing.some((a) => a.do === 'cannot' && a.what === 'medical') ? { unclear: true as const } : {}), ...(loose ? { loose } : {}) } };
+  // How they have been, as they told it, is nothing to do (felt.ts).
+  return { reading: { ...bodily({ ...read, acts: filing }, text), ...(held.unclear && filing.some((a) => a.do === 'cannot' && a.what === 'medical') ? { unclear: true as const } : {}), ...(loose ? { loose } : {}) } };
 }

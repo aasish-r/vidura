@@ -13,7 +13,7 @@ import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
 import { type Answer, type Asks, type Hands, type Me, type Medicine, type MustNot, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, type Wished, WISHES } from './hands.ts';
-import { named } from './tongues.ts';
+import { named, wordsFor } from './tongues.ts';
 import { type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
@@ -45,7 +45,7 @@ import type * as Asked from './dose-asked.ts';
 import { hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Own } from './own-words.ts';
 import { lastDayFor, type Read, read as readHere } from './reader.ts';
-import { FRAMED, maybeTogether, saysPaidDay, saysPhrase, saysWhen, whenLeft } from './says-when.ts';
+import { FRAMED, maybeOfMe, maybeTogether, saysPaidDay, saysPhrase, saysWhen, whenLeft } from './says-when.ts';
 import { firstNames, oneself, owned, titled, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
@@ -134,6 +134,8 @@ const MISREAD = /divid|divis|split|rachad|repartid|partag|geteilt|baan?t|half|pa
 /** Sentences that count-said.ts and first-said.ts may read (#178). */
 const COUNTS = /(?<!\p{L})(?:count|track|tally)(?!\p{L})|^(?:and|also|plus) /iu, FIRST = /\p{L}.*[,;] ?\S|^(?:please )?(?:text|message|email|whatsapp|write to|reply to|book|order) | my (?:\p{L}+ )?(?:shift|turn|slot|duty|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|^(?:.{0,16} )?(?:i|we) \p{L}+/iu, countSaid = () => import('./count-said.ts').catch(() => undefined);
 async function answered(said: string, h: Hands): Promise<Answer> {
+  // Which language is it? Some words for that lie in a file of their own, and danger does not wait for it.
+  if (!alarming(said.trim(), h.me) && !doubtful(said)) await wordsFor(said);
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = keepable(text, h.me.cleared), quiet = plainVoice(v);
   if (!text) return nothing('');
   if (alarming(text, h.me)) return care(keep, h, v);
@@ -173,6 +175,11 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
   // "Put my wife in the app", "Can my wife use this with me?": the honest answer, on the phone (#176).
   if (!weighs && !h.me.noting && maybeTogether(text) && (await import('./together.ts').catch(() => undefined))?.wantsSomebodyIn(text, namesOf(h.me))) return { ...nothing(keep), state: 'done', line: say('cannotShare', {}, v) };
+  // "Does Julio see what I write here?", "How do you know that?", "Who has not paid me?": answered on the phone, whoever else may read (#182).
+  if (!weighs && !h.me.noting && maybeOfMe(text)) {
+    const m = await import('./asked-of-me.ts').catch(() => undefined), is = m?.asksOfMe(text); if (is === 'unpaid') return carryOut({ acts: [act('ask_records', { what: 'owes me' })], unsure: 'none' }, text, h, new Mask(h.me), v, keep, []);
+    if (is) return { ...nothing(keep), state: 'done', line: is === 'how' ? m!.sayOfMe('fromYou', v) : [m!.sayOfMe('onlyYou', v), ...(h.shelves?.all.length ? [m!.sayOfMe('andGroups', v)] : [])].join(' '), opens: is === 'how' ? 'known' : 'leaves' };
+  }
   // "Remind me an hour before": how long before is the person's own word, whoever reads the rest of it (143).
   if (!weighs && !h.me.noting && !h.me.whole && BEFOREHAND.test(text)) { const led = await (await import('./hour-before.ts')).leading(text, h, v, keep); if (led) return led; }
   const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me), ...await lastDayFor(text) });

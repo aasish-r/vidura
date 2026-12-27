@@ -107,8 +107,8 @@ function plainly(raw: string, today?: Day): Act | null {
   const t = (/^(?:make a |take a )?note:/i.test(raw.trim()) ? raw : clocked(raw)).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^please /i, ''); let m: RegExpMatchArray | null;
   m = t.match(new RegExp(String.raw`^(?:i )?slept (?:from |at )?${HOUR} (?:to|till|until|-) ${HOUR}$`, 'i'));
   if (m) { const time = hour(m[1], 'bed'), until = hour(m[2], 'up'); return time && until ? act('log', { what: 'slept', day: 'today', time, until }) : null; }
-  m = t.match(/^(?:count|track|keep (?:a )?count of|keep track of) (?:my |the )?([\p{L} -]{3,30})$/iu);
-  if (m) return sure(m[1]) && !/\b(money|spending|expenses?|budget|order|parcel|package|flight|bus|cab|sleep|steps|weight|time|days?|to)\b/i.test(m[1]) ? act('track', { what: m[1] }) : null;
+  m = t.match(/^(?:count|track|keep (?:a )?count of|keep track of) (?:(?:any|all|every) )?(?:my |the )?([\p{L} -]{3,30})$/iu);
+  if (m) return sure(m[1]) && !/\b(and|money|spending|expenses?|budget|order|parcel|package|flight|bus|cab|sleep|steps|weight|time|days?|to)\b/i.test(m[1]) ? act('track', { what: m[1] }) : null;
   m = t.match(new RegExp(`^i (?:get|keep getting|am getting) (?:bad |frequent |a lot of )?(${SYMPTOMS})$`, 'i'));
   if (m) return act('track', { what: m[1] });
   m = t.match(new RegExp(String.raw`^i take ((?:my |the |an? |one )?(?:[\p{L}-]+ ){0,3}${MEDICINE}) (every .+|daily.*)$`, 'iu'));

@@ -285,7 +285,9 @@ async function wayOn(does, text, read) {
   if (/^(tap|press)/.test(does) && way.seen.has(face) && face !== way.face) way.again++; way.seen.add(face); way.face = face;
   if (hand === first && way.old) return;
   // They are in once the four words of the app stand there. What came along is looked at when all is over (`ended_`): a look now would move the page under their finger.
-  if (/navigation "Places"/.test(text)) { way.done = true; way.seconds = Math.round(spent - way.from); way.touches = devices.reduce((n, d) => n + d.touches, 0) - way.at0; }
+  // With the ways from before an empty app stands there too, so on its first page, and nowhere else, it is looked whether the old sentences are there.
+  const home = /^(#\/)?$/.test(new URL(page.url()).hash), have = !google && home && way.before.length && /navigation "Places"/.test(text) ? await standing() : [];
+  if (/navigation "Places"/.test(text) && (google || (home && way.before.length && way.before.every((t) => have.includes(t))))) { way.done = true; way.seconds = Math.round(spent - way.from); way.touches = devices.reduce((n, d) => n + d.touches, 0) - way.at0; }
 }
 /** By its address and not by its words: whoever begins again without the old may well say the same once more. */
 /** How it ended: everything is there, part of it, a new beginning without the old, or not in at all. */

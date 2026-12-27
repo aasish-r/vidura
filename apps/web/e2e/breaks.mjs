@@ -21,6 +21,7 @@ const BREAKS = [
   ['with Google as the way in the bar stands beside the one button', 'src/app.tsx', 'if (onlyGoogle && status.value?.start && status.value.sync === \'none\') return', 'if (false) return', 'one button, the page about privacy, and nothing else to press'],
   ['with Google as the way in another address opens the app to somebody who is not in', 'src/app.tsx', 'if (onlyGoogle && status.value?.start && status.value.sync', 'if (onlyGoogle && first && status.value?.sync', 'the same page at every address'],
   ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', '...(onlyGoogle ? SHUT : [])', '', 'no address opens a way from before'],
+  ['Google is asked before it is said what will be read', 'src/parts/calendar-line.tsx', 'Asks.value = m.GoogleAsks;', 'void read(); void m;', 'on the week itself, on a phone'],
   ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
   ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
   ['a wider leave than the one asked for is taken', 'src/google.ts', 'one(\'scope\') !== LEAVE', '!one(\'scope\').includes(LEAVE)', 'another leave than the one'],

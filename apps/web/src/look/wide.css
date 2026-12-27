@@ -16,6 +16,10 @@
 .laptop .day-row .tick { display: none; }
 .laptop .week-head { gap: 8px; }
 .laptop .week-head .voice { padding: 0 4px; }
+/* Beside the heading, whose place it does not move, and the offer as wide as the days. */
+.laptop .week-head:has(> .calendar-read) > .date, .laptop .week-head > .calendar-read { grid-row: 1; grid-column: 1; }
+.laptop .week-head > .calendar-read { justify-self: end; margin-block: -10px; padding: 0 4px; }
+.laptop .card.calendar-offer { margin: 0 0 16px 46px; padding-block: 8px; }
 .laptop .timetable { grid-template-columns: 43px repeat(7, minmax(0, 1fr)); padding: 0; }
 .laptop .foot { padding-left: 4px; }
 .laptop .week-days ~ .foot { padding-left: 16px; }                /* under the hours, as they are drawn */

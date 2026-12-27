@@ -23,6 +23,8 @@ export interface Act {
   repeat: string;
   on?: { id: Id; name: string };  // set by code only (for-plan.ts): the plan that this money was for, or `ons`, those among which only the person can tell
   ons?: { id: Id; name: string }[];
+  as?: 'task' | 'note' | 'part';           // set by code only (for-plan.ts): what a correction says that the last thing is, or that it is a part of the plan in `on`
+  wish?: true;                    // set by code only (for-plan.ts): money that somebody wants to spend, and has not
   offers?: Money[];              // set by code only: what a sum in words may have been, where a word has a slip in it or two readings differ. It is offered, and never filed by itself
 }
 export const UNSURE = ['none', 'what', 'who', 'when', 'amount', 'meaning'] as const;
@@ -64,6 +66,7 @@ export interface Deed {
   days?: Often;                 // beside `repeat`: on several days of the week (0 = Sunday), or each so many days, weeks or months. See rhythm.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   on?: { id: Id; name: string }; // spend: the goal, project or piece of work it was for, beside the kind it is of (for-plan.ts). correct: the plan it goes over to
+  as?: 'task' | 'note' | 'part';          // correct: the last thing is a task, a note, or a part of the plan in `on`
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
   turns?: Id[];                  // drop or move of something that repeats: exactly these days of it, and no other

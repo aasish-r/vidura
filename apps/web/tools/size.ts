@@ -92,7 +92,7 @@ const PARTS: Part[] = [
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 32_500, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
-  { what: 'the one road', when: 'when the switch is on and a sentence is said (#192)', is: /^one-road-/, most: 21_000, without: [] },
+  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 29_500, without: [] },   // 7 more for what it shares with the old reading, until that has left (#192), and 1 for a focus that is said (#191)
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000, without: [] },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000, without: [] },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 17_000, without: [PAPER, GATE, DOSE] },
@@ -136,6 +136,7 @@ const PARTS: Part[] = [
   { what: 'how much is in a fund', when: 'when somebody has one and says a figure', is: /^fund-said-/, most: 4_000, bare: true },
   { what: 'how long a task took, and what has gone into a project', when: 'when the page of a goal or project is opened, or the question is answered', is: /^took(?:-told)?-/, most: 9_000 },
   { what: 'the records of a focus', when: 'when one is begun or ended', is: /^focus-record-/, most: 6_500 },
+  { what: 'a focus that is said', when: 'when a sentence begins or ends one, or tells of hours', is: /^focus-told-/, most: 7_500 },
   { what: 'what the phone gets of a focus, and what it says back', when: 'when one runs', is: /^focus-handed-/, most: 9_500 },
   { what: 'nights that somebody counts', when: 'when somebody counts the nights they are up', is: /^nights-told-/, most: 12_000, bare: true },
   { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },

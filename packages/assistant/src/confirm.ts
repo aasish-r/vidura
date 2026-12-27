@@ -1,6 +1,6 @@
 // What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
 import { parseAmount } from './amounts.ts';
-import { addDays, dow, nightOf, type Day } from '@vidura/core';
+import { addDays, dow, fold, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands, Rings } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
@@ -119,7 +119,11 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'task': case 'event': {
       const thing = cap([(d.dose || d.what).trim(), amount, d.work?.text ?? ''].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
-      if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) return say('onceDose', { thing, when }, v);
+      if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) {
+        // Set once more after it was taken: nothing rings a second time, and the line must not sound as if it did (#141).
+        const start = `${d.when.day}T${d.when.at}`, took = h.me.medicines?.filter((m) => fold(m.name) === fold(d.dose!)).flatMap((m) => m.doses ?? []).find((x) => x.took && x.at === start)?.took;
+        return took ? say('marked', { dose: `${thing}, ${when}`, time: h.f.clock(took) }, v) : say('onceDose', { thing, when }, v);
+      }
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (d.repeat && hasDays(d)) return say('thing', { thing, when: daysText(d, h, v) }, v);      // no hour was said, but a last day was
       if (!when) return d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('thingNoDay', { thing }, v);

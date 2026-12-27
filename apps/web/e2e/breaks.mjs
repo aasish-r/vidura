@@ -9,6 +9,9 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],
+  ['a position is looked up after a no', 'src/phone.ts', "if (may !== 'yes') return 'no';\n  const spot", 'const spot', 'a no to the phone costs the place alone'],
+  ['the phone asks for the place before anybody said why', 'src/screens/say/turn.tsx', 'if (await mayBeSeen()) await look();', 'if (true) await look();', 'why comes before the phone'],
   ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
   ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
   ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
@@ -165,6 +168,9 @@ const BREAKS = [
   ['a word is lost in some order', 'src/say/draft.ts', "return keep(HERE, text ? { text, at: Date.now(),", "return keep(HERE, text && !text.includes('\\n') ? { text, at: Date.now(),", 'in whatever order'],
   ['the bar is let go of only when the page is painted', 'src/say/say-bar.tsx', 'useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);', 'useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);', 'pressed as the page changes'],
   ['a sheet that closes takes the bar from whoever pressed it again', 'src/router.ts', 'if (again && samePage) lay();', 'void again;', 'pressed as its sheet closes'],
+  ['a page that goes by itself takes the bar with it', 'src/screens/say/turn.tsx', "{ replace: true, stay: bar.held() }); }); }, [v]);", "{ replace: true }); }); }, [v]);", 'does not take the bar out of'],
+  ['a sentence sent while the history follows has the address of the day', 'src/router.ts', 'if (follows.length) {\n    const next', 'if (follows.length > 9) {\n    const next', 'Enter in the very moment'],
+  ['a bar let go of while the history follows goes back one page too many', 'src/router.ts', 'if (follows.length) over.value = false; else ', '', 'let go of in that very moment'],
   ['a second tap beside the sheet leaves the page', 'src/router.ts', 'if (over.value && !closing) {', 'if (over.value) {', 'closing the sheet twice'],
   ['a sentence that leaves late takes the bar from the next one', 'src/say/say.ts', 'if (all) sendNow(here, bar.held());', 'if (all) sendNow(here);', 'next sentence that is begun'],
   ['an answer takes the bar from whoever writes', 'src/say/say.ts', '{ replace: true, stay: bar.held() }', '{ replace: true }', 'answer that opens a page'],

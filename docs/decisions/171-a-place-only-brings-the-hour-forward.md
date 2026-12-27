@@ -62,6 +62,7 @@ The lead and the security reviewer agree to both open points, on these condition
 - **One position, for "I am there now", comes from the phone itself** and not from Google's package. If it is off by more than 100 metres, or takes longer than 20 seconds, it is not taken, and the page says so.
 - **A circle ends by itself** when the last ring that needs it could no longer be shown, also if Vidura is never opened again.
 - **A ring by the place has no "Still when I am back".** They are back.
+- **Switched off** until it was walked with a real phone: `PLACES` in `apps/web/src/phone.ts`. Until then the page tells the core nothing of places, and nobody is asked.
 - **Not built yet:** the home Wi-Fi (point 7 above). Until then a dinner in the same house rings by the hour. The core understands the sign already, and the phone does not send it.
 
 ## Weighed

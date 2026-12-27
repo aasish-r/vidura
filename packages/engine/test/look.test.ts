@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';
 import type { Out } from '../src/api.ts';
-import { TONGUES } from '../src/ahead-lines.ts';
 import { createEngine } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
@@ -76,10 +75,6 @@ test('it opens without a model, and with the switch for choices off, and small t
 });
 test('forgetting a record that the kept picture names takes the picture out, and forgetting the sentence takes all of it', async () => {
   const l = await life(), id = await opened(l), d = await l.tap(id, (await l.see(id)).keep!.key); assert.equal(d.ok, true); await l.e.run({ do: 'forget', id: 'pricing', sure: true } as never); assert.doesNotMatch(JSON.stringify(l.e.store.get(id)), /Pricing/); assert.equal((await l.see(id)).gone, true);
-});
-test('all of it is in the language of the sentence', async () => {
-  const said = { en: 'Take on the website, 44 hours, due the 20th', hi: 'Website ka kaam le loon, 44 ghante, 20 tak', es: '¿Acepto la página web para el miércoles, 44 horas?', pt: 'Aceito o site até quarta-feira, 44 horas?', fr: "J'accepte le site pour mercredi, 44 heures ?", de: 'Soll ich die Webseite übernehmen, 44 Stunden, bis Mittwoch?', it: 'Accetto il sito entro mercoledì, 44 ore?' }, seen = new Set<string>();
-  for (const k of TONGUES) { const l = await life(), id = await opened(l, said[k], [{ do: 'choice', what: 'website', until: D(20) }]), v = await l.see(id); assert.equal(v.lang, k === 'hi' ? 'hi-Latn' : k); seen.add(v.title); assert.doesNotMatch(JSON.stringify([v.line, v.status, v.ways, v.days.note, v.changes.title, v.keep?.label, v.chips.map((c) => c.label)]), k === 'en' ? /\{\w\}/ : /\{\w\}|would|Nothing|As asked|Not now|Keep |moves/, k); } assert.equal(seen.size, 7);
 });
 
 // What an independent reader found, who played 39 yeses, 776 more by dice and 120 sentences on the page (25 December).

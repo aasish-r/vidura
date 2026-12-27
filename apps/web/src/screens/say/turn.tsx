@@ -139,7 +139,7 @@ type CardOf = typeof import('../../parts/medicine-card.tsx')['MedicineCard'];
 function Medicines({ t, card }: { t: Turn; card: NonNullable<Turn['medicines']> }) {
   const [Here, came] = useState<CardOf>(), [failed, fails] = useState(false); useEffect(() => { let here = true; import('../../parts/medicine-card.tsx').then((m) => { if (here) came(() => m.MedicineCard); }, () => { if (here) fails(true); }); return () => { here = false; }; }, []);
   // Nobody says "Right" to what they cannot see: without the card there is only the way back.
-  return <>{t.question && t.question.text !== t.line && <div class="gutter-card"><Voice heading={!t.line}>{t.question.text}</Voice></div>}{Here ? <Here turn={t.id} card={card} /> : failed && <div class="gutter-card"><p class="second">{COPY.groups.notHere}</p><Button onClick={() => void decide({ do: 'choose', turn: t.id, key: 'leave' })}>{COPY.medicine.notNow}</Button></div>}</>;
+  return <>{t.question && t.question.text !== t.line && <div class="gutter-card"><Voice heading={!t.line}>{t.question.text}</Voice></div>}{Here ? <Here turn={t.id} card={card} /> : failed && <div class="gutter-card"><p class="second">{COPY.groups.notHere}</p><Button onClick={() => void decide({ do: 'choose', turn: t.id, key: 'leave' })}>{COPY.there.notNow}</Button></div>}</>;
 }
 
 /** A question back, or a number that was stopped before it went anywhere. */

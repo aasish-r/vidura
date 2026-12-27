@@ -2,13 +2,13 @@
 import { useSignal } from '@preact/signals';
 import type { Command, Turn } from '@vidura/engine';
 import { useEffect, useRef } from 'preact/hooks';
-import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
+import { MEDICINE } from '../medicine-copy.ts';
 import { Button, Field, Pair, useRefused } from './words.tsx';
 
 type Card = NonNullable<Turn['medicines']>; type Row = Card['rows'][number]; type Stands = Row['now']; type Put = NonNullable<Extract<Command, { do: 'medicines' }>['rows']>[number]; type Fact = 'name' | 'who' | 'times' | 'days' | 'ends';
 const FACTS: Fact[] = ['name', 'who', 'times', 'days', 'ends'];
-const M = COPY.medicine, day = (d: string): string => new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+const M = MEDICINE, day = (d: string): string => new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 /** Monday first. 28 December 2026 is one. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0], dayName = (n: number): string => new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 11, 27 + n)));
 const says: Record<Fact, (x: Stands, today: string) => string> = {

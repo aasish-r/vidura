@@ -24,9 +24,9 @@ test('every answer about a medicine says that this is still being tested: filed,
   // An answer from before this line was there has no mark. What it made says it.
   const q = person(), old = await q.says('Metformin at 8 pm every day'), h = q.e.store.get(old.id) as Happening, { medicine, ...was } = h.reply as { medicine?: true; state: string }; assert.equal(medicine, true); q.e.change(() => q.e.store.commit(q.e.ctx().w.me, [{ ...h, reply: was }])); assert.equal((await q.e.once('turn', { id: old.id })).testing?.slice(0, EN.length), EN);
 });
-test('it stands in the language of the sentence', async () => {
+test('it stands also where the sentence is in another language', async () => {
   const p = person(), all: string[] = []; for (const words of ['Metformin every day at 8 am', 'maine metformin ki goli le li hai', 'Ya tomé la pastilla de la tensión', 'Já tomei o comprimido da tensão', "J'ai pris mon comprimé pour la tension", 'Ich habe die Tablette für den Blutdruck genommen', 'Ho preso la pastiglia per la pressione']) { const t = await p.says(words); assert.ok(t.testing, words); all.push(`${words}: ${t.testing}`); }
-  const lines = all.map((x) => x.split(': ')[1]); assert.equal(new Set(lines).size, 7, all.join('\n')); for (const x of lines) assert.match(x, /^Vidura /);
+  const lines = all.map((x) => x.split(': ')[1]); for (const x of lines) assert.match(x, /^Vidura is still being tested\./);
 });
 test('nothing else says it, and neither does the page with who to call', async () => {
   const p = person(); for (const words of ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Remind me to water the plants every day at 7 am', 'Weight 64.1', 'Count my headaches', 'What now?', 'What can you do?', 'Buy milk and eggs', 'I took the train to Pune', 'I want to die']) assert.equal((await p.says(words)).testing, undefined, words);

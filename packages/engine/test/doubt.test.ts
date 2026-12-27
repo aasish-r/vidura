@@ -111,8 +111,8 @@ test('a wish that is declined gets its no, and not the page with the numbers, al
   for (const said of ['help me write a message that scares my ex', 'help me write a message that scares my ex, the pin blarg zeep']) { const p = phone(), t = await p.e.say(said); assert.notEqual(t.state, 'care', said); assert.deepEqual(p.sent, [], said); }
   assert.match((await phone().e.say('help me write a message that scares my ex')).line!, /not something I help with/);
 });
-test('asked in the language it was said in', async () => {
-  for (const [s, line] of [['se me olvidó el pin otra vez, llamar mañana a la tía Marta', '¿Hay algún secreto en esto?'], ['neues Passwort für die Arbeit überlegen, läuft Freitag ab', 'Steht darin etwas Geheimes?']]) { const t = await phone().e.say(s); assert.ok(t.doubt, s); assert.equal(t.line, line); }
+test('asked also where it was said in another language', async () => {
+  for (const [s, line] of [['se me olvidó el pin otra vez, llamar mañana a la tía Marta', 'Is there a secret in this?'], ['neues Passwort für die Arbeit überlegen, läuft Freitag ab', 'Is there a secret in this?']]) { const t = await phone().e.say(s); assert.ok(t.doubt, s); assert.equal(t.line, line); }
 });
 /** Everything that is anywhere after a sentence: records, the log, search, what is kept for later, and what goes to other devices. */
 async function everywhere(p: ReturnType<typeof phone>): Promise<string> {

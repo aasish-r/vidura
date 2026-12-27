@@ -26,7 +26,7 @@ const WANTED: [string, string, Some[], RegExp][] = [
   ['Take Ecosprin at 9 pm for 5 days then stop', 'Ecosprin', [pill('Ecosprin')], /^21:00, every day until Sun 27$/],
   ['Metformin not tonight, tomorrow at 8 pm', 'Metformin', [{ what: 'Metformin', time: '20:00', day: '2026-12-24' as Act['day'] }], /^Thu 24 at 20:00$/],
   ['Ecosprin at 9 pm, not tonight', 'Ecosprin', [pill('Ecosprin')], /^21:00, every day, from Thu 24$/],
-  ['Metformin ki jagah doctor ne Telma di hai raat 9 baje', 'Telma', [pill('Telma')], /^Roz 21:00$/],
+  ['Metformin ki jagah doctor ne Telma di hai raat 9 baje', 'Telma', [pill('Telma')], /^21:00, every day$/],
   ['Take Telma at 9 pm without food', 'Telma', [pill('Telma')], /^21:00, every day$/],
 ];
 test('a tablet that is wanted is asked about by its name, whatever is stopped beside it, and nothing rings before the answer', async () => {

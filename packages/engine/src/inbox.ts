@@ -2,7 +2,9 @@
 // what is new is written, what is gone is taken away, and what a person changed by hand is left as they left it.
 import { addDays, UNANSWERED, beforeHour, type Day, dayNo, type Effect, type Happening, hourAfter, type Id, isDose, isThing, placeOf, type Rec, type Thing, wallAt } from '@vidura/core';
 import { doses, hours } from './agenda.ts';
-import { dayOfApps, READING } from './apps.ts';
+import { READING, SITES_READ } from './apps.ts';
+import { dayOfApps } from './apps-read.ts';
+import { PHONE, theirs } from './by-whom.ts';
 import { happening, moved, ticked, title } from './commands.ts';
 import { inCalendar } from './answers/rows.ts';
 import { L } from './lines.ts';
@@ -11,8 +13,6 @@ import { different, namesAt, same, tabletOf } from './tablets.ts';
 import type { Ctx } from './views/types.ts';
 
 type Next = Rec | { id: Id; gone: true };
-/** Who writes down what a source said. A field that somebody else wrote since is theirs. */
-const PHONE = 'vidura';
 const DAY = /^\d{4}-\d\d-\d\d$/, LARGEST = 25_000_000;
 
 /** A title that somebody else wrote: an invitation, a file from another app. It is as long as they liked, and here it ends. */
@@ -77,12 +77,17 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       }), ['exercise', 'Exercise', 'min', 'mean', 'time']); return;
     }
     case 'screen': {
+      if (f.kind === 'sites') {
+        const b = f.body; if (off('screen') || !DAY.test(b.day) || !/^[\w-]{1,40}$/.test(b.computer)) return;
+        // Beside the phone's own readings, because the phone writes all of its day anew each time. A part without a minute is not written: that somebody did not sit there says nothing about their day.
+        const mark = `${SITES_READ}${b.computer}:${b.day}:`, { things, readings } = dayOfApps(c, b.day, b.apps, (id, when, effects, spells) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects, ...(spells?.length ? { spells } : {}) }), mark); if (things.length) c.s.commit(PHONE, things); replace(c, mark, b.day, b.day, readings.filter((r) => r.effects.length)); return;
+      }
       // Half a day would look like a day with little of it. The phone says when it still knew the whole day.
       if (off('screen') || !f.body.whole || !DAY.test(f.body.day)) return; const day = f.body.day, line = c.s.find('screen');
       // One total for all of it says nothing (#185). Only a line that somebody made of it goes on, and what one had before stays.
       if (line && line.state !== 'dropped' && (line.via === 'said' || line.target)) replace(c, 'screen:', day, day, [measured(`screen:${day}`, { day }, 'Screens', [{ thing: line.id, kind: 'reads', n: f.body.minutes, unit: 'min' }])]);
       if (f.body.apps.some((a) => !a.id || !a.at)) return;   // left behind by an older version, which did not know when
-      const { things, readings } = dayOfApps(c, day, f.body.apps, (id, when, effects) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects }));
+      const { things, readings } = dayOfApps(c, day, f.body.apps, (id, when, effects, spells) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects, ...(spells?.length ? { spells } : {}) }));
       if (things.length) c.s.commit(PHONE, things); replace(c, READING, day, day, readings);
     }
   }
@@ -94,8 +99,6 @@ function lineOf(c: Ctx, ...[id, name, unit, shape, page]: LineOf): Thing {
   const own = c.s.find(id) ?? c.s.things('line').find((t) => !t.with && t.state !== 'dropped' && t.line!.unit === unit && t.name.toLowerCase() === name.toLowerCase());
   return own ?? { id, role: 'line', name, by: c.w.me, via: 'measured', made: c.now, page, line: { unit, shape, kind: page } };
 }
-/** Did somebody other than the source write this field last? When the history no longer says, the source goes on. */
-const theirs = (c: Ctx, id: Id, field: string): boolean => { const src = c.s.regs.get(id)?.[field]?.src, by = src && c.s.history.get(src)?.by; return !!by && by !== PHONE; };
 /** So many events of a calendar are taken in, the earliest first. */
 const MOST_EVENTS = 2000, GOOGLE = 'cal:g:';
 /** Everything a source says about a stretch, beside everything it said about it before. `cut`: it said more than was taken in, so what it left out is not known to be gone. */

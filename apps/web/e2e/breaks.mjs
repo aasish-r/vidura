@@ -9,6 +9,8 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
+  ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],
   ['a position is looked up after a no', 'src/phone.ts', "if (may !== 'yes') return 'no';\n  const spot", 'const spot', 'a no to the phone costs the place alone'],
   ['the phone asks for the place before anybody said why', 'src/screens/say/turn.tsx', 'if (await mayBeSeen()) await look();', 'if (true) await look();', 'why comes before the phone'],
@@ -22,6 +24,9 @@ const BREAKS = [
   ['with Google as the way in the bar stands beside the one button', 'src/app.tsx', 'if (onlyGoogle && status.value?.start && status.value.sync === \'none\') return', 'if (false) return', 'one button, the page about privacy, and nothing else to press'],
   ['with Google as the way in another address opens the app to somebody who is not in', 'src/app.tsx', 'if (onlyGoogle && status.value?.start && status.value.sync', 'if (onlyGoogle && first && status.value?.sync', 'the same page at every address'],
   ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', '...(onlyGoogle ? SHUT : [])', '', 'no address opens a way from before'],
+  ['the days of one week stand under the name of another', 'src/screens/week/week.tsx', 'what?.old && stood.current', 'false && stood.current', 'while the next week is on its way'],
+  ['a week further lets go of the arrow that was pressed', 'src/screens/week/week.tsx', '{ still: true, replace: true }', '{ replace: true }', 'back to any past week and forward again'],
+  ['each week that is passed is a step of the back button', 'src/screens/week/week.tsx', '{ still: true, replace: true }', '{ still: true }', 'back to any past week and forward again'],
   ['Google is asked before it is said what will be read', 'src/parts/calendar-line.tsx', 'Asks.value = m.GoogleAsks;', 'void read(); void m;', 'on the week itself, on a phone'],
   ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
   ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
@@ -194,6 +199,7 @@ const BREAKS = [
   ['an answer takes the bar from whoever writes', 'src/say/say.ts', '{ replace: true, stay: bar.held() }', '{ replace: true }', 'answer that opens a page'],
   ['the bar changes its height inside its own measuring', 'src/say/say-bar.tsx', 'requestAnimationFrame(() => { if (area.current) fit(); });', 'fit();', 'turning the phone with a long sentence'],
   ['the caret is moved a frame later', 'src/say/say-bar.tsx', 'b.setSelectionRange(b.value.length, b.value.length); }', 'requestAnimationFrame(() => b.setSelectionRange(b.value.length, b.value.length)); }', 'not moved again under the hand'],
+  ['a goal and its only line say one name twice', 'src/screens/track/index.tsx', 'named={g.cards.length === 1 && g.name === k.name}', '', '"Add yours" asks for a goal'],
   ['an empty lane on Track has a dot', 'src/parts/drawing.tsx', '{here && <i class="dot" style={at(down(here))} />}', '<i class="dot" style={at(down(here ?? { x: 0.5, y: 0.5 }))} />', 'from the first day every page'],
   ['no figure is taken for an answer', 'src/screens/track/track-ask.tsx', "return sum && word !== undefined ?", "return word !== undefined ?", 'one tap, one question'],
   ['examples stack', 'src/say/draft.ts', 'const before = example ?? draft.value;', 'const before = draft.value;', 'an example goes under'],

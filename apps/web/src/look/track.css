@@ -18,6 +18,7 @@
 .lanes { --lane-tall: 420px; display: flex; gap: 0; padding: 0 16px; }
 .track-goals .lanes { --lane-tall: 490px; }
 .lane-scale { flex: none; width: 36px; display: flex; flex-direction: column; justify-content: flex-end; font: var(--type-chart); color: var(--ink-2); }
+.lane-scale.by-week { white-space: nowrap; }
 .lane-scale > div { position: relative; height: var(--lane-tall); border-block: 8px solid transparent; }
 .lane-scale span { position: absolute; }
 .lane-scale .is-now, .now-text { color: var(--plan); font-weight: 600; transform: translateY(calc(-100% - 2px)); }
@@ -84,16 +85,6 @@
 .bars .right { text-align: right; font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 40px; }
 .bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .bar b { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
-.share-bar { display: flex; height: 14px; gap: 2px; margin: 12px 0; }
-.share-bar i { flex: 0 1 0px; }
-.share-bar i:first-child { border-radius: 7px 0 0 7px; }
-.share-bar i:last-child { border-radius: 0 7px 7px 0; }
-.share-1 { background: var(--share-1); } .share-2 { background: var(--share-2); } .share-3 { background: var(--share-3); } .share-4 { background: var(--share-4); } .share-5 { background: var(--share-5); }
-.unseen { border: 1px dashed var(--field); }
-.shares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font: var(--type-meta); }
-.shares li { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.shares i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
-.shares .right { margin-left: auto; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .weeks { margin: 10px 0 8px; }
 .weeks div { display: flex; gap: 4px; }
 .weeks i { flex: 1; height: 22px; border-radius: 5px; background: var(--canvas); }
@@ -112,12 +103,15 @@
 .cards:empty { display: none; }
 .line.under-title { padding-top: 2px; }
 .row-card { padding: 4px 16px; }
+.row-card > .label + .second { padding-block: 6px 12px; }
 .row-card > .label { padding-top: 10px; }
 .row-card .list-row { min-height: 48px; }
 .row-card > .label + .rows > li:first-child { margin-top: -6px; }
 .lines-card { padding: 10px 14px 12px; }
 .lines-card .lanes { --lane-tall: 300px; padding: 0; }
 .lines-card .lane-scale { width: 30px; }
+.lines-card .lane-scale.by-week { width: 44px; }
+.laptop .lines-card .lane-scale.by-week { width: 56px; }
 .lines-card .lane-box, .lines-card .no-data { background: var(--canvas); }
 .time-card .card-head, .counted .card-head { margin-top: -4px; }
 .counted > .second, .counted .card-head .second, .spark-card .second { font: var(--type-meta); }
@@ -208,7 +202,6 @@
   .bars { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px; }
   .bars .bar, .bars .no-bar { grid-row: 2; grid-column: 1 / -1; }
   .bars li { row-gap: 4px; }
-  .shares { grid-template-columns: minmax(0, 1fr); }
   .lane-row, .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84%, 1fr); }     /* named twice: the rule for five lanes and more is the stronger one (#133) */
   .lane-scale { width: 60px; }
   /* Three names do not fit under the weeks, and one on a second row would stand under the wrong week. */
@@ -223,6 +216,53 @@
   .entry .name { flex-basis: 100%; }
   .entry .kind { max-width: 100%; flex: 1; }
 }
+
+/* ---- Time ---- */
+.app-pick { padding: 12px 16px 4px; }
+.app-pick li { padding-block: 12px; border-top: 1px solid var(--rule); margin-top: 10px; }
+.app-pick li + li { margin-top: 0; }
+.app-pick h2, .seven-card h2 { font: var(--type-card); }
+.app-words .button { min-height: 44px; padding-inline: 13px; font: var(--type-meta-strong); }
+.time-wide { display: flex; margin-inline: 16px; min-height: 48px; justify-content: center; }
+.app-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; border: 0; padding: 0; }
+.seven-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 8px; margin-top: 12px; }
+.seven-bars li { display: grid; grid-template-rows: 60px auto; justify-items: center; align-items: end; gap: 6px; font: var(--type-meta); color: var(--ink-2); }
+.seven-bars i { width: 26px; border-radius: 3px; background: var(--ink); }
+.seven-bars i.missing { background: none; border: 1px dashed var(--field); }
+.card-way { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin: 8px 0 -10px; font: var(--type-second); }
+.seven-card > .second { margin-top: 4px; }
+.seven-days { display: grid; gap: 8px; margin-top: 12px; }
+.seven-days li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; font: var(--type-meta); color: var(--ink-2); }
+.seven-strip { position: relative; height: 16px; border-radius: 3px; outline: 1px dashed var(--field); outline-offset: -1px; overflow: hidden; }
+.seven-strip b { position: absolute; inset-block: 0; border-radius: 2px; }
+.past-days .seven-days { gap: 0; margin: -10px 0 0; }
+.past-days .seven-days li { position: relative; grid-template-columns: 52px minmax(0, 1fr); min-height: 44px; }
+.past-days .seven-days a { display: grid; align-items: center; min-height: 44px; }
+.past-days .seven-strip { height: 22px; }
+.past-days .seven-days a::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.past-days .seven-hours { margin-inline-start: 52px; }
+[data-text='large'] .past-days .seven-days li { grid-template-columns: 5em minmax(0, 1fr); }
+[data-text='large'] .past-days .seven-hours { margin-inline-start: 5em; }
+.seven-hours { display: flex; justify-content: space-between; margin: 6px 0 0 34px; font: var(--type-meta); color: var(--ink-2); }
+.seven-kinds { display: grid; gap: 6px; margin-top: 12px; }
+.seven-kinds li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; font: var(--type-second); }
+.seven-kinds i { height: 12px; border-radius: 3px; }
+.seven-kinds .right { font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.is-sleep { background: var(--ink); } .is-exercise { background: var(--share-2); } .is-takes { background: var(--attention-fill); } .is-useful { background: var(--plan); } .is-told { background: var(--share-3); }
+.is-usual { background: repeating-linear-gradient(135deg, var(--field) 0 1px, transparent 1px 5px), var(--track); }
+.is-unknown { border: 1px dashed var(--field); }
+.gap-card { padding: 14px 16px; }
+.gap-card h2 { font: var(--type-card); margin-top: 2px; }
+.gap-card .pair { display: flex; flex-wrap: wrap; margin-top: 12px; }
+.gap-card .pair .button { flex: 0 1 auto; padding-inline: 20px; }
+.when-card li:not(.when-free) .bar b { background: var(--attention-fill); }
+.when-card .when-free .bar b { background: var(--share-3); }
+
+/* ---- The past that was brought in ---- */
+.came-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; padding: 2px 16px; }
+.came-card .second { font: var(--type-meta); }
+.take-out { min-height: 48px; font: var(--type-second); font-weight: 600; color: var(--plan); }
+.gap-card > .second { margin-top: 4px; }
 
 /* ---- "What would you like to keep an eye on?" ---- */
 .begin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: clamp(24px, 8dvh, 72px) 20px 0; }

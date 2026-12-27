@@ -100,6 +100,23 @@ export function askedOf(said: string, meds: Medicine[]): Medicine[] {
   const s = usual(said.replace(/[?？!.¿]+/g, ' ').replace(/\s+/g, ' ').trim(), meds), all = namedIn(s, meds); if (all.length || !saysMedicine(s)) return all;
   const w = flat(s).trim().split(' ').filter((x) => x.length > 1 && !SMALL().has(x) && !saysMedicine(x)); return meds.filter((m) => w.some((x) => namedIn(`${x} tablet`, [m]).length > 0));
 }
+const quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** "Did Amma get her Telma?", "has Amma had her Metformin yet?", "did I give Amma her Telma?": asked of the tablet that stands under her name, as "did I take Amma's Telma" is (#167, N). Only where that one is on record; anything more goes its usual way. English. */
+export function ofTheirs(text: string, me: Me): string | undefined {
+  const said = text.trim().replace(/[?？.!\s]+$/, ''); if (said.length > 80) return undefined;
+  for (const m of me.medicines ?? []) {
+    const own = /^(.+?)['’]s (.+)$/.exec(m.name); if (!own) continue; const [who, what] = [quoted(own[1]), quoted(own[2])];
+    const x = new RegExp(String.raw`^(?:(?:so|and|hey|ok|vidura),? )?(?:(?:did|has|have) ${who}(?: already)? (?:get|got|gotten|take|taken|have|had|been given)|(?:did|have) (?:i|we|you|anyone|somebody|someone)(?: already)? (?:give|given|gave) ${who}) (?:(?:her|his|their|the) )?${what}(?: (?:tablet|pill|dose|medicine)s?)?(?<on>(?: (?:today|tonight|yesterday|yet|already|this morning|this evening))?)$`, 'iu').exec(said);
+    if (x) return `did i take ${m.name}${/yet|already/i.test(x.groups!.on) ? ' today' : x.groups!.on}?`;
+  }
+  return undefined;
+}
+/** "Oh no wait, I didn't", right after "taken": that mark, and nothing else, is taken back. It would be silent, though nobody took it (#167, F). Only where the very last thing was that mark and the whole sentence says so. */
+const NOT_SO = /^(?:(?:oh|ah|no|wait|sorry|oops|actually|hang on|hold on|hmm|my mistake)[\s,.!-]*)*(?:i (?:did ?n[o'’]?t|have ?n[o'’]?t|did not|have not)(?: (?:actually|really))?(?: (?:take|taken|had|have)(?: (?:it|that|them|(?<what>.+?)(?: (?:tablet|pill)s?)?))?)?(?: yet)?|not yet)$/iu;
+export function unsaid(text: string, me: Me): boolean {
+  const last = me.last && (me.medicines ?? []).find((m) => m.doses?.some((x) => x.took && (x.id === me.last!.id || x.id === me.last!.once))); if (!last || text.length > 80) return false;
+  const m = NOT_SO.exec(text.trim().replace(/[.!\s]+$/, '')); return !!m && (!m.groups?.what || namedIn(m.groups.what, [last]).length > 0);
+}
 /** A question about it, in the shapes that a phone can read alone. Any word that may be another matter leaves it to a reader. */
 export function askedTaken(text: string, me: Me): Act | undefined {
   const meds = me.medicines ?? []; if (text.length > 120 || !asksTook(text)) return undefined; const s = flat(text), opens = /^ (?:(?:hey|vidura|so|and|but|sorry|ok|wait) )*(?:\S+ ){0,3}?(?:did|didn ?t|have|haven ?t) i /.test(s);
@@ -237,7 +254,8 @@ export function doseAnswer(seen: DoseSeen, said: string, asked: DaysAsked, h: Ha
     }
     if (!stated) { lines.push(say('noMarks', { day: up(on(day)) }, quiet)); unknown++; } stated = 0;
   }
-  return end(...lines, ...(unknown ? [say(lines.length > 1 ? 'cannotTellOf' : 'cannotTell', {}, quiet)] : []));
+  // Of somebody else's: nobody asked whether "you" took it.
+  return end(...lines, ...(unknown ? [say(lines.length > 1 ? 'cannotTellOf' : of.length > 0 && of.every((n) => whoseIn(n) !== undefined) ? 'cannotTellTheirs' : 'cannotTell', {}, quiet)] : []));
 }
 /** Is it asked when, and no day is said? Then it is the last one that was marked. */
 export const asksWhen = (said: string, d: DaysAsked): boolean => !d.days.length && WHEN.test(flat(said));

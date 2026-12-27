@@ -21,7 +21,7 @@ if (!given) process.stdout.write(`Pictures and notes go to ${folder}\n`);
 
 // ---- lines ----
 
-let failed = 0;
+let failed = 0, tried = 0;
 /** HALF=1 or 2: two phones side by side in CI, each with half of the checks. One is in the half where it stands in this file, so none can be in neither. */
 const HALF = process.env.HALF, FIRST = '1', SECOND = '2'; let half = FIRST;
 if (HALF && HALF !== FIRST && HALF !== SECOND) { process.stderr.write(`there is no half called ${HALF}\n`); process.exit(2); }
@@ -32,7 +32,7 @@ async function othersBox() { const box = trySh('dumpsys window windows').match(/
 async function check(name: string, work: () => Promise<string | undefined>) {
   if (process.env.ONLY && !process.env.ONLY.split('|').some((x) => name.includes(x))) return;
   if (HALF && HALF !== half) return;
-  if (!byHand) await othersBox();
+  tried++; if (!byHand) await othersBox();
   try { line(`pass  ${name}${((d) => (d ? `: ${d}` : ''))(await work())}`); } catch (e) { failed++; line(`fail  ${name}: ${(e as Error).message.split('\n')[0]}`); await picture(`failed-${name.replaceAll(/\W+/g, '-')}`); }
 }
 function must(ok: unknown, why: string): asserts ok { if (!ok) throw new Error(why); }
@@ -360,7 +360,7 @@ if (!byHand) {
   // As on most phones in use: Google's own page asks for this once, and without it the service takes no circle. What it says of ours is written down when a check fails.
   trySh('content insert --uri content://com.google.settings/partner --bind name:s:network_location_opt_in --bind value:s:1'); trySh('settings put secure location_mode 3'); trySh('cmd location set-location-enabled true');
   const circles = () => trySh(`run-as ${APP} cat shared_prefs/shell.xml`).match(/name="circles">([^<]*)/)?.[1] ?? 'nothing said';
-  const why = async <T>(work: Promise<T>): Promise<T> => { try { return await work; } catch (e) { writeFileSync(join(folder, `places-${Date.now()}.txt`), `${trySh('dumpsys location')}\n${trySh('dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService')}`.slice(0, 400_000)); throw new Error(`${(e as Error).message}, and Google's service said of the circle: ${circles()}`); } };
+  const why = async <T>(work: Promise<T>): Promise<T> => { try { return await work; } catch (e) { writeFileSync(join(folder, `places-${Date.now()}.txt`), `${trySh("dumpsys activity broadcasts history | grep -E -B1 -A14 'vidura.app.(CROSSED|LOOK|RING)|BOOT_COMPLETED.*vidura' | head -400")}\n${trySh(`dumpsys alarm | grep -E -A6 '${APP}' | head -80`)}\n${trySh('dumpsys location')}\n${trySh('dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService')}`.slice(0, 900_000)); throw new Error(`${(e as Error).message}, and Google's service said of the circle: ${circles()}`); } };
   await check('Places: a sentence, "I am there now", why, and Android’s own two questions. Then a circle stands, and Undo takes it away', async () => {
     trySh('cmd location set-location-enabled true'); stand(HOME); must((await kotlin<{ leave: string }>('Places', 'leave')).leave === 'ask', 'it was asked before anybody spoke of a place'); await page("localStorage.setItem('places', 'try')"); await ownDay();
     await page("(() => { const b = document.querySelector('.say textarea'); b.focus(); b.value = 'Remind me to call Asha when I get home'; b.dispatchEvent(new Event('input', { bubbles: true })); b.form.requestSubmit(); })()");
@@ -380,7 +380,7 @@ if (!byHand) {
   });
   // A quarter of an hour, so only where somebody asked for the places.
   if (process.env.ONLY) await check('Places: after a restart the circle stands again, and coming back rings with the app closed', async () => {
-    stand(FAR); await start(); await example(); await stands('come', 'come'); await looked(); sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
+    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await why(stands('come', 'come')); await looked(); sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
     stand(FAR); await unlock(); await wait(60_000); must(!ringing().some((x) => x.key === 'come'), 'it rang far from the place'); stand(HOME); const t = Date.now(); await lock();
     const r = await why(until('the ring by the place', 900, () => ringing().find((x) => x.key === 'come'))), s = Math.round((Date.now() - t) / 1000); must(r.title === 'A reminder' && !r.text, `a locked phone says "${r.title}" and "${r.text}"`); must(s >= 110, `only ${s} s inside: passing by would ring`); await unlock(); return `${s} s after coming back, two minutes of them on purpose`;
   });
@@ -651,5 +651,7 @@ await check('Forget everything leaves nothing behind', async () => {
 });
 
 input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
+// Words that stand in no name once ended in "all passed", and nothing had been tried (27 December).
+if (!tried) { failed++; line(`fail  nothing was tried: no check here is called "${process.env.ONLY ?? ''}". The Kotlin tests have AGAIN`); }
 line(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

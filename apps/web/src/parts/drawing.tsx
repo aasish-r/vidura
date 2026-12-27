@@ -11,7 +11,6 @@ import { To } from './link.tsx';
 import { Hidden } from './words.tsx';
 
 type Card = Out<'track'>['groups'][number]['cards'][number];
-type Bar = NonNullable<Card['bars']>[number];
 type Point = { x: number; y: number };
 const pin = (n: number) => +(n * 100).toFixed(2);
 const down = (p: Point): [number, number] => [pin(p.y), pin(p.x)];
@@ -35,8 +34,8 @@ const last = (d: Drawing) => d.lived.at(-1)?.at(-1);
 /** Payments that have a day, below now, on a guide that is not a path. */
 function Below({ d }: { d: Drawing }) {
   // One that falls on "now" itself would cover the line's own end. It is in the list that is read out.
-  const marks = d.path ? [] : d.marks.filter((m) => m.ahead && m.x > d.now + 0.03), y = last(d)?.y;
-  if (!marks.length || y === undefined) return null;
+  const marks = d.path ? [] : d.marks.filter((m) => m.ahead && m.x > d.now + 0.03), y = last(d)?.y ?? 0.5;   // a lane without a point still shows what is already to be paid
+  if (!marks.length) return null;
   return (
     <div class="below" aria-hidden="true">
       <i class="guide" style={{ left: `${pin(y)}%`, top: `${pin(d.now)}%`, bottom: 0 }} />
@@ -71,8 +70,8 @@ function Beside({ t }: { t: Target }) {
 }
 
 /** One tall lane, which opens its line. `said` is the whole line in a sentence, for someone who cannot see it. */
-export function Lane({ name, value, drawing: d, said = d.said, go, empty }: { name: string; value: string; drawing: Drawing; said?: string; go?: Place; empty?: boolean }) {
-  const here = last(d), words = <><strong>{name}</strong><span>{value}</span><Hidden>. {said}</Hidden></>;
+export function Lane({ name, value, drawing: d, said = d.said, go, empty, named }: { name: string; value: string; drawing: Drawing; said?: string; go?: Place; empty?: boolean; /** The same name stands right above it: it is heard, and not written twice. */ named?: boolean }) {
+  const here = last(d), words = <><strong class={named ? 'hidden' : undefined}>{name}</strong><span>{value}</span><Hidden>. {said}</Hidden></>;
   return (
     <figure class={empty ? 'lane empty' : 'lane'}>
       <figcaption>{go ? <To place={go}>{words}</To> : words}</figcaption>
@@ -131,7 +130,7 @@ export function Lanes({ of, groups, children }: { of: Drawing; groups?: { name?:
   const named = groups?.some((g) => g.name);
   return (
     <div class="lanes">
-      <div class="lane-scale" aria-hidden="true"><Months d={of} now={<><span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></>} /></div>
+      <div class={/^\d+ /.test(of.months[0]?.text ?? '') ? 'lane-scale by-week' : 'lane-scale'} aria-hidden="true"><Months d={of} now={<><span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></>} /></div>
       <section class={named ? 'lane-row grouped' : 'lane-row'} aria-label={COPY.lines}>
         {named && groups?.map((g) => <h2 key={g.name} class="lane-group" style={{ gridColumn: `span ${g.span}` }}>{g.go ? <To place={g.go}>{g.name}</To> : g.name}</h2>)}
         {children}
@@ -198,21 +197,9 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
 }
 
 /** Named bars. `share` undefined means nobody knows: then there is no bar at all, because an empty one would say none. */
-export const Bars = ({ bars }: { bars: { label: string; share?: number; text: string }[] }) => (
-  <ul role="list" class="bars">{bars.map((b) => <li key={b.label}><span>{b.label}</span>{b.share === undefined ? <i class="no-bar" /> : <i class="bar"><b style={{ width: `${pin(b.share)}%` }} /></i>}<span class="right">{b.text}</span></li>)}</ul>
+export const Bars = ({ bars }: { bars: { label: string; share?: number; text: string; free?: true }[] }) => (
+  <ul role="list" class="bars">{bars.map((b) => <li key={b.label} class={b.free ? 'when-free' : undefined}><span>{b.label}</span>{b.share === undefined ? <i class="no-bar" /> : <i class="bar"><b style={{ width: `${pin(b.share)}%` }} /></i>}<span class="right">{b.text}</span></li>)}</ul>
 );
-
-const shade = (b: { unseen?: true }, i: number) => (b.unseen ? 'unseen' : `share-${Math.min(i + 1, 5)}`);
-/** Shares of one whole, with a dashed part for what was not seen, and the same parts by name under it. One that is too thin to see is still in the list. */
-export const ShareBar = ({ shares }: { shares: Bar[] }) => {
-  const all = shares.reduce((n, s) => n + s.share, 0);
-  return (
-    <>
-      <div class="share-bar" aria-hidden="true">{shares.map((s, i) => s.share >= all * 0.02 && <i key={s.label} class={shade(s, i)} style={{ flexGrow: s.share }} />)}</div>
-      <ul role="list" class="shares">{shares.map((s, i) => <li key={s.label}><i class={shade(s, i)} /><span>{s.label}</span><span class="right">{s.text}</span></li>)}</ul>
-    </>
-  );
-};
 
 /** Twelve weeks of something that is counted. An empty square is a week with none noted; before the first one there is no square at all. */
 export const Weeks = ({ weeks, months = [] }: { weeks: NonNullable<Card['weeks']>; months?: string[] }) => (

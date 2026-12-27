@@ -1,5 +1,6 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
+import type { Put } from './medicine-card.ts';
 import { askedAbout } from './called.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
@@ -74,6 +75,7 @@ export interface Turns {
   say(text: string, here: Go | undefined, onStep: ((t: Turn) => void) | undefined, id: Id): Promise<Turn>;
   /** `at`: pressed on a reminder, which may be long before it is filed. `open`: what one touch opened, for the sentence that waits under the lock. */
   choose(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }, open?: Open): Promise<Done>;
+  medicines(id: Id, set: Put[] | null): Promise<Done>;
   /** Read again what had to wait. Stops at the first sentence that still cannot be read. */
   /** `now`: something changed, such as the connection, so do not wait for the next try. The day's limit still holds. */
   again(now?: true): Promise<void>;
@@ -223,6 +225,7 @@ export function turnsOf(o: Told): Turns {
     return {
       state: a.state, ...(a.opens === 'export' ? { line: L.noFile } : a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
       ...(a.question ? { question: (({ pending: _, ...q }) => q)(change ? withOwners(knowsWhat(a.question, deeds)) : broughtUp(withOwners(knowsWhat(a.question, deeds)), get(id)?.text ?? '', o.ctx().now)), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
+      ...(a.medicines?.length ? ((rows) => (rows.length ? { medicines: rows, state: 'asking' as const, question: cards!.asksRight(rows) } : {}))(cards!.rowsFor(o.ctx(), a.medicines)) : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near, ...(a.nearSays ? { nearSays: a.nearSays } : {}) } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
@@ -250,7 +253,10 @@ export function turnsOf(o: Told): Turns {
   /** Danger waits for no table: its words are known without one, also where a name on record would need it, and also when it never comes. */
   const tableFor = (id: Id, text: string): Promise<void> | undefined => (dangerAtOnce(text) ? undefined : table(id, undefined, text));
   /** What was found on the way can hold such a word too, a line from last year. The rules stop there by themselves (`NoTable`), and it is read once more with the table, if nothing had been made of it. */
-  async function wholly<T>(id: Id, work: () => Promise<T>): Promise<T> { try { return await work(); } catch (e) { if (!(e instanceof NoTable) || causes(o.ctx(), id).changed.length) throw e; await fetched(); return work(); } }
+  /** The card of a medicine is fetched with the first answer that has one. If it does not come, the answer fails as a whole and its words are kept: nothing of a medicine is left out without a word. */
+  let cards: typeof import('./medicine-card.ts') | undefined; const cardsOf = async () => { cards ??= await import('./medicine-card.ts').catch(() => { throw new NotRead('the card of a medicine did not come'); }); return cards; };
+  const withCards = async <T>(x: T): Promise<T> => { if ((x as Partial<Answer> | undefined)?.medicines?.length) await cardsOf(); return x; };
+  async function wholly<T>(id: Id, work: () => Promise<T>): Promise<T> { try { return await withCards(await work()); } catch (e) { if (!(e instanceof NoTable) || causes(o.ctx(), id).changed.length) throw e; await fetched(); return withCards(await work()); } }
 
   /** `was`: it waited for the answer to "Is there a secret in this?", and this is the answer. */
   async function answer(id: Id, text: string, from: Go | undefined, onStep?: (t: Turn) => void, was?: Held): Promise<Turn> {
@@ -345,6 +351,7 @@ export function turnsOf(o: Told): Turns {
       const { hands } = handsFor(id, undefined, at, () => {}), a = await putIt(h.text, hands), { put: _, ...page } = r.care; if (!a?.change) return { ok: false };
       write(id, { ...r, care: { ...page, filed: true }, change: a.change, deeds: a.deeds }); return { ok: true, change: a.change };
     }
+    if (r.medicines) return key === 'right' ? medicines(id, r.medicines.map((x) => ({ key: x.key }))) : key === 'leave' ? medicines(id, null) : { ok: false };
     if (r.weigh) return pickWay(id, key);
     // "See how it fits", on the answer to a task that is on the list already.
     if (key === 'fit' && r.fit && !r.look) { const m = await aheadOf(), l = m.fit(listed(o.ctx()), r); if (!l) return { ok: false }; write(id, { ...r, look: l, shows: { view: 'ahead', in: { turn: id } } }); return { ok: true }; }
@@ -373,6 +380,17 @@ export function turnsOf(o: Told): Turns {
     // The sentence behind what was forgotten still stands. That is said, with one way on, after whatever else there is to ask.
     if (behind.asks) next = next.state === 'asking' && next.question ? { ...next, question: { ...next.question, next: [...next.question.next ?? [], behind.asks] } } : { ...next, state: 'asking', question: behind.asks }; if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };
     write(id, next); closed(id); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
+  }
+  /** The card of a medicine. Only a touch comes here. What the page sends are fields; which record a row belongs to stands on the card that was drawn. */
+  async function medicines(id: Id, set: Put[] | null): Promise<Done> {
+    const h = get(id), r = replyOf(h); if (!h || !r?.medicines || r.state !== 'asking') return { ok: false }; const { fileCard, redrawn, setOn, stale } = await cardsOf();
+    if (!set) { const { medicines: _, question: __, ...rest } = r; write(id, { ...rest, state: 'done', line: L.nothingChanged }); return { ok: true, line: L.nothingChanged }; }
+    // What stood there when the card was drawn is not what stands there now: another device, or another sentence. It is drawn again, and nothing is written.
+    if (stale(o.ctx(), r.medicines)) { write(id, { ...r, medicines: redrawn(o.ctx(), r.medicines) }); return { ok: false, line: L.changedSince }; }
+    const c = o.ctx(), rows = r.medicines.flatMap((row) => { const p = set.find((x) => x.key === row.key); return !p || p.off ? [] : [setOn(c, row, p)]; }); if (!rows.length) return medicines(id, null);
+    if (rows.some((x) => x.lacks.length)) { write(id, { ...r, medicines: r.medicines.map((x) => rows.find((y) => y.key === x.key) ?? x) }); return { ok: false, line: L.stillMissing }; }
+    const change = o.change((x) => { const recs = fileCard(x, rows, id, currencyOf(x.s, o.locale, o.zone)), ch = recs && x.s.commit(x.w.me, recs, { from: id }); return ch?.ops.length ? ch.at : undefined; }); if (!change) return { ok: false, line: L.notTwice };
+    const { medicines: _, question: __, ...rest } = r, line = L.medicinesStand(rows.length); write(id, { ...rest, state: 'done', line, change: r.change ?? change, counts: [...r.counts ?? [], change] }); return { ok: true, change, line };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
   async function pickWay(id: Id, key: string): Promise<Done> {
@@ -418,7 +436,7 @@ export function turnsOf(o: Told): Turns {
       // "I did not understand it" is no answer to somebody who asked to be reminded.
       if (!yes) for (const h of recent(o.ctx()).filter((x) => isHeld(x) && x.when.day === o.ctx().today && reminds(x.text ?? '') && replyOf(x)?.state === 'kept')) await choose(h.id, 'task'); },
     release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter((h) => isHeld(h) && !hushed(h)); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
-    say: (text, here, onStep, id) => run(id, () => { const wait = tableFor(id, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose,
+    say: (text, here, onStep, id) => run(id, () => { const wait = tableFor(id, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose, medicines,
     again(now) {
       if (now && !spentToday) { notBefore = 0; failed = 0; }
       // One is under way that began when there was no reason to try. What is new gets its turn after it.

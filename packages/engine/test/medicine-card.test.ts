@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { type MedicineAct, medicineAct } from '@vidura/assistant';
 import { addDays } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
-import { fileCard, onRecord, putOn, rowsFor } from '../src/medicine-card.ts';
+import { asksRight, fileCard, onRecord, rowsFor, setOn } from '../src/medicine-card.ts';
 import { agenda } from './medicines.ts';
 
 const ms = (t: string, d = '2026-12-28') => Date.parse(`${d}T${t}:00+05:30`), D = '2026-12-28';
@@ -23,7 +23,7 @@ test('a new medicine rings only after "Right", at all of its hours, until its la
 });
 test('without an hour, a name or a day that can come nothing is filed, and the row says what is missing', async () => {
   const l = await life(); for (const [act, lack] of [[{ name: 'Telma' }, ['times']], [{ times: ['09:00'] }, ['name']], [{ name: 'Telma', times: ['09:00'], until: '2026-12-01' }, ['until']]] as [Partial<MedicineAct>, string[]][]) { const r = l.rows(act); assert.deepEqual(r[0].lacks, lack); assert.equal(l.right(r), undefined); } assert.deepEqual(l.on(), []);
-  const r = l.rows({ name: 'Telma' }), done = putOn(l.c(), r[0], { key: 'm1', times: ['21:30'] }); assert.deepEqual(done.lacks, []); l.right([done]); assert.deepEqual(l.on(), ['Telma 21:30']);
+  const r = l.rows({ name: 'Telma' }), done = setOn(l.c(), r[0], { key: 'm1', times: ['21:30'] }); assert.deepEqual(done.lacks, []); l.right([done]); assert.deepEqual(l.on(), ['Telma 21:30']);
 });
 test('a form that is none is asked for and never guessed', () => {
   assert.equal(medicineAct({ do: 'medicine', how: 'double' }), undefined); assert.equal(medicineAct('take Telma'), undefined);
@@ -54,4 +54,12 @@ test('what was taken today stays taken when its hour is changed', async () => {
 });
 test('a sign that is on no record changes nothing: it is a new one, and its name is looked at', async () => {
   const l = await life(); l.right(l.rows({ name: 'Telma', times: ['09:00'] })); const r = l.rows({ how: 'end', ref: 'M7' }); assert.equal(r[0].how, 'set'); assert.ok(r[0].lacks.includes('name')); assert.equal(l.right(r), undefined); assert.deepEqual(l.on(), ['Telma 09:00']);
+});
+test('the card stands with its sentence: "Right" files what was set on it, "Not now" nothing, and what has changed meanwhile is shown first', async () => {
+  const open = async (l: Awaited<ReturnType<typeof life>>, id: string, ...acts: Partial<MedicineAct>[]) => { const rows = l.rows(...acts); l.e.change(() => l.e.store.commit(l.c().w.me, [{ id, act: 'said', by: 'me', via: 'said', made: l.c().now, when: { day: l.c().today, start: l.c().now }, state: 'done', effects: [], text: 'invented', reply: { state: 'asking', medicines: rows, question: asksRight(rows) } } as never])); await l.e.idle(); return l.e.once('turn', { id }); };
+  const l = await life(), t = await open(l, 'one', { name: 'Telma', times: ['09:00'] }, { name: 'Metformin' }); assert.equal(t.state, 'asking'); assert.equal(t.medicines?.rows.length, 2); assert.deepEqual(t.question?.options.map((o) => o.label), ['Right', 'Not now']);
+  assert.equal((await l.e.run({ do: 'choose', turn: 'one', key: 'right' })).ok, false, 'an hour is missing'); assert.deepEqual(l.on(), []);
+  const d = await l.e.run({ do: 'medicines', turn: 'one', rows: [{ key: 'm1', times: ['08:30'], dose: '40 mg' }, { key: 'm2', off: true }] }); assert.ok(d.ok); assert.deepEqual(l.on(), ['Telma 40 mg 08:30']); assert.equal((await l.e.once('turn', { id: 'one' })).state, 'done'); assert.ok((await l.e.run({ do: 'undo', change: d.change! })).ok); assert.deepEqual(l.on(), []);
+  l.right(l.rows({ name: 'Telma', times: ['09:00'] })); await open(l, 'two', { how: 'change', ref: 'M1', times: ['10:00'] }); assert.ok((await l.e.run({ do: 'medicines', turn: 'two', rows: null })).ok); assert.deepEqual(l.on(), ['Telma 09:00']);
+  await open(l, 'three', { how: 'change', ref: 'M1', times: ['10:00'] }); l.right(l.rows({ how: 'change', ref: 'M1', times: ['11:00'] })); const late = await l.e.run({ do: 'choose', turn: 'three', key: 'right' }); assert.equal(late.ok, false); assert.deepEqual(l.on(), ['Telma 11:00']); assert.deepEqual((await l.e.once('turn', { id: 'three' })).medicines?.rows[0].before?.times, ['11:00']);
 });

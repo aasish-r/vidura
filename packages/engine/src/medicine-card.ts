@@ -1,9 +1,10 @@
 // The card that stands between a sentence about a medicine and the first ring (#192). A model has understood the sentence and filled in the fields; the person sees them, puts right what is wrong, and taps "Right".
 // Nothing of it is on record before that, and what rings today goes on until then. This file reads no sentence: it takes fields, says which are missing, and hands finished deeds to deeds.ts, which knows what becomes of today's dose.
-import { addDays, type Clock, type Day, days, doseName, dow, type Id, isDose, isThing, type Rec, type Rule, sameDose, type Thing, wall } from '@vidura/core';
-import type { CardRow, Deed, MedicineAct, MedicineField, Stands } from '@vidura/assistant';
+import { addDays, canon, type Clock, type Day, days, doseName, dow, type Id, isDose, isThing, type Rec, type Rule, sameDose, type Thing, wall } from '@vidura/core';
+import type { Asks, CardRow, Deed, MedicineAct, MedicineField, Stands } from '@vidura/assistant';
 import { isClock, isDay } from '@vidura/assistant';
 import { file, type Filed } from './deeds.ts';
+import { L } from './lines.ts';
 import type { Ctx } from './views/types.ts';
 
 type Next = Filed['recs'][number];
@@ -51,9 +52,14 @@ export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
   });
 }
 
+/** Does something else stand on record now than what the card shows as "today"? */
+export const stale = (c: Ctx, rows: CardRow[]): boolean => { const all = onRecord(c); return rows.some((r) => !!r.of && canon(all.find((x) => x.line === r.of)?.is) !== canon(r.before)); };
+/** The same rows against what stands there now. One whose medicine is gone is gone from the card as well. */
+export const redrawn = (c: Ctx, rows: CardRow[]): CardRow[] => { const all = onRecord(c); return rows.flatMap((r) => { if (!r.of) return [r]; const rec = all.find((x) => x.line === r.of); return rec ? [{ ...r, before: rec.is, lacks: lacks(c, r) }] : []; }); };
+
 /** What the person set on the card, from the page: fields, and nothing about which record they belong to. That is on the card that was shown. `off`: this row is not wanted. */
 export interface Put { key: string; off?: true; name?: string; dose?: string; who?: string; times?: string[]; on?: number[]; every?: Stands['every'] | null; from?: string; until?: string | null }
-export function putOn(c: Ctx, row: CardRow, p: Put): CardRow {
+export function setOn(c: Ctx, row: CardRow, p: Put): CardRow {
   const n = { ...row.now }; if (p.name !== undefined) n.name = p.name.trim().slice(0, 80); if (p.dose !== undefined) n.dose = p.dose.trim().slice(0, 40);
   if (p.who !== undefined) { const t = p.who ? c.s.find(p.who) : undefined; n.who = t?.id ?? ''; n.whoName = t?.name ?? ''; } if (p.times) n.times = [...new Set(p.times.filter(isClock))].sort(); if (p.on) n.on = [...new Set(p.on.filter((d) => Number.isInteger(d) && d >= 0 && d < 7))].sort(); if (n.on.length === 7) n.on = [];
   if (p.every !== undefined) { if (p.every) n.every = p.every; else delete n.every; } if (isDay(p.from)) n.from = p.from; if (p.until === null) delete n.until; else if (isDay(p.until)) n.until = p.until;
@@ -95,3 +101,5 @@ export function fileCard(c: Ctx, rows: CardRow[], from: Id, home: string): Next[
   }
   return recs.size ? [...recs.values()] : undefined;
 }
+/** The two answers beside the card, for every place that shows an open question: the bell, the day, a notice. A new medicine that waits for its "Right" calls at its own hours, so that it is not forgotten. */
+export const asksRight = (rows: CardRow[]): Asks => ({ text: L.medicineRight, options: [{ key: 'right', label: L.right }, { key: 'leave', label: L.notNow }], rings: [...new Set(rows.flatMap((r) => (r.how === 'set' ? r.now.times : [])))].sort() });

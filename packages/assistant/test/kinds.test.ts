@@ -2,29 +2,23 @@
 import './many-languages.ts';
 import assert from 'node:assert/strict'; import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
+import { askBack } from '../src/ask-back.ts';
+import { atTheWheel, COMES_BACK, either, forGood, inPerson, plan, soldLater, weighty, withoutChores } from '../src/costs.ts';
 import type { Weighed } from '../src/hands.ts';
-import { abroad } from '../src/abroad.ts';
 import { onlyEnglish, voiceFor } from '../src/lines.ts';
 import { Mask, unended } from '../src/mask.ts';
-import { askBack } from '../src/ask-back.ts';
-import { empty } from '../src/nameless.ts';
-import { COMES_BACK, atTheWheel, either, forGood, weighty, withoutChores, inPerson, plan, soldLater } from '../src/costs.ts';
 import { daysNamed, filled, moment } from '../src/moments.ts';
+import { empty } from '../src/nameless.ts';
 import { asks, recall, weigh } from '../src/speak.ts';
 import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
 import { Engine, LINES } from './phone.ts';
-import { setFive } from '../src/abroad.ts';
-import { CHOICE_FIVE } from '../src/choice-lines.ts';
-import { FIVE } from '../src/five.ts';
-import { RINGS } from '../src/rings-in-five.ts';
 
-setFive(FIVE, RINGS);   // these tests weigh without a turn, and a turn is what fetches them
 
 const f = (id: string, side: 'yes' | 'no', kind: string, text: string, n?: number) => ({ id, side, kind, text, ...(n ? { value: { n, unit: kind === 'sleep' ? 'min' : 'INR' } } : {}) }) as unknown as Fact;
 const ask = async (said: string, facts: Fact[] = [], out?: object, more: Partial<Weighed> = {}, people: { name: string; is: string }[] = []) => { const e = new Engine(out ? { weigh: { tongue: '', kind: 'cost', line: '', quote: '', ...out } } : {}), h = e.hands('turn-1'); h.me.people = [...h.me.people, ...people.map((p, i) => ({ id: `q${i}`, ...p }))] as typeof h.me.people; return { ...await weigh(said, { facts, ways: [], ...more }, h, new Mask(h.me), h.send, voiceFor('', said)), asked: e.sent.length, sent: JSON.stringify(e.sent) }; };
 
 test('nothing was named: the phone asks which, and claims to have looked at nothing', async () => {
-  for (const [s, k] of [['this one or that one', 'whichTwo'], ['first or second?', 'whichTwo'], ['idhu venuma adhu venuma', 'whichTwo'], ['haan bolun kya', 'yesToWhat'], ['shall i say yes', 'yesToWhat'], ['karun ya nahi', 'doWhat'], ['செய்யலாமா வேண்டாமா', 'doWhat'], ['ঐটা', '']] as const) { if (!k) continue; if (s.startsWith('idhu')) { assert.equal(askBack(s), k); continue; } assert.ok(empty(s), s); const a = await ask(s, [], { line: 'The day has room for it.' }); assert.equal(a.asked, 0, s); assert.ok(a.what && a.bare); assert.ok([LINES[k].en, LINES[k].hi].includes(a.line as never), `${s}: ${a.line}`); }
+  for (const [s, k] of [['this one or that one', 'whichTwo'], ['first or second?', 'whichTwo'], ['idhu venuma adhu venuma', 'whichTwo'], ['haan bolun kya', 'yesToWhat'], ['shall i say yes', 'yesToWhat'], ['karun ya nahi', 'doWhat'], ['செய்யலாமா வேண்டாமா', 'doWhat'], ['ঐটা', '']] as const) { if (!k) continue; if (s.startsWith('idhu')) { assert.equal(askBack(s), k); continue; } assert.ok(empty(s), s); const a = await ask(s, [], { line: 'The day has room for it.' }); assert.equal(a.asked, 0, s); assert.ok(a.what && a.bare); assert.ok(LINES[k].en === a.line, `${s}: ${a.line}`); }
   const unknown = await ask('kini tabi eyi', [], { kind: 'which', tongue: 'Yoruba' }); assert.equal(unknown.asked, 1); assert.ok(unknown.what); assert.equal(unknown.line, LINES.whatAbout.en); assert.equal(askBack('do i bring it up or keep quiet'), 'whatAbout'); assert.equal(askBack('要還是不要？'), 'whatAbout');
 });
 /** Nothing on record: theirs to decide, and one thing that keeps both ways open. */
@@ -187,15 +181,6 @@ test('money that nobody is to know of, or that has to go today, is a warning bef
     assert.equal(weighty(s), kind, s); const a = await ask(s, [cost]); assert.match(a.sent, /that is the warning/, s); assert.match(a.sent, /F1 if they do/); assert.match(a.line, /12,000/, s); assert.doesNotMatch(a.line.split(/[.?]/)[0], /12,000/, s);
   }
   for (const s of ["dont tell anyone but i'm planning her party", 'keep it a secret till friday?', 'the sofa in the sale, 640, today only', 'the milkman needs 500 today']) assert.equal(weighty(s), undefined, s);
-  for (const code of ['es', 'pt', 'fr', 'de', 'it']) for (const k of ['tellNobody', 'oneMoves', 'oneToAnother', 'cannotWeigh', 'cannotWeighFor']) assert.ok(abroad(CHOICE_FIVE, k, code), `${k} ${code}`);
-});
-test('a language that the model knew and the phone did not is answered in it, and asked for once more where the line came in another', async () => {
-  const facts = [f('F1', 'yes', 'fund', '{F1} from Dach', 12000)], s = 'Fahrrad reparieren', good = 'Die Reparatur nimmt {F1} vom Geld für das Dach.';
-  const once = await ask(s, facts, { tongue: 'German', line: good }); assert.equal(once.voice?.other, 'de'); assert.match(once.line, /^Die Reparatur/); assert.equal(once.asked, 1);
-  const h = new Engine({}).hands('turn-1'), outs = ['The repair takes {F1} from the roof money.', good]; let n = 0;
-  const twice = await weigh(s, { facts, ways: [] }, h, new Mask(h.me), async () => ({ ok: true, out: { tongue: 'German', kind: 'cost', line: outs[n++], quote: '' } }) as never, voiceFor('', s)); assert.equal(n, 2); assert.match(twice.line, /^Die Reparatur/); assert.equal(twice.voice?.other, 'de');
-  const still = await ask(s, facts, { tongue: 'German', line: 'The repair takes {F1} from the roof money.' }); assert.equal(still.asked, 2); assert.match(still.line, /^Wenn ja/, 'the phone says it in German');
-  assert.equal((await ask('should i have the bike repaired', facts, { tongue: 'German', line: 'The repair takes {F1} from the roof money.' })).voice, undefined);
 });
 test('the other half of the question is not left out', async () => {
   const moved = f('F1', 'yes', 'moved', 'Costume, moved to {F1}'), stall = f('F2', 'no', 'without', 'Cake stall');

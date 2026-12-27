@@ -53,7 +53,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     const words = await speak();
     const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
-    const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
+    const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(v, o.tongue)].filter(Boolean).join(' ');
     if (o.bare || !w) return { ...a, state: 'done', line };
     return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w?.earlier ? { quote: w.earlier.id } : {}) }, uses: w?.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }
@@ -93,11 +93,11 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   /** "I know of no call with Kiran." Said instead of the nearest thing that shares a word with it, whoever read the question (#153). */
   const none = async () => { if (!seen.noSuch || !h.days || seen.sums.length || !q[0].what) return undefined; const m = await import('./asked-days.ts'), named = { ask: 'when' as const, what: m.askedDays(said, h.me.today, h.me.now)?.what ?? (q[0].who && !q[0].what.includes(q[0].who.name) ? `${q[0].who.name}: ${q[0].what}` : q[0].what), from: h.me.today, to: h.me.today }; return m.notOnRecord(named, await h.days(named), h, v); };
   if (!any()) { const no = await none(); if (no && !first()) return { ...a, state: 'done', ...no }; }
-  if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [first(), nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
+  if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [first(), nothingOf(words)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await (await speak()).recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
   // Nobody worded it, and what was found only shares a word with what was asked for.
   if (o.why && !reason(o.why)) { const no = await none(); if (no) return { ...a, state: 'done', ...no }; }
   const own = reason(o.why) ?? (told ? nothingOf(words) : o.line);
-  return { ...a, state: 'done', line: [first(), own, onlyEnglish(v, o.tongue, own)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
+  return { ...a, state: 'done', line: [first(), own, onlyEnglish(v, o.tongue)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }

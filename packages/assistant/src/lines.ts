@@ -434,8 +434,6 @@ export const LINES = table({
   onlyEnglish: { en: 'I read {language}, but I can only answer in English so far.' },
   /** When nobody can be sure which language it is: a wrong name is worse than none. */
   /** The answer itself is in Hindi, so the note may not say English. */
-  onlyHindi: { en: 'I read {language}, but I can only answer in Hindi or English so far.' },
-  onlyEnglishBare: { en: 'I can read this, but I can only answer in English so far.' },
 
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.', hi: 'Achha kiya jo aapne kaha. Yeh sirf ek program hai, aur iske liye ek insaan chahiye.' },
@@ -510,14 +508,8 @@ export const theirVoice = (address: string, said: string): Voice => { const othe
 export const voiceFor = (address: string, _said?: string): Voice => ({ address, lang: 'en' });
 /** The longer lists by which a language is told, for danger. True when they have just come. */
 export const readyFor = async (...said: string[]): Promise<boolean> => wordsFor(...said);
-/** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
- *  `line`: what it stands under. The note is in the language of that, and in no third one.
- *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */
-export const onlyEnglish = (v: Voice, heard = '', line = ''): string => {
-  const theirs = codeOf(heard), spoken = v.other ?? ((line ? tongue(line) : v.lang) === 'hi' ? 'hi' : 'en'), code = v.reads && v.reads !== 'xx' ? (theirs && theirs !== v.reads ? 'xx' : v.reads) : theirs && theirs !== spoken && theirs !== 'en' && theirs !== 'hi' && !claimed(theirs) ? theirs : v.reads ?? '';
-  if (code && spoken === 'hi') return named(code) ? say('onlyHindi', { language: named(code) }, v) : '';
-  return !code || v.other ? '' : named(code) ? say('onlyEnglish', { language: named(code) }, v) : say('onlyEnglishBare', {}, v);
-};
+/** "I read Polish, but I can only answer in English so far." Only where the model that read the question says that it was in another language. Empty when it names none, or none that has a name here. */
+export const onlyEnglish = (v: Voice, heard = ''): string => { const code = codeOf(heard); return code && code !== 'en' && named(code) ? say('onlyEnglish', { language: named(code) }, v) : ''; };
 
 const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** Fill the address. Empty leaves a clean sentence. A second one in the same text is dropped. */

@@ -2,7 +2,7 @@
 import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { asksOfMe, OF_ME_FIVE, OF_ME_LINES } from '../src/asked-of-me.ts';
+import { asksOfMe, OF_ME_LINES } from '../src/asked-of-me.ts';
 import { voiceFor } from '../src/lines.ts';
 import { MORE_WORDS } from '../src/more-words.ts';
 import { setWords, wordsFor } from '../src/tongues.ts';
@@ -22,7 +22,7 @@ test('each of the three is known by its whole sentence, and nothing else is', ()
 });
 test('they are answered on the device, in the language of the question, and the page that shows it opens', async () => {
   for (const [all, key, opens] of [[SEES, 'onlyYou', 'leaves'], [HOW, 'fromYou', 'known']] as const) for (const s of all) {
-    const e = new Engine(), a = await turn(s, e.hands('t')), v = voiceFor('', s), want = v.other ? OF_ME_FIVE[key][['es', 'pt', 'fr', 'de', 'it'].indexOf(v.other)] : OF_ME_LINES[key][v.lang ?? 'en'];
+    const e = new Engine(), a = await turn(s, e.hands('t')), want = OF_ME_LINES[key].en;
     assert.deepEqual([a.line, a.opens, a.state, a.deeds, e.sent], [want, opens, 'done', [], []], s);
   }
 });

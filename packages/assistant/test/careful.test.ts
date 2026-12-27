@@ -1,17 +1,14 @@
 // The careful choices: our own sentence first, one of a model's behind it at most, and nothing weighed. From set twelve, with other people.
 import './many-languages.ts';
 import assert from 'node:assert/strict'; import { registerHooks } from 'node:module'; import { test } from 'node:test';
-import { type Fact } from '@vidura/core';
-import { setFive } from '../src/abroad.ts';
-import { atSight, type Careful, kindOf, KINDS, ours as said7, unfit } from '../src/careful.ts';
+import type { Fact } from '@vidura/core';
+import { atSight, type Careful, KINDS, kindOf, ours as said7, unfit } from '../src/careful.ts';
 import * as WORDS from '../src/careful-lines.ts';
-import { FIVE } from '../src/five.ts';
 import { say, type Voice, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { choose } from '../src/speak.ts';
 import { Engine, LINES } from './phone.ts';
 
-setFive(FIVE);
 const ours = (k: Careful, v: Voice) => said7(k, v, WORDS);
 const f = (id: string, side: 'yes' | 'no', kind: string, text: string, n?: number) => ({ id, side, kind, text, ...(n ? { value: { n, unit: 'INR' } } : {}) }) as unknown as Fact;
 const FACTS = [f('F1', 'yes', 'fund', '{F1} from Goa', 70000), f('F2', 'no', 'without', 'Talk with Asha')], EVERYDAY = 'It takes {F1} from the Goa fund.';

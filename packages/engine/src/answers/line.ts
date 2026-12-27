@@ -168,11 +168,13 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const asked = new Set(c.s.things('question').filter((q) => q.state === 'open').map((q) => q.question!.of)), own = held({ ...(t ?? {}) } as Thing), loose = (h: Happening) => !!sortedInto(c, h);
     // One question at a time, about the newest. Forty payments that nobody has sorted are not forty things to do.
     const ask = hs.find((h) => !asked.has(h.id) && loose(h))?.id, options = ask ? usualKinds(c) : [];
+    const unsure = goalId || (ask && options.length) ? undefined : c.bank?.unsure(c);   // one that nobody sorted is asked what it was first
     const row = (h: Happening) => {
       const k = kindOf(c, h), here = own ? h.effects.filter((e) => e.thing === line && e.kind === 'moves').reduce((n, e) => n + e.n!, 0) : goalId ? h.effects.filter((e) => e.thing === goalId && e.kind === 'serves' && isMoney(e.unit)).reduce((n, e) => n + e.n!, 0) : undefined, into = c.s.find(h.thing) ? goTo(c, h) : { to: 'line' as const, id: h.id }, right = k && (here === undefined ? c.f.money(k.n, k.unit) : c.f.money(here, own ? t!.line!.unit : k.unit, { sign: own }));
       const base = { id: h.id, name: nameOf(c.s, h) || k?.kind || M.payment, ...(right ? { right } : {}) };
       if (asked.has(h.id)) return { ...base, note: M.notSure, tone: 'attention' as const, go: { to: 'bell' as const } };
       if (h.id === ask && options.length) return { ...base, note: M.notSure, tone: 'attention' as const, asks: { text: M.whatWasIt, options } };
+      if (h.id === unsure?.id) return { ...base, note: M.notSure, tone: 'attention' as const, asks: { text: M.orAGift, options: unsure.options } };
       return { ...base, ...(k?.kind ? { note: k.kind } : {}), ...(k?.saved ? { tone: 'plan' as const } : {}), ...(into ? { go: into } : {}) };
     };
     const s = spending(c.s, first, last), given = goalId ? goal(c.s, goalId).money : undefined, one = given ? (given.times ? given.n : null) : t?.line?.kind === 'spend' && !goesBy(t.id, 'spending') ? s.by.find((x) => x.t.id === t.id)?.v : line === undefined || own ? undefined : s.total, n = hs.length;

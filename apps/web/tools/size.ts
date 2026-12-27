@@ -23,8 +23,9 @@ const BEFORE = 700_000;
 const EVERY = 1_640_000;
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
- * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
-const ALL = 1_720_000;
+ * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more.
+ * 1,725 since 27 December: the lead allowed up to 1,740 on issue 1 (8115358227). What the bank told of comes later than this, by itself (bank-told.ts). */
+const ALL = 1_725_000;
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -37,11 +38,11 @@ interface Part {
   /** Fetched at every opening after all, in the quiet after the first day. */
   quiet?: true;
 }
-const PLANS = 'money for a plan, and which plan', PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
+const PLANS = 'money for a plan, and which plan', BANK = 'what is asked and said of payments that the bank told of', PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
 /** Files that are fetched only when somebody needs them. A new one is a new row. */
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
-  { what: 'what asks and files a paper', when: 'when one is handed over or still waits', is: /^papers-/, most: 15_000 },
+  { what: 'what asks and files a paper', when: 'when one is handed over or still waits', is: /^papers-/, most: 15_000, without: [BANK] },
   { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
   { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 5_000, without: [PAPER] },
   { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
@@ -67,6 +68,7 @@ const PARTS: Part[] = [
   { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
   { what: OWES, when: 'when a debt is said, or a line gets a sum', is: /^shares-/, most: 6_000 },
   { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 9_000, without: [GATE] },
+  { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 12_000, without: [PAPER, GATE] },
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'two days in one sentence, and the day of the month', when: 'when a sentence names two days, or a day of the month is asked for', is: /^each-day-/, most: 9_000, without: [PAPER, GATE] },
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },

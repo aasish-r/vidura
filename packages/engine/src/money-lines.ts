@@ -23,7 +23,7 @@ export const M = {
   readHere: 'From your statements and what you said, read on this device. There is no form to fill in.',
   theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,
   noEntries: 'Nothing is noted for this month.',
-  whatWasIt: 'What was it for?',
+  whatWasIt: 'What was it for?', orAGift: 'For you, or a gift?',
   nothingServes: 'Nothing is noted for it yet.',
   otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
   dueOn: (day: string) => `due ${day}`,

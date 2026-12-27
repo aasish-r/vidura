@@ -2,7 +2,7 @@
 import { ID, expect, type Rig, test, wait } from './extension-rig.ts';
 
 const MIN = 60_000, app = (id: string, name: string) => ({ id, name, ask: 'What pulled you here?', open: `Open ${name} for 5 min`, free: `Open ${name}` });
-const focus = (more: object = {}) => { const from = Date.now() - 38 * MIN, until = from + 90 * MIN; return { id: 'focus:deck', from, until, last: until, apps: [app('app:web:pull.example', 'Pull'), app('app:web:chess.example', 'Chess')], about: 'Meridian deck', left: '{n} minutes to go', why: [{ key: 'stuck', label: 'I got stuck' }, { key: 'habit', label: 'Just habit' }, { key: 'break', label: 'Need a break' }, { key: 'need', label: 'I need it for this', needs: true }], own: 'Or in your own words', back: 'Back to the deck', running: '', locked: '', done: '', ...more }; };
+const focus = (more: object = {}) => { const from = Date.now() - 38 * MIN, until = from + 90 * MIN; return { id: 'focus:deck', from, until, last: until, apps: [app('web:pull.example', 'Pull'), app('web:chess.example', 'Chess')], about: 'Meridian deck', left: '{n} minutes to go', why: [{ key: 'stuck', label: 'I got stuck' }, { key: 'habit', label: 'Just habit' }, { key: 'break', label: 'Need a break' }, { key: 'need', label: 'I need it for this', needs: true }], own: 'Or in your own words', back: 'Back to the deck', running: '', locked: '', done: '', ...more }; };
 const begin = async (rig: Rig, more: object = {}) => { await rig.ask({ ask: 'begin' }); await rig.ask({ ask: 'focus', focus: focus(more) }); return rig.page('http://calm.example/'); };
 const pulls = async (rig: Rig) => ((await rig.ask({ ask: 'pulls' })) as { pulls: Record<string, unknown>[] }).pulls.map(({ id: _, at: __, ...p }) => p);
 const ASK = new RegExp(`^chrome-extension://${ID}/ask.html`);
@@ -14,7 +14,7 @@ test('our page stands before the site, goes on for five minutes to the very addr
   await p.goto('http://pull.example/list?page=2#here').catch(() => {}); await expect(p).toHaveURL(ASK); await p.getByRole('button', { name: 'I got stuck' }).click(); await p.getByRole('textbox').fill('Waiting for Neha 🙃'); await p.getByRole('button', { name: 'Open Pull for 5 min' }).click(); await expect(p).toHaveURL('http://pull.example/list?page=2#here');
   await p.goto('http://calm.example/'); await p.goto('http://pull.example/other'); await wait(500); await expect(p, 'within the five minutes').toHaveURL('http://pull.example/other');
   await p.goto('http://chess.example/').catch(() => {}); await expect(p, 'another one is asked about').toHaveURL(ASK); await p.goto('http://calm.example/');
-  expect(await pulls(rig)).toEqual([{ focus: 'focus:deck', app: 'app:web:pull.example', way: 'back' }, { focus: 'focus:deck', app: 'app:web:pull.example', why: 'stuck', own: 'Waiting for Neha 🙃', way: 'open' }, { focus: 'focus:deck', app: 'app:web:chess.example' }]);
+  expect(await pulls(rig)).toEqual([{ focus: 'focus:deck', app: 'web:pull.example', way: 'back' }, { focus: 'focus:deck', app: 'web:pull.example', why: 'stuck', own: 'Waiting for Neha 🙃', way: 'open' }, { focus: 'focus:deck', app: 'web:chess.example' }]);
 });
 
 test('a tab that is open already is not touched: the question opens beside it, and what stands in it is there afterwards', async ({ rig }) => {

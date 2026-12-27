@@ -56,7 +56,7 @@ export function puller(store: Store, clock: () => number) {
       if (f && f.id === p.focus && a.way === 'open') { const q = await one<Quiet>('quiet'); await store.put({ quiet: { focus: f.id, apps: { ...(q && q.focus === f.id ? q.apps : {}), [p.app]: needs ? f.last : clock() + FIVE } } satisfies Quiet }); }
     },
     /** Those that nobody stands before any more. `tabs`: where a question is to be seen now. */
-    async settled(tabs: number[]): Promise<Pulled[]> { return (await all()).filter((p) => !p.open || !tabs.includes(p.tab)).map(({ id, at, focus, app, why, own, way }) => ({ id, at, focus, app: `app:${app}`, ...(why ? { why } : {}), ...(own ? { own } : {}), ...(way ? { way } : {}) })); },
+    async settled(tabs: number[]): Promise<Pulled[]> { return (await all()).filter((p) => !p.open || !tabs.includes(p.tab)).map(({ id, at, focus, app, why, own, way }) => ({ id, at, focus, app, ...(why ? { why } : {}), ...(own ? { own } : {}), ...(way ? { way } : {}) })); },
     async took(ids: string[]): Promise<void> { const left = (await all()).filter((p) => !ids.includes(p.id)); if (left.length) await store.put({ pulls: left }); else await store.drop(['pulls']); },
   };
 }

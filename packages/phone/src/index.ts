@@ -119,8 +119,8 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
-  /** One question during a focus, whether or not it was answered. `why`: the key of a reason. `own`: the person's own words. Without `then` they simply left the app again. */
-  | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; then?: 'back' | 'open' } }
+  /** One question during a focus, whether or not it was answered. `why`: the key of a reason. `own`: the person's own words. Without `went` they simply left the app again. */
+  | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; went?: 'back' | 'open' } }
   /** "I am done", pressed on the notice at that minute. */
   | { source: 'focus'; kind: 'done'; body: { focus: string; away?: number } }
   /** It is over in any other way: at its end, or because the core said so. It ends nothing by itself. `away`: the whole minutes in those apps, without what was needed for this. Missing with `done`: nobody could look. */

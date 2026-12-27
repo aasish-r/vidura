@@ -63,7 +63,7 @@ const PARTS: Part[] = [
   { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, most: 40_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It goes back to 68 or lower with the ledger and the body out of Track (issue 142).
   // 74 and not 73 since 27 December 2026: a file is opened, seen and saved on a line's own page too (#127).
-  { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 76_000, quiet: true },
+  { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 79_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_300, quiet: true, without: ["what stands on one's own days"] },
   // Half a KB more, and as much for a tablet among several things: the whole pack at once, and one of two hours that ends (#167). Neither is in the first download.
@@ -92,7 +92,7 @@ const PARTS: Part[] = [
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 32_500, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
-  { what: 'the one road', when: 'when the switch is on and a sentence is said (#192)', is: /^one-road-/, most: 21_000, without: [] },
+  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 29_500, without: [] },   // 7 more for what it shares with the old reading, until that has left (#192), and 1 for a focus that is said (#191)
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000, without: [] },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000, without: [] },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 17_000, without: [PAPER, GATE, DOSE] },
@@ -134,8 +134,9 @@ const PARTS: Part[] = [
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 6_000, without: [GATE] },
   { what: 'a bill among many, something half paid, and the rest', when: 'when a sentence has such words', is: /^misread-/, most: 8_000, without: [PAPER, GATE] },
   { what: 'how much is in a fund', when: 'when somebody has one and says a figure', is: /^fund-said-/, most: 4_000, bare: true },
-  { what: 'how long a task took, and what has gone into a project', when: 'when the page of a goal or project is opened, or the question is answered', is: /^took(?:-told)?-/, most: 9_000 },
+  { what: 'how long a task took, and what has gone into a project', when: 'when the page of a goal or project is opened, or the question is answered', is: /^took(?:-told)?-/, most: 10_000 },
   { what: 'the records of a focus', when: 'when one is begun or ended', is: /^focus-record-/, most: 6_500 },
+  { what: 'a focus that is said', when: 'when a sentence begins or ends one, or tells of hours', is: /^focus-told-/, most: 9_500 },
   { what: 'what the phone gets of a focus, and what it says back', when: 'when one runs', is: /^focus-handed-/, most: 9_500 },
   { what: 'nights that somebody counts', when: 'when somebody counts the nights they are up', is: /^nights-told-/, most: 12_000, bare: true },
   { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },

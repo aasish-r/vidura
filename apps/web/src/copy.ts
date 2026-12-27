@@ -100,7 +100,7 @@ export const COPY = {
     phone: 'This phone did not let go of all that the app keeps. Remove the app, and it is gone too.',
   },
   newer: { app: 'A newer Vidura wrote these records. Update the app on this phone to open them.', load: 'Load the page again', getting: 'Getting the newer one.', away: 'I could not get it just now. Your records are safe where they are. Try again when there is a connection.' },
-  lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
+  lines: 'Lines', toDo: 'To do', given: 'Given to it so far', hoursSoFar: 'Hours so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
   every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', nothingYet: 'Nothing yet', nothingThere: 'Health Connect has nothing for these days.', whichApps: 'Which apps count', comingUp: 'Coming up', bodyAhead: 'Appointments and checks', noBodyAhead: 'Nothing yet. A check-up or a test that you tell me of stands here.', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
   rowsWait: (n: number) => `${n === 1 ? 'One result waits' : `${n} results wait`} for your look.`, lookOver: 'Look them over',
   putRight: 'put right by you', thisIsRight: 'This is right', leaveOut: 'Leave it out', takeIn: 'Take it in again', whatIRead: 'What I read', labs: 'What labs measured', openNow: 'Opening it.',

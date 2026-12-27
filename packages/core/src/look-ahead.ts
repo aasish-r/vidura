@@ -4,6 +4,7 @@
 import { isDose } from './dose.ts';
 import { giveOf, sideOf, unanswered, type World } from './futures.ts';
 import { limitsOf } from './limits.ts';
+import { sameKind } from './same-kind.ts';
 import { goesBy, type Store } from './store.ts';
 import { type Day, type Happening, type Id, isThing, type Rec, type Thing, type Wall, type When } from './schema.ts';
 import { addDays, dayNo, dow, instant, span, wall, wallAt } from './time.ts';
@@ -53,10 +54,8 @@ const sum = (all: Slot[]): number => all.reduce((n, s) => n + s.b - s.a, 0);
 
 /** Something of the same kind that they finished, and how long it took. A guess comes from there and from nowhere else. */
 export function tookBefore(s: Store, name: string): { minutes: number; name: string } | undefined {
-  const own = (x: string) => (x.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}]{4,}/gu) ?? []).filter((w) => !SMALL.has(w)), words = new Set(own(name));
-  return s.things('task').filter((t) => t.state === 'done' && !!t.minutes && !t.guessed?.includes('minutes') && !t.with && own(t.name).some((w) => words.has(w))).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1)).map((t) => ({ minutes: t.minutes!, name: t.name }))[0];
+  return s.things('task').filter((t) => t.state === 'done' && !!t.minutes && !t.guessed?.includes('minutes') && !t.with && sameKind(name, t.name)).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1)).map((t) => ({ minutes: t.minutes!, name: t.name }))[0];
 }
-const SMALL = new Set('take make write send call help with from that this before after about work done give more some first last next week month today'.split(' '));
 
 /** What is left of a promise: its length without the pieces that are done, and without what still stands ahead. What was ticked before its hour has no hour any more, and is done all the same. An hour that went by unmarked is still to be done, until somebody says otherwise (the lead, 26 December). */
 export function leftToDo(s: Store, t: Thing, now: number, zone: string): number {

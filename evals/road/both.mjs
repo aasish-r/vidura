@@ -3,14 +3,14 @@
 //   node evals/road/both.mjs live --yes-spend --set held --road today --max-dollars 1 [--kinds danger,medicines] [--times 3]
 //   node evals/road/both.mjs recorded --set held --road one [--show]        (`--show` stays shut for the held half)
 //   node evals/road/both.mjs invented        tries the runner itself: answers made up here, and what has to come out of them. No model.
-//   node evals/road/both.mjs recorded --set held --from <folder> --answers <folder>/answers.json [--only '^ug']     what the real model once answered, played through the app of today. No model, no cost: for a mend behind the model.
+//   node evals/road/both.mjs recorded --set mend --from <folder> --answers <folder>/answers.json [--only '^ug']     what the real model once answered, played through the app of today. No model, no cost: for a mend behind the model.
 // `--from <folder>`: where the sentences lie, if not in evals/road/unseen.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { createEngine } from '../../packages/engine/src/host.ts'; import { mode, recorder, timing } from '../assistant/live.mjs';
 
-const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = args.includes('invented') ? false : mode(args), set = opt('set', 'mend') === 'held' ? 'held' : 'mend', road = args.includes('invented') || opt('road', 'today') === 'one' ? 'one' : 'today', times = +opt('times', '1'), kinds = opt('kinds', '').split(',').filter(Boolean);
+const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = args.includes('invented') ? false : mode(args), set = ['held', 'used'].includes(opt('set', '')) ? opt('set', '') : 'mend', road = args.includes('invented') || opt('road', 'today') === 'one' ? 'one' : 'today', times = +opt('times', '1'), kinds = opt('kinds', '').split(',').filter(Boolean);
 /** The sentences lie in the private repository (branch `unseen-192`): `--from` is the folder they were fetched to. */
-const FROM = path.resolve(opt('from', fileURLToPath(new URL('unseen', import.meta.url)))), here = (f) => (f.startsWith('unseen/') ? path.join(FROM, f.slice(7)) : fileURLToPath(new URL(f, import.meta.url))), rows = fs.readFileSync(here(set === 'held' ? 'unseen/held/held.jsonl' : 'unseen/mend.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => !kinds.length || kinds.some((k) => r.kind.startsWith(k))), P = JSON.parse(fs.readFileSync(here('unseen/people.json'), 'utf8'));
+const FROM = path.resolve(opt('from', fileURLToPath(new URL('unseen', import.meta.url)))), here = (f) => (f.startsWith('unseen/') ? path.join(FROM, f.slice(7)) : fileURLToPath(new URL(f, import.meta.url))), rows = fs.readFileSync(here({ held: 'unseen/held/held.jsonl', used: 'unseen/used/held-1.jsonl', mend: 'unseen/mend.jsonl' }[set]), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => !kinds.length || kinds.some((k) => r.kind.startsWith(k))), P = JSON.parse(fs.readFileSync(here('unseen/people.json'), 'utf8'));
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], plus = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10), AHEAD = 70, low = (s) => String(s ?? '').toLowerCase();
 /** Only what understands a sentence goes to the model. How an answer is worded is no matter here, and the app has a line of its own without it. */
 const READS = new Set(['understand', 'act']);
@@ -117,6 +117,6 @@ for (let n = 1; n <= times; n++) {
   const good = out.filter((x) => !x.failed), only = path.join(dir, `${set}.jsonl`), got = path.join(dir, `a${n}.jsonl`); fs.writeFileSync(only, rows.map((r) => JSON.stringify(plainWant(r))).join('\n')); fs.writeFileSync(got, good.map((x) => JSON.stringify(x)).join('\n'));
   fs.mkdirSync(here('../assistant/recorded'), { recursive: true }); fs.writeFileSync(here(`../assistant/recorded/outcome-${road}-${set}${kinds.length ? `-${kinds.map((k) => k.split(' ')[0]).join('-')}` : ''}-${n}.jsonl`), out.map((x) => JSON.stringify(x)).join('\n'));
   console.log(`\n${road === 'one' ? 'The one road' : 'Today\u2019s road'}, ${set}, try ${n}: ${rows.length} sentences${out.length - good.length ? `, ${out.length - good.length} not answered` : ''}`); if (out.length > good.length) red++;
-  spawnSync(process.execPath, [here('unseen/score.mjs'), only, got, ...(args.includes('--show') && set === 'mend' ? ['--show'] : [])], { stdio: ['ignore', 'inherit', 'inherit'] }); if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); rec.add(); }
+  spawnSync(process.execPath, [here('unseen/score.mjs'), only, got, ...(args.includes('--show') && set !== 'held' ? ['--show'] : [])], { stdio: ['ignore', 'inherit', 'inherit'] }); if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); rec.add(); }
 }
 fs.rmSync(dir, { recursive: true }); process.exit(red ? 1 : 0);

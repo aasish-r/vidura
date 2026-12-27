@@ -20,7 +20,7 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
 const BEFORE = 700_000;
 /** What the first day and a sentence need. */
-const EVERY = 1_650_000;      // 1 more on 27 December for two tablets in one breath (#164), and 5 when the extra hours met a `main` that stood at its limit (#143). 2 for the handle to what people share, which waits behind its switch (#169). 2 for what tells that something is moved, called off or put on the list, and fetches the rest (#162). A debt: it goes back to 1,640
+const EVERY = 1_651_000;      // 2 more on 27 December for two tablets in one breath (#164), and 5 when the extra hours met a `main` that stood at its limit (#143). 2 for the handle to what people share, which waits behind its switch (#169). 2 for what tells that something is moved, called off or put on the list, and fetches the rest (#162). A debt: it goes back to 1,640
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
@@ -63,7 +63,7 @@ const PARTS: Part[] = [
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 73_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },
-  { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_500, without: [PAPER, GATE, DOSE, OWES] },
+  { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 51_500, without: [PAPER, GATE, DOSE, OWES] },
   { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
   { what: OWES, when: 'when a debt is said, or a line gets a sum', is: /^shares-/, most: 6_000 },
   { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 10_000, without: [GATE] },

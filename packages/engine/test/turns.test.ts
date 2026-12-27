@@ -7,11 +7,10 @@ import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { replyOf } from '../src/reply.ts';
-import { hearing, hears as reads, out, type Said } from './read-as.ts';
+import { hearing, hears as reads, type Said } from './read-as.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const A = (d: Said['do'], m: Partial<Said> = {}): Said => ({ do: d, ...m });
-const none: Relay = async () => ({ ok: false, why: 'offline' });
 /** Words may go to a model (test/yes.test.ts has the question itself). */
 const yes = (e: Host) => e.run({ do: 'connect', source: 'model', on: true });
 const sound = (s: Store) => { const bad = [...s.recs.values()].filter((r) => !r.gone).flatMap((r) => wrong(r, s.get).map((w) => `${r.id}: ${w}`)); assert.deepEqual(bad, []); };

@@ -81,7 +81,7 @@ test('a corrected line replaces the old one, which stays as history; the page fo
   assert.ok((await e.run({ do: 'edit', id: 'address', set: { name: 'Meera' } })).ok); assert.equal((await e.once('fact', { id: 'address' })).text, 'I call you Meera.');
 });
 test('forgetting a line takes what it had replaced with it, and leaves the note, the sentences and the person', async () => {
-  const relay: Relay = async (job) => job === 'understand' ? { ok: true, out: { acts: [A('ask_known', { what: 'garden' })], unsure: 'none' } } : { ok: false, why: 'late' }, e = demoEngine({ relay }), t = await e.say('Where does she garden?');
+  const relay: Relay = async (job, input) => job === 'act' ? { ok: true, out: out([A('ask_known', { what: 'garden' })], input) } as never : { ok: false, why: 'late' }, e = demoEngine({ relay }), t = await e.say('Where does she garden?');
   const f = await e.once('fact', { id: 'garden' }); assert.match(f.ask, /what it replaced/); assert.match(f.foot, /Your note stays/); await e.run({ do: 'forget', id: 'garden' });
   assert.deepEqual([e.store.get('garden'), e.store.get('garden0')], [undefined, undefined]); assert.ok(e.store.get('balcony')); assert.equal((e.store.get(t.id) as Happening).text, 'Where does she garden?'); assert.equal((await e.once('fact', { id: 'garden' })).text, '');
 });

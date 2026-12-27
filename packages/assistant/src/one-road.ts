@@ -30,6 +30,8 @@ const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days' | 'anyDay'> => {
 };
 /** Nobody whom the model names beside a title is lost from it. */
 const titled = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${what}, ${who.name}` : what);
+/** A figure of somebody else carries their name, on record and in the answer: "Weight 21 kg" would be read as one's own. */
+const theirs = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${who.name} ${/^\p{Lu}\p{Ll}/u.test(what) ? what[0].toLowerCase() + what.slice(1) : what}`.trim() : what);
 /** An hour without a day is the next time the clock shows it. */
 const next = (a: Done, h: Hands): Day | undefined => a.day ?? (a.time && !a.every ? (wall(h.me.today, a.time) > h.me.now ? h.me.today : addDays(h.me.today, 1)) : undefined);
 const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}) });
@@ -54,8 +56,8 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       // A sum on something to come stands in its title, where it is read. An event does not say which way the money goes, so nothing is planned to leave.
       case 'task': case 'event': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money && !a.every ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, ...whose, ...(a.do === 'task' || a.every ? money : {}), when, ...rhythm(a), ...ahead }); break;
       case 'move': case 'done': case 'drop': { const d: Deed = { do: a.do, what: of?.name ?? what, ...(of ? { id: of.ids[0] } : {}), ...money, when: a.do === 'move' ? when : { ...past(a), ...(a.do === 'drop' && a.until ? { untilDay: a.until } : {}) }, ...(a.do === 'move' ? rhythm(a) : {}), ...ahead }; if (of || a.do === 'done') out.deeds.push(d); else lose(); break; }
-      case 'log': out.deeds.push({ do: 'log', what: of?.name ?? (what || said), ...(a.kind === 'cycle' ? { gloss: 'Period started' } : a.kind === 'work' ? { job: true as const } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
-      case 'track': out.deeds.push({ do: 'track', what: a.kind === 'cycle' ? 'Cycle' : what || said, ...measure, when: {} }); break;
+      case 'log': out.deeds.push({ do: 'log', what: of?.name ?? (measured ? theirs(what || said, w) : titled(what || said, w)), ...(a.kind === 'cycle' ? { gloss: 'Period started' } : a.kind === 'work' ? { job: true as const } : {}), ...whose, ...money, ...measure, when: past(a) }); break;
+      case 'track': out.deeds.push({ do: 'track', what: a.kind === 'cycle' && !w ? 'Cycle' : theirs(what || said, w), ...whose, ...measure, when: {} }); break;
       case 'goal': out.deeds.push({ do: 'goal', what: what || said, ...money, ...measure, when: { ...(a.until ?? a.day ? { untilDay: a.until ?? a.day } : {}) }, ...rhythm(a) }); break;
       case 'put_in': case 'take_out': if (of?.goal) out.deeds.push({ do: 'log', what: of.name, id: of.ids[0], ...money, flow: a.do === 'put_in' ? 'in' : 'out', when: past(a) }); else lose(); break;
       case 'remember': out.deeds.push({ do: 'remember', what: what || said, ...whose, when: {} }); break;

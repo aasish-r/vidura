@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import { Store } from '@vidura/core';
 import { createOwn as createEngine } from './ai.ts';
 import type { Host, Options } from '../src/host.ts';
-import type { Go } from '../src/api.ts';
 import { EXAMPLES } from '../src/lines.ts';
 import { nodeSql } from './node-sql.ts';
 import { hearing, type Said } from './read-as.ts';
@@ -175,16 +174,14 @@ test('a device that has lost the place to an earlier version rings again as soon
   const records = new Store('phone1', o.clock); records.restore(gone, structuredClone([...e.store.log.values()])); assert.equal(await rings(createEngine({ ...o, records })), as);
 });
 test('a last day in the very first sentence is said back, and is no "every Tuesday" for ever', async () => {
-  const relay: Options['relay'] = async (job) => job === 'understand' ? { ok: true, out: { acts: [{ do: 'event', what: 'tuition', gloss: '', who: '', amount: '', day: 'tue', time: '17:00', until: '2027-03-31', repeat: 'weekly' }], unsure: 'none' } } : { ok: false, why: 'late' };
-  const { e } = person(WED, { relay }); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('Tuition every Tuesday at 5 pm until 31 March'); assert.match(t.line!, /until Wed 31 Mar/); assert.equal(e.store.things('rhythm')[0].rule!.until, '2027-03-31');
+  const { e } = person(WED); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('Tuition every Tuesday at 5 pm until 31 March'); assert.match(t.line!, /until Wed 31 Mar/); assert.equal(e.store.things('rhythm')[0].rule!.until, '2027-03-31');
 });
 test('the first answer says the sum of what comes again, and a name stays a name (026)', async () => {
-  const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
-  for (const [words, reading, first] of [
-    ['Rent is 22,000 on the 1st of every month', { do: 'spend', what: 'rent', amount: '22000', day: '2027-01-01', repeat: 'monthly' }, /₹22,000.*[Rr]ent/], ['EMI of 12,000 every month', { do: 'spend', what: 'EMI', amount: '12000', repeat: 'monthly' }, /₹12,000.*EMI/], ['Water tax 1,200 every month', { do: 'spend', what: 'water tax', amount: '1200', repeat: 'monthly' }, /₹1,200.*water tax/i],
-    ['Book club on Friday at 7 pm', { do: 'event', what: 'Book club', day: 'fri', time: '19:00' }, /^Noted\. I will keep Friday at 19:00 for Book club\.$/], ['Call centre interview on Friday at 11 am', { do: 'event', what: 'Call centre interview', day: 'fri', time: '11:00' }, /^Noted\. I will keep Friday at 11:00 for Call centre interview\.$/],
-    ['Call the bank on Friday at 11 am', { do: 'task', what: 'Call the bank', day: 'fri', time: '11:00' }, /^Noted\. I will keep Friday at 11:00 for calling the bank\.$/], ['Clean the filter every month', { do: 'task', what: 'Clean the filter', repeat: 'monthly' }, /^Noted\. I will put cleaning the filter in your day every month on day 16\.$/],
+  for (const [words, first] of [
+    ['Rent is 22,000 on the 1st of every month', /₹22,000.*[Rr]ent/], ['EMI of 12,000 every month', /₹12,000.*EMI/], ['Water tax 1,200 every month', /₹1,200.*water tax/i],
+    ['Book club on Friday at 7 pm', /^Noted\. I will keep Friday at 19:00 for Book club\.$/], ['Call centre interview on Friday at 11 am', /^Noted\. I will keep Friday at 11:00 for Call centre interview\.$/],
+    ['Call the bank on Friday at 11 am', /^Noted\. I will keep Friday at 11:00 for calling the bank\.$/], ['Clean the filter every month', /^Noted\. I will put cleaning the filter in your day every month on day 16\.$/],
   ] as const) {
-    const { e } = person(WED, { ...phone, relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: [act(reading)], unsure: 'none' } } : { ok: false, why: 'resting' }) } as never); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say(words), line = (await e.once('turn', { id: t.id })).line ?? ''; assert.ok(t.first, `${words}: it is the first`); assert.match(line, first, words); assert.doesNotMatch(line, /day day|watering tax|booking club|calling centre/, words);
+    const { e } = person(WED, { ...phone }); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say(words), line = (await e.once('turn', { id: t.id })).line ?? ''; assert.ok(t.first, `${words}: it is the first`); assert.match(line, first, words); assert.doesNotMatch(line, /day day|watering tax|booking club|calling centre/, words);
   }
 });

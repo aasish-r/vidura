@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isThing, wrong, type Happening, type Thing } from '@vidura/core';
+import { wrong, type Happening, type Thing } from '@vidura/core';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import type { Command, Go } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';

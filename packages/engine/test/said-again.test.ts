@@ -26,7 +26,7 @@ test('the same again writes nothing, and says what is on record', async () => {
   const more = life(); await more.say(...FIRST); const m = await more.say(`${RENT}, and lunch 400`, rent('20000'), { do: 'spend', what: 'Lunch', sum: '400' }); assert.match(m.line!, /lunch.*Rent is on record already/i); assert.deepEqual(more.due(), ON5(20_000)); assert.ok([...more.e.store.haps()].some((h) => h.state === 'done' && h.effects.some((x) => x.n === 40_000)));
 });
 test('a salary that is said twice makes no sofa fit', async () => {
-  const ask = async (twice: boolean) => { const l = life(); await l.say('my account has 10,000', { do: 'log', what: 'My account', sum: '10000', kind: 'balance' }); await l.say(SALARY, salary); if (twice) await l.say(SALARY, salary); const t = await l.say('Shall I buy a sofa for 1,50,000 on 3 January?', { do: 'choice', what: 'Buy a sofa', sum: '150000', day: '2027-01-03', kind: 'buy' }); return { due: l.due(), line: t.line, cards: t.cards }; };
+  const ask = async (twice: boolean) => { const l = life(); await l.say('my account has 10,000', { do: 'log', what: 'My account', sum: '10000' }); await l.say(SALARY, salary); if (twice) await l.say(SALARY, salary); const t = await l.say('Shall I buy a sofa for 1,50,000 on 3 January?', { do: 'choice', what: 'Buy a sofa', sum: '150000', day: '2027-01-03', kind: 'buy' }); return { due: l.due(), line: t.line, cards: t.futures }; };
   const once = await ask(false); assert.deepEqual(once.due, ['2027-01-01 Salary 90000', '2027-02-01 Salary 90000']); assert.match(JSON.stringify(once), /short/); assert.deepEqual(await ask(true), once);
 });
 test('another sum is asked, and each button does what it says', async () => {

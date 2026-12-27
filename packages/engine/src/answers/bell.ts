@@ -36,38 +36,38 @@ export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: R
   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
   // Kinds that two devices sealed without knowing of each other. Only the name of the kind stands here, and never a value.
   const papers = [...c.papers?.() ?? [], ...askApart(c), ...unread(c), ...both(c)], apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1);
-  const looks = openLooks(c); return { questions, tasks, papers, apart, looks, count: looks.length + questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0) + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
+  const looks = openLooks(c); return { questions, tasks, papers, apart, looks, count: (c.coach?.line ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0) + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
 }
 /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */
 export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
   const of = q.question!.of, name = c.s.find(c.s.between(c.today, addDays(c.today, 60)).find((h) => h.id === of)?.thing)?.name ?? c.s.find(of)?.name;
-  return q.question!.ways.map((p, i) => { const f = weigh(c.w, p); return { key: `way:${i}`, f: { ...f, costs: !f.costs.length && !p.add?.length && name ? [{ k: 'without' as const, name }] : f.costs } }; });
+  return q.question!.ways.map((p, i) => { const f = weigh(c.w, p); return { key: `way:${i}`, f: { ...f, costs: !f.costs.length && p.drop?.length && !p.add?.length && name ? [{ k: 'without' as const, name }] : f.costs } }; });
 }
 /** What Vidura thought beforehand. It is locked in the record and only read once the question is answered. */
 export const guessed = (q: Thing): string | undefined => { const g = q.question?.guess?.replace(/^sealed:/, ''); return g ? q.question!.ways.find((w) => w.label.toLowerCase().replace(/ /g, '-') === g)?.label ?? g : undefined; };
 const BLOCK = 20, ENOUGH = 10;                                                 // before ten answers a record says nothing
 /** The last answers to questions of this kind, oldest first: was the guess right? */
-export const record = (c: Ctx, kind: string): boolean[] => c.s.things('question').filter((t) => t.question?.kind === kind && t.question.right !== undefined).sort((a, b) => ((a.closed ?? '') + a.id < (b.closed ?? '') + b.id ? -1 : 1)).slice(-BLOCK).map((t) => t.question!.right!);
+export const record = (c: Ctx, kind: string, last = BLOCK): boolean[] => c.s.things('question').filter((t) => t.question?.kind === kind && t.question.right !== undefined).sort((a, b) => ((a.closed ?? '') + a.id < (b.closed ?? '') + b.id ? -1 : 1)).slice(-last).map((t) => t.question!.right!);
 
 /** "Hotstar renews tomorrow" is no longer true once it was let go. */
 function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.question!.of ?? ''), t = h && !isThing(h) && h.state === 'skipped' ? c.s.find(h.thing) : undefined; return renewal(q) && t && h && !isThing(h) ? `${t.name} lapses ${spoken(c.f, h.when.day, c.today)}` : undefined; }
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
-    const { questions, tasks, papers, apart, looks } = waiting(c), n = looks.length + questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0) + (c.ends && !c.ends.read ? 1 : 0), decided = c.s.things('question').filter((t) => t.state === 'done' && t.question?.kind !== BOTH && !!t.closed && livedOn(c.w, t.closed) === c.today);
+    const { questions, tasks, papers, apart, looks } = waiting(c), n = (c.coach?.line ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0) + (c.ends && !c.ends.read ? 1 : 0), decided = c.s.things('question').filter((t) => t.state === 'done' && !!t.question!.ways.length && !!t.closed && livedOn(c.w, t.closed) === c.today);
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     return {
       ...(c.ends ? { notice: { text: c.medicines === 'still' ? L.medicines.silent : c.ends.read ? L.medicines.ended(c.f.day(c.ends.day, { long: true })) : L.medicines.ends(c.f.day(c.ends.day, { long: true })), ...(c.ends.read ? { go: { to: 'health' as const } } : { tap: { turn: READ, key: 'read', label: L.medicines.read } }) } } : c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
       ...(c.place.told ? { told: { rows: c.place.told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
-      line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...(c.place.eight ? [{ id: 'eight', name: L.recoveryKey, note: L.keys.eightAsk, go: { to: 'recovery' as const } }] : []), ...apart.map((k) => ({ id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...tasks.map((t) => taskRow(c, t)), ...looks.map((x) => ({ id: `look:${x.id}`, name: x.name, note: L.notInPlan, right: x.due === c.today ? L.todayLast : x.due < c.today ? L.wasDue(c.f.day(x.due, { from: c.today })) : L.byDay(c.f.day(x.due, { from: c.today })), ...(x.due <= c.today ? { tone: 'attention' as const } : {}), go: { to: 'turn' as const, id: x.id } }))],
+      line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...(c.place.eight ? [{ id: 'eight', name: L.recoveryKey, note: L.keys.eightAsk, go: { to: 'recovery' as const } }] : []), ...apart.map((k) => ({ id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...(c.coach?.line ? [c.coach.row(c.coach.line)] : []), ...tasks.map((t) => taskRow(c, t)), ...looks.map((x) => ({ id: `look:${x.id}`, name: x.name, note: L.notInPlan, right: x.due === c.today ? L.todayLast : x.due < c.today ? L.wasDue(c.f.day(x.due, { from: c.today })) : L.byDay(c.f.day(x.due, { from: c.today })), ...(x.due <= c.today ? { tone: 'attention' as const } : {}), go: { to: 'turn' as const, id: x.id } }))],
       questions: [
         ...papers.map((p) => ({ ...p, futures: [] })),
-        ...questions.map((q) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}),
+        ...questions.map((q) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}), ...c.coach?.why(c, q),
           futures: waysOf(c, q).map(({ key, f }) => futureCard(c, f, key, { ...(renewal(q) ? { next: f.costs.some((x) => x.k === 'without') ? L.cancelYourself : L.renewsItself } : {}) })) })),
         ...decided.map((q) => {
           const change = [...c.s.history.fresh()].filter((x) => x.ops.some((o) => o.id === q.id && o.f === 'state' && o.v === 'done')).at(-1)?.at, g = guessed(q), right = record(c, q.question!.kind), stop = `ask:${q.question!.kind}`;
-          return { id: q.id, title: lapsed(c, q) ?? q.name, futures: [], ...(change ? { decided: { change, ...(g ? { guess: { text: g, ...(right.length >= ENOUGH ? { right, note: L.guessNote(right.filter(Boolean).length, right.length) } : {}) } } : {}),
-            ...(right.length >= BLOCK && right.filter(Boolean).length >= BLOCK - 2 && !c.s.find(stop) ? { offer: { id: stop, line: L.stopAsking(c.address ? `, ${c.address}` : ''), options: [{ key: 'stop', label: 'Stop asking' }, { key: 'keep', label: 'Keep asking' }] } } : {}) } } : {}) };
+          return { id: q.id, title: lapsed(c, q) ?? q.name, futures: [], ...(change ? { decided: { change, ...c.coach?.by(q), ...(g ? { guess: { text: g, ...(right.length >= ENOUGH ? { right, note: c.coach?.right(c, q, right.filter(Boolean).length, right.length) ?? L.guessNote(right.filter(Boolean).length, right.length) } : {}) } } : {}),
+            ...(c.coach?.earned(c, q) ? { offer: { id: stop, line: L.stopAsking(c.address ? `, ${c.address}` : ''), options: [{ key: 'stop', label: 'Stop asking' }, { key: 'keep', label: 'Keep asking' }] } } : {}) } } : {}) };
         }),
       ],
     };

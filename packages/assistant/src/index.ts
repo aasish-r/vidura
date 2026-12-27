@@ -24,6 +24,7 @@ export { again, askFirst, asTask, carePage, putIt, putOn, askTime, atHours, secr
 export { firstHour, hoursIn } from './which.ts';
 export { lengthOf } from './work-said.ts';
 export * from './guess.ts';
+export * from './habit.ts';
 export * from './background.ts';
 export { foreign, named } from './tongues.ts';
 export { guard } from './guard.ts';

@@ -1,7 +1,7 @@
 // The coach's next step (the philosophy, "A coach, little by little"; #128, decision 210). One line gets one small step, worked out from what is on record or said in the person's own words. No model is asked.
 // The step itself is the only thing that is stored: a rhythm by Vidura that serves the line. How it goes is worked out each time (core's coach.ts).
 import { addDays, type Id, ideas, type Thing } from '@vidura/core';
-import { danger, meant, sealed } from '@vidura/assistant';
+import { dangerAlone, namedIn, saysMedicine, sealed } from '@vidura/assistant';
 import { inSentence } from './answers/rows.ts';
 import type { Done } from './api.ts';
 import { S } from './step-lines.ts';
@@ -22,7 +22,7 @@ export function answerOffer(c: Ctx, id: Id, key: string): Done {
   if (own !== undefined) {
     if (own.length < 3 || own.length > 120) return { ok: false, line: S.length };
     // The words of a bad moment get the page that answers them, and a tablet or something secret is no step.
-    const pills = medicinesOf(c); if (danger(own, pills)) return { ok: false, care: true }; if (sealed(own).length) return { ok: false, line: S.secret }; if (meant(own, pills).length || /\b(?:tablets?|pills?|medicines?|dose|insulin|goli|dawa\w*)\b/i.test(own)) return { ok: false, line: S.medicine };
+    const pills = medicinesOf(c); if (dangerAlone(own)) return { ok: false, care: true }; if (sealed(own).length) return { ok: false, line: S.secret }; if (namedIn(own, pills).length || saysMedicine(own)) return { ok: false, line: S.medicine };
   }
   return { ...begin(c, t, own ?? idea!.name, idea?.minutes, old), line: S.taken };
 }

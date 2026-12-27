@@ -1,7 +1,7 @@
 // A look ahead (#143): something is asked for, and before anybody answers they see their days before and after it. Nothing is saved until they keep it.
 // What was asked and how it was changed stands on the sentence. The picture is worked out from the records each time it is drawn; only what was kept is stored as it was.
 // Fetched when a sentence opens one. When it does not come nothing is changed, and that is said.
-import { english, foreign, type Hands, lengthOf, tongue as tongueOf } from '@vidura/assistant';
+import { type Hands, lengthOf } from '@vidura/assistant';
 import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Id, instant, isThing, keepAhead, limitsOf, longerDays, lookAhead, type Part, type Said, type Stamp, tookBefore, type Wall, type Wanted, wallAt } from '@vidura/core';
 import type { Done } from './api.ts';
 import { goodWorks, holdsOf, sides, usualDay, workRecs } from './hours-record.ts';

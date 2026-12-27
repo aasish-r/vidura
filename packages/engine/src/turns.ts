@@ -6,7 +6,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, isMoney, type Day, deviceOf, doseName, EVENED, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, type Wall, goesBy } from '@vidura/core';
-import { type Deed, again, alsoAt, type Answer, askFirst, blank, BODY, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, putIt, putOn, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
+import { type Deed, type Answer, askFirst, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, type Wished, without, type Asks, type Pending, voiceFor, yesOrNo, carePage, keepable, secrets, saysMedicine, namedIn, dangerAlone, alsoAt, blank, WRITES } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
@@ -37,7 +37,6 @@ import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
 import { asPlanned, untold } from './untold.ts';
 import { hasLabs } from './answers/lab-here.ts';
-import type { Near } from './lab-said.ts';
 import { NotRead } from './not-read.ts';
 import type { Shelves } from './shelf.ts';
 import { appsNow, wordFor } from './apps.ts';
@@ -66,8 +65,6 @@ export interface Told {
   fetches?(): Promise<void>;
   /** Whether a value that is told is written down: see `Options`. */
   labs?: true;
-  /** The report that was handed over in the same breath, once it is read. */
-  report?(): Promise<Near | undefined>;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
   met(): void;
 }
@@ -121,7 +118,7 @@ export function turnsOf(o: Told): Turns {
   /** A sentence that brought up the care page is one for good, also once a model has read it. With the quiet line it is one as long as the line stands, or when it was made a task under it. */
   const stays = (h: Happening): boolean => { const r = replyOf(h); return r?.state === 'care' || !!r?.hush; };
   /** Does it speak of a medicine, by a word for one, by a name people know, or by one of their own? Where the rules cannot tell yet, the records do (said.ts). */
-  const ofMedicine = (c: Ctx, said: string): boolean => { try { return saysMedicine(said) || namesOne(said) || namedIn(said, medicinesOf(c)).length > 0; } catch { return false; } };
+  const ofMedicine = (c: Ctx, said: string): boolean => { try { return saysMedicine(said) || namedIn(said, medicinesOf(c)).length > 0; } catch { return false; } };
   const write = (id: Id, { cleared: _, ...reply }: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...(ofMedicine(c, text ?? h.text ?? '') ? { medicine: true as const } : {}), ...(stays(h) ? { hush: true as const } : {}), ...counted(c, id, reply), ...(o.doubts.cleared(id, text ?? h.text) && openStill(reply) ? { cleared: true as const } : {}) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
 
   /**
@@ -213,11 +210,7 @@ export function turnsOf(o: Told): Turns {
       async days(q) { const { ownDays, idsIn } = await import('./own-days.ts').catch(() => { throw new NotRead('the days could not be looked up'); }); const c = listed(o.ctx(at)), l = ownDays(c, q, id); if (l.days.some((d) => d.rows.some((r) => !c.s.get(r.id)))) l.partly = true; from(idsIn(l)); return l; },
       async differs(mondays) { const { mostDifferent, standsOut } = await import('./answers/different.ts').catch(() => { throw new NotRead('the weeks could not be looked up'); }), c = listed(o.ctx(at)), x = mostDifferent(c, mondays); return 'day' in x ? { ...x, line: standsOut(c, x.day) } : x; },
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
-      async body(text) {
-        // Fetched with the first sentence of that kind. Without them it goes the usual way.
-        const c = o.ctx(at); if (!o.labs && !hasLabs(c) && !BODY.test(text)) return undefined;
-        return (await import('./lab-said.ts').catch(() => undefined))?.ofBody(c, text, { writes: !!o.labs, report: async () => o.report?.(), id: () => idsFrom(o.ctx(), id)('do'), of: id, change: o.change, commit: hands.commit, here: () => !!get(id), sums(x) { kept.sums = x; } });
-      },
+      ...(o.labs || hasLabs(o.ctx(at)) ? { async lab(values) { const m = await import('./lab-said.ts').catch(() => { throw new NotRead('the values of a lab did not come'); }), x = await m.told(o.ctx(at), values, () => idsFrom(o.ctx(), id)('do')); return x && { change: o.change((c) => c.s.commit(c.w.me, x.recs, { from: id }).at), line: x.line }; } } satisfies Partial<Hands> : {}),
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
     return { hands, kept, why, behind };
@@ -235,7 +228,7 @@ export function turnsOf(o: Told): Turns {
       ...(a.medicines?.length ? ((rows) => (rows.length ? { medicines: rows, state: 'asking' as const, question: cards!.asksRight(rows) } : {}))(cards!.rowsFor(o.ctx(), a.medicines)) : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
-      ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near, ...(a.nearSays ? { nearSays: a.nearSays } : {}) } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
+      ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
       ...(a.from?.length ? { from: a.from } : {}), ...(a.on ? { shows: { view: 'group' as const, in: { id: a.on } } } : a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'different' && a.week ? { shows: { view: 'different' as const, in: { day: a.week } } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
       ...(a.fits ? { fit: true as const } : {}), ...(a.whole ? { whole: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
@@ -259,7 +252,7 @@ export function turnsOf(o: Told): Turns {
   const table = (id: Id, at: Parameters<typeof meOf>[3], ...texts: string[]): Promise<void> | undefined => (lacks(texts.join('\n')) || lacks(JSON.stringify(meOf(o, id, undefined, at)), true) || (!listHere() && o.doubts.marks().length > 0) ? fetched() : undefined);
   /** The words beside a secret are such a file too (assistant/beside.ts). */
   /** Danger waits for no table: its words are known without one, also where a name on record would need it, and also when it never comes. */
-  const tableFor = (id: Id, text: string): Promise<void> | undefined => (dangerAtOnce(text) ? undefined : table(id, undefined, text));
+  const tableFor = (id: Id, text: string): Promise<void> | undefined => (dangerAlone(text) ? undefined : table(id, undefined, text));
   /** What was found on the way can hold such a word too, a line from last year. The rules stop there by themselves (`NoTable`), and it is read once more with the table, if nothing had been made of it. */
   /** The card of a medicine is fetched with the first answer that has one. If it does not come, the answer fails as a whole and its words are kept: nothing of a medicine is left out without a word. */
   let cards: typeof import('./medicine-card.ts') | undefined; const cardsOf = async () => { cards ??= await import('./medicine-card.ts').catch(() => { throw new NotRead('the card of a medicine did not come'); }); return cards; };
@@ -271,7 +264,7 @@ export function turnsOf(o: Told): Turns {
     // Asked before anything is written down, and before anything else is asked of anybody.
     if (!was && !get(id)) {
       if (o.doubts.get(id)) return draw(id); const marks = await wholly(id, async () => askFirst(text, meOf(o, id, from, undefined), o.doubts.marks()));
-      if (marks) { const c = o.ctx(), { address: _, reads: __, ...v } = voiceFor('', text), said = text.trim(), hits = sealed(said), by = firstHour(said, c.now); o.doubts.add({ id, text: said, ...(by ? { by: by as Wall } : {}), day: c.today, now: c.now, voice: { address: '', ...v }, marks, ...(!hits.length ? { again: true as const } : hits[0].kind === 'lock' && o.canSeal() ? { seals: true as const } : {}), ...(from ? { here: from } : {}) }); const t = draw(id); onStep?.(t); return t; }
+      if (marks) { const c = o.ctx(), { address: _, reads: __, ...v } = voiceFor('', text), said = text.trim(), hits = sealed(said), by = firstHour(said, c.now); o.doubts.add({ id, text: said, ...(by ? { by } : {}), day: c.today, now: c.now, voice: { address: '', ...v }, marks, ...(!hits.length ? { again: true as const } : hits[0].kind === 'lock' && o.canSeal() ? { seals: true as const } : {}), ...(from ? { here: from } : {}) }); const t = draw(id); onStep?.(t); return t; }
     }
     const old = get(id), here = from ?? replyOf(old)?.here; if (old && replyOf(old)?.state !== 'reading') return draw(id);                                  // the same id is one sentence: this is its answer
     const c = o.ctx(), free = o.doubts.cleared(id, text) ? text : undefined, keep = keepable(text, free), at = old?.when.start ? { day: old.when.day, now: old.when.start } : was ? { day: was.day, now: was.now } : undefined, hit = free === undefined ? secrets(text)[0] : undefined;

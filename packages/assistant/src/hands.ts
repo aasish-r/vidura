@@ -152,8 +152,8 @@ export interface Hands {
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
-  /** What is told of one's own body, or asked of a lab's values, read whole on this device. Undefined: it is something else. */
-  body?(said: string): Promise<Partial<Answer> | undefined>;
+  /** Values of a lab that were told. Undefined: one of them is no such value, and nothing was written. */
+  lab?(values: { what: string; n: number; unit?: string; day: Day }[]): Promise<{ change?: string; line: string } | undefined>;
   /** What stands on their own days, whole, as the page of the day has it. */
   days?(q: DaysAbout): Promise<DaysSeen>;
   /** Which of these weeks, by their Mondays, stands out most from the weeks before it. Worked out on the device. */
@@ -190,7 +190,6 @@ export interface Asks { text: string; options: Option[]; pending?: Pending; ring
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
-  nearSays?: string;             // the line beside it in Telugu or Tamil
   near?: true;                   // kept and not read, and a word of dying stands in it: the way to the care page is shown beside it
   abroad?: true;                 // said in another language while Vidura works in English: the line is whole, and nothing is put beside it (#183)
   same?: Id;                     // a correction that said what stands there already: what it was about

@@ -1,7 +1,7 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
 import { addDays, balance, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, terms, type Thing, wall, type Window, goesBy } from '@vidura/core';
-import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
+import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, gaveBack, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import type { explain } from './bank-told.ts';
@@ -69,7 +69,7 @@ class Filing {
   private readonly own: (kind: string) => Id; private told?: Filed['told']; private settled?: Filed['settled']; private readonly bank?: typeof explain;
   constructor(c: Ctx, d: Draft, from: Id, here?: Go, bank?: typeof explain) { this.bank = bank; this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
   /** The medicine a deed is about, as it is called on record before the deed. */
-  medicineOf(x: Deed): string | undefined { const r = x.id ? this.c.s.get(x.id) : undefined, name = isDose(this.c.s, r) ? doseName(this.c.s, r!) : x.dose || (x.repeat && x.when.at && (x.do === 'task' || x.do === 'event') ? medicineIn(x.what) : undefined); return name && fold(name.trim()); }
+  medicineOf(x: Deed): string | undefined { const r = x.id ? this.c.s.get(x.id) : undefined, name = isDose(this.c.s, r) ? doseName(this.c.s, r!) : x.dose; return name && fold(name.trim()); }
   /** The same for a medicine. An hour that is said rings, no medicine comes to have two doses at one minute, and a correction gives none the name of another one. */
   private keepsDose(x: Deed, name: string): boolean {
     const { c } = this, w = x.when; if (onlyWhose(x)) return true; if (x.do === 'correct' && x.what && this.notItsName(x.what, name)) return false;
@@ -163,7 +163,7 @@ class Filing {
     switch (x.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow': this.money(x); break;
       case 'task': this.task(x); break;
-      case 'event': if (x.when.at && (x.dose || (x.repeat && medicineIn(x.what)))) this.medicine(x); else if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
+      case 'event': if (x.when.at && x.dose) this.medicine(x); else if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
       case 'move': this.move(x); break;
       case 'done': this.done(x); break;
       case 'drop': this.drop(x); break;
@@ -236,7 +236,7 @@ class Filing {
   // ---- things to do
   private task(x: Deed): void {
     // One without an hour would never ring, and no hour is made up here: it is asked for before it comes this far.
-    if (x.when.at && (x.dose || (x.repeat && medicineIn(x.what)))) { this.medicine(x); return; }
+    if (x.when.at && x.dose) { this.medicine(x); return; }
     const w = x.when, who = this.person(x.who), base = { parent: this.parent(x.what), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
     if (x.repeat) { this.again(this.thing('rhythm', upper(x.what), { ...base, ...does, ...(x.note ? { text: x.note } : {}), ...ahead(x), give: 'move', rule: this.rule(x) }), x); return; }
@@ -260,7 +260,7 @@ class Filing {
   }
   private medicine(x0: Deed): void {
     if (x0.resumes) { const tonight = x0.when.day === this.c.today && x0.when.at ? this.tonight(x0.dose!, x0.when.at) : undefined; for (const t of this.hours(x0.dose!)) { if (x0.goesOn && t.rule!.until && t.rule!.until !== t.rule!.from) { const { until: _, ...on } = t.rule!; this.put({ ...t, rule: on }); } this.lift(t.id, this.c.today, tonight); } return; }
-    const { c } = this, name = (x0.dose || medicineIn(x0.what) || x0.what).trim(), x = x0, day = x.when.day ?? c.today;
+    const { c } = this, name = (x0.dose || x0.what).trim(), x = x0, day = x.when.day ?? c.today;
     const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && sameDose(t.name, name)), rule: Rule = x.repeat ? { ...this.rule(x), ...(x.when.untilDay ? { until: x.when.untilDay } : {}) } : { freq: 'day', from: day, until: day, at: x.when.at, minutes: 60 };
     // Said twice, it is one medicine: the same hours are not written down a second time, or it would ring for two.
     const facts = (r: Rule) => canon({ freq: r.freq, every: r.every ?? 1, on: [...r.on ?? []].sort(), monthDay: r.monthDay ?? null, at: r.at ?? null, until: r.until ?? null }); const from = rule.from > c.today ? rule.from : c.today, had = rule.until !== rule.from ? undefined : this.hours(name).find((t) => facts(t.rule!) === facts(rule) && t.rule!.from <= rule.from);

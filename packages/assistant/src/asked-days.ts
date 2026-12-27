@@ -6,7 +6,7 @@ import { bare, type DayPart } from './daywords.ts';
 import { dateAlone } from './days-said.ts';
 import type { DaysAbout, DaysSeen, Hands, PlanRow } from './hands.ts';
 import { plainVoice } from './confirm.ts';
-import { count, onlyEnglish, type Voice } from './lines.ts';
+import { count, type Voice } from './lines.ts';
 import { namesOne, saysMedicine } from './medicine.ts';
 import { length, moment } from './moments.ts';
 
@@ -157,7 +157,7 @@ export function daysLine(q: DaysAbout, seen: DaysSeen, h: Pick<Hands, 'me' | 'f'
   // By the calendar it may be tomorrow already, while the day of whoever is still up is not over.
   const day = (d: Day): string => (d === now.slice(0, 10) || d === today ? moment(today, today, { exact: true, lang: lang as never, country }).text : code === 'hi' && d === addDays(today, -1) ? 'beeta kal' : moment(d, today, { exact: true, lang: lang as never, country }).text);
   const name = (r: PlanRow) => { const n = r.name.replace(/\s+/g, ' ').trim().replace(/[.;]+$/, ''); return n.length > LONG ? `${n.slice(0, LONG - 1).trimEnd()}…` : n; }, text = (r: PlanRow) => { const n = r.last ? put('last', { x: name(r) }) : name(r), t = r.runs ? raw('running', { t: clock(r.to!), x: n }) : r.at ? `${clock(r.at)}, ${n}` : n; return r.night ? put('night', { x: t }) : t; };
-  const done = (more = '') => ({ line: [...said, more, onlyEnglish(voice)].filter(Boolean).join(' '), show: seen.partly ? [] : show }), counted = (n: number) => { if (n > 0) said.push(put('more', { n: count(n, code).toLowerCase() })); };
+  const done = (more = '') => ({ line: [...said, more].filter(Boolean).join(' '), show: seen.partly ? [] : show }), counted = (n: number) => { if (n > 0) said.push(put('more', { n: count(n, code).toLowerCase() })); };
   // Asked at half past midnight, "tomorrow" is the day that has begun. Its name says which, and "today" would be the evening before.
   const label = (d: Day): string => {
     if (q.now) return put('now'); const t = d > today && d === now.slice(0, 10) ? `${h.f.day(d, { long: true })}${q.part ? ` ${IN[q.part][i]}` : ''}` : d === today && q.part && code === 'en' ? (q.part === 'night' ? 'tonight' : `this ${q.part}`) : `${day(d)}${q.part ? ` ${IN[q.part][i]}` : ''}`; if (!q.hours) return cap(t); const [a, b] = q.hours;
@@ -200,7 +200,7 @@ export function daysLine(q: DaysAbout, seen: DaysSeen, h: Pick<Hands, 'me' | 'f'
 export function notOnRecord(q: DaysAbout, seen: DaysSeen, h: Pick<Hands, 'me'>, voice: Voice): { line: string; show: string[] } | undefined {
   if (q.ask !== 'when' || q.only) return undefined; const { put, lang, code } = wordsIn(voice), x = seen.said, what = q.what!;
   // "I know of no Amma's birthday" would be no sentence.
-  return { line: [code === 'en' && !/['’]s /.test(what) && !/^\p{Lu}/u.test(what) ? `I know of no ${what}.` : put('unknown', { x: what }), x ? put('youSaid', { d: moment(x.day, h.me.today, { exact: true, lang: lang as never, country: h.me.country }).text, x: x.text.replace(/\s+/g, ' ').slice(0, 160) }) : '', onlyEnglish(voice)].filter(Boolean).join(' '), show: [] };
+  return { line: [code === 'en' && !/['’]s /.test(what) && !/^\p{Lu}/u.test(what) ? `I know of no ${what}.` : put('unknown', { x: what }), x ? put('youSaid', { d: moment(x.day, h.me.today, { exact: true, lang: lang as never, country: h.me.country }).text, x: x.text.replace(/\s+/g, ' ').slice(0, 160) }) : ''].filter(Boolean).join(' '), show: [] };
 }
 function wordsIn(voice: Voice) {
   const v = plainVoice(voice), code = v.other ?? (v.lang === 'hi' ? 'hi' : 'en'), i = Math.max(0, TONGUES.indexOf(code)), cap = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());

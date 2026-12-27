@@ -5,7 +5,7 @@ import { asMedicine, cardRow, type Done, type Heard, heard, worked } from './act
 import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.ts';
 import { decimals, parseMeasure } from './amounts.ts';
 import { listHere } from './beside.ts';
-import { keepable, secrets } from './care.ts';
+import { keepable, secrets } from './before.ts';
 import { confirm, notTold, partLine, plainVoice, ringsSay } from './confirm.ts';
 import { WISHES } from './hands.ts';
 import type { Answer, Asks, FocusSaid, Hands, Named, OnRoad, Option, Took, Why } from './hands.ts';
@@ -154,6 +154,8 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
   // What lies further back, or is a medicine with something said since, is named with its hour, and nothing is taken back before the tap.
   if (has('undo') && got.acts.length === 1) return { ...b, ...await takenBack(h, v) };
+  // A value of a lab stands on the line of its reports, in their unit, and the table of what a lab measures is asked on this device.
+  if (h.lab && got.acts.length && got.acts.every((x) => x.do === 'log' && x.what && x.n !== undefined && !x.whose && !x.who)) { const l = await h.lab(got.acts.map((x) => ({ what: x.what!, n: x.n!, ...(x.unit ? { unit: x.unit } : {}), day: x.day ?? h.me.today }))); if (l) return { ...b, state: 'done', ...l }; }
   // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.
   const name = (x: string): string => on.is.get(x)?.name ?? x, others = h.shelves ? await (await import('./shelf-said.ts')).toGroups(got, said, input.said ?? '', name, () => made(got, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return others.answer;
   if (others) got.acts = others.acts; const m = made(got, on, said, h, v), gone = has('forget'); if (others) m.lines.push(others.aside);
@@ -195,7 +197,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   }
   const own = await settings(got.acts, h, v); if (own) return { ...a, ...own, state: 'done', line: [a.line, own.line].filter(Boolean).join(' '), ...(a.change ?? own.change ? { change: a.change ?? own.change } : {}) };
   if (m.queries.length) { const choice = m.queries.filter((q) => q.do === 'choice'); const w = m.pill && choice[0] ? h.never?.(choice[0]) : undefined; if (m.pill && choice.length && !w?.warn.length && !w?.lifted.length && !w?.likely) return { ...a, state: 'done', line: say(LINE.medical, {}, plainVoice(v)) };   // whether to take, stop or change a medicine is weighed by a pharmacist, and only what they must not have is said here
-    return choice.length ? (await import('./answered.ts')).answerIt(choice, keep, h, new Mask(h.me), v, a, false, /* an investment is not picked, and what it would cost is shown all the same */ got.acts.some((x) => x.do === 'cannot' && x.kind === 'invest') ? say('invest', {}, quiet) : undefined) : told(a, await (await import('./road-answers.ts')).answersTo(m.queries, answers ? `${keep} (${answers.with})` : keep, m.medicine, on.on.medicines, h, v, a)); }
+    return choice.length ? (await import('./answered.ts')).answerIt(choice[0], keep, h, new Mask(h.me), v, a, false, /* an investment is not picked, and what it would cost is shown all the same */ got.acts.some((x) => x.do === 'cannot' && x.kind === 'invest') ? say('invest', {}, quiet) : undefined) : told(a, await (await import('./road-answers.ts')).answersTo(m.queries, answers ? `${keep} (${answers.with})` : keep, m.medicine, on.on.medicines, h, v, a)); }
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };
   if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   return a.line ? a : { ...a, line: say('kept', {}, quiet) };
@@ -228,7 +230,7 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   if (o.unread) return { ...base, line: without(o.unread, h, v), again: true };
   if (o.undo) return { ...base, ...await takenBack(h, v, o.undo) };
   // Which fund gives way was chosen: it is marked, and the choice that waited for it is weighed.
-  if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await (await import('./answered.ts')).answerIt([choice], said, h, new Mask(h.me), v, base, false, line); return { ...a, ...(change ? { change } : {}) }; }
+  if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await (await import('./answered.ts')).answerIt(choice, said, h, new Mask(h.me), v, base, false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, base);
   if (o.deeds?.length) {
     // Where medicines are not open to somebody, a button of an earlier day sets none either.

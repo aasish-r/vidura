@@ -7,9 +7,7 @@
 // All of them are English (#183, #192). Only what the help page says stands in other languages too: `care` here with its Hindi, and abroad.ts.
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
-import { claimed, sentence } from './abroad.ts';
 import type { CHOICE } from './choice-lines.ts';
-import { codeOf, english, foreign, inTime, named, wordsFor } from './tongues.ts';
 
 export type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
@@ -515,14 +513,7 @@ type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K e
 export type Slots<K extends LineKey> = Slot<Every[K]['en']>;
 /** `lang`: English, or Hindi in Latin letters. `other`: one of the languages in abroad.ts, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
-/** The voice in their own language. While Vidura works in English it is for danger alone: the help page, and the way to it. */
-export const theirVoice = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
 export const voiceFor = (address: string, _said?: string): Voice => ({ address, lang: 'en' });
-/** The longer lists by which a language is told, for danger. True when they have just come. */
-export const readyFor = async (...said: string[]): Promise<boolean> => wordsFor(...said);
-/** "I read Polish, but I can only answer in English so far." Only where the model that read the question says that it was in another language. Empty when it names none, or none that has a name here. */
-export const onlyEnglish = (v: Voice, heard = ''): string => { const code = codeOf(heard); return code && code !== 'en' && named(code) ? say('onlyEnglish', { language: named(code) }, v) : ''; };
-
 const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** Fill the address. Empty leaves a clean sentence. A second one in the same text is dropped. */
 export function fillAddress(line: string, address: string): string {
@@ -532,7 +523,7 @@ export function fillAddress(line: string, address: string): string {
 }
 /** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
-  const e: Entry = (LINES as Readonly<Record<string, Entry>>)[key] ?? ofChoice[key] ?? LINES.failed; return spoken(sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, slots, me);
+  const e: Entry = (LINES as Readonly<Record<string, Entry>>)[key] ?? ofChoice[key] ?? LINES.failed; return spoken(e.en, slots, me);
 }
 /** The same for a line that lies in a file of its own, because few sentences need it (place-lines.ts). */
 export function spoken(text: string, slots: { [s: string]: string }, me: Voice): string {

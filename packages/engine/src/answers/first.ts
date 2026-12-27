@@ -145,8 +145,7 @@ function onDay(c: Ctx): Offer | undefined {
 function wishOffer(c: Ctx, h: Happening): Offer | undefined {
   const kind = replyOf(h)?.wish, text = h.text ?? '', last = kind && c.s.find(`offer:wish:${kind}`), [day, turn] = last?.text?.split(' ') ?? [];
   if (!kind || !c.counts || c.counts.state === 'no' || !c.telling || c.telling.wants(c, text) || c.telling.never(text) || (last?.state === 'done' && turn === h.id) || (day && turn !== h.id && day > addDays(c.today, -7))) return undefined;
-  const reads = kind === 'language' ? c.telling.language(text) : '';
-  return { key: 'wish', line: say('askWish', {}, plain), button: L.offer.showWords, no: L.offer.noThanks, words: reads ? L.offer.answerIn(reads) : c.telling.shown(c, text), max: WORDS_MAX };
+  return { key: 'wish', line: say('askWish', {}, plain), button: L.offer.showWords, no: L.offer.noThanks, words: kind === 'language' ? L.offer.answerIn('my own language') : c.telling.shown(c, text), max: WORDS_MAX };
 }
 /** What became of it, by its kind and the answer it stood under. */
 export function wished(c: Ctx, turn: Id | undefined, how: 'seen' | 'taken' | 'no'): Thing[] {

@@ -4,7 +4,7 @@ import type { Done, Heard } from './acting.ts';
 import type { Deed } from './acts.ts';
 import type { Answer, Hands, Shares, SharedThing, SharedWith } from './hands.ts';
 import type { Voice } from './lines.ts';
-import { namesOne, saysMedicine } from './medicine.ts';
+import { saysMedicine } from './medicine-words.ts';
 import { sealed } from './sealed.ts';
 import { sayShelf } from './shelf-lines.ts';
 
@@ -88,7 +88,7 @@ const BODY = /(?<!\p{L})(?:sugar|bp|blood|fever|period|cramps?|pregnan\p{L}*|dia
 /** "I take Xyzol at 8": something that is taken by the clock is a medicine, also when nobody knows the word. */
 const BY_CLOCK = /(?<!\p{L})(?:take|takes|taking|took)(?!\p{L}).{0,60}(?<!\p{L})(?:at \d|every (?:day|morning|evening|night)|daily|twice|thrice|(?:one|two|three|\d) times|before (?:food|meals|bed)|after (?:food|meals))/iu;
 /** May these words go to others? What is about a body, money or a secret does not, in this first piece. */
-export const mayGo = (words: string, medicines: { name: string }[] = []): boolean => !saysMedicine(words) && !namesOne(words) && !medicines.some((m) => ` ${flat(words)} `.includes(` ${flat(m.name)} `)) && !BY_CLOCK.test(words) && !sealed(words).length && !MONEY.test(words) && !BODY.test(words);
+export const mayGo = (words: string, medicines: { name: string }[] = []): boolean => !saysMedicine(words) && !medicines.some((m) => ` ${flat(words)} `.includes(` ${flat(m.name)} `)) && !BY_CLOCK.test(words) && !sealed(words).length && !MONEY.test(words) && !BODY.test(words);
 
 /** Something of the person's own by that name: to be done, or known. */
 const own = async (what: string, h: Hands) => { const open = await h.find(what, 'open'); return open.length ? open : h.find(what, 'known'); };

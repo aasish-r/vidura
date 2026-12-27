@@ -1,6 +1,6 @@
 // What a question proposes, and both of its futures as cards. It was a part of turns.ts.
 // A file of its own, fetched when a choice is weighed or one of its cards is tapped. When it does not come nothing is weighed and nothing is chosen, and that is said.
-import { meant, type Query, type Weighed } from '@vidura/assistant';
+import { namedIn, type Query, saysMedicine, type Weighed } from '@vidura/assistant';
 import { addDays, type Day, currencyOf as unitIn, facts, type Future, type Happening, type Id, isDoseId, isThing, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
 import { futureCard } from './answers/futures.ts';
 import { inCalendar, nameOf } from './answers/rows.ts';
@@ -21,7 +21,7 @@ export function proposal(c: Ctx, q: Query): Weighing | undefined {
   if (q.last) return undefined;                                               // a last day and no hour: it once was weighed as ninety minutes on that day (#143)
   const w = q.when, what = q.what.replace(/^(to )?(go(ing)? (to|for|out (to|for))?|buy(ing)?|get(ting)?|do(ing)?|have|having)\s+/i, '').replace(/^(a|an|the)\s+/i, '').trim(), known = q.way ? q.of && !isDoseId(c.s, q.of) ? { id: q.of, name: c.s.find(q.of)?.name ?? happening(c, q.of)?.text ?? q.what } : undefined : named(c, what.replace(SKIP, '').trim() || what, 'open').find((x) => !isDoseId(c.s, x.id)), t = known && c.s.find(known.id);
   // The last door. The assistant has refused it already; nothing about a dose is weighed here either, whatever sentence or old answer asks for it.
-  if (q.way ? !!q.of && isDoseId(c.s, q.of) : !/\b(buy|order|collect|pick up|refill|fetch|get)\b/i.test(q.what) && meant(`${what} ${q.gloss ?? ''}`, medicinesOf(c), q.said).length) return undefined;
+  if (q.way ? !!q.of && isDoseId(c.s, q.of) : !/\b(buy|order|collect|pick up|refill|fetch|get)\b/i.test(q.what) && ((said) => saysMedicine(said) || namedIn(said, medicinesOf(c)).length > 0)(`${what} ${q.gloss ?? ''}`)) return undefined;
   const plan = known && (happening(c, known.id) ?? c.s.between(c.today, addDays(c.today, q.way ? 366 : 14)).find((h) => h.thing === known.id && h.state === 'planned' && (!w.day || h.when.day === w.day)));
   if ((q.way ? q.way === 'skip' : SKIP.test(`${q.what} ${q.said}`)) && plan) return { p: { label: 'Skip it', drop: [plan.id] }, flexible: false, no: 'Keep it', yes: ['Skip it'], what: known.name };
   if (plan && (w.day || w.at) && (q.way ? q.way === 'move' : /\b(move|shift|postpone|push|later|instead)\b/i.test(q.said))) { const m = moved(c, plan.id, w.day ?? plan.when.day, w.at)[0]; if (m && 'when' in m) return { p: { label: 'Move it', move: [{ id: plan.id, to: m.when }] }, flexible: false, no: 'Leave it', yes: ['Move it'], what: known.name }; }

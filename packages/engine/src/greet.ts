@@ -1,12 +1,11 @@
 // What somebody says when they are asked how they want to be addressed.
-import { addressAsked, danger } from '@vidura/assistant';
+import { dangerAlone } from '@vidura/assistant';
 import { upper } from './format.ts';
 
 /** "Meera", "madam please", "my name is Meera", "nothing at all". Undefined: not an answer to how they want to be addressed, so it is a sentence like any other. */
 export function addressIn(text: string): string | undefined {
   if (text.length > 200) return undefined;                                                          // nobody is called that
-  const t = text.trim().replace(/\s+/g, ' ').replace(/[.!।]+$/, ''); if (!t || danger(t)) return undefined;
-  const asked = addressAsked(t); if (asked !== undefined) return asked;
+  const t = text.trim().replace(/\s+/g, ' ').replace(/[.!।]+$/, ''); if (!t || dangerAlone(t)) return undefined;
   const s = t.toLowerCase().replace(/,? (please|pls|ji)$/, '').replace(/[’‘]/g, "'");
   if (/^(no|none|nothing|neither|neither of them|nothing at all|no thanks|no thank you|not at all|skip|skip it|whatever|anything|any|you choose|up to you|as you like|it does(n't| not) matter|i don't (mind|care)|kuch nahi|kuchh nahi|kuch bhi nahi|rehne do)$/.test(s)) return '';
   const title = s.match(/^(?:as |just |by )?(sir|madam|ma'?am)$/); if (title) return title[1] === 'maam' ? "ma'am" : title[1];

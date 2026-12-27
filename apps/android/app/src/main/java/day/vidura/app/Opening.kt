@@ -37,6 +37,11 @@ object Opening {
         ctx, 0, ours(ctx, "reminder").setData(Uri.fromParts("ring", r.id, null)).putExtra("entry", r.id).putExtra("go", r.go), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
+    /** Something in a group. It opens that group's page, and nothing more. */
+    fun news(ctx: Context, id: String, go: String): PendingIntent = PendingIntent.getActivity(
+        ctx, 0, ours(ctx, "reminder").setData(Uri.fromParts("group", id, null)).putExtra("entry", "").putExtra("go", go), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     fun read(activity: Activity, intent: Intent, reopened: Boolean) {
         // Coming back through the list of recent apps hands over the old intent once more. That is not a second share or a second tap.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return

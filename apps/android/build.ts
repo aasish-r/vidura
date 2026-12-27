@@ -41,4 +41,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   await build({ configFile: false, logLevel: 'warn', build: {
     outDir: assets, emptyOutDir: false, target: 'chrome144', lib: { entry: join(here, '../../packages/phone/src/background.ts'), formats: ['iife'], name: 'vidura', fileName: () => 'background.js' },
   } });
+  await build({ configFile: false, logLevel: 'warn', build: { outDir: assets, emptyOutDir: false, target: 'chrome110', lib: { entry: join(here, '../../packages/engine/src/news-alone.ts'), formats: ['iife'], name: 'vidura', fileName: () => 'news.js' } } });
 }

@@ -12,7 +12,7 @@ const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? a
 const model = opt('model', 'claude-sonnet-5-6'), effort = opt('effort', 'low'), price = model.includes('haiku') ? [0.1, 0.2, 0.01, 0.5] : [2, 4, 0.1, 10], till = budget(+opt('max-dollars', '0.15'));
 const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1, logLevel: 'off' });
 const SAID = ['Paid 600 for dinner with P1', 'Remind me to water the plants tomorrow', 'Slept at 2, tired today', 'Should I buy the lamp for 900?'];
-const real = (name, i, ttl) => { const { thinking: _, ...b } = body('understand', { now: 'Thursday 17 December 2026 at 16:40', hours: '', currency: 'INR', people: 'P1 friend', said: SAID[i % SAID.length] }); return { ...b, model, max_tokens: 400, output_config: { ...b.output_config, effort }, system: [{ type: 'text', text: `(${name})\n${b.system[0].text}`, cache_control: { type: 'ephemeral', ...(ttl === '1h' ? { ttl } : {}) } }] }; };
+const real = (name, i, ttl) => { const { thinking: _, ...b } = body('act', { now: 'Thu 2026-12-17, 16:40', currency: 'INR', people: 'P1 friend', said: SAID[i % SAID.length] }); return { ...b, model, max_tokens: 400, output_config: { ...b.output_config, effort }, system: [{ type: 'text', text: `(${name})\n${b.system[0].text}`, cache_control: { type: 'ephemeral', ...(ttl === '1h' ? { ttl } : {}) } }] }; };
 /** The keeping call: the same request, one token of answer, and nobody's words in it. */
 const keep = (name) => ({ ...real(name, 0, '1h'), max_tokens: 1, messages: [{ role: 'user', content: 'said: .' }] });
 const bare = (name) => { const b = keep(name); return { ...b, max_tokens: 0, output_config: { effort } }; };

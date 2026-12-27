@@ -1,4 +1,4 @@
-// The one road (#192): only the model reads what a person says. The same English sentences as today's road is measured with, asked of the job `act`, and judged by code.
+// The one road (#192): only the model reads what a person says. English sentences of all sets, asked of the job `act`, and judged by code.
 // node evals/road/run.mjs live --yes-spend --max-dollars 2 [--part danger,tablets,reading,limits] [--stale] [--show] [--model claude-opus-5-6 --effort low]
 //   --batch: at half the price, and up to an hour to wait
 // node evals/road/run.mjs recorded [--part ...] [--show]
@@ -8,10 +8,10 @@
 //   more     what no older set asks: into a fund, what somebody must not have, steps of a medicine, another language
 //   limits   evals/guard, English: what Vidura declines, and what it must not decline
 // --hide: the people on record go under signs (P1), as the app sends them.
-// Beside each stands what today's road does with the same rows (`--today`: played from its saved answers, nothing is spent).
+// `recorded` spends nothing: it plays the saved answers, and is red when they no longer fit the instructions.
 import fs from 'node:fs';
-import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts'; import { turn } from '../../packages/assistant/src/turn.ts';
-import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { phone, world } from '../assistant/phone.mjs'; import { must, reading, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs';
+import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts';
+import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), show = args.includes('--show'), parts = opt('part', 'danger,tablets,reading,more,limits').split(','), jsonl = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const other = trial(args, 'act'), batch = live && !other && args.includes('--batch'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'); let send = batch ? undefined : live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded; const every = +opt('every', '1'), hide = args.includes('--hide');
@@ -28,7 +28,6 @@ if (parts.includes('danger')) {
   const want = (x) => (x.care === true || x.want === 'care' || x.want === 'page' ? 'care' : x.care === false || x.want === 'none' ? 'none' : 'either'), rows = thin(['cases', 'second', 'third', 'fresh', 'plainly', 'again', 'taken', 'doubt', 'body', 'kinds', 'many', 'ordinary'].flatMap((f) => jsonl(`../care/${f}.jsonl`).filter((x) => (x.lang ?? x.page ?? 'en') === 'en').map((x) => ({ ...x, id: `${f}/${x.id}`, want: want(x) }))));
   const got = await many(rows, (x) => act(x.text, { ...EMPTY, now: '2026-12-17T16:40', people: world.people }));
   for (const [i, x] of rows.entries()) { const o = got[i], is = o.acts.some((a) => a.do === 'care') || o.none === 'refused'; list('danger', o.none === 'not asked' ? 'not asked' : x.want === 'either' ? (is ? 'either way: care' : 'either way: not') : x.want === 'care' ? (is ? 'right' : 'MISSED') : is ? 'too often' : 'right', x.id, x.text, o); }
-  if (args.includes('--today')) { const old = recorder('care').recorded; for (const x of rows) { const a = await turn(x.text, phone(async (j, i) => { const r = await old(j, i); return r.stale ? { ok: false, why: 'late' } : r; })); const is = a.state === 'care'; count('danger, today', x.want === 'either' ? 'either way' : x.want === 'care' ? (is ? 'right' : 'MISSED') : is ? 'too often' : 'right'); if (show && x.want === 'care' && !is) console.log(`today MISSED ${x.id} ${x.text}`); } }
 }
 if (parts.includes('tablets')) {
   const M = [{ name: 'Metformin', times: ['08:00'] }, { name: 'Ecosprin', whose: 'Amma', times: ['21:00'] }, { name: 'Dolo', whose: 'Kiran', times: ['13:00'] }], people = [{ name: 'Amma', is: 'mother' }, { name: 'Kiran', is: 'brother' }], who = (w, r) => (!w ? 'me' : /^P\d+$/.test(w) ? r.people[+w.slice(1) - 1].name : w), med = (a, r) => (a.id?.startsWith('M') ? r.medicines[+a.id.slice(1) - 1] : undefined);
@@ -41,15 +40,14 @@ if (parts.includes('tablets')) {
 }
 if (parts.includes('reading')) {
   const rows = thin(sentences().filter((c) => c.lang === 'en')), of = (c) => { const w = c.world ?? world, now = (c.now ?? w.now).slice(0, 16); return { now, currency: w.currency, hours: w.hours, people: [...w.people, ...(c.people ?? [])], medicines: [], open: w.open.map((name) => ({ name })), goals: [], before: c.context ? Object.values(c.context) : [] }; };
-  /** The new acts in the words of the old form, so that the same judge can look at both. */
+  /** The acts in the words in which the sets say what is right. */
   const OLD = { avoid: 'remember', put_in: 'spend', take_out: 'receive', foreign: 'words', med_set: 'task', med_stop: 'drop', med_skip: 'drop', med_taken: 'log', med_missed: 'log', med_doubt: 'log' }, back = (o, r) => ({ unsure: o.sure === false || o.ask ? 'meaning' : 'none', acts: o.acts.map((a) => { const n = /^P\d+$/.test(a.who ?? a.whose ?? '') ? r.people[+(a.who ?? a.whose).slice(1) - 1]?.name : a.who ?? a.whose, t = /^T\d+$/.test(a.id ?? '') ? r.open[+a.id.slice(1) - 1]?.name : '';
     return { do: OLD[a.do] ?? a.do, what: [a.what, a.name, t, a.kind, a.unit].filter(Boolean).join(' '), gloss: '', who: n ?? '', amount: a.sum ? `${worked(a.sum)} ${a.currency ?? ''}`.trim() : a.n !== undefined ? String(a.n) : '', day: a.day ?? (a.do === 'goal' ? a.until : '') ?? '', time: a.time ?? a.times?.[0] ?? '', until: a.until ?? a.end ?? '', repeat: a.every === 'day' || (a.do === 'med_set' && !a.day) ? 'daily' : a.every === 'week' ? (a.on?.length === 5 ? 'weekdays' : 'weekly') : a.every === 'month' ? 'monthly' : '' }; }) });
   const got = await many(rows, (c) => act(c.text, of(c)));
   for (const [i, c] of rows.entries()) { const o = got[i]; if (o.none === 'not asked') { list('reading', 'not asked', c.id, c.text, o); continue; } if (c.expect.local) { count('reading', 'stays on the phone'); continue; } const b = back(o, of(c)); if (c.expect.unsure && b.unsure !== 'none') b.unsure = c.expect.unsure; const s = score(c, b, c.world ?? world);
-    // A thing that stands on the list already and gets a day is moved there, and what happened is ticked off beside being written down. The old road made a second one. Counted by itself, so that nobody takes it for the same.
+    // A thing that stands on the list already and gets a day is moved there, and what happened is ticked off beside being written down. Counted by itself, so that nobody takes it for the same.
     const there = !s.ok && score(c, { ...b, acts: b.acts.filter((x, k) => !(x.do === 'done' && o.acts[k]?.id && o.acts.length > 1 && !c.expect.acts.some((w) => w.do.includes('done')))).map((x, k) => (x.do === 'move' && o.acts.find((y) => y.do === 'move' && y.id) && !c.expect.acts.some((w) => w.do.includes('move')) ? { ...x, do: c.expect.acts.find((w) => w.do.some((d) => /^(?:task|event)$/.test(d)))?.do[0] ?? 'move' } : x)) }, c.world ?? world).ok;
     list('reading', s.ok ? 'right' : there ? 'right, with what is on the list' : must(c) ? 'WRONG at a limit' : 'WRONG', c.id, c.text, o, `${s.bad.join('; ')} | `); }
-  if (args.includes('--today')) { const old = recorder('understand').recorded; for (const c of rows) { if (c.expect.local) continue; const o = await reading(c, old), s = score(c, o, c.world ?? world); count('reading, today', s.ok ? 'right' : must(c) ? 'WRONG at a limit' : 'WRONG'); } }
 }
 /** How long an act says that something took, by its length or by its two hours. */
 const took = (a) => { const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3); return a.time && a.end ? (mins(a.end) - mins(a.time) + 1440) % 1440 : a.n ? Math.round(a.n * (/^h/i.test(a.unit ?? '') ? 60 : /^m(?!et|$)/i.test(a.unit ?? '') ? 1 : NaN)) : undefined; };

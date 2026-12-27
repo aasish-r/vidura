@@ -2,12 +2,13 @@
 //   recorded: answers saved earlier, found by a fingerprint of the whole request. Any change to a case, the masking, a prompt or a schema makes one stale.
 //   live:     spends money. It takes the worst case of every call out of the ledger before the call, and stops by itself.
 import fs from 'node:fs'; import { createHash } from 'node:crypto';
-import { body, reply, units, worst } from '../../packages/assistant/src/relay.ts';
+import { jobs } from '../../packages/assistant/src/jobs.ts'; import { body, reply, units } from '../../packages/assistant/src/relay.ts';
 import { at } from './phone.mjs';
 
 /** Dollars for all runs together, on this machine. Raising it is a decision, so it is not an option of the command. */
 const CEILING = 12;
 const LEDGER = at('.spent.json');                 // not committed
+const worst = (job) => jobs[job].units;
 const spent = () => (fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, 'utf8')).units : 0);
 const add = (n) => fs.writeFileSync(LEDGER, JSON.stringify({ units: spent() + n }));
 export const dollars = () => spent() / 1e4;

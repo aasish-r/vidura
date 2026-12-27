@@ -109,6 +109,11 @@ export async function askPhone(source: Row): Promise<void> {
   if (names.some((n) => may[n] === 'ask')) await desk?.ask(names); else await p.settings(source === 'health' || source === 'screen' ? source : 'app').catch(() => {});
 }
 
+/** The time in apps, switched on and allowed by the phone. A source that is switched on just now asks the phone by itself (`reader`), and only one that was on already has to be asked for here: or Android's page would open twice. */
+export async function allowScreen(connect: () => Promise<{ ok: boolean }>): Promise<boolean> {
+  const was = (await desks?.once('reads', {}))?.rows.some((r) => r.source === 'screen' && r.on); if (!(await connect()).ok) return false; if (was) await askPhone('screen'); return true;
+}
+
 /** Facts from the phone to the engine, and what is to ring back to the phone. */
 export async function joinPhone(engine: Promise<Engine>, offer: (words: string) => Promise<void>) {
   const p = await phone;

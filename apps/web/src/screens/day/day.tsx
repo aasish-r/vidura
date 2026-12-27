@@ -3,6 +3,7 @@
 import { useSignal } from '@preact/signals';
 import type { Command, Go, Out } from '@vidura/engine';
 import { useEffect, useRef } from 'preact/hooks';
+import { shell } from '../../can-prf.ts';
 import { COPY } from '../../copy.ts';
 import { run, status, useStill, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
@@ -79,6 +80,9 @@ const FocusCard = ({ f }: { f: NonNullable<Day['focus']> }) => { const refused =
   </section>
 ); };
 
+/** In the phone's app: may Vidura ask what pulled them? */
+const MayAsk = () => { const Here = useSignal<typeof import('./focus-leave.tsx')['FocusLeave'] | undefined>(undefined); useEffect(() => { void import('./focus-leave.tsx').then((m) => { Here.value = m.FocusLeave; }, () => { /* the focus runs all the same */ }); }, []); return Here.value ? <Here.value /> : null; };
+
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
   const slept = v.sleptBefore; useMarks(day);
@@ -87,7 +91,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
       {head && <DayHead v={v} />}
       {v.doubts?.map((d) => <section key={d.id} class="card stack doubt" aria-label={d.line}><Voice>{d.line}</Voice><p class="second">{d.at}. {d.note}</p><To place={d.go} class="button firm small">{d.show}</To></section>)}
       {v.asks && <Asks asks={v.asks} />}
-      {v.focus && <FocusCard f={v.focus} />}
+      {v.focus && <FocusCard f={v.focus} />}{shell && v.focus && !v.focus.asks && <MayAsk />}
       {head && v.isToday && !v.doubts && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}

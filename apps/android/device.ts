@@ -628,10 +628,13 @@ if (!byHand) await check('Focus: an app that takes their time is asked about ove
   const said = async () => (await inbox()).filter((x) => x.source === 'focus').map((x) => { const { focus, app, ...b } = x.body as Record<string, string>; return x.kind === 'pulled' ? `${focus}${app && app !== X ? ` ${app}` : ''} ${['why', 'own', 'went'].map((k) => b[k] ?? '-').join(' ')}` : `${focus} ${x.kind} ${typeof b.away}`; }), notes = () => ringing().filter((r) => /channel=(focus|pulled)\b/.test(r.whole));
   try {
     await start(); await example(); await set(); await kotlin('Inbox', 'done', { ids: (await inbox()).map((x) => x.id) });
+    // What the looking costs while nothing happens: the processor's time of the whole app, page and all, in hundredths of a second.
+    const spent = () => sh(`cat /proc/${pid()}/stat`).replace(/^.*\) /, '').split(' ').slice(11, 13).reduce((a, b) => a + Number(b), 0), calm = async () => { const was = spent(); await wait(30_000); return (spent() - was) * 20; };
     // Without any leave: a focus is only a focus.
-    sh(`appops set ${APP} GET_USAGE_STATS ignore`); sh(`appops set ${APP} SYSTEM_ALERT_WINDOW ignore`); must(JSON.stringify(await kotlin('Focus', 'leave')) === '{"see":"ask","over":"ask"}', 'it says it may'); await fresh(of('none')); open(); await wait(4000); must(!card() && !notes().length, 'asked without a leave');
+    sh(`appops set ${APP} GET_USAGE_STATS ignore`); sh(`appops set ${APP} SYSTEM_ALERT_WINDOW ignore`); must(JSON.stringify(await kotlin('Focus', 'leave')) === '{"see":"ask","over":"ask"}', 'it says it may'); await fresh(of('none')); open(); await wait(4000); must(!card() && !notes().length, 'asked without a leave'); home(); await wait(3000); const idle = await calm();
     // With both.
     sh(`appops set ${APP} GET_USAGE_STATS allow`); sh(`appops set ${APP} SYSTEM_ALERT_WINDOW allow`); await fresh(of('deck')); must(notes().some((r) => r.title === 'Focus until 11:30'), `the quiet notice: ${JSON.stringify(notes().map((r) => r.title))}`);
+    const looks = await calm();
     const t = Date.now(); open(); await asked(); const after = Date.now() - t; await wait(800); await picture('30-focus-asks'); await press('Just habit'); await wait(400); await picture('31-focus-said'); await press('Back to the deck'); await away('the card goes'); await until('the home screen', 8, () => !front().includes(X));
     // Own words, with the keyboard up, and five minutes.
     await wait(9000); open(); await asked(); await press('Or in your own words'); await wait(2000); sh("input text 'Waiting%sfor%sNeha'"); await wait(1200); await picture('32-focus-own-words'); sh('input keyevent 66'); await wait(1200); await press('Open X for 5 min'); await away('the card goes'); must(front().includes(X), `the app is not open: ${front()}`);
@@ -649,7 +652,7 @@ if (!byHand) await check('Focus: an app that takes their time is asked about ove
     // Its end, which nobody tells the phone: nothing is asked one second later, and nothing is left.
     const end = now() + 9000; await fresh(of('ends', { until: end, last: end })); await until('its end', 20, () => now() > end + 1000); open(); await wait(3500); must(!card() && !notes().length, 'asked after the end'); must(!/FocusService/.test(sh(`dumpsys activity services ${APP}`)), 'it still watches');
     await start(); const all = await said(), want = ['none away number', 'deck habit - back', 'deck - Waiting for Neha open', 'deck away number', 'needed needed - open', 'needed away number', 'gesture - - open', 'gesture away number', 'left - - -', 'left - - open', 'left away number', 'dark - - open', 'dark away number', 'notice stuck - open', 'notice away number', 'ends away number']; must(JSON.stringify(all) === JSON.stringify(want), `the records hear: ${all.join('; ')}`);
-    return `asked ${after} ms after the app was called for`;
+    return `asked ${after} ms after the app was called for; looking takes ${looks} ms of the processor in a minute, and ${idle} ms without a focus`;
   } finally { sh('cmd uimode night no'); sh('settings put system font_scale 1.0'); trySh('cmd statusbar collapse'); await start(); await set().catch(() => {}); await kotlin('Inbox', 'done', { ids: (await inbox()).filter((x) => x.source === 'focus').map((x) => x.id) }).catch(() => {}); for (const o of ['GET_USAGE_STATS', 'SYSTEM_ALERT_WINDOW']) trySh(`appops set ${APP} ${o} default`); }
 });
 // Late, because a phone without room makes other apps stumble too. FULL=5 does it five times.

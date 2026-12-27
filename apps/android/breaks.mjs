@@ -69,7 +69,7 @@ const BREAKS = [
   ['minutes are shown that nobody knows', 'Pull.kt', 'if (until == null || until <= now) about', 'if (until == null) left else if (until <= now) about'],
   ['what was needed for this counts as time away', 'Pull.kt', 'quiet[it] != focus.last }', 'true }'],
   ['time after the end counts as time away', 'Pull.kt', 'minOf(now, focus.last)', 'now'],
-  ['own words lose their end', 'Pull.kt', 'const val MOST = 500', 'const val MOST = 10'],
+  ['own words lose their end', 'Pull.kt', 'const val MOST = 200', 'const val MOST = 10'],
   ['asked once is rung at every look', 'Look.kt', 'now.any { it !in was }', 'now.isNotEmpty()'],
   ['a look that failed counts as looked', 'Look.kt', 'catch (_: Exception) { return same }\n        fun upTo', 'catch (_: Exception) { return Seen(JSONObject(g.toString()).put("after", 999), false) }\n        fun upTo'],
   ['a group one was taken out of is asked for ever', 'Look.kt', 'if (c.responseCode == 401) throw Shut()', ''],

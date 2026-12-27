@@ -73,6 +73,6 @@ data class Pull(val focus: Focusing, val quiet: Map<String, Long> = emptyMap(), 
         /** What goes to the records, once for each question. Own words stay as they were written, but for the space around them. */
         fun fact(focus: String, app: String, why: String?, own: String?, went: String?): JSONObject =
             JSONObject().put("focus", focus).put("app", app).put("why", why).put("own", own?.trim()?.ifEmpty { null }?.take(MOST)).put("went", went)
-        private const val MOST = 500
+        private const val MOST = 200
     }
 }

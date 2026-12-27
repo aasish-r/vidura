@@ -12,7 +12,7 @@ import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Past } from '../../parts/past.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
-import { askPhone, rowState } from '../../phone.ts';
+import { allowScreen, rowState } from '../../phone.ts';
 import { offer } from '../../say/say-bar.tsx';
 
 type TimeOf = Out<'time'>;
@@ -83,7 +83,7 @@ function Ask({ t }: { t: TimeOf }) {
 }
 function TimeParts({ t }: { t: TimeOf }) {
   const how = rowState('screen'), shut = !how || how.is === 'ask' || how.is === 'no', refused = useRefused();
-  const connect = async () => { const d = refused.told(await run({ do: 'connect', source: 'screen', on: true })); if (d.ok) await askPhone('screen'); };
+  const connect = () => allowScreen(async () => refused.told(await run({ do: 'connect', source: 'screen', on: true })));
   return (
     <>
       {t.phone && <section class="card gap-card"><p>{t.phone.line}</p>{t.phone.ask && shut && <Pair><Button small look="main" onClick={() => void connect()}>{T.connect}</Button></Pair>}{refused.line}</section>}

@@ -92,7 +92,7 @@ class Card(service: Context, private val f: Focusing, private val app: Focusing.
     private fun LinearLayout.add(v: View, top: Int = 0, high: Int = ViewGroup.LayoutParams.WRAP_CONTENT) = addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, high).apply { topMargin = px(top) })
 
     private object AsButton : View.AccessibilityDelegate() { override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(host, info); info.className = "android.widget.Button" } }
-    private companion object { const val MOST = 500; const val WIDE = 420 }
+    private companion object { const val MOST = 200; const val WIDE = 420 }
 }
 
 /** Side by side, and on a new line where there is no more room. */

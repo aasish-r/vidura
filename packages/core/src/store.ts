@@ -483,6 +483,8 @@ export class Store {
     this.last = Math.max(this.last, this.heard(c.at));
     if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return;
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { for (const g of this.gaps) if (g.d === deviceOf(c.at) && !g.to) g.to = c.at; this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
+    // What goes now may be mine and name what a change before it in this lump has forgotten: that has to be said again, and soon nobody can see it here any more.
+    if (c.forget && this.laying!.forgot.some((x) => x.theirs)) for (const id of c.forget) this.owe(id);
     if (c.forget) { const theirs = deviceOf(c.at) !== this.device; this.laying!.forgot.push({ ids: c.forget, theirs }); for (const id of c.forget) { this.forgotten.add(id); this.blank(id); touched.add(id); if (theirs) this.late.add(id); } }
     let same = true; const ops: Op[] = [];
     for (const o of c.ops) { const x = this.forgotten.has(o.id) ? undefined : this.cleanOp(o, deviceOf(c.at) !== this.device); if (x) ops.push(x); if (x !== o) same = false; }
@@ -701,6 +703,7 @@ export class Store {
     const late = this.late.size ? this.leavings({ of: this.late }).filter((id) => deviceOf(this.regs.get(id)?.gone?.at ?? '') === this.device) : [];
     const ids = [...new Set([...this.owed, ...late])]; this.owed.clear(); this.late.clear(); return ids;
   }
+  private owe(id: Id): void { for (const [f, v] of Object.entries(this.becoming(id) ?? {})) if (holdsTaken(f) && deviceOf(this.regs.get(id)?.[f]?.at ?? '') === this.device) this.clean(f, v, true); }
   private clean(f: string, v: unknown, owe: boolean): unknown { return this.forgotten.size && holdsTaken(f) ? untaken(f, v, (id) => this.forgotten.has(id), (id) => { if (owe) this.owed.add(id); }) : v; }
   private cleanOp(o: Op, owe: boolean): Op { if (!holdsTaken(o.f)) return o; const v = this.clean(o.f, o.v, owe), was = this.clean(o.f, o.was, owe); return v === o.v && was === o.was ? o : { ...o, ...(o.v === undefined ? {} : { v }), ...(o.was === undefined ? {} : { was }) }; }
   /** Something was forgotten: its words go from every question that took it along, now and in the history. Returns those sentences. `theirs`: another device said so. */

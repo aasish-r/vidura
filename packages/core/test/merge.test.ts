@@ -10,11 +10,11 @@ import { canon, deviceOf, stampOf, Store, type Change } from '../src/store.ts';
 
 /** All that a device holds, and what it has to write to its disk. */
 const holds = (s: Store) => { const by = <T>(m: Iterable<[string, T]>) => [...m].sort(([x], [y]) => (x < y ? -1 : 1)); return canon([by(s.recs), by(s.regs), [...s.forgotten].sort(), by(s.log), by(s.seen), s.things().map((t) => t.id).sort(), s.between('2026-12-01', '2026-12-31').map((h) => h.id).sort()]); };
-test('many changes taken in together are the same as one after the other, whatever they are and wherever the lump is cut', () => {
-  const ids = ['ann', 'plan', 'job', 'one', 'two', 'said'], kinds: Record<string, object> = { ann: { role: 'person' }, plan: { role: 'project' }, job: { role: 'task' }, one: { act: 'do' }, two: { act: 'do' }, said: { act: 'said' } };
+test('many changes taken in together are the same as one after the other, whatever they are and wherever the lump is cut', async () => {
+  const ids = ['ann', 'plan', 'job', 'one', 'two', 'said'], kinds: Record<string, object> = { ann: { role: 'person' }, plan: { role: 'project' }, job: { role: 'task' }, one: { act: 'do', when: { day: '2026-12-10' } }, two: { act: 'do', when: { day: '2026-12-10' } }, said: { act: 'said' } };
   const value = (f: string, n: number): unknown => ({ parent: ids[n % 6], thing: ids[n % 3], about: ids[n % 6], when: { day: `2026-12-${10 + n % 9}` }, did: n % 2 ? { day: '2026-12-12' } : undefined, lasts: n, state: ['open', 'done', 'planned', 'dropped'][n % 4], gone: n % 2 ? true : undefined, reply: { of: [ids[n % 6]], line: `l${n}`, uses: [ids[(n + 1) % 6]] }, sent_x: [{ taken: [{ at: 0, of: [ids[n % 6]], is: 'note', words: `t${n}` }] }], from: [{ id: 'said', as: 'said' }] } as Record<string, unknown>)[f] ?? (f === 'text' || f === 'name' ? `w${n}` : undefined);
   const act = fc.record({ who: fc.nat(2), how: fc.constantFrom('write', 'write', 'write', 'undo', 'forget'), id: fc.constantFrom(...ids), n: fc.nat(40), fs: fc.uniqueArray(fc.constantFrom('name', 'text', 'parent', 'thing', 'about', 'when', 'did', 'lasts', 'state', 'gone', 'reply', 'sent_x', 'from'), { minLength: 1, maxLength: 4 }), hears: fc.boolean() });
-  void fc.assert(fc.property(fc.array(act, { minLength: 4, maxLength: 30 }), fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 30, maxLength: 30 }), (acts, cuts) => {
+  await fc.assert(fc.property(fc.array(act, { minLength: 4, maxLength: 30 }), fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 30, maxLength: 30 }), (acts, cuts) => {
     let time = 1_797_000_000_000; const devs = ['aaaa', 'bbbb', 'cccc'].map((d) => new Store(d, () => time)), all: Change[] = [], heard = [0, 0, 0];
     for (const x of acts) {
       time++; const s = devs[x.who]; if (x.hears) for (; heard[x.who] < all.length; heard[x.who]++) s.receive(all[heard[x.who]]); let c: Change | undefined;
@@ -27,6 +27,12 @@ test('many changes taken in together are the same as one after the other, whatev
     all.splice(acts[0].n % (all.length + 1), 0, { at: stampOf(time * 1000 + 900, 'eeee'), by: 'me', ops: [{ id: 'mine', f: 'reply', v: null }] });
     const a = mine(), b = mine(); for (let at = 0, k = 0; at < all.length; k++) { const lump = all.slice(at, at + cuts[k % 30]); at += lump.length; for (const c of lump) a.receive(c); b.receiveAll(lump); assert.equal(holds(b), holds(a)); const said = new Set(b.owes()); for (const id of a.owes()) assert.ok(said.has(id), 'and what has to be said once more is said'); }
   }), { numRuns: Number(process.env.RUNS ?? 150) });
+});
+test('a note, and then my own sentence that names it, are forgotten elsewhere and come in one round: the forgetting of the note is said once more, as if they had come one by one', () => {
+  const T0 = 1_797_000_000_000, had = { by: 'me', via: 'said', state: 'done', effects: [], when: { day: '2026-12-10' } };
+  const me = () => { const s = new Store('dddd', () => T0); s.commit('me', [{ ...had, id: 'note', act: 'said', text: 'q' }, { ...had, id: 'ask', act: 'said', text: 'q', reply: { of: ['note'], line: 'x' } }] as unknown as Rec[]); s.drain(); return s; };
+  const lump = ['note', 'ask'].map((id, i): Change => ({ at: stampOf(T0 * 1000 + 900 + i, 'aaaa'), by: 'me', forget: [id], ops: [] }));
+  const a = me(), b = me(); for (const c of lump) a.receive(c); b.receiveAll(lump); assert.deepEqual(a.owes(), ['note']); assert.deepEqual(b.owes(), ['note']);
 });
 const NOTES = ['n1', 'n2', 'n3'], TAGS = ['aaaa', 'bbbb', 'cccc'];
 const step = fc.oneof(

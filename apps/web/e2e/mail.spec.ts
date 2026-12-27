@@ -61,9 +61,10 @@ test('a no at Google, a box that was not ticked, and an answer nobody asked for:
 });
 test('a mailbox without a word from a bank: that is said, with what helps, and never as if nothing was spent', async ({ page, context }, info) => {
   await google(context, []); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await expect(page.locator('.mail-asks')).toContainText('Only Gmail can be read.'); await page.getByRole('button', { name: 'Go on to Google' }).click();
-  const help = page.locator('.mail-missing'); await expect(help).toContainText('I found no mail from a bank, a card or a payment app in the last 90 days.', { timeout: 20_000 }); await expect(help).toContainText('Give your bank your Gmail address'); await expect(help.getByText('hand over a statement')).toBeHidden();
+  const help = page.locator('.mail-missing'); await expect(row(page)).toContainText('I found no mail from a bank, a card or a payment app in the last 90 days.', { timeout: 20_000 }); await expect(help).toContainText('Give your bank your Gmail address'); await expect(help.getByText('hand over a statement')).toBeHidden();
+  const none = page.getByText('I found no mail from a bank'); await expect(none, 'said once').toHaveCount(1);
   await help.getByText('What else helps').click(); await expect(help.getByText('hand over a statement')).toBeVisible(); await expect(help.getByText('Paid 600 for dinner')).toBeVisible(); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-missing.png`, fullPage: true });
-  await page.setViewportSize({ width: 320, height: 640 }); await fits(page);
+  await page.setViewportSize({ width: 320, height: 640 }); await fits(page); await open(page); await expect(none, 'and it stands there later too').toHaveCount(1);
 });
 test('in the phone\'s app the same is said first; then the phone asks Google and reads, and gives the leave back at the end', async ({ page, context }) => {
   await context.route((u) => u.origin === SITE && u.pathname === '/', async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: (await got.text()).replace('name="google-mail" content=""', 'name="google-mail" content="app"') }); }); await playShell(page);

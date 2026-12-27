@@ -29,7 +29,7 @@ export function MailRow({ r }: { r: Out<'reads'>['rows'][number] }) {
     {came.value && <div class="mail-said" role="status"><Voice>{came.value.line}</Voice>{came.value.change && <Undo key={came.value.change} change={came.value.change} />}{came.value.revoke && <a class="used" href="https://myaccount.google.com/connections" rel="noreferrer">{M.atGoogle}</a>}</div>}
     {left.value && <Paper title={M.stop} asks={left.value} onAnswer={settle} />}
     {asking.value && !r.on && <div class="mail-asks"><h2>{M.next}</h2><p>{M.warns}</p><p>{M.wide}</p><p>{M.keeps}</p><p>{M.without}</p><Pair><Button look="firm" onClick={() => void read()}>{M.on}</Button><Button look="firm" onClick={() => { asking.value = false; }}>{M.no}</Button></Pair></div>}
-    {r.missing && !reading.value && !left.value && <div class="mail-missing"><Voice>{r.missing.line}</Voice><p>{r.missing.ways[0].text}</p>{r.missing.ways.length > 1 && <details><summary>{M.more}</summary>{r.missing.ways.slice(1).map((w) => <p key={w.key}>{w.text}</p>)}</details>}</div>}
+    {r.missing && !reading.value && !left.value && <div class="mail-missing">{!came.value?.line.includes(r.missing.line) && <Voice>{r.missing.line}</Voice>}<p>{r.missing.ways[0].text}</p>{r.missing.ways.length > 1 && <details><summary>{M.more}</summary>{r.missing.ways.slice(1).map((w) => <p key={w.key}>{w.text}</p>)}</details>}</div>}
     {r.on && !reading.value && <div class="ways"><Button small onClick={() => void read()}>{shut ? COPY.connect : M.again}</Button><button type="button" class="used" onClick={() => void stop()}>{M.stop}</button></div>}
     </li>
   );

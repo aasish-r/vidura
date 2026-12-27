@@ -86,6 +86,7 @@ const BREAKS = [
   ['with Google as the way in the bell asks for the key on paper', 'packages/engine/src/answers/bell.ts', "!!c.place.eight && c.place.own !== 'google'", '!!c.place.eight', 'keys', 'where Google is the one way in, no page and no bell'],
   ['with Google as the way in a lock or a key on paper is offered', 'packages/engine/src/answers/first.ts', "if (c.place.own === 'google')", 'if (false)', 'keys', 'where Google is the one way in, no page and no bell'],
   ['a device that is shut out is not said to come in again with its Google account', 'packages/engine/src/answers/you.ts', 'byGoogle(c) ? P.googleLost : L.keys.lost', 'L.keys.lost', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['a browser says that only the phone can read a calendar', 'packages/engine/src/answers/reads.ts', "k === 'calendar' ? L.notHere : L.onlyOnPhone", 'L.onlyOnPhone', 'views', 'seen on another device'],
   ['a day that is none is taken for a day', 'packages/phone/src/google.ts', 'return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === day;', 'return !Number.isNaN(t);', '../phone/google', 'not of the right shape'],
   ['nobody hears with which number Google refused', 'packages/phone/src/google.ts', '{ no: r.status === 200 ? 0 : r.status }', '{ no: 0 }', '../phone/google', 'one page that does not come'],
   ['a browser\'s reading of Google stands beside the phone\'s', 'packages/engine/src/inbox.ts', 'if (google && [...c.s.haps()].some(', 'if (false && [...c.s.haps()].some(', 'calendar', 'where a phone brings the calendar'],

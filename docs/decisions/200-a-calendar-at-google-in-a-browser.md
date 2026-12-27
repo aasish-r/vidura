@@ -1,6 +1,7 @@
 # 200. A calendar at Google, read in a browser
 
 **Choice.** A browser may read a person's Google calendar, by a tap and never by itself (#140). The switch is `apps/front/google.json`. Since 27 December 2026 it holds the owner's client id with `"for": "try"`: offered only in a browser that was opened for a try. With an empty id nothing offers it, and there is no address for it.
+- **For everybody since the afternoon of 27 December 2026** (`"for": "all"`, the lead): the page said that only the phone can read a calendar, and the owner believed it. Vidura is for a few people we know, and the hundred of an unchecked project are enough for them. Before the tap the page says that Google will warn, and what leads on.
 - **Three steps and not two:** off; `"for": "try"`, where the id is there and only a browser that was once opened at `/calendar#try` is offered it; `"for": "all"`. The step between lets the owner try a real account before anybody else sees a button. It is no protection, and whoever finds the address can try it too.
 - **The narrowest leave that shows a name:** to see events on calendars the person owns. What comes back must be exactly that one; more, less or another reads nothing.
 - **The whole page goes to Google and comes back to `/calendar`.** Signing in with Google is to come back to `/g` (decision 140), under other rules, so this is an address of its own. Only there may a page ask Google, at one address for events and one to give the leave back. Afterwards the app is loaded afresh without that right.

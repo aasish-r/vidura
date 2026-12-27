@@ -42,6 +42,8 @@ With `"for": "try"` nobody is offered anything. Only a browser that has once ope
 
 ## Your try
 
+**Since 27 December 2026 it is offered to everybody in a browser** (`"for": "all"`), so step 1 is now: open *What Vidura reads* on `https://vidura.day`.
+
 **Before:** in your Google calendar have one event tomorrow, one that lasts a whole day, and, if you can, one invitation that you have not answered.
 
 | | You do | What should happen |
@@ -76,4 +78,4 @@ Tell us the number or the line, and nothing out of your calendar. Pictures of th
 - **A hundred people in all** can say yes before Google has checked the project, over its whole life, and nobody gets a place back. So please try with one or two accounts.
 - **A client that nobody uses for six months is deleted.** Google writes 30 days before.
 - **On an iPhone from the home screen** the way to Google and back may open in another window. Nobody has tried it. Begin on a computer.
-- **Afterwards:** `"for": "all"` offers it to everybody. Before more people come, the project is handed in for Google's check ([calendar.md](calendar.md)).
+- **Offered to everybody** since 27 December 2026. Before more than the hundred come, the project is handed in for Google's check ([calendar.md](calendar.md)).

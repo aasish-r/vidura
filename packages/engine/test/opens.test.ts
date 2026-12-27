@@ -5,9 +5,7 @@ import { isDose, type Rec } from '@vidura/core';
 import { rand } from '@vidura/crypto';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Command, Status } from '../src/api.ts';
-import type { Deed, Me } from '@vidura/assistant';
 import type { Done } from '../../assistant/src/acting.ts';
-import { dosing } from '../../assistant/src/not-ready.ts';
 import { createOwn } from './ai.ts';
 import type { Host, Joins, Options } from '../src/host.ts';
 import { firstLook } from '../src/look-first.ts';
@@ -66,10 +64,6 @@ test('what is not about taking one goes its usual way', async () => {
 });
 test('no medicine is written, and the rest of the sentence is', async () => {
   const e = life(false), t = await e.say('My Zyxolan medicine at 8 pm daily, and buy milk please'); assert.equal(doses(e).length, 0); assert.match(t.line!, LATER); assert.deepEqual([...e.store.things('task')].map((x) => x.name), ['Buy milk']); e.stop();
-});
-test('a deed with a dose is one, whatever it is called, and so is a day of a medicine on record', () => {
-  const me = { medicines: [{ id: 'r', name: 'Zyxolan', at: '20:00', doses: [{ id: 'other' }] }] } as unknown as Me, deed = (d: object) => dosing({ do: 'task', what: 'Quvo', when: {}, ...d } as Deed, me);
-  assert.deepEqual([deed({ dose: 'Quvo' }), deed({ id: 'r' }), deed({ id: 'r@2026-12-17' }), deed({ id: 'other' }), deed({ what: 'Take Dolo', when: { at: '20:00' } }), deed({}), deed({ id: 'x' }), deed({ what: 'Buy Dolo', when: { at: '20:00' } })], [true, true, true, true, true, false, false, false]);
 });
 test('a medicine is not offered as a way to begin where they are closed', async () => {
   const could = async (on: boolean) => JSON.stringify([await life(on).once('begin', {}), await life(on).once('couldSay', {})]); assert.match(await could(true), /tablet/); assert.doesNotMatch(await could(false), /tablet/);

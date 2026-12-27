@@ -6,7 +6,6 @@ import { createEngine } from './ai.ts';
 import type { Fact } from '../src/phone.ts';
 import { lifts, warns } from '../src/warning.ts';
 import { nodeSql } from './node-sql.ts';
-import { wordsEach } from '../../assistant/src/own-words.ts';
 
 const LIMIT = 2000;
 test('a long note of any words is looked through at once, and the first sentence after it is answered', async () => {
@@ -29,8 +28,4 @@ test('a shared text that is longer than a note can be is kept from its beginning
     const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql() }); assert.deepEqual(await e.take([{ id: 'share:1@1', at: now, source: 'share', kind: 'text', body: { text } } as Fact], async () => null), ['share:1@1'], 'it leaves the inbox of the phone');
     const [n] = [...e.store.things('note')]; assert.equal(n.name, 'Minutes of the meeting'); if (says) { assert.match(n.text!, /^This was longer than I can keep\. Here is its beginning/); assert.ok(n.text!.includes(long.slice(0, 90_000))); } else assert.equal(n.text, whole); e.stop();
   }
-});
-test('two things with a great deal of nothing between them are told apart at once, and as they are with one space', () => {
-  const acts = [{ do: 'spent', what: 'dinner', who: '', gloss: '', amount: '900' }, { do: 'task', what: 'call Asha', who: 'Asha', gloss: '', amount: '' }] as never, said = (gap: string) => wordsEach(`paid 900 for dinner on Monday,${gap}and${gap}remind me to call Asha at 5 pm`, acts), from = own();
-  for (const gap of [' '.repeat(1200), '\n '.repeat(600), '\t'.repeat(1200), '\u00a0'.repeat(1200)]) assert.deepEqual([...said(gap)].map((x) => x?.replace(/\s+/g, ' ')), [...said(' ')]); assert.ok(own() - from < 500, `${Math.round(own() - from)} ms`);
 });

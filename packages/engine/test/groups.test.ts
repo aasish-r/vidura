@@ -1,7 +1,8 @@
 // The pages about groups and the steps in which somebody comes and goes, from an empty app on (docs/decisions/212, views/groups.ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { GroupBack, Out, Views } from '../src/api.ts';
+import type { GroupBack, Out } from '../src/api.ts';
+import type { Views } from '../src/views/index.ts';
 import { linkOf, type Shelves } from '../src/shelf.ts';
 import { stepsOf } from '../src/groups.ts';
 import type { Host } from '../src/host.ts';

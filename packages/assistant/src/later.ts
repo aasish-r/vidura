@@ -1,11 +1,9 @@
 // Tables and long expressions that reading a sentence needs, and showing a day does not. Made as the app opens they made the first day half as slow again (decision 073).
 // Each is made in the very call that first asks for it, so no rule can be passed because its table is not there yet. Nothing waits, and nothing can be missing.
-// What nobody has asked for is made in the quiet after the first day (`makeReady`), so that the first sentence does not pay for it.
 
-const waiting: (() => unknown)[] = [];
 /** `make` runs once, at the first call. */
 export function later<T>(make: () => T): () => T {
-  let made: { it: T } | undefined; const get = () => { if (!made) made = { it: make() }; return made.it; }; waiting.push(get); return get;
+  let made: { it: T } | undefined; return () => { if (!made) made = { it: make() }; return made.it; };
 }
 /** A set that is made when somebody first looks into it. */
 export function setLater(make: () => Iterable<string>): { has(w: string): boolean } { const get = later(() => new Set(make())); return { has: (w) => get().has(w) }; }

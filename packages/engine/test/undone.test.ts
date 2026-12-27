@@ -24,7 +24,7 @@ interface Dev { e: Host; sql: NodeSql; acts: Act[] | undefined; cut: boolean; go
 async function pair() {
   const t = { time: Date.UTC(2026, 11, 17, 11, 12) }, server = new MemoryServer(() => t.time), m = meeting(); type V = Awaited<ReturnType<Host['vault']>>;
   const make = async (): Promise<{ d: Dev; v: V }> => {
-    const d = { acts: undefined, cut: false, sql: nodeSql() } as unknown as Dev, relay: Relay = async (job) => (job === 'understand' && d.acts ? { ok: true, out: { acts: d.acts, unsure: 'none' } } : { ok: false, why: 'offline' });
+    const d = { acts: undefined, cut: false, sql: nodeSql() } as unknown as Dev, relay: Relay = async (job: string) => (job === 'understand' && d.acts ? { ok: true, out: { acts: d.acts, unsure: 'none' } } : { ok: false, why: 'offline' });
     d.e = createEngine({ clock: () => (t.time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, sql: d.sql });
     const v = await d.e.vault({ seeds: wallet(), host: 'app.example', clockwork: { now: () => t.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (d.cut) throw new Offline('cut'); }) });
     d.go = async () => { await v.go(); await d.e.idle(); }; return { d, v };

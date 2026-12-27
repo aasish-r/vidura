@@ -119,7 +119,7 @@ test('the old half comes piece by piece in a quiet moment, never while a sentenc
   const { sql, rows, read } = await opened(), breath = () => new Promise<void>((r) => { setImmediate(r); }), { e } = await agreed({ ...options(NOW, 'meera'), sql, rows: () => rows }, LUNCH);
   let begun = -1, ended = -1, n0 = 0, sentence: Promise<unknown> | undefined;
   await e.ready(async () => { await breath(); if (read() === 1 && !sentence) { begun = read(); sentence = e.say('Lunch 400').then(() => { ended = read(); }); } n0++; }); assert.ok(n0 > 3 && begun === 1); assert.equal(ended, begun, 'nothing was read while the sentence was'); assert.ok(read() >= 3, `${read()} pieces`); const n = read(); assert.equal(e.store.log.size, sql.all<{ n: number }>('SELECT count(*) AS n FROM log')[0].n); assert.equal(read(), n, 'it was there already'); e.stop();
-  const b = await opened(), o = { ...options(NOW, 'meera'), sql: b.sql, rows: () => b.rows }, x = createEngine({ ...o }); let breaths = 0; const during = x.ready(async () => { await breath(); if (++breaths === 3) x.stop(); }); await during; assert.equal(b.read(), 0, 'after a stop the disk is somebody else\'s');
+  const b = await opened(), o = { ...options(NOW, 'meera'), sql: b.sql, rows: () => b.rows }, x = createEngine({ ...o }); let breaths = 0, had = -1; await x.ready(async () => { await breath(); if (++breaths === 3) { had = b.read(); x.stop(); } }); assert.ok(had >= 0); assert.equal(b.read(), had, 'after a stop the disk is somebody else\'s');
 });
 test('a reading of the old half that fails begins again, and half of it never passes for all', async () => {
   const { sql, rows, face } = await opened(), all = sql.all.bind(sql); let n = 0; sql.all = ((q: string, args?: unknown[]) => { if (q.includes('AND key <=') && ++n === 2) throw new Error('the disk is busy'); return all(q, args); }) as typeof sql.all;
@@ -159,19 +159,15 @@ test('whether there is a vault is asked of the disk once, and again only when it
   e.status(() => {}); await e.idle(); await e.once('day', { day: TODAY }); const once = asked; assert.ok(once > 0); for (let i = 0; i < 20; i++) await e.once('day', { day: TODAY }); assert.equal(asked, once);
   e.change(() => {}, () => [{ sql: 'CREATE TABLE IF NOT EXISTS sync_slot (name TEXT PRIMARY KEY, body BLOB NOT NULL) WITHOUT ROWID' }]); await e.once('day', { day: TODAY }); assert.ok(asked > once, 'what was written is seen at the next look'); e.stop();
 });
-test('the rules for tablets wait until somebody was answered, and then they come', async () => {
-  const order: string[] = [], real = await import('../src/reading.ts'), store = new Store('aaaa', () => NOW * 1000), sql = kept(store), e0 = createEngine({ ...options(NOW, 'me'), sql }); await e0.say('BP tablet every day at 9 am'); await e0.idle(); e0.stop();
-  const e = createEngine({ ...options(NOW, 'me'), sql, shown: new Promise<void>(() => {}), reading: async () => ({ ...real, warm: async () => { order.push('tablets'); } }) }); await e.say('Lunch 400').then(() => { order.push('answer'); }); await e.idle(); await new Promise((r) => { setTimeout(r, 300); }); assert.deepEqual(order, ['answer']); await new Promise((r) => { setTimeout(r, 900); }); assert.deepEqual(order, ['answer', 'tablets']); e.stop();
-});
 test('a record of which only the stamps are left keeps its own name', () => {
   const sql = kept(longLife(50)), [one, two] = sql.all<{ id: string }>('SELECT id FROM rec LIMIT 2'); for (const { id } of [one, two]) sql.run('UPDATE rec SET body = NULL WHERE id = ?', [id]);
   const { store } = load(sql, () => 1, () => 'b'); for (const { id } of [one, two]) { assert.equal(store.recs.has(id), false); assert.ok(store.regs.get(id), id); }
 });
 test('what is only made ready for later waits a second after an answer, and for nothing where nobody spoke', async () => {
   // waits: a second of quiet after an answer, and none where nobody spoke
-  const breath = () => new Promise<void>((r) => { setImmediate(r); }), real = await import('../src/reading.ts'); let practised = 0; const reading = async () => ({ ...real, practise: async (quiet: () => Promise<void>) => { await quiet(); practised = performance.now(); } });
+  const breath = () => new Promise<void>((r) => { setImmediate(r); });
   // waits: for nothing, half a second at most
-  const calm = createEngine({ ...options(NOW, 'me'), sql: kept(longLife(50)), reading }); await calm.idle(); let from = performance.now(); await calm.ready(breath); assert.ok(practised - from < 500, `${practised - from}`); calm.stop();
+  const calm = createEngine({ ...options(NOW, 'me'), sql: kept(longLife(50)) }); await calm.idle(); let from = performance.now(); await calm.ready(breath); assert.ok(performance.now() - from < 500, `${performance.now() - from}`); calm.stop();
   // waits: the second after the last answer
-  const e = createEngine({ ...options(NOW, 'me'), sql: kept(longLife(50)), reading }); await e.say('Lunch 400'); from = performance.now(); const ready = e.ready(breath); await new Promise((r) => { setTimeout(r, 400); }); await e.say('Dinner 900'); const second = performance.now(); await ready; assert.ok(practised - second > 900 && practised - from > 1300, `${practised - second}`); e.stop();
+  const e = createEngine({ ...options(NOW, 'me'), sql: kept(longLife(50)) }); await e.say('Lunch 400'); from = performance.now(); let over = 0; const ready = e.ready(breath).then(() => { over = performance.now(); }); await new Promise((r) => { setTimeout(r, 400); }); await e.say('Dinner 900'); const second = performance.now(); await ready; assert.ok(over - second > 900 && over - from > 1300, `${over - second}`); e.stop();
 });

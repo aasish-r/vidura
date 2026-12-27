@@ -87,7 +87,7 @@ export function setIndia(table: Record<string, string> | undefined): void { indi
 /** The net under it: no rule about numbers reads such a text without the table, whichever way it came here. */
 export const needWhole = (text: string): void => { if (lacksIndia(text)) throw new NoTable('the table of India is not here'); };
 /** Made at the first call, and once more after the table has come. */
-function since<T>(make: () => T): () => T { let at = -1, it: T | undefined; const get = () => { if (at !== filled) { it = make(); at = filled; } return it as T; }; later(get); return get; }
+function since<T>(make: () => T): () => T { let at = -1, it: T | undefined; return () => { if (at !== filled) { it = make(); at = filled; } return it as T; }; }
 
 const words = (row: string): string[] => row.trim().split(/\s+/).filter(Boolean).map((w) => w.split('=')[0]), upTo99 = (all: (string | undefined)[]) => all.slice(0, 2) as string[];
 const WORDS = since(() => { const all = new Map<string, { langs: Set<string>; two: Set<string> }>(); for (const [lang, rows] of Object.entries(COUNTING)) upTo99(rows).forEach((row, i) => { for (const w of words(row)) { const k = flat(w), x = all.get(k) ?? { langs: new Set<string>(), two: new Set<string>() }; x.langs.add(lang); if (i) x.two.add(lang); all.set(k, x); } }); for (const { lang, w } of TENS()) { const x = all.get(flat(w)) ?? { langs: new Set<string>(), two: new Set<string>() }; x.langs.add(lang); x.two.add(lang); all.set(flat(w), x); } return all; });

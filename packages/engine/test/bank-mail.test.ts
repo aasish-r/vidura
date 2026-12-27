@@ -81,7 +81,7 @@ test('"Forget everything" leaves nothing of the mailbox', async () => {
 });
 test('the sentence of a mail never goes to a model, whatever is asked', async () => {
   const sent: string[] = [], acts = [{ do: 'ask_money', what: 'bistro' }, { do: 'ask_words', what: 'bistro' }, { do: 'ask_open', what: 'bistro' }]; let n = 0;
-  const e = engine(meera(), { relay: async (job, input) => { sent.push(JSON.stringify([job, input])); return job === 'understand' ? { ok: true, out: { acts: [{ gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...acts[n++ % 3] }], unsure: 'none' } } : { ok: false, why: 'late' }; } });
+  const e = engine(meera(), { relay: async (job, input) => { sent.push(JSON.stringify([job, input])); return (job as string) === 'understand' ? { ok: true, out: { acts: [{ gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...acts[n++ % 3] }], unsure: 'none' } } : { ok: false, why: 'late' }; } });
   await e.run({ do: 'connect', source: 'model', on: true }); await on(e); await reads(e, [card('612.40', 'SAMPLE BISTRO')]); const before = sent.length;
   for (const q of ['What did I spend at Sample Bistro?', 'What do you know about the bistro?', 'Why do you think I was at the bistro?', 'Was the bistro worth it?', 'Tell me about my card']) { await e.say(q); await e.idle(); }
   assert.ok(sent.length > before, 'the model was asked'); assert.ok(sent.every((x) => !/debited|towards|20:10|612|mail:/i.test(x)), sent.find((x) => /debited|towards|20:10|612|mail:/i.test(x)));

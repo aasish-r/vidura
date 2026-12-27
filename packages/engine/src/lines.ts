@@ -266,7 +266,7 @@ export const L = {
   tell: {
     title: 'Tell the people who make Vidura', note: 'You see everything before it goes.', sent: 'Sent. I cannot tell you if or when something comes of it.',
     many: 'Five this month have gone. This one is kept here.', full: 'Nothing more can go today. Your words are still in the box.', offline: 'I could not reach the server. Your words are still in the box.', empty: 'There is nothing to send yet.',
-    sealed: 'There is a number or a password in it that I do not pass on. Take it out, and the rest can go.', misuse: 'I pass nothing like that on. Your words are still in the box.',
+    sealed: 'There is a number or a password in it that I do not pass on. Take it out, and the rest can go.',
     medicine: 'It has to do with a medicine, and I pass nothing like that on. Take that part out, and the rest can go.',
   },
   notReadYet: 'I could not read that yet, because a part of the app did not load. Try once more.',

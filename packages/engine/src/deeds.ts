@@ -11,7 +11,7 @@ import { HOME, lookOn } from './look-open.ts';
 import { filedFor } from './must-not.ts';
 import { unsettled, warns } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
-import { piecesOf, addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
+import { piecesOf, addressed, edited, happening, moved, ticked, title, withAmount, ownTurn } from './commands.ts';
 import { inCalendar, nameOf } from './answers/rows.ts';
 import { dosesOf, twice } from './doses.ts';
 import { upper } from './format.ts';
@@ -131,6 +131,7 @@ class Filing {
     // A note with a sum in it is the only place where that sum stands. One word that is put right never takes the place of all of them.
     const note = x.do === 'correct' && x.what && !x.on ? this.c.s.find(x.id) : undefined, now = note && this.d.get(note.id); if (note?.role === 'note' && now && isThing(now) && (note.text ?? note.name).match(FIGURE) && wordsOf(note) !== wordsOf(now) && !/\d/.test(x.what)) return false;
     if (x.repeat) return all.some((r) => isThing(r) && !!r.rule && (!w.at || r.rule.at === w.at));
+    if (x.do === 'move' && ownTurn(this.c, x.turns?.length === 1 ? x.turns[0] : x.id, w.day)) return all.some((r) => !isThing(r) && r.state === 'skipped');   // that day has its own turn, which stands
     if (w.day && !days.some((h) => h.day === w.day)) return false;
     if (w.at && !days.some((h) => h.start?.slice(11) === w.at) && !rules.some((r) => r.at === w.at)) return false;
     if (!w.day && !w.at && !w.part && (w.week || w.month) && !all.some((r) => isThing(r) && !!(r.needs?.notBefore ?? r.due))) return false;

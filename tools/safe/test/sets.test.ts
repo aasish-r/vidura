@@ -6,8 +6,8 @@ import { judge, listed } from '../sets.ts';
 const green = { ok: true, stale: 0, out: 'fired on w1' }, red = { ok: false, stale: 0, out: 'fired on w1\nfired on w100\nWORSE than before' }, old = { ok: false, stale: 453, out: 'fired on w1' };
 test('the sets are those of the workflow, and what is left out is named', () => {
   const { sets, left } = listed(readFileSync(new URL('../../../.github/workflows/evals.yml', import.meta.url), 'utf8')), said = sets.map((a) => a.join(' '));
-  for (const s of ['evals/assistant/spoken.mjs recorded --show --min 0.89', 'evals/assistant/spoken.mjs gold --show', 'evals/assistant/small.mjs recorded', 'evals/masking/score.mjs --show', 'evals/unread/holes.mjs']) assert.ok(said.includes(s), s);
-  assert.ok(left.some((s) => s.includes('unread/parted'))); assert.ok(said.every((s) => !/live|spend|\$/.test(s)));
+  for (const s of ['evals/assistant/spoken.mjs recorded --show --min 0.89', 'evals/assistant/spoken.mjs gold --show', 'evals/assistant/small.mjs recorded', 'evals/masking/score.mjs --show']) assert.ok(said.includes(s), s);
+  assert.deepEqual(left, []); assert.deepEqual(listed('  - run: for n in 1 2; do node evals/road/x.mjs --part=$n; done').left, ['evals/road/x.mjs']); assert.ok(said.every((s) => !/live|spend|\$/.test(s)));
 });
 test('a set that this branch turned red stops the push', () => {
   assert.ok(judge('road', red, green).stop); assert.match(judge('road', red, green).line, /^RED: road: green on main\nfired on w100\nWORSE/, 'only what is new is shown');

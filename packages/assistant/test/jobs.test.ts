@@ -92,7 +92,7 @@ test('whatever a sentence holds, hiding and showing gives it back', async () => 
   const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'ashas', 'KIRANS', "Asha's", "ASHA'S", 'kiran’s', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज', '$$', '$&', '$1', "$'", '🄀', '፩'), fc.string({ maxLength: 8, unit: 'grapheme' }));
   // Two names run together ("AshaKiran") may not be hidden. The gate then stops the request, so nothing leaves.
   // Twelve single words may be the words that bring a wallet back: they are hidden whole and never come back (seed 94288324).
-  await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (t.includes('•••') && !s.includes('•••')) { assert.ok(sealed(s).length, 'hidden for good without a reason'); assert.deepEqual(leaks(t, me), []); return; } if (gap) assert.equal(flat(back.text), recorded(ownedBy(flat(s))), JSON.stringify([s, t])); else assert.equal(owned(back.text), owned(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000, examples: [[{ s: '一 𚿰 一 က ぁ Asha ก 가 Asha 鿿 𠀀 KIRANS', gap: ' ' }]] });
+  await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (t.includes('•••') && !s.includes('•••')) { assert.ok(sealed(s).length, 'hidden for good without a reason'); assert.deepEqual(leaks(t, me), []); return; } if (gap) assert.equal(flat(back.text), recorded(ownedBy(flat(s))), JSON.stringify([s, t])); else assert.equal(owned(back.text), owned(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000, examples: [[{ s: 'Ⰰ Ⰰ㏂', gap: ' ' }], [{ s: '一 𚿰 一 က ぁ Asha ก 가 Asha 鿿 𠀀 KIRANS', gap: ' ' }]] });
 });
 test('what belongs to somebody keeps its ending, also in capitals', () => {
   // Found while the dice of #62 were thrown harder: "Asha'S" came back as "Asha".
@@ -169,6 +169,10 @@ test('a number behind "#" is hidden whole, also where it looks like a date and a
   for (const s of ['book table #4, 25/12/2026 19:30', 'Metformin #1 24/12/2026 09:00']) { const m = new Mask(me), out = m.hide(s); assert.match(out, /2[45]\/12 of 2026 and \d\d:\d\d/); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), [], s); }
   // Without the sign it is a date and a sum, as before.
   const m = new Mask(me); assert.equal(m.hide('1/1/20 1000000'), '1/1 of 20 and AMOUNT1');
+});
+test('a number that says nothing of itself is hidden and comes back, and so is what looks like a password', () => {
+  for (const [s, out] of [['token 4471 at the bank', 'token NUMBER1 at the bank'], ['they pay 900 for it', 'they pay NUMBER1 for it'], ['blue#moon42 on the box', 'NUMBER1 on the box']]) { const m = new Mask(me); assert.equal(m.hide(s), out); assert.equal(m.show(out).text, s); }
+  for (const s of ['paid ₹900', 'rs 1200', 'walked 10000 steps', 'a trip in 2027', 'BP 120/80', 'at 10:30']) assert.equal(new Mask(me).hide(s), s);
 });
 test('the last gate stops a request that somebody forgot to mask', () => {
   assert.deepEqual(leaks('said: dinner with P1', me), []); for (const [s, k] of [['dinner with Asha', 'person'], ['ABCPM1234F', 'pan'], ['call 9845012345', 'phone'], ['at Indiranagar', 'place'], ['a@b.co', 'email']]) assert.ok(leaks(s, me).includes(k), s);

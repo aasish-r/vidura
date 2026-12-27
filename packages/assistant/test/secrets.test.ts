@@ -1,5 +1,6 @@
 // The search for a secret before a sentence leaves the device (src/secrets.ts), attacked: what has to stop, and what must never be stopped by mistake. Every secret here is made up.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { blank, inDoubt, keptNone, luhn, names, saidAgain, sealed, secret, type SealedKind, verhoeff } from '../src/secrets.ts';
@@ -142,6 +143,7 @@ pan [abcde 1234 f]
 Pan: [ABCPE 1234 F]`], ['gst', 'gst [29ABCPE1234F1Z5]'], ['passport', 'passport no [M1234567]\nmy passport is [M 1234567]\n[Z7654321] is my passport'], ['voter', 'voter id [ABC1234567]'], ['tax', 'ssn [123-45-6789]\n[123-45-6789]\nmy social security number is [123 45 6789]']] as [SealedKind, string][]) gone(rows, true, kind);
   gone('[2345 6789 0124]\nnote [234567890124] for later\norder [4111 1111 1111 1111]', false); assert.equal(sealed('A B C P E 1 2 3 4 F')[0].as, 'ABCPE1234F');
 });
+test('a card with a slip in it is asked about, and an order that only looks like one', () => { gone('my card number is [4111 1111 1111 1112]\nvisa [4111-1111-1111-1112]\norder [4111 1111 1111 1111]', false); });
 test('a digit of any script, and what nobody sees between two of them, hides nothing', () => {
   for (const zero of [0x30, 0x966, 0x9e6, 0x660, 0x6f0, 0xff10, 0x1d7ce, 0x1fbf0]) for (const gap of ['', '\u200b', '\u00ad', '\u2060', ' ', '\u00a0', '\u2009', '-', '\u2011', '·', '. ']) for (const [before, digits] of [['my pin is ', '4471'], ['otp ', '482913'], ['', '4111111111111111'], ['aadhaar ', '234567890124']]) {
     const s = before + [...digits].map((d) => String.fromCodePoint(zero + +d)).join(gap), hit = sealed(s); assert.ok(hit.length, JSON.stringify(s)); assert.equal(blank(s), `${before}•••`, JSON.stringify(s)); assert.equal(hit[0].as ?? hit[0].text, digits);
@@ -151,6 +153,7 @@ test('a digit of any script, and what nobody sees between two of them, hides not
 
 const ORDINARY = `64.1 on the scale, posted the card for Meera
 pin board 250
+pin board 1250
 reset my gmail password tomorrow
 ask the bank for a new PIN by 4
 PIN code 560038
@@ -261,6 +264,8 @@ sizes 34 36 38 40
 password
 pin`.split('\n').map((l) => l.replaceAll('\\n', '\n'));
 test('an everyday sentence is neither stopped nor asked about', () => { assert.ok(ORDINARY.length > 100); for (const s of ORDINARY) { assert.deepEqual(sealed(s), [], JSON.stringify(s)); assert.equal(blank(s), s); } });
+
+test('and none of the sentences that were written to mislead it', () => { const all = readFileSync(new URL('../../../evals/masking/ordinary.txt', import.meta.url), 'utf8').trim().split('\n'); assert.ok(all.length > 200, `${all.length}`); for (const s of all) assert.deepEqual(sealed(s), [], s); });
 
 const digit = fc.constantFrom(...'0123456789'), figures = (min: number, max: number) => fc.array(digit, { minLength: min, maxLength: max }).map((d) => d.join('')), split = (s: string, gaps: string[]) => [...s].map((c, i) => c + (i < s.length - 1 ? gaps[i % gaps.length] : '')).join('');
 test('any number with the check digit of a card is stopped, split by any mix of spaces, dashes and dots', async () => {

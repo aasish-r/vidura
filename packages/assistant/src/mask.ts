@@ -123,7 +123,7 @@ export class Mask {
   /** It is read in its plain form (plain.ts), and each thing that is hidden comes back as it was typed. A PIN or a password in a record of theirs does not come back: it stays here. */
   hide(words: string): string {
     const text = blank(words, this.known.cleared, ['code', 'lock', 'password']), plain = plainForm(text), before = new Set(this.made.keys()), out = this.hidden(plain.text);
-    if (plain.text !== text) for (const [t, m] of this.made) { const i = before.has(t) || m.text === t ? -1 : plain.text.indexOf(m.text); if (i >= 0) m.text = plain.typed(i, i + m.text.length); }
+    if (plain.text !== text) for (const [t, m] of this.made) { const i = before.has(t) || m.text === t ? -1 : plain.text.indexOf(m.text); const typed = i < 0 ? '' : plain.typed(i, i + m.text.length); if (typed && plainForm(typed).text === m.text) m.text = typed; }
     return out;
   }
   /** "P1" typed by the person stands for itself, and our own numbers start after it. */

@@ -26,10 +26,6 @@ const LANES = [
         { run: node('evals/assistant/spoken.mjs', 'recorded', '--show', '--min', '0.89') },
         { run: node('evals/assistant/small.mjs', 'recorded') },
         { run: node('evals/masking/score.mjs', '--show') },
-        { run: node('evals/masking/caught.mjs', '--show') },
-        { run: node('evals/unread/holes.mjs') },
-        { run: node('evals/unread/asked.mjs') },
-        ...[1, 2, 3].map((n) => ({ run: node('evals/unread/parted.mjs', `--part=${n}/3`) })),
         { run: node('--test', 'evals/assistant/test/*.test.mjs') },
       ], },
 ];

@@ -20,7 +20,7 @@ const NONE = ['{x}, {s}: you have told me of none.', '{x}, {s}: aapne kuch nahi 
 const EVER = ['since you began', 'shuru se', 'desde que empezaste', 'desde que você começou', 'depuis le début', 'seit du begonnen hast', 'da quando hai iniziato'];
 
 /** What is measured and not counted, or is money, a medicine's matter or a page of its own: it goes its usual way. */
-const MEASURED = /\b(?:money|spending|expenses?|spends|budget|order|parcel|package|flight|bus|cab|sleep|steps|weight|time|hours?|minutes?|calories|period|periods|cycle|pressure|sugar|temperature|pulse|down)\b/i;
+const MEASURED = /\b(?:health|fitness|diet|food|mood|habits?|progress|life|body|symptoms?|things?|everything|tests?|results?|labs?|medicines?|money|spending|expenses?|spends|budget|order|parcel|package|flight|bus|cab|sleep|steps|weight|time|hours?|minutes?|calories|period|periods|cycle|pressure|sugar|temperature|pulse|down)\b/i;
 const NOT = /[?"“”\d:;]|(?<!\p{L})(?:should|can|could|would|if|but|not|no|never|until|unless|before|after|maybe|except|or|because|than|he|she|they|we|you|him|her|them|his|their|until|to|remind|call|me)(?!\p{L})/iu;
 const UNIT = /^(nights?|days?|mornings?|evenings?|times)(?!\p{L})/iu, CLAUSE = /^(?:nights?|days?|mornings?|evenings?|times)(?: that| when| on which)? (?:i(?:['’]m| am)?|without) \p{L}[\p{L} ]{1,30}$/iu;
 const UNITS = new Set(['night', 'day', 'morning', 'evening'].map(fold));

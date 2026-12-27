@@ -7,11 +7,12 @@ import { announce } from '../../parts/announce.tsx';
 import { back } from '../../router.ts';
 import { Bars, Chart, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
-import { Chevron } from '../../parts/icons.tsx';
+import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { FileChip } from '../../parts/file.tsx';
+import { Begin, BeginScreen } from './begin.tsx';
 import { send } from '../../say/say.ts';
 import { offer } from '../../say/say-bar.tsx';
 
@@ -91,6 +92,8 @@ function Time({ v }: { v: Track }) {
 const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
 export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
   const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
+  if (at.add) return <BeginScreen at={at} asks={v?.asks} />;
+  if (v?.empty) return <Page ready><TopBar /><Begin at={at} none /></Page>;
   return (
     <Page ready={!!v}>
       <TopBar />
@@ -100,7 +103,7 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
         <div class={`track track-${page}`}>
           <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
           {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}
-          <Examples of={v.examples} />
+          <To place={{ to: 'track', page, add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To>
         </div>
       )}
     </Page>

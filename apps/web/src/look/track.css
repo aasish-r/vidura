@@ -223,3 +223,22 @@
   .entry .name { flex-basis: 100%; }
   .entry .kind { max-width: 100%; flex: 1; }
 }
+
+/* ---- "What would you like to keep an eye on?" ---- */
+.begin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: clamp(24px, 8dvh, 72px) 20px 0; }
+.begin > .voice { font: var(--type-voice-first); }
+.begin-with { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.begin-one { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 6px 18px; border: 1px solid var(--plan); border-radius: 24px; background: var(--surface); font: var(--type-body); font-weight: 500; }
+.begin-one svg, .track-more svg { flex: none; width: 16px; height: 16px; color: var(--plan); }
+.begin-form { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 10px; margin-top: 14px; }
+.begin-form > .field { flex: 1 1 100%; }
+.begin-form > .button { margin-left: auto; min-height: 56px; padding-inline: 26px; border-radius: 28px; }
+.begin-form > p { flex: 1 1 100%; margin-top: -8px; }
+.begin-sum { display: grid; grid-template-columns: 150px auto; align-items: end; gap: 6px 10px; }
+.begin-sum .field input { min-height: 56px; font-size: 1.375rem; }
+.begin-sum > p { grid-column: 1 / -1; grid-row: 2; }
+.begin-sum .unit { min-height: 56px; display: flex; align-items: center; }
+/* Its question is the heading right above, so the label is for those who hear the page. */
+.begin-sum:not(.before) .field span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.track .track-more { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 48px; margin-inline: 20px; font: var(--type-second); color: var(--ink-2); }
+.laptop .track .track-more { margin-inline: 4px; }

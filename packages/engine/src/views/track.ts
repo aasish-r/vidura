@@ -21,7 +21,7 @@ export interface Card { id: string; name: Text; value: Text; note?: Text; drawin
 
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
-  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; examples: Text[] } };
+  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** Nothing is tracked on any page. */ empty?: true; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text } } };
   goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[];
     /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
     giving?: { id: string; text: Text; button?: Text } } };

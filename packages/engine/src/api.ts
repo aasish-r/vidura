@@ -28,7 +28,8 @@ export type Line = string;
 export type Go =
   | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id } | { to: 'care' }
   | { to: 'tasks'; side?: 'work' | 'personal' | 'shared' } | { to: 'task'; id: Id }
-  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
+  // `add`: "What would you like to keep an eye on?", or the one question about what was tapped there. What is said from there is read by the device alone.
+  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time'; add?: 'new' | 'weight' | 'sleep' | 'spending' | 'savings' | 'exercise' | 'headaches' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
   | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' }
   | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' }

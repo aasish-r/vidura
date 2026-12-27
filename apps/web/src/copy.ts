@@ -42,6 +42,13 @@ export const COPY = {
   },
   asksYou: 'Vidura asks',
   cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'A page in a browser cannot ring. It waits in your day.', open: 'Open settings' },
+  begin: {
+    title: 'What would you like to keep an eye on?', none: 'You track nothing yet. Tap one, and I ask you the rest.', tap: 'Tap one, and I ask you the rest.', more: 'Track something', keep: 'Keep', later: 'I do not know it now', until: 'Nothing is kept until you answer.', figure: 'I need a figure here, such as {n}.', word: 'I need a word here, such as “{x}”.',
+    of: { weight: 'Weight', sleep: 'Sleep', spending: 'Spending', savings: 'Savings', exercise: 'Exercise', headaches: 'Headaches', else: 'Something else' },
+    weight: { ask: 'What do you weigh today?', why: 'That is the first point of your line.' }, sleep: { ask: 'How long did you sleep last night?', why: 'That is the first night of your line.', hours: 'hours' },
+    spending: { ask: 'What did you last spend money on?', why: 'I add up what you tell me, month by month.', what: 'What it was for', sum: 'How much' }, savings: { ask: 'What are you saving for?', why: 'I draw how far you are, each time you tell me what you put aside.', what: 'For what', sum: 'How much you need' },
+    exercise: { ask: 'What do you do?', why: 'I count it each time you tell me.', ways: ['Walks', 'Runs', 'Gym visits', 'Yoga', 'Swims', 'Bike rides'] }, headaches: { ask: 'When was the last one?', why: 'I count them as you tell me.', today: 'Today', yesterday: 'Yesterday', before: 'Before that' },
+  },
   there: { goOn: 'Go on', notNow: 'Not now', looking: 'Looking where you are', lost: 'Your phone could not tell where you are just now. The hour stands.' },
   toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', rangOnce: 'Good. I have just rung once, so that you know how it looks. If you saw nothing, look in the settings of this browser and of your device.', ringFailed: 'That did not work just now. It waits in your day, and I ask again another time.', planMyWeek: 'Plan my week',
   tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',

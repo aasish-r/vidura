@@ -77,6 +77,7 @@ export interface Deed {
   pause?: { first: Day; last?: Day; at?: Clock; says?: { first: Day; last?: Day; next?: Day; before?: Day } };
   but?: [Day, Day][];            // something that comes again: not on these days
   note?: string;                 // something that comes again: a reason or a place, in the person's words. It limits nothing
+  many?: number;                 // log of a dose: how many of it, where the person said more than one. It stands with the mark
   another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
   replaces?: Id;                 // a medicine at another hour: this hour of it goes. A payment that comes again: the one on record that it takes the place of
   rests?: Clock[];               // with `replaces` or `turn`: its other hours, which ring on, and the line says so

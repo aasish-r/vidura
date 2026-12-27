@@ -13,8 +13,9 @@ export const T = {
     took: (names: string, time: string) => `${names} took ${time}.`, inWork: (time: string) => `${time} of it fell into your working hours.`, none: (on: string) => `Nothing took your time ${on} in these days.`,
     title: 'Took your time', when: 'When it happened', useful: { phone: 'Useful on the phone', computer: 'Useful at the computer', both: 'Useful' }, notAbove: 'Not counted above.', noData: 'no data', days: (n: number) => n === 1 ? 'one day' : `${inWords(n)} days`, parts: { work: 'During work', late: 'After lights out', free: 'Free time' },
     ask: 'On your phone I can see which apps take your time, and when.', onPhone: 'Which apps take your time can only be seen by the phone app.', wait: 'I have not seen a whole day of your phone yet.',
+    sites: { ask: 'In this browser I can count which sites take your time, and when.', on: 'I count the sites in this browser now. A day stands here once I have seen the whole of it.' },
   },
-  parts: { work: 'Work', people: 'People', screens: 'Screens', exercise: 'Exercise', other: 'Other', deep: 'Deep work', meetings: 'Meetings' },
+  parts: { work: 'Work', other: 'Other', meetings: 'Meetings' },
   past: (from: string, to: string) => from === to ? `From your phone, ${from}` : `From your phone, ${from} to ${to}`, out: 'Take out',
   workHours: 'Work hours, the last seven days',
 };

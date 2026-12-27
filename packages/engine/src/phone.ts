@@ -20,11 +20,19 @@ export type What =
   | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; went?: 'back' | 'open' } }
   | { source: 'focus'; kind: 'done'; body: { focus: string; away?: number } }
   | { source: 'focus'; kind: 'away'; body: { focus: string; away: number } }
+  // Begun in the extension, where no page of ours was open. `focus`: "focus:" and letters by chance.
+  | { source: 'focus'; kind: 'begun'; body: { focus: string; about?: string; until?: number } }
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } }
   | { source: 'screen'; kind: 'sites'; body: { computer: string; day: string; apps: { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }[] } };
 /** `at`: when it happened, which may be long before it is filed. */
 export type Fact = { id: string; at: number } & What;
 
+/** A focus that runs, for the phone and the extension, every word ready to show (focus-handed.ts). The same shape as `Focusing` in packages/phone, where each field is explained. Milliseconds. */
+export interface Focusing {
+  id: string; from: number; until?: number; last: number;
+  apps: { id: string; name: string; ask: string; open: string; free: string }[];
+  about: string; left: string; why: { key: string; label: string; needs?: true }[]; own: string; back: string; running: string; locked: string; done: string;
+}
 /** One ring, with its words ready to show. An answer to it ends every other ring with the same `about`. */
 export interface Entry {
   id: string; at: number; until: number; exact: boolean; soft?: true; about?: string; title: string; body?: string; locked: string;
@@ -39,7 +47,7 @@ export interface Circle { id: string; lat: number; lon: number; metres: number; 
  *  come: on coming in after having been away. go: on leaving. there: on being there. `from`: not before this moment. `evening`: the words said since when, so a Wi-Fi that was gone for long after that may count as having been out. */
 export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'there'; from: number; evening?: true; title: string; body: string }
 /** Everything that is to ring from now on. `over`: things that need no answer any more. `rang`: of all that rang since then, only what is in `entries` or in `open` still stands. */
-export interface Agenda { entries: Entry[]; over: string[]; rang: { since: number; open: string[] }; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] } }
+export interface Agenda { entries: Entry[]; over: string[]; rang: { since: number; open: string[] }; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
 
 export interface Desk {
   /** File these. Answers with the ids that are on disk now. A fact that was seen before counts as filed. `bytes` fetches a shared file. */

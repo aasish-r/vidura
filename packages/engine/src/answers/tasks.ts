@@ -6,6 +6,7 @@ import { paidOn } from './paid.ts';
 import { spoken, upper, weekday } from '../format.ts';
 import { stillTested } from '../tested.ts';
 import { L, to } from '../lines.ts';
+import { F, focusHere } from '../focus-now.ts';
 import { dueDose, earlyDose, ends, goTo, inSentence, isDone, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
@@ -69,7 +70,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     // A class is not over before it began: "Done" is for its turn of today, once that has come.
     const begun = t.give !== 'fixed' || c.s.between(c.today, c.today).some((x) => x.thing === t.id && x.act === 'do' && x.state === 'planned' && (x.when.start ?? '') <= c.now);
     const buttons: TaskViews['task']['out']['buttons'] = ended || l ? [] : dose ? (t.holder && !own(c, t)) ? [] : [...(!due1 ? [] : [due1.state === 'done' ? { key: 'reopen' as const, label: 'Open it again', of: due1.id } : { key: 'done' as const, label: due1.when.start ? L.takenAt(c.f.clock(due1.when.start), due1.when.start.slice(0, 10) < c.now.slice(0, 10)) : 'Taken', of: due1.id }]), ...(soon ? [{ key: 'early' as const, label: L.already, of: soon.id }] : [])] : done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
-      ...(t.role !== 'rhythm' || (begun && turnNow(c, t, true)) ? [{ key: 'done' as const, label: pays ? L.paid : 'Done' }] : []), ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
+      ...(t.role !== 'rhythm' || (begun && turnNow(c, t, true)) ? [{ key: 'done' as const, label: pays ? L.paid : 'Done' }] : []), ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : []), ...(t.role === 'task' && focusHere(c)?.h.thing !== id ? [{ key: 'focus' as const, label: F.begin }] : [])];
     return {
       title: t.name, ...(paid ? { given: paid.rows } : {}), ...(dose ? { dose: true as const } : {}), ...(l ? { limits: { button: L.limits.button, day: { label: L.limits.day, text: L.limits.hours(l.day), value: String(l.day / 60) }, extra: { label: L.limits.extra, text: L.limits.hours(l.extra), value: String(l.extra / 60) }, set: L.limits.set } } : {}), ...stillTested(dose && c.medicines !== 'still'), done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && ends(t) && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
       ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),

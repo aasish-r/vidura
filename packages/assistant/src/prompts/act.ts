@@ -20,7 +20,7 @@ Plans
 - When somebody else has taken something over from them, or it has happened already, it is no plan: remember it, or write it as log on its day.
 
 Body and counting
-- log: something that happened: a symptom, sleep, weight, a run, a dinner last night. n and unit hold what was measured: 64.2 kg, 7 h, 5 km, 6 times. Two measures are two logs, or stand in what. track: something they want counted from now on.
+- log: something that happened: a symptom, sleep, weight, a run, a dinner last night. n and unit hold what was measured or how long it took: 64.2 kg, 5 km, 6 times, 2 h for "walked the dog for two hours". From one hour to another is time and end. Two measures are two logs, or stand in what. kind is work when it was hours of their job or their studies: "worked 6 hours", "was in meetings till noon". track: something they want counted from now on.
 
 - A period: log, or track when they want it counted, with kind cycle. what is "Period started" only for its first day; late, over or painful is a log without the kind.
 

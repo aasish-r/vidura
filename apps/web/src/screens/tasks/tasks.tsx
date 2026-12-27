@@ -60,6 +60,7 @@ function Acts({ id, v }: { id: string; v: Task }) {
   const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), refused = useRefused(), place = useInPlace(), { line, say } = useSaid();
   const press = async (key: Task['buttons'][number]['key'], of = id) => {
     if (key === 'place') { focusSay(); return; }
+    if (key === 'focus') { const d = refused.told(await run({ do: 'focus', id, how: 'start' })); if (d.ok) go({ to: 'today' }); return; }
     did.value = {};
     if (key === 'not-today') {
       const d = await run({ do: 'move', id, day: null });

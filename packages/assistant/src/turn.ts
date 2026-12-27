@@ -951,7 +951,10 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
       const both = when.at && eitherHour(d.what, when.at, said, (r as Read).wide); if (both && (when.day > today || both[0] > now)) { wonder(say('whichHour', { a: h.f.clock(both[0]), b: h.f.clock(both[1]) }, v), both.map((x, i) => ({ key: i ? 'evening' : 'morning', label: h.f.clock(x), deeds: [at({ ...when, at: x as typeof when.at })] }))); continue; }
     }
     // "Korvanil every Monday at 9 pm": one word that nobody here can place, and it comes again at an hour. As something for the day it would never ring, so whether it is a medicine is asked first, and nothing is filed until then.
-    if (('tier' in r ? d.do === 'event' : TAKES.test(`${said} ${d.what}`) && (d.do === 'event' || d.do === 'task')) && d.repeat && when.at && ('tier' in r ? !/\s/.test(d.what) : NAMED.test(d.what) && !new RegExp(`${d.what.replace(/[^\p{L}\p{M}\p{N} ]/gu, '.')} to(?!\\p{L})`, 'iu').test(said)) && strange(plainWords(d.what).split(' ')[0], namesOf(h.me))) { const q = isIt(d.what, d, v); wonder(q.text, [{ ...q.options[0], stands: undefined, deeds: [{ ...d, do: 'task', dose: d.what }], time: {} } as Option, { ...q.options[1], instead: undefined } as Option], undefined, []); continue; }
+    if (('tier' in r ? d.do === 'event' : (TAKES.test(`${said} ${d.what}`) || ((namesOne(said) || saysMedicine(said)) && !DOINGS.test(d.what))) && (d.do === 'event' || d.do === 'task')) && d.repeat && when.at && ('tier' in r ? !/\s/.test(d.what) : NAMED.test(d.what) && !new RegExp(`${d.what.replace(/[^\p{L}\p{M}\p{N} ]/gu, '.')} to(?!\\p{L})`, 'iu').test(said)) && strange(plainWords(d.what).split(' ')[0], namesOf(h.me))) { const q = isIt(d.what, d, v), pill: Deed = { ...d, do: 'task', dose: d.what };
+      // Only a tablet beside it makes one think of it. It rings from now on, as one, until somebody says no: a question that nobody answers must not keep it silent.
+      if (!('tier' in r) && !TAKES.test(`${said} ${d.what}`)) { p.deeds.push(pill); if (!p.question) { p.asksMedicine = true; wonder(q.text, q.options); } continue; }
+      wonder(q.text, [{ ...q.options[0], stands: undefined, deeds: [pill], time: {} } as Option, { ...q.options[1], instead: undefined } as Option], undefined, []); continue; }
     if (!d.what && ['task', 'event', 'log', 'track', 'goal', 'remember', 'note', 'words'].includes(d.do)) d.what = said;
     p.deeds.push(d);
   }
@@ -1335,6 +1338,8 @@ export function care(keep: string, h: Hands, v: Voice): Answer {
 
 /** Taking or giving something, in the languages of the first readers. A refusal is about a dose unless it is plainly about a reading, so that nobody who asks "how much for a 30 kilo child" is told about readings. */
 const EVERY_DAY = /(?<!\p{L})(?:every|each|daily|twice a day|\p{L}+ times a day|roz(?:aa?na)?|har (?:din|roz|raat|subah)|cada|todos|todas|chaque|tous|jeden|täglich|ogni|prathi|roju|dinamum)(?!\p{L})/iu;
+/** What people do every day, and `strange` does not know. Beside a tablet nobody asks whether football is one. */
+const DOINGS = /^(?:football|cricket|badminton|tennis|chess|karate|ballet|choir|netflix|physio\p{L}*|prayers?|journal|plants|aerobics|crossfit|exercises?|skincare|moisturi[sz]er|sunscreen|mosque|aarti|riyaz|sadhana|news|podcast|bedtime|sleep)$/iu;
 const TAKES = /(?<!\p{L})(?:take|taking|give|giving|dose|doses|dosage|swallow|dosis|dosi|tomar\p{L}*|tomo|dar(?:le|e|gli|ne|me|lhe)?|doy|dou|prendere\p{L}*|prendo|donner|prendre|prends|nehmen|nehme|geben|gebe|einnehmen|le ?lu+n?|leni|lena|de ?du+n?|dena|deni|khila\p{L}*|kha ?lu+n?|minum|kunywa|uminom|inumin|wziąć|dać)(?!\p{L})/iu;
 const READS = /\d{2,3} ?\/ ?\d{2,3}|(?<!\p{L})(?:reading|report|result|bp|pressure|sugar|glucose|cholesterol|hba1c|tensi[oó]n|press[aã]o|pressione|blutdruck|az[uú]car|a[cç][uú]car|glicemia|zucker|tension art\p{L}*|weight|bmi|scan|symptom\p{L}*|normal\p{L}*|high|low|alt[ao]|baix[ao]|bass[ao]|hoch|zyada|kam)(?!\p{L})/iu;
 /** What was declined stands on the list, and the line says so. Where the line has the day in it, it has said it already. */

@@ -6,7 +6,7 @@ async function life() {
   let now = START; const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => ({ ok: false as const, why: 'late' as const }) });
   await e.run({ do: 'connect', source: 'model', on: false }); now += 60_000; return e;
 }
-const rings = (e: Awaited<ReturnType<typeof life>>) => e.store.things('rhythm').map((r) => `${r.name} ${r.rule.at} ${r.rule.from}${r.rule.until ? ` to ${r.rule.until}` : ''}`).sort();
+const rings = (e: Awaited<ReturnType<typeof life>>) => e.store.things('rhythm').map((r) => `${r.name} ${r.rule!.at} ${r.rule!.from}${r.rule!.until ? ` to ${r.rule!.until}` : ''}`).sort();
 
 for (const [said, first, want] of [
   ['Stop Metformin, take Telma at 9 am and Ecosprin at 9 pm', 'Both', ['Ecosprin 21:00', 'Telma 09:00']],

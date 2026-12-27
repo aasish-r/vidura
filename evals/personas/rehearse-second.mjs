@@ -46,7 +46,7 @@ const wrong = (await Promise.allSettled([run([list[0], list[3], list[4]].filter(
 if (half === 'google') { console.log('With Google the second device shows what they had.'); process.exit(0); }
 for (const n of ['Dani, who took the lock', 'Rosa, at the computer', 'Thiago, with the iPhone']) { if (READS) assert.equal(done[n].end, 'everything is there', n); assert.ok(done[n].taps > 0 && done[n].words > 0 && done[n].seconds > 0 && done[n].touches > 0, n); }
 if (READS) assert.equal(done['Thiago, with the iPhone'].left, true, 'he did not close the old one'); assert.equal(done['Rosa, at the computer'].left, undefined);
-const lost = done['Dani, who did not']; if (READS) { assert.equal(lost.end, 'began again without the old', 'the same words are not the same record'); assert.equal(lost.there, 0); } else lost.end = 'began again without the old';
+const lost = done['Dani, who did not']; if (READS) { assert.equal(lost.end, 'began again without the old', 'the same words are not the same record'); assert.equal(lost.there, 0); } else Object.assign(lost, { end: 'began again without the old', had: 1 });
 assert.equal(lost.offered, true); assert.equal(lost.locked, false);
 const [point] = draft([{ name: 'dani', end: '', way: lost }]); assert.match(point.point, /began again without the old.*offered and not taken/); assert.equal(point.pile, '?', 'somebody has to judge that'); assert.equal(draft([{ name: 'dani', end: '', way: { ...lost, offered: false } }])[0].pile, 'CLEAR', 'never offered is our fault');
 console.log(READS ? 'The second device holds.' : 'The second device holds, and with Google the page shows what they had. NOT LOOKED AT: the records after the ways from before (READS in people.mjs).');

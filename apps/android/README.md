@@ -9,6 +9,7 @@ The web app's screens in a Capacitor shell, and the Kotlin for what a page canno
 | `Locks`, `Secrets`, `Keys` | Keys in the phone's hardware, and the three secrets they lock ([decision 031](../../docs/decisions/031-keys-on-the-phone.md)) |
 | `Envelope`, `Inbox` | Facts on their way in, each locked by itself, also on a locked phone |
 | `Rings`, `Bell`, `Reminders` | The agenda: what rings, what was answered, the next alarm |
+| `Near`, `Places` | A place that brings a ring forward ([decision 171](../../docs/decisions/171-a-place-only-brings-the-hour-forward.md)): which ring and when, and the circles that Android watches |
 | `Sources`, `Follow` | Calendar, Health Connect and screen time; reading them with no screen |
 | `Speech` | Speech into words on the phone, or not at all |
 | `Passkeys` | Android's Credential Manager, with the values that open the vault |

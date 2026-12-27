@@ -23,12 +23,13 @@ const SAID = ['Remind me to call Asha when I get back to my room after dinner', 
 async function made() {
   const agendas = await Promise.all(SAID.map((s, i) => agendaOf(s, 7 + i))), days = [];
   for (let n = 0; n < 240; n++) {
-    const r = dice(1000 + n), of = n % SAID.length, a = agendas[of], p = new MadeUpPhone(), circle = a.places!.circles[0].id, steps: Step[] = []; let now = at('16:00'); p.set(a, now);
+    const r = dice(1000 + n), of = n % SAID.length, a = agendas[of], p = new MadeUpPhone(), circle = a.places!.circles[0].id, steps: Step[] = [], pressed = new Set<string>(); let now = at('16:00'); p.set(a, now);
     while (now < at('16:00') + 20 * 60 * MIN) {
       // Often a few minutes apart, so that what has not lasted long enough is met too.
       const till = now + Math.ceil(r() ** 2 * 70) * MIN; for (let x = p.next(now); x !== undefined && x <= till; x = p.next(now)) { now = x; p.ring(now); } now = till;
-      const x = r(), last = p.rang.at(-1), what: Step[1] = x < 0.33 ? 'in' : x < 0.66 ? 'out' : x < 0.72 ? 'restart' : x < 0.74 ? 'blind' : x < 0.84 ? 'open' : x < 0.94 && last ? (r() < 0.7 ? 'still' : 'done') : 'look'; steps.push([now, what]);
-      if (what === 'in' || what === 'out') p.sign({ circle, is: what }, now); else if (what === 'restart') p.restart(now); else if (what === 'blind') p.blind(); else if (what === 'open') p.set(a, now); else if (what === 'look') p.ring(now); else p.press(last!.id, what, now);
+      // A notice goes with its first press, and only one that rang by its hour can be told "Still when I am back".
+      const x = r(), end = p.rang.at(-1), last = end && !pressed.has(end.id) ? end : undefined, what: Step[1] = x < 0.33 ? 'in' : x < 0.66 ? 'out' : x < 0.72 ? 'restart' : x < 0.74 ? 'blind' : x < 0.84 ? 'open' : x < 0.94 && last ? (r() < 0.7 && last.by === 'hour' ? 'still' : 'done') : 'look'; steps.push([now, what]);
+      if (what === 'in' || what === 'out') p.sign({ circle, is: what }, now); else if (what === 'restart') p.restart(now); else if (what === 'blind') p.blind(); else if (what === 'open') p.set(a, now); else if (what === 'look') p.ring(now); else { pressed.add(last!.id); p.press(last!.id, what, now); }
     }
     days.push({ of, steps, rang: p.rang.map((x) => [x.id, x.at, x.by, x.title, x.body ?? '']), circles: p.circles.length });
   }

@@ -1,5 +1,6 @@
 // One sentence has one answer, whoever read it. A model reads a medicine wrongly in every way we know, and Vidura ends where the phone alone would end, or it asks. Never less careful than alone.
 // C2 found the first four, the lead decided the rule. No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

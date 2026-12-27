@@ -27,7 +27,7 @@ export { lengthOf } from './work-said.ts';
 export * from './guess.ts';
 export * from './habit.ts';
 export * from './background.ts';
-export { foreign, named } from './tongues.ts';
+export { english, foreign, named } from './tongues.ts';
 export { guard } from './guard.ts';
 export { notTold } from './confirm.ts';
 export * from './rhythm.ts';

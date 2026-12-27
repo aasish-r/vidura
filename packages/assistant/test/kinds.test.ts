@@ -1,4 +1,5 @@
 // What kind of question a choice is, and what is said when the answer is in another language than the question. From the answers that two readers turned down in round six, by cause and with other people.
+import './many-languages.ts';
 import assert from 'node:assert/strict'; import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
 import type { Weighed } from '../src/hands.ts';

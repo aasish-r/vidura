@@ -5,7 +5,7 @@ import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing } from '@vidura/core';
 import { listed } from '../called.ts';
 import { dressed } from '@vidura/assistant/abroad';
-import { say, tongue, type Voice, voiceFor } from '@vidura/assistant/lines';
+import { say, theirVoice, tongue, type Voice, voiceFor } from '@vidura/assistant/lines';
 import { reminds, saysLength } from '@vidura/assistant/remind';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, tonight, upper } from '../format.ts';
@@ -87,7 +87,7 @@ export function pickIn(c: Ctx, r: Reply): { pick?: { key: string; day?: Day } } 
   const o = r.question?.options.find((x) => x.key === 'other' && x.pending?.need === 'time'), p = o?.pending; if (p?.need !== 'time' || p.deed.dose || p.times || p.step || (p.deed.do !== 'task' && p.deed.do !== 'event')) return {};
   return { pick: { key: 'other', ...(p.deed.repeat ? {} : { day: p.deed.when.day && p.deed.when.day >= c.now.slice(0, 10) ? p.deed.when.day : c.now.slice(0, 10) as Day }) } };
 }
-export const turnOf = (c: Ctx, h: Happening): Turn => dressed(drawn(c, h), voiceFor('', h.text ?? '').other);
+export const turnOf = (c: Ctx, h: Happening): Turn => dressed(drawn(c, h), (replyOf(h)?.state === 'care' ? theirVoice : voiceFor)('', h.text ?? '').other);
 function drawn(c: Ctx, h: Happening): Turn {
   const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = r.state !== 'care' && isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
@@ -107,7 +107,7 @@ function drawn(c: Ctx, h: Happening): Turn {
     ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: whole(text!), options: r.question.options.map((o) => ({ key: o.key, label: o.label, ...((o as { drops?: true }).drops ? { quiet: true as const } : {}) })), ...pickIn(c, r) } } : {}),
     ...((p) => (p ? { where: { place: p, why: L.whyPlace } } : {}))(r.state === 'asking' && !r.chosen && c.place.kind === 'phone' && r.question?.options.some((o) => o.key === 'here') ? c.s.witnessedBy(h.id).flatMap((x) => (isThing(x) || !x.byPlace ? [] : [x.byPlace.place]))[0] : undefined),
     ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: could(c, h.text ?? '') } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && (!back || r.look || r.shows.view === 'ahead') && !lookGone(c, r) ? { shows: r.shows } : {}), ...(r.fit && !r.look && !back && r.state === 'done' && madeBy(c, h.id).some((x) => isThing(x) && x.role === 'task' && x.state === 'open' && !!x.due && !!x.minutes && !c.s.touching(x.id).some((y) => y.thing === x.id && y.state === 'planned' && !!y.when.start)) ? { fits: say('seeFit', {}, own) } : {}),
-    ...((x) => (x?.length ? { from: x } : {}))(r.from && c.groups?.from(r.from)), ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(hushed(h) ? { apart: true as const } : {}), ...(r.near && r.state === 'kept' ? { near: r.nearSays ?? say('careNear', {}, voiceFor('', h.text ?? '')) } : {}), ...(rings(c) && r.question?.rings && !told && !r.chosen && r.state === 'asking' ? { mayRing: true as const } : {}), ...(mute === 'no' || (told && silence(c) === 'no' && r.state === 'asking') ? { ringsOff: true as const } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits, ...(r.state === 'kept' ? r.waits === 'unasked' ? { mayGo: words(h, MAY_GO) } : { alone: spared(words(h, ALONE), h.text ?? ''), ...(r.asksDose ? { noTask: true as const } : {}) } : {}) } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
+    ...((x) => (x?.length ? { from: x } : {}))(r.from && c.groups?.from(r.from)), ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(hushed(h) ? { apart: true as const } : {}), ...(r.near && r.state === 'kept' ? { near: r.nearSays ?? say('careNear', {}, theirVoice('', h.text ?? '')) } : {}), ...(rings(c) && r.question?.rings && !told && !r.chosen && r.state === 'asking' ? { mayRing: true as const } : {}), ...(mute === 'no' || (told && silence(c) === 'no' && r.state === 'asking') ? { ringsOff: true as const } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits, ...(r.state === 'kept' ? r.waits === 'unasked' ? { mayGo: words(h, MAY_GO) } : { alone: spared(words(h, ALONE), h.text ?? ''), ...(r.asksDose ? { noTask: true as const } : {}) } : {}) } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
   };
 }
 /** "Lunch 400" under "340 for lunch" is taken for a wrong answer. So no example stands under a sentence with a number in it. */
@@ -158,7 +158,7 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
         case 'note': return { hint: L.hint.addNote, could: notes };
         case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: notes };
         case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks, EXAMPLES.alone.tasks) };
-        case 'track': return { hint: L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals'], EXAMPLES.alone[go.page ?? 'goals']) };
+        case 'track': return { hint: go.add === 'new' || go.add === 'goal' || (!go.add && !(['line', 'goal'] as const).some((r) => c.s.things(r).some((t) => t.state !== 'dropped'))) ? L.hint.track : L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals'], EXAMPLES.alone[go.page ?? 'goals']) };
         case 'entries': case 'haveOwe': return { hint: asHere(c, EXAMPLES.money[0]), could: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) };
         case 'health': return { hint: L.hint.any, could: suggest(c, EXAMPLES.body, EXAMPLES.alone.body) };
         case 'week': return { hint: c.model === 'yes' ? L.hint.week : EXAMPLES.alone.week[0], could: suggest(c, EXAMPLES.week, EXAMPLES.alone.week) };

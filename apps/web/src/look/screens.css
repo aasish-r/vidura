@@ -32,7 +32,11 @@
 .unread { display: grid; justify-items: end; gap: 4px; padding-block: 8px; }
 
 /* The timetable: 26 px for an hour */
-.week-head { display: grid; gap: 4px; padding-bottom: 12px; }
+.week-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; padding-bottom: 12px; }
+.week-head > * { grid-column: 1 / -1; }
+.week-head > .date { grid-column: 1; }
+.other-weeks { grid-row: 1; grid-column: 2; display: flex; margin-block: -6px; padding-right: 6px; }
+.other-weeks button { display: grid; place-items: center; width: 44px; height: 44px; }
 .week-head .voice { padding: 0 20px; }
 .timetable { --minute: calc(26px / 60); display: grid; grid-template-columns: 27px repeat(7, minmax(0, 1fr)); gap: 3px; padding: 0 16px; }
 .hours { position: relative; margin-top: 44px; font: var(--type-chart); color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -72,6 +76,22 @@
 .block.short-night { background: var(--attention-fill); color: var(--on-attention-fill); font-weight: 600; }
 .week-now { position: absolute; left: -3px; right: -3px; height: 2px; background: var(--plan); }
 .week-list { display: none; padding: 0 20px; }
+/* What was different: the name, what it was, and what is usual */
+.week-days ~ .card.different { margin-top: 12px; }
+.laptop .week-days ~ .card.different { max-width: 640px; margin-left: 46px; }
+.laptop .other-weeks { margin-block: -6px -14px; padding-right: 0; }
+.different h2 { font: var(--type-card); margin-bottom: 4px; }
+.different table { width: 100%; border-collapse: collapse; font: var(--type-second); font-variant-numeric: tabular-nums; }
+.different th { font-weight: 400; text-align: start; }
+.different tbody :is(th, td) { padding: 4px 0; vertical-align: baseline; }
+.different td { text-align: end; padding-inline-start: 12px; }
+.different .is { font-weight: 600; }
+.different .usual { color: var(--ink-2); white-space: nowrap; }
+.their-words { display: grid; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); font: var(--type-second); overflow-wrap: anywhere; }
+.their-words .together { color: var(--ink-2); }
+.open-week { padding-top: 12px; }
+[data-text='large'] .different :is(tbody, tr, th, td) { display: block; text-align: start; padding: 0; }
+[data-text='large'] .different tr + tr { margin-top: 12px; }
 [data-text='large'] .timetable { display: none; }
 [data-text='large'] .week-list { display: block; }
 [data-text='large'] .week-list .time { white-space: normal; }

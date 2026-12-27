@@ -1,5 +1,6 @@
 // The engine is two files. The first day needs one of them. The other one holds the rules for reading a sentence and comes after it (docs/decisions/134).
 // So two things must stay true: the first file does not pull in the second, and nothing a person says gets past the rules because they are not there yet.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -55,10 +56,10 @@ test('every example that a device offers without a model does what it says, word
     assert.match(all, left, x); assert.equal(t.unread, undefined, x);
   }
 });
-test('"Track my weight" and "Track my sleep", which Track suggests without a model, ask for the first figure, and the answer makes the line', async () => {
+test('"Track my weight" and "Track my sleep", which the health record suggests without a model, ask for the first figure, and the answer makes the line', async () => {
   for (const [x, asks, figure, left] of [['Track my weight', /^What was it last\?/, '72 kg', 'g:72000'], ['Track my sleep', /^How was last night\?/, '11 to 6', 'min:420']] as const) {
     const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
-    const { examples } = await e.once('track', { page: 'body' }); assert.ok(examples.includes(x)); assert.ok(!examples.some((y) => /\d/.test(y)), 'no figure that could be taken for a record');
+    const { examples = [] } = await e.once('health', {}); assert.ok(examples.includes(x)); assert.ok(!examples.some((y) => /\d/.test(y)), 'no figure that could be taken for a record');
     assert.match((await e.say(x)).question?.text ?? '', asks); await e.say(figure); assert.ok([...e.store.haps()].some((h) => h.effects.some((f) => `${f.unit}:${f.n}` === left)), x); e.stop();
   }
 });

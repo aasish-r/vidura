@@ -1,4 +1,5 @@
 // "Nothing moves if you work 2 more hours a day until ..." and the two limits that are the person's own (#143; the owner, 27 December 2026).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { begun } from './begun.ts';

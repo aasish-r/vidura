@@ -29,6 +29,9 @@ const BREAKS = [
   ['a circle stays after its reminder is done', 'Near.kt', 'return circles.filter { c -> early.any { it.circle == c.id && it.entry in open } }', 'return circles'],
   ['what was known of a place outlives its circle', 'Near.kt', 'copy(seen = seen.filterKeys(on::contains), handles', 'copy(seen = seen, handles'],
   ['who was out is forgotten when no circle is taken', 'Near.kt', 'restarted().copy(handles = emptyMap())', 'blind()'],
+  ['whoever is out is not known as out', 'Near.kt', 'needed(rings, now).filter { seen[it.id]?.inside == null }', 'emptyList()'],
+  ['an old word of Google\'s service beats a fresh look', 'Near.kt', 'copy(seen = seen + of.associate { it.id to Seen(false) })', 'copy(seen = of.associate { it.id to Seen(false) } + seen)'],
+  ['at the edge of a place counts as out', 'Near.kt', 'away > circle.metres + wrongBy', 'away > circle.metres'],
   ['a place that moved keeps who was seen there', 'Near.kt', 'circles.filterTo(HashSet()) { it in this.circles }', 'circles'],
   ['a place rings what has rung already', 'Rings.kt', 'fun open(now: Long) = waiting().filter', 'fun open(now: Long) = entries.filter'],
   ['a ring by the place asks to be told by the place again', 'Rings.kt', 'buttons = r.buttons.filter { b -> entries.none { it.after == "${r.key}/${b.key}" } }', 'buttons = r.buttons'],
@@ -61,6 +64,7 @@ const BREAKS = [
   ['a group one was taken out of is asked for ever', 'Look.kt', 'if (c.responseCode == 401) throw Shut()', ''],
   ['the engine is started for nothing', 'Look.kt', 'if (rows.isEmpty()) return same', ''],
   ['the token goes wherever an answer points', 'Look.kt', 'c.instanceFollowRedirects = false', 'c.instanceFollowRedirects = true'],
+  ['what refuses for a moment is given up at once', 'Look.kt', 'for (i in 1..2) try { return work() }', 'for (i in 1..0) try { return work() }'],
   ['a box may unpack without end', 'Look.kt', 'if (out.size() > most) return null', ''],
   ['a list as long as somebody says is made', 'Look.kt', '4 -> { if (n > left) throw Bad(); ', '4 -> { '],
   ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
@@ -74,6 +78,8 @@ if (process.argv[2] === '--lines') {
 const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS], (b) => b[2], undefined, (b) => careful(b[1])) ?? BREAKS;
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
 const say = (s) => process.stdout.write(`${s}\n`);
+// Cut off in the middle, it first puts back the file it has just broken: while Gradle runs nothing else is heard here, and the line after it restores.
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => process.exit(1));
 const first = run();
 if (first.status) { say(`The tests fail before anything is broken.\n${(first.stdout + first.stderr).slice(-3000)}`); process.exit(1); }
 let missed = 0;

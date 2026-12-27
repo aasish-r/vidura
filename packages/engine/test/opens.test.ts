@@ -1,4 +1,5 @@
 // Medicines are open for whom the server says, and for nobody else (opens.ts). Every road by which a tablet can come in, in both positions of the one switch.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';

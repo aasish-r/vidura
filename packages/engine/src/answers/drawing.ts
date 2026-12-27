@@ -69,6 +69,20 @@ export interface How {
   ends?: string[];
   band?: { lo?: number; hi?: number; text: string };                                    // a lab's own range, behind the line
 }
+/** Thirty days and a little ahead, for what a phone has only just brought (#186). Over six months it would be a tick. */
+export const thirtyDays = (today: Day): Stretch => ({ from: addDays(today, -30), to: addDays(today, 12) });
+const isShort = (over: Stretch): boolean => dayNo(over.to) - dayNo(over.from) <= 60;
+/** What stands beside a drawing: its weeks where it is short, its months, or its years. */
+export function scaleOf(c: Ctx, over: Stretch, x: (d: Day) => number): Drawing['months'] {
+  const out: Drawing['months'] = []; if (isShort(over)) { for (let d = addDays(over.from, 1); d < c.today; d = addDays(d, 7)) out.push({ x: x(d), text: shortDate(c, d) }); return out; }
+  for (let m = monthOf(over.from, 0); m < over.to; m = nextBucket(m, 'month')) out.push({ x: x(m), text: over.to.slice(0, 4) > String(+over.from.slice(0, 4) + 1) ? m.slice(0, 4) : c.f.month(m) }); return out;
+}
+/** The frame of a line that has nothing on it yet: the months, now, where it is going if that is known, and what already has a day. No point is made up. */
+export function frame(c: Ctx, t?: Thing, over: Stretch = sixMonths(c.today), due: Dated[] = []): Drawing {
+  const x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), months = scaleOf(c, over, x);
+  const goal = t?.target && t.target.by <= over.to ? { x: x(t.target.by), y: 0.8, text: targetText(c, t), ...targetParts(c, t) } : undefined;
+  return { lived: [], now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), marks: placed(c, due.filter((m) => m.day >= over.from && m.day < over.to), x, [], undefined, NEAR), ...(goal ? { target: goal } : {}), said: [L.laneEmpty, t?.target ? L.aiming(c.f.amount(t.target.value, t.line!.unit, { decimals: t.decimals }), long(c, t.target.by)) : ''].filter(Boolean).join(' ') };
+}
 export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | undefined {
   const unit = o.unit ?? t.line!.unit, x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), loan = t.line!.kind === 'loan', up = (v: number) => (loan ? -v : v);
   const was = o.points ? { strokes: strokes(o.points), gaps: [] as Lived['gaps'] } : lived(c, t, over, o.per ?? 'week', !!o.steps), ps = was.strokes.flat(); if (!ps.length) return undefined;
@@ -77,7 +91,7 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
   // A deposit is a step: nothing until its day, and then all of it.
   const ahead = plan && (own?.shape === 'steps' ? [...plan.flatMap((p, i) => (i ? [{ day: p.day, v: plan[i - 1].v }, p] : [p])), ...(t.target && t.target.by <= over.to && plan.at(-1)!.day < t.target.by ? [{ day: t.target.by, v: plan.at(-1)!.v }] : [])] : plan);
   const vs = [...ps.map((p) => up(p.v!)), ...(ahead?.map((p) => up(p.v)) ?? []), ...(t.target ? [t.target.value] : []), ...(o.band ? [o.band.lo, o.band.hi].filter((v) => v !== undefined) : [])], lo = Math.min(...vs), hi = Math.max(...vs), y = (v: number) => (hi === lo ? 0.5 : (up(v) - lo) / (hi - lo));
-  const months: Drawing['months'] = []; for (let m = monthOf(over.from, 0); m < over.to; m = nextBucket(m, 'month')) months.push({ x: x(m), text: over.to.slice(0, 4) > String(+over.from.slice(0, 4) + 1) ? m.slice(0, 4) : c.f.month(m) });
+  const months = scaleOf(c, over, x);
   const text = (v: number) => (loan ? L.left(c.f.amount(-v, unit, { decimals: t.decimals })) : c.f.amount(v, unit, { decimals: t.decimals })), at = (d: Day) => c.f.day(d, { from: c.today });
   const line = was.strokes.map((s) => s.map((p) => ({ x: x(p.day), y: y(p.v!), at: at(p.day), value: text(p.v!) }))), route = ahead?.map((p) => ({ x: x(p.day), y: y(p.v) }));
   const target = t.target && t.target.by <= over.to ? { x: x(t.target.by), y: y(t.target.value), text: targetText(c, t), ...targetParts(c, t) } : undefined;

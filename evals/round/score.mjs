@@ -9,6 +9,7 @@
 //              LOST: it was asked, and after the answer a wanted tablet still does not ring. Red as well
 //   plans      ten new ones, each into a week that is there already (#143): what is asked for is looked at, kept, and taken back
 // All people and plans are invented. Metformin (own, 08:00), Amma's Ecosprin (21:00) and Kiran's Dolo (13:00) are there before each sentence about a medicine.
+import '../../packages/assistant/test/many-languages.ts';   // its rows in other languages play the old way until they leave main (#183, part 2)
 import fs from 'node:fs'; import { createEngine } from '../../packages/engine/src/host.ts'; import { mode, recorder, timing } from '../assistant/live.mjs';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), kind = live ? 'live' : args.includes('tries') ? 'tries' : args.includes('recorded') ? 'recorded' : 'gold', times = live ? +opt('times', '1') : 1, show = args.includes('--show'), only = opt('part', ''), rows = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const rec = recorder('round'), BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }; let bad = 0; const send = live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale')) : rec.recorded;

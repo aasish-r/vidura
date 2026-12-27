@@ -57,4 +57,9 @@ class LookTest {
     @Test fun `a box that unpacks without end is no box`() {
         assertNull(Look.inflate(Base64.getUrlDecoder().decode(squeeze(ByteArray(5_000_000))))); assertNull(Look.inflate(byteArrayOf(1, 2, 3))); assertNull(Look.inflate(ByteArray(0))); assertEquals(1000, Look.inflate(Base64.getUrlDecoder().decode(squeeze(ByteArray(1000))))!!.size)
     }
+
+    @Test fun whatRefusesForAMomentIsTriedAgain_andWhatGoesOnRefusingIsNeverNothing() {
+        var n = 0; assertEquals("there", Look.again(1) { if (++n < 3) throw IllegalStateException() else "there" }); assertEquals(3, n)
+        n = 0; assertTrue(runCatching { Look.again(1) { n++; throw IllegalStateException() } }.isFailure); assertEquals(3, n)
+    }
 }

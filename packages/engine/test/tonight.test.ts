@@ -1,4 +1,5 @@
 // "Remind me tonight": the question that stays open comes in the evening, and not at ten in the morning, and "this evening" is a day as "tonight" is (084). Without a model, on Thursday 17 December 2026. No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';

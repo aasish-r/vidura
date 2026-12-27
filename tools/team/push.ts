@@ -2,11 +2,12 @@
 //
 // It never forces, and it pushes nothing that does not hold the newest `main`. Nobody can hold `main` any more: whoever comes second merges (the lead, 27 December).
 // Before that it asks for the planted faults about danger, medicines, keys and what leaves the device, where the branch has touched them: green for exactly this commit, from `tools/team/faults` or from GitHub. All others play on `main`.
-// GitHub starts nothing for a push whose last commit says [skip ci]. Then this starts what the push has touched, so that `main` is never untested without a word.
+// None of the six kinds starts at a push: `tools/team/six` does that for a commit the lead names. Should one start at a push again, this starts it where the last commit says [skip ci] and GitHub does not.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type Missing, missing, onGitHub, repoOf } from './faults.ts';
+import { KINDS } from './six.ts';
 
 /** The workflows that a push to `main` with these files starts, by GitHub's own lists: `paths` in each file, or every push where there is none. Those that a person cannot start by hand are left out. */
 export function startsOn(files: string[], workflows: { name: string; text: string }[]): string[] {
@@ -15,8 +16,6 @@ export function startsOn(files: string[], workflows: { name: string; text: strin
     const paths = /paths: *\[([^\]]*)\]/.exec(push)?.[1].split(',').map((p) => p.trim().replace(/^['"]|['"]$/g, '')); return !paths || files.some((f) => paths.some((p) => path.matchesGlob(f, p)));
   }).map((w) => w.name);
 }
-/** The six kinds that say whether `main` is green. Housekeeping starts itself again. */
-const KINDS = ['check.yml', 'web.yml', 'engine.yml', 'android.yml', 'sync.yml', 'evals.yml'];
 
 const stop = (code: number, ...lines: string[]): never => { process.stdout.write(`${lines.join('\n')}\n`); process.exit(code); };
 const run = (cmd: string, ...args: string[]) => { const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 28 }); return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? r.error?.message ?? '').trim() }; };

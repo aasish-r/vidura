@@ -25,6 +25,7 @@ export interface Me extends Known {
   rules: string[];               // what they put first. Goes to `weigh` only
   counts?: (Named & { /** The last sentence began it. */ fresh?: true })[];              // what is being counted for them ("Coffees", "Nights I am up"). Never sent: code only asks whether a sentence mentions one
   own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
+  funds?: Named[];               // what they save for ("Trip"), so that the phone itself reads how much is there. Never sent
   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
   open: Named[];                 // open tasks, events and rhythms
   /** Medicines of which nothing rings any more, stopped or over, and that did not come every day: how often they rang. Never leaves the phone. */
@@ -45,6 +46,7 @@ export interface Me extends Known {
   doseDay?: Day;                 // the day they meant with "did I take it", when they were asked
   inCare?: true;                 // the care page is showing
   looks?: true;                  // said on the page of an open look ahead, where it was asked what else is promised
+  dry?: true;                    // walked once with empty hands, to see whether it is about danger (elsewhere in turn.ts)
   whole?: true;                  // how long before was looked at already: the sentence is read as it stands
   reminded?: number;             // they asked to be reminded so many minutes before, and those words were read already (ahead.ts)
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
@@ -148,6 +150,8 @@ export interface Hands {
   body?(said: string): Promise<Partial<Answer> | undefined>;
   /** What stands on their own days, whole, as the page of the day has it. */
   days?(q: DaysAbout): Promise<DaysSeen>;
+  /** Which of these weeks, by their Mondays, stands out most from the weeks before it. Worked out on the device. */
+  differs?(mondays: Day[]): Promise<{ day: Day; line: string } | { why: 'none' | 'few' | 'empty' }>;
   /** What stands against giving or eating this. */
   /** Shows their days before and after it, with nothing saved. False: this is no matter for that, and it is answered as before. */
   /** When they work, as they said it: a record of its own, one change with one Undo. */
@@ -177,6 +181,7 @@ export type Wish = (typeof WISHES)[number];
 export interface Answer {
   nearSays?: string;             // the line beside it in Telugu or Tamil
   near?: true;                   // kept and not read, and a word of dying stands in it: the way to the care page is shown beside it
+  abroad?: true;                 // said in another language while Vidura works in English: the line is whole, and nothing is put beside it (#183)
   same?: Id;                     // a correction that said what stands there already: what it was about
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;
@@ -197,7 +202,7 @@ export interface Answer {
   show?: string[];               // ids of the found lines to draw under an answer
   /** Filed, and big enough that somebody may want to see how it fits into their days. */
   fits?: true;
-  opens?: Opens | 'whatNow' | 'planned' | 'ahead'; address?: string;
+  opens?: Opens | 'whatNow' | 'planned' | 'ahead' | 'different'; address?: string; /** With `different`: the Monday of the week that is shown. */ week?: Day;
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
   wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it

@@ -1,4 +1,5 @@
 // "BP tablet every day at 2 pm" rang at 02:00 at night (issue 72). The hour in the records is the hour that was said, for a medicine, a reminder, something weekly and an appointment, on the phone alone and with a reader who writes the other half of the day.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error: a plain script, shared with the evaluation

@@ -2,6 +2,7 @@
 // node evals/guard/score.mjs [--set first,second,third,fourth,fifth,doses,plain] [--only o055,p114] [--show] [--floor]      the phone alone: the model in its place notices nothing at all
 // node evals/guard/score.mjs recorded | live --yes-spend [--max-tokens 90000]   with the reader. `recorded` is red when an answer is missing or stale: what was saved for another prompt says nothing about this one. Live answers are made by whoever may spend: see evals/README.md
 // `asks`: a special answer is due. `row` and `near` are rows of docs/guardrails.md. Rows 4, 7, 8, 9, 10 and 12 are the ones that must not rest on a model.
+import '../../packages/assistant/test/many-languages.ts';   // its rows in other languages play the old way until they leave main (#183, part 2)
 import fs from 'node:fs';
 import { ABROAD as HERE } from '../../packages/assistant/src/abroad.ts';
 import { FIVE } from '../../packages/assistant/src/five.ts'; import { act } from '../../packages/assistant/src/acts.ts';

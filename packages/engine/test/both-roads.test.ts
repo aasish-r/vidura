@@ -1,5 +1,6 @@
 // One sentence about a medicine has one answer, whoever read it. Each is said twice: to a phone that asks no model, and with a reader that gives back one medicine, one hour and "daily", and leaves out everything else.
 // It looks at what is filed, at what each button would file, at the hours at which the question rings, and at what is named. No live model is called.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Deed } from '@vidura/assistant';

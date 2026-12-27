@@ -1,4 +1,5 @@
 // The turn, with a model whose answers are written here: every path in docs/design/states.md that starts from a sentence.
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';

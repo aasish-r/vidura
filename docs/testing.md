@@ -17,7 +17,9 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **On a branch ask for the check and for the kind you touched, never for all six.** They run on `main`.
 
-**`[skip ci]` in the last commit of a push to `main` makes GitHub start nothing.** `tools/team/push` then starts by itself what the push has touched, and leaves out what was green already for that commit. Whoever pushes in another way has to do it by hand.
+**The six kinds do not run at a join** (the owner, 27 December: short tests before it, the large runs once on a chunk or on the version online). What still starts by itself: the code scan, the papers and the way of a passkey when their own files change, and syncing once a day.
+
+**`tools/team/six <commit>`** starts all six kinds for one commit of `main` that the lead names, on a branch of its own, `six/<commit>`, so that no later join changes what is tested. The hourly tidying takes the branch away.
 
 **One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not all. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
 
@@ -27,7 +29,7 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **`tools/team/join <test files>`** joins: it takes in the newest `main`, plays `npm run quick`, the tests you name and the planted faults that must be green, and pushes. When `main` has moved on meanwhile it begins again by itself. A clash or a red stops it.
 
-**`tools/team/faults`** plays the planted faults that stand on what a branch has touched and are about danger, medicines, keys or what leaves the device, from all seven lists, in a copy of the commit, and writes down what was green. Which files those are says `careful` in `tools/safe/changed.ts`; the name of a fault's file or of its test decides. Of those it takes the ones that the branch came close to: the line that a fault breaks was changed, or one within two lines of it, or its test's file. Only these hold a push. `--all` plays the others too; without it they play on `main`. Each list does it by itself too: `--since origin/main`, and with `--count` it only says how many. What is green already for this commit is not played again. The list of the Android app is played on GitHub only: `gh workflow run android.yml --ref <your branch>`.
+**`tools/team/faults`** plays the planted faults that stand on what a branch has touched and are about danger, medicines, keys or what leaves the device, from all seven lists, in a copy of the commit, and writes down what was green. Which files those are says `careful` in `tools/safe/changed.ts`; the name of a fault's file or of its test decides. Of those it takes the ones that the branch came close to: the line that a fault breaks was changed, or one within two lines of it, or its test's file. Only these hold a push. `--all` plays the others too; without it they play when the six kinds do. Each list does it by itself too: `--since origin/main`, and with `--count` it only says how many. What is green already for this commit is not played again. The list of the Android app is played on GitHub only: `gh workflow run android.yml --ref <your branch>`.
 
 **All of them run, also after a red one, and every red one is named at the end** (`tools/safe/quick.ts`), so nobody mends one rule and then waits to hear of the next.
 

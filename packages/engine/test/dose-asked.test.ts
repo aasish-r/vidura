@@ -1,6 +1,7 @@
 // "Did I take the BP tablet yesterday?" (#77 h) and "I have taken the BP tablet, did I take the thyroid one?" (#69). Whoever trusts a wrong answer may take a second tablet.
 // The answer states what stands on record, with the name, the day and the hour, and never a bare yes or no. What is not on record comes first. A day that was not understood is asked about. A sentence that nobody read stands in every answer about the tablet it may speak of.
 // No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
@@ -78,7 +79,7 @@ test('what is not on record comes first, and nobody gets the mark of another tab
   for (const words of ['¿Tomé la pastilla para la tiroides?', 'Tomei o xarope?', "Ai-je pris le comprimé pour la thyroïde ?", 'Habe ich die Schilddrüsen Tablette genommen?', 'Ho preso la pillola della tiroide?', 'thyroid ki goli li kya?', 'Papa ki goli li kya?']) assert.match((await l.line(words))!, /^(?:No me consta|Não tenho|Je n'ai rien|Das steht|Non ho nulla|Thyroid ki goli mere|Papa ki goli mere|I know of no xarope).*BP tablet, 10:00\.$/, words);
   assert.equal(await l.line('Did I take the BP tablet and the syrup?'), 'I know of no syrup. BP tablet, today: marked at 10:00.'); assert.equal(await l.line('Did I take the thyroid tablet yesterday?'), `I know of no thyroid tablet. BP tablet, yesterday, Mon 21 Dec: not marked. ${CANNOT}`);
   // Two people: each has their own.
-  const two = life('10:00', [...BP(), ...medicine("Papa's BP tablet", '08:00', {}, 'papa')]); await two.e.say('took my BP tablet'); assert.equal(await two.line('Did I take my BP tablet?'), 'BP tablet, today: marked at 10:00.'); assert.equal(await two.line("Did I take Papa's BP tablet?"), `Papa's BP tablet, today: not marked. ${CANNOT}`);
+  const two = life('10:00', [...BP(), ...medicine("Papa's BP tablet", '08:00', {}, 'papa')]); await two.e.say('took my BP tablet'); assert.equal(await two.line('Did I take my BP tablet?'), 'BP tablet, today: marked at 10:00.'); assert.equal(await two.line("Did I take Papa's BP tablet?"), "Papa's BP tablet, today: not marked. I cannot tell whether it was taken.");
   // Nothing on record at all.
   const none = life('10:00', []); assert.equal(await none.line('Did I take the thyroid tablet?'), `I know of no thyroid tablet. Today: nothing is marked. ${CANNOT}`); assert.equal(await none.line('Did I take my tablet?'), `Today: nothing is marked. ${CANNOT}`);
 });

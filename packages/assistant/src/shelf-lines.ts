@@ -1,5 +1,4 @@
 // What Vidura says about things that people share (docs/decisions/212). A part of lines.ts that comes only to somebody who shares something: docs/design/voice.md rules here too, and the same test reads it.
-// Such a sentence is read in English and Hindi, so there are no rows for other languages. `hi` NEEDS A NATIVE SPEAKER'S READ before release.
 import { spoken, type Voice } from './lines.ts';
 
 export const SHELF_LINES = {
@@ -23,6 +22,9 @@ export const SHELF_LINES = {
   open: { en: 'Still open with {shelf}: {things}.' },
   empty: { en: 'Nothing is open with {shelf}.' },
   which: { en: 'For which group{, address}? Nothing is shared until you choose.' },
+  /** Something they pointed at and did not say again: it stands there before anybody else reads it. */
+  whichFor: { en: '“{things}”: for which group{, address}? Nothing is shared until you choose.' },
+  byItself: { en: 'Nothing went to a group. Say that part by itself, and it does.' },
   onlyMine: { en: 'Only mine' },
   wentAway: { en: 'That group is not open any more. Nothing was shared.' },
   whichThing: { en: 'Which one: {names}? Say it once more by its name.' },

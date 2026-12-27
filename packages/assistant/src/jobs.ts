@@ -30,7 +30,7 @@ export const jobs = {
   understand: job({ ...SONNET, version: 4, kind: 'read', maxTokens: 1600, timeoutMs: 8000, units: 370,
     fields: { now: { max: 60 }, hours: { max: 80 }, currency: { max: 3 }, people: { max: 600 }, before: { max: 300 }, said: { max: 1200 } } }),
   // The one reader (#192): a sentence into finished acts, with what is on record beside it. Nothing reads the sentence after it. Behind a switch until it is measured
-  act: job({ ...SONNET, version: 1, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 780,
+  act: job({ ...SONNET, version: 2, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 800,
     fields: { now: { max: 60 }, days: { max: 700 }, currency: { max: 3 }, hours: { max: 80 }, people: { max: 1200 }, medicines: { max: 1600, many: true }, open: { max: 2400, many: true }, goals: { max: 800, many: true }, before: { max: 800, many: true }, said: { max: 1200 } } }),
   // Which open thing is meant, when no word of it was said
   match_thing: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 60, timeoutMs: 3000, units: 4, fields: { words: { max: 200 }, things: { max: 1600, many: true } } }),

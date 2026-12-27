@@ -98,7 +98,9 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // It says itself that it cannot tell. Nothing is written before they have said it. A medicine asks on its own card.
   if (got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_'))) return { ...b, state: 'asking', question: { text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) } };
   if (has('undo') && got.acts.length === 1) { const u = await h.undo(); return { ...b, state: 'done', line: u.is === 'doubt' ? say('whichMeant', {}, quiet) : ('line' in u ? u.line : undefined) ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.is === 'done' && u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)) }; }
-  const m = made(got, on, said, h, v), gone = has('forget');
+  // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.
+  const name = (x: string): string => on.is.get(x)?.name ?? x, others = h.shelves ? await (await import('./shelf-said.ts')).toGroups(got, said, input.said ?? '', name, () => made(got, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return others.answer;
+  if (others) got.acts = others.acts; const m = made(got, on, said, h, v), gone = has('forget'); if (others) m.lines.push(others.aside);
   if (m.doubt) m.deeds.push({ do: 'words', what: keep, when: {} });
   // Medicines are not open for this person: nothing of one is taken in or marked, the words are a note, and they are told to keep the alarm they have.
   const shut = !!h.me.noMedicines && (m.cards.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.cards = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true, quiet)); }

@@ -33,3 +33,15 @@
 {"id":"t3","text":"was at the kiln from 9 till 1, orders to finish","want":"log","takes":240}
 {"id":"t4","text":"an hour and a half on the phone with the insurance this morning","want":"log","takes":90}
 {"id":"t5","text":"played chess with Kiran for 45 minutes last night","want":"log","takes":45,"notKind":"work"}
+{"id":"s1","text":"add milk and eggs to our list","shared":"put","with":"our"}
+{"id":"s2","text":"ask Neha to take the gas bill","shared":"ask","asks":"Neha"}
+{"id":"s3","text":"tell the family that the school is shut on Friday","shared":"tell","with":"family"}
+{"id":"s4","text":"I'll take the milk","shared":"take"}
+{"id":"s5","text":"got the bread","shared":"done"}
+{"id":"s6","text":"what is on our list?","shared":"list","with":"our"}
+{"id":"s7","text":"share the plumber's number with the flat","shared":"copy","with":"flat"}
+{"id":"s8","text":"by home I mean my parents","shared":"call","with":"parents"}
+{"id":"s9","text":"add milk to my list","shared":"none"}
+{"id":"s10","text":"remind me to tell Kiran about the bins","shared":"none"}
+{"id":"s11","text":"paid 900 for the gas bill","shared":"none"}
+{"id":"s12","text":"can't get the milk after all","shared":"give"}

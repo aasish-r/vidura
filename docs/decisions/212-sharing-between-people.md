@@ -2,7 +2,7 @@
 
 **S1, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** Accepted by the lead on the same day, for up to eight people in a group and for several groups at once. **Steps 1 and 2 are built and switched off** (`packages/engine/src/shelves-on.ts`); the pages wait. For a small circle of people who know and trust each other, on Android, with Chrome beside it (the owner, 27 December). The simplest way in which the server cannot read what is shared.
 
-Held by: `packages/sync/test/account.test.ts` "a second vault beside one"; `packages/engine/test/shelf.test.ts` "three people share a list", "whoever is taken out gets nothing new", "a second device of the same person", "nothing but the seven fields", "also a made-up one"; `packages/engine/test/shelf-say.test.ts` "everything else is asked", "no group learns of another", "says which group it is from", "makes eight groups by themselves", "only behind the lock", "switched off"; `packages/assistant/test/shelf-said.test.ts` "goes its usual way"
+Held by: `packages/sync/test/account.test.ts` "a second vault beside one"; `packages/engine/test/shelf.test.ts` "three people share a list", "whoever is taken out gets nothing new", "a second device of the same person", "nothing but the seven fields", "also a made-up one"; `packages/engine/test/shelf-say.test.ts` "everything else is asked", "no group learns of another", "says which group it is from", "makes eight groups by themselves", "only behind the lock", "switched off"; `packages/assistant/test/shelf-said.test.ts` "done as it stands, and without a group"
 
 ## The choice
 
@@ -91,7 +91,7 @@ It takes along what the asking person can see, by the same lists and with the sa
 - Drawn already: People, TasksShared. Shared stands beside Work and Personal, and each shared thing shows with whom. News stands in the bell and buzzes nobody.
 - **News comes when the app is open.** The one exception came afterwards: whoever is asked by name is told also while it is closed ([218](218-a-closed-phone-looks-at-its-groups.md)).
 - **Not in a group yet:** medicines and health, sums of money and accounts, sealed facts, files, places, reminders. A sentence that would put them there is told so. "The gas bill is due on Friday" is a thing to do and goes.
-- **Read by the phone alone,** in English and Hindi, without a model.
+- ~~Read by the phone alone, in English and Hindi, without a model.~~ Since only the AI reads what people say, it says that a sentence is for others, and the phone finds for whom: [228](228-the-ai-hears-of-no-group.md).
 
 Built in this order, behind a switch that is off:
 1. The engine keeps several shelves beside the vault: keys, store, coming in, leaving. **Done.**

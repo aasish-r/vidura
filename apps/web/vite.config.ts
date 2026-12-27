@@ -128,7 +128,7 @@ export default defineConfig(({ mode }) => {
   root: import.meta.dirname,
   base: './',                                                      // the same files are served on the web and packed in the phone app
   define: { __MADE__: JSON.stringify(made()), __HOSTS__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts) },   // the first for the phone's shell, whose own address is localhost, and all of them because a passkey may have been made at another
-  plugins: [tokens(), fonts(), early(), shared(), files(), left(), likePages(), packages.page], worker: { format: 'es', rolldownOptions: { output: { codeSplitting: OPENING } }, plugins: () => [ ...(process.env.PLAIN ? [] : [short()])] },
+  plugins: [tokens(), fonts(), early(), shared(), files(), left(), likePages(), packages.page], worker: { format: 'es', rolldownOptions: { output: { codeSplitting: OPENING } }, plugins: () => [sqlite(), packages.worker(), ...(process.env.PLAIN ? [] : [short()])] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {

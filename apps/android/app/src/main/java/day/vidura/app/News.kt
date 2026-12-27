@@ -38,14 +38,15 @@ object News {
 
     private fun file(ctx: Context) = File(ctx.noBackupFilesDir, WORK)
     private fun notes(ctx: Context) = ctx.getSystemService(NotificationManager::class.java)
-    private fun read(ctx: Context): JSONArray = runCatching { JSONArray(String(Envelope.open(file(ctx).readBytes(), WORK) { Locks.unlock(Locks.Name.NEWS, it) })) }.getOrDefault(JSONArray())
+    /** Nothing there is an empty list. Something that does not open is no empty list: just after a new PIN the phone's keys refuse for a moment, and a look that took that for "no groups" said nothing to somebody who was asked by name. So it is tried again, and then it is said. */
+    private fun read(ctx: Context): JSONArray = Look.again { if (!file(ctx).exists()) JSONArray() else JSONArray(String(Envelope.open(file(ctx).readBytes(), WORK) { Locks.unlock(Locks.Name.NEWS, it) })) }
     private fun write(ctx: Context, all: JSONArray) = file(ctx).writeWhole(Envelope.close(all.toString().toByteArray(), WORK) { Locks.lock(Locks.Name.NEWS, it) })
 
     /** The whole list, as the app has it now. What is no longer in it is gone from here in the same step. */
     @Synchronized
     fun set(ctx: Context, all: JSONArray) {
         if (all.length() == 0 && !file(ctx).exists()) return   // most people are in no group, and nothing is begun for them
-        val now = all.objects(); for (g in read(ctx).objects()) if (now.none { it.getString("id") == g.getString("id") && it.getJSONArray("asked").length() > 0 }) notes(ctx).cancel(g.getString("id"), ID)
+        val now = all.objects(); for (g in runCatching { read(ctx) }.getOrDefault(JSONArray()).objects()) if (now.none { it.getString("id") == g.getString("id") && it.getJSONArray("asked").length() > 0 }) notes(ctx).cancel(g.getString("id"), ID)
         val work = WorkManager.getInstance(ctx)
         if (now.isEmpty()) { work.cancelUniqueWork(WORK); file(ctx).delete(); Locks.remove(Locks.Name.NEWS); return }
         write(ctx, all)
@@ -97,8 +98,8 @@ object News {
 }
 
 class NewsWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
-    /** Never tried again at once: the next look comes by itself, and nothing is lost, because the group keeps it. */
-    override suspend fun doWork(): Result { withContext(Dispatchers.IO) { runCatching { News.now(applicationContext) } }; return Result.success() }
+    /** A look that could not even read what to look for is tried again in half a minute, three times at most. Any other comes again by itself, and nothing is lost, because the group keeps it. */
+    override suspend fun doWork(): Result = if (withContext(Dispatchers.IO) { runCatching { News.now(applicationContext) } }.isSuccess || runAttemptCount >= 3) Result.success() else Result.retry()
 }
 
 @CapacitorPlugin(name = "News")

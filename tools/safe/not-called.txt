@@ -65,3 +65,5 @@ workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
 
 # Issue 142: what rests.
 packages/core/src/resting.ts MAIL_RESTS: it goes when mail comes back, #142
+
+# Issue 192: the card for a medicine stands, and the one road that hands it over is being built.

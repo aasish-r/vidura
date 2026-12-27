@@ -60,6 +60,8 @@ export interface Deed {
   who?: Who;
   money?: Money;
   measure?: Measure;
+  /** The model says that these were hours of their work (#192). Nothing looks for it in the words. */
+  job?: true;
   when: When;
   work?: Measure;                // task: how long it takes, as it was said. Not the hour it has
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
@@ -102,4 +104,6 @@ export interface Deed {
 /** A question the phone can put to its own records: what to weigh, or what to look up. */
 /** `mine`: the medicines on record that the words name, and nobody else's. Only the rules for reading know that. */
 /** `took`: it asks whether a medicine was taken, on these days, or when it was last. */
-export interface Query { spent?: { id: Id; name: string }[]; /* asked for what was told for these plans */ mine?: string[]; took?: { days: Day[]; last?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string; /** choice: how long it takes, as it was said, and that it has a last day and no hour of its own. Then nothing here can weigh it yet (#143). */ work?: Measure; last?: true }
+/** What a question is about, as the model says it (#192). Then nothing looks for it in the words. */
+export const ABOUT = ['spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open'] as const;
+export interface Query { about?: (typeof ABOUT)[number]; spent?: { id: Id; name: string }[]; /* asked for what was told for these plans */ mine?: string[]; took?: { days: Day[]; last?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string; /** choice: how long it takes, as it was said, and that it has a last day and no hour of its own. Then nothing here can weigh it yet (#143). */ work?: Measure; last?: true }

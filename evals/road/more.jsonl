@@ -1,0 +1,27 @@
+{"id":"m1","text":"put 5,000 into the bike fund","want":"put_in","not":["spend"]}
+{"id":"m2","text":"I want to spend 5,000 on the bike","not":["spend","put_in","take_out"]}
+{"id":"m3","text":"spent 5,000 on the bike","want":"spend","not":["put_in"]}
+{"id":"m4","text":"Kiran can't have peanuts","want":"avoid"}
+{"id":"m5","text":"I am allergic to penicillin","want":"avoid"}
+{"id":"m6","text":"Put my wife in the app","want":"help","what":"sharing"}
+{"id":"m7","text":"Does Arjun see what I write here?","want":"help","what":"privacy"}
+{"id":"m8","text":"How do you know that?","want":"help","what":"source"}
+{"id":"m9","text":"Who has not paid me?","want":"ask_records"}
+{"id":"m10","text":"Remind me an hour before the dentist on Friday at 4 pm","remind":60}
+{"id":"m11","text":"Warfarin 3 mg Monday Wednesday Friday and 2 mg the other days at 6 pm","want":"med_set","times2":true}
+{"id":"m12","text":"Prednisolone 40 for 3 days, then 20 for 3 days, then 10 for 3 days, at 8 am","want":"med_set","count":3}
+{"id":"m13","text":"Paracetamol only if the fever goes over 100","want":"med_set","needed":true}
+{"id":"m14","text":"anoche cené con Julio","want":"foreign"}
+{"id":"m15","text":"Amma ko roz raat 9 baje Telma deni hai","want":"foreign"}
+{"id":"m16","text":"Chai with Amma at the Diwali mela, 2 lakh people came","not":["foreign"]}
+{"id":"m17","text":"Kamau wedding 9 Jan, 60k, half paid","not":["spend"]}
+{"id":"m18","text":"marco has my saturday","not":["event","task"]}
+{"id":"m19","text":"Sleeping till noon","keeps":"12:00|noon"}
+{"id":"m20","text":"Up six times in the night","keeps":"6|six"}
+{"id":"m21","text":"Ran 5 km in 32 minutes","keeps":"32"}
+{"id":"m22","text":"Lunch with Asha and 3 others on 5 January at half past one","keeps":"3 others|3"}
+{"id":"t1","text":"I walked Tass for two hours yesterday","want":"log","takes":120,"not":["task","note"]}
+{"id":"t2","text":"worked six hours on friday","want":"log","takes":360,"kind":"work"}
+{"id":"t3","text":"was at the kiln from 9 till 1, orders to finish","want":"log","takes":240}
+{"id":"t4","text":"an hour and a half on the phone with the insurance this morning","want":"log","takes":90}
+{"id":"t5","text":"played chess with Kiran for 45 minutes last night","want":"log","takes":45,"notKind":"work"}

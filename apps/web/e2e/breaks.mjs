@@ -11,6 +11,7 @@ const root = path.resolve(import.meta.dirname, '../../..');
 const BREAKS = [
   ['the question takes the place of a tab that is open already', '../extension/src/browser.ts', 'await c.tabs.create({ url: where(t.url!, { beside: String(t.id) }), index: t.index + 1, windowId: w.id, active: true });', 'await c.tabs.update(t.id, { url: where(t.url!, { beside: String(t.id) }) });', 'what stands in it is there afterwards'],
   ['a question without an answer keeps the site shut', '../extension/src/ask.ts', 'await on(); })();', '})();', 'it stands in nobody'],
+  ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the switch for places does nothing', 'src/phone.ts', 'if (places && (PLACES || trying()))', 'if (places)', 'switched off, nobody is asked where they are'],
@@ -158,7 +159,7 @@ const BREAKS = [
   ['a thread that did not load is handed over in silence', 'src/early.ts', "first.addEventListener('error', lost);", '', 'asked for once more'],
   ['the engine waits for ever for an SQLite that the page could not make ready', 'src/early.ts', "() => { w.postMessage({ k: 'sqlite' }); }", '() => {}', 'the thread fetches it itself'],
   ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { everyMinute } from './minute.ts';", "import { everyMinute } from './minute.ts'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
-  ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
+  ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'all is gone when it is gone'],
   ['the page about the early version is not there', 'vite.config.ts', "'early.html', ", '', 'the page that says early version'],
   ['what somebody types about a mistake lands in the bar below', 'src/screens/you/makers.tsx', "x.querySelector('textarea')?.focus({ preventScroll: true });", '', 'tell us what went wrong'],
   ['beside a hard moment stands a line about our mistakes', 'src/screens/say/turn.tsx', '{!care && !t.near && !t.apart && t.state', '{t.state', 'tell us what went wrong'],

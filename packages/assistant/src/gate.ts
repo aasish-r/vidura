@@ -12,7 +12,7 @@ import { mealed, plain } from './meals.ts';
 import type { Medicine } from './hands.ts';
 import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
-import { owned } from './whose.ts';
+import { inPlace, owned } from './whose.ts';
 import { END_OF_MONTH, endOf, placesIn, rhythmIn, type Said, TOO } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
 export { dayOfIt, rhythmOf } from './when-said.ts';
@@ -114,9 +114,9 @@ const KEPT = /(?<!\p{L})(?:(?:(?:i|we|you|he|she|\p{Lu}\p{L}+) )?(?:must|should|
 /** "Never give Amma Ecosprin without food at 8 am": the no is about the food, and the hour stands. It is asked with the condition named, and is neither refused nor filed (#159). */
 const ON_TERMS = /(?<!\p{L})(?<no>do not|don['’]?t|never|(?:must|should) (?:not|never)|mustn['’]?t|shouldn['’]?t)(?: ever)? (?<verb>give|take|swallow)(?<mid>(?: (?!or(?!\p{L}))[^\s,;.]+)+?) (?<terms>(?:without|before|after|with|on) (?:(?:an?|any|the|his|her|my|your) )?(?:food|meals?|eating|breakfast|lunch|dinner|milk|water|alcohol|tea|coffee|juice|empty stomach))(?!\p{L}| or(?!\p{L}))(?<tail>.*)$/iu;
 /** "Start Metformin tomorrow at 8 pm": from then on, and not once. */
-const SWITCHED = /^(?:please )?(?:switch|change|move|shift)(?: me| over)? from [^\d,;]+? to (?=\p{L})/iu, BEGUN = /^(?:start|begin)(?: (taking|giving|with))? (?!from |on |at |it |again)((?:(?!(?<!\p{L})(?:again|tomorrow|from)(?!\p{L})).)+?)(?: (?:on )?(tomorrow|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?!\p{L})|(?= (?:at )?\d))/iu;
+const BEGUN = /^(?:start|begin)(?: (taking|giving|with))? (?!from |on |at |it |again)((?:(?!(?<!\p{L})(?:again|tomorrow|from)(?!\p{L})).)+?)(?: (?:on )?(tomorrow|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?!\p{L})|(?= (?:at )?\d))/iu;
 function apart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
-  let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')).replace(SWITCHED, 'Take ').replace(BEGUN, (_, how: string | undefined, what: string, day: string | undefined) => `${/giv/i.test(how ?? '') ? 'Give' : 'Take'} ${what}${day ? ` from ${day}` : ''}`), step: number | undefined, last: number | undefined, once: Day | undefined;
+  let rest = ((x) => inPlace(x)?.said ?? x)(withoutAsking(clocked(said.trim()).replace(/[.!]+$/, ''))).replace(BEGUN, (_, how: string | undefined, what: string, day: string | undefined) => `${/giv/i.test(how ?? '') ? 'Give' : 'Take'} ${what}${day ? ` from ${day}` : ''}`), step: number | undefined, last: number | undefined, once: Day | undefined;
   if (hoursSaid(rest).length === 1 && !medicines.some((m) => m.at && namedIn(rest, [m]).length)) {
     rest = owned(rest.replace(KEPT, (x) => (/optional/i.test(x) ? ' ' : new RegExp(`[,;]|${AND}`, 'iu').test(rest) ? x : /giving$/i.test(x) ? 'give' : ' ')), names).replace(/\s+/g, ' ').trim();
     const on = ON_TERMS.exec(rest), x = on?.groups; if (on && x) { const g = apart(`${rest.slice(0, on.index)}${x.verb}${x.mid}${x.tail.replace(/^[\s,;]*(?:(?:but|and) )?(?:give|take) (?:it|them)(?= )/iu, '')}`, today, medicines, names); return { ...g, over: [`${x.no} … ${x.terms}`, g.over].filter(Boolean).join(', ') }; }

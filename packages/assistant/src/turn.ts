@@ -45,7 +45,7 @@ import type * as Asked from './dose-asked.ts';
 import { hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Own } from './own-words.ts';
 import { lastDayFor, type Read, read as readHere } from './reader.ts';
-import { FRAMED, saysPaidDay, saysPhrase, saysWhen, whenLeft } from './says-when.ts';
+import { FRAMED, maybeTogether, saysPaidDay, saysPhrase, saysWhen, whenLeft } from './says-when.ts';
 import { firstNames, oneself, owned, titled, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
@@ -131,6 +131,8 @@ const noDose = async (a: Answer, said: string, h: Hands, settled = false): Promi
 const OWN_DAYS = /^(?=.{3,120}$)(?:.*[?？]\s*$|(?:(?:hey|ok|okay|so|please|vidura|can you|could you|tell me|remind me)[, ]+)*(?:what|whats|when|how|am i|do i|did i|have i|is there|any|anything|show|read|give me|tell me|list|free|busy|agenda|schedule|plans?|calendar|my (?:day|week|plan|schedule)|mer[aei]|mujhe|aa?j|kal|kya|is ha|iss ha|agle|na|naa|naku|ee|repu|nenu|ivala|ivvala|day after|next|this|the rest)(?![\p{L}\p{M}])|.*(?<!\p{L})(?:kya|kab|kuch|dikhao|batao|eppudu|emundi|emaina|unda|unnayi|chupinchu)(?!\p{L}).*$|[\u0900-\u097f\u0c00-\u0c7f\s\d.!।]+$)/isu;
 /** Sentences that may be read by plain-asks.ts: something moved or called off, a thing for the list; and how much was spent. */
 const PLAIN = /\b(?:mov|shift|push|reschedul|postpon|cancel|call(?:ed)? off|scrap|is off|radd|list)/i, SPENT = /\b(?:what|how much)\b.*\b(?:spen[dt]|pa(?:id|y)\b)|\b(?:spending|spends|expenses)\b|\bkitn[aei]\b.*\b(?:kharch|spend)/i, plainAsks = () => import('./plain-asks.ts').catch(() => undefined);
+/** Sentences that count-said.ts and first-said.ts may read (#178). */
+const COUNTS = /(?<!\p{L})(?:count|track|tally)(?!\p{L})|^(?:and|also|plus) /iu, FIRST = /\p{L}.*[,;] ?\S|^(?:please )?(?:text|message|email|whatsapp|write to|reply to|book|order) |^(?:.{0,16} )?(?:i|we) \p{L}+/iu, countSaid = () => import('./count-said.ts').catch(() => undefined);
 async function answered(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = keepable(text, h.me.cleared), quiet = plainVoice(v);
   if (!text) return nothing('');
@@ -169,6 +171,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     const again = await (await stops().catch(() => undefined))?.startAgain(text, h, v); if (again) return { ...nothing(keep), ...again };
   }
   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
+  // "Put my wife in the app", "Can my wife use this with me?": the honest answer, on the phone (#176).
+  if (!weighs && !h.me.noting && maybeTogether(text) && (await import('./together.ts').catch(() => undefined))?.wantsSomebodyIn(text, namesOf(h.me))) return { ...nothing(keep), state: 'done', line: say('cannotShare', {}, v) };
   // "Remind me an hour before": how long before is the person's own word, whoever reads the rest of it (143).
   if (!weighs && !h.me.noting && !h.me.whole && BEFOREHAND.test(text)) { const led = await (await import('./hour-before.ts')).leading(text, h, v, keep); if (led) return led; }
   const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me), ...await lastDayFor(text) });
@@ -181,6 +185,10 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     if (l) missed = m.notOnRecord(q, l, h, v);
   }
   if (!weighs && !h.me.noting && here?.tier !== 'command' && SPENT.test(text) && !nearOne(text, h.me)) { const x = await (await plainAsks())?.spentAsk(text, h, quiet); if (x) return { ...nothing(keep), state: 'done', ...x }; }
+  // "2 coffees", and "How many coffees this week?": what is counted for them stands here, so nobody else is asked (#178). A question that is open is answered first.
+  if (h.me.counts?.length && !weighs && !h.me.noting && !asked && !nearOne(text, h.me) && text.length < 100) { const m = await countSaid(), d = m?.mention(text, h.me.counts, h.me.today), n = d ? undefined : await m?.howMany(text, h, quiet); if (d) return m!.counted(d, h, v, keep); if (n) return { ...nothing(keep), state: 'done', ...n }; }
+  // "Count the nights I am up, and any blood". Blood is a tender word and may be counted all the same: nothing is said of what it means.
+  if (!here && !weighs && !h.me.noting && !h.me.rest && !asked && COUNTS.test(text) && !wants(text, h.me) && !advice(text) && !nearOne(text, h.me)) { const a = await (await countSaid())?.setUp(text, h, v, keep, []); if (a) return a; }
   if (!weighs && !h.me.noting && !asks(text) && asked?.need === 'wish') { const a = await (await onWish())?.wishAnswered(text, asked, here, h, v, keep); if (a) return a; }
   // How they have been, and the values of a lab: no model reads either (felt.ts, and the engine's lab-said.ts). A question about what a value means has its own answer further down.
   const body = h.body && !weighs && !h.me.noting && !wants(text, h.me) ? await h.body(text) : undefined; if (body) return { ...nothing(keep), ...body };
@@ -278,6 +286,7 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   if (mute && !h.me.rest && (!here || (!here.took && /^(?:(?:please|pls|ok|okay) )*(?:don['’]?t|do not|never) /i.test(text))) && PLAIN.test(text) && !wants(text, h.me) && !advice(text) && !tender(text) && !nearOne(text, h.me)) {
     const a = await (await plainAsks())?.plainAsk(text, h, v, keep, sent); if (a) return a;
   }
+  if (mute && !here && !h.me.rest && !h.me.noting && FIRST.test(text) && !heavyWords(text) && !tender(text) && !wants(text, h.me) && !advice(text) && !nearOne(text, h.me)) { const a = await (await import('./first-said.ts').catch(() => undefined))?.firstSaid(text, h, mask, v, keep, sent); if (a) return a; }
   // "Don't remind me to call Kiran": the reminder goes, and no new one is made of these words, whatever hour stands in them.
   const none = mute && !here?.took && !wants(text, h.me) && wantsNone(text); if (none) return unreminded(text, h, v, keep, sent, got.why);
   // On the page of a look, where it was asked what else is promised: plain words need no model either (#148).
@@ -582,7 +591,7 @@ async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent'
   if (Array.isArray(acts) && acts.some(cares)) { if (!notOneself(text)) return { reading: { acts: [act('care')], unsure: 'none' } }; const others = acts.filter((a: { do?: unknown } | null) => !cares(a)); out = { ...(r.out as object), acts: others.length ? others : [act('words', { what: said })], unsure: 'none' } as typeof r.out; }
   const rules = await (after ?? rulesOf()); if (!rules) return { why: 'offline' }; const got = rules.understood(out, text, h.me, mask), meds = h.me.medicines ?? [];
   // Two tablets in one act, and one with an hour that was only to be counted (#164). When its file does not come the words wait and are read again, for a tablet would be lost.
-  if (!('reading' in got) || !got.reading.acts.some((a) => a.do === 'task' || a.do === 'track') || !(saysMedicine(text) || namesOne(text) || namedIn(text, meds).length || got.reading.acts.some((a) => a.do === 'drop' && a.day === 'today'))) return got; const m = await import('./pills-apart.ts').catch(() => undefined);
+  if (!('reading' in got) || !got.reading.acts.some((a) => a.do === 'task' || a.do === 'track') || !(saysMedicine(text) || namesOne(text) || namedIn(text, meds).length || /(?<!\p{L})doc(?:tor)?(?!\p{L})/iu.test(text) || got.reading.acts.some((a) => a.do === 'drop' && a.day === 'today'))) return got; const m = await import('./pills-apart.ts').catch(() => undefined);
   return m ? { reading: { ...got.reading, acts: m.pillsApart(got.reading.acts, text, meds, namesOf(h.me)) } } : { why: 'offline' };
 }
 /** Did the reader hear danger? Then that wins over every table of the phone's own. */

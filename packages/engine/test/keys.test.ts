@@ -453,10 +453,10 @@ const ONE = 'ABCPE1234F', TWO = 'ABCPE9999F';
 async function apart() { const { t, a, b, paper } = await two(); await touchPaper(a, paper); await a.e.run({ do: 'seal', kind: 'name', value: 'Meera Sample' }); await round(a, b);
   // The first who seals changes the lock. A device that has not heard of that cannot seal without a connection, and says that and nothing else.
   b.d.cut = true; const no = await sealPan(b, paper, ONE); assert.deepEqual([no.ok, no.line], [false, 'That needs a connection. Nothing was changed.']); b.d.cut = false; await touchPaper(b, paper); assert.equal((await ok(b, { step: 'show', kind: 'name' })).value, 'Meera Sample'); a.d.cut = true; b.d.cut = true; return { t, a, b, paper }; }
-test('the hour of the night does not matter to who sealed it and when, or to the last copy: at 00:18, 03:59, 04:00 and 12:00 it is of the day as lived', async () => {
-  for (const [now, was] of [['2027-01-14T18:48:00Z', 'today'], ['2027-01-14T22:29:00Z', 'today'], ['2027-01-14T22:30:00Z', 'yesterday'], ['2027-01-15T06:30:00Z', 'today']] as const) {
+test('who sealed it and when, and the last copy, stand with an hour, so beside it is the day of the calendar: at 00:18, 03:59, 04:00 and 12:00 (issue 175)', async () => {
+  for (const [now, was] of [['2027-01-14T18:48:00Z', 'yesterday'], ['2027-01-14T22:29:00Z', 'today'], ['2027-01-14T22:30:00Z', 'today'], ['2027-01-15T06:30:00Z', 'today']] as const) {
     const { t, a, b, paper } = await apart(); t.time = Date.parse(now) - 1_800_000; assert.ok((await sealPan(a, paper, ONE)).ok); assert.ok((await sealPan(b, paper, TWO)).ok); for (const x of [a, b]) { x.d.cut = false; await round(x); } await round(a, b, a); assert.ok(t.time < Date.parse(now), `the hour has not come yet: ${(Date.parse(now) - t.time) / 1000}`); t.time = Date.parse(now);
-    for (const x of [a, b]) { t.time = Date.parse(now); for (const r of (await panRow(x)).apart!) assert.match(r.note, new RegExp(`, ${was} at \\d\\d:`), now); t.time = Date.parse(now); const seen = JSON.stringify([await x.e.once('devices', {}), await x.e.once('sealed', {}), await status(x)]); assert.ok(!/tomorrow/i.test(seen), now); t.time = Date.parse(now); assert.match((await status(x)).copy!, was === 'today' ? /: \d\d:\d\d\.?$/ : /: yesterday, /, now); }
+    for (const x of [a, b]) { t.time = Date.parse(now); for (const r of (await panRow(x)).apart!) assert.match(r.note, new RegExp(`, ${was} at \\d\\d:`), now); t.time = Date.parse(now); const seen = JSON.stringify([await x.e.once('devices', {}), await x.e.once('sealed', {}), await status(x)]); assert.ok(!/tomorrow/i.test(seen), now); t.time = Date.parse(now); assert.match((await status(x)).copy!, /: \d\d:\d\d\.?$/, now); t.time = Date.parse(now) + 864e5; assert.match((await status(x)).copy!, /: yesterday, \d\d:\d\d/, now); }
   }
 });
 test('at half past midnight, when the day has not turned yet, what has just happened is of today and never of tomorrow', async () => {
@@ -690,4 +690,14 @@ test('where Google is the one way in, no page and no bell speaks of a fingerprin
     else { assert.match(first, OLD); assert.match(then, OLD); assert.deepEqual(offers, ['lock', 'keep']); }
     a.e.stop(); b.e.stop();
   }
+});
+
+test('the first key at Google is no news, and every later one is news: what the number on the bell counts stands behind it (issue 177)', async () => {
+  const google = async (x: Dev, f: Finger) => ok(x, { step: 'passkey', made: f.touch((await ok(x, { step: 'ask' })).ask!), google: true }), line = async (x: Dev) => (await x.e.once('bell', {})).line;
+  // The key that this person made a minute ago, to begin with. It stands in the list, and nobody has to look.
+  const { t, a, f } = await begun({ own: 'google' }); await google(a, f); assert.deepEqual([(await status(a)).bell, await line(a)], [0, 'Nothing needs you today.']); assert.match(JSON.stringify(await told(a)), /Your Google account can open your records/);
+  // Somebody comes in with it. That is news on the first device.
+  const b = t.device('Pixel 9', { own: 'google' }); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(a, b, a); assert.deepEqual([(await status(a)).bell, await line(a)], [1, 'One thing is new. Please look at it below.']); a.e.stop(); b.e.stop();
+  // The same key, made an hour after the beginning, may have been somebody with the phone in the hand.
+  const l = await begun({ own: 'google' }); l.t.time += 3_600_000; await google(l.a, l.f); assert.equal((await status(l.a)).bell, 1); assert.match((await line(l.a))!, /^One thing is new/); l.a.e.stop();
 });

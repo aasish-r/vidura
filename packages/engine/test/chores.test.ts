@@ -18,6 +18,7 @@ async function said(text: string, press?: string) {
 const rows = readFileSync(new URL('../../../evals/chores/chores.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { text: string; said: string; want: 'ring' | 'ask' | 'note' });
 // Seen from shortly before it, so that a day that is weeks away is looked at too.
 const SOON: Record<string, [from: string, rings: string]> = { 'every day': [START, '2026-12-23T20:00'], weekdays: [START, '2026-12-23T20:00'], 'two days': [START, '2026-12-24T20:00'], once: [START, '2026-12-24T20:00'], weekly: ['2026-12-28T14:00', '2026-12-29T20:00'], remind: ['2026-12-28T14:00', '2026-12-29T20:00'], 'day first': ['2026-12-28T14:00', '2026-12-29T20:00'], monthly: ['2027-01-04T14:00', '2027-01-05T20:00'] };
+// An errand that Vidura cannot run ("Order groceries", "Email the team") rings since #178, and the answer says that nothing was ordered or sent. In the ways of saying how often that were not read, it is still a note.
 test('twenty chores with an hour, each said in eight ways: none is filed and silent, and each does what its row says', async () => {
   assert.equal(rows.length, 160); const wrong: string[] = [];
   for (const { text, said: how, want } of rows) {

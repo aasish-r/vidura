@@ -1,6 +1,6 @@
 // Bringing in the past, and taking it out again (#186). A phone knows the last thirty days of one's body before Vidura was there; each page asks for its own past once.
 // "Take out" removes what the source brought and leaves what the person said or changed. It switches the source off in the same change, or the next reading would bring it all back, and one Undo brings both back.
-import { goesBy, type Happening, type Id, type Rec, type Thing } from '@vidura/core';
+import { goesBy, type Happening, type Id, type Rec, type Source, type Thing } from '@vidura/core';
 import { isApp } from './apps.ts';
 import { theirs } from './by-whom.ts';
 import { shortDate } from './answers/drawing.ts';
@@ -14,6 +14,12 @@ export const brought = (c: Ctx, of: PastOf): Happening[] => [...c.s.haps()].filt
 /** From when to when it is, for the line under it. */
 export function pastSpan(c: Ctx, of: PastOf): { from: string; to: string } | undefined {
   const days = brought(c, of).map((h) => h.when.day).sort(), a = days[0], b = days.at(-1); return a && b ? { from: shortDate(c, a), to: shortDate(c, b) } : undefined;
+}
+/** A paper that was handed over, and no mail: a payment app writes both. */
+export const byPaper = (s: Source): boolean => (s.as === 'statement' || s.as === 'app') && !s.id.startsWith('mail:');
+/** How many statements payments stand in, and from when to when. */
+export function paperSpan(c: Ctx): { n: number; from: string; to: string } | undefined {
+  const all = [...c.s.haps()].filter((h) => h.act === 'do' && h.from?.some(byPaper)), days = all.map((h) => h.when.day).sort(); return days[0] ? { n: new Set(all.flatMap((h) => h.from!.filter(byPaper).map((s) => s.id))).size, from: shortDate(c, days[0]), to: shortDate(c, days.at(-1)!) } : undefined;
 }
 type Next = Rec | { id: Id; gone: true };
 export function takenOut(c: Ctx, of: PastOf): Next[] {

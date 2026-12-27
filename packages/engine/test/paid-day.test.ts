@@ -28,6 +28,10 @@ test('3/4 is asked once, with both days that were, the way of the country first,
 test('"did you spend it?" files the day that was said', async () => {
   for (const [said, day] of [['Paid 500 two days ago', '2026-12-25'], ['Paid 500 the day before yesterday', '2026-12-25'], ['Paid 500 yesterday', '2026-12-26']] as const) { const l = await life('IN', false), t = await l.say(said); assert.equal(t.state, 'asking', said); await l.e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.deepEqual(l.paid(), [day], said); }
 });
+test('a day that comes again within weeks is asked, and never filed a year back without a word', async () => {
+  for (const when of ['on 30 December', 'on 13/1', 'on January 5']) for (const day of ['', '2026-12-30']) { const l = await life('IN', true), t = await l.say(`Paid 500 for petrol ${when}`, { ...PETROL, day }); assert.deepEqual([t.state, l.paid(), t.question?.options.length], ['asking', [], 3], `${when}: ${t.line}`); }
+  assert.deepEqual(paidDay('Paid 500 on 30 December 2025', { today: '2026-12-27' }), { day: '2025-12-30' }); assert.deepEqual(paidDay('Paid 500 on 1 March', { today: '2026-12-27' }), { day: '2026-03-01' }); assert.deepEqual(paidDay('Paid 500 on 3 December', { today: '2027-01-05' }), { day: '2026-12-03' });
+});
 test('what is still to pay, and what only looks like a day, is left as it was', () => {
   for (const said of ['Rent 22000 is due on 5 January', 'Paid 500, and 300 is due on 3 April', 'I will have paid 500 on 3 April', 'Paid 500 for 3/4 kg of cashews', 'Paid 500 for flat 3/4', 'Paid 500 by 3 April', 'Paid 500 from 3 April to 5 April', 'Paid 500 on Monday and 200 on Tuesday', 'Paid 500 on the 3rd floor', 'Remind me that I paid 500 on 3 April', 'Paid 1.500 for shoes', 'Lunch 400', 'Paid 500 every Friday']) assert.equal(paidDay(said, { today: '2026-12-27', country: 'IN' }), undefined, said);
   assert.deepEqual(paidDay('Paid 500 on 29 February', { today: '2026-12-27' }), { day: '2024-02-29' }); assert.deepEqual(paidDay('Paid 500 on 3/3', { today: '2026-12-27' }), { day: '2026-03-03' });

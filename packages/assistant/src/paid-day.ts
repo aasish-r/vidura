@@ -15,7 +15,9 @@ export const onlyDay = (what: string, today: Day): boolean => /^[\p{L}\d ./,-]+$
 export function paidDay(said: string, o: { today: Day; country?: string }): { day: Day } | { could: Day[] } | undefined {
   if (!PAID.test(said) || STILL.test(said)) return undefined; const { today } = o, y = +today.slice(0, 4), num = (w: string) => (/^an?$/i.test(w) ? 1 : +w || HOURS().get(w.toLowerCase()) || 0);
   /** The last time this date was. A 29 February may lie four years back, and further nobody writes down a payment without its year. */
-  const last = (m: number, d: number): Day | undefined => [y, y - 1, y - 2, y - 3, y - 4].map((x) => iso(x, m, d)).find((x) => x && x <= today), past = (d: Day | undefined): Day | undefined => (d && d <= today ? d : undefined);
+  const last = (m: number, d: number): Day | undefined => [y, y - 1, y - 2, y - 3, y - 4].map((x) => iso(x, m, d)).find((x) => x && x <= today),
+    /** "Paid on 30 December", said on the 27th: a year ago, or a slip? A date that comes within two months is not taken for last year's without a word. */
+    soon = (d: Day | undefined): boolean => !!d && [+today.slice(0, 4), +today.slice(0, 4) + 1].some((x) => { const next = iso(x, +d.slice(5, 7), +d.slice(8)); return !!next && next > today && next <= addDays(today, 60); }), past = (d: Day | undefined): Day | undefined => (d && d <= today ? d : undefined);
   const one = (d: Day | undefined): Day[] => (d ? [d] : []), found: Day[][] = []; let rest = said;
   const take = (re: string, days: (m: RegExpExecArray) => Day[]): void => { const r = new RegExp(re, 'iu'); for (let m = r.exec(rest); m; m = r.exec(rest)) { rest = `${rest.slice(0, m.index)} | ${rest.slice(m.index + m[0].length)}`; found.push(days(m)); } };
   take(`${L}(20\\d\\d)-(\\d{1,2})-(\\d{1,2})${R}`, (m) => one(past(iso(+m[1], +m[2], +m[3]))));
@@ -29,5 +31,6 @@ export function paidDay(said: string, o: { today: Day; country?: string }): { da
   // "On the 3rd": of this month, or of the last one that has it.
   take(`${L}on the (\\d{1,2})${NTH}(?! (?:floor|street|avenue|block|main|cross|day))${R}`, (m) => one([0, 1, 2].map((k) => { const at = y * 12 + +today.slice(5, 7) - 1 - k; return iso(Math.floor(at / 12), (at % 12) + 1, +m[1]); }).find((d) => d && d <= today)));
   take(`${L}(?:on|last) (${WD})${R}`, (m) => { const back = (dow(today) - ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(m[1].toLowerCase().slice(0, 3)) + 7) % 7; return [addDays(today, -(back || (/^last/i.test(m[0].trim()) ? 7 : 0)))]; });
-  const [days] = found; return found.length !== 1 || !days.length ? undefined : days.length === 1 ? { day: days[0] } : { could: days };
+  const [days] = found; if (found.length !== 1 || !days.length) return undefined; if (days.length > 1) return { could: days };
+  return days[0] < addDays(today, -300) && !/(?<!\d)(?:20\d\d|\d{1,2}[/.]\d{1,2}[/.]\d\d)(?!\d)/.test(said) && soon(days[0]) ? { could: [days[0], today] } : { day: days[0] };
 }

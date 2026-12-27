@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import type { Place } from '../routes.ts';
 import { wide } from './frame.tsx';
+import { PlusIcon } from './icons.tsx';
 import { To } from './link.tsx';
 import { Hidden } from './words.tsx';
 
@@ -70,10 +71,10 @@ function Beside({ t }: { t: Target }) {
 }
 
 /** One tall lane, which opens its line. `said` is the whole line in a sentence, for someone who cannot see it. */
-export function Lane({ name, value, drawing: d, said = d.said, go }: { name: string; value: string; drawing: Drawing; said?: string; go?: Place }) {
+export function Lane({ name, value, drawing: d, said = d.said, go, empty }: { name: string; value: string; drawing: Drawing; said?: string; go?: Place; empty?: boolean }) {
   const here = last(d), words = <><strong>{name}</strong><span>{value}</span><Hidden>. {said}</Hidden></>;
   return (
-    <figure class="lane">
+    <figure class={empty ? 'lane empty' : 'lane'}>
       <figcaption>{go ? <To place={go}>{words}</To> : words}</figcaption>
       <div class="lane-box">
         {d.band && <div class="lane-in"><Band d={d} /></div>}
@@ -94,6 +95,11 @@ export function Lane({ name, value, drawing: d, said = d.said, go }: { name: str
     </figure>
   );
 }
+
+/** A lane that belongs to nobody yet. It only keeps the frame, and nothing is read out for it. */
+export const EmptyLane = ({ now }: { now: number }) => <div class="lane blank" aria-hidden="true"><span class="lane-head" /><div class="lane-box"><i class="lane-now" style={{ top: `${pin(now)}%` }} /></div></div>;
+/** The lane where the person's own line will stand. */
+export const AddLane = ({ go }: { go: Place }) => <div class="lane add"><To place={go} class="lane-add"><span class="lane-plus"><PlusIcon /></span><span>{COPY.begin.yours}</span></To></div>;
 
 /** The months beside a drawing. One that would lie on "Now", on its line or on the month after it steps aside; "Now" never does. */
 function Months({ d, name, now }: { d: Drawing; name?: string; now?: ComponentChildren }) {

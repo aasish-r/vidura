@@ -27,7 +27,7 @@ import { noted, wished } from './answers/first.ts';
 import { NotRead } from './not-read.ts';
 import { hushed, listed } from './hush.ts';
 import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
-import { countryOf, nearby } from './place.ts';
+import { countryOf, currencyOf, nearby } from './place.ts';
 import { CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts';
 import { even, uneven } from './twins.ts';
 import { bothParts, lostParts } from './both-parts.ts';
@@ -291,7 +291,7 @@ export function createEngine(given: Options): Host {
   const paceLater = (): void => { paced = false; const t = setTimeout(() => { void calmed().then(() => { paced = true; busy(pace()); }); }, PACE); (t as { unref?(): void }).unref?.(); };
   const ctxNow = (at?: { day: Day; now: string }): Ctx => {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
-    const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store), ...(leave ? { ring: leave } : {}), ...(where ? { where } : {}) }, ...(o.sql && indexed ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
+    const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store), ...(leave ? { ring: leave } : {}), ...(where ? { where } : {}) }, ...(o.sql && indexed ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), unit: currencyOf(store, o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
     if (o.joins || vault) c.fileAt = (t) => depot.state(t);
     const { is, ends } = medicines(c.today); if (is !== 'open') { c.medicines = is; if (ends) c.ends = ends; }
     if (o.shelves ?? SHELVES) c.groups = { all: () => groups?.now()?.all() ?? [], coming: () => !groups?.now() && shares(), from: (refs) => groups?.from(c, refs) ?? [] };

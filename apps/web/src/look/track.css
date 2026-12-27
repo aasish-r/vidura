@@ -228,6 +228,7 @@
 .begin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: clamp(24px, 8dvh, 72px) 20px 0; }
 .begin > .voice { font: var(--type-voice-first); }
 .begin-with { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.track > .begin-with { margin: 8px 16px 0; }
 .begin-one { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 6px 18px; border: 1px solid var(--plan); border-radius: 24px; background: var(--surface); font: var(--type-body); font-weight: 500; }
 .begin-one svg, .track-more svg { flex: none; width: 16px; height: 16px; color: var(--plan); }
 .begin-form { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 10px; margin-top: 14px; }
@@ -242,3 +243,11 @@
 .begin-sum:not(.before) .field span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .track .track-more { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 48px; margin-inline: 20px; font: var(--type-second); color: var(--ink-2); }
 .laptop .track .track-more { margin-inline: 4px; }
+
+/* ---- lanes that wait ---- */
+.lane.empty figcaption span { color: var(--ink-2); }
+.lane.blank .lane-head { min-height: 34px; }
+.lane.add { grid-row: 1 / -1; display: grid; }
+.lane-add { position: relative; display: grid; align-content: center; justify-items: center; gap: 8px; border: 1px dashed var(--field); border-radius: var(--radius-lane); font: var(--type-body); font-weight: 600; text-align: center; }
+.lane-plus { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--plan); border-radius: 50%; background: var(--surface); color: var(--plan); }
+.goal-card.empty { min-height: 72px; align-content: center; }

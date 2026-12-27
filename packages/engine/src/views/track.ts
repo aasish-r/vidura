@@ -17,12 +17,12 @@ export interface Drawing {
 }
 export interface Bar { label: Text; share: number; text: Text; unseen?: true }                                 // unseen: the part of a whole that nobody saw
 /** `of`: the amount aimed for, after the figure. `aim`: the target and its day. `weeks`: the last twelve weeks of something that is counted; `before`: nobody was counting yet. */
-export interface Card { id: string; name: Text; value: Text; note?: Text; drawing?: Drawing; bars?: Bar[]; go: Go; tooFew?: Text; of?: Text; aim?: Text; weeks?: { is: 'noted' | 'none' | 'before'; text: Text }[]; months?: Text[] }
+export interface Card { id: string; name: Text; value: Text; note?: Text; drawing?: Drawing; bars?: Bar[]; go: Go; /** Nothing stands on it yet. */ empty?: true; of?: Text; aim?: Text; weeks?: { is: 'noted' | 'none' | 'before'; text: Text }[]; months?: Text[] }
 
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
-  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** Nothing is tracked on any page. */ empty?: true; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text } } };
-  goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[];
+  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text } } };
+  goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[]; /** What will stand in a part that has nothing yet. */ yet?: { cards?: Text; todo?: Text; given?: Text };
     /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
     giving?: { id: string; text: Text; button?: Text } } };
   line: { in: { id: string }; out: { title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[]; /** It can be forgotten here, with this question first. */ forget?: { id: string; ask: Text };

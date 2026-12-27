@@ -14,16 +14,14 @@ type At = Extract<Go, { to: 'track' }>;
 type Kind = Exclude<NonNullable<At['add']>, 'new'>;
 const B = COPY.begin, KINDS = ['weight', 'sleep', 'spending', 'savings', 'exercise', 'headaches'] as const satisfies readonly Kind[];
 
-export const Begin = ({ at, none }: { at: At; none?: boolean }) => (
-  <div class="begin">
-    <Voice heading>{B.title}</Voice>
-    <p class="second">{none ? B.none : B.tap}</p>
-    <ul role="list" class="begin-with">
-      {KINDS.map((k) => <li key={k}><button type="button" class="begin-one" onClick={() => go({ ...at, add: k }, { replace: at.add === 'new' })}><PlusIcon />{B.of[k]}</button></li>)}
-      <li><button type="button" class="begin-one" onClick={() => void offer('')}><PlusIcon />{B.of.else}</button></li>
-    </ul>
-  </div>
+/** What could be tracked, as buttons. A tap leads to one question. */
+export const BeginWith = ({ at }: { at: At }) => (
+  <ul role="list" class="begin-with">
+    {KINDS.map((k) => <li key={k}><button type="button" class="begin-one" onClick={() => go({ ...at, add: k }, { replace: at.add === 'new' })}><PlusIcon />{B.of[k]}</button></li>)}
+    <li><button type="button" class="begin-one" onClick={() => void offer('')}><PlusIcon />{B.of.else}</button></li>
+  </ul>
 );
+const Begin = ({ at }: { at: At }) => <div class="begin"><Voice heading>{B.title}</Voice><p class="second">{B.tap}</p><BeginWith at={at} /></div>;
 
 export function BeginScreen({ at, asks }: { at: At; asks?: Out<'track'>['asks'] }) {
   const of = KINDS.find((k) => k === at.add);

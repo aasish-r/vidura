@@ -43,7 +43,7 @@ export const COPY = {
   asksYou: 'Vidura asks',
   cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'A page in a browser cannot ring. It waits in your day.', open: 'Open settings' },
   begin: {
-    title: 'What would you like to keep an eye on?', none: 'You track nothing yet. Tap one, and I ask you the rest.', tap: 'Tap one, and I ask you the rest.', more: 'Track something', keep: 'Keep', later: 'I do not know it now', until: 'Nothing is kept until you answer.', figure: 'I need a figure here, such as {n}.', word: 'I need a word here, such as “{x}”.',
+    title: 'What would you like to keep an eye on?', yours: 'Add yours', tap: 'Tap one, and I ask you the rest.', more: 'Track something', keep: 'Keep', later: 'I do not know it now', until: 'Nothing is kept until you answer.', figure: 'I need a figure here, such as {n}.', word: 'I need a word here, such as “{x}”.',
     of: { weight: 'Weight', sleep: 'Sleep', spending: 'Spending', savings: 'Savings', exercise: 'Exercise', headaches: 'Headaches', else: 'Something else' },
     weight: { ask: 'What do you weigh today?', why: 'That is the first point of your line.' }, sleep: { ask: 'How long did you sleep last night?', why: 'That is the first night of your line.', hours: 'hours' },
     spending: { ask: 'What did you last spend money on?', why: 'I add up what you tell me, month by month.', what: 'What it was for', sum: 'How much' }, savings: { ask: 'What are you saving for?', why: 'I draw how far you are, each time you tell me what you put aside.', what: 'For what', sum: 'How much you need' },

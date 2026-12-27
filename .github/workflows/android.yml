@@ -11,6 +11,7 @@ on:
       full: { description: 'How often a large file, a phone without room and a new text size are tried', type: string, default: '' }
       only: { description: 'Only the checks on the emulator with these words in their name. Several are parted by |', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
+      new_key: { description: 'A new test key, when the old one is lost. Google has to be told its fingerprint afterwards', type: boolean, default: false }
       release: { description: 'On main, after all tests: also the app that people install. It waits for the approval of the environment signing', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
@@ -52,7 +53,8 @@ jobs:
         if: failure()
         with: { name: reports, path: apps/android/app/build/reports, retention-days: 7 }
 
-  # A test key is made here once and kept in the cache, so that a build installs over the last one. It is not a secret and proves nothing about who built the app.
+  # The test key lies in the cache, so that a build installs over the last one. It is not a secret and proves nothing about who built the app.
+  # Google knows the app by it (#171), so a build without it, or with another, is red. A new one is made only when somebody asks for it by hand: then `signed-by.txt` changes, and so do the two clients at Google.
   sign:
     needs: build
     if: ${{ !cancelled() && needs.build.result == 'success' }}
@@ -65,11 +67,16 @@ jobs:
         with: { name: unsigned, path: out }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: { path: ~/test.keystore, key: android-test-key-1 }
-      - name: Make the test key when it is not there
+      - name: A new test key, asked for by hand
+        if: inputs.new_key
         run: |
-          [ -f ~/test.keystore ] && exit 0
+          [ ! -f ~/test.keystore ] || { echo "::error::The old test key is still there, so no new one is made."; exit 1; }
           keytool -genkeypair -keystore ~/test.keystore -storetype PKCS12 -storepass not-a-secret -alias test -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=Vidura test build"
-          echo "::warning::A new test key was made. An app from an earlier build has to be removed before this one installs."
+          echo "::warning::A new test key was made. Put its fingerprint into apps/android/signed-by.txt and into both Android clients at Google. An app from an earlier build has to be removed before this one installs."
+          keytool -list -v -keystore ~/test.keystore -storepass not-a-secret | grep 'SHA1:' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The test key is the one that Google knows
+        if: ${{ !inputs.new_key }}
+        run: apps/android/signed-by.sh ~/test.keystore
       - run: apps/android/sign.sh ~/test.keystore test out/*.apk
         env: { KEYSTORE_PASSWORD: not-a-secret }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

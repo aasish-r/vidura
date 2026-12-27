@@ -11,7 +11,7 @@ import { type Reply, replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 /** An answer that was read from the records, and that was to change none. A look ahead was to change something. */
-const lookedUp = (r: Reply | undefined): boolean => r?.state === 'done' && !!(r.ask || r.show?.length || r.sums?.length || r.go || r.could || (r.shows && r.shows.view !== 'ahead'));
+const lookedUp = (r: Reply | undefined): boolean => r?.state === 'done' && !!(r.ask || r.show?.length || r.sums?.length || r.from?.length || r.go || r.could || (r.shows && r.shows.view !== 'ahead'));
 /** The words of a sentence are not a change: they stay. */
 const words = (c: Ctx, id: Id): boolean => { const r = c.s.recs.get(id); return goesBy(id, 'reads:went') || (!!r && !isThing(r) && r.act === 'said'); };
 /** What the phone counted or a calendar brought was done by nobody, so nobody means it. */

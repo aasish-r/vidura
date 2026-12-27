@@ -1,12 +1,12 @@
 // One person's vault: numbered boxes that only their devices can open. This object orders them, counts them and hands them
 // back. It never holds a key, and it never learns how many records there are or which one changed.
 import { DurableObject } from 'cloudflare:workers';
-import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
+import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, newInviteCode, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
-import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
+import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -178,6 +178,7 @@ export class Vault extends DurableObject<Env> {
       return {};
     },
     tickets: async ({ kind }) => {
+      if (this.opened().includes(SHELF)) throw new Refused('full');
       const most = Number({ read: this.env.LIMIT_READ, words: this.env.LIMIT_WORDS, paper: this.env.LIMIT_PAPER }[kind]);
       const got = this.spend(kind, 0, most), day = today(Date.now());
       this.counted(got, kind, this.rows<Record<string, number>>('SELECT read, words, paper FROM allow')[0][kind] >= most ? kind : undefined);
@@ -214,6 +215,11 @@ export class Vault extends DurableObject<Env> {
       this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
       const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: all, decided: true };
     },
+    shelf: async () => {
+      const { kv } = this.ctx.storage, was = kv.get<Made>('shelves'), now = makesShelf(was, this.opened(), Date.now()); if (!now) throw new Refused(this.opened().includes(SHELF) ? 'bad' : 'full');
+      this.spend('writes', 1); kv.put('shelves', now); const code = newInviteCode();      // counted first: two that ask at once are two
+      await doorOf(this.env).invite([inviteCodeHash(code)], Date.now() + 86_400_000, SHELF, [SHELF]); return { code };
+    },
     erase: (_, { member }) => { if (!mayErase(this.ring(0)!, member.id)) throw new Refused('bad'); return this.erase(); },
   };
 
@@ -235,13 +241,15 @@ export class Vault extends DurableObject<Env> {
   }
   /** `spare`: a snapshot is written beside what it replaces, so folding must still work in a vault that is full. */
   private room(more: number, spare = 1): void {
-    if (this.sql.databaseSize + this.files.away() + more > roomFor(this.ring(0)!) * spare) throw new Refused('full');
+    if (this.sql.databaseSize + this.files.away() + more > roomFor(this.ring(0)!, this.opened()) * spare) throw new Refused('full');
   }
   /** Takes from today's allowance and says how much it got. One row for every person, whatever they do. */
   private allowed(): Allowance | undefined { return this.rows<Allowance>('SELECT day, read, words, paper, holders, links, writes FROM allow')[0]; }
-  private has(what: Spent, n: number): boolean { return !!spendOf(this.allowed(), today(Date.now()), what, n); }
+  private has(what: Spent, n: number): boolean { return !!spendOf(this.allowed(), today(Date.now()), what, n, undefined, this.opened()); }
+  /** What the owner opened for this vault, or that several people share it. */
+  private opened(): string[] { return this.ctx.storage.kv.get<string[]>('opens') ?? []; }
   private spend(what: Spent, n: number, tickets?: number): number {
-    const took = spendOf(this.allowed(), today(Date.now()), what, n, tickets);
+    const took = spendOf(this.allowed(), today(Date.now()), what, n, tickets, this.opened());
     if (!took) throw new Refused('full');
     const a = took.next;
     this.sql.exec('INSERT OR REPLACE INTO allow(one, day, read, words, paper, holders, links, writes) VALUES(1, ?, ?, ?, ?, ?, ?, ?)', a.day, a.read, a.words, a.paper, a.holders, a.links, a.writes);

@@ -4,7 +4,7 @@ import type { CardRow } from '@vidura/assistant';
 import type { Put } from './medicine-card.ts';
 import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
-import type { Desk } from './phone.ts';
+import type { Desk, MailBody } from './phone.ts';
 import type { Clock, Day, Id } from '@vidura/core';
 import type { Views } from './views/index.ts';
 import type { Offer } from './views/first.ts';
@@ -148,7 +148,11 @@ export type Command =
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model' | 'counts'; on: boolean }   // counts: whether this device may answer a question about how Vidura is used, once a week at most. model: whether words may go to one. Nothing goes before a yes
+  /** One reading of the mailbox, from the page that did it. Without `read` the answer is `since`: where the next one begins. */
+  | { do: 'mail'; read?: MailBody }
   | { do: 'gap'; how: 'yes' | 'leave' | 'else' | 'ask'; day?: Day; from?: Clock; to?: Clock }     // the one question about hours nobody knows. `else`: they say it themselves. `ask`: ask me again
+  | { do: 'focus'; id: Id; at?: Clock; how: 'done' | 'more' | 'still' | 'stopped' | 'start' | 'leave' | 'try' | 'notNow' }      // `start` and `leave`: the offer at the hour of a task, with the id of what stands there, and `start` with the id of a task. `at`: when they stopped, in their own hour. `try` and `notNow`: the one thing to try, with its own. Else the card of a focus that runs, or that nobody ended (#191). `stopped`: at the hour its question names
+  | { do: 'took'; id: Id; minutes: number }                    // how long a task took that was ticked off (#144). 0: skipped, and not asked again
   | { do: 'appsRight' }                                          // our guesses about the apps were looked at, and stand
   | { do: 'appWord'; id: Id; as: 'takes' | 'useful' | 'none' }     // what the time in an app of the phone is to them (#185)
   | { do: 'takeOut'; of: 'health' | 'screen' }                   // what a phone brought goes again, and the source is off. What they said or changed stays
@@ -170,6 +174,7 @@ export type Command =
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
+  since?: { after?: number; have: string[] };                    // for `mail`
   kept?: Id;                                                     // the file that was kept as it is, and not read
   still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this
   too?: { label: Text; ids: Id[] };                              // `forget`: what the person said about it still stands, as `line` says. One button, and each of these is forgotten as well

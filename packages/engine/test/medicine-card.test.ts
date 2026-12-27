@@ -93,7 +93,7 @@ test('another hour for one day only is for that day, and afterwards it rings as 
   const l = await life(); l.right(l.rows({ name: 'Telma', times: ['09:00', '21:00'] })); l.right(l.rows({ how: 'change', ref: 'M1', times: ['09:00', '22:30'], from: '2026-12-30', until: '2026-12-30' }));
   assert.deepEqual(await DAYS_ON(l, '2026-12-29', 3), ['12-29 09:00 Telma', '12-29 21:00 Telma', '12-30 09:00 Telma', '12-30 22:30 Telma', '12-31 09:00 Telma', '12-31 21:00 Telma', '01-01 09:00 Telma', '01-01 21:00 Telma'].sort());
   // Tonight only, and one hour less for two days.
-  l.right(l.rows({ how: 'change', ref: 'M1', times: ['09:00', '23:00'], until: D })); assert.deepEqual((await DAYS_ON(l, D, 0)).filter((x) => x > '12-28 18'), ['12-28 23:00 Telma']); l.right(l.rows({ how: 'change', ref: 'M1', times: ['21:00'], from: '2027-01-02', until: '2027-01-03' })); assert.deepEqual(await DAYS_ON(l, '2027-01-01', 3), ['01-01 09:00 Telma', '01-01 21:00 Telma', '01-02 21:00 Telma', '01-03 21:00 Telma', '01-04 09:00 Telma', '01-04 21:00 Telma']);
+  l.right(l.rows({ how: 'change', ref: 'M1', times: ['09:00', '23:00'], until: D })); assert.deepEqual((await DAYS_ON(l, D, 0)).filter((x) => x > '12-28 18'), ['12-28 23:00 Telma']); l.right([setOn(l.c(), l.rows({ how: 'change', ref: 'M1', times: ['09:00', '21:00'], from: '2027-01-02', until: '2027-01-03' })[0], { key: 'm1', times: ['21:00'] })]); assert.deepEqual(await DAYS_ON(l, '2027-01-01', 3), ['01-01 09:00 Telma', '01-01 21:00 Telma', '01-02 21:00 Telma', '01-03 21:00 Telma', '01-04 09:00 Telma', '01-04 21:00 Telma']);
   assert.deepEqual(onRecord(l.c())[0].is.times, ['09:00', '21:00']); assert.equal(onRecord(l.c())[0].is.until, undefined);
 });
 test('a new hour from a later day: the old one rings until the day before, and what follows is known', async () => {
@@ -120,6 +120,10 @@ test('one of two hours is left out for some days, or ends: the other one rings o
   assert.deepEqual(await DAYS_ON(l, '2026-12-29', 2), ['12-29 09:00 Telma', '12-30 09:00 Telma', '12-31 09:00 Telma', '12-31 21:00 Telma']);
   assert.deepEqual(l.rows({ how: 'pause', ref: 'M1', times: ['13:00'], from: '2026-12-29', until: '2026-12-30' })[0].lacks, ['times']); assert.deepEqual(l.rows({ how: 'end', ref: 'M1', times: ['13:00'] })[0].unsure, ['times']);
   l.right(l.rows({ how: 'end', ref: 'M1', times: ['21:00'], until: '2027-01-01' })); assert.deepEqual(await DAYS_ON(l, '2026-12-31', 3), ['12-31 09:00 Telma', '12-31 21:00 Telma', '01-01 09:00 Telma', '01-01 21:00 Telma', '01-02 09:00 Telma', '01-03 09:00 Telma'].sort());
+});
+test('one hour named of two, for one day or as the one that moves: the other one rings on', async () => {
+  const l = await life(); l.right(l.rows({ name: 'Telma', times: ['09:00', '21:00'] })); assert.deepEqual(l.rows({ how: 'change', ref: 'M1', times: ['22:00'], from: '2026-12-29', until: '2026-12-29' })[0].now.times, ['09:00', '22:00']); assert.deepEqual(l.rows({ how: 'change', ref: 'M1', times: ['08:00'], one: true })[0].now.times, ['08:00', '21:00']);
+  assert.deepEqual(l.rows({ how: 'change', ref: 'M1', times: ['08:00'] })[0].now.times, ['08:00'], 'all of its hours from now on, as the model gives them');
 });
 test('what stands so already is no change, and nothing is written', async () => {
   const l = await life(); l.right(l.rows({ name: 'Telma', times: ['09:00'] })); assert.deepEqual(fileCard(l.c(), l.rows({ how: 'change', ref: 'M1', times: ['09:00'] }), 'x', 'INR'), []);

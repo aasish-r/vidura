@@ -1,9 +1,10 @@
 // What the one reader is given beside the sentence (#192): the day written out, and what is on record, each with an id. Only lists from the person's own records, and no reading of what they said.
 import { addDays, type Clock, type Day } from '@vidura/core';
 import type { Input } from './jobs.ts';
+import { contacts } from './mask.ts';
 
 export interface OnRecord {
-  now: string; currency: string; hours?: string; people: { name: string; is?: string; also?: string[] }[]; medicines: { name: string; whose?: string; times: Clock[]; days?: string; until?: Day; next?: string; today?: string }[]; open: { name: string; note?: string }[]; goals: { name: string; note?: string }[]; before?: string[];
+  now: string; currency: string; hours?: string; people: { name: string; is?: string; also?: string[] }[]; medicines: { name: string; whose?: string; times: Clock[]; days?: string; until?: Day; next?: string; today?: string }[]; open: { name: string; note?: string }[]; goals: { name: string; note?: string }[]; before?: string[]; /** Only so that they can be hidden: they stand on no list. */ places?: string[]; /** Their own name, for the same reason. */ name?: string;
 }
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], line = (s: string): string => s.replace(/\s+/g, ' ').trim(), weekday = (d: Day): string => WD[new Date(`${d}T00:00:00Z`).getUTCDay()];
 /** The ids stand for the place in each list, so that the app can find the record again. */
@@ -15,14 +16,14 @@ export function given(open: OnRecord, words: string, hide = false): { input: Inp
   return { ids, shown, input: {
     now: `${weekday(today)} ${today}, ${r.now.slice(11, 16)}`, days, currency: r.currency, ...(r.hours ? { hours: line(r.hours).slice(0, 80) } : {}), ...(people ? { people } : {}),
     medicines: list(r.medicines, 'M', 20, (m) => `${m.name}, ${m.whose ? `for ${m.whose}` : 'their own'}, ${m.times.length ? `${m.times.join(' and ')}, ` : ''}${m.days ?? 'every day'}${m.until ? ` until ${m.until}` : ''}${m.next ? `, then ${m.next}` : ''}${m.today ? `; today: ${m.today}` : ''}`, 1600) || 'none',
-    open: list(r.open, 'T', 40, (t) => `${t.name}${t.note ? `, ${t.note}` : ''}`, 2400), goals: list(r.goals, 'G', 10, (g) => `${g.name}${g.note ? `, ${g.note}` : ''}`, 800),
+    open: list(r.open, 'T', 40, (t) => `${t.name}${t.note ? `, ${t.note}` : ''}`, 2400), goals: list(r.goals, 'G', 20, (g) => `${g.name}${g.note ? `, ${g.note}` : ''}`, 800),
     before: (r.before ?? []).map((x) => line(x).slice(0, 260)).slice(-3).join('\n'), said: line(said).slice(0, 1200),
   } };
 }
 /** The people on record under their signs, wherever they are named. Letter for letter, as they stand on the list, and nothing is understood by it: a slip in a name is not found, and goes as it was typed. */
 function hidden(r: OnRecord, said: string): { r: OnRecord; said: string; shown<T>(x: T): T } {
-  const names = r.people.slice(0, 40).flatMap((p, i) => [p.name, ...p.also ?? []].map((n) => ({ n: n.trim(), sign: `P${i + 1}` }))).filter((x) => x.n.length > 1).sort((a, b) => b.n.length - a.n.length), of = new Map(names.map((x) => [x.n.toLowerCase(), x.sign]));
-  const any = names.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.map((x) => x.n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : undefined, sign = (s: string): string => (any ? s.replace(any, (m) => of.get(m.toLowerCase()) ?? m) : s), named = <T extends { name: string; note?: string }>(x: T): T => ({ ...x, name: sign(x.name), ...(x.note ? { note: sign(x.note) } : {}) });
-  const back = (s: string): string => (/^P\d+$/.test(s) ? s : s.replace(/(?<![\p{L}\p{N}])P(\d+)(?![\p{L}\p{N}])/gu, (m, n) => r.people[+n - 1]?.name ?? m)), shown = <T>(x: T): T => (typeof x === 'string' ? back(x) : Array.isArray(x) ? x.map(shown) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shown(v)])) : x) as T;
-  return { said: sign(said), shown, r: { ...r, people: r.people.map((p) => ({ name: 'somebody on record', ...(p.is ? { is: sign(p.is) } : {}) })), medicines: r.medicines.map((m) => ({ ...m, ...(m.whose ? { whose: sign(m.whose) } : {}) })), open: r.open.map(named), goals: r.goals.map(named), ...(r.before ? { before: r.before.map(sign) } : {}) } };
+  const places = [...r.places ?? [], ...r.name ? [r.name] : []], held: string[] = [], names = r.people.slice(0, 40).flatMap((p, i) => [p.name, ...p.also ?? []].map((n) => ({ n: n.trim(), sign: `P${i + 1}` }))).concat(places.map((n, i) => ({ n: n.trim(), sign: `L${i + 1}` }))).filter((x) => x.n.length > 1).sort((a, b) => b.n.length - a.n.length), of = new Map(names.map((x) => [x.n.toLowerCase(), x.sign]));
+  const any = names.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.map((x) => x.n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : undefined, sign = (raw: string): string => { const s = contacts(raw, (m) => { if (/^\d{4}-\d\d-\d\d(?: \d\d:\d\d)?$/.test(m)) return m; let i = held.indexOf(m); if (i < 0) i = held.push(m) - 1; return `X${i + 1}`; }); return any ? s.replace(any, (m) => of.get(m.toLowerCase()) ?? m) : s; }, named = <T extends { name: string; note?: string }>(x: T): T => ({ ...x, name: sign(x.name), ...(x.note ? { note: sign(x.note) } : {}) });
+  const back = (s: string): string => (/^P\d+$/.test(s) ? s : s.replace(/(?<![\p{L}\p{N}])([PLX])(\d+)(?![\p{L}\p{N}])/gu, (m, k, n) => (k === 'P' ? r.people[+n - 1]?.name : (k === 'L' ? places : held)[+n - 1]) ?? m)), shown = <T>(x: T): T => (typeof x === 'string' ? back(x) : Array.isArray(x) ? x.map(shown) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shown(v)])) : x) as T;
+  return { said: sign(said), shown, r: { ...r, places: [], people: r.people.map((p) => ({ name: 'somebody on record', ...(p.is ? { is: sign(p.is) } : {}) })), medicines: r.medicines.map((m) => ({ ...m, ...(m.whose ? { whose: sign(m.whose) } : {}) })), open: r.open.map(named), goals: r.goals.map(named), ...(r.before ? { before: r.before.map(sign) } : {}) } };
 }

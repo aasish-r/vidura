@@ -63,6 +63,10 @@ export function rowsFor(c: Ctx, acts: MedicineAct[]): CardRow[] {
 }
 /** "The evening one stops": the others ring on, so it is a change of its hours. One that names an hour which it does not have changes nothing by itself, and the hours are asked for. */
 function partly(a: MedicineAct, all: OnRecord[]): MedicineAct {
+  // One hour of several becomes another one, or fewer hours than it has are named for some days: only the nearest ones move, and the others ring on. Leaving one out is said as such.
+  const old = a.how === 'change' && a.times && a.ref ? all.find((x) => x.sign === a.ref)?.is : undefined; if (old && a.times!.length < old.times.length && (a.one || (a.until && (old.until ?? '9') > a.until))) {
+    const left = old.times.filter((t) => !a.times!.includes(t)); for (const at of a.times!.filter((t) => !old.times.includes(t))) left.splice(left.reduce((k, t, i) => (far(t, at) < far(left[k], at) ? i : k), 0), 1); return { ...a, times: [...new Set([...left, ...a.times!])].sort() };
+  }
   const was = a.how === 'end' && a.times ? all.find((x) => x.sign === a.ref)?.is : undefined; if (!was || was.times.every((t) => a.times!.includes(t))) return a;
   const { until, times, ...rest } = a, goes = was.times.some((t) => times!.includes(t)); return { ...rest, how: 'change', times: was.times.filter((t) => !times!.includes(t)), ...(until ? { from: addDays(until, 1) } : {}), ...(goes ? {} : { unsure: [...rest.unsure ?? [], 'times' as const] }) };
 }

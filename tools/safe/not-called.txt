@@ -2,16 +2,8 @@
 # `node tools/safe/called.ts` is red for whatever is missing here, and for a line that is no longer true. A line here is a debt and not a permission: #127 was one for three days before anybody saw it.
 
 # Waits for its half in the app
-packages/core/src/focus.ts pullId: the record of a focus came first, so that the phone and Chrome could begin (#191). The sentence and the card in the day call it next
-packages/core/src/focus.ts runningFocus: the record of a focus came first, so that the phone and Chrome could begin (#191). The sentence and the card in the day call it next
-packages/core/src/focus.ts endFocus: the record of a focus came first, so that the phone and Chrome could begin (#191). The sentence and the card in the day call it next
-packages/core/src/focus.ts deepOf: the record of a focus came first, so that the phone and Chrome could begin (#191). The sentence and the card in the day call it next
-packages/core/src/focus.ts pulls: the record of a focus came first, so that the phone and Chrome could begin (#191). The sentence and the card in the day call it next
+packages/core/src/focus.ts runningFocus: the record of a focus came first, so that the phone and Chrome could begin (#191). The phone and the two weeks on Time call it next
 packages/sync/src/sync.ts Sync.sendFile: a whole file at once, for the tests. The app sends part by part with sendPart, so that it goes on after a stop (191)
-packages/money/src/mail-file.ts proposeMail: mail is not read yet, #78
-packages/money/src/mail.ts readMail: mail is not read yet, #78
-packages/money/src/mail.ts check: mail is not read yet, #78
-packages/money/src/mail.ts fromGmail: mail is not read yet, #78
 packages/assistant/src/background.ts fileEntry: no model is asked which kind an entry is, #128
 packages/core/src/futures.ts agreed: sharing with somebody else is not in the app yet, #128
 packages/core/src/store.ts Store.wire: sharing with somebody else is not in the app yet, #128
@@ -63,8 +55,5 @@ workers/relay/src/till.ts Till: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/people.ts People: the relay calls it through Cloudflare, named in its wrangler.jsonc
 workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
-
-# Issue 142: what rests.
-packages/core/src/resting.ts MAIL_RESTS: it goes when mail comes back, #142
 
 # Issue 192: the card for a medicine stands, and the one road that hands it over is being built.

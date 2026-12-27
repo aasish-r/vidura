@@ -1,4 +1,5 @@
 // One sentence of the set, said on a device that said no to a model: does it end as it should? For run.mjs and for the engine's own test.
+import '../../packages/assistant/test/many-languages.ts';   // its rows in other languages play the old way until they leave main (#183, part 2)
 import { readFileSync } from 'node:fs';
 import { createEngine } from '../../packages/engine/src/host.ts';
 

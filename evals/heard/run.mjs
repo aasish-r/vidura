@@ -5,6 +5,7 @@
 //            of the words that were heard wrongly and look right, how many does the page show again, in its own line or in a row?
 //   real     scores what the real reader answered: answers.jsonl, or the file named after it. Asking is `ask.mjs --set heard`, which the lead decides
 //   --check  fails when a figure is worse than in EXPECTED below
+import '../../packages/assistant/test/many-languages.ts';   // its rows in other languages play the old way until they leave main (#183, part 2)
 import fs from 'node:fs';
 import { question } from '../assistant/ask.mjs';
 import { reading, wrongSums } from '../assistant/cases.mjs';

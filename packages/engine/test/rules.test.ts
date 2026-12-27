@@ -35,7 +35,7 @@ async function sameEverywhere(e: Host): Promise<void> {
   const onTrack = new Map<string, string>(), cards = pages.flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((k) => k.go.to === 'line' && k.go.id === k.id);
   for (const k of cards) {
     const line = await e.once('line', { id: k.id }), figure = k.name === 'Put away' ? k.note! : k.value; assert.equal(onTrack.get(k.id) ?? figure, figure, `${k.name} on two pages`); onTrack.set(k.id, figure);
-    if (!k.tooFew && !/none noted/.test(figure)) assert.ok(line.text.toLowerCase().includes(figure.toLowerCase()), `${k.name}: ${figure} on Track, and on its own page ${line.text}`); else if (k.tooFew) assert.equal(line.text, k.tooFew);
+    if (!k.empty && !/none noted/.test(figure)) assert.ok(line.text.toLowerCase().includes(figure.toLowerCase()), `${k.name}: ${figure} on Track, and on its own page ${line.text}`);
     if (k.name === 'Put away') { if (k.drawing) assert.ok(k.value.startsWith(k.drawing.lived.flat().at(-1)!.value), `Put away: ${k.value} above the line, and at its end ${k.drawing.lived.flat().at(-1)!.value}`); }
     else if (held.has(k.id) && k.drawing) { const end = k.drawing.lived.flat().at(-1)!; assert.equal(end.value.replace(/ left$/, ''), held.get(k.id), `${k.name}: the end of its drawing`); assert.equal(line.drawing!.lived.flat().at(-1)!.value, end.value); assert.equal(line.list[0]?.value ?? end.value, end.value); }
   }

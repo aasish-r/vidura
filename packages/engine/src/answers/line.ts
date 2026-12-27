@@ -25,12 +25,14 @@ import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lin
 
 /** On how many days there is something. For a line that adds up, `standing` counts this month only. */
 const readings = (c: Ctx, t: Thing): number => new Set(c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day <= c.today).map((h) => h.when.day)).size;
+/** "72 kg today", "72 kg on Monday". */
+const onDay = (c: Ctx, value: string, day: Day): string => { const d = spoken(c.f, day, c.today); return `${value}${/^(?:today|yesterday)$/.test(d) ? '' : ' on'} ${d}.`; };
 function lineText(c: Ctx, t: Thing): string {
   if (t.line!.unit === 'cycle') return upper(cycleText(c, t) ?? P.noneYet);
   const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? P.marked(value) : P.noneMarked; if (!at || !value) return [t.target ? L.aiming(c.f.amount(t.target.value, u, { decimals: t.decimals }), long(c, t.target.by)) : '', t.line!.kind === 'fund' ? P.howMuchThere : P.firstPoint].filter(Boolean).join(' ');
   // One or two readings are no average of anything.
   if (!held(t) && !t.target && at.is === 'mean' && readings(c, t) < 3) return `${upper(value)}.`; if (at.is === 'total' && !at.n) return `${upper(P.noneNoted(`in ${c.f.month(c.today, { long: true })}`))}.`;
-  if (!t.target) return at.is === 'last' ? `${value} on ${spoken(c.f, at.day, c.today)}.` : at.is === 'balance' ? `${value}, ${ofDay(c, at)}.` : at.is === 'mean' ? P.lately(value) : `${upper(value)}.`;
+  if (!t.target) return at.is === 'last' ? onDay(c, value, at.day) : at.is === 'balance' ? `${value}, ${ofDay(c, at)}.` : at.is === 'mean' ? P.lately(value) : `${upper(value)}.`;
   const p = path(c.s, t, c.today), aim = c.f.amount(t.target.value, u, { decimals: t.decimals }), by = long(c, t.target.by);
   if (at.v >= t.target.value && (held(t) || t.target.value > (startOf(c.s, t, c.today)?.v ?? Infinity))) return P.reached(value, aim);
   if (at.is === 'balance') return `${c.f.amount(at.v, u, { decimals: t.decimals })} of ${aim}. ${p && p.short > 0 ? P.shortBy(c.f.amount(p.short, u, { decimals: t.decimals }), by) : P.courseFor(by)}`;

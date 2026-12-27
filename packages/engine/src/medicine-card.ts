@@ -101,5 +101,5 @@ export function fileCard(c: Ctx, rows: CardRow[], from: Id, home: string): Next[
   }
   return recs.size ? [...recs.values()] : undefined;
 }
-/** The two answers beside the card, for every place that shows an open question: the bell, the day, a notice. A new medicine that waits for its "Right" calls at its own hours, so that it is not forgotten. */
-export const asksRight = (rows: CardRow[]): Asks => ({ text: L.medicineRight, options: [{ key: 'right', label: L.right }, { key: 'leave', label: L.notNow }], rings: [...new Set(rows.flatMap((r) => (r.how === 'set' ? r.now.times : [])))].sort() });
+/** What stands for the card wherever it is not drawn itself: on the day, and in a notice. There is no "Right" there, because nobody confirms a medicine that they cannot see. A new one that waits calls at its own hours, so that it is not forgotten. */
+export const asksRight = (rows: CardRow[]): Asks => ({ text: L.medicineRight, options: [{ key: 'look', label: L.lookAtIt }, { key: 'leave', label: L.notNow }], rings: [...new Set(rows.flatMap((r) => (r.how === 'set' ? r.now.times : [])))].sort() });

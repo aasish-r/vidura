@@ -126,7 +126,7 @@ export const L = {
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
-  medicineRight: 'Is this right? Nothing changes before you say so.', right: 'Right', notNow: 'Not now',
+  medicineRight: 'Is this right? Nothing changes before you say so.', lookAtIt: 'Look at it', notNow: 'Not now',
   nothingChanged: 'I changed nothing. What rang before rings on.', stillMissing: 'One thing is still missing.', notTwice: 'Two of the same would ring at one time. Nothing has changed.',
   medicinesStand: (n: number) => (n > 1 ? 'They stand as you said.' : 'It stands as you said.'),
   lastLikeThis: 'After the last one like this, you said',

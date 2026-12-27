@@ -27,7 +27,7 @@ test('without an hour, a name or a day that can come nothing is filed, and the r
 });
 test('a form that is none is asked for and never guessed', () => {
   assert.equal(medicineAct({ do: 'medicine', how: 'double' }), undefined); assert.equal(medicineAct('take Telma'), undefined);
-  assert.deepEqual(medicineAct({ do: 'medicine', how: 'set', name: 'Telma', times: ['9 am', '21:00'], on: [1, 9], from: '2026-13-40', until: '2026-12-30' }), { do: 'medicine', how: 'set', name: 'Telma', times: ['21:00'], on: [1], until: '2026-12-30', unsure: ['times', 'days', 'from'] });
+  assert.deepEqual(medicineAct({ do: 'medicine', how: 'set', name: 'Telma', times: ['9 am', '21:00', '25:70'], on: [1, 9], from: '2026-13-40', until: '2026-12-30' }), { do: 'medicine', how: 'set', name: 'Telma', times: ['21:00'], on: [1], until: '2026-12-30', unsure: ['times', 'days', 'from'] });
 });
 test("somebody else's stands under their name, beside one's own of the same name, and each is changed by itself", async () => {
   const l = await life(); l.right(l.rows({ name: 'Telma', times: ['09:00'] }, { name: 'Telma', who: 'Amma', times: ['20:00'] })); assert.deepEqual(l.on().sort(), ["Amma's Telma 20:00", 'Telma 09:00']);
@@ -57,9 +57,13 @@ test('a sign that is on no record changes nothing: it is a new one, and its name
 });
 test('the card stands with its sentence: "Right" files what was set on it, "Not now" nothing, and what has changed meanwhile is shown first', async () => {
   const open = async (l: Awaited<ReturnType<typeof life>>, id: string, ...acts: Partial<MedicineAct>[]) => { const rows = l.rows(...acts); l.e.change(() => l.e.store.commit(l.c().w.me, [{ id, act: 'said', by: 'me', via: 'said', made: l.c().now, when: { day: l.c().today, start: l.c().now }, state: 'done', effects: [], text: 'invented', reply: { state: 'asking', medicines: rows, question: asksRight(rows) } } as never])); await l.e.idle(); return l.e.once('turn', { id }); };
-  const l = await life(), t = await open(l, 'one', { name: 'Telma', times: ['09:00'] }, { name: 'Metformin' }); assert.equal(t.state, 'asking'); assert.equal(t.medicines?.rows.length, 2); assert.deepEqual(t.question?.options.map((o) => o.label), ['Right', 'Not now']);
-  assert.equal((await l.e.run({ do: 'choose', turn: 'one', key: 'right' })).ok, false, 'an hour is missing'); assert.deepEqual(l.on(), []);
+  const l = await life(), t = await open(l, 'one', { name: 'Telma', times: ['09:00'] }, { name: 'Metformin' }); assert.equal(t.state, 'asking'); assert.equal(t.medicines?.rows.length, 2); assert.deepEqual(t.question?.options.map((o) => o.label), ['Look at it', 'Not now']);
+  // On the day it is one question on top, with no "Right" where the card is not seen, and no button does it.
+  assert.deepEqual((await l.e.once('day', { day: D })).asks?.map((x) => x.options.map((o) => o.key)), [['look', 'leave']]); for (const key of ['right', 'look']) assert.equal((await l.e.run({ do: 'choose', turn: 'one', key })).ok, false, key); assert.deepEqual(l.on(), []);
+  // And it calls at the hour of the new one, without its name.
+  const calls = (await agenda(l.e)).entries.filter((x) => new Date(x.at + 19_800_000).toISOString().slice(11, 16) === '09:00'); assert.ok(calls.length > 0); assert.ok(!JSON.stringify(calls).includes('Telma'));
+  assert.equal((await l.e.run({ do: 'medicines', turn: 'one', rows: [{ key: 'm1' }, { key: 'm2' }] })).ok, false, 'an hour is missing'); assert.deepEqual(l.on(), []);
   const d = await l.e.run({ do: 'medicines', turn: 'one', rows: [{ key: 'm1', times: ['08:30'], dose: '40 mg' }, { key: 'm2', off: true }] }); assert.ok(d.ok); assert.deepEqual(l.on(), ['Telma 40 mg 08:30']); assert.equal((await l.e.once('turn', { id: 'one' })).state, 'done'); assert.ok((await l.e.run({ do: 'undo', change: d.change! })).ok); assert.deepEqual(l.on(), []);
   l.right(l.rows({ name: 'Telma', times: ['09:00'] })); await open(l, 'two', { how: 'change', ref: 'M1', times: ['10:00'] }); assert.ok((await l.e.run({ do: 'medicines', turn: 'two', rows: null })).ok); assert.deepEqual(l.on(), ['Telma 09:00']);
-  await open(l, 'three', { how: 'change', ref: 'M1', times: ['10:00'] }); l.right(l.rows({ how: 'change', ref: 'M1', times: ['11:00'] })); const late = await l.e.run({ do: 'choose', turn: 'three', key: 'right' }); assert.equal(late.ok, false); assert.deepEqual(l.on(), ['Telma 11:00']); assert.deepEqual((await l.e.once('turn', { id: 'three' })).medicines?.rows[0].before?.times, ['11:00']);
+  await open(l, 'three', { how: 'change', ref: 'M1', times: ['10:00'] }); l.right(l.rows({ how: 'change', ref: 'M1', times: ['11:00'] })); const late = await l.e.run({ do: 'medicines', turn: 'three', rows: [{ key: 'm1' }] }); assert.equal(late.ok, false); assert.deepEqual(l.on(), ['Telma 11:00']); assert.deepEqual((await l.e.once('turn', { id: 'three' })).medicines?.rows[0].before?.times, ['11:00']);
 });

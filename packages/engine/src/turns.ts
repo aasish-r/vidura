@@ -351,7 +351,8 @@ export function turnsOf(o: Told): Turns {
       const { hands } = handsFor(id, undefined, at, () => {}), a = await putIt(h.text, hands), { put: _, ...page } = r.care; if (!a?.change) return { ok: false };
       write(id, { ...r, care: { ...page, filed: true }, change: a.change, deeds: a.deeds }); return { ok: true, change: a.change };
     }
-    if (r.medicines) return key === 'right' ? medicines(id, r.medicines.map((x) => ({ key: x.key }))) : key === 'leave' ? medicines(id, null) : { ok: false };
+    // "Right" comes from the card alone, with its rows. No button elsewhere confirms a medicine that is not on the screen.
+    if (r.medicines) return key === 'leave' ? medicines(id, null) : { ok: false, line: L.medicineRight };
     if (r.weigh) return pickWay(id, key);
     // "See how it fits", on the answer to a task that is on the list already.
     if (key === 'fit' && r.fit && !r.look) { const m = await aheadOf(), l = m.fit(listed(o.ctx()), r); if (!l) return { ok: false }; write(id, { ...r, look: l, shows: { view: 'ahead', in: { turn: id } } }); return { ok: true }; }

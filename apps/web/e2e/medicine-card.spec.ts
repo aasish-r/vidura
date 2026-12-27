@@ -17,7 +17,7 @@ const ROWS: CardRow[] = [
   row('m4', 'change', { of: 'metformin', now: now({ name: 'Metformin', dose: '500 mg', times: ['08:00', '21:00'] }), before: now({ name: 'Metformin', dose: '500 mg', times: ['14:00', '20:00'] }) }),
   row('m5', 'end', { of: 'pan', now: now({ name: 'Pan', dose: '40', times: ['07:00'] }), before: now({ name: 'Pan', dose: '40', times: ['07:00'] }) }),
 ];
-const open = async (page: Page, rows: CardRow[]) => { await stands(page, 'turn', { id: 'one', said: 'Doctor changed everything today', at: 'Monday, 18:00', state: 'asking', became: [], question: { text: 'Is this right? Nothing changes before you say so.', options: [{ key: 'right', label: 'Right' }, { key: 'leave', label: 'Not now' }] }, medicines: { rows, today: '2026-12-28', people: [{ id: 'amma', name: 'Amma' }, { id: 'kiran', name: 'Kiran' }] } }); await page.goto('/?demo#/turn/one'); await expect(page.locator('.medicine-card')).toHaveCount(rows.length); };
+const open = async (page: Page, rows: CardRow[]) => { await stands(page, 'turn', { id: 'one', said: 'Doctor changed everything today', at: 'Monday, 18:00', state: 'asking', became: [], question: { text: 'Is this right? Nothing changes before you say so.', options: [{ key: 'look', label: 'Look at it' }, { key: 'leave', label: 'Not now' }] }, medicines: { rows, today: '2026-12-28', people: [{ id: 'amma', name: 'Amma' }, { id: 'kiran', name: 'Kiran' }] } }); await page.goto('/?demo#/turn/one'); await expect(page.locator('.medicine-card')).toHaveCount(rows.length); };
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 test('a whole prescription on one card: each fact is there, what is missing stops "Right", and one tap puts it right', async ({ page }, info) => {

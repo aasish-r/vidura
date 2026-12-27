@@ -91,7 +91,7 @@ test('at another address of ours nothing is offered, one line leads to the one t
   await expect(line.getByRole('link', { name: 'vidura.day' })).toHaveAttribute('href', 'https://vidura.day/#/reads'); await fits(page); await line.scrollIntoViewIfNeeded(); await page.screenshot({ path: `pictures/${info.project.name}-mail-elsewhere.png`, fullPage: true });
   await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(line).toBeVisible({ timeout: 20_000 }); expect(g.asked).toEqual([]); expect(went.asked).toEqual([]);
 });
-test('without a client id there is no mail anywhere, and /m reads nothing', async ({ page }) => { for (const at of ['/#/reads', '/m#x']) { await page.goto('/privacy'); await page.goto(at); if (at !== '/#/reads') await page.goto('/#/reads'); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0); } });
+test('without a client id there is no mail anywhere, and /m reads nothing', async ({ page }) => { for (const at of ['/#/reads', '/m#x']) { await page.goto('/privacy'); await page.goto(at); if (at !== '/#/reads') await expect(page).toHaveURL(/\/#\/reads$/); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0); } });
 test.describe('with the worker that keeps the files', () => {
   test.use({ serviceWorkers: 'allow' });
   test('it leaves the address of the mail alone, or the page there never gets its right to speak to Gmail; nothing of it is kept', async ({ page, browserName }) => {

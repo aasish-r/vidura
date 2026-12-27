@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { isThing, addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -9,7 +9,7 @@ import { cardLines, ON_CARD } from './answers/known.ts';
 import { spoken, weekday } from './format.ts';
 import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
 import { L } from './lines.ts';
-import { replyOf, WENT, wentMark } from './reply.ts';
+import { AGAIN, AGREES, agrees, replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
 import { sameMarks } from './since-said.ts';
 import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './twins.ts';
@@ -29,7 +29,8 @@ const save = (c: Ctx, next: (Rec | { id: Id; gone: true })[], by: Id = c.w.me): 
 
 /** How it was before it was ticked, for a tick that is taken off again. As the log has it; after thirty days, as the rule or its own plan gives it. */
 function unticked(c: Ctx, h: Happening): Happening {
-  const at = [...c.s.history.fresh()].filter((x) => x.say !== EVENED && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
+  const at = [...c.s.history.fresh()].filter((x) => x.say !== EVENED && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), gone = !!at?.ops.some((o) => o.id === h.id && o.f === 'gone' && o.was),       // a move that was taken back still lies in the day it had made, and is no plan
+    was = (f: 'when' | 'slot') => gone ? undefined : at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
   const { slot: _, ...rest } = h, [when, slot] = [was('when'), was('slot')], open = { ...rest, state: 'planned' as const, ...(h.effects.some((e) => e.unit === 'dose' && e.n !== 1) ? { effects: h.effects.map((e) => (e.unit === 'dose' ? { ...e, n: 1 } : e)) } : {}) },   // the number of a mark goes with the mark
     planned = (slot ? slot.was : h.slot) as Day | undefined, kept = planned ? { slot: planned } : {};
   if (when?.was) return { ...open, ...kept, when: when.was as Happening['when'] };
@@ -169,7 +170,9 @@ export function forget(c: Ctx, asked: Id[], by?: Id): Happening[] {
   const names = (q: Asks | undefined): boolean => !!q && (q.options.some((o) => o.deeds?.some((d) => d.do === 'forget' && d.id !== undefined && all.has(d.id))) || !!q.next?.some(names));
   const requests = [...c.s.haps()].filter((h) => said(h) && !all.has(h.id) && names(replyOf(h)?.question));
   const went = [...ids, ...requests.map((h) => h.id)].some((id) => { return sentOf(c.s.get(id)).length > 0; });
-  c.s.forget([...ids, ...requests.map((h) => h.id)], c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
+  // The mails that told of a payment are forgotten with it, by their ids: else the next reading, here or on another device, would write it down again.
+  const mails = ids.flatMap((id) => { const r = c.s.get(id); return r && !isThing(r) ? (r.from ?? []).filter((s) => s.id.startsWith('mail:')).map((s) => s.id) : []; });
+  c.s.forget([...ids, ...requests.map((h) => h.id), ...new Set(mails)], c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
   if (requests.length) c.s.commit(c.w.me, requests.map((h): Happening => ({ id: h.id, act: 'said', seed: c.id(), by: h.by, via: 'said', text: L.askedToForget, state: 'done', effects: [], when: h.when, reply: { state: 'done', line: L.forgotten(!!c.joined) } })));
   return left.filter((h) => !requests.includes(h));
 }
@@ -209,7 +212,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'medicines' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'letGo' | 'gap' | 'appWord' | 'appsRight' | 'takeOut' | 'focus' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'medicines' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'letGo' | 'gap' | 'appWord' | 'appsRight' | 'takeOut' | 'focus' | 'mail' | 'took' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {
@@ -266,7 +269,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       const mine = next.id === t.id ? [] : [...c.s.haps()].filter((h) => h.byPlace?.place === t.id && h.state === 'planned').map((h) => ({ ...h, byPlace: { ...h.byPlace!, place: next.id } }));
       return { ...save(c, [next, ...mine, ...(next.id === t.id ? [] : [{ id: t.id, gone: true as const }])]), line: L.placeKnown(t.name) };
     }
-    case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped',
+    case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped', ...(cmd.source === 'model' && cmd.on ? { text: old?.state === 'open' && !agrees(old) ? AGAIN : agrees(old) ? old!.text! : AGREES } : {}),
       // Which device answers is the one whose yes was the last. A yes on a second device says the same as the first, so it needs a mark of its own, or both would answer.
       ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}), ...(cmd.source === 'calendar' && !cmd.on && old?.text ? { text: '' } : {}) } as Thing,
       // Switched off, nothing of the calendar stays behind. It is one change with the switch, so one Undo brings both back.

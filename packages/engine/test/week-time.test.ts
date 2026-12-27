@@ -6,7 +6,7 @@ import { createEngine, type Host } from '../src/host.ts';
 import type { Fact, What } from '../src/phone.ts';
 
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), NOW = ist('2026-12-17', '16:42'), none = async () => null, base = { by: 'me', via: 'said' as const, made: '2026-12-01T10:00' };
-const life = (at: () => number = () => NOW): Host => createEngine({ clock: at, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
+const life = (at: () => number = () => NOW): Host => createEngine({ rules: true, clock: at, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
 let n = 0; const fact = (w: What): Fact => ({ id: `f${++n}`, at: NOW, ...w } as Fact), put = (e: Host, ...r: Rec[]) => e.change(() => e.store.commit('me', r));
 const did = (id: string, text: string, day: string, start: string | undefined, minutes: number, more: object = {}): Rec => ({ id, act: 'do', by: 'me', via: 'said', state: 'done', text, when: { day, ...(start ? { start: `${day}T${start}` } : {}), minutes }, effects: [], ...more }) as Rec;
 const D = '2026-12-15', time = (e: Host) => e.once('time', {});

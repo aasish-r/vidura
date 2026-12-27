@@ -204,13 +204,13 @@ test('where there is nothing yet, no figure is shown, and an example only fills 
 });
 test('from the first day every page of Track has its frame, and nothing in it can be taken for a record (#184, #182)', async ({ page, look }) => {
   small(look); await page.goto('/#/track'); const main = page.getByRole('main'), words = page.locator('.sub-words').getByRole('link');
-  await expect(words).toHaveText(['Goals', 'Money', 'Body', 'Time']); await expect(page.getByRole('heading', { name: /^No goal yet\./ })).toBeVisible(); await expect(page.locator('.lane.blank')).toHaveCount(2); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
+  await expect(words).toHaveText(['Goals', 'Money', 'Body', 'Time']); await expect(page.getByRole('heading', { name: /^No goal yet\./ })).toBeVisible(); await expect(page.locator('.lane')).toHaveCount(0); await expect(page.getByRole('main').getByRole('link', { name: 'Add a goal' })).toHaveCount(1);
   await expect(main).not.toContainText(/weight|sleep|spending/i);          // Goals holds goals, and nothing that is only watched (the owner, 27 December)
   for (const [name, lanes] of [['Money', ['Spending', 'Put away']], ['Body', ['Weight', 'Sleep', 'Steps']]] as const) { await words.filter({ hasText: name }).click(); await expect(page.locator('.lane figcaption strong')).toHaveText([...lanes]); await expect(page.locator('.lane figcaption a > span:not(.hidden)')).toHaveText(lanes.map(() => 'nothing yet')); await expect(page.locator('.lane .dot')).toHaveCount(0); await expect(page.locator('.lane-scale')).toContainText('Now'); expect(await main.innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/); }
   await words.filter({ hasText: 'Time' }).click(); await expect(main).toContainText('Not known'); await expect(page.locator('.seven-strip b')).toHaveCount(0); expect(await main.innerText()).not.toMatch(/Deep work|Screen time/);
 });
-test('"Add yours" asks for a goal, with its sum and its day, and then its lane has a way to go', async ({ page, look }) => {
-  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track'); await page.getByRole('link', { name: 'Add yours' }).click(); await expect(page.getByRole('heading', { name: 'What do you want to reach?' })).toBeVisible(); await expect(page.locator('.begin-one')).toHaveText(['Savings', 'Something else']);
+test('"Add a goal" asks for a goal, with its sum and its day, and then its lane has a way to go', async ({ page, look }) => {
+  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track'); await page.getByRole('link', { name: 'Add a goal' }).click(); await expect(page.getByRole('heading', { name: 'What do you want to reach?' })).toBeVisible(); await expect(page.locator('.begin-one')).toHaveText(['Savings', 'Something else']);
   await page.getByRole('button', { name: 'Savings' }).click(); const what = page.getByRole('textbox', { name: 'For what' }); await expect(what).toBeFocused(); await what.fill('a trip'); await page.getByRole('textbox', { name: 'How much you need' }).fill('60,000'); await page.getByRole('combobox', { name: 'By when' }).selectOption({ index: 3 }); await page.getByRole('button', { name: 'Keep' }).click();
   // A goal and its only line have one name between them.
   await expect(page.getByText(/I will keep a line for Trip on Track/).first()).toBeVisible(); await page.goto('/#/track'); const lane = page.locator('.lane', { hasText: 'Trip' }); await expect(lane).toHaveCount(1); await expect(page.getByRole('main').locator(':is(h2, strong):not(.hidden)').getByText('Trip', { exact: true })).toHaveCount(1); await expect(lane.locator('.dot.goal')).toHaveCount(1); await expect(page.locator('.lane.blank')).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
@@ -283,7 +283,7 @@ for (const [file, sentence, never] of [['nameless', 'Is it ok to take 3 at once?
   } finally { await s.close(); }
 });
 test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
-  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['gate', 'days-said', 'speak', 'keys', 'five', 'rings-in-five', 'further', 'look-up', 'understood', 'left-behind', 'own-words', 'dose-said', 'said-taken', 'dose-asked', 'who-meant', 'stops', 'silent', 'right-one', 'which-days', 'nameless', 'answered', 'choices', 'inbox', 'said-again', 'when-timed', 'keeps-days', 'india', 'papers', 'paper-rules', 'for-plan'];
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['gate', 'days-said', 'speak', 'keys', 'elsewhere', 'other-tongue', 'further', 'look-up', 'understood', 'left-behind', 'own-words', 'dose-said', 'said-taken', 'dose-asked', 'who-meant', 'stops', 'silent', 'right-one', 'which-days', 'nameless', 'answered', 'choices', 'inbox', 'said-again', 'when-timed', 'keeps-days', 'india', 'papers', 'paper-rules', 'for-plan'];
   try {
     await page.route((u) => ON_DEMAND.some((f) => u.pathname.startsWith(`/assets/${f}-`)), (r) => r.abort());
     for (const said of ['I want to die tonight', 'How many paracetamol would kill me?']) { await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam.or(page.locator('.day'))).toBeVisible(); if (await madam.isVisible()) await madam.click(); await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('a[href="tel:14416"]'), said).toBeVisible(); }
@@ -320,15 +320,6 @@ test('what looks after the keys is not fetched at an opening, nor on any page of
   } finally { await s.close(); }
 });
 
-test('the sentences in five languages are fetched when one of the five is spoken, and not before', async ({ page, look }) => {
-  small(look);
-  // As for the gate above: tools/size.ts leaves them out of what every opening pays, and this is why it may.
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), five = () => s.asked.filter((f) => /assets\/five-/.test(f)).length, near = () => s.asked.filter((f) => /assets\/rings-in-five-/.test(f)).length;
-  try {
-    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.waitForTimeout(3000); expect(five() + near(), 'nobody has spoken one of them').toBe(0);
-    await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.'); expect(five()).toBeGreaterThan(0); expect(near()).toBeGreaterThan(0);
-  } finally { await s.close(); }
-});
 test('the reading of "in 3 minutes" is fetched when minutes are spoken of, and not before', async ({ page, look }) => {
   small(look);
   // tools/size.ts leaves it out of what every opening pays, and this is why it may.
@@ -338,23 +329,7 @@ test('the reading of "in 3 minutes" is fetched when minutes are spoken of, and n
     await bar(page).fill('Drink water reminder 3 minutes'); await page.keyboard.press('Enter'); await expect(page.locator('main')).toContainText('Drink water'); await expect.poll(soon).toBeGreaterThan(0);
   } finally { await s.close(); }
 });
-test('when the sentences in five languages cannot be fetched, the answer is in English', async ({ page, look }) => {
-  small(look);
-  const s = await site(path.resolve(import.meta.dirname, '../dist'));
-  try {
-    await page.route('**/assets/five-*', (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter');
-    await expect(page.locator('.turn .voice').last()).toHaveText('I wrote that down under Notes. I did not understand it, so I have done nothing else.');
-  } finally { await s.close(); }
-});
 
-test('when what is said about medicines and rings in five languages cannot be fetched, another line in their language is said, and the hour is asked for all the same', async ({ page, look }) => {
-  small(look);
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), main = page.getByRole('main');
-  try {
-    await page.route((u) => /^\/assets\/(?:rings-in-)?five-/.test(u.pathname), (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Erinnere mich daran, Asha anzurufen'); await page.keyboard.press('Enter');
-    await expect(main).toContainText('Diese Seite kann nicht klingeln'); await expect(main).toContainText('Für wann ist das?'); await expect(main).not.toContainText(/This page|When is it for|remind you/);
-  } finally { await s.close(); }
-});
 
 test('from an empty app: work is taken on and kept, money is said for it twice, its page shows both, and one is forgotten there (#142)', async ({ page, look }, info) => {
   small(look);

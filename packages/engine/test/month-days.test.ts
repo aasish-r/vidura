@@ -9,7 +9,7 @@ import { yes } from './medicines.ts';
 
 const START = Date.parse('2026-12-17T14:00:00+05:30');
 function life(acts?: Partial<Act>[], start = START) {
-  let now = start; const e = createEngine({ clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: acts.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
+  let now = start; const e = createEngine({ rules: true, clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: acts.map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
   const all = (to: string) => e.store.between('2026-12-17', to as never).filter((h) => h.when.start && h.state === 'planned').map((h) => h.when.start!).sort();
   return { e, all, to: (iso: string) => { now = Date.parse(`${iso}:00+05:30`); }, say: async (words: string) => { await e.run({ do: 'connect', source: 'model', on: !!acts }); const t = await e.say(words); await e.idle(); return e.once('turn', { id: t.id }); } };
 }
@@ -100,5 +100,5 @@ test('for how long and until when are no day of the month: that is not asked, no
 });
 test('who said so is not whose it is', async () => { const l = life(), t = await l.say('Take Aspirin at month end at 8 pm, Amma said so'); assert.match(t.question!.text, /[^’'s] Aspirin, at 20:00/); assert.doesNotMatch(t.question!.text, /Amma's/); });
 test('in Spanish and German, a last day beside a name that nobody knows is on every button', async () => {
-  for (const words of ['Recuérdame tomar Metotrexato el último día de cada mes a las 9:00', 'Erinnere mich am letzten Tag jeden Monats um 9 Uhr an Methotrexat']) { const l = life(), t = await l.say(words), own = labels(t).filter((x) => /\d/.test(x)); assert.ok(own.length && own.every((x) => /último día|letzten Tag/.test(x)), told(t)); await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); await l.e.idle(); assert.deepEqual(l.all('2027-03-01'), ENDS.slice(0, 3), told(t)); }
+  for (const words of ['Recuérdame tomar Metotrexato el último día de cada mes a las 9:00', 'Erinnere mich am letzten Tag jeden Monats um 9 Uhr an Methotrexat']) { const l = life(), t = await l.say(words), own = labels(t).filter((x) => /\d/.test(x)); assert.ok(own.length && own.every((x) => /every month on the last day/.test(x)), told(t)); await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); await l.e.idle(); assert.deepEqual(l.all('2027-03-01'), ENDS.slice(0, 3), told(t)); }
 });

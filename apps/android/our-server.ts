@@ -25,7 +25,7 @@ export async function ourServer(host: string, base = 4270): Promise<OurServer> {
   const ask = async <T>(what: string) => { const r = await fetch(`http://127.0.0.1:${base + 10}/${what}`); if (!r.ok) throw new Error(await r.text()); return await r.json() as T; };
   await ask(`limits/${encodeURIComponent(JSON.stringify({ APP_HOST: host }))}`);
   const kept = new Map<string, Uint8Array>(), seeds = { load: async (w: string) => kept.get(w) ?? null, save: async (w: string, s: Uint8Array) => { kept.set(w, s); } } as unknown as Joins['seeds'];
-  const other = createEngine({ clock: () => Date.now(), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', files: true, sql: nodeSql(), joins: { base: door, host, name: 'A computer', seeds, transport: httpTransport(door), post: async () => ({ no: 'resting' }), send: async () => ({ ok: false }) } });
+  const other = createEngine({ rules: true, clock: () => Date.now(), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', files: true, sql: nodeSql(), joins: { base: door, host, name: 'A computer', seeds, transport: httpTransport(door), post: async () => ({ no: 'resting' }), send: async () => ({ ok: false }) } });
   return {
     other, ask,
     async answer({ requestId, request: q }) {

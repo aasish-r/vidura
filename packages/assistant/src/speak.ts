@@ -4,7 +4,7 @@ import { nearOf } from './care.ts';
 import type { Day, Fact } from '@vidura/core';
 import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
 import { readsOut, tame, wayOut } from './guard.ts';
-import { type Claimed, claimed, SPEAKS } from './abroad.ts';
+
 import { asThing, COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { atSight, type Careful, kindOf, ours, unfit, words as carefulWords } from './careful.ts';
@@ -15,7 +15,7 @@ import { gone, type Mask, STAND_IN, unended } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
 export { gap } from './moments.ts';
 import { smallSaid } from './numbers.ts';
-import { bareNames, codeOf, english, looksEnglish, named, readable, strays, unitsAs } from './tongues.ts';
+import { bareNames, codeOf, named, readable, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
 import { grief, lines, TENDER, tender } from './tender.ts';
@@ -31,11 +31,6 @@ const OF_ROOM = /(?<!\p{L})(?:(?:has|have|is|there['’]?s|got) (?:the )?(?:room
 const mood = (gentle: boolean, lost: boolean) => (lost ? 'grief' : gentle ? 'gentle' : '');
 const one = (s: string, max: number) => s.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ').slice(0, max);
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
-const LANG = (v: Voice) => (claimed(v.other) ? SPEAKS[v.other as Claimed] : v.lang === 'hi' ? 'Hinglish or English' : 'English');
-/** They wrote in Telugu or Marathi with Latin letters, and the phone took it for Hindi. Nobody is answered in Hindi unasked: the line is English then, and says so. */
-const heardAs = (v: Voice, tongue: string, said = ''): Voice => { if (english.only) return v; const code = codeOf(tongue); if (v.lang === 'en' && !v.other && claimed(code) && !v.reads && !looksEnglish(said)) return { address: v.address, lang: 'en', other: code };
-  // The phone took Spanish for Portuguese. The model read the whole sentence, and the phone counts small words that both have.
-  if (v.other && claimed(code) && code !== v.other) return { ...v, other: code }; return v.lang === 'hi' && !v.other && code && !['hi', 'en', 'ur'].includes(code) && !claimed(code) ? { address: v.address, lang: 'en', reads: code } : v; };
 /** The language that code writes a value in: theirs in a line of the model's, and one of Vidura's two in a fixed line. */
 const spoken = (v: Voice) => v.other ?? v.lang;
 
@@ -139,10 +134,10 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   const began = performance.now(), soon = () => performance.now() - began < 6000;
   const r = await send('weigh', {
     choice: asks(asking, mask), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260) + (lost ? '' : besides(said, asking, w, mask, h.me.currency)) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
-    ...earlier, ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
+    ...earlier, ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: 'English', mood: mood(gentle, lost),
   }, [...took, ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] })), ...(before?.why && any.length ? [{ field: 'form', of: any }] : [])]);
   if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
-  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', real = heardAs(v, tongue, asked);
+  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', real = v;
   // The model knew the language and the phone did not. Where its line is in that language it stands; where it is in another one, it is asked once more, and told which.
   if (real !== v) { const got = await weigh(asked, given, h, mask, async () => r, real, NOT_AGAIN); return { ...(got.why ? await weigh(asked, given, h, mask, send, real, { line: String(o.line ?? ''), why: got.why }) : got), voice: real }; }
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
@@ -198,7 +193,7 @@ async function beside(kind: Careful, was: Input<'weigh'>, plain: Weighing, asked
   if (!table && ours(kind, said, table) === say('care', {}, said)) return done(said, { bare: true });
   const r = await send('careful', { kind: { sign: 'law', going: 'body', easy: 'money', secret: 'money', today: 'money' }[kind as string] ?? kind, ours: ours(kind, { ...said, lang: 'en', other: undefined }, table), choice: was.choice, ...(facts ? { facts } : {}), lang: was.lang }, took);
   if (!r.ok) return done(said);
-  const o = r.out as { line?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', at = plainVoice(heardAs(v, tongue, asked)), voiced = { tongue, ...(at.other !== v.other || at.reads !== v.reads || at.lang !== v.lang ? { voice: at } : {}) };
+  const o = r.out as { line?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', at = plainVoice(v), voiced = { tongue, ...(at.other !== v.other || at.reads !== v.reads || at.lang !== v.lang ? { voice: at } : {}) };
   const all = typeof o?.line === 'string' ? o.line.trim() : '', written = stops(all).split(/(?<=[.!?؟।])\s+/)[0] ?? ''; if (!written) return done(at, voiced);
   const lang = spoken(at), values = Object.fromEntries(given.facts.flatMap((f) => { const x = shownAs(f, h, lang, asked); return x ? [[f.id, x]] : []; })), put = mask.show(written), text = at.other ? put.text : readable(put.text), heard = [was.choice ?? '', facts ?? ''];
   const faults = [...unfit(written), ...(await checking()).lineFaults(written, facts ? given.facts.filter((f) => f.value || f.theirs).map((f) => f.id) : [], [], heard, lang, was.choice ?? '', []), ...put.bad, ...unfounded(written, given.facts, asked), ...(strays(at.other ? text : theirs(written, asked), lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(text, values, at, lang)), ...readsOut(text, given.facts.map((f) => f.text)), ...(wronglyIll(written, heard, (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : [])];
@@ -276,7 +271,7 @@ export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask
     const sorted = [...found].sort((a, b) => (`${a.at} ${a.text}` < `${b.at} ${b.text}` ? -1 : 1)).slice(0, 6), days = [...new Set(sorted.map((f) => f.at.slice(0, 10) as Day))];
     return { line: l.sums.length ? firstFigure() : days.map((d) => say('plainRecord', { day: cap(moment(d, today, { ...o, exact: true }).text), text: sorted.filter((f) => f.at.slice(0, 10) === d).map((f) => tame(one(f.text, 120))).join('; ') }, plainVoice(speaker))).join('. '), show: all, none: false };
   }
-  const r = await send('recall', { question: asks(mask.hide(said), mask), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v).replace(' or English', ''), mood: mood(gentle, lost) },
+  const r = await send('recall', { question: asks(mask.hide(said), mask), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: 'English', mood: mood(gentle, lost) },
     [...found.map((f, row) => ({ field: 'found', row, of: [f.id] })), ...l.sums.map((s, row) => ({ field: 'sums', row, of: s.of ?? [] }))]);
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown; tongue?: unknown }, tongue = typeof got?.tongue === 'string' ? got.tongue.slice(0, 30) : '', written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) };

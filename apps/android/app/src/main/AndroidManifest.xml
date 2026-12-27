@@ -21,6 +21,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- "What pulled you here?", during a focus the person started: a watcher that runs only then, and the leave to ask over the app that was opened. The second is given on a page of the settings, or not at all. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -64,7 +68,7 @@
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
-            <!-- An invitation, and the link that joins a second device. Android checks with the address that they are ours. -->
+            <!-- An invitation, the link that joins a second device, and the link to a group. Android checks with the address that they are ours. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -73,6 +77,7 @@
                 <data android:host="${host}" />
                 <data android:path="/i" />
                 <data android:path="/link" />
+                <data android:path="/with" />
             </intent-filter>
         </activity>
 
@@ -96,6 +101,11 @@
         </receiver>
 
         <receiver android:name=".PlaceReceiver" android:exported="false" />
+
+        <receiver android:name=".FocusReceiver" android:exported="false" />
+        <service android:name=".FocusService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Runs only during a focus that the person started, and ends with it. It sees which app comes to the front and asks what pulled them there, when it is one they marked themselves." />
+        </service>
 
         <service android:name=".SayTile" android:exported="true" android:label="@string/tile" android:icon="@drawable/ic_mark" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>

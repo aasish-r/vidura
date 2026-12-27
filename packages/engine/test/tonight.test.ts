@@ -6,7 +6,7 @@ import { createEngine } from '../src/host.ts';
 import { agenda } from './medicines.ts';
 
 async function said(words: string, now = '2026-12-17T10:00') {
-  const e = createEngine({ clock: () => Date.parse(`${now}:00+05:30`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) } as never); await e.run({ do: 'connect', source: 'model', on: false });
+  const e = createEngine({ rules: true, clock: () => Date.parse(`${now}:00+05:30`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) } as never); await e.run({ do: 'connect', source: 'model', on: false });
   const t = await e.say(words); await e.idle(); const at = (n: number) => new Date(n + 19_800_000).toISOString().slice(5, 16), rings = (await agenda(e)).entries.filter((x) => !x.after && !x.id.startsWith('open/')).map((x) => at(x.at)), offers = (t.question?.options ?? []).flatMap((o) => /\d\d:\d\d/.exec(o.label)?.[0] ?? []);
   return { e, t, rings, offers, all: () => e.store.between('2026-12-17', '2027-01-31').filter((h) => h.state === 'planned' && h.when.start).map((h) => h.when.start) };
 }

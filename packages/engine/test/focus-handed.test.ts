@@ -6,7 +6,7 @@ import { begin, stop } from './on-now.ts';
 import type { Agenda, Fact } from '../src/phone.ts';
 
 async function life(at = '2026-12-22T10:00') {
-  let t = Date.parse(`${at}:00+05:30`), n = 0; const sent: string[] = [], e = createEngine({ clock: () => t, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (x: unknown) => { sent.push(JSON.stringify(x)); return { ok: false, why: 'late' }; }) as never });
+  let t = Date.parse(`${at}:00+05:30`), n = 0; const sent: string[] = [], e = createEngine({ rules: true, clock: () => t, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (x: unknown) => { sent.push(JSON.stringify(x)); return { ok: false, why: 'late' }; }) as never });
   await e.run({ do: 'connect', source: 'model', on: false }); const c = e.ctx(), base = { by: c.w.me, via: 'measured' as const, made: c.now, role: 'service' as const };
   c.s.commit(c.w.me, [{ ...base, id: 'app:com.instagram.android', name: 'Instagram', parent: 'apps:takes' }, { ...base, id: 'app:com.slack', name: 'Slack', parent: 'apps:useful' }, { ...base, via: 'said', id: 'dw', role: 'line', name: 'Deep work', page: 'time', line: { unit: 'min', shape: 'mean', kind: 'time' } }]);
   let last!: Agenda; const end = e.agenda((a) => { last = a; }), rest = async () => { await e.idle(); await new Promise((r) => { setTimeout(r, 40); }); }; await rest();
@@ -27,7 +27,8 @@ test('without an end it is watched for three hours and no longer', async () => {
 test('one question is one record, handed over twice or not, and what was not answered is no reason', async () => {
   using l = await life(); begin(l.e, 'deck', '12:00'); const focus = l.id(); await l.go(5);
   await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'stuck', went: 'back' }); await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'stuck', went: 'back' }); assert.equal(l.pulled().length, 1); assert.deepEqual(l.pulled()[0].pull, { focus, app: 'app:com.instagram.android', why: 'stuck', went: 'back' });
-  await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android' }); assert.deepEqual(l.pulled().find((h) => h.when.start === '2026-12-22T10:10')!.pull, { focus, app: 'app:com.instagram.android' });
+  await l.go(0.5); await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'habit', went: 'open' }); assert.deepEqual(l.pulled().map((h) => h.pull!.why).sort(), ['habit', 'stuck'], 'two answers in one minute are two');
+  await l.go(4.5); await l.tell('pulled', { focus, app: 'com.instagram.android' }); assert.deepEqual(l.pulled().find((h) => h.when.start === '2026-12-22T10:10')!.pull, { focus, app: 'app:com.instagram.android' });
 });
 test('their own words stay as written, with an emoji, and twice the same becomes a button', async () => {
   using l = await life(); begin(l.e, 'deck', '12:00'); const focus = l.id(), app = 'com.instagram.android';

@@ -62,8 +62,8 @@ export interface Told {
   may(): boolean;
   /** May this person ask for help with a choice? Left out: yes. */
   weighs?(): boolean;
-  /** The one road (#192): a model reads the sentence whole, and no rule reads it after that. Left out: today's road. */
-  oneRoad?(): boolean;
+  /** Only for tests: the old rules read the sentence, and no model alone (#192). */
+  rules?: true;
   /** How the table of number words is fetched, when a test wants another way. */
   fetches?(): Promise<void>;
   /** Whether a value that is told is written down: see `Options`. */
@@ -165,7 +165,7 @@ export function turnsOf(o: Told): Turns {
       stands(id, until) { return standsNow(o.ctx(at), id, until); },
       pays(d) { return paysNow(o.ctx(at), id, d); },
       async commit(deeds, before) {
-        const bank = deeds.some((d) => d.do === 'spend' && d.money && !d.repeat) && toldByBank(o.ctx(at)) ? (o.ctx(at).bank ?? await import('./bank-told.ts')).explain : undefined;
+        const bank = deeds.some((d) => d.money && !d.repeat) && toldByBank(o.ctx(at), true) ? (o.ctx(at).bank ?? await import('./bank-told.ts').catch(() => { throw new NotRead('bank'); })).explain : undefined;
         return o.change((c) => {
           const instead = before && c.s.numberOf(before);
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone
@@ -234,7 +234,7 @@ export function turnsOf(o: Told): Turns {
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near, ...(a.nearSays ? { nearSays: a.nearSays } : {}) } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
       ...(a.from?.length ? { from: a.from } : {}), ...(a.on ? { shows: { view: 'group' as const, in: { id: a.on } } } : a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'different' && a.week ? { shows: { view: 'different' as const, in: { day: a.week } } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
-      ...(a.fits ? { fit: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
+      ...(a.fits ? { fit: true as const } : {}), ...(a.whole ? { whole: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
   }
 
@@ -280,10 +280,10 @@ export function turnsOf(o: Told): Turns {
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     const before = askedBy(o.ctx(at), id);
-    let r: Reply; try { const onRoad = !!o.oneRoad?.(), seen = onRoad ? undefined : await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => onRoad ? road().then((m) => m.oneRoad(text, hands)) : turn(text, hands)); r = replyFor(id, a, kept, why.last); r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
+    let r: Reply; try { const onRoad = !o.rules, seen = onRoad ? undefined : await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => onRoad ? road().then((m) => m.oneRoad(text, hands)) : turn(text, hands)); r = replyFor(id, a, kept, why.last); r = await besidePicture(id, text, r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     for (const x of lent) began.delete(x); lent.clear();
-    closed(id); if (replyOf(get(id))?.state === 'care') void dayOnPage(id, here); return draw(id);
+    closed(id); if (o.rules && replyOf(get(id))?.state === 'care') void dayOnPage(id, here); return draw(id);
   }
   /** The help page stands at once. Then, at its very end, the appointment that the sentence names: read here on the device, and nothing is filed before a tap. Without it the page is whole. */
   async function dayOnPage(id: Id, here: Go | undefined): Promise<void> {
@@ -385,6 +385,7 @@ export function turnsOf(o: Told): Turns {
     let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.near === true) next.hush = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && (a.question.pending?.need === 'time' || !a.change)) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
     // The sentence behind what was forgotten still stands. That is said, with one way on, after whatever else there is to ask.
     if (behind.asks) next = next.state === 'asking' && next.question ? { ...next, question: { ...next.question, next: [...next.question.next ?? [], behind.asks] } } : { ...next, state: 'asking', question: behind.asks }; if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };
+    if (next.state !== 'asking') next = { ...next, tapped: true };
     write(id, next); closed(id); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** The card of a medicine. Only a touch comes here. What the page sends are fields; which record a row belongs to stands on the card that was drawn. */
@@ -395,7 +396,7 @@ export function turnsOf(o: Told): Turns {
     if (stale(o.ctx(), r.medicines)) { write(id, { ...r, medicines: redrawn(o.ctx(), r.medicines) }); return { ok: false, line: L.changedSince }; }
     const c = o.ctx(), rows = r.medicines.flatMap((row) => { const p = set.find((x) => x.key === row.key); return !p || p.off ? [] : [setOn(c, row, p)]; }); if (!rows.length) return medicines(id, null);
     if (rows.some((x) => x.lacks.length)) { write(id, { ...r, medicines: r.medicines.map((x) => rows.find((y) => y.key === x.key) ?? x) }); return { ok: false, line: L.stillMissing }; }
-    const change = o.change((x) => { const recs = fileCard(x, rows, id, currencyOf(x.s, o.locale, o.zone)), ch = recs && x.s.commit(x.w.me, recs, { from: id }); return ch?.ops.length ? ch.at : undefined; }); if (!change) return { ok: false, line: L.notTwice };
+    let already = false; const change = o.change((x) => { const recs = fileCard(x, rows, id, currencyOf(x.s, o.locale, o.zone)); already = recs?.length === 0; const ch = recs && x.s.commit(x.w.me, recs, { from: id }); return ch?.ops.length ? ch.at : undefined; }); if (already) { const { medicines: _, question: __, ...rest } = r; write(id, { ...rest, state: 'done', line: L.standsAlready }); return { ok: true, line: L.standsAlready }; } if (!change) return { ok: false, line: L.notTwice };
     const { medicines: _, question: __, ...rest } = r, line = L.medicinesStand(rows.length); write(id, { ...rest, state: 'done', line, change: r.change ?? change, counts: [...r.counts ?? [], change] }); return { ok: true, change, line };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
@@ -419,7 +420,9 @@ export function turnsOf(o: Told): Turns {
   async function readAgain(h: Happening): Promise<boolean> {
     const r = replyOf(h)!, at = { day: h.when.day, now: h.when.start ?? wall(h.when.day, '12:00') }; try { await table(h.id, at, h.text ?? '', JSON.stringify(r)); } catch { return false; }
     const { hands, kept, why } = handsFor(h.id, undefined, at, () => {});
-    const a = await again(h.text ?? '', { ...(r.change ? { change: r.change } : {}), deeds: r.deeds ?? [] }, hands).catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; });
+    // What the old rules had filed before this version stands as it is: read once more it would be there twice.
+    const once = async (): Promise<Answer | null> => { if (r.change) return null; const x = await (await road()).oneRoad(h.text ?? '', hands); return x.again && !x.care ? null : x; };
+    const a = await (!o.rules ? wholly(h.id, once) : again(h.text ?? '', { ...(r.change ? { change: r.change } : {}), deeds: r.deeds ?? [] }, hands)).catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; });
     if (!a && why.last && why.last !== 'refused') {                       // its line says why it waits now, and not why it waited before
       const w = waitsFor(why.last === 'broken' ? 'late' : why.last), line = r.state === 'kept' && !/^I work in English for now\./.test(r.line ?? '') ? without(why.last === 'broken' ? 'late' : why.last, hands, voice(o.ctx(), h.text ?? '')) : r.line;
       if (w !== r.waits || line !== r.line || back.has(h.id)) write(h.id, { ...r, waits: w, ...(line ? { line } : {}) }); return false;
@@ -440,7 +443,7 @@ export function turnsOf(o: Told): Turns {
     busy: (id) => working.has(id) || began.has(id),
     async answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold();
       // "I did not understand it" is no answer to somebody who asked to be reminded.
-      if (!yes) for (const h of recent(o.ctx()).filter((x) => isHeld(x) && x.when.day === o.ctx().today && reminds(x.text ?? '') && replyOf(x)?.state === 'kept')) await choose(h.id, 'task'); },
+      if (!yes && o.rules) for (const h of recent(o.ctx()).filter((x) => isHeld(x) && x.when.day === o.ctx().today && reminds(x.text ?? '') && replyOf(x)?.state === 'kept')) await choose(h.id, 'task'); },
     release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter((h) => isHeld(h) && !hushed(h)); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
     say: (text, here, onStep, id) => run(id, () => { const wait = tableFor(id, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose, medicines,
     again(now) {

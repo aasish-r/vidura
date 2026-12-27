@@ -5,6 +5,13 @@
     <color name="ink">#15171A</color>
     <color name="mark">#15171A</color>
     <color name="now">#1F5C4A</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink2">#5B6168</color>
+    <color name="edge">#C9CDC6</color>
+    <color name="field">#7B827A</color>
+    <color name="rule">#DADDD6</color>
+    <color name="behind">#15171A</color>
+    <color name="on_action">#F4F5F2</color>
     <!-- The icon is the same by day and by night. -->
     <color name="icon_canvas">#F4F5F2</color>
     <color name="icon_sleep">#15171A</color>

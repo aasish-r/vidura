@@ -12,15 +12,15 @@ const WEEK = ['Dentist on Friday at 5 pm', 'Write the report, 3 hours, by Friday
 /** `acts`: what a model makes of the next sentence. `jobs`: all that it was asked. */
 async function life(told: string[], o: { now?: string } = {}) {
   let now = at(o.now ?? `${MON}T09:00`), acts: Partial<typeof B>[] | undefined; const jobs: string[] = [], sentTo: unknown[] = [], how = { worded: true };
-  const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (job: string, input: unknown) => { jobs.push(job); if (job === 'recall') sentTo.push(input); return acts && job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...B, ...a })), unsure: 'none' } } : job === 'recall' && how.worded ? { ok: true, out: { line: 'You are free all day.', show: [], enough: 'yes' } } : { ok: false, why: 'late' }; }) as never });
+  const e = createEngine({ rules: true, clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: (async (job: string, input: unknown) => { jobs.push(job); if (job === 'recall') sentTo.push(input); return acts && job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...B, ...a })), unsure: 'none' } } : job === 'recall' && how.worded ? { ok: true, out: { line: 'You are free all day.', show: [], enough: 'yes' } } : { ok: false, why: 'late' }; }) as never });
   await e.run({ do: 'connect', source: 'model', on: false }); const say = async (s: string) => { now += 60_000; const t = await e.say(s); await e.idle(); return t; }; for (const s of told) await say(s);
   return { e, say, jobs, sentTo, set worded(x: boolean) { how.worded = x; }, read: async (s: string, as: Partial<typeof B>[]) => { await e.run({ do: 'connect', source: 'model', on: true }); acts = as; jobs.length = 0; return say(s); }, to: (w: string) => { now = at(w); e.tick(); }, [Symbol.dispose]: () => { e.stop(); } };
 }
 const NAMES = 'Asha Kiran Divya Arjun Meera Ravi Priya Rohan Sunita Vikram Leela Farid Tara Imran Nadia'.split(' ');
 const ask = async (told: string[], s: string) => { using l = await life(told); return (await l.say(s)).line; };
 
-test('the questions of the set are answered whole, without a model, in English, Hinglish, Hindi and Telugu', async () => {
-  const rows = readFileSync(new URL('../../../evals/own-days/own-days.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { text: string; line?: string; own?: true }), wrong: string[] = []; assert.equal(rows.length, 62);
+test('the questions of the set are answered whole, without a model', async () => {
+  const rows = readFileSync(new URL('../../../evals/own-days/own-days.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { text: string; line?: string; own?: true }), wrong: string[] = []; assert.equal(rows.length, 32);
   for (const { text, line } of rows) { using l = await life([...WEEK, WORK]); const t = await l.say(text); if (/did not understand|Samajh nahi/.test(t.line ?? '') || (line && t.line !== line)) wrong.push(`${text}\n  is:   ${t.line}\n  want: ${line}`); assert.deepEqual(l.jobs, []); }
   assert.deepEqual(wrong, []);
 });

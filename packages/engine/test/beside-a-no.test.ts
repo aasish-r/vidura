@@ -9,7 +9,7 @@ import { medicine, rings } from './medicines.ts';
 type Some = Partial<Act> & Pick<Act, 'what'>;
 async function life(acts?: Some[], on: [string, string][] = []) {
   const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
-  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' && acts ? { ok: true, out: { acts: acts.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' && acts ? { ok: true, out: { acts: acts.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   for (const [name, at] of on) e.change(() => e.store.commit('meera', medicine(name, at)));
   await e.run({ do: 'connect', source: 'model', on: !!acts }); return e;
 }
@@ -26,7 +26,7 @@ const WANTED: [string, string, Some[], RegExp][] = [
   ['Take Ecosprin at 9 pm for 5 days then stop', 'Ecosprin', [pill('Ecosprin')], /^21:00, every day until Sun 27$/],
   ['Metformin not tonight, tomorrow at 8 pm', 'Metformin', [{ what: 'Metformin', time: '20:00', day: '2026-12-24' as Act['day'] }], /^Thu 24 at 20:00$/],
   ['Ecosprin at 9 pm, not tonight', 'Ecosprin', [pill('Ecosprin')], /^21:00, every day, from Thu 24$/],
-  ['Metformin ki jagah doctor ne Telma di hai raat 9 baje', 'Telma', [pill('Telma')], /^Roz 21:00$/],
+  ['Metformin ki jagah doctor ne Telma di hai raat 9 baje', 'Telma', [pill('Telma')], /^21:00, every day$/],
   ['Take Telma at 9 pm without food', 'Telma', [pill('Telma')], /^21:00, every day$/],
 ];
 test('a tablet that is wanted is asked about by its name, whatever is stopped beside it, and nothing rings before the answer', async () => {

@@ -8,7 +8,7 @@ import { DIGITS } from './digits.ts';
 import { elsewhere, odd, SCALE, secretWords, strictly, TIMES, typed as looksTyped } from './numbers.ts';
 import { type Row, pieces as spelledRows } from './pieces.ts';
 import { plainForm } from './plain.ts';
-import { endingsOf, foreign, looksEnglish } from './tongues.ts';
+import { endingsOf, foreign } from './tongues.ts';
 import { ascii, own as ours, secret, spelled, STAND_INS, strange, withoutRows } from './sealed.ts';
 
 export { blank, inDoubt, keptNone, type Mark, saidAgain, sealed, secret, type SealedKind } from './sealed.ts';
@@ -41,6 +41,9 @@ const PATTERNS: [string, RegExp][] = [
   ['ADDRESS', /\b(?:flat|house|door|plot|apt|apartment)\b\.?(?: no\.?)? ?#?\d+\w*(?:,[^,\n]{2,40}){0,5}/gi],
   ['ADDRESS', new RegExp(`(?:#?\\b\\d+[\\w/-]*, ?)?\\b(?:\\d+(?:st|nd|rd|th) (?:\\p{L}+ )?(?:${STREET})\\b|\\d+[a-z]? \\p{Lu}\\p{L}+ (?:${STREET})\\b)(?:, ?[^,\\n]{2,30}){0,3}`, 'giu')],
 ];
+
+/** Numbers, addresses and links that point at somebody, by their fixed shape. The one road puts them under signs too, so that no more leaves than before (#192). A number of eight digits or more is one of them, also when it is a sum. */
+export const contacts = (text: string, sign: (found: string) => string): string => [...PATTERNS.map(([, re]) => re), /(?<![\d,.])(?:\d{8,}|(?=(?:\d,?){8})\d{1,3}(?:,\d{2,3})+)(?!\d|[,.]\d)/g].reduce((t, re) => t.replace(re, (m) => sign(m)), text);
 
 /** A mark inside a word: "blue#moon". */
 const MARKED = /\p{L}[!#$%^*=+_]+\p{L}/u;

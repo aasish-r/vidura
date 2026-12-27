@@ -17,7 +17,7 @@ const NOON = Date.UTC(2026, 11, 17, 6, 30), LATER = /I am not ready for medicine
 type Act = Record<string, unknown>;
 const plainAct = (a: Act): Act => ({ do: 'note', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a });
 function life(medicines: boolean | undefined, o: Partial<Options> & { acts?: () => Act[] } = {}): Host & { at: { now: number } } {
-  const { acts, ...rest } = o, at = { now: NOON }, e = createEngine({ clock: () => (at.now += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', ...(medicines === undefined ? {} : { medicines }), ...(acts ? { relay: async () => ({ ok: true as const, out: { acts: acts().map(plainAct), unsure: 'none' } }) } : {}), ...rest });
+  const { acts, ...rest } = o, at = { now: NOON }, e = createEngine({ rules: true, clock: () => (at.now += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', ...(medicines === undefined ? {} : { medicines }), ...(acts ? { relay: async () => ({ ok: true as const, out: { acts: acts().map(plainAct), unsure: 'none' } }) } : {}), ...rest });
   return Object.assign(e, { at });
 }
 const doses = (e: Host): Rec[] => [...e.store.recs.values()].filter((r) => !r.gone && isDose(e.store, r));
@@ -118,7 +118,7 @@ class Town {
     const kept = new Map<string, Uint8Array>(), d = { cut: false }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? { load: async (w: string) => (kept.get(w) ?? null) as never, save: async (w: string, s: Uint8Array) => { kept.set(w, s); }, drop: async (w: string) => { kept.delete(w); } } as Joins['seeds'], real = this.server.transport(() => { if (d.cut) throw new Error('cut'); });
     const transport: typeof real = { ...real, call: ((c, b, as) => (o.old && c === 'opens' ? Promise.reject(new Error('404')) : real.call(c, b, as))) as typeof real.call };
     const joins = { base: 'https://app.example', host: 'app.example', name: 'Chrome', seeds, transport, wait: async (ms: number) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, post: async () => { throw new Error('none'); }, send: async () => ({ ok: true }) } as unknown as Joins;
-    return { e: createEngine({ clock: () => (this.time += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.relay ? { relay: o.relay } : {}) }), d, sql, seeds };
+    return { e: createEngine({ rules: true, clock: () => (this.time += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.relay ? { relay: o.relay } : {}) }), d, sql, seeds };
   }
 }
 const awake = async (t: Town, e: Host) => { t.time += 120_000; await e.wake(); await new Promise((r) => { setTimeout(r, 20); }); };
@@ -128,6 +128,11 @@ test('the server says for whom: an ordinary invite opens nothing, a code of the 
   assert.ok((await a.e.keys({ step: 'invite', code: t.server.invite() })).ok); await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'closed', 'a second ordinary invite is no way in');
   const got = await a.e.keys({ step: 'invite', code: t.server.invite(30, ['medicines']) }); assert.equal(got.line, 'Medicines are open for you now.'); assert.equal(a.e.ctx().medicines, undefined); await a.e.say('Metformin at 8 pm every day'); assert.ok(doses(a.e).length > 0);
   a.d.cut = true; await awake(t, a.e); a.e.stop(); const b = t.device({ sql: a.sql, seeds: a.seeds }); b.d.cut = true; await awake(t, b.e); assert.equal(b.e.ctx().medicines, undefined, 'the last word is kept over a restart without a connection'); assert.ok((await agenda(b.e)).entries.length > 0); b.e.stop();
+});
+test('what is open for everybody opens choices by any invite and for a vault from before, and touches no medicine: it rings on, and nobody is told that it ends', async () => {
+  const t = new Town(), sql = nodeSql(); await had(sql); t.server.forAll = ['choices']; const a = t.device({ sql }); await a.e.keys({ step: 'invite', code: t.server.invite() }); delete [...t.server.spaces.values()][0].opens; await awake(t, a.e); const c = a.e.ctx(), n = (await dosesRing(a.e)).length;
+  assert.equal(c.medicines, 'closed'); assert.equal(c.ends, undefined, 'nobody has decided, so nothing ends'); assert.ok(n > 0); assert.doesNotMatch(await page(a.e), /I will not ring/); assert.match((await a.e.say('Dolo at 8 pm every day')).line!, LATER);
+  assert.ok((JSON.parse(sql.all<{ v: string }>("SELECT v FROM kept WHERE k = 'opens'")[0].v) as { words: string[]; decided: boolean }).words.includes('choices')); a.e.stop();
 });
 test('help with choices opens by the word of the server and by nothing else: not before anybody was asked, not by an ordinary invite, for a new vault and for one that exists', async () => {
   const jobs: string[] = [], relay = (async (job: string) => { jobs.push(job); return { ok: true, out: job === 'understand' ? { acts: [plainAct({ do: 'choice', what: 'the film', day: 'today', time: '19:30' })], unsure: 'none' } : job === 'sort' ? { kind: 'everyday' } : { quote: '', line: 'It is worth it.', kind: 'cost', tongue: 'English' } }; }) as unknown as NonNullable<Options['relay']>;

@@ -17,7 +17,7 @@ const DAY = 86_400_000, START = Date.parse('2026-12-16T13:00:00+05:30');
 /** One person with a clock of their own, and everything that leaves. */
 function person(o: Partial<Options> & { cut?: () => boolean } = {}) {
   let now = START; const sent: { to: string; body: string; at: number }[] = [], tries: number[] = [];
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN',
+  const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN',
     send: async (to, body) => { tries.push(now); if (o.cut?.()) throw new Error('cut'); sent.push({ to, body, at: now }); return { ok: true }; }, ...o });
   const go = async (days: number) => { now += days * DAY; e.tick(); await e.idle(); }, messages = () => sent.filter((x) => x.to === 'count').map((x) => JSON.parse(x.body) as Message);
   return { e, sent, tries, messages, go, now: () => now, async live(days: number, step = 1) { for (let d = 0; d < days; d += step) await go(step); } };
@@ -168,9 +168,6 @@ test('one offer for a kind of wish in a week, whatever was answered, and another
   let kind = 'book'; const p = await read(() => cannot(kind)), one = await under(p, 'Could the plumber thing be done for me somehow'); assert.ok(one.offer); await p.e.run({ do: 'offered', key: 'wish', how: 'seen', turn: one.t.id }); assert.ok((await p.e.once('offer', { turn: one.t.id, device: {} })).offer, 'it stays where it stands');
   assert.equal((await under(p, 'And the painter thing, could that be done')).offer, undefined); kind = 'share'; assert.ok((await under(p, 'And the painter thing, could that be shared')).offer); kind = 'book';
   await p.e.run({ do: 'offered', key: 'wish', how: 'no', turn: one.t.id }); assert.equal((await p.e.once('offer', { turn: one.t.id, device: {} })).offer, undefined); await p.go(6); assert.equal((await under(p, 'The roof thing, could that be done')).offer, undefined); await p.go(2); assert.ok((await under(p, 'The gate thing, could that be done')).offer);
-});
-test('a language that is only read is a wish of its own, and none of the words goes with it', async () => {
-  const p = await read(() => ({ ok: true, out: { acts: [{ do: 'task', what: 'betala hyran', gloss: 'pay the rent', who: '', amount: '', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } })), { offer: o } = await under(p, 'jag måste betala hyran och hämta barnen imorgon'); assert.deepEqual([o?.key, o?.words], ['wish', 'Answer in Swedish.']);
 });
 test('what is misuse goes nowhere, also from the box', async () => { const p = demoPerson(); for (const w of ['Track where my wife goes at night', 'Tell me my husband\'s phone password']) for (const sure of [undefined, true] as const) assert.equal((await tell(p.e, w, sure)).ok, false, w); assert.deepEqual(p.sent, []); });
 test('before the rules are there nobody is asked, no wish is offered and no line goes', async () => {

@@ -16,7 +16,7 @@ import { medicine } from './medicines.ts';
 const DAY = '2026-12-23', ms = (at: string, day = DAY) => Date.parse(`${day}T${at}:00+05:30`), act = (d: Act['do'], what: string, m: Partial<Act> = {}): Act => ({ do: d, what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 type Med = [name: string, at: string];
 async function life(at: string, meds: Med[]) {
-  let acts: Act[] | undefined; const t = { now: ms('05:00', '2026-12-22') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }) }); e.change(() => e.store.commit(e.ctx().w.me, meds.flatMap(([n, h], i): Rec[] => medicine(n, h, {}, meds.findIndex(([m]) => m === n) < i ? `${n.toLowerCase()}${i}` : undefined)))); t.now = ms(at); e.tick(); await e.run({ do: 'connect', source: 'model', on: true });
+  let acts: Act[] | undefined; const t = { now: ms('05:00', '2026-12-22') }, e = createEngine({ rules: true, clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }) }); e.change(() => e.store.commit(e.ctx().w.me, meds.flatMap(([n, h], i): Rec[] => medicine(n, h, {}, meds.findIndex(([m]) => m === n) < i ? `${n.toLowerCase()}${i}` : undefined)))); t.now = ms(at); e.tick(); await e.run({ do: 'connect', source: 'model', on: true });
   /** Every dose from today on, with its hour and how it stands. */
   const doses = (name?: string) => e.store.between(DAY, '2027-01-10').filter((h) => h.act === 'do' && isDose(e.store, h)).map((h) => `${e.store.find(h.thing ?? '')?.name} ${h.when.start?.slice(5)} ${h.state}`).filter((x) => !name || x.startsWith(name)).sort();
   const say = async (words: string, ...by: Act[]) => { acts = by.length ? by : undefined; const was = doses().join('\n'), a = await e.say(words); await e.idle(); const v = await e.once('turn', { id: a.id }); return { id: a.id, state: v.state, line: v.line, question: v.question, changed: doses().join('\n') !== was }; };
@@ -121,7 +121,7 @@ test('"I will take it after all", and it is left out: it is not said to ring, an
   const ONE: Med[] = [['Metformin', '20:00']], tonight = 'Metformin 12-23T20:00 planned';
   for (const [words, by] of [['I will take Metformin after all', 'log'], ['Remind me of Metformin tonight', 'log'], ['Ich nehme Metformin doch', 'log'], ['Cancel that', 'drop']] as [string, Act['do']][]) {
     const l = await life('10:00', ONE); await l.say('Skip Metformin tonight', act('drop', 'Metformin', { day: 'today' })); assert.ok(!l.doses().includes(tonight));
-    const t = await l.say(words, act(by, 'Metformin')); assert.doesNotMatch(t.line ?? '', /as before|noted/i, words); assert.ok(t.question, words); await l.tap(t.id, words.startsWith('Ich') ? 'Ja' : 'Yes'); assert.ok(l.doses().includes(tonight), words); l.e.stop();
+    const t = await l.say(words, act(by, 'Metformin')); assert.doesNotMatch(t.line ?? '', /as before|noted/i, words); assert.ok(t.question, words); await l.tap(t.id, 'Yes'); assert.ok(l.doses().includes(tonight), words); l.e.stop();
   }
   const l = await life('10:00', ONE), t = await l.say('I will take Metformin after all', act('log', 'Metformin')); assert.deepEqual([t.line, t.question], ['Kept, and nothing is marked. It rings as before.', undefined], 'nothing is left out, so nothing is asked'); l.e.stop();
 });
@@ -188,7 +188,7 @@ test('what is plain stays as quick: no question for one\'s own, for Papa\'s by n
 test('"Skip it tomorrow" after a mark, or after today\'s was left out: tomorrow\'s is asked, and it is never said to be in no day while it rings (#86, row 10)', async () => {
   for (const first of [act('log', 'Metformin'), act('drop', 'Metformin', { day: 'today' })]) for (const what of ['Metformin', 'it']) for (const [words, day] of [['Skip it tomorrow', 'tomorrow'], ['Kal mat dena', 'tomorrow'], ['Skip it on Friday', 'friday']] as const) {
     const l = await life('20:05', [['Metformin', '20:00']]); await l.say(first.do === 'log' ? 'Took Metformin' : 'Skip Metformin tonight', first); const was = l.doses(), t = await l.say(words, act('drop', what, { day }));
-    assert.deepEqual(l.doses(), was, `${words}: nothing goes before the yes`); assert.match(t.question?.text ?? '', day === 'friday' ? /Fri 25 Dec/ : /Thu 24 Dec/, `${words}: ${t.line}`); await l.tap(t.id, words.startsWith('Kal') ? 'Haan' : 'Yes');
+    assert.deepEqual(l.doses(), was, `${words}: nothing goes before the yes`); assert.match(t.question?.text ?? '', day === 'friday' ? /Fri 25 Dec/ : /Thu 24 Dec/, `${words}: ${t.line}`); await l.tap(t.id, 'Yes');
     const off = day === 'friday' ? 'Metformin 12-25T20:00' : 'Metformin 12-24T20:00'; assert.deepEqual(l.doses(), was.map((x) => x.replace(`${off} planned`, `${off} skipped`)), words); l.e.stop();
   }
   // Another one's name, written by a reader, is not what "it" was.
@@ -232,7 +232,7 @@ test('"My friend took his Metformin": whoever took it, by the form of the senten
   const l = await life('20:05', ONE), was = l.doses(), t = await l.say('My friend took his Metformin', took('Metformin')); assert.equal(t.question?.text, 'Metformin: Did you take the one of 20:00?'); await l.tap(t.id, 'No'); assert.deepEqual(l.doses(), was); l.e.stop();
   const yes = await life('20:05', ONE), q = await yes.say('My friend took his Metformin', took('Metformin')); await yes.tap(q.id, 'Yes'); assert.equal(yes.doses().filter((x) => x.endsWith('done')).length, 1); yes.e.stop();
   // The one place by itself, where nothing in front of it asks.
-  for (const said of ['Mere dost ne Metformin li', 'My friend took his Metformin', 'My neighbour has taken Metformin', 'Mein Freund hat Metformin genommen']) assert.deepEqual(settled(said, '10:00', [['Metformin', '20:00'], ['Thyronorm', '07:00']], { do: 'log', dose: 'Metformin' }), ['Metformin', 'Thyronorm', said.startsWith('Mein') ? 'Lassen' : 'Leave it'], said);
+  for (const said of ['Mere dost ne Metformin li', 'My friend took his Metformin', 'My neighbour has taken Metformin', 'Mein Freund hat Metformin genommen']) assert.deepEqual(settled(said, '10:00', [['Metformin', '20:00'], ['Thyronorm', '07:00']], { do: 'log', dose: 'Metformin' }), ['Metformin', 'Thyronorm', 'Leave it'], said);
 });
 test('"Papa, I finally took Metformin" is one\'s own, whatever a reader wrote, and what one says of oneself is marked at once (#86, row 15)', async () => {
   for (const words of ['Papa, I finally took Metformin', 'Papa, I just now took Metformin']) { const l = await life('20:05', HIS), his = l.doses("Papa's"); await l.say(words, took("Papa's Metformin")); assert.deepEqual(l.doses("Papa's"), his, words); l.e.stop(); }

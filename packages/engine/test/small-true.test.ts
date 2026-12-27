@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';
 import { everyMinute, toNextMinute } from '../src/minute.ts';
 
-const life = (from: string) => { let now = Date.parse(`${from}:00+05:30`); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); return { e, to: (t: string) => { now = Date.parse(`${t}:00+05:30`); } }; };
+const life = (from: string) => { let now = Date.parse(`${from}:00+05:30`); const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); return { e, to: (t: string) => { now = Date.parse(`${t}:00+05:30`); } }; };
 test('the page turns with the clock, wherever in a minute it was opened, and a minute that fails does not stop it', () => {
   for (const s of [0, 1, 30_000, 59_000, 59_999]) { const at = Date.UTC(2026, 11, 17, 6, 46) + s, turn = at + toNextMinute(at); assert.equal(Math.floor(turn / 60_000), Math.floor(at / 60_000) + 1); assert.ok(turn % 60_000 < 100, `${s}: ${turn % 60_000} ms late`); }
   let now = Date.UTC(2026, 11, 17, 6, 46, 48), due: (() => void) | undefined; const seen: number[] = []; everyMinute(() => { seen.push(now % 60_000); if (seen.length === 2) throw new Error('once'); }, { now: () => now, wait: (f, ms) => { due = f; now += ms; } });

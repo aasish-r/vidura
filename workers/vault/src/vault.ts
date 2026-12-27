@@ -7,7 +7,7 @@ import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, REA
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
 import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
-import { type Env, doorOf, hosts, idKey } from './env.ts';
+import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
 import { sendPush } from './webpush.ts';
@@ -211,9 +211,9 @@ export class Vault extends DurableObject<Env> {
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
     opens: async ({ code }) => {
-      const kept = this.ctx.storage.kv.get<string[]>('opens'), had = kept ?? []; if (!code) return { opens: had, decided: !!kept };
+      const kept = this.ctx.storage.kv.get<string[]>('opens'), had = kept ?? [], open = (own: string[]): string[] => [...new Set([...own, ...forAll(this.env)])]; if (!code) return { opens: open(had), decided: !!kept };
       this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
-      const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: all, decided: true };
+      const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: open(all), decided: true };
     },
     shelf: async () => {
       const { kv } = this.ctx.storage, was = kv.get<Made>('shelves'), now = makesShelf(was, this.opened(), Date.now()); if (!now) throw new Refused(this.opened().includes(SHELF) ? 'bad' : 'full');

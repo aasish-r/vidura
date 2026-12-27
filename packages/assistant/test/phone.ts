@@ -1,14 +1,15 @@
 // A small engine for tests: it keeps records in a list, and one change for each turn, under the turn's id.
-import { CHOICE, CHOICE_FIVE, COSTS } from '../src/choice-lines.ts';
-import { setCosts } from '../src/costs.ts';
-import { LINES as CORE, setChoice } from '../src/lines.ts';
+
 import type { Deed, Reading } from '../src/acts.ts';
-import { act, type Act, type Verb } from '../src/acts.ts';
+import { type Act, act, type Verb } from '../src/acts.ts';
+import { CHOICE, COSTS } from '../src/choice-lines.ts';
+import { setCosts } from '../src/costs.ts';
 import type { Hands, Me, Named, Reply } from '../src/hands.ts';
 import type { JobName } from '../src/jobs.ts';
+import { LINES as CORE, setChoice } from '../src/lines.ts';
 
 // What is said about a choice comes with what weighs one. The tests that weigh without a turn have it from here.
-setChoice(CHOICE, CHOICE_FIVE); setCosts(COSTS);
+setChoice(CHOICE); setCosts(COSTS);
 /** Every line, wherever it is kept. */
 export const LINES = { ...CORE, ...CHOICE };
 

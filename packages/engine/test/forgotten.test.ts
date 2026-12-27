@@ -21,7 +21,7 @@ type Body = { job: string; input: Record<string, string> };
 const parrot = (act: Act) => (b: Body): unknown => ({ out: b.job === 'understand' ? { acts: [act], unsure: 'none' } : b.job === 'match_thing' ? { id: /(T\d+) [^\n]*marmalade/.exec(b.input.things)?.[1] ?? '' } : { line: `So: ${Object.values(b.input).join(' ').replace(/[{}\n]/g, ' ').slice(0, 300)}`, quote: 'S1', show: ['R1'], enough: 'yes', words: [] }, by: 'm low 12345678' });
 function made(answer: (b: Body) => unknown, o: { sql?: NodeSql; clock?: () => number } = {}) {
   const went: Body[] = [], way = { on: answer }, relay = relayOver({ tickets: async () => Array.from({ length: 50 }, (_, i) => `t${i}`), post: async (b) => { const out = way.on(b as Body); if (out instanceof NotSent) throw out; went.push(b as Body); return out; } });
-  const e = createEngine({ clock: o.clock ?? (() => Date.UTC(2026, 11, 17, 6, 30)), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...(o.sql ? { sql: o.sql } : {}) }); return { e, went, way };
+  const e = createEngine({ rules: true, clock: o.clock ?? (() => Date.UTC(2026, 11, 17, 6, 30)), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...(o.sql ? { sql: o.sql } : {}) }); return { e, went, way };
 }
 const yes = (e: Host) => e.run({ do: 'connect', source: 'model', on: true });
 const T = (id: string, role: string, name: string, more = {}): Rec => ({ id, role, name, by: 'me', via: 'said', made: '2026-12-10T09:00', ...more }) as unknown as Rec;

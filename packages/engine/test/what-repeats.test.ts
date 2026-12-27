@@ -8,7 +8,7 @@ import { oneDay } from '../../assistant/src/days-said.ts';
 import { createEngine } from '../src/host.ts';
 
 function life(acts?: Partial<Act>[], now = '2026-12-22T09:40') {
-  let first = true; const e = createEngine({ clock: () => Date.parse(`${now}:00+05:30`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: (first ? [{ do: 'note' as const, what: 'a first line' }] : acts).map((m) => m as Partial<Act>).map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
+  let first = true; const e = createEngine({ rules: true, clock: () => Date.parse(`${now}:00+05:30`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: (first ? [{ do: 'note' as const, what: 'a first line' }] : acts).map((m) => m as Partial<Act>).map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
   const on = (n = 4) => { const all = [...e.store.things('rhythm')].map((t) => t.id); return [...new Set(e.store.between('2026-12-22', '2028-01-31').filter((h) => h.state !== 'skipped' && (h.act === 'do' || all.includes(h.thing ?? ''))).map((h) => h.when.start ?? h.when.day))].sort().slice(0, n); };
   return { e, on, say: async (words: string) => { await e.run({ do: 'connect', source: 'model', on: !!acts }); await e.say('Note: a first line'); first = false; const t = await e.say(words); return e.once('turn', { id: t.id }); } };
 }
@@ -28,7 +28,7 @@ const SAID: [string, Partial<Act>, string[], RegExp][] = [
   ['Water the ferns every 3 days', E('Water the ferns', { do: 'task', repeat: 'daily' }), ['2026-12-22', '2026-12-25', '2026-12-28'], /every 3 days/],
   ['Tuition every Tuesday and Thursday at 5 pm until 31 December', E('Tuition', { day: 'tue', time: '17:00', until: '2026-12-31' }), ['2026-12-22T17:00', '2026-12-24T17:00', '2026-12-29T17:00', '2026-12-31T17:00'], /every Tuesday and Thursday, until Thu 31/],
   ['Asha has yoga somvar aur guruvar ko har hafte 7 baje subah', E('yoga', { day: 'mon', time: '07:00' }), ['2026-12-24T07:00', '2026-12-28T07:00', '2026-12-31T07:00'], /./],
-  ['Clases de inglés los lunes y jueves a las 18:00', E('Clases de inglés', { day: 'mon', time: '18:00' }), ['2026-12-24T18:00', '2026-12-28T18:00'], /cada lunes y jueves/],
+  ['Clases de inglés los lunes y jueves a las 18:00', E('Clases de inglés', { day: 'mon', time: '18:00' }), ['2026-12-24T18:00', '2026-12-28T18:00'], /every Monday and Thursday/],
   ['Water tax 1,200 every three months', M('Water tax', '1,200'), ['2026-12-22', '2027-03-22', '2027-06-22', '2027-09-22'], /₹1,200, Water tax, every 3 months/],
   ['Rent 22,000 every month on the 1st', M('Rent', '22,000', { day: '2027-01-01' }), ['2027-01-01', '2027-02-01', '2027-03-01'], /₹22,000, Rent, every month, from/],
   ['House insurance 9,000 every year on 4 January', M('House insurance', '9,000', { day: '2027-01-04' }), ['2027-01-04', '2028-01-04'], /₹9,000, House insurance, every year, from Mon 4 Jan/],

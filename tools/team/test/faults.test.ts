@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { careful } from '../../safe/changed.ts';
 import { green, LISTS, touchesApp } from '../faults.ts';
+import { RULES } from '../../safe/quick.ts';
 
 const real = path.resolve(import.meta.dirname, '../../..');
 test('tests, tools and words are no part of the app, and one file of the app among them is enough', () => {
@@ -22,7 +23,7 @@ test('danger, medicines, keys and what leaves the device are careful, and a day,
   for (const f of ['packages/engine/src/answers/day.ts', 'packages/assistant/src/amounts.ts', 'packages/money/src/sums.ts', 'apps/web/src/router.ts', 'apps/web/src/look/wide.css', 'packages/engine/src/agenda.ts', 'apps/web/src/screens/track/track.tsx']) assert.ok(!careful(f), f);
 });
 test('every list of planted faults that is looked at before a push is known here', () => {
-  const { lines } = (JSON.parse(readFileSync(path.join(real, 'package.json'), 'utf8')) as { scripts: { lines: string } }).scripts, all = [...lines.matchAll(/node (\S+) --lines/g)].map((m) => m[1]);
+  const all = RULES.filter((r) => !r.quick && r.run[2] === '--lines').map((r) => r.run[1]);
   assert.ok(all.length >= 7); assert.deepEqual([...new Set(LISTS.map((l) => l.script))].sort(), all.sort()); for (const l of LISTS) if (l.run) assert.ok(existsSync(path.join(real, '.github/workflows', l.run)), l.run);
 });
 test('every list says how many stand on what has changed', { timeout: 60_000 }, () => {

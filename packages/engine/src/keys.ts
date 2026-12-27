@@ -53,7 +53,7 @@ export interface KeyBack {
   whole?: true;
   /** No second device before something besides this one opens the records. */
   lone?: true;
-  /** That lock opens nothing any more: its records were forgotten, or it was closed. */ nothing?: true; /** The new key is in, whatever became of the rest. */ added?: true;
+  /** That lock opens nothing any more: its records were forgotten, or it was closed. */ nothing?: true; /** The new key is in, whatever became of the rest. */ added?: true; /** So many devices came in today that no other can before tomorrow. */ later?: true;
   /** This invite has made a place already, or never could. */ used?: true;
   /** This device, after it let another one in: it may be the one that is given away. */ me?: Id;
   /** The passkey is on this device and nowhere else, so a key on paper is still needed. */
@@ -243,7 +243,7 @@ export function keysOf(o: KeysOf) {
         if (e instanceof Refused && e.why === 'near') return { ok: false, line: (await guests()).near(mine(await o.vault())) };
         if (e instanceof CameIn) { o.changed('ring'); return { ok: false, line: L.keys.cameWith(o.nameOf(e.ids[0])) }; }
         if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? K.updateApp : K.update, outdated: true };
-        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}), ...((e instanceof Refused && (e.why === 'unknown' || e.why === 'gone')) || e instanceof Forgotten || e instanceof Removed ? { nothing: true as const } : {}) };
+        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}), ...(e instanceof Refused && e.why === 'full' && s.step === 'enter' ? { later: true as const } : {}), ...((e instanceof Refused && (e.why === 'unknown' || e.why === 'gone')) || e instanceof Forgotten || e instanceof Removed ? { nothing: true as const } : {}) };
       }
     };
   return {

@@ -56,13 +56,22 @@
       <p>What Vidura does with what it gets from Google keeps to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, with its rules on limited use.</p>
       </section>
       <h2>What goes to a model</h2>
-      <p>Nothing goes to an AI model before you have said yes. You can take the yes back under “What leaves”. Without it, all you say is kept, but Vidura understands only simple sentences.</p>
-      <p>After a yes, this goes: what you say or ask, and the few records that the answer needs. It goes each time you say or ask something, except for a few exact commands that your device knows. If you have told Vidura when you work, those days and hours go along with it, so that “after work” is understood.</p>
-      <p>Your device first swaps some things for stand-ins: names, addresses, and account, card and phone numbers, wherever it recognises them, and very large amounts. Everyday amounts, dates and the rest of your words are not swapped. The model reads them.</p>
+      <p>Nothing goes to an AI model before you have said yes. You can take the yes back under “What leaves”. Without it, all you say is kept in Notes, and Vidura understands none of it. You can still fill in everything by hand.</p>
+      <p>After a yes, this goes: what you say or ask, and the few records that the answer needs. It goes each time you say or ask something. If you have told Vidura when you work, those days and hours go along with it, so that “after work” is understood.</p>
+      <p><strong>With each sentence you say, the model also gets:</strong> the names of your medicines, whose they are, their strength, hours and days, and what is marked for today; the titles of up to 40 open things with their day; your goals and what you count; when you work; how the people on your list are related to you; and your last three sentences with the answers, from the last half hour. Without them it could not tell what “had it” or “move it to Friday” means. What came from your calendar, your mail or a statement is not among them.</p>
+      <p>Your device first swaps some things for signs such as P1: the people and places you have on record, your own name, addresses, links, and account and phone numbers by their shape, and very large amounts. <strong>A name that Vidura does not know yet goes as you typed it.</strong> Everyday amounts, dates and the rest of your words are not swapped. The model reads them.</p>
       <p>A sentence with something shaped like a PAN, a bank card, an Aadhaar, a password or a one-time code is stopped on your device. Anything else you say goes with the sentence, a birth date too if its shape is not recognised. What you keep under Sealed never goes to a model.</p>
       <p>What you write in Notes does not go when you write it. When you ask about your past, the notes and the sentences that have to do with it go with your question. That includes older ones that no model has read.</p>
       <p>A statement you hand over does not go. Its entries are records like the others: ask about a shop, and the shop’s name and the day can go. The sum is left out and filled in on your device.</p>
       <p>Under an answer that a model worded, “What I used” shows word for word what was sent. Everything else that left stands under “What leaves”, just as it went. What you forget is taken out of both.</p>
+
+      <section data-when="google-mail" hidden>
+      <h2>If you let it read your bank mail</h2>
+      <p>This is off until you switch it on. In a browser it is offered at vidura.day only. Google then lets Vidura read your whole mailbox, because it has no smaller leave for this. We use less than that. Your device asks Gmail for mails from a list of banks, cards and payment apps, of the last 90 days and then what is new. Of these it sees who sent them, to whom, and the subject. It opens only those that the bank itself has signed and that were written to you. One whose subject speaks of a code, a password or signing in stays closed.</p>
+      <p>The mails are read on your device. The leave, and the mails, never reach our server or a model. Google sees that your device asked, as it does for every mail app.</p>
+      <p>Kept are the payment, the mail’s number at Google, and the one sentence that it stands in. They are records like the others: locked, and copied to your other devices if you have joined. Your device also keeps the numbers of the mails it has looked at, so that it asks for none twice. When you forget a payment that a mail told of, that number stays on your devices and in the locked copy, without the mail or its words, so that the payment does not come back. The sentence never goes to a model. The shop’s name and the day can, as with a statement.</p>
+      <p>You can stop at any time under “What Vidura reads”. The leave is then given back to Google, and you say whether the entries stay. What Vidura gets from Google’s interfaces is used and passed on only as <a href="https://developers.google.com/terms/api-services-user-data-policy">Google’s policy on user data</a> allows, including its rules on limited use.</p>
+      </section>
 
       <h2>How we learn how Vidura is used</h2>
       <p>Our servers keep sums: how many questions of each kind went to the model in an hour, how long they took, how many people used Vidura in a month, how much they used it in a few steps, how many came with an invite and how many forgot everything. No sum holds a name, an account or your words.</p>
@@ -96,7 +105,7 @@
         <li>Vidura is new, and nobody from outside has checked its security.</li>
       </ul>
 
-      <p class="when">This page describes the app as it was built on 25 December 2026. When the app changes, this page changes with it.</p>
+      <p class="when">This page describes the app as it was built on 27 December 2026. When the app changes, this page changes with it.</p>
     </main>
   </body>
 </html>

@@ -5,8 +5,8 @@ import type { Shot } from './screens.ts';
 
 type Records = Parameters<Host['store']['commit']>[1];
 /** What a view says for a life that the demo does not have. The engine's own answer, made here, stands in for the one of the page's worker. */
-export const shows = (view: 'track' | 'time', input: { page: 'body' } | Record<string, never>, records: Records, at = '2026-12-17T11:12:00Z', on: 'web' | 'phone' = view === 'time' ? 'phone' : 'web') => async (page: Page) => {
-  const e = createEngine({ clock: () => Date.parse(at), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: on }) });
+export const shows = (view: 'track' | 'time' | 'goal', input: { page: 'body' } | { id: string } | Record<string, never>, records: Records, at = '2026-12-17T11:12:00Z', on: 'web' | 'phone' = view === 'time' ? 'phone' : 'web') => async (page: Page) => {
+  const e = createEngine({ rules: true, clock: () => Date.parse(at), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: on }) });
   e.change(() => e.store.commit(e.ctx().w.me, records));
   await stands(page, view, await e.once(view, input as never));
 };

@@ -42,6 +42,9 @@ object Opening {
         ctx, 0, ours(ctx, "reminder").setData(Uri.fromParts("group", id, null)).putExtra("entry", "").putExtra("go", go), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
+    /** The day, where the focus stands. */
+    fun focus(ctx: Context): PendingIntent = PendingIntent.getActivity(ctx, 0, ours(ctx, "person").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
     fun read(activity: Activity, intent: Intent, reopened: Boolean) {
         // Coming back through the list of recent apps hands over the old intent once more. That is not a second share or a second tap.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return

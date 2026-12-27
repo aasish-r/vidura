@@ -6,7 +6,7 @@ import { createEngine } from '../src/host.ts';
 const A = (d: string, m: object = {}) => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 async function life(...plans: string[]) {
   let now = Date.parse('2026-12-22T10:00:00+05:30'), acts: object[] = [];
-  const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job: string) => (job === 'understand' && acts.length ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ rules: true, clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job: string) => (job === 'understand' && acts.length ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   await e.run({ do: 'connect', source: 'model', on: true }); if (plans.length) e.change(() => e.store.commit(e.ctx().w.me, plans.map((name, i) => ({ id: `p${i}`, role: 'project', name, by: e.ctx().w.me, via: 'said' })) as never));
   const say = async (words: string, ...a: object[]) => { acts = a; const t = await e.say(words); await e.idle(); return (await e.once('turn', { id: t.id }))!; };
   const things = (role: string) => [...e.store.things()].filter((t) => t.role === role && t.state !== 'dropped'), effects = () => [...e.store.haps()].filter((h) => h.act === 'do').flatMap((h) => h.effects);

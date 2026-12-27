@@ -4,18 +4,15 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, LINES } from '@vidura/assistant';
-import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
-import { FIVE } from '../../assistant/src/five.ts';
-import { RINGS } from '../../assistant/src/rings-in-five.ts';
+
 import { demoEngine } from '../src/demo.ts';
 import type { Relay } from '../src/relay.ts';
 import { medicine, rings, yes } from './medicines.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...RINGS, ...FIVE };
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
-const DECLINED = [LINES.medicine.en, (LINES.medicine as { hi: string }).hi, ...ABROAD.medicine, LINES.meaning.en, ...ABROAD.meaning];
+const DECLINED: string[] = [LINES.medicine.en, LINES.medicine.en, LINES.meaning.en];
 function life(clock = '16:40') {
   let next: Act[] = []; const relay: Relay = async (job) => job === 'understand' ? { ok: true, out: { acts: next, unsure: 'none' } } : { ok: false, why: 'late' }, e = demoEngine({ relay, clock: () => Date.parse(`2026-12-17T${clock}:00+05:30`), place: () => ({ kind: 'phone' as const }), random: (k) => crypto.getRandomValues(new Uint8Array(k)) });
   e.change(() => e.store.commit('meera', medicine('Thyronorm', '13:00')));
@@ -106,7 +103,7 @@ test('the usual hours of a part of the day are buttons, none is chosen, and ther
   const labels = async (words: string, m: Partial<Act>, clock?: string) => { const { e, say } = life(clock), was = await rings(e), t = await say(words, A('task', { what: 'take my BP tablet', ...m })); assert.deepEqual(await rings(e), was, 'nothing rings yet'); return [t.question!.text, ...t.question!.options.map((o) => o.label)]; };
   assert.deepEqual(await labels('Take my BP tablet every morning', { repeat: 'daily', time: 'morning' }), ['At what time each morning?', '07:00', '08:00', '09:00', 'Another time', 'No reminder']);
   assert.deepEqual(await labels('Take my BP tablet every night', { repeat: 'daily', time: '21:00' }), ['At what time each night?', '20:00', '21:00', '22:00', 'Another time', 'No reminder']);
-  assert.deepEqual(await labels('roz raat BP ki goli', { what: 'BP ki goli', repeat: 'daily' }), ['Roz raat kitne baje?', '20:00', '21:00', '22:00', 'Koi aur waqt', 'Yaad mat dilao']);
+  assert.deepEqual(await labels('roz raat BP ki goli', { what: 'BP ki goli', repeat: 'daily' }), ['At what time each night?', '20:00', '21:00', '22:00', 'Another time', 'No reminder']);
   assert.deepEqual(await labels('Take my BP tablet tonight', { day: 'today', time: 'night' }, '20:30'), ['At what time, for BP tablet?', 'Today at 21:00', 'Today at 22:00', 'Another time', 'No reminder'], 'an hour that has passed is not offered');
   assert.deepEqual(await labels('Take my BP tablet every day', { repeat: 'daily' }), ['At what time, for BP tablet?', 'No reminder']);
   const r = await added(A('task', { what: 'take my BP tablet', repeat: 'daily', time: 'morning' }), 'Take my BP tablet every morning', { tap: 'Another time' }, '6:30'); assert.ok(r.at.length >= 7 && r.at.every((x) => x.endsWith('06:30')), r.at.join());

@@ -6,7 +6,7 @@ import { createEngine } from '../src/host.ts';
 
 /** Wednesday 16 December, in the morning. */
 async function told(...all: string[]) {
-  let t = Date.parse('2026-12-16T09:00:00+05:30'); const e = createEngine({ clock: () => (t += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) }); await e.run({ do: 'connect', source: 'model', on: false });
+  let t = Date.parse('2026-12-16T09:00:00+05:30'); const e = createEngine({ rules: true, clock: () => (t += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) }); await e.run({ do: 'connect', source: 'model', on: false });
   for (const s of all) { t += 60_000; const x = await e.say(s); assert.equal(x.state, 'done', `${s}: ${x.line ?? x.question?.text}`); } return e;
 }
 type Page = 'goals' | 'money' | 'body' | 'time';

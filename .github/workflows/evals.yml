@@ -35,8 +35,9 @@ jobs:
       # From here on each set is asked, also when one before it was red: on 25 December stale answers hid eleven of them, danger and medicines among them.
       - if: ${{ !cancelled() }}
         run: node evals/assistant/run.mjs recorded --set all --show --by --min 0.92
+      # 0.9 until 27 December: the same ten English rows fall short as before, but the rows in other languages are no longer counted beside them (#192).
       - if: ${{ !cancelled() }}
-        run: node evals/assistant/spoken.mjs recorded --show --min 0.9
+        run: node evals/assistant/spoken.mjs recorded --show --min 0.89
       - if: ${{ !cancelled() }}
         run: node evals/assistant/small.mjs recorded
       - if: ${{ !cancelled() }}

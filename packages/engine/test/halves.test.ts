@@ -7,14 +7,13 @@ import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { listHere, readsAlone, say, sealed, setIndia, setList, voiceFor } from '@vidura/assistant';
-import { hasFive, setFive } from '../../assistant/src/abroad.ts';
 import { INDIA } from '../../assistant/src/india.ts';
 import { createEngine, type Options } from '../src/host.ts';
 import { EXAMPLES, L } from '../src/lines.ts';
 import * as reading from '../src/reading.ts';
 import { replyOf } from '../src/reply.ts';
-import { nodeSql } from './node-sql.ts';
 import { medicine } from './medicines.ts';
+import { nodeSql } from './node-sql.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..'), of = (f: string) => path.relative(root, f);
 /** What a file brings along at once: every import and export from another file, and nothing that is only a type or is fetched later. */
@@ -50,7 +49,7 @@ const LEAVES: Record<string, RegExp> = {
 test('every example that a device offers without a model does what it says, word for word', async () => {
   assert.deepEqual(Object.keys(LEAVES).sort(), [...EXAMPLES.here].sort());
   for (const [x, left] of Object.entries(LEAVES)) {
-    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
+    const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
     const t = await e.say(x), c = e.store, of = (id: string | undefined) => c.find(id ?? '')?.name ?? '';
     const all = [`line ${t.line ?? ''}`, `shows ${t.shows?.view ?? ''}`, `goes ${t.go?.to ?? ''}`, `could ${t.could?.[0]?.say[0] ?? ''}`, ...[...c.recs.values()].flatMap((r) => ('act' in r ? r.act === 'said' ? [] : [`${r.act} ${r.text ?? of(r.thing)} ${r.when.start ?? r.when.day} ${(r.effects ?? []).map((f) => `${f.unit}:${f.n}`).join(' ')}`] : [`thing ${r.name} ${JSON.stringify(r.rule ?? '')}`]))].join('\n');
     assert.match(all, left, x); assert.equal(t.unread, undefined, x);
@@ -58,13 +57,13 @@ test('every example that a device offers without a model does what it says, word
 });
 test('"Track my weight" and "Track my sleep", which the health record suggests without a model, ask for the first figure, and the answer makes the line', async () => {
   for (const [x, asks, figure, left] of [['Track my weight', /^What was it last\?/, '72 kg', 'g:72000'], ['Track my sleep', /^How was last night\?/, '11 to 6', 'min:420']] as const) {
-    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
+    const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
     const { examples = [] } = await e.once('health', {}); assert.ok(examples.includes(x)); assert.ok(!examples.some((y) => /\d/.test(y)), 'no figure that could be taken for a record');
     assert.match((await e.say(x)).question?.text ?? '', asks); await e.say(figure); assert.ok([...e.store.haps()].some((h) => h.effects.some((f) => `${f.unit}:${f.n}` === left)), x); e.stop();
   }
 });
 test('a weight goes onto its line in the unit that was said; with none said it is kilos where people weigh in kilos, and a question elsewhere', async () => {
-  const said = async (x: string, locale: string, key?: string) => { const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: locale === 'en-US' ? 'America/New_York' : 'Asia/Kolkata', locale }); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(x); if (key) { assert.equal(t.question?.options.length, 2, x); await e.run({ do: 'choose', turn: t.id, key }); } else assert.equal(t.question, undefined, x); return e.store.touching('weight').flatMap((h) => h.effects.map((f) => f.n)); };
+  const said = async (x: string, locale: string, key?: string) => { const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: locale === 'en-US' ? 'America/New_York' : 'Asia/Kolkata', locale }); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(x); if (key) { assert.equal(t.question?.options.length, 2, x); await e.run({ do: 'choose', turn: t.id, key }); } else assert.equal(t.question, undefined, x); return e.store.touching('weight').flatMap((h) => h.effects.map((f) => f.n)); };
   assert.deepEqual(await said('Weight 64.1', 'en-IN'), [64100]); assert.deepEqual(await said('Weight 64.1 kg', 'en-US'), [64100]); assert.deepEqual(await said('Weight 141 lb', 'en-IN'), [63956]);
   assert.deepEqual(await said('Weight 141', 'en-US', 'lb'), [63956]); assert.deepEqual(await said('Weight 180', 'en-IN', 'lb'), [81647]);
 });
@@ -73,7 +72,7 @@ type Rules = typeof reading;
 /** An engine whose rules come when the test says so. `went`: what left for a model. */
 function person(rules?: Options['reading'], more: Partial<Options> = {}) {
   const went: string[] = [], locked: string[] = []; let n = 0;
-  const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 7 + 13) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(rules ? { reading: rules } : {}),
+  const e = createEngine({ rules: true, clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 7 + 13) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(rules ? { reading: rules } : {}),
     seal: async (_k, v) => { locked.push(v); }, relay: async (_job, input, leaves) => { leaves?.(); went.push(JSON.stringify(input)); return { ok: true, out: { acts: [], unsure: 'none' } }; }, ...more });
   const said = () => [...e.store.recs.values()].filter((r) => 'act' in r && r.act === 'said'); return { e, went, locked, said };
 }
@@ -102,16 +101,6 @@ test('the rules are fetched after the first day, and at once when somebody speak
 test('whoever has a medicine on record has its rules with the others, before a sentence waits for them; for anybody else they stay where they are', async () => {
   for (const [has, want] of [[true, 1], [false, 0]] as const) { let warmed = 0; const p = person(async () => ({ ...reading, warm: async () => { warmed++; } }), { shown: tick() }); if (has) p.e.change(() => p.e.store.commit(p.e.ctx().w.me, medicine('Thyronorm', '08:00'))); await tick(); await tick(); await p.e.idle(); assert.equal(warmed, want, String(has)); p.e.stop(); }
 });
-test('whoever spoke one of the five languages in the last month has its sentences after the day, without a word and not before it, and what stands there is drawn again', async () => {
-  const later = async (said: string, days: number) => {
-    const sql = nodeSql(), was = person(undefined, { sql }), id = (await was.e.say(said)).id; await was.e.idle(); was.e.stop(); setFive(undefined);
-    let day: () => void = () => {}; const drawn: string[] = [], p = person(undefined, { sql, clock: () => Date.UTC(2026, 11, 17 + days, 6, 30), shown: new Promise<void>((yes) => { day = yes; }) }); p.e.watch('turn', { id }, (v) => { drawn.push(JSON.stringify(v)); });
-    await tick(); await tick(); assert.equal(hasFive(), false, 'before the day'); assert.ok(drawn.length); day(); for (let i = 0; i < 100 && !hasFive(); i++) await tick(); await tick(); await p.e.idle(); p.e.stop(); return { has: hasFive(), drawn };
-  };
-  const es = await later('Llamar al banco mañana por la mañana', 2), yes = say('mayGoYes', {}, voiceFor('', 'Llamar al banco mañana por la mañana')); assert.equal(es.has, true); assert.notEqual(yes, say('mayGoYes', {}, voiceFor('', 'Call the bank')));
-  assert.ok(!es.drawn[0].includes(yes), 'in English until then'); assert.ok(es.drawn.at(-1)!.includes(yes), 'and in Spanish after it');
-  assert.equal((await later('Call the bank tomorrow morning', 2)).has, false, 'nobody spoke one of them'); assert.equal((await later('Llamar al banco mañana por la mañana', 40)).has, false, 'more than a month ago');
-});
 test('the practice after the first day writes nothing down and sends nothing, and a sentence said in the middle of it is answered', async () => {
   const p = person(); await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]); let said: Promise<{ state: string }> | undefined, n = 0;
   await p.e.ready(async () => { n++; if (n === 40) { assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); assert.deepEqual(p.went, []); said = p.e.say('Paid 600 for dinner'); } await tick(); });
@@ -122,7 +111,7 @@ test('an early sentence is read once: what waited from before is taken up first,
   void p.e.run({ do: 'connect', source: 'model', on: true }); const t = await p.e.say('Paid 480 at Corner House'), once = asked; await tick(); await tick(); await p.e.idle(); assert.equal(asked, once); assert.equal(t.said, 'Paid 480 at Corner House');
 });
 test('old values leave the history after the first day and not before it, and never while a sentence is read', async () => {
-  let day: () => void = () => {}, come: (m: Rules) => void = () => {}; const sql = nodeSql(), old = createEngine({ sql, clock: () => Date.UTC(2026, 5, 1), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await old.say('Lunch 400'); await old.say('Buy a ladder by Friday'); await old.idle(); old.stop();
+  let day: () => void = () => {}, come: (m: Rules) => void = () => {}; const sql = nodeSql(), old = createEngine({ rules: true, sql, clock: () => Date.UTC(2026, 5, 1), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await old.say('Lunch 400'); await old.say('Buy a ladder by Friday'); await old.idle(); old.stop();
   const p = person(() => new Promise<Rules>((yes) => { come = yes; }), { sql, shown: new Promise<void>((yes) => { day = yes; }) }), slim = () => [...p.e.store.log.values()].filter((c) => c.old).length;
   await tick(); assert.ok(p.e.store.log.size > 2); assert.equal(slim(), 0, 'before the first day'); const said = p.e.say('Paid 600 for dinner'); day(); await tick(); await new Promise((r) => { setTimeout(r, 80); }); assert.equal(slim(), 0, 'while a sentence waits');
   come(reading); await said; await p.e.idle(); await new Promise((r) => { setTimeout(r, 120); }); assert.ok(slim() > 2, 'and then they go'); p.e.stop();

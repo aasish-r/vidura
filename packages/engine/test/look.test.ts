@@ -4,14 +4,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';
 import type { Out } from '../src/api.ts';
-import { TONGUES } from '../src/ahead-lines.ts';
 import { createEngine } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
 const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, D = (n: number) => `2027-01-${n}`;
 /** Monday 11 January 2027, nine o'clock, with the plan of the twenty cases. `model` false: nothing may leave and the phone reads alone. */
 async function life(model = true, weighs = true) {
-  let now = Date.parse('2027-01-11T09:00:00+05:30'), acts: object[] = []; const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), ...(weighs ? {} : { weighs: () => false }), ...(model ? { relay: (async (job: string) => (job === 'understand' && acts.length ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never } : {}) }); if (model) await e.run({ do: 'connect', source: 'model', on: true });
+  let now = Date.parse('2027-01-11T09:00:00+05:30'), acts: object[] = []; const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), ...(weighs ? {} : { weighs: () => false }), ...(model ? { relay: (async (job: string) => (job === 'understand' && acts.length ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never } : {}) }); if (model) await e.run({ do: 'connect', source: 'model', on: true });
   const by = 'me', base = { by, via: 'said', made: '2027-01-10T09:00' }, plan = (id: string, n: number, at: string, minutes: number) => ({ by, via: 'said', id: `plan:${id}`, act: 'do', thing: id, state: 'planned', effects: [], when: { day: D(n), start: `${D(n)}T${at}`, minutes } }), task = (id: string, name: string, minutes: number, more = {}) => ({ ...base, id, role: 'task', name, parent: 'work', state: 'open', minutes, ...more }), hours = (id: string, at: string, minutes: number) => ({ ...base, id, role: 'rhythm', name: 'Work', parent: 'work', give: 'hold', state: 'open', rule: { freq: 'week', on: [1, 2, 3, 4, 5], from: D(11), at, minutes } }), fixed = (id: string, text: string, n: number, at: string, minutes: number) => ({ by, via: 'said', id, act: 'do', text, state: 'planned', give: 'fixed', effects: [], when: { day: D(n), start: `${D(n)}T${at}`, minutes } });
   e.store.commit(by, [{ ...base, id: 'work', role: 'side', name: 'Work' }, { ...base, id: 'personal', role: 'side', name: 'Personal' }, { ...base, id: 'ravi', role: 'person', name: 'Ravi' }, hours('am', '10:00', 180), hours('pm', '14:00', 240), task('draft', "Ravi's draft", 240, { due: { day: D(14) }, about: 'ravi' }), plan('draft', 11, '14:00', 240), task('pricing', 'Pricing page', 180), plan('pricing', 12, '10:00', 180), task('invoices', 'Invoices for Divya', 120, { due: { day: D(15) } }), plan('invoices', 14, '10:00', 120), fixed('call', 'Team call', 11, '10:00', 60), fixed('client', 'Client day', 13, '10:00', 480), fixed('review', 'Review with Arjun', 15, '15:00', 60), fixed('dentist', 'Dentist', 19, '16:00', 60)] as never);
   const plans = (): string[] => e.store.between(D(11) as never, '2027-03-20' as never).filter((h) => h.act === 'do' && h.thing !== 'am' && h.thing !== 'pm').map((h) => `${h.thing ?? h.id} ${h.when.start} ${h.when.minutes} ${h.state}`).sort();
@@ -76,10 +75,6 @@ test('it opens without a model, and with the switch for choices off, and small t
 });
 test('forgetting a record that the kept picture names takes the picture out, and forgetting the sentence takes all of it', async () => {
   const l = await life(), id = await opened(l), d = await l.tap(id, (await l.see(id)).keep!.key); assert.equal(d.ok, true); await l.e.run({ do: 'forget', id: 'pricing', sure: true } as never); assert.doesNotMatch(JSON.stringify(l.e.store.get(id)), /Pricing/); assert.equal((await l.see(id)).gone, true);
-});
-test('all of it is in the language of the sentence', async () => {
-  const said = { en: 'Take on the website, 44 hours, due the 20th', hi: 'Website ka kaam le loon, 44 ghante, 20 tak', es: '¿Acepto la página web para el miércoles, 44 horas?', pt: 'Aceito o site até quarta-feira, 44 horas?', fr: "J'accepte le site pour mercredi, 44 heures ?", de: 'Soll ich die Webseite übernehmen, 44 Stunden, bis Mittwoch?', it: 'Accetto il sito entro mercoledì, 44 ore?' }, seen = new Set<string>();
-  for (const k of TONGUES) { const l = await life(), id = await opened(l, said[k], [{ do: 'choice', what: 'website', until: D(20) }]), v = await l.see(id); assert.equal(v.lang, k === 'hi' ? 'hi-Latn' : k); seen.add(v.title); assert.doesNotMatch(JSON.stringify([v.line, v.status, v.ways, v.days.note, v.changes.title, v.keep?.label, v.chips.map((c) => c.label)]), k === 'en' ? /\{\w\}/ : /\{\w\}|would|Nothing|As asked|Not now|Keep |moves/, k); } assert.equal(seen.size, 7);
 });
 
 // What an independent reader found, who played 39 yeses, 776 more by dice and 120 sentences on the page (25 December).

@@ -6,7 +6,7 @@ import { fold } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
 
 async function life(at = '2026-12-22T10:00:00+05:30') {
-  let now = Date.parse(at); const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: false, why: 'late' }) } as never);
+  let now = Date.parse(at); const e = createEngine({ rules: true, clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async () => ({ ok: false, why: 'late' }) } as never);
   const say = async (words: string, key?: string) => { const t = await e.say(words); await e.idle(); if (key) await e.run({ do: 'choose', turn: t.id, key }); return (await e.once('turn', { id: t.id }))!; };
   return { e, say, rhythms: () => e.store.things('rhythm').filter((t) => t.state !== 'dropped').map((t) => [t.name, t.rule!.at]) };
 }

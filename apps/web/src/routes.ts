@@ -11,7 +11,7 @@ type FieldsOf<P> = Exclude<keyof P, 'to'>;
 const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[] } = {
   today: [], day: ['day'], week: ['day'], night: ['day'], words: ['day'], said: ['id'], turn: ['id'], care: [],
   tasks: ['side'], task: ['id'],
-  track: ['page'], goal: ['id'], line: ['id'], entries: ['line', 'month'], haveOwe: [], health: [],
+  track: ['page', 'add'], goal: ['id'], line: ['id'], entries: ['line', 'month'], haveOwe: [], health: [],
   notes: ['filter'], note: ['id'], bell: [],
   you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [], devices: [], device: ['id'], link: [], enter: [],
   groups: [], group: ['id'], groupInvite: ['id'], groupOut: ['id', 'who'], join: [],
@@ -61,6 +61,7 @@ export function wordOf(place: Place): Word | undefined {
 export function parentOf(place: Place): Place {
   const word = wordOf(place);
   if (place.to === 'entries' || place.to === 'haveOwe') return { to: 'track', page: 'money' };
+  if (place.to === 'track' && place.add) return { to: 'track', ...(place.page ? { page: place.page } : {}) };
   if (place.to === 'health') return { to: 'track', page: 'body' };
   if (word === 'tasks' || word === 'track' || word === 'notes') return place.to === word ? { to: 'today' } : { to: word };
   if (place.to === 'card' || place.to === 'fact' || (place.to === 'known' && place.about !== undefined)) return { to: 'known' };

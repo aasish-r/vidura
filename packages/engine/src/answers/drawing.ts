@@ -3,7 +3,6 @@
 import { addDays, bucketOf, committed, dayNo, FRESH, history, nextBucket, path, type Day, type Per, type Point, type Standing, standing, strokes, type Thing, livedOn } from '@vidura/core';
 import type { Drawing, Mark } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
-import { P } from '../further-lines.ts';
 import { L } from '../lines.ts';
 
 export interface Stretch { from: Day; to: Day }
@@ -70,6 +69,12 @@ export interface How {
   ends?: string[];
   band?: { lo?: number; hi?: number; text: string };                                    // a lab's own range, behind the line
 }
+/** The frame of a line that has nothing on it yet: the months, now, where it is going if that is known, and what already has a day. No point is made up. */
+export function frame(c: Ctx, t?: Thing, over: Stretch = sixMonths(c.today), due: Dated[] = []): Drawing {
+  const x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), months: Drawing['months'] = []; for (let m = monthOf(over.from, 0); m < over.to; m = nextBucket(m, 'month')) months.push({ x: x(m), text: over.to.slice(0, 4) > String(+over.from.slice(0, 4) + 1) ? m.slice(0, 4) : c.f.month(m) });
+  const goal = t?.target && t.target.by <= over.to ? { x: x(t.target.by), y: 0.8, text: targetText(c, t), ...targetParts(c, t) } : undefined;
+  return { lived: [], now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), marks: placed(c, due.filter((m) => m.day >= over.from && m.day < over.to), x, [], undefined, NEAR), ...(goal ? { target: goal } : {}), said: [L.laneEmpty, t?.target ? L.aiming(c.f.amount(t.target.value, t.line!.unit, { decimals: t.decimals }), long(c, t.target.by)) : ''].filter(Boolean).join(' ') };
+}
 export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | undefined {
   const unit = o.unit ?? t.line!.unit, x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), loan = t.line!.kind === 'loan', up = (v: number) => (loan ? -v : v);
   const was = o.points ? { strokes: strokes(o.points), gaps: [] as Lived['gaps'] } : lived(c, t, over, o.per ?? 'week', !!o.steps), ps = was.strokes.flat(); if (!ps.length) return undefined;
@@ -89,11 +94,6 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
     marks: placed(c, (o.marks ?? []).filter((m) => m.day >= over.from && m.day < over.to), x, [...line.flat()], route, o.near ?? NEAR), ...(gaps.length ? { gaps } : {}), ...(o.ends ? { ends: o.ends } : {}), ...(o.band ? { band: { from: o.band.lo === undefined ? -0.3 : y(o.band.lo), to: o.band.hi === undefined ? 1.3 : y(o.band.hi), text: o.band.text } } : {}),
     said: [of ? same ? `${of}.` : L.wentTo(first.value, first.at, of) : same ? L.standsAt(end.value, end.at) : L.wentFrom(first.value, first.at, end.value, end.at), ...gaps.map((g) => g.said), t.target ? L.aiming(c.f.amount(t.target.value, unit, { decimals: t.decimals }), long(c, t.target.by)) : '', o.band ? `${o.band.text.charAt(0).toUpperCase()}${o.band.text.slice(1)}.` : ''].filter(Boolean).join(' '),
   };
-}
-/** A line nothing stands on yet: its months, now, and what already has a day. No point is made up (#184). */
-export function frame(c: Ctx, over: Stretch, marks: Dated[] = []): Drawing {
-  const x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), months: Drawing['months'] = []; for (let m = monthOf(over.from, 0); m < over.to; m = nextBucket(m, 'month')) months.push({ x: x(m), text: c.f.month(m) });
-  return { lived: [], now: x(c.today), months, marks: placed(c, marks.filter((m) => m.day >= over.from && m.day < over.to), x, [], undefined, NEAR), said: P.noneYet };
 }
 /** Where the line stands at a moment, between two of its points. */
 function heightAt(points: { x: number; y: number }[], x: number): number | undefined {

@@ -93,7 +93,7 @@ const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
 export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
   const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
   if (at.add) return <AskLater at={at} asks={v?.asks} />;
-  const none = page === 'goals' && !!v && !v.groups.length && !v.rows.length;
+  const none = page === 'goals' && !!v && !v.groups.length;
   return (
     <Page ready={!!v}>
       <TopBar />

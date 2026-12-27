@@ -177,7 +177,7 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
   track(c, { page }) {
     const all = new Map(PAGES.map((p) => { const t = trackPage(c, p), mine = pinned(c, p); return [p, mine.length ? { ...t, groups: [...t.groups, { name: M.keptCards, cards: mine }] } : t]; }));
     // The four words always stand there. It opens where today's medicines are, or on the first page with something on it.
-    const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || t.rows.some((r) => !(r.id === 'entries' || r.id === 'have' || r.note === P.yetThere)) || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
+    const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || (p === 'goals' && t.groups.length) || t.rows.some((r) => r.id === 'health' && r.note !== P.yetThere) || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
     return { ...all.get(at)!, page: at, pages: PAGES, frame: frame(c), asks: { weight: c.country === 'US' ? 'lb' : 'kg', money: signOf(c) } };
   },
 };
@@ -193,15 +193,16 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
   // A line that somebody asked for is there from that moment, also before anything stands on it.
   const cards = (ts: Thing[]) => ts.map((t) => lineCard(c, t) ?? (t.via === 'said' || t.target ? { id: t.id, name: t.name, value: P.yet, empty: true as const, drawing: frame(c, t), go: { to: 'line' as const, id: t.id } } : undefined)).filter((x): x is Card => !!x), empty = { groups: [], rows: [], coming: [] }, goals = goalsWithLines(c), aimed = new Set(goals.flatMap((g) => g.lines));
   if (page === 'goals') {
-    const groups = goals.map(({ g, lines }) => ({ name: g.name, go: goTo(c, g)!, cards: cards(lines) })).filter((g) => g.cards.length), drawn = new Set(groups.map((g) => g.name));
-    const line = groups.length ? courseLine(c, goals.flatMap((x) => x.lines)) : undefined, bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name));
-    return { ...empty, groups, ...(line ? { line } : {}), medicines: medicineCard(c), rows: bare.map((g) => ({ id: g.id, name: g.name, go: goTo(c, g)! })) };
+    const own = goals.map(({ g, lines }) => ({ name: g.name, go: goTo(c, g)!, cards: cards(lines) })).filter((g) => g.cards.length), drawn = new Set(own.map((g) => g.name));
+    // A goal whose line nobody has named yet is a goal all the same, and has a lane that waits.
+    const bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name)).map((g) => ({ name: g.name, go: goTo(c, g)!, cards: [{ id: `none:${g.id}`, name: P.itsLine, value: P.yet, empty: true as const, drawing: frame(c), go: goTo(c, g)! }] }));
+    const line = own.length ? courseLine(c, goals.flatMap((x) => x.lines)) : undefined; return { ...empty, groups: [...own, ...bare], ...(line ? { line } : {}), medicines: medicineCard(c) };
   }
   if (page === 'money') {
     const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), line = monthLine(c), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && !aimed.has(t)), forGoals = goals.filter((g) => g.lines.some((t) => t.line!.kind === 'fund')).map((g) => g.g.name);
     const lines = [...funds, ...linesOn(c, 'money').filter((t) => !goesBy(t.id, 'spending') && t.line!.kind !== 'fund' && !aimed.has(t))].flatMap((t) => { const k = lineCard(c, t); return k ? [t.line!.kind === 'fund' && funds.length === 1 && monthlyInto(c, t) && !t.target ? putAway(c, t, k) : k] : []; });
     const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, drawing = entries ? spendingDrawing(c) : undefined, ahead = frame(c, undefined, sixMonths(c.today), dueSpend(c, sixMonths(c.today).to));
-    const all: Card[] = [entries ? { id: 'spending', name: M.spending, value: text ?? M.noneIn(c.f.month(c.today)), bars, go: { to: 'entries' as const, line: 'spending' }, drawing: drawing ?? ahead } : { ...none(c, 'spending', M.spending, 'money'), drawing: ahead }, ...(funds.length ? [] : forGoals.length ? [{ id: 'putaway', name: M.putAway, value: M.withGoals(forGoals.join(', ')), drawing: frame(c), empty: true as const, go: { to: 'track' as const, page: 'goals' as const } }] : [none(c, 'savings', M.putAway, 'money')]), ...lines];
+    const all: Card[] = [entries ? { id: 'spending', name: M.spending, value: text ?? M.noneIn(c.f.month(c.today)), bars, go: { to: 'entries' as const, line: 'spending' }, drawing: drawing ?? ahead } : { ...none(c, 'spending', M.spending, 'money'), drawing: ahead }, ...(funds.some((t) => t.state !== 'dropped') ? [] : forGoals.length ? [{ id: 'putaway', name: M.putAway, value: M.withGoals(forGoals.join(', ')), drawing: frame(c), empty: true as const, go: { to: 'track' as const, page: 'goals' as const } }] : [none(c, 'savings', M.putAway, 'money')]), ...lines];
     const rows: Row[] = [{ id: 'entries', name: M.everyEntry, go: { to: 'entries' as const } }, { id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }];
     const coming = comingMoney(c), first = line ?? (all.every((k) => k.empty) && !coming.length ? M.first : undefined);
     return { ...empty, ...(first ? { line: first } : {}), groups: [{ cards: all }], rows, coming };

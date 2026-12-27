@@ -32,8 +32,11 @@ test('one reading is a dot on Now, two are joined, and the lanes beside it wait'
 test('with months of records nothing waits and nothing is added: the four words lead to what stands there', async () => {
   const e = demoEngine(); for (const page of PAGES) { const v = await e.once('track', { page }); assert.deepEqual(v.pages, PAGES); for (const k of v.groups.flatMap((g) => g.cards)) assert.equal(k.empty, undefined, k.name); } assert.deepEqual((await e.once('track', { page: 'money' })).groups[0].cards.map((k) => k.name), ['Spending', 'Put away', 'Car loan']);
 });
+test('money keeps its two lanes beside a fund that serves a goal', async () => {
+  const e = await told('Paid 340 for lunch', 'Save 5000 for a trip'); assert.deepEqual((await cards(e, 'money')).map((k) => k.name), ['Spending', 'Put away']); assert.ok((await cards(e, 'goals')).length); e.stop();
+});
 test('a goal has its three parts from the first day, and an empty one says what will stand there', async () => {
-  const e = await told(); e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'g', role: 'goal', name: 'Learn to swim', by: e.ctx().w.me, via: 'said' }] as never)); const v = await e.once('goal', { id: 'g' }); assert.deepEqual([v.cards, v.todo, v.given], [[], [], []]); for (const x of [v.yet?.cards, v.yet?.todo, v.yet?.given]) assert.ok(x && !/\d/.test(x)); e.stop();
+  const e = await told(); e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'g', role: 'goal', name: 'Learn to swim', by: e.ctx().w.me, via: 'said' }] as never)); const v = await e.once('goal', { id: 'g' }); assert.deepEqual([v.cards, v.todo, v.given, v.line], [[], [], [], undefined]); for (const x of [v.yet?.cards, v.yet?.todo, v.yet?.given]) assert.ok(x && !/\d/.test(x)); e.stop();
   assert.equal((await demoEngine().once('goal', { id: 'goa' })).yet, undefined);
 });
 test('a line that nobody has filled has its frame, and its target if there is one, on its own page', async () => {

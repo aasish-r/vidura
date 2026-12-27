@@ -6,7 +6,7 @@ import { Store, type Change } from '../src/store.ts';
 import { T, H, pay, meera, at, IST } from '../src/meera.ts';
 import { greedy, search, starts, type Item, type Task } from '../src/plan.ts';
 import { history, path, strokes } from '../src/lines.ts';
-import { choose, judge, type StepDay } from '../src/coach.ts';
+import { chooseLine, ideas, judge, sizeOf, type StepDay } from '../src/coach.ts';
 import { sound, wrong, type Happening, type Thing } from '../src/schema.ts';
 
 const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York', 'Australia/Lord_Howe', 'Asia/Kathmandu', 'Pacific/Apia'];
@@ -112,9 +112,13 @@ test('coach: too soon, ask, smaller, keep, other, rest', () => {
   assert.equal(v('y.y.y.y.y.y.y'), 'keep', 'days nobody saw count neither way');
 });
 test('coach: one step for the whole person; funds and shared goals are not coached', () => {
-  const s = meera(); assert.equal(choose(s, '2026-12-17'), undefined, 'a step is already in play'); s.commit('meera', [{ id: 'step1', gone: true }, { id: 'step2', gone: true }]);
-  assert.equal(choose(s, '2026-12-17'), undefined, 'the 10K has least room but five readings in four weeks, and deep work is well ahead: nothing to coach');
-  s.commit('meera', [{ ...s.thing('deep'), target: { value: 240, by: '2027-01-31', since: '2026-11-01', start: 110 } }]); assert.equal(choose(s, '2026-12-17')?.id, 'deep'); s.commit('meera', [T('step', 'rhythm', 'Phone stays in the hall till 11:00', { serves: 'deep', state: 'open', rule: { freq: 'day', from: '2026-12-08' } })]); assert.equal(choose(s, '2026-12-17'), undefined);
+  const s = meera(); assert.equal(chooseLine(s, '2026-12-17'), undefined, 'a step is already in play'); s.commit('meera', [{ id: 'step1', gone: true }, { id: 'step2', gone: true }]);
+  assert.equal(chooseLine(s, '2026-12-17'), undefined, 'the 10K has least room but five readings in four weeks, and deep work is well ahead: nothing to coach');
+  s.commit('meera', [{ ...s.thing('deep'), target: { value: 240, by: '2027-01-31', since: '2026-11-01', start: 110 } }]); assert.equal(chooseLine(s, '2026-12-17')?.id, 'deep'); s.commit('meera', [T('step', 'rhythm', 'Phone stays in the hall till 11:00', { serves: 'deep', state: 'open', rule: { freq: 'day', from: '2026-12-08' } })]); assert.equal(chooseLine(s, '2026-12-17'), undefined);
+});
+test('coach: an idea has its reason in the records, days without a word are unknown and not nothing, and less of something gets none', () => {
+  const s = meera(); s.commit('meera', [{ ...s.thing('deep'), target: { value: 240, by: '2027-01-31', since: '2026-11-01', start: 110 } }]); const got = ideas(s, s.thing('deep') as Thing, '2026-12-17'); assert.ok(got.length > 0 && got.length <= 2); assert.ok(got.every((x) => x.is !== 'least' || x.quarter > 0)); assert.equal(got[0].is, 'without');
+  assert.deepEqual(ideas(s, { ...s.thing('deep'), target: { value: 60, by: '2027-01-31', since: '2026-11-01', start: 110 } } as Thing, '2026-12-17'), []); assert.equal(sizeOf(s, s.thing('step2') as Thing), 2); assert.equal(sizeOf(s, s.thing('step1') as Thing), 1);
 });
 test('a day or an hour that was wrong once is wrong the next time, and a right one stays right', () => {
   const h = (day: string, start?: string) => ({ id: 'x', act: 'do', by: 'me', via: 'said', state: 'done', effects: [], when: { day, ...(start ? { start } : {}) } }) as unknown as Happening;

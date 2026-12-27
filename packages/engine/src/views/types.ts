@@ -30,6 +30,8 @@ export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; a
   telling?: Telling;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */
   counts?: { state: 'ask' | 'yes' | 'elsewhere' | 'no'; next?: { m: Message; truth?: boolean; day: string }; went: { m: Message; truth?: boolean; day: string }[] };
+  /** The coach may speak: this person has it open. `line`: the one line for which a step is offered now. */
+  coach?: { line?: { id: string; name: string } };
   model?: 'ask' | 'yes' | 'no' }                                          // whether words may go to a model. Absent: there is no way to one from here
 /** One area's views: a function for each, from the records and an input to something ready to draw. */
 export type Impl<V> = { [K in keyof V]: V[K] extends { in: infer I; out: infer O } ? (c: Ctx, input: I) => O | Promise<O> : never };

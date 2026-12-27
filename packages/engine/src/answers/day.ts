@@ -11,6 +11,7 @@ import { atText, folded, pickIn, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
 import { READ } from '../opens.ts';
+import { stepTonight } from './bell.ts';
 import { dayRow, ends, goTo, inCalendar, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
@@ -103,7 +104,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     // While the hour of a medicine is open, nobody is told that nothing is fixed.
     // What the server has decided about medicines waits here until they have read it: before that nothing ends (opens.ts).
     const ending = isToday && c.ends && !c.ends.read ? [{ id: READ, said: c.ends.names.join(', '), text: L.medicines.ends(c.f.day(c.ends.day, { long: true })), options: [{ key: 'read', label: L.medicines.read }], notice: true as const }] : [];
-    const asks = isToday ? [...ending, ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: askedHere(c, h.text ?? '', r.question!.text), options: r.question!.options.map(({ key, label }) => ({ key, label })), ...pickIn(c, r), ...(rings(c) && !(silence(c) === 'cannot' && askedHere(c, h.text ?? '', r.question!.text) !== r.question!.text) ? { mayRing: true as const } : {}) }))] : [];
+    const step = isToday ? stepTonight(c) : undefined, asks = isToday ? [...ending, ...(step ? [{ id: step.id, said: step.name, text: L.stepKept, options: [{ key: 'kept', label: L.stepYes }, { key: 'missed', label: L.stepNo }], stays: true as const }] : []), ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: askedHere(c, h.text ?? '', r.question!.text), options: r.question!.options.map(({ key, label }) => ({ key, label })), ...pickIn(c, r), ...(rings(c) && !(silence(c) === 'cannot' && askedHere(c, h.text ?? '', r.question!.text) !== r.question!.text) ? { mayRing: true as const } : {}) }))] : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
     const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;

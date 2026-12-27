@@ -100,7 +100,8 @@ export const L = {
   bell: (n: number, left: boolean) => left ? `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left.` : `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'}. Nothing else needs you today.`,
   decideToday: 'Decide today', decideBy: 'Decide by',
   guessSealed: 'Vidura’s guess is sealed until you choose.',
-  guessNote: (right: number, of: number) => `Right ${right} of the last ${of}.`,
+  guessNote: (right: number, of: number, on: string) => `Right ${right} of the last ${of}${on ? `, on ${on}` : ''}.`, abouts: { streaming: 'streaming', music: 'music', news: 'papers and news', apps: 'apps', membership: 'memberships' } as Record<string, string>,
+  decidedForYou: 'Decided for you', tookBack: 'You took back what I had decided, so it is yours to choose.', askAgain: 'My guesses were wrong twice, so I ask about these again.', checking: 'I need not ask about these. This is the one in twenty, to check that I still guess right.',
   stopAsking: (a: string) => `Should I stop asking about these${a}? I would still check one in twenty.`,
   stopped: (kind: string) => `I do not ask about ${kind}. I check one in twenty.`,
   kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'a file, kept and not read' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
@@ -181,7 +182,7 @@ export const L = {
   aiming: (aim: string, day: string) => `Aiming for ${aim} by ${day}.`,
   takenAt: (hour: string, before: boolean) => `Taken: ${before ? 'yesterday ' : ''}${hour}`, nextAt: (day: string, hour: string) => `Next ${day === 'today' ? '' : `${day} `}at ${hour}`, stopThis: 'Stop this', already: 'I took it already', tookEarly: (due: string, at: string) => `The one of ${due}, taken at ${at}.`,
   /** `name`: a medicine, whose name stands in the line. `rests`: its other hours, which go on. `pays`: it never rang. */
-  stoppedNow: (name: string, hour: string, rests: string[], never: boolean) => rests.length ? `${name} at ${hour} is stopped. ${rests.length > 1 ? `The ones at ${rests.join(' and ')} ring` : `The one at ${rests[0]} rings`} on.` : `${name ? `${name} is stopped` : 'Stopped'}. It will not ${never ? 'come' : 'ring'} again.`, stepStops: 'Stopped. The line goes on without it.', stepStays: 'It stays as it is.',
+  stoppedNow: (name: string, hour: string, rests: string[], never: boolean) => rests.length ? `${name} at ${hour} is stopped. ${rests.length > 1 ? `The ones at ${rests.join(' and ')} ring` : `The one at ${rests[0]} rings`} on.` : `${name ? `${name} is stopped` : 'Stopped'}. It will not ${never ? 'come' : 'ring'} again.`, stepStops: 'Stopped. The line goes on without it.', stepStays: 'It stays as it is.', stepNoted: 'Noted.', stepKept: 'Was it kept today?', stepYes: 'Kept', stepNo: 'Not today', oneStep: (name: string) => `${name}: one small step`, stepFor: 'Something to try, if you like',
   whatOwesMe: (who: string) => `what ${who} owes you`, whatIOwe: (who: string) => `what you owe ${who}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
   nowGives: (name: string) => `${name} gives way from now on.`, balanceOld: (day: string) => `The last balance I have is of ${day}, so I do not know whether the money is there.`, balanceNone: 'I know no balance, so I do not know whether the money is there.',
   // notes and search

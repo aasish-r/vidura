@@ -11,7 +11,7 @@ export * from './dose.ts';
 export * from './futures.ts';
 export * from './plan.ts';
 export * from './lines.ts';
-export { choose as chooseLine, judge, type StepDay } from './coach.ts';
+export { chooseLine, type Idea, ideas, judge, RULES as STEP, sizeOf, type StepDay } from './coach.ts';
 export * from './facts.ts';
 export * from './proof.ts';
 export * from './search.ts';

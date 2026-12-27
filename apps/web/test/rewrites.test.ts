@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Engine, Status } from '@vidura/engine';
 
-Object.assign(globalThis, { location: { search: '', hostname: 'localhost' } });                  // no drawer: what is kept is not what is tried here
+Object.assign(globalThis, { location: { search: '', hostname: 'localhost' }, addEventListener: () => {} });                  // no drawer: what is kept is not what is tried here
 const { connect } = await import('../src/engine.ts');
 const { leave, rewrite, rewrites } = await import('../src/rewrites.ts');
 let state: (s: Status) => void = () => {}; const draws = new Map<string, (v: object) => void>();

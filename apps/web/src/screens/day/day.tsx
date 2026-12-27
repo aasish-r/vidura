@@ -2,7 +2,8 @@
 
 import { useSignal } from '@preact/signals';
 import type { Command, Go, Out } from '@vidura/engine';
-import { useEffect, useRef } from 'preact/hooks';
+import type { FunctionComponent } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useStill, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
@@ -54,7 +55,7 @@ function RestOfWeek({ rest, day, calendar }: { rest: NonNullable<Day['rest']>; d
 const kept = { open: false };
 
 /** One question, its buttons, and why one of them could not be followed here. */
-const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(), picking = useSignal(false), press = (key: string) => { if (key === q.pick?.key) picking.value = !picking.value; else void (q.stays ? run({ do: 'choose', turn: q.id, key }).then((d) => { if (d.ok && d.line) announce(d.line); return d; }) : answerHour(q.id, key, q.notice)).then((d) => { if (!d.ok && d.line) refused.say(d.line); }); }; return (
+const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(), picking = useSignal(false), press = (key: string) => { if (key === 'look') go({ to: 'turn', id: q.id }); else if (key === q.pick?.key) picking.value = !picking.value; else void (q.stays ? run({ do: 'choose', turn: q.id, key }).then((d) => { if (d.ok && d.line) announce(d.line); return d; }) : answerHour(q.id, key, q.notice)).then((d) => { if (!d.ok && d.line) refused.say(d.line); }); }; return (
   <div><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small {...(o.key === q.pick?.key ? { 'aria-expanded': picking.value } : {})} onClick={() => press(o.key)}>{o.label}</Button>)}</Pair>{q.pick && picking.value && <PickTime turn={q.id} pick={q.pick} choose={pickHour} />}{refused.line}</div>
 ); };
 /** At what time is this medicine? It stands on top of today until it is answered, and nothing counts as taken or missed before that. */
@@ -68,22 +69,12 @@ const pickHour = async (c: Extract<Command, { do: 'choose' }>) => { const d = aw
 /** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. "Another time" is said in the bar, and the question stands until then. */
 const answerHour = async (turn: string, key: string, notice?: true) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go(notice ? { to: 'bell' } : { to: 'turn', id: turn }); return d; };
 
-/** What they are on now. The end is theirs, so nothing here counts down in red, and a stretch that was broken off is only shorter. */
-const FocusCard = ({ f }: { f: NonNullable<Day['focus']> }) => { const refused = useRefused(), press = (how: 'done' | 'more' | 'still' | 'stopped') => void run({ do: 'focus', id: f.id, how }).then(refused.told); return (
-  <section class="card focus-card" aria-labelledby="on-now">
-    <p class="kind">{f.label}</p><h2 id="on-now" dir="auto">{f.name}</h2><p class="second">{f.text}</p>
-    {f.try && <p class="second">{f.try}</p>}
-    {f.share !== undefined && <div class="bar" aria-hidden="true"><b style={{ width: `${Math.round(f.share * 100)}%` }} /></div>}
-    {f.asks ? <><Voice>{f.asks.text}</Voice><Pair><Button small onClick={() => press('still')}>{f.asks.still}</Button><Button small onClick={() => press('stopped')}>{f.asks.stopped}</Button></Pair><p class="second">{f.asks.note}</p></>
-      : <Pair><Button small onClick={() => press('done')}>{f.done}</Button>{f.more && <Button small look="text" onClick={() => press('more')}>{f.more}</Button>}</Pair>}
-    {refused.line}
-  </section>
-); };
-
-/** At the hour of a task. It goes away by itself, and nothing starts without a tap. */
-const FocusOffer = ({ o }: { o: NonNullable<Day['begin']> }) => { const refused = useRefused(), press = (how: 'start' | 'leave') => void run({ do: 'focus', id: o.id, how }).then(refused.told); return (
-  <section class="card focus-card" aria-label={o.text}><Voice>{o.text}</Voice><Pair><Button small onClick={() => press('start')}>{o.yes}</Button><Button small look="text" onClick={() => press('leave')}>{o.no}</Button></Pair>{refused.line}</section>
-); };
+/** The card of a focus, and its offer. Fetched for whoever has one, so that no opening pays for it. */
+type FocusOf = Pick<Day, 'focus' | 'begin'>;
+function FocusLater(x: FocusOf) {
+  const [Here, came] = useState<FunctionComponent<FocusOf>>(); useEffect(() => { let here = true; void import('./focus.tsx').then((m) => { if (here) came(() => m.FocusParts); }, () => { /* the line above it says what runs, and the next opening asks again */ }); return () => { here = false; }; }, []);
+  return Here ? <Here {...x} /> : null;
+}
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
@@ -93,7 +84,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
       {head && <DayHead v={v} />}
       {v.doubts?.map((d) => <section key={d.id} class="card stack doubt" aria-label={d.line}><Voice>{d.line}</Voice><p class="second">{d.at}. {d.note}</p><To place={d.go} class="button firm small">{d.show}</To></section>)}
       {v.asks && <Asks asks={v.asks} />}
-      {v.focus && <FocusCard f={v.focus} />}{v.begin && !v.asks && !v.doubts && <FocusOffer o={v.begin} />}
+      {(v.focus || (v.begin && !v.asks && !v.doubts)) && <FocusLater focus={v.focus} begin={v.focus ? undefined : v.begin} />}
       {head && v.isToday && !v.doubts && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}

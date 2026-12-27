@@ -45,8 +45,8 @@ test('a Hinglish line asks for the same words as the English one', () => {
   const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
   for (const [k, e] of Object.entries({ ...LINES, ...UNSAID, ...COSTS, ...PLACE_LINES, ...LAB_WORDS } as Record<string, Entry>)) if (e.hi) for (const s of slots(e.hi).split(',').filter(Boolean)) assert.ok(slots(e.en).includes(s), `${k}: ${s}`);
 });
-test('confirmations exist in Hinglish, and none of them marks a gender', () => {
-  for (const k of ['kept', 'thing', 'several', 'money', 'moved', 'done', 'dropped', 'undone', 'corrected', 'offline', 'howMuch', 'whichDay', 'care', 'medicine', 'sealedCaught'] as const) assert.ok((LINES[k] as Entry).hi, k);
+test('the care line exists in Hinglish, and no Hinglish line marks a gender', () => {
+  for (const k of ['care'] as const) assert.ok((LINES[k] as Entry).hi, k);
   for (const l of all.filter((x) => x.lang === 'hi')) assert.doesNotMatch(l.text, /\b(main .*sakt[ai]|karunga|karungi|raha hoon|rahi hoon|rakhunga|rakhungi|karti|karta|chahta|chahti|deta hoon|deti hoon)\b/i, l.key);
 });
 test('the address goes in once, cleanly, or not at all', () => {
@@ -54,7 +54,7 @@ test('the address goes in once, cleanly, or not at all', () => {
   assert.equal(say('fitsFree', {}, { address: '' }), 'There is time for it.');
   assert.equal(say('firstSay', {}, { address: 'sir' }), 'Sir, then. What should I keep an eye on? One thing is enough, or everything at once.');
   assert.equal(fillAddress('{address}, it fits, {address}, today.', 'sir'), 'sir, it fits today.');
-  assert.equal(say('several', { n: count(3, 'hi') }, { address: 'Kaku', lang: 'hi' }), 'Teen cheezein, sab rakh li, Kaku.');
+  assert.equal(say('several', { n: count(3, 'en') }, { address: 'Kaku' }), 'Three things, all kept, Kaku.');
   assert.equal(say('goalNoAmount', { thing: 'Goa' }, { address: '' }), 'Goa. How much would it take?');
 });
 test('the answer comes in the language of the sentence', () => {

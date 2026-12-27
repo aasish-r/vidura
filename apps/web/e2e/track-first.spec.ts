@@ -6,7 +6,7 @@ import { shows } from './track.ts';
 
 const PAGES = [['money', 'Money', ['Spending', 'Put away']], ['body', 'Body', ['Weight', 'Sleep', 'Steps']]] as const;
 const TOLD = { None: [], One: ['Paid 600 for dinner', 'Weight 72 kg'], Two: ['Paid 600 for dinner', 'Paid 240 for lunch', 'Weight 72 kg', 'Slept 7 hours'] } as const;
-const lane = (page: Page, name: string) => page.locator('.lane:not(.blank, .add)').filter({ has: page.getByText(name, { exact: true }) });
+const lane = (page: Page, name: string) => page.locator('.lane:not(.add)').filter({ has: page.getByText(name, { exact: true }) });
 const frame = async (page: Page, lanes: readonly string[]) => {
   for (const x of ['Goals', 'Money', 'Body', 'Time']) await expect(page.getByRole('main').getByRole('link', { name: x, exact: true }).or(page.getByRole('navigation').getByRole('link', { name: x, exact: true })).first()).toBeVisible();
   for (const x of lanes) await expect(lane(page, x)).toHaveCount(1);
@@ -17,7 +17,7 @@ for (const [many, told] of Object.entries(TOLD)) for (const [key, title, lanes] 
   await page.goto('/'); for (const x of told) await say(page, x); await page.goto(`/#/track/${key}`); await frame(page, lanes);
   const main = page.getByRole('main');
   if (key === 'money') { await expect(main.getByRole('link', { name: 'Every entry' })).toBeVisible(); await expect(main.getByRole('link', { name: 'Have and owe' })).toBeVisible(); await expect(lane(page, 'Spending')).toContainText(told.length ? /₹/ : 'nothing yet'); await expect(lane(page, 'Put away')).toContainText('nothing yet'); }
-  else { await expect(main.getByRole('heading', { name: 'Coming up' })).toBeVisible(); await expect(main.getByRole('heading', { name: 'Health record' })).toBeVisible(); await expect(lane(page, 'Weight')).toContainText(told.length ? '72 kg' : 'nothing yet'); await expect(lane(page, 'Sleep')).toContainText(many === 'Two' ? '7h' : 'nothing yet'); await expect(lane(page, 'Cycle')).toHaveCount(0); }
+  else { await expect(main.getByRole('heading', { name: 'Appointments and checks' })).toBeVisible(); await expect(main.getByRole('heading', { name: 'Health record' })).toBeVisible(); await expect(lane(page, 'Weight')).toContainText(told.length ? '72 kg' : 'nothing yet'); await expect(lane(page, 'Sleep')).toContainText(many === 'Two' ? '7h' : 'nothing yet'); await expect(lane(page, 'Cycle')).toHaveCount(0); }
   // A point stands only where somebody told one.
   await expect(page.locator('.lane-box i.dot:not(.ring-dot)')).toHaveCount(!told.length ? 0 : key === 'money' || many === 'One' ? 1 : 2);
   if (!told.length) expect(await main.innerText()).not.toMatch(/\d/);

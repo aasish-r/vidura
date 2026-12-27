@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, type Happening, type Rec } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
+import { begin, stop } from './on-now.ts';
 
 const TODAY = '2026-12-22';
 async function life(at = `${TODAY}T10:00`) {
@@ -19,11 +20,11 @@ test('at the hour of a task one question stands in the day, a tap starts it, and
 });
 test('once for one stretch: "Not now" is heard, and a focus that was broken off is not asked about again', async () => {
   using l = await life(); l.write(block(l)); await l.e.run({ do: 'focus', id: 'b', how: 'leave' }); assert.equal((await l.day()).begin, undefined); await l.later(20); assert.equal((await l.day()).begin, undefined);
-  using m = await life(); m.write(block(m)); await m.e.run({ do: 'focus', id: 'b', how: 'start' }); await m.later(10); await m.e.say('Stopped'); assert.equal((await m.day()).begin, undefined);
+  using m = await life(); m.write(block(m)); await m.e.run({ do: 'focus', id: 'b', how: 'start' }); await m.later(10); stop(m.e); assert.equal((await m.day()).begin, undefined);
 });
 test('no question for a meeting, a meal, what is short, what is not yet or is over, and none beside a focus', async () => {
   for (const [why, o, role] of [['a routine', {}, 'rhythm'], ['short', { when: { day: TODAY, start: `${TODAY}T10:00`, minutes: 15 } }], ['later', { when: { day: TODAY, start: `${TODAY}T11:00`, minutes: 90 } }], ['over', { when: { day: TODAY, start: `${TODAY}T08:00`, minutes: 60 } }], ['read from a calendar', { via: 'read' }], ['done', { state: 'done' }]] as [string, Partial<Happening>, 'rhythm'?][]) { using l = await life(); l.write(block(l, o, role)); assert.equal((await l.day()).begin, undefined, why); }
-  using m = await life(); await m.e.say('Focus on the budget till 12'); m.write(block(m)); assert.equal((await m.day()).begin, undefined);
+  using m = await life(); begin(m.e, 'budget', '12:00'); m.write(block(m)); assert.equal((await m.day()).begin, undefined);
 });
 /** One focus of an hour on each of the last days, and answers to what pulled. */
 const past = (l: Life, days: number, why: (string | undefined)[]): Rec[] => [...Array.from({ length: days }, (_, i): Rec => { const d = addDays(TODAY, -i); return { id: `f${i}`, act: 'do', by: l.me, via: 'said', text: 'deck', state: 'done', when: { day: d, start: `${d}T09:00`, minutes: 60 }, focus: {}, effects: [] } as Rec; }),
@@ -35,7 +36,7 @@ test('nothing before the first focus, then only figures, and a sentence after tw
 });
 test('own words count together, and one thing to try is tried for a week, or left', async () => {
   using l = await life(); l.write(past(l, 16, ['stuck', 'stuck', 'stuck', 'stuck', 'own:Waiting for Neha', 'own:waiting for neha', undefined])); let w = (await l.weeks())!; assert.deepEqual(w.why!.bars.map((b) => b.text), ['4', '2']); assert.equal(w.why!.line, 'You mostly leave when you are stuck.'); assert.equal(w.try!.id, 'stuck');
-  const d = await l.e.run({ do: 'focus', id: 'stuck', how: 'try' }); assert.ok(d.line); assert.equal((await l.weeks())!.try, undefined); await l.e.say('Focus on the deck till 11'); assert.match((await l.day()).focus!.try!, /first small step/); await l.e.run({ do: 'undo', change: d.change! }); assert.equal((await l.day()).focus!.try, undefined);
+  const d = await l.e.run({ do: 'focus', id: 'stuck', how: 'try' }); assert.ok(d.line); assert.equal((await l.weeks())!.try, undefined); begin(l.e, 'deck', '11:00'); assert.match((await l.day()).focus!.try!, /first small step/); await l.e.run({ do: 'undo', change: d.change! }); assert.equal((await l.day()).focus!.try, undefined);
   await l.e.run({ do: 'focus', id: 'stuck', how: 'notNow' }); w = (await l.weeks())!; assert.equal(w.try, undefined); assert.equal((await l.day()).focus!.try, undefined);
 });
 test('what is said there blames nobody and counts no streak', async () => {

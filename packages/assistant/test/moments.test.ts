@@ -1,20 +1,16 @@
 import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import * as fc from 'fast-check';
 import { addDays } from '@vidura/core';
-import { dayIn, filled, gap, length, moment, plain, putIn, spanIn } from '../src/moments.ts';
-import { voiceFor } from '../src/lines.ts';
-import { foreign } from '../src/tongues.ts';
+import * as fc from 'fast-check';
 import type { Looked, Weighed } from '../src/hands.ts';
+import { theirVoice } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
+import { dayIn, filled, gap, length, moment, plain, putIn, spanIn } from '../src/moments.ts';
 import { recall, weigh } from '../src/speak.ts';
+import { foreign } from '../src/tongues.ts';
 import { Engine } from './phone.ts';
-import { setFive } from '../src/abroad.ts';
-import { FIVE } from '../src/five.ts';
-import { RINGS } from '../src/rings-in-five.ts';
 
-setFive(FIVE, RINGS);   // these tests weigh without a turn, and a turn is what fetches them
 
 const today = '2026-12-17';                                          // a Thursday
 test('a day is said the way people say it, from where they stand', () => {
@@ -58,7 +54,7 @@ test('in any other language code writes the platform\'s own form, or plain digit
 });
 test('the language of a sentence', () => {
   for (const [s, code] of [['¿voy al cine mañana?', 'es'], ['quanto paguei de luz em novembro', 'pt'], ['combien de fois ai-je nagé', 'fr'], ['wann war ich beim Zahnarzt', 'de'], ['nililipa lini kodi ya nyumba', 'sw'], ['enna pannanum naalaikku', 'ta'], ['எவ்வளவு செலவு', 'ta'], ['how much did I pay José', undefined], ['dawai le li', undefined], ['kal kitna kharch hua', undefined], ['कल क्या है', undefined], ['Lunch 400', undefined]] as const) assert.equal(foreign(s), code, s);
-  assert.deepEqual(voiceFor('madam', 'kal kitna kharch hua'), { address: 'madam', lang: 'hi' }); assert.deepEqual(voiceFor('madam', '¿voy al cine mañana?'), { address: 'madam', lang: 'en', other: 'es' });
+  assert.deepEqual(theirVoice('madam', 'kal kitna kharch hua'), { address: 'madam', lang: 'hi' }); assert.deepEqual(theirVoice('madam', '¿voy al cine mañana?'), { address: 'madam', lang: 'en', other: 'es' });
 });
 test('the small word beside a day is put right by code', () => {
   const at = (d: string, lang?: 'hi') => ({ F1: moment(d, today, { lang }), F2: plain('₹700') });
@@ -87,12 +83,6 @@ test('a question about the past: dates short, counts in words, their own words u
 test('a name typed in small letters is the person on record, in both jobs', async () => {
   const s = speak({ line: '{R1}, with P1.', show: ['R1'], enough: 'yes' }), l: Looked = { found: [{ id: 'a', at: '2026-12-11', from: 'record', text: 'Lunch with Asha' }], sums: [], missing: [] };
   const r = await recall('when did i last eat with asha', l, s.h, s.mask, s.h.send, en); assert.equal(s.e.sent[0].input.question, 'when did i last eat with P1'); assert.match(s.e.sent[0].input.found!, /Lunch with P1/); assert.equal(r.line, 'Last Friday, with Asha.');
-});
-test('a line in Spanish holds nothing in English, and one that fails leaves the figure alone', async () => {
-  const v = voiceFor('madam', '¿cuántas veces nadé en noviembre?'), l: Looked = { found: [], sums: [{ value: '4', kind: 'a count', covers: 'swims, 1 to 30 November' }], missing: ['two days'] };
-  const go = async (line: string) => { const s = speak({ line, show: [], enough: 'yes' }); return { r: await recall('¿cuántas veces nadé en noviembre?', l, s.h, s.mask, s.h.send, v), sent: s.e.sent[0].input }; };
-  const a = await go('{C1} veces en noviembre. Faltan {M1} días.'); assert.equal(a.r.line, '4 veces en noviembre. Faltan 2 días.'); assert.equal(a.sent.lang, 'Spanish (tú)');
-  const b = await go('Cinco veces en noviembre.'); assert.match(b.r.why!, /a count of its own/); assert.equal(b.r.line, '4. De 2 días no sé nada.');
 });
 test('when somebody has died the model is told, by a word or by who the person is', async () => {
   const s0 = speak({}), mood = async (said: string, people = s0.h.me.people) => { const s = speak({ line: 'x', show: [], enough: 'yes' }), h = { ...s.h, me: { ...s.h.me, people } }; await recall(said, { found: [{ id: 'a', at: '2025-02-01', from: 'said', text: 'We walked home.' }], sums: [], missing: [] }, h, new Mask(h.me), h.send, en); return s.e.sent[0].input.mood; };

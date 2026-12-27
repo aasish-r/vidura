@@ -8,6 +8,7 @@ import { phoneHere } from '@vidura/phone/here';
 import { join, type Reader, reader } from '@vidura/phone/join';
 import { demoAt } from './keep.ts';
 import { doorIn, placeIn } from './opened.ts';
+import { came } from './mail-said.ts';
 import { speaksOften } from './say/spoken.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';
@@ -87,8 +88,8 @@ export const mayBeSeen = async (): Promise<boolean> => (await (await phone).plac
 /** The phone's own question about "Say it". */
 export const addTile = async () => (await phone).offerTile().catch(() => 'cannot' as const);
 
-/** What one row of "What Vidura reads" means on the phone. Mail and files are not read there. */
-const READS: Record<Out<'reads'>['rows'][number]['source'], SourceName[]> = { calendar: ['calendar'], health: ['sleep', 'steps', 'weight', 'cycle', 'exercise'], screen: ['screen'], mail: [], files: [] };
+/** What one row of "What Vidura reads" means on the phone. */
+const READS: Record<Out<'reads'>['rows'][number]['source'], SourceName[]> = { calendar: ['calendar'], health: ['sleep', 'steps', 'weight', 'cycle', 'exercise'], screen: ['screen'], mail: ['mail'], files: [] };
 
 /** What came of each source when the phone last looked. Empty in a browser, and until it has looked. It stays on this phone. */
 export const sources = signal<Partial<Record<SourceName, SourceState>>>({});
@@ -102,11 +103,16 @@ export function rowState(source: Row, all = sources.value): RowState | undefined
   return { is: came.length ? 'on' : any('refused') ? 'refused' : any('empty') ? 'empty' : any('failed') ? 'failed' : any('ask') ? 'ask' : any('no') ? 'no' : 'cannot', came, some: came.length > 0 && mine.some((n) => !['had', 'empty'].includes(all[n]!)) };
 }
 /** Somebody may have been in the phone's settings meanwhile, or the phone gives now what it refused before. */
-export const lookAgain = () => { void desk?.again(); };
+export const lookAgain = (asked?: true) => desk?.again(asked) ?? Promise.resolve();
 /** "Connect" on a source that is switched on and that this phone does not allow: its own question, or its settings once it will not ask again. */
 export async function askPhone(source: Row): Promise<void> {
   const p = await phone, may = await p.sources.leave(), names = READS[source].filter((n) => may[n] !== 'yes' && may[n] !== 'cannot');
   if (names.some((n) => may[n] === 'ask')) await desk?.ask(names); else await p.settings(source === 'health' || source === 'screen' ? source : 'app').catch(() => {});
+}
+
+/** The time in apps, switched on and allowed by the phone. A source that is switched on just now asks the phone by itself (`reader`), and only one that was on already has to be asked for here: or Android's page would open twice. */
+export async function allowScreen(connect: () => Promise<{ ok: boolean }>): Promise<boolean> {
+  const was = (await desks?.once('reads', {}))?.rows.some((r) => r.source === 'screen' && r.on); if (!(await connect()).ok) return false; if (was) await askPhone('screen'); return true;
 }
 
 /** Facts from the phone to the engine, and what is to ring back to the phone. */
@@ -132,7 +138,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     ...(e.news ? { news: (draw: Parameters<NonNullable<Engine['news']>>[0]) => e.news!(draw) } : {}),
     agenda: (draw) => e.agenda((a) => { draw(a); void p.focus?.set(a.focus ?? null).catch(() => { /* then nothing is asked */ }); tell(may); void mayRing(p, a); }),   // said again each time: the engine may be a new one
   });
-  const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; });
+  const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; }, (gone) => { void import('./mail-copy.ts').then(({ M }) => { came.value = gone ? { line: M.gaveBack } : { line: M.notBack, revoke: true }; }); });
   desk = read;
   void counter.then(async (c) => { if (!c || !await c.there()) return; counts.value = true; const tell = () => { void c.tell((ids) => e.once('sites', { ids })).catch(() => { /* its window goes by our first guess */ }); }; tell(); document.addEventListener('visibilitychange', () => { if (document.hidden) tell(); }); }).catch(() => {});
   e.watch('reads', {}, ({ rows }) => { void read.list(rows.filter((r) => r.on).flatMap((r) => READS[r.source])); });

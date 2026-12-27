@@ -13,7 +13,7 @@ import { To } from '../../parts/link.tsx';
 import { SevenDays } from '../../parts/seven-days.tsx';
 import { Past } from '../../parts/past.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
-import { askPhone, rowState } from '../../phone.ts';
+import { allowScreen, counts, rowState } from '../../phone.ts';
 import { offer } from '../../say/say-bar.tsx';
 
 type TimeOf = Out<'time'>;
@@ -93,7 +93,7 @@ function Focus({ f }: { f: NonNullable<TimeOf['focus']> }) {
 }
 function TimeParts({ t }: { t: TimeOf }) {
   const how = rowState('screen'), shut = !how || how.is === 'ask' || how.is === 'no', refused = useRefused();
-  const connect = async () => { const d = refused.told(await run({ do: 'connect', source: 'screen', on: true })); if (d.ok) await askPhone('screen'); };
+  const connect = () => allowScreen(async () => refused.told(await run({ do: 'connect', source: 'screen', on: true })));
   return (
     <>
       {t.focus && <Focus f={t.focus} />}
@@ -109,7 +109,7 @@ function TimeParts({ t }: { t: TimeOf }) {
 }
 /** The page: its own view beside the one of Track, so that nobody who does not open it fetches it. `children`: the lines somebody follows here. */
 export function TimeScreen({ v, children }: { v: Out<'track'>; children: ComponentChildren }) {
-  const t = useView('time', {});
+  const how = rowState('screen')?.is, t = useView('time', counts.value ? { sites: !how || how === 'ask' || how === 'no' ? 'ask' : 'on' } : {});
   return (
     <Page ready={!!t}>
       <TopBar />

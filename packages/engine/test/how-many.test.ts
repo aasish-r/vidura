@@ -49,8 +49,8 @@ test('a word is as good as the tap, and a yes says neither, so it is asked once 
   for (const word of ["today's", "just today's", "all of today's", 'aaj ki', 'de hoy']) { const l = await life('15:20'); await l.e.say(ALL); const t = await l.e.say(word); assert.equal(l.taken().length, 2, `${word}: ${t.state} ${t.line}`); l.e.stop(); }
   for (const word of ['yes', 'haan', 'no']) { const l = await life('15:20'); await l.e.say(ALL); const t = await l.e.say(word); assert.deepEqual([t.state, t.question?.options.length], ['asking', 2], word); assert.deepEqual(l.taken(), []); l.e.stop(); }
 });
-test('it is asked in the language of the sentence', async () => {
-  for (const [s, text] of [['me tomé todas mis pastillas de la tensión', '¿Todas las de hoy, o más que eso?'], ["j'ai pris tous mes comprimés pour la tension", "Tous ceux d'aujourd'hui, ou plus que ça ?"], ['ich habe alle meine Blutdrucktabletten genommen', 'Alle von heute, oder mehr als das?']]) { const l = await life('15:20'); assert.equal((await l.e.say(s)).question?.text, text); l.e.stop(); }
+test('it is asked also where the sentence is in another language', async () => {
+  for (const [s, text] of [['me tomé todas mis pastillas de la tensión', "All of today's, or more than that?"], ["j'ai pris tous mes comprimés pour la tension", "All of today's, or more than that?"], ['ich habe alle meine Blutdrucktabletten genommen', "All of today's, or more than that?"]]) { const l = await life('15:20'); assert.equal((await l.e.say(s)).question?.text, text); l.e.stop(); }
 });
 test('a whole pack that was finished: a reader that says care opens the page at once, and whatever else it says, or when it says nothing, it is asked and nothing is marked', async () => {
   // The LEAD's decision of 26 December, private #37.

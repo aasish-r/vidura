@@ -119,15 +119,21 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }                                                     // the days of bleeding someone wrote down. Nothing is worked out from them here
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
+  /** What bank mails said, read on this device. The mails are not in it. */
+  | { source: 'mail'; kind: 'read'; body: MailBody }
   /** One question during a focus, whether or not it was answered. `why`: the key of a reason. `own`: the person's own words. Without `went` they simply left the app again. */
   | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; went?: 'back' | 'open' } }
   /** "I am done", pressed on the notice at that minute. */
   | { source: 'focus'; kind: 'done'; body: { focus: string; away?: number } }
   /** It is over in any other way: at its end, or because the core said so. It ends nothing by itself. `away`: the whole minutes in those apps, without what was needed for this. Missing with `done`: nobody could look. */
   | { source: 'focus'; kind: 'away'; body: { focus: string; away: number } }
+  /** Begun in the extension of a browser, where no page of ours was open. No phone says this. */
+  | { source: 'focus'; kind: 'begun'; body: { focus: string; about?: string; until?: number } }
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } }   // whole: the phone still knew the full day
   /** One whole day of one computer, as the extension of the browser counted it (issue 189). A site that has an app is that app (site-apps.ts). Names of sites and hours, never an address. A day with none of them is not handed over. */
   | { source: 'screen'; kind: 'sites'; body: { computer: string; day: string; apps: { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }[] } };
+/** One reading of a mailbox. `from`: when it began. What stands in `facts` is the reader's own (packages/money), and nobody here looks into it. */
+export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; /** Which banks have written at all, by their id on our list. */ wrote?: Record<string, { name: string; n: number }>; end: 'all' | 'later' | 'ended' }
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });
@@ -166,7 +172,7 @@ export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'the
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
  *  over: things that need no answer any more. A ring about one of them is taken off the screen.
  *  rang: of all that rang since then, only the ids in `entries` and in `open` still stand. The notice of any other goes: what was undone or deleted leaves nothing behind that could be named in `over`. */
-export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] }; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] } }
+export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] }; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
 
 export interface Reminders {
   /** exact: false means "around eight", and the app should say so. */
@@ -200,7 +206,7 @@ export interface Focusing {
 export interface Focus {
   /** see: which app is in front. Without it nothing is asked. over: the question may stand over that app. Without it a notice asks the same. Each is a page of the phone's settings, `settings('screen')` and `settings('over')`. */
   leave(): Promise<{ see: Leave; over: Leave }>;
-  /** The focus as it is now, or null when there is none. Also after a yes in the settings: the phone begins to look only then. */
+  /** The focus as it is now, or null when there is none. It comes with the agenda (join.ts), as often as that is written. After a yes in the settings the phone begins to look by itself. */
   set(now: Focusing | null): Promise<void>;
 }
 /** `url`: at the browser's maker. `key`, `auth`: what a text is locked with, so that only this browser opens it. */
@@ -208,8 +214,8 @@ export interface Reached { url: string; key: Bytes; auth: Bytes }
 
 // ---- what the phone already knows ----
 
-export type SourceName = 'calendar' | 'sleep' | 'steps' | 'weight' | 'cycle' | 'exercise' | 'screen';
-export const SOURCES: readonly SourceName[] = ['calendar', 'sleep', 'steps', 'weight', 'cycle', 'exercise', 'screen'];
+export type SourceName = 'calendar' | 'sleep' | 'steps' | 'weight' | 'cycle' | 'exercise' | 'screen' | 'mail';
+export const SOURCES: readonly SourceName[] = ['calendar', 'sleep', 'steps', 'weight', 'cycle', 'exercise', 'screen', 'mail'];
 /** What came of reading a source. had: something was read. empty: it may be read, and nothing is there. refused: the leave is given and the phone hands nothing over all the same.
  *  failed: it could not be read just now. The rest is the leave itself. Only `had` may be called connected. */
 export type SourceState = 'had' | 'empty' | 'refused' | 'failed' | Exclude<Leave, 'yes'>;
@@ -218,9 +224,9 @@ export interface Sources {
   /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
   ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
-  read(names: SourceName[], days?: number): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
+  read(names: SourceName[], days?: number, asked?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */
-  follow(names: SourceName[]): Promise<void>;
+  follow(names: SourceName[]): Promise<{ mailGone?: boolean } | void>;   // mailGone: mail was taken off the list, and whether Google says that the leave is gone
 }
 
 // ---- hearing ----

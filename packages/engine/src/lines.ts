@@ -67,6 +67,8 @@ export const L = {
   },
   /** Sentences under the question about a secret are on one device and in no copy. Said wherever that device is emptied, given up or taken along. */
   waitsToo: (n: number, how: 'goes' | 'shut') => { const it = n === 1 ? 'One sentence still waits' : `${upper(inWords(n))} sentences still wait`, one = n === 1; return `${it} here for your answer. ${how === 'goes' ? `${one ? 'It is' : 'They are'} on this device only, and ${one ? 'goes' : 'go'} too.` : `${one ? 'It is' : 'They are'} on this device only, so answer first if you want to keep ${one ? 'it' : 'them'}.`}`; },
+  /** What was read in a bank's mail: the one sentence it stands in. */
+  mailWhy: (when: string, words: string) => `Read on your device in a mail${when ? ` of ${when}` : ''}: “${words}”`, mailNote: 'Bank mail only, read on this device', mailElsewhere: 'Read on another of your devices',
   noBytes: 'That file lies on another device of yours, and not here.',
   /** To whoever asks for everything as a file. */
   noFile: 'I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.',
@@ -126,6 +128,9 @@ export const L = {
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
+  medicineRight: 'Is this right? Nothing changes before you say so.', lookAtIt: 'Look at it', notNow: 'Not now',
+  nothingChanged: 'I changed nothing. What rang before rings on.', standsAlready: 'That is how it stands already, so I changed nothing.', stillMissing: 'One thing is still missing.', notTwice: 'Two rows of one medicine do not fit beside each other. Nothing has changed.',
+  medicinesStand: (n: number) => (n > 1 ? 'They stand as you said.' : 'It stands as you said.'),
   lastLikeThis: 'After the last one like this, you said',
   aside: (words: string) => `One record cannot be shown${words ? `: "${words}"` : ''}.`, asideMany: (n: string, names: string[]) => `${n} records cannot be shown${names.length ? `: ${names.map((x) => `"${x}"`).join(', ')}` : ''}.`, asideNewer: (many = false) => many ? 'A newer Vidura wrote them. Update this one, and they are shown.' : 'A newer Vidura wrote it. Update this one, and it is shown.',
   bothSaid: (name: string, more: string) => `${name}${more ? `, ${more}` : ''}, was said on two devices.`, countOnce: 'I count it once.', isOne: 'Right', areTwo: 'They are two',
@@ -237,7 +242,7 @@ export const L = {
     told: {
       odd: (name: string) => `${name} sent something that I cannot read`, oddMore: 'I left it out, on every device. The rest is here. If it goes on, that app wants an update',
       askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
-      made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
+      made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, cameMany: (n: number) => `${n} new devices came in`, cameNote: 'Tap to see which', out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
       on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, after the days it had to wait`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With your device’s lock', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },
     yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Your device’s lock', google: 'Google account', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
@@ -272,7 +277,7 @@ export const L = {
   onlyOnPhone: 'Only the phone app can read this', notHere: 'Not at this address. The phone app can read it', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
 /** In a browser the calendar is never among what only the phone can do: Google's is read here, or the phone has brought it already. */
   sitesHere: 'The site in front, and for how long',
-  readsLine: (kind: 'phone' | 'web', n: number, a: string, brings = false, sites = false) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, your calendar${brings ? ', which your phone reads,' : ' at Google,'}${sites ? ' time on websites' : ''} and what you hand over${a}. Only the phone app can read ${sites ? 'sleep and steps' : 'sleep, steps and screen time'}. None of it is required.`,
+  readsLine: (kind: 'phone' | 'web', n: number, a: string, brings = false, sites = false, mail = false) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, your calendar${brings ? ', which your phone reads,' : ' at Google,'}${mail ? ' your bank mail if you say yes,' : ''}${sites ? ' time on websites' : ''} and what you hand over${a}. Only the phone app can read ${sites ? 'sleep and steps' : 'sleep, steps and screen time'}. None of it is required.`,
 };
 /** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
 export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };

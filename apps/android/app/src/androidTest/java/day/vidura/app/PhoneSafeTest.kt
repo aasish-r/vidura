@@ -43,7 +43,8 @@ class PhoneSafeTest : Screens() {
         val fromLibraries = setOf("USE_FINGERPRINT", "WAKE_LOCK", "ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "${ctx.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
         val ours = setOf("INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "USE_BIOMETRIC", "RECORD_AUDIO", "READ_CALENDAR", "PACKAGE_USAGE_STATS",
             "health.READ_SLEEP", "health.READ_STEPS", "health.READ_WEIGHT", "health.READ_MENSTRUATION", "health.READ_EXERCISE", "health.READ_HEALTH_DATA_IN_BACKGROUND",
-            "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION")   // for "when I get home", asked when somebody says it (decision 171)
+            "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
+            "FOREGROUND_SERVICE_SPECIAL_USE", "SYSTEM_ALERT_WINDOW")   // during a focus that somebody started (issue 191). The line above: for "when I get home", asked when somebody says it (decision 171)
         assertEquals(ours + fromLibraries + forTests, asked - "SCHEDULE_EXACT_ALARM")                          // that one up to Android 12 only
     }
 

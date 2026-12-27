@@ -12,7 +12,7 @@ import { leaks, Mask, sealed } from '../src/mask.ts';
 import { body, reply, units, worst } from '../src/relay.ts';
 import { fixedLine, misspoken, quiet, told } from '../src/costs.ts';
 import { lineFaults } from '../src/check.ts';
-import { type Voice, voiceFor } from '../src/lines.ts';
+import { type Voice, theirVoice } from '../src/lines.ts';
 import { strays } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me } from './phone.ts';
@@ -25,9 +25,9 @@ test('no job can cost more than its row says', () => {
 });
 test('only the three models this product may use, with settings each of them accepts', () => {
   for (const n of names) {
-    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6|opus-5-6)$/); if (b.model !== 'claude-haiku-5-5') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'understand' || n === 'sort' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
+    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6|opus-5-6)$/); if (b.model !== 'claude-haiku-5-5') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'understand' || n === 'act' || n === 'sort' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
     type Shape = { type?: string; additionalProperties?: boolean; required?: string[]; properties?: Record<string, Shape>; items?: Shape };
-    const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(body(n, {}, 'whole').output_config.format.schema as Shape);
+    if (n !== 'act') { const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(body(n, {}, 'whole').output_config.format.schema as Shape); }   // the one reader leaves out what was not said, in every form (#192)
     // In the short form a field may be left out, and none may be added.
     const closed = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); for (const k of s.required!) assert.ok(k in s.properties!); for (const p of Object.values(s.properties!)) closed(p); } if (s.items) closed(s.items); }; closed(b.output_config.format.schema as Shape);
   }
@@ -36,6 +36,7 @@ test('only the three models this product may use, with settings each of them acc
  *  The fields that go, `*` where new lines are allowed, with the most each may hold, and the shape that comes back. */
 const AGREED: Record<string, string> = {
   'understand 4': 'now<60 hours<80 currency<3 people<600 before<300 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|remember|forget|correct|note|words|undo|plan_now|plan_day|plan_week|choice|ask_records|ask_words|ask_known|help|cannot|care what:string gloss:string who:string amount:string day:string time:string until:string repeat:string}] unsure:none|what|who|when|amount|meaning}',
+  'act 1': 'now<60 days<700 currency<3 hours<80 people<1200 medicines*<1600 open*<2400 goals*<800 before*<800 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|put_in|take_out|remember|avoid|forget|correct|undo|note|words|med_set|med_stop|med_skip|med_taken|med_missed|med_doubt|choice|ask_records|ask_words|ask_known|plan_now|plan_day|plan_week|week_was|work_hours|app|help|cannot|foreign|care medicine:no|yes|unsure what:string who:string sum:string currency:string n:number unit:string day:string until:string time:string end:string every:day|week|month|year each:integer on:[integer] id:string name:string dose:string times:[string] whose:string needed:boolean remind:integer kind:pay|book|message|medical|invest|law|forecast|watch|harm|secret|other|takes|useful|none|cycle|work|spent|owed|dose|day|free|due|when|last|figure|open|skip|move|buy|go}] sure:boolean hard:boolean ask:string options:[string]}',
   'match_thing 1': 'words<200 things*<1600 -> {id:string}',
   'widen_search 1': 'question<400 -> {words:[string]}',
   'weigh 6': 'choice<400 form<160 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {line:string quote:string}',
@@ -192,7 +193,6 @@ test("the fixed line reads core's facts as core writes them, and names every cos
   assert.equal(fixed([{ k: 'skipped', name: 'Gym' }], [{ k: 'without', name: 'Dinner with Asha' }]), 'If you do, gym is left out this time. If not, you miss the dinner with Asha.'); assert.equal(fixed([{ k: 'skipped', name: 'Gym' }], [{ k: 'without', name: 'Dinner with Asha' }], undefined, { said: 'dinner with Asha?' }), 'If you do, gym is left out this time.');
   // Nothing moves: that is not said. A title with a mark in it, or an order in the middle of Hindi, is quoted. Grief: one thing, softly, and no money.
   assert.equal(fixed([]), 'There is time for it, madam.'); assert.equal(fixed([{ k: 'skipped', name: 'Review: Q4 plan' }]), 'If you do, the review is left out this time.');
-  assert.equal(fixed([{ k: 'moved', name: 'Call Amma', ...to }, { k: 'less', name: 'the car loan', n: 200000 }], [], { address: '', lang: 'hi' }), 'Haan ho to car loan chukane ke liye ₹2000 kam rahenge aur "Call Amma" ka din Saturday ho jayega.');
   assert.equal(fixed([{ k: 'fund', name: 'the stock money', n: 650000 }, { k: 'moved', name: "Otieno's delivery", ...to }], [], undefined, { lost: true }), "Otieno's delivery can move to Saturday and ₹6500 comes out of the stock money.");
 });
 test("a line may not speak like a scheduler, shrink a debt, or tell them the clash they told", () => {
@@ -218,7 +218,7 @@ test('"you two" counts nobody, and an order somebody gave themselves is not ours
 test('a line in another language than the question is not shown', () => {
   assert.ok(strays('La revisión de la moto vence el 12 de marzo, según lo que dijiste.', 'it')); assert.ok(strays('El turno es a la misma hora que la cresima.', 'it')); assert.ok(strays('The sleepover takes the place of the climbing club.', 'it')); assert.ok(strays('Nahi to subah ki bus roz neend leti rahegi.', 'en'));
   for (const [s, l] of [['La revisione scade il 12 marzo.', 'it'], ['Cycle ke {F1} ghar ke fund se jayenge.', 'hi'], ['The film takes {F1} from the Goa fund.', 'en'], ['As I said, "kal nahi aana hai", and so it was.', 'en'], ['{C1} vezes este mês.', 'pt'], ['{C1}.', 'it']]) assert.ok(!strays(s, l), s);
-  assert.equal(voiceFor('', 'quando scade la revisione del motorino?').other, 'it'); assert.equal(voiceFor('', 'quando foi que troquei o filtro da água?').other, 'pt'); assert.equal(voiceFor('', '¿cuándo le cambié el aceite?').other, 'es');
+  assert.equal(theirVoice('', 'quando scade la revisione del motorino?').other, 'it'); assert.equal(theirVoice('', 'quando foi que troquei o filtro da água?').other, 'pt'); assert.equal(theirVoice('', '¿cuándo le cambié el aceite?').other, 'es');
 });
 
 // ---- Background jobs

@@ -5,7 +5,7 @@ import '../src/pdf-thread.ts';
 import { Store, wrong, type Happening, type Thing } from '@vidura/core';
 import { T } from '@vidura/core/demo';
 import { moves } from '../src/draft.ts';
-import { check, packs, propose, proposeMail, readMail, readPaper, type Filing } from '../src/index.ts';
+import { packs, propose, proposeMail, readMail, readPaper, type Filing } from '../src/index.ts';
 import { accountPdf, type Tx } from './make/banks.ts';
 import { mail } from './make/mails.ts';
 import { own } from '../../../tools/safe/own-time.ts';
@@ -86,8 +86,7 @@ test("money from her own account is not the salary, also when a salary came unde
   const m = life(); await m.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'IMPS-600000000300-MEERA SAMPLE-SMPL-XXXXXXXX9999-SALARY']); assert.deepEqual(counts(await m.file('2027-01-28', '2027-02-02', ['2027-01-30', N, 'IMPS-600000000301-MEERA SAMPLE-SMPL-XXXXXXXX7777-SELF'])), [0, 1], 'an account nobody has told of');
 });
 test('one device reads the mail and the other the paper: when they meet it is one salary', async () => {
-  const a = life(), b = on('other', 5000), fact = readMail(mail('hdfc', 'ACME TECHNOLOGIES PVT LTD has sent you money. Rs.90,000.00 was credited to your account ending 1234 on 31-12-26.'), packs.IN, { on: true }); assert.equal(fact.is, 'unread');
-  const read = check(fact as Extract<typeof fact, { is: 'unread' }>, { is: 'received', shop: 'ACME TECHNOLOGIES PVT LTD', money: { n: N, unit: 'INR' }, date: '31-12-26', ends: '1234' }, packs.IN)!; assert.ok(read);
+  const a = life(), b = on('other', 5000), read = readMail(mail('hdfc', 'Rs.90,000.00 has been credited to your account ending 1234 from ACME TECHNOLOGIES PVT LTD on 31-12-26.')); assert.ok(read.is === 'entry' && read.line.payee && read.line.n === N, JSON.stringify(read));
   const f = proposeMail([read], { s: a.s, me: 'meera', pack: packs.IN, today: '2026-12-31' }); assert.deepEqual([f.needs, f.counts.added], [[], 1]); a.s.commit('meera', f.records); assert.deepEqual(counts(await b.file('2026-12-30', '2027-01-02', ['2026-12-31', N, ACME])), [1, 0]);
   for (const c of a.s.log.values()) b.s.receive(c); await b.file('2027-01-03', '2027-01-06', ['2027-01-04', -100, 'POS X']);
   const in_ = b.s.between('2026-12-25', '2027-01-10').filter((h) => h.act === 'do' && h.state === 'done' && h.effects.some((e) => e.thing === 'account' && e.n === N)); assert.deepEqual(in_.map((h) => [h.id, h.from!.map((x) => x.as).sort()]), [['pay@2027-01-01', ['bank mail', 'statement']]]);

@@ -1,8 +1,10 @@
 // The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
+import type { CardRow } from '@vidura/assistant';
+import type { Put } from './medicine-card.ts';
 import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
-import type { Desk } from './phone.ts';
+import type { Desk, MailBody } from './phone.ts';
 import type { Clock, Day, Id } from '@vidura/core';
 import type { Views } from './views/index.ts';
 import type { Offer } from './views/first.ts';
@@ -78,6 +80,8 @@ export interface Turn {
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
   question?: { text: Line; options: { key: string; label: Text; quiet?: true }[]; /** This option takes a day and an hour with it (`when` of `choose`), and shows this day first. No day: only the hour. */ pick?: { key: string; day?: Day } };   // state `asking`: something could not be resolved
+  /** The card of a medicine: nothing of it rings, changes or stops before `medicines` comes with its rows. `people`: whose it can be, beside the person's own. */
+  medicines?: { rows: CardRow[]; people: { id: Id; name: string }[]; today: Day };
   /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
   where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
@@ -119,6 +123,7 @@ export interface Turn {
 export type Command =
   | { do: 'undo'; change: string }
   | { do: 'choose'; turn: Id; key: string; when?: { day?: Day; at: string } }                      // a future, or an option of a question
+  | { do: 'medicines'; turn: Id; rows: Put[] | null }                                              // the card of a medicine: "Right", with what was set on it. null: not now
   | { do: 'tick'; id: Id; done: boolean }
   | { do: 'stop'; id: Id }                                       // something that repeats ends here. What was done stays
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
@@ -143,8 +148,11 @@ export type Command =
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model' | 'counts'; on: boolean }   // counts: whether this device may answer a question about how Vidura is used, once a week at most. model: whether words may go to one. Nothing goes before a yes
+  /** One reading of the mailbox, from the page that did it. Without `read` the answer is `since`: where the next one begins. */
+  | { do: 'mail'; read?: MailBody }
   | { do: 'gap'; how: 'yes' | 'leave' | 'else' | 'ask'; day?: Day; from?: Clock; to?: Clock }     // the one question about hours nobody knows. `else`: they say it themselves. `ask`: ask me again
-  | { do: 'focus'; id: Id; how: 'done' | 'more' | 'still' | 'stopped' | 'start' | 'leave' | 'try' | 'notNow' }      // `start` and `leave`: the offer at the hour of a task, with the id of what stands there. `try` and `notNow`: the one thing to try, with its own. Else the card of a focus that runs, or that nobody ended (#191). `stopped`: at the hour its question names
+  | { do: 'focus'; id: Id; at?: Clock; how: 'done' | 'more' | 'still' | 'stopped' | 'start' | 'leave' | 'try' | 'notNow' }      // `start` and `leave`: the offer at the hour of a task, with the id of what stands there, and `start` with the id of a task. `at`: when they stopped, in their own hour. `try` and `notNow`: the one thing to try, with its own. Else the card of a focus that runs, or that nobody ended (#191). `stopped`: at the hour its question names
+  | { do: 'took'; id: Id; minutes: number }                    // how long a task took that was ticked off (#144). 0: skipped, and not asked again
   | { do: 'appsRight' }                                          // our guesses about the apps were looked at, and stand
   | { do: 'appWord'; id: Id; as: 'takes' | 'useful' | 'none' }     // what the time in an app of the phone is to them (#185)
   | { do: 'takeOut'; of: 'health' | 'screen' }                   // what a phone brought goes again, and the source is off. What they said or changed stays
@@ -166,6 +174,7 @@ export type Command =
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
+  since?: { after?: number; have: string[] };                    // for `mail`
   kept?: Id;                                                     // the file that was kept as it is, and not read
   still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this
   too?: { label: Text; ids: Id[] };                              // `forget`: what the person said about it still stands, as `line` says. One button, and each of these is forgotten as well

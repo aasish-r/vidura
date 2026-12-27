@@ -18,15 +18,15 @@ export const MORE = 15;
 export function aroundWhen(c: Ctx, r: Running): number {
   const day = r.h.when.day, next = c.s.between(day, addDays(day, 1)).filter((h) => h.act === 'do' && h.id !== r.h.id && h.id !== r.h.focus?.block && h.state !== 'skipped' && !h.focus && !isDose(c.s, h) && !!h.when.start).map((h) => span(h.when, c.w.zone)![0]).filter((t) => t >= r.from + MORE && t < r.last).sort((a, b) => a - b)[0]; return next ?? r.last;
 }
-export interface FocusCard { id: Id; label: Text; name: Text; text: Text; /** How much of it is over. Only where an end was said. */ share?: number; done?: Text; more?: Text; /** Nobody ended it, and it ran for three hours. */ asks?: { text: Text; still: Text; stopped: Text; note: Text }; /** What they wanted to try, for a week. */ try?: Text }
+export interface FocusCard { id: Id; label: Text; name: Text; text: Text; /** How much of it is over. Only where an end was said. */ share?: number; done?: Text; more?: Text; /** Nobody ended it, and it ran for three hours. */ asks?: { text: Text; still: Text; stopped: Text; /** Opens a field for the hour: `stopped` with `at`. */ other: Text }; /** What they wanted to try, for a week. */ try?: Text }
 export function focusCard(c: Ctx): { card: FocusCard; line: Text } | undefined {
   const r = focusHere(c); if (!r) return undefined; const at = (n: number) => c.f.clock(wallAt(n, c.w.zone)), name = focusName(r), on = name && (r.h.focus?.art ? `${r.h.focus.art} ${name}` : inSentence(name)), id = r.h.id, day = r.h.when.day === c.today ? '' : `${weekday(r.h.when.day)}, `;
-  if (r.is === 'asks') { const t = at(aroundWhen(c, r)); return { line: F.open(on, `${day}${at(r.from)}`), card: { id, label: F.label, name: name ? upper(name) : F.none, text: F.since(`${day}${at(r.from)}`), asks: { text: F.asks(t), still: F.still, stopped: F.stopped(t), note: F.orSay } } }; }
+  if (r.is === 'asks') { const t = at(aroundWhen(c, r)); return { line: F.open(on, `${day}${at(r.from)}`), card: { id, label: F.label, name: name ? upper(name) : F.none, text: F.since(`${day}${at(r.from)}`), asks: { text: F.asks(t), still: F.still, stopped: F.stopped(t), other: F.orWhen } } }; }
   const left = r.until === undefined ? undefined : r.until - c.w.now; return { line: F.on(on, r.until === undefined ? undefined : at(r.until), at(r.from)), card: { id, label: F.label, name: name ? upper(name) : F.none, text: left === undefined ? F.since(at(r.from)) : `${F.since(at(r.from))} ${F.left(c.f.count(left, 'minute', 'minutes'))}`, ...(r.until === undefined ? {} : { share: Math.max(0, Math.min(1, (c.w.now - r.from) / (r.until - r.from))), more: F.more }), done: F.done, ...((t) => (t ? { try: t } : {}))(triesNow(c)) } };
 }
 export const F = {
-  offer: (x: string) => `Start focus on ${x}?`, start: 'Start', notNow: 'Not now',
-  label: 'Focus', none: 'No name yet', done: 'I am done', more: '15 minutes more', still: 'Still on it', stopped: (t: string) => `Stopped around ${t}`, asks: (t: string) => `Still on it, or did you stop around ${t}?`, orSay: 'Or say when: “Stopped at 1”.',
+  offer: (x: string) => `Start focus on ${x}?`, start: 'Start', begin: 'Start focus', notNow: 'Not now',
+  label: 'Focus', none: 'No name yet', done: 'I am done', more: '15 minutes more', still: 'Still on it', stopped: (t: string) => `Stopped around ${t}`, asks: (t: string) => `Still on it, or did you stop around ${t}?`, orWhen: 'Another time', notYet: 'That hour has not been yet.',
   since: (t: string) => `Since ${t}.`, left: (n: string) => `${n} to go.`, on: (x: string, until: string | undefined, from: string) => `You are ${x ? `on ${x}` : 'in focus'} ${until ? `until ${until}` : `since ${from}`}.`, open: (x: string, from: string) => `You began ${x || 'a focus'} at ${from}, and I do not know when it ended.`,
 };
 /** The last offer that was answered with "Not now". */
@@ -44,7 +44,3 @@ export const TRIES: Record<Why, Text> = { stuck: 'Before you start, write the fi
 export const TRY = 'focus-try', TRY_DAYS = 7;
 export const tried = (c: Ctx): { of?: string; day?: string; yes: boolean } => { const [of, day, yes] = (c.s.find(TRY)?.text ?? '').split(' '); return { ...(of ? { of } : {}), ...(day ? { day } : {}), yes: yes === 'yes' }; };
 const triesNow = (c: Ctx): Text | undefined => { const t = tried(c); return t.yes && t.day && addDays(t.day, TRY_DAYS) > c.today ? TRIES[t.of as Why] : undefined; };
-/** All that went into it, as far as it was told: what serves it, and what was done for a task that has no project. */
-export function spentOn(c: Ctx, id: Id): { minutes: number; times: number } {
-  let minutes = 0, times = 0; for (const h of c.s.touching(id)) { if (h.act !== 'do' || h.state !== 'done') continue; const n = h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min').reduce((a, e) => a + (e.n ?? 0), 0) || (h.thing === id && (h.focus || h.via === 'said') ? h.when.minutes ?? 0 : 0); if (n) { minutes += n; times++; } } return { minutes, times };
-}

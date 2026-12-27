@@ -15,7 +15,7 @@ async function answer(said: string, acts?: object[]) {
 const TOMORROW = 'tomorrow' as Act['day'];
 test('two that ring from now on are both named, also names that no list knows, and nobody is told only "both kept"', async () => {
   const a = await answer('Zorvex and Xyzol at 8 am', [pill('Zorvex', '08:00'), pill('Xyzol', '08:00')]); assert.equal(a.line, 'Zorvex, 08:00, daily. Xyzol, 08:00, daily.'); assert.deepEqual(a.on, ['Xyzol', 'Zorvex']);
-  assert.equal((await answer('Zorvex aur Xyzol raat 8 baje', [pill('Zorvex', '20:00'), pill('Xyzol', '20:00')])).line, 'Zorvex, 20:00, roz. Xyzol, 20:00, roz.');
+  assert.equal((await answer('Zorvex aur Xyzol raat 8 baje', [pill('Zorvex', '20:00'), pill('Xyzol', '20:00')])).line, 'Zorvex, 20:00, daily. Xyzol, 20:00, daily.');
 });
 test('beside a medicine everything else is named too, with its day and its hour', async () => {
   assert.equal((await answer('Take Metformin at 8 pm every day and call Asha tomorrow at 5 pm', [pill('Metformin', '20:00'), act({ what: 'Call Asha', time: '17:00' as Act['time'], day: TOMORROW })])).line, 'Metformin, every day at 20:00. Call Asha, Thu 24 at 17:00.');

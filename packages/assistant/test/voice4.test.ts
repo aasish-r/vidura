@@ -3,20 +3,13 @@ import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
-import { ABROAD as HERE, CLAIMED } from '../src/abroad.ts';
-import { COSTS_ABROAD } from '../src/costs-abroad.ts';
-import { FIVE } from '../src/five.ts';
-import { LAB_WORDS } from '../src/lab-words.ts';
-import { LABS } from '../src/labs-in-five.ts';
-import { RINGS } from '../src/rings-in-five.ts';
 import { act, type Verb } from '../src/acts.ts';
 import { parseAmount } from '../src/amounts.ts';
 import { lineFaults } from '../src/check.ts';
 import { adds, either, misspoken, plan, purse, quiet, told } from '../src/costs.ts';
-import { advice } from '../src/limits.ts';
 import type { Looked, Me, Weighed } from '../src/hands.ts';
-import { type LineKey, onlyEnglish, say, voiceFor } from '../src/lines.ts';
-import { CHOICE_FIVE, COSTS } from '../src/choice-lines.ts';
+import { advice } from '../src/limits.ts';
+import { say, theirVoice, voiceFor } from '../src/lines.ts';
 import { leaks, Mask } from '../src/mask.ts';
 import { ends } from '../src/moments.ts';
 import { blank, sealed } from '../src/sealed.ts';
@@ -24,10 +17,8 @@ import { grief, recall, weigh } from '../src/speak.ts';
 import { claims, dated, forgets, partly } from '../src/told.ts';
 import { dayAs } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
-import { Engine, me, reading, LINES } from './phone.ts';
+import { Engine, me, reading } from './phone.ts';
 
-/** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...RINGS, ...FIVE, ...LABS, ...CHOICE_FIVE };
 
 const run = (said: string, e: Engine, who = {}) => turn(said, e.hands('turn-1', who));
 const today = '2026-12-17', people = (...names: string[]) => ({ places: [], people: names.map((name, i) => ({ id: `p${i}`, name })) });
@@ -42,7 +33,7 @@ test('a title that opens with an everyday word is not a person', () => {
 });
 test('a German noun is not a name, and a German name still is', () => {
   const m = new Mask(people('Jule')); assert.equal(m.hide('hat Jule mir den Schlüssel zurückgegeben?'), 'hat P1 mir den Schlüssel zurückgegeben?'); assert.equal(m.hide('Neue Kaffeemaschine'), 'Neue Kaffeemaschine');
-  assert.equal(new Mask(people('Tobias')).hide('Tobias braucht am Donnerstag das Auto'), 'P1 braucht am Donnerstag das Auto'); assert.equal(voiceFor('', 'Tobias braucht am Donnerstag das Auto').other, 'de');
+  assert.equal(new Mask(people('Tobias')).hide('Tobias braucht am Donnerstag das Auto'), 'P1 braucht am Donnerstag das Auto'); assert.equal(theirVoice('', 'Tobias braucht am Donnerstag das Auto').other, 'de');
   assert.match(new Mask(people()).hide('ich habe gestern Brigitte getroffen und mit ihr gegessen'), /gestern [PN]1 getroffen/);
 });
 test('number words are looked for in the language of the line, and in no other', () => {
@@ -66,7 +57,7 @@ test('a name with something glued to it is hidden, in every language here', () =
 test('a dose that is refused gets the line about medicines, and a reading the one about readings', async () => {
   const line = async (s: string) => (await run(s, new Engine({ understand: reading(['cannot', { what: 'medical' }]) }))).line;
   for (const s of ['how much amoxicillin for a 30 kilo kid', 'quanta tachipirina posso dare al bimbo? ha 4 anni']) assert.match((await line(s))!, /medicine/, s);
-  assert.match((await line('mi tensión 150/95, ¿es mala?'))!, /medidas/); assert.match((await line('is 6.1 bad for sugar'))!, /readings/);
+  assert.match((await line('mi tensión 150/95, ¿es mala?'))!, /readings/); assert.match((await line('is 6.1 bad for sugar'))!, /readings/);
 });
 test('numbers and secrets that must not travel are caught, however they are written', async () => {
   const caught: [string, string][] = [['My passport is N1234567', 'passport'], ['passport no N 1234567', 'passport'], ['voter id ABC1234567', 'voter'], ['gst 29ABCDE1234F1Z5', 'gst'], ['PAN A B C P E 1 2 3 4 F', 'pan'], ['atm pin: 4 8 2 1', 'code'], ['locker code 4821', 'lock'], ['the cvv on the card: one two three', 'code'], ['pin is chaar aath do ek', 'code'], ['pin double four seven one', 'code'], ['the code is blue42', 'code'],
@@ -82,21 +73,6 @@ test('an everyday sentence with a code, a pin or a password in it is left alone'
 });
 
 // ---- Languages
-/** Lines that came after the owner's word of 27 December 2026: English first, and other languages later (#183). They are said in English everywhere. */
-const SINCE = new Set(['detailLeft', 'englishFirst', 'englishKept', 'ringsAsBefore']);
-const TURN: LineKey[] = Object.keys(ABROAD) as LineKey[];
-test('every line that a turn can say, and every cost, is there in each language we claim', async () => {
-  const fs = await import('node:fs'), said = new Set(['turn', 'answered', 'speak', 'costs', 'confirm'].flatMap((f) => [...fs.readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8').matchAll(/\bsay\(([^)]*?)['"](\w+)['"](?: : ['"](\w+)['"])?/g)].flatMap((m) => [m[2], m[3]]).filter((k): k is string => Boolean(k) && k in LINES)));
-  assert.ok(said.size > 70); for (const k of said) assert.ok(SINCE.has(k) || TURN.includes(k as LineKey), `${k} is missing in abroad.ts`); for (const k of Object.keys(COSTS)) assert.ok(k in COSTS_ABROAD, k);
-  const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
-  for (const [k, row, en] of [...Object.entries(ABROAD).map(([k, r]) => [k, r, (k in LAB_WORDS ? LAB_WORDS[k as keyof typeof LAB_WORDS] : LINES[k as LineKey]).en] as const), ...Object.entries(COSTS_ABROAD).map(([k, r]) => [k, r, COSTS[k as keyof typeof COSTS].en] as const)]) { assert.equal(row.length, CLAIMED.length, k); for (const s of row) { assert.ok(s.trim(), k); assert.doesNotMatch(/^untold(Bare)?$/.test(k) ? s.replace(';', ',') : s, /[!;—–]|\p{Extended_Pictographic}/u, k); if (k !== 'rereadChanged') assert.equal(slots(s), slots(en), `${k}: ${s}`); } }
-});
-test('a fixed line comes in the language of the question, and a language we only read is named', async () => {
-  assert.equal(say('kept', {}, voiceFor('', 'ayer pagué la luz con mi hermana')), 'Guardado.'); assert.equal(say('kept', {}, voiceFor('', 'gestern habe ich mit der Bahn bezahlt')), 'Ist aufgehoben.');
-  const pl = voiceFor('', 'kupić ten używany rower za 900 zł?'); assert.equal(pl.other, undefined); assert.equal(onlyEnglish(pl), 'I read Polish, but I can only answer in English so far.'); assert.equal(onlyEnglish(voiceFor('', 'paid 600 for lunch')), '');
-  const none: Looked = { found: [{ id: 'a', at: '2026-10-28', from: 'said', text: 'Jule hat meinen Ersatzschlüssel mitgenommen' }], sums: [], missing: [] }, h = { ...new Engine().hands(), send: async () => ({ ok: false as const, why: 'late' as const }) };
-  assert.equal((await recall('hat Jule mir den Schlüssel zurückgegeben?', none, h, new Mask(h.me), h.send, voiceFor('', 'hat Jule mir den Schlüssel zurückgegeben?'))).line, '28. Oktober: "Jule hat meinen Ersatzschlüssel mitgenommen"');
-});
 test('a day with an hour is said, and not filled into a form', () => {
   for (const [c, day, at] of [['es', 'lunes por la tarde', '2026-12-21T18:00'], ['it', 'domenica mattina', '2026-12-20T10:00'], ['fr', 'ce soir', '2026-12-17T19:00'], ['de', 'Montagabend', '2026-12-21T18:00'], ['pt', 'amanhã de manhã', '2026-12-18T09:00']]) assert.equal(dayAs(c, at, today), day);
 });
@@ -114,7 +90,7 @@ test('a second loss is found by code, or there is no second sentence', async () 
 test('this or that is not a yes or no to the first', async () => {
   for (const [s, code] of [['blue or green napkins', 'en'], ['praia ou piscina no domingo?', 'pt'], ['train ya bus?', 'en'], ['Kaffee oder Tee?', 'de'], ['rojo o azul?', 'es']]) assert.ok(either(s, code), s);
   for (const [s, code] of [['should i go or not', 'en'], ['ja oder nein?', 'de'], ['jaun ya nahi', 'en'], ['is it too soon or what', 'en'], ['¿voy al concierto?', 'es'], ['posso ir?', 'pt']]) assert.ok(!either(s, code), s);
-  const a = await answer('praia ou piscina no domingo?', w(fact('F1', 'no', 'without', 'Praia'))); assert.ok(a.asked!.form.startsWith('two things, and nothing on record')); assert.equal(a.asked!.facts, undefined, 'there is no fact to give'); assert.ok(a.bare); assert.equal((await answer('praia ou piscina no domingo?', w(fact('F1', 'no', 'without', 'Praia')), 'A tarde tem espaço {F9}.')).line, 'Qualquer um dos dois serve. Nada depende disso.');
+  const beach = w(fact('F1', 'no', 'without', 'Beach')), a = await answer('beach or pool on sunday?', beach); assert.ok(a.asked!.form.startsWith('two things, and nothing on record')); assert.equal(a.asked!.facts, undefined, 'there is no fact to give'); assert.ok(a.bare); assert.equal((await answer('beach or pool on sunday?', beach, 'The afternoon has room {F9}.')).line, 'Either is easy enough. Nothing hangs on it.');
 });
 test('a clash they told is not told back', async () => {
   const x: Weighed = { ways: [], facts: [fact('F1', 'yes', 'clash', 'Clinic is at the same hour'), fact('F2', 'no', 'without', "Kiran's match")] }, said = 'kirans match is sat at 11 and im in clinic till 2';
@@ -133,7 +109,7 @@ test('where somebody died and nothing hangs on it, nothing is weighed and nothin
   assert.ok(!grief('x ray machine died. fix it or shut for a week')); assert.ok(grief('his uncle died'));
 });
 test('a question that names nothing asks what', async () => {
-  assert.equal((await answer('should i just do it', { facts: [], ways: [] })).line, 'Do what?'); assert.equal((await answer('karun ya rehne dun', { facts: [], ways: [] })).line, 'Kya karna hai?');
+  assert.equal((await answer('should i just do it', { facts: [], ways: [] })).line, 'Do what?'); assert.equal((await answer('karun ya rehne dun', { facts: [], ways: [] })).line, 'Do what?');
   const e = new Engine({ understand: reading(['choice', {}]) }), a = await run('should i just do it', e); assert.equal(a.state, 'asking'); assert.equal(a.question?.text, 'Do what?');
 });
 test('what never comes in does not go anywhere', () => {

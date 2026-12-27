@@ -15,7 +15,7 @@ export function wordsEach(said: string, acts: Act[]): Own {
   const plain = (x: string) => ` ${(x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/\p{L}+|\d+/gu) ?? []).join(' ')} `, whole = acts.map((a) => plain(a.what).replace(/^ (?:take|have|the|my) /, ' '));
   const stems = (x: string) => new Set((x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/\p{L}+|\d+/gu) ?? []).filter((w) => !SMALL.test(w) && (w.length > 2 || /\d/.test(w))).map((w) => w.slice(0, 5)));
   const names = acts.map((a) => stems([a.what, a.who, a.gloss, a.amount].join(' '))), none = acts.map(() => undefined), own: string[][] = acts.map(() => []), tail: string[] = []; let last = -1, loose = false;
-  for (const piece of said.normalize('NFC').split(TOGETHER)) {
+  for (const piece of said.normalize('NFC').replace(/(\s)\s+/gu, '$1').split(TOGETHER)) {
     const has = stems(piece), points = names.map((n) => [...n].filter((w) => has.has(w)).length), most = Math.max(...points), in0 = plain(piece), named = whole.flatMap((w, k) => (w.length > 2 && points[k] === most && in0.includes(w) ? [k] : [])), full = named.filter((k) => !named.some((o) => o !== k && whole[o].includes(whole[k]))), i = full.length === 1 ? full[0] : points.indexOf(most);
     if (!most && full.length !== 1) { if (last < 0) return none; loose = true; own[last].push(piece); tail.push(piece); continue; }                  // "on January 9, at 5 pm": it goes on with the one before
     if ((full.length !== 1 && points.lastIndexOf(most) !== i) || (loose && i !== last)) return none; own[i].push(piece); last = i; loose = false; tail.length = 0;

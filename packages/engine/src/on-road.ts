@@ -3,6 +3,7 @@ import { addDays, type Happening, type Id, instant, isDose, isThing, type Thing 
 import type { OnRoad } from '@vidura/assistant';
 import { onRecord } from './medicine-card.ts';
 import { replyOf } from './reply.ts';
+import { causedBy } from './twins.ts';
 import type { Ctx } from './views/types.ts';
 
 const FRESH = 30, DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -16,7 +17,7 @@ export function onRoad(c: Ctx, home: { currency: string; hours?: string }, last:
   for (const t of things.filter((x) => (x.role === 'task' || (x.role === 'rhythm' && x.give !== 'hold' && x.serves !== 'sleep' && !isDose(c.s, x))) && !seen.has(x.id)).sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1))) open.push({ id: t.id, name: t.name, ...(t.due?.day ? { note: `by ${t.due.day}` } : {}) });
   sign('P', people.map((p) => ({ ids: [p.id], name: p.name }))); sign('M', meds.map((m) => ({ ids: m.of.map((t) => t.id), name: m.called }))); sign('T', open.map((t) => ({ ids: [t.id], name: t.name }))); sign('G', goals.map((g) => { const f = fund(g); return { ids: [f?.id ?? g.id], name: g.name, ...(f ? { goal: true as const } : {}) }; }));
   const doses = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && !!h.slot && isDose(c.s, h)), now = c.now.slice(0, 16);
-  return { is, on: {
+  return { is, before: last.flatMap((h) => [h.id, ...causedBy(c, h.id).flatMap((x) => x.ops.map((o) => o.id))]), on: {
     now, currency: home.currency, ...(home.hours ? { hours: home.hours } : {}), people: people.map((p) => ({ name: p.name, ...(p.text ? { is: p.text } : {}) })),
     medicines: meds.map((m) => { const mine = doses.filter((h) => m.of.some((t) => t.id === h.thing)), e = m.is.every; return { name: [m.is.name, m.is.dose].filter(Boolean).join(' '), ...(m.is.whoName ? { whose: m.is.whoName } : {}), times: m.is.times, ...(m.is.on.length || e ? { days: [m.is.on.map((d) => DAYS[d]).join(', '), e ? `every ${e.n} ${e.unit}` : ''].filter(Boolean).join(', ') } : {}), ...(m.is.until ? { until: m.is.until } : {}), ...(mine.length ? { today: mine.map((h) => `${(h.when.start ?? '').slice(11, 16)} ${h.state === 'done' ? 'taken' : h.state === 'skipped' ? 'left out' : 'not marked'}`.trim()).join(', ') } : {}) }; }),
     open: open.map(({ name, note }) => ({ name, ...(note ? { note } : {}) })), goals: goals.map((g) => ({ name: g.name, ...(fund(g) ? { note: 'money is put aside for it' } : {}) })), before: last.flatMap((h) => told(c, h)),

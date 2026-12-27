@@ -3,9 +3,9 @@ import type { Clock, Day } from '@vidura/core';
 
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
   'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'help', 'cannot', 'foreign', 'care'] as const;
-export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
+export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
 /** `app`: what an app of the phone is to them. */
-const APP: readonly string[] = ['takes', 'useful', 'none'];
+const APP: readonly string[] = ['takes', 'useful', 'none'], CANNOT: readonly string[] = KINDS.slice(0, 11);
 /** One act, as the model writes it. Whatever was not said is left out. */
 export interface Done {
   do: (typeof DOES)[number]; what?: string; who?: string; sum?: string; currency?: string; n?: number; unit?: string; day?: Day; until?: Day; time?: Clock; end?: Clock;
@@ -28,7 +28,7 @@ export function wrongForm(a: Done, ids: Set<string>): string | undefined {
   if (!DOES.includes(a.do)) return 'do'; for (const k of ['day', 'until'] as const) if (a[k] !== undefined && !isDay(a[k])) return k; for (const k of ['time', 'end'] as const) if (a[k] !== undefined && !isHour(a[k])) return k;
   if (a.times && !(a.times.length && a.times.length <= 8 && a.times.every(isHour))) return 'times'; if (a.id !== undefined && !ids.has(a.id)) return 'id'; if (a.sum !== undefined && worked(a.sum) === undefined) return 'sum';
   if (a.on && !a.on.every((n) => Number.isInteger(n) && n >= 0 && n <= 31)) return 'on'; if (a.each !== undefined && !(Number.isInteger(a.each) && a.each >= 1 && a.each <= 366)) return 'each';
-  if (/^(?:spend|receive|lend|borrow|put_in|take_out)$/.test(a.do) && a.sum === undefined) return 'sum'; if (a.do === 'med_set' && !a.name && !a.id) return 'name'; if ((a.do === 'cannot' && (!a.kind || APP.includes(a.kind) || a.kind === 'cycle')) || (a.do === 'app' && !APP.includes(a.kind ?? ''))) return 'kind'; if (a.do === 'app' && !a.what) return 'what'; if (a.do === 'work_hours' && (!a.time || !a.end)) return 'time'; if (a.do === 'week_was' && (!a.day || !a.until)) return 'day'; if (a.do === 'avoid' && !a.what) return 'what'; if (a.remind !== undefined && !(Number.isInteger(a.remind) && a.remind > 0 && a.remind <= 20_160)) return 'remind';
+  if (/^(?:spend|receive|lend|borrow|put_in|take_out)$/.test(a.do) && a.sum === undefined) return 'sum'; if (a.do === 'med_set' && !a.name && !a.id) return 'name'; if ((a.do === 'cannot' && !CANNOT.includes(a.kind ?? '')) || (a.do === 'app' && !APP.includes(a.kind ?? ''))) return 'kind'; if (a.do === 'app' && !a.what) return 'what'; if (a.do === 'work_hours' && (!a.time || !a.end)) return 'time'; if (a.do === 'week_was' && (!a.day || !a.until)) return 'day'; if (a.do === 'avoid' && !a.what) return 'what'; if (a.remind !== undefined && !(Number.isInteger(a.remind) && a.remind > 0 && a.remind <= 20_160)) return 'remind';
   return a.day && a.until && a.until < a.day ? 'until' : undefined;
 }
 /** The answer of the model with every act whose form holds, and what did not. An act that is wrong is asked about, and is never bent into shape. */

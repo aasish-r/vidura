@@ -1,0 +1,32 @@
+# 222. A focus is a clock that runs, and what pulled is a reading
+
+27 December 2026, PL1, for #191 and #144. The owner said yes to both. Drawing: `pictures/focus`.
+
+## The choice
+
+- **One record for both.** "Focus on the deck till 11:30" and "Started on the website" are the same happening: planned while it runs, done with its real minutes once it is over. The field `focus` says what it is. There is one clock and not two.
+- **It counts nothing before it is over.** No page adds up a clock that runs. An older version shows something in the day that nobody marked, which is true, and counts nothing either. So no new `format`.
+- **With an end that was said, it ends there.** Whoever opens the app at seven in the evening has not focused until seven.
+- **Without an end it is asked about after three hours,** once: "Still on it, or did you stop around 12?". It counts nothing until that is answered.
+- **One at a time.** The next one ends the one before, at that minute. Two devices that were apart come to the same, because it is worked out from the hours and not from who wrote last. No minute counts twice.
+- **What pulled is a reading,** one for one question, with an id made of the focus and the hour. The same answer from the phone's inbox and from an open page is one record. Not answered is unknown, and no reason.
+- **Their own words** stand in `pullWords`, so two devices never lose one of them. A reading has no `text`, and so it is in no list and no search, and no request to the AI is made from it.
+
+Held by: `packages/core/test/focus.test.ts` "it runs until the end that was said"; `packages/core/test/focus.test.ts` "without an end it runs three hours"; `packages/core/test/focus.test.ts` "one at a time"; `packages/core/test/focus.test.ts` "what pulled is one record for one question".
+
+## Security
+
+- **What can be read that could not be before:** which app or site pulled somebody during a focus, when, and why in their own words. By whoever has their records open; on the computer by whoever uses that Chrome, until it is handed over.
+- **What stops others:** the lock of the records. A locked phone shows no name of what somebody is on. At our server it lies locked, like every record.
+- **When that fails,** somebody reads what a person wrote about themselves. So nothing is asked outside a focus, words are never needed, and Forget takes a focus with all its answers.
+
+## Weighed
+
+- **A thing of its own, "session".** A fourth kind of record, and every page would have to learn it.
+- **A state "running".** An older version knows three states and would misread a fourth.
+- **The end written by a timer.** The phone may be off at 11:30. What is worked out from the hours is the same whenever somebody looks.
+- **The answers inside the focus,** as a list. It is written whole, so the phone and the computer would take each other's answers away.
+
+## What would change our mind
+
+People run two things at once and mean it, or three hours turn out to be the wrong time to ask.

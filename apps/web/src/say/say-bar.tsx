@@ -19,6 +19,9 @@ import { asGo, bar, sendDraft } from './say.ts';
 import { cannotHear, fetchSpeech, keyboardMayHear, listenFor, type Trouble, useKeyboard, whoIsHeard } from './speech.ts';
 
 const box = { current: null as HTMLTextAreaElement | null };
+/** The window in which a file is chosen, opened from a page. */
+const chooser = { current: null as HTMLInputElement | null };
+export const handOver = (): void => chooser.current?.click();
 export const focusSay = () => box.current?.focus();
 /** Puts words in the bar, ready to be changed, under what the person has there already. Nothing is ever sent by itself. Answers once they are kept. */
 export function offer(words: string, by: 'example' | 'shared' = 'example'): Promise<void> {
@@ -136,7 +139,7 @@ export function SayBar() {
       <search ref={whole} class={`say${open ? ' open' : ''}`}>
         {open && offers && <CouldSay could={offers.could} choose={() => files.current?.click()} />}
         <HandedList />
-        <input ref={files} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />
+        <input ref={(e) => { files.current = e; chooser.current = e; }} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />
         {!trouble.value && wantsToRing.value && !asks.value && offering.value !== 'ring' && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
         {trouble.value && !(trouble.value === 'none' && text) && <p class="trouble">{words(trouble.value)}{maker.value && <><br />{COPY.itsMaker}</>}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}{trouble.value === 'other' && <span class="pick"><button type="button" onClick={() => void listenInstead()}>{COPY.otherEar.listen(heardNames())}</button> <button type="button" onClick={typeInstead}>{COPY.otherEar.keyboard}</button></span>}</p>}
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>

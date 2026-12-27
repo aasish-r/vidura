@@ -11,7 +11,6 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.location.LocationRequest
-import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.UserManager
@@ -56,6 +55,33 @@ object Places {
         if (!opened(ctx) || (places == null && !file(ctx).exists())) return
         val now = System.currentTimeMillis()
         keep(ctx, read(ctx).replaced(places?.let(Near::circles).orEmpty(), places?.let(Near::early).orEmpty(), Bell.rings(ctx), now), now, anew = true)
+        look(ctx)
+    }
+
+    /**
+     * Said while out, "when I get home" needs to be known as out. Google's service says where somebody is when it next hears a position, and that may be at home already: then they would count as there all along, and coming back would ring nothing.
+     * So the phone is asked once, while the sentence is fresh. Only a clear "elsewhere" counts, whether they are there is left to the circle, and the position is forgotten with this call.
+     */
+    private fun look(ctx: Context) {
+        if (!may(ctx) || !file(ctx).exists()) return
+        val new = read(ctx).unknown(Bell.rings(ctx), System.currentTimeMillis()); if (new.isEmpty()) return
+        position(ctx) { at -> if (at != null) runCatching { out(ctx, new, at) } }
+    }
+    @Synchronized
+    private fun out(ctx: Context, new: List<Circle>, at: Location) {
+        if (!opened(ctx) || !file(ctx).exists()) return
+        val near = read(ctx); val far = new.filter { c -> c in near.circles && Near.isOut(FloatArray(1).also { Location.distanceBetween(at.latitude, at.longitude, c.lat / DEGREE, c.lon / DEGREE, it) }[0], c, at.accuracy) }
+        if (far.isNotEmpty()) act(ctx, Near.Step(near.isOut(far)), System.currentTimeMillis(), anew = false)
+    }
+
+    /** One position, asked of the phone and of nobody else. Nothing when it takes too long or is not sure enough to draw a circle around. */
+    fun position(ctx: Context, then: (Location?) -> Unit) {
+        val by = ctx.getSystemService(LocationManager::class.java)
+        val from = listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in by.allProviders && by.isProviderEnabled(it) } ?: return then(null)
+        try {
+            @SuppressLint("MissingPermission")   // both who ask have looked
+            by.getCurrentLocation(from, LocationRequest.Builder(0).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).setDurationMillis(WAIT).build(), null, ctx.mainExecutor) { at: Location? -> then(at?.takeIf { it.hasAccuracy() && it.accuracy <= SURE }) }
+        } catch (_: Exception) { then(null) }   // its text may name a position
     }
 
     /** After anything that rang, was answered or restarted. `anew`: Android may have forgotten the circles. */
@@ -115,6 +141,8 @@ object Places {
 
     const val DEGREE = 100_000.0
     private const val SOON = 30_000
+    private const val WAIT = 20_000L
+    private const val SURE = 100f
     private const val AGAIN = 5 * 60_000L
     const val CROSSED = "day.vidura.app.CROSSED"
     const val LOOK = "day.vidura.app.LOOK"
@@ -166,20 +194,10 @@ class PlacesPlugin : Plugin() {
     @PermissionCallback
     fun allDay(call: PluginCall) = leave(call)
 
-    /** One position, for "I am there now". Asked of the phone and of nobody else, and not kept here. Nothing when it takes too long or is not sure enough to draw a circle around. */
+    /** One position, for "I am there now". It is not kept here. */
     @PluginMethod
     fun now(call: PluginCall) {
         if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) return call.resolve(json())
-        val stop = CancellationSignal(); val by = context.getSystemService(LocationManager::class.java)
-        val from = listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in by.allProviders && by.isProviderEnabled(it) } ?: return call.resolve(json())
-        try {
-            @SuppressLint("MissingPermission")   // looked at above
-            by.getCurrentLocation(from, LocationRequest.Builder(0).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).setDurationMillis(WAIT).build(), stop, context.mainExecutor) { at: Location? ->
-                if (at == null || !at.hasAccuracy() || at.accuracy > SURE) call.resolve(json())
-                else call.resolve(json("lat" to (at.latitude * Places.DEGREE).roundToLong(), "lon" to (at.longitude * Places.DEGREE).roundToLong()))
-            }
-        } catch (_: Exception) { call.resolve(json()) }   // its text may name a position
+        Places.position(context) { at -> if (at == null) call.resolve(json()) else call.resolve(json("lat" to (at.latitude * Places.DEGREE).roundToLong(), "lon" to (at.longitude * Places.DEGREE).roundToLong())) }
     }
-
-    private companion object { const val WAIT = 20_000L; const val SURE = 100f }
 }

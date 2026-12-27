@@ -1,0 +1,20 @@
+@font-face { font-family: Inter; src: url('inter.woff2') format('woff2'); font-weight: 400 600; }
+@font-face { font-family: Newsreader; font-style: italic; src: url('newsreader.woff2') format('woff2'); font-weight: 400; }
+* { box-sizing: border-box; }
+body { margin: 0; width: 390px; background: var(--canvas); color: var(--ink); font: 14px/1.4 Inter, system-ui, sans-serif; }
+#line { margin: 0; padding: 14px 20px 10px; font: italic 20px/27px Newsreader, Georgia, serif; overflow-wrap: anywhere; }
+section { margin: 0 16px 8px; padding: 14px 16px; border-radius: 16px; background: var(--surface); }
+h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 19px; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; gap: 4px; height: 34px; }
+li .site { width: 122px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+li .bar { flex: 1; height: 8px; margin-right: 8px; border-radius: 4px; background: var(--track); }
+li .bar i { display: block; height: 8px; border-radius: 4px; background: var(--ink2); }
+.takes li .bar i { background: var(--attentionFill); }
+li b { min-width: 52px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+footer { display: flex; gap: 6px; padding: 6px 16px 18px; }
+button { height: 44px; padding: 0 10px; border: 0; border-radius: 22px; background: none; color: var(--ink2); font: 500 14px Inter, system-ui, sans-serif; cursor: pointer; }
+#open { padding: 0 18px; background: var(--action); color: var(--onAction); font-weight: 600; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none; }
+@media (forced-colors: active) { li .bar { border: 1px solid CanvasText; } li .bar i { background: CanvasText; forced-color-adjust: none; } #open { border: 1px solid ButtonText; } }

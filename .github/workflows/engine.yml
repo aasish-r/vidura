@@ -1,8 +1,6 @@
 name: Engine in browsers
 on:
-  push:
-    branches: [main]
-    paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
+  # Not at a push to main (the owner and the lead, 27 December): `tools/team/six <commit>` starts all six kinds for a commit that the lead names.
   workflow_dispatch:
     inputs: { others: { description: "Safari's engine, Firefox, the Mac and the iPhone too. We build for Android and Chrome, so they run only when somebody asks (27 December)", type: boolean, default: false } }
 permissions: { contents: read }

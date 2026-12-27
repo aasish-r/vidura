@@ -20,7 +20,8 @@ export type What =
   | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; then?: 'back' | 'open' } }
   | { source: 'focus'; kind: 'done'; body: { focus: string; away?: number } }
   | { source: 'focus'; kind: 'away'; body: { focus: string; away: number } }
-  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } };
+  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } }
+  | { source: 'screen'; kind: 'sites'; body: { computer: string; day: string; apps: { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }[] } };
 /** `at`: when it happened, which may be long before it is filed. */
 export type Fact = { id: string; at: number } & What;
 

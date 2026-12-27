@@ -70,8 +70,8 @@ function Beside({ t }: { t: Target }) {
 }
 
 /** One tall lane, which opens its line. `said` is the whole line in a sentence, for someone who cannot see it. */
-export function Lane({ name, value, drawing: d, said = d.said, go, empty }: { name: string; value: string; drawing: Drawing; said?: string; go?: Place; empty?: boolean }) {
-  const here = last(d), words = <><strong>{name}</strong><span>{value}</span><Hidden>. {said}</Hidden></>;
+export function Lane({ name, value, drawing: d, said = d.said, go, empty, named }: { name: string; value: string; drawing: Drawing; said?: string; go?: Place; empty?: boolean; /** The same name stands right above it: it is heard, and not written twice. */ named?: boolean }) {
+  const here = last(d), words = <><strong class={named ? 'hidden' : undefined}>{name}</strong><span>{value}</span><Hidden>. {said}</Hidden></>;
   return (
     <figure class={empty ? 'lane empty' : 'lane'}>
       <figcaption>{go ? <To place={go}>{words}</To> : words}</figcaption>
@@ -130,7 +130,7 @@ export function Lanes({ of, groups, children }: { of: Drawing; groups?: { name?:
   const named = groups?.some((g) => g.name);
   return (
     <div class="lanes">
-      <div class="lane-scale" aria-hidden="true"><Months d={of} now={<><span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></>} /></div>
+      <div class={/^\d+ /.test(of.months[0]?.text ?? '') ? 'lane-scale by-week' : 'lane-scale'} aria-hidden="true"><Months d={of} now={<><span class="is-now" style={{ top: `${pin(of.now)}%` }}>Now</span><i class="lane-now" style={{ top: `${pin(of.now)}%` }} /></>} /></div>
       <section class={named ? 'lane-row grouped' : 'lane-row'} aria-label={COPY.lines}>
         {named && groups?.map((g) => <h2 key={g.name} class="lane-group" style={{ gridColumn: `span ${g.span}` }}>{g.go ? <To place={g.go}>{g.name}</To> : g.name}</h2>)}
         {children}

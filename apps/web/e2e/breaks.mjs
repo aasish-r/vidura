@@ -9,6 +9,8 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['Google\'s calendar is offered to everybody while the owner tries it', 'src/google-on.ts', 'head?.dataset.for === \'all\' || trying() ? given', 'head ? given', 'offered only in a browser that was opened for it'],
+  ['the page that opens a try at Google keeps the right to speak to Google', 'src/google.ts', 'afresh(given ? { line: M.mayTry } : undefined); await', 'location.hash = \'#/reads\'; await', 'offered only in a browser that was opened for it'],
   ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
   ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
   ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
@@ -17,7 +19,7 @@ const BREAKS = [
   ['the page that closes takes the words meant for the next one', 'src/google.ts', 'if (passing) return undefined; ', '', 'what is said waits for the next page'],
   ['the leave is kept beside the question', 'src/google.ts', '  return { how, leave: one(\'access_token\') };', '  sessionStorage.setItem(\'google-leave\', one(\'access_token\')); return { how, leave: one(\'access_token\') };', 'the leave is nowhere'],
   ['Google\'s calendar is offered where Google does not come back to', 'src/google-on.ts', 'at && at === location.origin ?', 'at ?', 'switched off, or at another address'],
-  ['the worker that keeps the files answers where Google comes back', 'src/sw.ts', '  if (asked.replace(/\\/$/, \'\') === NEVER) return;\n  if (name === PAGE', '  if (asked === NEVER || name === PAGE', 'it leaves the address alone'],
+  ['the worker that keeps the files answers where Google comes back', 'src/sw.ts', '  if (NEVER.includes(asked.replace(/\\/$/, \'\'))) return;\n  if (name === PAGE', '  if (NEVER.includes(asked) || name === PAGE', 'it leaves the address alone'],
   ['a leave that Google did not take back is said to be gone', 'src/google.ts', '  return false;\n}', '  return true;\n}', 'stopping takes everything out'],
   ['the page is empty until the engine has answered', 'src/app.tsx', 'else if (!stands.current.full ||', 'else if (key ||', 'no picture between them is empty'],
   ['the page of before can be pressed while it goes', 'src/parts/frame.tsx', " inert={is === 'leaving'}", '', 'no picture between them is empty'],

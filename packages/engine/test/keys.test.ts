@@ -354,10 +354,10 @@ test('every step about keys that could change who opens the records: with the lo
   const { t, a, b } = await two(), left = await a.e.once('devices', {}), other = left.devices.find((d) => d.go && d.note !== 'This one')!.id, ask = (await ok(a, { step: 'ask' })).ask!, before = rings(t); assert.equal(ask.first, true, 'the page opens the lock before it makes a passkey');
   const tries: { [K in KeyStep['step'] as (typeof STEPS)[K] extends true ? K : never]: KeyStep[] } = {
     passkey: [{ step: 'passkey', made: new Finger().touch(ask) }], paper: [{ step: 'paper' }], wrote: [{ step: 'wrote' }], have: [{ step: 'have', last: 'ABCDEFGH' }], link: [{ step: 'link', secret: (await ok(a, { step: 'code' })).secret! }], yes: [{ step: 'yes' }],
-    remove: [other, ...left.ways.map((w) => w.id)].map((id) => ({ step: 'remove' as const, id })), renew: [{ step: 'renew' }], vouch: [{ step: 'vouch', id: other, number: (await a.e.once('device', { id: other })).number!.replace('Number ', '') }], afresh: [{ step: 'afresh' }],
+    out: [{ step: 'out', id: other, was: new Finger().touch(ask), made: new Finger().touch(ask) }], remove: [other, ...left.ways.map((w) => w.id)].map((id) => ({ step: 'remove' as const, id })), renew: [{ step: 'renew' }], vouch: [{ step: 'vouch', id: other, number: (await a.e.once('device', { id: other })).number!.replace('Number ', '') }], afresh: [{ step: 'afresh' }],
   };
   assert.deepEqual(Object.keys(tries).sort(), Object.entries(STEPS).filter(([, x]) => x).map(([k]) => k).sort());
-  for (const s of Object.values(tries).flat()) { const back = await step(a, s); if (s.step !== 'wrote' && s.step !== 'yes' && s.step !== 'afresh' && s.step !== 'have') assert.deepEqual([back.ok, back.need], [false, 'finger'], s.step); assert.equal(back.paper, undefined); assert.equal(rings(t), before, s.step); }
+  for (const s of Object.values(tries).flat()) { const back = await step(a, s); if (s.step !== 'wrote' && s.step !== 'yes' && s.step !== 'afresh' && s.step !== 'have' && s.step !== 'out') assert.deepEqual([back.ok, back.need], [false, 'finger'], s.step); if (s.step === 'out') assert.equal(back.ok, false); assert.equal(back.paper, undefined); assert.equal(rings(t), before, s.step); }
   // Something that is no lock of this vault opens nothing either.
   assert.equal((await step(a, { step: 'finger', with: new Finger().touch(ask) })).ok, false); assert.equal((await step(a, { step: 'paper' })).need, 'finger'); assert.equal(rings(t), before); await round(b); assert.equal((await status(b)).stopped, undefined);
 });

@@ -23,6 +23,8 @@ import { FirstMinute } from './screens/first/first.tsx';
 import { InvitePage } from './screens/first/invite.tsx';
 import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
+import { now } from './google-way.ts';
+import { GooglePage } from './screens/keys/google.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
 import { RecoveryScreen } from './screens/keys/recovery.tsx';
 import { SealedScreen } from './screens/keys/sealed.tsx';
@@ -125,6 +127,7 @@ export function App() {
   const trouble = status.value?.trouble;
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
+  if (now.value) return <GooglePage n={now.value} />;
   // Records that a browser cleared, or that will not open, come back through the pages for coming in, so those open even now.
   const coming = away(trouble) && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;

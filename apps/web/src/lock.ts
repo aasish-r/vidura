@@ -8,6 +8,8 @@ import { COPY } from './copy.ts';
 import { canPrf, shell } from './can-prf.ts';
 import { deviceName } from './device-name.ts';
 import { engine, status } from './engine.ts';
+import { held, touched } from './google-key.ts';
+import { onlyGoogle } from './google-on.ts';
 import { demoAt } from './keep.ts';
 import { turnedAway } from './offline.ts';
 import { phone } from './phone.ts';
@@ -31,7 +33,7 @@ export const passkeys = signal<boolean | undefined>(undefined);
 let ask: KeyBack['ask'];
 export async function getReady() {
   const [{ ask: got }, can] = await Promise.all([step({ step: 'ask' }), shell || canPrf()]);
-  ask = got; passkeys.value = can && !!got;
+  ask = got; passkeys.value = onlyGoogle ? !!(await held()) : can && !!got;
 }
 
 type Answer = NonNullable<Extract<KeyStep, { step: 'finger' }>['with']>;
@@ -45,7 +47,9 @@ export const comingIn = signal(false);
 /** What is said on the day after somebody has come in. It goes with the first step away from there. */
 export const cameBack = signal('');
 /** Only straight from a tap. */
-export async function touch(to: (a: Answer) => KeyStep, coming?: true): Promise<KeyBack> {
+export async function touch(to: (a: Answer) => KeyStep, coming?: true, before?: true): Promise<KeyBack> {
+  // The key that Google keeps lies on this device too, so nobody is asked for anything. `before`: the lock from the time before Google.
+  if (onlyGoogle && !before) { const k = await held(); return k ? hand(await touched(k) as Answer, to) : { ok: false, need: 'finger' }; }
   if (!ask) { await getReady(); if (!ask) return { ok: false, line: COPY.keys.moved }; }
   const { input } = ask;
   return hand(await (await phone).passkeys.get(input as PrfInput, coming).catch(() => null) as Answer | null, to);

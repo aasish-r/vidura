@@ -1,11 +1,11 @@
-// Reading a Google calendar in a browser (docs/decisions/200). None of Google's scripts is here. The whole page goes to Google and comes back to /g with the leave behind the `#`,
-// which no browser sends to a server. /g is the one address of ours whose policy lets it ask Google for events, and when they are read the app is loaded afresh without that right.
+// Reading a Google calendar in a browser (docs/decisions/200). None of Google's scripts is here. The whole page goes to Google and comes back to /calendar with the leave behind the `#`,
+// which no browser sends to a server. /calendar is the one address of ours whose policy lets it ask Google for events, and when they are read the app is loaded afresh without that right.
 // The leave is in no record, in no storage, in no message to our server and in no line of a log. It stays in this file for as long as one reading takes.
 import type { Engine } from '@vidura/engine';
 import { type Answer, EVENTS, LEAVE, readGoogle } from '@vidura/phone/google';
 import { arrived } from './arrival.ts';
 import { COPY } from './copy.ts';
-import { client } from './google-on.ts';
+import { client, given, mayTry } from './google-on.ts';
 import { go } from './router.ts';
 
 const ASKED = 'google-asked', CAME = 'google-came', OLD = 600_000, LONGEST = 900_000, M = COPY.google;
@@ -18,7 +18,7 @@ const fresh = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8
 /** Off to Google. `stop`: only to give the leave back, and Google shows no page for that. */
 export function toGoogle(how: How): void {
   const state = fresh(); sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now() } satisfies Asked));          // without it no answer would be believed, so where nothing can be kept nobody is sent away
-  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: client, redirect_uri: `${location.origin}/g`, response_type: 'token', scope: LEAVE, state, ...(how === 'stop' ? { prompt: 'none' } : {}) })}`);
+  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: client, redirect_uri: `${location.origin}/calendar`, response_type: 'token', scope: LEAVE, state, ...(how === 'stop' ? { prompt: 'none' } : {}) })}`);
 }
 
 /** What Google sent back, if this window asked for it a moment ago. Anybody can send somebody here with an answer of their own, and with it a calendar of their own: that one finds no question that fits. A question is good for one answer. */
@@ -27,14 +27,14 @@ function answer(): { how: How; leave?: string; line?: string } {
   let asked: Asked | undefined; try { asked = JSON.parse(sessionStorage.getItem(ASKED) ?? 'null') as Asked ?? undefined; sessionStorage.removeItem(ASKED); } catch { /* then nobody asked */ }
   const g = new URLSearchParams(said), one = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''), age = asked ? Date.now() - asked.at : NaN;
   if (!client || !asked?.state || one('state') !== asked.state || !(age >= 0 && age <= OLD)) return { how: 'read', line: M.notAsked };
-  const { how } = asked; if (g.has('error')) return { how, line: g.get('error') === 'access_denied' ? M.refused : M.failed };
+  const { how } = asked; if (g.has('error')) return { how, line: g.get('error') === 'access_denied' ? M.refused : M.failed() };
   // The leave is the one that was asked for: no less, no more and no other.
   if (one('scope') !== LEAVE || one('token_type').toLowerCase() !== 'bearer' || !one('access_token')) return { how, line: M.otherLeave };
   return { how, leave: one('access_token') };
 }
 
 /** The end of it: what came of it is said by an app that was loaded afresh and can no longer speak to Google. */
-function afresh(x: Came): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', '/#/reads'); location.reload(); }
+function afresh(x?: Came): void { try { if (x) sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', '/#/reads'); location.reload(); }
 /** Once, for the row. */
 export function cameBack(): Came | undefined { if (passing) return undefined; try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); const m = s ? JSON.parse(s) as Record<string, unknown> : {}; return typeof m.line === 'string' ? { line: m.line, ...(m.there ? { there: true as const } : {}) } : undefined; } catch { return undefined; } }
 
@@ -42,7 +42,9 @@ let back: ReturnType<typeof answer> | undefined, passing = false;
 /** This page came back from Google and is about to be loaded afresh. It offers nothing, and what is to be said is for the page after it. */
 export const isPassing = (): boolean => passing;
 /** `first`: what the page was fetching already. A load that is cut off is a mistake nobody caught, in Safari. */
-export async function turnedAway(first: Promise<unknown>): Promise<void> { passing = true; back = answer(); if (back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { there: true } : {}) }); await new Promise(() => {}); }
+export async function turnedAway(first: Promise<unknown>): Promise<void> {
+  passing = true; if (arrived.google === 'try') { delete arrived.google; if (given) mayTry(); await first.catch(() => {}); afresh(given ? { line: M.mayTry } : undefined); await new Promise(() => {}); }
+  back = answer(); if (back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { there: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const how = back?.how; let leave = back?.leave; back = undefined; if (!leave) return; go({ to: 'reads' }, { replace: true });
@@ -53,12 +55,12 @@ export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   };
   try {
     if (how === 'stop') { const gone = await giveBack(leave, ask); leave = undefined; afresh(gone ? { line: M.gaveBack } : { line: M.notBack, there: true }); return; }
-    const e = await engine, now = Date.now(), fact = await readGoogle(ask, now, new Date(now).setHours(0, 0, 0, 0)); leave = undefined;
+    const e = await engine, now = Date.now(), got = await readGoogle(ask, now, new Date(now).setHours(0, 0, 0, 0)), fact = 'no' in got ? undefined : got; leave = undefined;
     // Switched on only now that something has come. A reading that failed changes nothing.
     const was = (await e.once('reads', {})).rows.some((x) => x.source === 'calendar' && x.on), on = !!fact && (was || (await e.run({ do: 'connect', source: 'calendar', on: true })).ok), filed = on && (await e.take([fact], async () => null)).length === 1, n = fact?.source === 'calendar' ? fact.body.events.length : 0;
     if (on && !was && !filed) await e.run({ do: 'connect', source: 'calendar', on: false });
-    afresh({ line: filed ? M.read(n, fact.source === 'calendar' && !!fact.body.cut) : M.failed });
-  } catch { leave = undefined; afresh({ line: M.failed }); } finally { clearTimeout(late); }
+    afresh({ line: filed ? M.read(n, fact.source === 'calendar' && !!fact.body.cut) : M.failed('no' in got ? got.no : undefined) });
+  } catch { leave = undefined; afresh({ line: M.failed() }); } finally { clearTimeout(late); }
 }
 const plain: RequestInit = { credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };
 /** Google answers this without a word that a page may read. So it is asked for an event afterwards, and only a no to that says that the leave is gone. */

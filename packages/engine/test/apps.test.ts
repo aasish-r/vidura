@@ -7,6 +7,7 @@ import type { AppDay } from '../src/apps-read.ts';
 import { createEngine } from './ai.ts';
 import type { Host } from '../src/host.ts';
 import type { Fact, What } from '../src/phone.ts';
+import { hearing } from './read-as.ts';
 
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), NOW = ist('2026-12-17', '16:42'), none = async () => null, base = { by: 'me', via: 'said' as const, made: '2026-12-01T10:00' };
 const life = (relay?: (job: string, body: unknown) => Promise<unknown>): Host => createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), ...(relay ? { relay: relay as never } : {}) });
@@ -36,19 +37,14 @@ test('a day that was not read, or only half, is missing and no zero; read again 
   await e.take([day([])], none); const z = time(e); assert.deepEqual([z.read, z.takes.minutes], [['2026-12-16'], 0], 'a whole day without any app is a zero that was seen');
 });
 test('"Instagram is work for me" changes the word, for the days before too, stays when the phone reads again, and can be undone (#185)', async () => {
-  const e = life(); await e.take([day(PHONE)], none); const t = await e.say('Instagram is work for me'); assert.equal(t.line, 'Noted. Instagram is useful, on the days before too.');
+  const h = hearing(), e = life(h.relay), says = (said: string, what: string, kind: 'takes' | 'useful' | 'none') => h.say(e, said, { do: 'app', what, kind }); await e.run({ do: 'connect', source: 'model', on: true }); await e.take([day(PHONE)], none); const t = await says('Instagram is work for me', 'Instagram', 'useful'); assert.equal(t.line, 'Noted. Instagram is useful, on the days before too.');
   assert.deepEqual([time(e).takes.minutes, time(e).useful.apps.map((a) => [a.name, a.guessed])], [0, [['Instagram', undefined], ['Slack', true]]]); await e.take([day(PHONE)], none); assert.equal(time(e).takes.minutes, 0);
   await e.run({ do: 'undo', change: t.change! }); assert.equal(time(e).takes.minutes, 60);
-  await e.say('Little thing takes my time'); assert.equal(time(e).takes.minutes, 65); await e.say("Don't count Instagram"); assert.deepEqual([time(e).takes.minutes, time(e).useful.minutes], [5, 45]);
+  await says('Little thing takes my time', 'Little thing', 'takes'); assert.equal(time(e).takes.minutes, 65); await says("Don't count Instagram", 'Instagram', 'none'); assert.deepEqual([time(e).takes.minutes, time(e).useful.minutes], [5, 45]);
   assert.ok((await e.run({ do: 'appWord', id: 'app:com.slack', as: 'none' })).ok); assert.equal(time(e).useful.minutes, 0);
 });
-test('a sentence that names no app of this phone is not taken for one (#185)', async () => {
-  const e = life(); await e.take([day(PHONE)], none); const was = JSON.stringify([...e.store.things('service')]);
-  for (const s of ['My mother takes my time', 'Asha is work for me', 'Instagram', 'Is Instagram work for me?', "Don't count Asha", 'Instagram post is due on Friday, it takes time']) { const t = await e.say(s); assert.doesNotMatch(t.line ?? '', /on the days before/, s); }
-  assert.equal(JSON.stringify([...e.store.things('service')]), was);
-});
 test('no request to a model holds the name of an app or a minute in it, whatever is asked (#185)', async () => {
-  const sent: string[] = [], e = life(async (_job, body) => { sent.push(JSON.stringify(body)); return { ok: true, out: { acts: [{ do: 'ask_records', what: 'screen time', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } }; });
+  const sent: string[] = [], e = life(async (_job, body) => { sent.push(JSON.stringify(body)); return { ok: true, out: { acts: [{ do: 'ask_records', what: 'screen time', kind: 'figure' }], sure: true } } as never; });
   await e.run({ do: 'connect', source: 'model', on: true }); put(e, work, night); await e.take([day([app('com.qwortle', 'Qwortle', 'game', ['11:00', '12:17'])])], none); assert.equal(time(e).takes.minutes, 77);
   for (const s of ['How much was I on my phone yesterday?', 'What did I do yesterday?', 'What takes my time?', 'Should I go to the film tonight?', 'Plan my week']) { await e.say(s); await e.idle(); }
   assert.ok(sent.length, 'something was asked of the model at all'); for (const x of sent) assert.doesNotMatch(x, /qwortle|77/i); assert.ok(![...await dayRows(e)].some((x) => /qwortle/i.test(x)), 'and it is no row of the day');

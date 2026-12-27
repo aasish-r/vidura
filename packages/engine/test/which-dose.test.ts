@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Happening } from '@vidura/core';
+import { life } from './acted.ts';
 import { createEngine } from './ai.ts';
 import type { Host } from '../src/host.ts';
 
@@ -77,10 +78,8 @@ test('an hour of today that was over when it was said has no dead button', async
   const { e, says } = person(), [id] = await says('Water the plants every day at 9 am'); const b = (await page(e, id)).buttons; if (b.length) assert.ok((await press(e, id)).ok);
 });
 test('the rent never rang, so nobody says that it will not ring again; and a task that comes once has nothing to stop', async () => {
-  const act = { do: 'spend', what: 'rent', gloss: '', who: '', amount: '22,000', day: '2027-01-01', time: '', until: '', repeat: 'monthly' };
-  const e = createEngine({ clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => ({ ok: true, out: { acts: [act], unsure: 'none' } })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
-  await e.say('Rent is 22,000 on the 1st'); const [t] = e.store.things('rhythm'); assert.ok(t, 'the rent repeats'); assert.equal((await e.run({ do: 'stop', id: t.id })).line, 'Stopped. It will not come again.'); await e.run({ do: 'connect', source: 'model', on: false });
-  await e.say('Remind me to call the bank tomorrow at 5 pm'); const [bank] = e.store.things('task'); assert.equal((await page(e, bank.id)).stop, undefined); assert.equal((await e.run({ do: 'stop', id: bank.id })).ok, false);
+  const l = await life('2026-12-17T10:00'), { e } = l; await l.say('Rent is 22,000 on the 1st', [{ do: 'spend', what: 'Rent', sum: '22000', day: '2027-01-01', every: 'month', on: [1] }]); const [t] = e.store.things('rhythm'); assert.ok(t, 'the rent repeats'); assert.equal((await e.run({ do: 'stop', id: t.id })).line, 'Stopped. It will not come again.');
+  await l.say('Remind me to call the bank tomorrow at 5 pm', [{ do: 'task', what: 'Call the bank', day: '2026-12-18', time: '17:00' }]); const [bank] = e.store.things('task'); assert.equal((await page(e, bank.id)).stop, undefined); assert.equal((await e.run({ do: 'stop', id: bank.id })).ok, false);
 });
 
 const rowOf = async (e: Host, day: string, name: string) => { const v = await e.once('day', { day }); return [...v.above, ...v.today, ...v.below].filter((r) => r.name === name); };
@@ -135,7 +134,7 @@ test('whatever repeats can be ended by hand from a row that shows it, on Day, We
   }
 });
 test('a class is not done before it began, and what was read from a calendar is not stopped here', async () => {
-  const { e, at } = person(); await e.say('Tuition every Tuesday at 5 pm'); const [t] = e.store.things('rhythm'); assert.deepEqual((await page(e, t.id)).buttons.map((b) => b.key), []); at('22T18:10'); assert.deepEqual((await page(e, t.id)).buttons.map((b) => b.key), ['done']); assert.equal((await page(e, t.id)).facts.find((f) => f.label === 'Repeats')?.value, 'Tue, weekly, 17:00');
+  const l = await life('2026-12-17T10:00'), { e } = l, at = (t: string) => { l.to(`2026-12-${t}`); }; await l.say('Tuition every Tuesday at 5 pm', [{ do: 'event', what: 'Tuition', time: '17:00', every: 'week', on: [2] }]); const [t] = e.store.things('rhythm'); assert.deepEqual((await page(e, t.id)).buttons.map((b) => b.key), []); at('22T18:10'); assert.deepEqual((await page(e, t.id)).buttons.map((b) => b.key), ['done']); assert.equal((await page(e, t.id)).facts.find((f) => f.label === 'Repeats')?.value, 'Tue, weekly, 17:00');
   e.change(() => e.store.commit('me', [{ ...t, id: 'read', name: 'Stand-up', via: 'read' }])); assert.equal((await page(e, 'read')).stop, undefined);
 });
 test('"I took it already" stands there in the last four hours before a dose, and not in the morning for the evening', async () => {

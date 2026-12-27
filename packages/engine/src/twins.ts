@@ -54,11 +54,12 @@ function answerWith(c: Ctx, id: Id, at: Stamp): Reply | undefined {
   return best?.r;
 }
 
-/** The change, and what is taken back with it. The answer to the question below adds to what stood when it was asked, so it is one answer in two changes: an Undo that took only the second would leave a sum that nobody confirmed. */
+/** The change, and what is taken back with it. The answer to the question below adds to what stood when it was asked, so it is one answer in two changes: an Undo that took only the second would leave a sum that nobody confirmed.
+ *  And what a sentence did at once beside the card of its medicine goes with that card: "undone", and the medicine rang on, or stayed silent. */
 export function together(c: Ctx, at: Stamp): Stamp[] {
   const id = c.s.history.get(at)?.from, same = (x: Stamp) => timeIn(x) === timeIn(at);
   for (const k of id ? c.s.writes(id) : []) for (const o of c.s.history.get(k)?.ops ?? []) {
-    const r = o.id === id && o.f === 'reply' ? o.v as Reply | undefined : undefined; if (!r?.change || !same(r.change) || !(o.was as Reply | undefined)?.question?.options.some((x) => x.key === 'stands')) continue;
+    const r = o.id === id && o.f === 'reply' ? o.v as Reply | undefined : undefined; const was = o.was as Reply | undefined, card = !!was?.medicines && !!was.change && !r?.medicines && !!r?.counts?.some((x) => timeIn(x) === timeIn(at)); if (!r?.change || (!card && (!same(r.change) || !was?.question?.options.some((x) => x.key === 'stands')))) continue;
     return [at, ...causedBy(c, id!).map((x) => x.at).filter((x) => !same(x) && !c.s.undone(x) && c.s.holds(x) && r.counts?.some((y) => timeIn(y) === timeIn(x)))];
   }
   return [at];

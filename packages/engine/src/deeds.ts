@@ -193,7 +193,7 @@ class Filing {
   // ---- who and where
   /** A person already on the list, or a new one when they matter to the record: money owed, or a fact about them. */
   private person(who: Who | undefined, make = false): Id | undefined {
-    if (!who) return undefined;
+    if (!who || who.self) return undefined;
     if (who.id) { const p = this.d.thing(who.id); if (p?.role === 'person' && /\s/.test(who.name) && fold(who.name).startsWith(`${fold(p.name)} `)) this.change([{ ...p, name: upper(who.name) }]); return who.id; }   // they said that Kiran Rao is this Kiran
     const said = who.name.toLowerCase(), people = [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me), exact = people.find((t) => t.name.toLowerCase() === said), first = exact ? [exact] : people.filter((t) => t.name.toLowerCase().split(' ')[0] === said);
     if (first.length) return first.length === 1 ? first[0].id : undefined;         // two people are called Kiran: tied to neither, and never a third
@@ -309,8 +309,9 @@ class Filing {
     // Which one it is was decided before it came here. With no name nothing is marked, which is the safe side.
     if (!x.dose) return false; if (x.another) return this.oneMore(x, day);
     // Which hour was settled with the person's own words. If another device marked just that one meanwhile, there is nothing left to mark, and no other dose takes its place.
-    if (x.turn) { const it = happening(c, x.turn.id); if (it?.state === 'done') return true; if (it) { this.change(x.left ? [{ ...it, state: 'skipped' }] : ticked(c, it.id, true).map((r) => (isThing(r) ? r : { ...r, ...(x.many ? { effects: r.effects.map((e) => (e.unit === 'dose' ? { ...e, n: x.many! } : e)) } : {}), ...(w.at ? { when: { ...r.when, start: this.at(day, w.at) } } : {}) }))); return true; } }
-    const h = this.nearest(all, w.at);
+    if (x.turn) { const it = happening(c, x.turn.id); if (it?.state === 'done' && !x.left) return true; if (it?.state === 'done') { this.change(ticked(c, it.id, false).map((r) => (isThing(r) ? r : { ...r, state: 'skipped' }))); return true; } if (it) { this.change(x.left ? [{ ...it, state: 'skipped' }] : ticked(c, it.id, true).map((r) => (isThing(r) ? r : { ...r, ...(x.many ? { effects: r.effects.map((e) => (e.unit === 'dose' ? { ...e, n: x.many! } : e)) } : {}), ...(w.at ? { when: { ...r.when, start: this.at(day, w.at) } } : {}) }))); return true; } }
+    // One that is far ahead is not marked by a word about now: the tablet of the evening would fall silent. What nobody took is over.
+    const ms = (at: string) => Date.parse(`${at.slice(0, 16)}:00Z`), till = ms(w.at ? this.at(day, w.at) : c.now) + (x.left ? 0 : 240 * 60_000), h = this.nearest(day < c.today ? all : all.filter((o) => ms(o.when.start ?? wall(o.when.day, '00:00')) <= till), w.at);
     if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: this.at(day, w.at) } } : r)); return true; }
     if (x.left || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false; return this.oneMore(x, day);
   }
@@ -340,7 +341,7 @@ class Filing {
       if (r && w.at && !w.day) this.atHour(r, { ...r.rule!, at: w.at }); else { const o = (x.turn && happening(c, x.turn.id)) ?? this.nearest(this.waiting(x.dose, c.today), w.at) ?? (r && this.turnOf(r, undefined, 0)); if (o && (w.day || w.at)) this.change(moved(c, o.id, day, w.at)); } return;
     }
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
-    const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
+    const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? this.dayFor(now, at) : undefined);
     if (x.repeat && !(t?.role === 'rhythm') && (t?.role === 'task' || (now && !now.thing))) { this.often({ ...x, what: '' }, t, now); return; }
     if (day) { const by = this.byPlace(x); this.change(moved(c, id, day, at).map((r) => ('when' in r ? { ...r, ...by, ...(x.ahead === undefined || isDose(c.s, r) ? {} : { ahead: x.ahead }) } : r)) as Next[]); return; }
     // "Next week", with no day: it waits without one until then.
@@ -348,6 +349,8 @@ class Filing {
     // "Is due on the 12th now" is a new last day, and takes nothing off the plan (the lead, 26 December). "Next week" waits without a day until then.
     this.change([...(now && wait.needs ? moved(c, owner.id, null) : []), { ...owner, ...wait, needs: { ...owner.needs, ...wait.needs } }]);
   }
+  /** The day of a new hour where none was said: the one it stands on, or the next on which that hour is still to come. */
+  private dayFor(now: Happening | undefined, at: Clock | undefined): Day { const { c } = this, own = now?.when.day; return own && (!at || now.state !== 'planned' || wall(own, at) > c.now) ? own : at && wall(c.today, at) <= c.now ? addDays(c.today, 1) : c.today; }
   private planOf(task: Id): Happening | undefined { return this.c.s.touching(task).find((h) => h.act === 'do' && h.thing === task && h.state === 'planned'); }
   /** The day of something that has happened. No day later than today can be meant. */
   private lived(x: Deed): Day { const { today } = this.c; return x.when.day && x.when.day < today ? x.when.day : today; }
@@ -620,6 +623,7 @@ class Filing {
     const own = isThing(r) && x.replaces && x.when.at && !x.what ? this.hours(doseName(c.s, r)).find((t) => t.id === x.replaces && (!x.repeat || (x.repeat === 'daily' && !x.days && !w.day && !w.untilDay && t.rule!.freq === 'day' && (t.rule!.every ?? 1) === 1 && !t.rule!.until))) : undefined; if (own) { this.atHour(own, { ...own.rule!, at: x.when.at! }); return; }
     if (x.repeat && !isDose(c.s, r) && (isThing(r) ? r.role === 'task' : !r.thing && r.state === 'planned')) { this.often(x, isThing(r) ? r : undefined, isThing(r) ? this.planOf(id) : r); return; }
     if (x.repeat && isThing(r) && r.role === 'rhythm' && r.rule && !isDose(c.s, r)) { this.put({ ...r, ...(x.what ? { name: upper(x.what) } : {}), rule: this.rule({ ...x, when: { ...(r.rule.at ? { at: r.rule.at } : {}), ...w } }) }); return; }
+    if (isThing(r) && r.role === 'rhythm' && r.rule && !isDose(c.s, r) && w.at && !w.day) { const does = x.money && r.does ? withAmount(r.does, x.money.minor) : undefined; this.put({ ...r, ...(x.what ? { name: upper(x.what) } : {}), ...(does ? { does } : {}), rule: { ...r.rule, at: w.at, minutes: this.minutes(w) ?? r.rule.minutes } as Rule }); return; }   // another hour of what comes again is every day's
     if (isThing(r) && isDose(c.s, r)) {   // the medicine itself: its hours, and its name wherever it stands
       const at = w.at, all = r.line ? this.hours(r.name) : [r], next = x.repeat || at ? [(x.replaces && this.hours(doseName(c.s, r)).find((t) => t.id === x.replaces)) || all[0]].filter(Boolean).map((t) => ({ ...t, rule: { ...t.rule!, ...(x.repeat ? this.rule(x) : {}), ...(at ? { at } : {}) } as Rule })) : [];
       if (next.length) this.change(next); if (x.what) this.change((edited(c, id, { name: upper(x.what) }) ?? []).map((n) => 'role' in n && next.some((t) => t.id === n.id) ? { ...n, rule: next[0].rule } : n)); return;
@@ -633,7 +637,7 @@ class Filing {
         if (had.length === 1) { this.change([{ ...r, name: put(r.name), ...(r.text !== undefined ? { text: put(r.text) } : {}) }]); if (!w.day && !w.at) return; }
       }
       const does = x.money && r.does ? withAmount(r.does, x.money.minor) : undefined, words = x.what ? (r.role === 'known' ? edited(c, id, { text: x.what, name: upper(x.what) }) ?? [] : [{ ...r, name: upper(x.what), ...(r.role === 'note' ? { text: x.what } : {}) }]) : [r];
-      this.change(words.map((n) => does && n.id === id && 'role' in n ? { ...n, does } : n)); if (w.day || w.at) this.change(moved(c, id, w.day ?? this.planOf(id)?.when.day ?? c.today, w.at)); return;
+      this.change(words.map((n) => does && n.id === id && 'role' in n ? { ...n, does } : n)); if (w.day || w.at) this.change(moved(c, id, w.day ?? this.dayFor(this.planOf(id), w.at), w.at)); return;
     }
     // "That was a gift", "it was travel": the name of a kind of spending says where it belongs. The shop keeps its name, and by that the next one lands there too (#128).
     const into = x.what && !x.money && !x.who && !w.day && !w.at && r.effects.some((e) => e.kind === 'moves' && this.d.isSpend(e.thing)) ? this.spendNamed(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!) : undefined;
@@ -644,7 +648,7 @@ class Filing {
     else if (x.money) effects = (r.effects[0]?.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.legs({ ...x, do: 'spend', what: x.what || r.text || '' }, x.money.minor, x.money.currency);
     else if (x.measure?.n !== undefined) effects = r.effects.map((e) => e.kind === 'reads' && e.unit === x.measure!.unit ? { ...e, n: x.measure!.n } : e);
     if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
-    const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
+    const day = w.day ?? (w.at ? this.dayFor(r, w.at) : r.when.day), at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
     if (!x.who && canon(effects) === canon(r.effects) && canon(when) === canon(r.when) && (!x.what || fold(x.what.trim()) === fold((r.text ?? '').trim())) && (x.money || x.what || w.day || w.at)) { this.same = true; return; }
     // Only a sum stands on the sentence that said it. A day or a word does not: two devices that put right one thing each would both have written there, and the one could not be taken back without the other (#118).
     const next = { ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}) }; if (!x.money) { this.change([next]); return; }

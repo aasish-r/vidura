@@ -53,9 +53,10 @@ function atLength(said: string): number | undefined {
   const m = /(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)[\s-]?(hours?|hrs?|min(?:ute)?s?)[\s-]\p{L}/iu.exec(said); return lengthOf(said)?.n ?? (m && !NOT_BEFORE.test(said.slice(0, m.index)) && !NOT_AFTER.test(said.slice(m.index + m[0].length - 2)) ? Math.round(+m[1].replace(',', '.') * (/^h/i.test(m[2]) ? 60 : 1)) : undefined);
 }
 /** What can be laid into their days before anybody answers (#143): work with a last day, or hours of its own. Something with a price is weighed as before, and a small thing is filed at once. */
-export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'who'>, choice: boolean, said: string): NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>[number] | undefined {
+/** `last`: the AI has said that this is a last day, so the words are not looked at for it. */
+export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'who'> & { last?: true }, choice: boolean, said: string): NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>[number] | undefined {
   if (x.money || /^(?:(?:should|can|could|shall|may|must)\s+(?!i(?!\p{L})|we(?!\p{L}))|(?:did|have|had|was|were|when did)\s)/iu.test(said.trim())) return undefined; const n = x.work?.n ?? (x.when.at ? atLength(said) : undefined), { day, untilDay, at, untilAt } = x.when, base = { name: x.what, ...(n ? { minutes: n } : {}), ...(x.who?.id ? { about: x.who.id } : {}) }, due = untilDay ?? day;
-  if (!at && due && lastDay(said) && ((n ?? 0) >= (choice ? 60 : 120) || (TAKES_ON.test(said) && !A_REPLY.test(x.what)))) return { ...base, due };
+  if (!at && due && (x.last || lastDay(said)) && ((n ?? 0) >= (choice ? 60 : 120) || (TAKES_ON.test(said) && !A_REPLY.test(x.what)))) return { ...base, due };
   if (choice && day && !at && OFF.test(said) && !PART.test(said)) { const last = untilDay && untilDay > day ? untilDay : day, days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= last); return days.length > 14 ? undefined : { name: x.what, off: days }; }
   if (!choice || !day) return undefined; const mins = (c: string) => +c.slice(0, 2) * 60 + +c.slice(3, 5), long = at ? n ?? (untilAt && untilAt > at ? mins(untilAt) - mins(at) : undefined) : undefined;
   if (at) return long ? { ...base, at: [{ start: `${day}T${at}`, minutes: long }] } : undefined;

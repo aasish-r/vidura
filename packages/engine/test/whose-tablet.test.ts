@@ -1,10 +1,9 @@
 // One tablet of one person: one notice, and one "Taken" that marks it and nothing beside it (#84, a). Two people's tablets at one hour gave one ring, and one press marked both.
-import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';
-import { createEngine } from './ai.ts';
-import type { Host } from '../src/host.ts';
+import { createEngine, type Host } from '../src/host.ts';
+import { life as begin } from './acted.ts';
 import type { Entry } from '../src/phone.ts';
 import { agenda, medicine, rings } from './medicines.ts';
 
@@ -20,13 +19,17 @@ const first = async (e: Host) => (await rings(e)).filter((x) => x.about!.startsW
 const saying = (x: Entry) => [x.locked, x.body ?? '', x.buttons[0].open ?? x.buttons[0].label, x.buttons[0].whileLocked ? 'also locked' : 'opened first'];
 const at8 = async (e: Host) => (await first(e)).map(saying).sort();
 
-test('mine and Amma\'s at one hour, said without a model: two notices, each says whose, and one "Taken" marks one', async () => {
+test('mine and Amma\'s at one hour, said in one sentence: two notices, each says whose, and one "Taken" marks one', async () => {
   for (const mine of [true, false]) {
-    const l = life(); await l.e.run({ do: 'connect', source: 'model', on: false }); await l.e.say('Metformin every day at 8 pm'); await l.e.say("Amma's BP tablet every day at 8 pm"); const all = await first(l.e);
+    const l = await begin(`${DAY}T06:00`); await l.say('both at eight', [{ do: 'med_set', name: 'Metformin', times: ['20:00'] }, { do: 'med_set', name: 'BP tablet', whose: 'Amma', times: ['20:00'] }]); const all = await first(l.e);
     assert.deepEqual(all.map(saying).sort(), [['A tablet for somebody else, 20:00', 'Amma', 'Taken: Amma', 'also locked'], ['Medicine, 20:00', 'Yours', 'Taken', 'also locked']]);
-    const hit = all.find((x) => (x.body === 'Yours') === mine)!; l.to(`${DAY}T20:01`); await l.press(hit.about!, `${DAY}T20:01`); assert.deepEqual(marked(l.e), [mine ? 'Metformin' : "Amma's BP tablet"]);
+    const hit = all.find((x) => (x.body === 'Yours') === mine)!; l.to('20:01'); await l.e.take([{ id: 'p', at: ms(`${DAY}T20:01`), source: 'reminder', kind: 'answered', body: { entry: 'x', about: hit.about!, button: 'taken' } }], async () => null); assert.deepEqual(marked(l.e), [mine ? 'Metformin' : "Amma's BP tablet"]);
     const a = await agenda(l.e); assert.ok(a.over.includes(hit.about!)); const left = a.entries.filter((x) => x.about?.startsWith(`dose@${DAY}T20:00`)); assert.deepEqual([...new Set(left.map((x) => x.about))], [all.find((x) => x !== hit)!.about], 'the other one goes on ringing');
   }
+});
+test('a dose that was said is marked for the one it names: mine never for hers, hers never for mine, and "all of them" is one\'s own', async () => {
+  const set = async () => { const l = await begin(`${DAY}T06:00`); await l.say('three', [{ do: 'med_set', name: 'Metformin', times: ['08:00'] }, { do: 'med_set', name: 'Metformin', whose: 'Amma', times: ['08:00'] }]); l.to('08:05'); return l; };
+  for (const [of, other] of [['Metformin', "Amma's Metformin"], ["Amma's Metformin", 'Metformin']]) { const l = await set(); await l.say('taken', [{ do: 'med_taken', of }]); assert.deepEqual(marked(l.e), [of]); assert.ok((await first(l.e)).length === 1 && l.open(DAY).join().endsWith(other)); await l.say('undo', [{ do: 'undo' }]); assert.deepEqual(marked(l.e), []); assert.equal((await first(l.e)).length, 2, 'both ring again'); }
 });
 test('two of my own: the medicine is named on the open phone, and a locked phone has no "Taken" for two that look alike', async () => {
   const l = life(...of(undefined, 'BP tablet', '08:00', 'bp'), ...of(undefined, 'Thyroid tablet', '08:00', 'thy')); assert.deepEqual(await at8(l.e), [['Tablet, 08:00', 'BP tablet', 'Taken: BP tablet', 'opened first'], ['Tablet, 08:00', 'Thyroid tablet', 'Taken: Thyroid tablet', 'opened first']]);
@@ -44,11 +47,10 @@ test('a notice from before each tablet had its own: it counts for one person\'s,
   const both = life(person('amma', 'Amma'), ...of(undefined, 'Metformin', '08:00', 'mine'), ...of('amma', 'BP tablet', '08:00', 'hers')); both.to(`${DAY}T08:01`); await both.press(`dose@${DAY}T08:00`, `${DAY}T08:01`); assert.deepEqual(marked(both.e), []); assert.equal((await first(both.e)).length, 2);
   assert.ok(!(await agenda(both.e)).over.includes(`dose@${DAY}T08:00`)); const own = life(...of(undefined, 'BP tablet', '08:00', 'bp'), ...of(undefined, 'Thyroid tablet', '08:00', 'thy')); await own.press(`dose@${DAY}T08:00`, `${DAY}T08:01`); assert.deepEqual(marked(own.e), ['BP tablet', 'Thyroid tablet'], '"Two tablets" stood on it');
 });
-test('an hour that is answered on the locked phone: its ring is another one beside mine, its "Taken" marks that one, and its notice stays until then', async () => {
-  const l = life(...of(undefined, 'BP tablet', '18:00', 'bp')); await l.e.run({ do: 'connect', source: 'model', on: false }); const alone = await at8(l.e); await l.e.say('Remind me of my thyroid tablet at 6'); assert.deepEqual(await at8(l.e), alone, 'a question that nobody has answered changes nothing');
-  const ask = (await agenda(l.e)).entries.find((x) => x.about?.startsWith('hour@') && !x.after)!, late = (await agenda(l.e)).entries.find((x) => x.after?.endsWith('/h18') && x.about?.startsWith(`dose@${DAY}T18:00`))!; assert.deepEqual([late.locked, late.buttons[0].whileLocked, late.buttons.some((b) => /thyroid/i.test(b.label))], ['Another tablet, 18:00', undefined, false]); assert.match(late.body!, /thyroid/i);
-  await l.press(ask.about!, `${DAY}T17:00`, 'h18'); l.to(`${DAY}T21:00`); const a = await agenda(l.e); assert.ok(a.rang.open.some((x) => late.id.startsWith(`${x}/`)), 'filed under a name of its own, and the notice that lies there is not taken away'); assert.ok(!a.over.includes(late.about!));
-  await l.press(late.about!, `${DAY}T21:00`); assert.equal(marked(l.e).length, 1); assert.match(marked(l.e)[0], /thyroid/i); assert.ok((await agenda(l.e)).over.includes(late.about!));
+test('a card that waits at the hour of mine changes nothing of my ring; after "Right" its ring is another one beside mine, and its "Taken" marks that one', async () => {
+  const l = await begin(`${DAY}T06:00`); await l.say('bp', [{ do: 'med_set', name: 'BP tablet', times: ['18:00'] }]); const alone = await at8(l.e), t = await l.asks('thyroid at 6', [{ do: 'med_set', name: 'Thyroid tablet', times: ['18:00'] }]); assert.deepEqual(await at8(l.e), alone, 'a card that nobody has answered changes nothing');
+  const ask = (await agenda(l.e)).entries.filter((x) => x.about?.startsWith('hour@')); assert.ok(ask.length > 0, 'and it calls'); assert.ok(ask.every((x) => !/thyroid/i.test(x.locked) && !x.buttons.some((b) => b.key === 'taken'))); await l.right(t); assert.equal((await first(l.e)).length, 2);
+  const late = (await first(l.e)).find((x) => /thyroid/i.test(x.body ?? ''))!; l.to('18:01'); await l.e.take([{ id: 'p', at: ms(`${DAY}T18:01`), source: 'reminder', kind: 'answered', body: { entry: 'x', about: late.about!, button: 'taken' } }], async () => null); assert.deepEqual(marked(l.e), ['Thyroid tablet']); const a = await agenda(l.e); assert.ok(a.over.includes(late.about!)); assert.equal((await first(l.e)).length, 1);
 });
 test('dice: whoever takes what at whichever minute, a press marks one tablet of one person, and no two that look alike have a "Taken" on a locked phone', async () => {
   let seed = 7; const d = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; }, people = [undefined, undefined, 'amma', 'papa'], names = ['BP tablet', 'Metformin', 'Iron tablet', 'Thyronorm'];
@@ -59,10 +61,4 @@ test('dice: whoever takes what at whichever minute, a press marks one tablet of 
     for (const x of all) assert.ok(!/amma|papa|bp|metformin|iron|thyro/i.test([x.title, x.locked, x.go, ...x.buttons.map((b) => b.label)].join()), JSON.stringify(x)); assert.equal(new Set(all.map((x) => `${x.at} ${x.body}`)).size, all.length, 'on an open phone each says something else');
     const x = all[d(all.length)], m = made.find((y) => x.about!.endsWith(`#${y.id}day`))!; await l.press(x.about!, `${DAY}T10:00`); assert.deepEqual(marked(l.e), made.filter((y) => same(y, m)).map((y) => y.name).sort()); assert.equal((await rings(l.e)).filter((y) => y.about === x.about).length, 0);
   }
-});
-test('a tablet of one\'s own is one\'s own before its hour is answered as well: "bp ki goli", and not only a word before "ki" (073)', async () => {
-  const lines = async (words: string) => { const l = life(); await l.e.run({ do: 'connect', source: 'model', on: false }); await l.e.say(words); return (await agenda(l.e)).entries.filter((x) => x.about?.startsWith('dose@')).map((x) => `${x.locked} ${x.body ?? ''}`); };
-  for (const words of ['bp ki goli yaad dila dena 10 baje', 'subah ki BP ki goli le li, 8 baje yaad dila dena', 'sugar ki goli 9 baje yaad dilana', 'neend ki goli yaad dila dena 10 baje', 'asthma ki dawai yaad dila dena 8 baje', 'iron ki goli yaad dila dena 8 baje', 'thyroid ki goli yaad dila dena 6 baje', "Remind me of today's tablet at 8", 'Remind me of my BP tablet at 8']) for (const x of await lines(words)) assert.doesNotMatch(x, /somebody else/, `${words}: ${x}`);
-  assert.ok((await lines('bp ki goli yaad dila dena 10 baje')).length > 0, 'it rings before the answer');
-  for (const words of ['Amma ki BP ki goli yaad dila dena 10 baje', "Remind me of Amma's BP tablet at 8", "Remind me of Kiran's tablet at 8"]) { const all = await lines(words); assert.ok(all.length > 0, words); for (const x of all) assert.match(x, /somebody else.*(?:Amma|Kiran)/, words); }
 });

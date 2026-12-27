@@ -18,6 +18,8 @@ export interface Reply {
   hour?: true;                   // it asked for the hour of a medicine, and that is over: what rang about it is taken off the screen
   pending?: Pending;
   medicines?: CardRow[];         // the card of a medicine, as it was drawn (medicine-card.ts). It is open while the state is `asking`
+  /** The card was answered: each medicine that it changed, and what was named although it was so already (both-parts.ts). */
+  carded?: { of: Id; said?: CardRow['said'] }[];
   weigh?: Weighing; at?: number; cards?: FutureCard[]; more?: true; chosen?: string;   // at: which of the ways is shown beside staying
   quote?: Id;
   show?: Id[];                   // records that were the answer

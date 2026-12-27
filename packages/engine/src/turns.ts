@@ -381,7 +381,7 @@ export function turnsOf(o: Told): Turns {
     const c = o.ctx(), rows = r.medicines.flatMap((row) => { const p = set.find((x) => x.key === row.key); return !p || p.off ? [] : [setOn(c, row, p)]; }); if (!rows.length) return medicines(id, null);
     if (rows.some((x) => x.lacks.length)) { write(id, { ...r, medicines: r.medicines.map((x) => rows.find((y) => y.key === x.key) ?? x) }); return { ok: false, line: L.stillMissing }; }
     let already = false; const change = o.change((x) => { const recs = fileCard(x, rows, id, currencyOf(x.s, o.locale, o.zone)); const ch = recs && x.s.commit(x.w.me, recs, { from: id }); already = !!recs && !ch?.ops.length; return ch?.ops.length ? ch.at : undefined; }); if (already) { const { medicines: _, question: __, ...rest } = r; write(id, { ...rest, state: 'done', line: L.standsAlready }); return { ok: true, line: L.standsAlready }; } if (!change) return { ok: false, line: L.notTwice };
-    const { medicines: _, question: __, ...rest } = r, line = L.medicinesStand(rows.length); write(id, { ...rest, state: 'done', line, change: r.change ?? change, counts: [...r.counts ?? [], change] }); return { ok: true, change, line };
+    const { medicines: _, question: __, ...rest } = r, line = L.medicinesStand(rows.length), carded = rows.flatMap((x) => (x.of ? [{ of: x.of, ...(x.said ? { said: x.said } : {}) }] : [])); write(id, { ...rest, state: 'done', line, change: r.change ?? change, counts: [...r.counts ?? [], change], ...(carded.length ? { carded } : {}) }); return { ok: true, change, line };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
   async function pickWay(id: Id, key: string): Promise<Done> {

@@ -1,15 +1,14 @@
 // A medicine that rings on some days only, or until a day, and an hour that is said without a word about how often (proposal 044, #95). The hour changes, and nothing else does: a weekly medicine that rings every day can kill.
 // No native speaker has read these lines.
-import { type Clock, type Day, fold } from '@vidura/core';
+import { addDays, type Clock, type Day, dow, fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
-import { likeness } from './alike.ts';
 import { daysText, ringsSay } from './confirm.ts';
 import { bare } from './daywords.ts';
 import type { Asks, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { namedIn } from './medicine.ts';
-import { onDays } from './rhythm.ts';
+import { onDays, type Rhythm } from './rhythm.ts';
 
 const LINE = {
   stands: ['{thing} rings already: {had}.', '{thing} pehle se bajti hai: {had}.', '{thing} ya suena: {had}.', '{thing} já toca: {had}.', '{thing} sonne déjà : {had}.', '{thing} klingelt schon: {had}.', '{thing} suona già: {had}.'],
@@ -27,7 +26,7 @@ export const everyDaySaid = (said: string): boolean => { const s = bare(said); r
 
 const NO = /^\s*(?:no|nah|nahi+n?|nein|non|n[aã]o)\s*[,.;!:]+\s*/iu;
 /** "No, every day at 9 pm": every day, perhaps an hour, and not a word more. */
-export const everyDayAlone = (raw: string): boolean => { const s = bare(raw.replace(NO, '')); return everyDaySaid(s) && !/\p{L}{2,}/u.test(s.replace(EVERY_DAY, ' ').replace(/(?<!\p{L})(?:at|am|pm|by|a las?|um|uhr|baje|in the|morning|evening|night|subah|shaam|sham|raat|please|sir|madam|it is|its|take it|and)(?!\p{L})/gu, ' ')); };
+export const everyDayAlone = (raw: string): boolean => { const s = bare(raw.replace(NO, '')); return everyDaySaid(s) && !/\p{L}{2,}/u.test(s.replace(EVERY_DAY, ' ').replace(/(?<!\p{L})(?:at|am|pm|by|a las?|um|uhr|baje|in the|morning|evening|night|subah|shaam|sham|raat|noon|midday|midnight|please|sir|madam|it is|its|take it|and)(?!\p{L})/gu, ' ')); };
 
 type Ring = Medicine & { at: Clock };
 /** How often it is, said in full with its hour: "every Sunday, 20:00". */
@@ -64,12 +63,19 @@ export function keepsDays(deeds: Deed[], mine: Deed[], has: Ring[], said: string
   }
   return { rest, question: { text: `${had} ${line('instead', v, { time: times })}`, options: [...free.slice(0, 4).map((m) => ({ key: `i${m.at.replace(':', '')}`, label: say('insteadOf', { time: clock(m.at) }, v), deeds: [{ do: 'move' as const, id: m.id, what: name, dose: name, when: { at: fresh[0].when.at! }, ...as(m, fresh[0]) }, ...fresh.slice(1).filter((x) => nextDay(m, x.when.at!, h)).map((x) => onThoseOf(x, m, h))] })), leave] } };
 }
+/** Its strength is no other medicine: "Methotrexate 10 mg". "Metformin" beside "Metformin SR" is. */
+const bareName = (n: string): string => n.replace(/ ?\d+(?:[.,]\d+)? ?(?:mg|mcg|ml|iu|g)(?!\p{L})/giu, '').replace(/\s+/g, ' ').trim();
+/** Does one of these days come before the last one? A tablet for three days that rings on Sundays would never ring. */
+const comes = (o: Rhythm, from: Day, until: Day | undefined): boolean => { if (!until || (!o.on && !o.monthDay)) return true; for (let d = from, n = 0; d <= until && n < 400; d = addDays(d, 1), n++) if (o.on ? o.on.includes(dow(d)) : +d.slice(8) === o.monthDay) return true; return false; };
+/** Was "every day" said of this one? In its own part, or in a part that says nothing else ("..., with food, every day"), or behind it where it has no hour of its own ("Metformin and Dolo every day at 9 pm"). "Metformin every day at 8 and Methotrexate at 9 pm" says it of the other. */
+function saysDaily(said: string, name: string): boolean {
+  if (!everyDaySaid(said)) return false; const parts = said.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).filter((x) => x.trim()); if (parts.length < 2) return true;
+  const own = parts.findIndex((x) => namedIn(x, [{ id: '', name: bareName(name) }]).length > 0); return everyDaySaid(parts[own] ?? '') || parts.some(everyDayAlone) || (own >= 0 && !/\d/.test(parts[own]) && parts.slice(own + 1).some(everyDaySaid));
+}
 /** An hour alone, of one that rings no more and did not ring every day. A first or a last day that is said says nothing of the days between. `own`: on the days it had, `every`: every day, `rest`: whatever else was said. */
 export function asItWas(deeds: Deed[], raw: string, h: Hands): { own: Deed[]; every: Deed[]; rest: Deed[] } | undefined {
   const said = raw.replace(NO, ''), lives = (n: string) => h.me.medicines?.some((m) => m.at && fold(m.name) === fold(n));
-  // "Metformin every day at 8 and Methotrexate at 9 pm": every day is said of the one, and nobody asked it of the other.
-  const parts = said.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).filter((x) => x.trim()), every = (n: string) => everyDaySaid(parts.length > 1 ? parts.filter((x) => namedIn(x, [{ id: '', name: n }]).length > 0).join(' ') : said);
-  const had = (d: Deed) => (d.do === 'task' && d.dose && d.repeat === 'daily' && d.when.at && !d.days && !d.but?.length && !d.everyDay && !d.resumes && !lives(d.dose) && !every(d.dose) ? h.me.before?.find((x) => fold(x.name) === fold(d.dose!)) ?? h.me.before?.find((x) => /^(?:same|part)$/.test(likeness(d.dose!, x.name))) : undefined);
+  const had = (d: Deed) => { const x = d.do === 'task' && d.dose && d.repeat === 'daily' && d.when.at && !d.days && !d.but?.length && !d.everyDay && !d.resumes && !lives(d.dose) ? h.me.before?.find((y) => fold(bareName(y.name)) === fold(bareName(d.dose!))) : undefined; return x && comes(x.often, d.when.day ?? (d.when.at! <= h.me.now.slice(11, 16) ? addDays(h.me.today, 1) : h.me.today), d.when.untilDay) && !saysDaily(said, d.dose!) ? x : undefined; };
   const one = deeds.find(had), was = one && had(one)!; if (!was) return undefined; const mine = deeds.filter((d) => had(d) === was);
   return { own: mine.map((d) => onDays(d, { ...was.often, ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { until: d.when.untilDay } : {}) })), every: mine.map((d) => ({ ...d, everyDay: true as const })), rest: deeds.filter((d) => !mine.includes(d)) };
 }

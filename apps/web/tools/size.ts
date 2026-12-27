@@ -118,7 +118,7 @@ const PARTS: Part[] = [
   { what: 'the English ways to say a day', when: 'when a sentence may hold one', is: /^day-phrases-/, most: 15_000, without: [PAPER, GATE] },
   { what: 'whether a number was money', when: 'when a sentence nobody read has one', is: /^was-spent-/, most: 2_000 },
   { what: 'a time counted from now, and what is said right after a reminder', when: 'when minutes, hours or a reminder are spoken of', is: /^from-now-turn-/, most: 35_000, without: [PAPER, GATE] },
-  { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 6_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
+  { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 7_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
 ];
 
 const assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size, sum = (files: Iterable<string>) => [...files].reduce((n, f) => n + size(f), 0);

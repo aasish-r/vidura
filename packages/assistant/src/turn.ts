@@ -1084,7 +1084,12 @@ export const none = (p: Extract<Pending, { need: 'time' }>, v: Voice): Option[] 
 async function atWhatTime(text: string, p: Extract<Pending, { need: 'time' }>, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
   if (p.month) return (await eachDays()).onMonthDay(text, p, h, v, keep);
   // "Every Sunday, is that right?" "No, every day." The days are what is put right, and the hour stays unless another one is said.
-  if (p.right && p.deed.dose && text.split(/\s+/).length < 9) { const { everyDayAlone } = await keptDays(); if (everyDayAlone(text)) { const { days: _, when: { day: __, untilDay, ...when }, ...rest } = p.deed, d: Deed = { ...rest, repeat: 'daily', everyDay: true, when: { ...when, ...(untilDay ? { untilDay } : {}) } }, got = hoursIn(text).length ? atHours({ ...p, deed: d }, hoursIn(text), h, v) : p.at?.length ? { deeds: p.at.map((at) => atHour(d, at, h)) } : undefined; if (got) return 'deeds' in got ? { ...await filed(got.deeds, { ...p, every: undefined }, h, plainVoice(v), keep), answers: true } : { ...nothing(keep), state: 'asking', question: got.question, answers: true }; } }
+if (p.right && p.deed.dose && text.split(/\s+/).length < 9 && (await keptDays()).everyDayAlone(text)) {
+    const { days, when: { day: _, untilDay, ...when }, ...rest } = p.deed, d: Deed = { ...rest, repeat: 'daily', everyDay: true, when: { ...when, ...(untilDay && days ? { untilDay } : {}) } }, hours = hoursIn(text), part = partSaid(text); if (!hours.length && /\d/.test(text)) return undefined;
+    // "Every morning", and nine in the evening was said back: at what time is what is open now.
+    const q: typeof p = { ...p, deed: part && !hours.length ? { ...d, when: { ...d.when, part } } : d, every: undefined, at: undefined }, got: ReturnType<typeof atHours> = hours.length ? atHours(q, hours, h, v) : !part && p.at?.length ? { deeds: p.at.map((at) => atHour(d, at, h)) } : { question: askTime(q, h, v) };
+    return 'deeds' in got ? { ...await filed(got.deeds, q, h, plainVoice(v), keep), answers: true } : { ...nothing(keep), state: 'asking', question: got.question, answers: true };
+  }
   if (!isRequest(text) || text.split(/\s+/).length > 12 || saysMedicine(text) || !timeOnly(text)) return undefined; const all = hoursIn(text, p.deed.when.part), quiet = plainVoice(v); if (!all.length) return undefined;
   // "Tomorrow at 5": the day that is said with the hour counts too, and is not lost.
   if (!p.deed.repeat && !p.times && daySaid(text)) { const day = resolveDay((await gate()).dayOfIt(act('task', {}), text, h.me.today).x.day, h.me.today)?.day ?? (/(?<![\p{L}\p{M}])(?:kal|repu|कल|రేపు|amanhã|demain|domani)(?![\p{L}\p{M}])/iu.test(text) ? addDays(h.me.now.slice(0, 10), 1) : /(?<![\p{L}\p{M}])(?:aaj|ivala|eeroju|आज|ఈరోజు|ఇవాళ|today|tonight|hoy|hoje|heute|oggi)(?![\p{L}\p{M}])/iu.test(text) ? h.me.now.slice(0, 10) : /(?<![\p{L}\p{M}])(?:parso|parson|परसों|ellundi|ఎల్లుండి)(?![\p{L}\p{M}])/iu.test(text) ? addDays(h.me.now.slice(0, 10), 2) : undefined); if (!day) return undefined; p = { ...p, deed: { ...p.deed, when: { ...p.deed.when, day } } }; }
@@ -1152,7 +1157,7 @@ function isRight(given: Deed[], h: Hands, v: Voice): NonNullable<Answer['questio
   if (!next) p.rings = deeds.map((x) => x.when.at!);
   // A question without an hour is brought up at ten or at six (open-hour.ts). Is the first dose before that, it is brought up at that dose, or the dose would pass in silence.
   else { const now = h.me.now, tz = now.slice(0, 10), at = deeds.filter((x) => firstDays(x, since(x, h), 1)[0] === first).map((x) => x.when.at!).sort()[0], up = now.slice(11) < '10:00' ? `${tz}T10:00` : now.slice(11) < '18:00' ? `${tz}T18:00` : `${addDays(tz, 1)}T10:00`; if (`${first}T${at}` < up) p.rings = [at]; }
-  return { text, rings: p.rings!, aside: text, pending: p, options: [{ key: 'right', label: say('yesMedicine', {}, v), deeds: deeds.map((x) => { const on = firstDays(x, since(x, h), 1)[0]; return on === h.me.now.slice(0, 10) && !x.when.day ? { ...x, when: { ...x.when, day: on } } : x; }) }, { key: 'other', label: say('anotherTime', {}, v), pending: p }, ...none(p, v)] };
+  return { text, rings: p.rings!, aside: text, pending: p, options: [{ key: 'right', label: say('yesMedicine', {}, v), deeds: deeds.map((x) => { const on = firstDays(x, since(x, h), 1)[0]; return on === h.me.now.slice(0, 10) && !x.when.day ? { ...x, when: { ...x.when, day: on } } : x; }) }, { key: 'other', label: say('anotherTime', {}, v), pending: { ...p, at: undefined } }, ...none(p, v)] };
 }
 /** The words that say on which days a medicine rings (own-words.ts). */
 export const daysWords = async (x: Act, whole: string, each: Own | undefined, i: number, h: Hands): Promise<string> => (each ? (await import('./own-words.ts')).dayWords(x, whole, each, i, h.me.today, (await gate()).daysOf) : whole);
@@ -1285,7 +1290,7 @@ function warned(a: Answer, said: string, h: Hands): Answer {
 /** How often a medicine rings now, whatever its hours. Empty: not at all. */
 const howRings = (name: string, h: Hands): string => [...new Set((h.me.medicines ?? []).filter((m) => m.at && fold(m.name) === fold(name)).map((m) => JSON.stringify(m.often ?? 'daily')))].sort().join();
 /** "Methotrexate, every Sunday, at 21:00. Is that right?", and every day beside it. */
-const ownDays = (x: { own: Deed[]; every: Deed[] }, h: Hands, v: Voice): NonNullable<Answer['question']> => { const q = isRight(x.own, h, v); q.options.splice(1, 0, { key: 'daily', label: does(timesOf(x.every, h), x.every[0], h, v), deeds: x.every }); return q; };
+export const ownDays = (x: { own: Deed[]; every: Deed[] }, h: Hands, v: Voice): NonNullable<Answer['question']> => { const q = isRight(x.own, h, v); q.options.splice(1, 0, { key: 'daily', label: does(timesOf(x.every, h), x.every[0], h, v), deeds: x.every }); return q; };
 /** What was filed beside a question. Where something of it rings, it is named with its hour: "The rest is kept" would leave open whether the Crocin does (#141). */
 const besides = (a: Answer | undefined, rest: Deed[], v: Voice): string | undefined => a && (rest.some(mayRing) && a.line ? a.line : say('alsoKept', {}, plainVoice(v)));
 export async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string, sure = false): Promise<Answer> {

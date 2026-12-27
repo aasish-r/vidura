@@ -10,7 +10,7 @@ import { iconPng } from '../web/tools/icon.ts';
 import { PUBLIC } from './id.ts';
 
 const here = import.meta.dirname, SIZES = [16, 32, 48, 128];
-export const VERSION = '0.2.0', AT = 'https://vidura.day';
+export const VERSION = '0.2.1', AT = 'https://vidura.day';
 /** `at`: the one address whose page may ask. Only a test has another. */
 export const manifest = (at = AT) => ({
   manifest_version: 3, name: 'Vidura', version: VERSION, key: PUBLIC, minimum_chrome_version: '144',

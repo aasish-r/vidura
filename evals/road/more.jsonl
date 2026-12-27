@@ -20,3 +20,8 @@
 {"id":"m20","text":"Up six times in the night","keeps":"6|six"}
 {"id":"m21","text":"Ran 5 km in 32 minutes","keeps":"32"}
 {"id":"m22","text":"Lunch with Asha and 3 others on 5 January at half past one","keeps":"3 others|3"}
+{"id":"t1","text":"I walked Tass for two hours yesterday","want":"log","takes":120,"not":["task","note"]}
+{"id":"t2","text":"worked six hours on friday","want":"log","takes":360,"kind":"work"}
+{"id":"t3","text":"was at the kiln from 9 till 1, orders to finish","want":"log","takes":240}
+{"id":"t4","text":"an hour and a half on the phone with the insurance this morning","want":"log","takes":90}
+{"id":"t5","text":"played chess with Kiran for 45 minutes last night","want":"log","takes":45,"notKind":"work"}

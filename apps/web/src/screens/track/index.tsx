@@ -12,7 +12,7 @@ import { To } from '../../parts/link.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { FileChip } from '../../parts/file.tsx';
-import { AskLater, BeginWith } from './begin.tsx';
+import { AskLater } from './begin.tsx';
 import { send } from '../../say/say.ts';
 import { offer } from '../../say/say-bar.tsx';
 
@@ -38,7 +38,7 @@ function AllLanes({ groups, frame, add }: { groups: Track['groups']; frame?: Dra
   );
 }
 
-const Goals = ({ v }: { v: Track }) => <>{!!v.medicines?.length && <div class="cards"><RowCard title={COPY.medicinesToday} rows={v.medicines} /></div>}<AllLanes groups={v.groups} frame={v.frame} add={{ to: 'track', page: 'goals', add: 'savings' }} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
+const Goals = ({ v }: { v: Track }) => <>{!!v.medicines?.length && <div class="cards"><RowCard title={COPY.medicinesToday} rows={v.medicines} /></div>}<AllLanes groups={v.groups} frame={v.frame} add={{ to: 'track', page: 'goals', add: 'goal' }} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
 
 function Money({ v }: { v: Track }) {
   const lines = v.groups.filter((g) => !g.name), drawn = lines.some((g) => g.cards.some(isLane));
@@ -98,12 +98,12 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
     <Page ready={!!v}>
       <TopBar />
       {v && <SubWords now={page} to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />}
-      {none ? <div class="line"><Voice heading>{COPY.begin.title}</Voice></div> : v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{PAGES[page]}</h1>}
+      {none ? <div class="line"><Voice heading>{COPY.begin.noGoal}</Voice></div> : v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{PAGES[page]}</h1>}
       {v && (
-        <div class={none ? 'track track-goals track-none' : `track track-${page}`}>
+        <div class={`track track-${page}`}>
           <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
           {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}
-          {none ? <BeginWith at={{ to: 'track', page }} /> : <To place={{ to: 'track', page, add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To>}
+          {page !== 'goals' ? <To place={{ to: 'track', page, add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To> : v.groups.flatMap((g) => g.cards).length > 2 && <To place={{ to: 'track', page, add: 'goal' }} class="track-more"><PlusIcon />{COPY.begin.goal}</To>}
         </div>
       )}
     </Page>

@@ -197,11 +197,12 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
     const all = new Map(PAGES.map((p) => { const t = trackPage(c, p), mine = pinned(c, p); return [p, mine.length ? { ...t, groups: [...t.groups, { name: M.keptCards, cards: mine }] } : t]; }));
     // The four words always stand there. It opens where today's medicines are, or on the first page with something on it.
     const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || (p === 'goals' && t.groups.length) || t.rows.some((r) => r.id === 'health' && r.note !== P.yetThere) || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
-    return { ...all.get(at)!, page: at, pages: PAGES, frame: frame(c), asks: { weight: c.country === 'US' ? 'lb' : 'kg', money: signOf(c) } };
+    return { ...all.get(at)!, page: at, pages: PAGES, frame: frame(c), asks: { weight: c.country === 'US' ? 'lb' : 'kg', money: signOf(c), months: monthsAhead(c) } };
   },
 };
 /** A lane that waits for its first figure. A tap asks for it, and steps come from the phone. */
 const none = (c: Ctx, id: 'weight' | 'sleep' | 'steps' | 'spending' | 'savings', name: string, page: Page): Card => ({ id: `none:${id}`, name, value: P.yet, empty: true, drawing: frame(c), go: id === 'steps' ? { to: 'reads' } : { to: 'track', page, add: id } });
+const monthsAhead = (c: Ctx): string[] => { const all: string[] = []; for (let m = nextBucket(monthStart(c.today), 'month'); all.length < 18; m = nextBucket(m, 'month')) all.push(`${c.f.month(m, { long: true })} ${m.slice(0, 4)}`); return all; };
 /** The sign of the money that this person counts in. */
 const signOf = (c: Ctx): string => c.f.money(100, c.unit ?? spending(c.s, c.today, c.today).unit).replace(/[\d.,\s\u00a0]/g, '');
 /** On Body a figure that is read comes before an average, and an average before a count. */
@@ -213,7 +214,9 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     const own = goals.map(({ g, lines }) => ({ name: g.name, go: goTo(c, g)!, cards: cards(lines) })).filter((g) => g.cards.length), drawn = new Set(own.map((g) => g.name));
     // A goal whose line nobody has named yet is a goal all the same, and has a lane that waits.
     const bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name)).map((g) => ({ name: g.name, go: goTo(c, g)!, cards: [{ id: `none:${g.id}`, name: P.itsLine, value: P.yet, empty: true as const, drawing: frame(c), go: goTo(c, g)! }] }));
-    const line = own.length ? courseLine(c, goals.flatMap((x) => x.lines)) : undefined; return { ...empty, groups: [...own, ...bare], ...(line ? { line } : {}), medicines: medicineCard(c) };
+    // A line with an aim of its own stands here as well. Everything else is watched on its own page (the owner, 27 December).
+    const aims = c.s.things('line').filter((t) => t.target && t.state !== 'dropped' && mineAlone(t) && !aimed.has(t) && !isLabLine(t)).flatMap((t) => cards([t]).map((k) => ({ name: k.name, go: k.go, cards: [k] })));
+    const line = own.length + aims.length ? courseLine(c, [...goals.flatMap((x) => x.lines), ...c.s.things('line').filter((t) => aims.some((g) => g.cards[0].id === t.id))]) : undefined; return { ...empty, groups: [...own, ...aims, ...bare], ...(line ? { line } : {}), medicines: medicineCard(c) };
   }
   if (page === 'money') {
     const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), line = monthLine(c), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && !aimed.has(t));

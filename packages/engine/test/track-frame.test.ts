@@ -32,6 +32,10 @@ test('one reading is a dot on Now, two are joined, and the lanes beside it wait'
 test('with months of records nothing waits and nothing is added: the four words lead to what stands there', async () => {
   const e = demoEngine(); for (const page of PAGES) { const v = await e.once('track', { page }); assert.deepEqual(v.pages, PAGES); for (const k of v.groups.flatMap((g) => g.cards)) assert.equal(k.empty, undefined, k.name); } assert.deepEqual((await e.once('track', { page: 'money' })).groups[0].cards.map((k) => k.name), ['Spending', 'Put away', 'Car loan']);
 });
+test('Goals holds goals and nothing else: a line stands there when it serves a goal or has an aim of its own (the owner, 27 December)', async () => {
+  const e = await told('Weight 72 kg', 'Paid 340 for lunch', 'Slept 11 to 6', 'Count my headaches'); assert.deepEqual((await e.once('track', { page: 'goals' })).groups, []); const me = e.ctx().w.me, w = e.store.things('line').find((t) => t.name === 'Weight')!;
+  e.change(() => e.store.commit(me, [{ ...w, target: { value: 68_000, by: '2027-02-28', since: '2026-12-16' } }] as never)); assert.deepEqual((await cards(e, 'goals')).map((k) => [k.name, k.drawing!.target!.day, k.drawing!.path!.length]), [['Weight', '28 Feb', 2]]); assert.ok((await cards(e, 'body')).some((k) => k.name === 'Weight'), 'and on its own page as before'); e.stop();
+});
 test('money keeps its two lanes beside a fund that serves a goal', async () => {
   const e = await told('Paid 340 for lunch', 'Save 5000 for a trip'); assert.deepEqual((await cards(e, 'money')).map((k) => k.name), ['Spending', 'Put away']); assert.ok((await cards(e, 'goals')).length); e.stop();
 });

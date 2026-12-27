@@ -299,3 +299,9 @@
 .focus-weeks dl > div { display: grid; }
 .focus-weeks dd { margin: 0; font: var(--type-title); font-variant-numeric: tabular-nums; }
 .focus-weeks dt { order: 2; font: var(--type-second); color: var(--ink-2); }
+/* How long a task took that was ticked off (#144). */
+.took { display: grid; gap: 8px; margin-top: 20px; }
+.took h2 { font: var(--type-card); }
+.took-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.took-ways .button { padding-inline: 6px; }
+[data-text='large'] .took-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -90,6 +90,10 @@ export interface Deed {
   anyDay?: true;                 // a payment that comes again: nobody said a day, and today stands in for it
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
+  /** spend, receive: it pays back what was owed, it does not, or the model did not say (#192). Nothing looks for it in the words. */
+  back?: 'yes' | 'no' | 'unsaid';
+  /** lend, receive: a share of the payment that is named in `what` and was said with it. The payment stays one (#192). */
+  share?: true;
   flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
   /** task, move: a place may bring its hour forward. The hour is always there, in `when`. `guessed`: nobody said it, so it is Vidura's own. `id`: a place on record; without one it is made. */

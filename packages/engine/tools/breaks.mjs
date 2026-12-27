@@ -20,6 +20,13 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a debt that is paid back stays open', 'packages/engine/src/deeds.ts', "x.back === 'yes' ||", 'false ||', 'one-road', 'settles the debt'],
+  ['a gift from somebody who owes pays the debt', 'packages/assistant/src/one-road.ts', "a.kind === 'apart' || a.kind === 'share' ? 'no' as const", "a.kind === 'share' ? 'no' as const", 'one-road', 'for something else'],
+  ['a share is a second payment', 'packages/assistant/src/one-road.ts', "share: true, ...(d.do === 'lend'", "...(d.do === 'lend'", 'one-road', 'is one payment'],
+  ['a share goes to the last bill, whatever the model named', 'packages/assistant/src/one-road.ts', 'fits.find((b) => like(d.what, b.d.what)) ??', '', 'one-road', 'is one payment'],
+  ['a share that nobody marked is money of its own, without a question', 'packages/assistant/src/one-road.ts', 'else if (bill) out.open.push({ part, own: d, bill: bill.d });', '', 'one-road', 'did not mark'],
+  ['a question holds up what is certain', 'packages/assistant/src/one-road.ts', 'if (asks.length && !got.acts.length) return', 'if (asks.length) return', 'one-road', 'does not hold up'],
+  ['"stop it from the 4th" rings on the 4th', 'packages/assistant/src/acting.ts', 'until: addDays(a.day, -1)', 'until: a.day', 'one-road', 'does not ring on the 4th'],
   ['with no connection nobody hears that somebody wants to die', 'packages/assistant/src/one-road.ts', '(dangerAlone(said) ? {', '(!said ? {', 'one-road', 'danger still opens the page'],
   ['wanting to die is not on the short list', 'packages/assistant/src/no-connection.ts', 'if (DYING.test(left) || DOSE.test(left)) return true;', 'if (DOSE.test(left)) return true;', '../assistant/no-connection', 'says plainly that they want to die'],
   ['too many tablets are not on the short list', 'packages/assistant/src/no-connection.ts', 'return PILL.test(told) && WENT.test(told) && MUCH.test(told) && !NO_DOSE.test(told);', 'return false;', '../assistant/no-connection', 'too many tablets get it'],
@@ -851,7 +858,6 @@ const BREAKS = [
   ['the one road: a medicine filed as a reminder stays one', 'packages/assistant/src/acting.ts', "if (!a.medicine || a.medicine === 'no' ||", "if (a.medicine !== 'yes' ||", 'one-road', 'files as an ordinary reminder'],
   ['the one road: a telephone number goes to the model', 'packages/assistant/src/road.ts', "const s = contacts(raw, (m) =>", "const s = ((x: string, _: (m: string) => string) => x)(raw, (m) =>", 'one-road', 'numbers, addresses and links'],
   ['the one road: a medicine is changed past its card', 'packages/assistant/src/acting.ts', "move: 'med_set', correct: 'med_set',", "move: 'med_set',", 'one-road', 'goes past its card'],
-  ['the one road: a share of a bill is a second payment', 'packages/assistant/src/one-road.ts', "bill.money = { ...bill.money, minor: bill.money.minor - part.minor };", "", 'one-road', 'a shared bill leaves the account once'],
   ['the one road: medicines are taken in where they are not open', 'packages/assistant/src/one-road.ts', "const shut = !!h.me.noMedicines &&", "const shut = false &&", 'one-road', 'where medicines are not open'],
   ['the one road: a yes to less counts as a yes to more', 'packages/engine/src/host.ts', "o.rules || agrees(t) ? 'yes' : 'ask'", "'yes'", 'one-road', 'a yes from before more went'],
   ['the one road: what waited is read by the old rules', 'packages/engine/src/turns.ts', "!o.rules ? wholly(h.id, once) :", "", 'one-road', 'what waited for a connection'],

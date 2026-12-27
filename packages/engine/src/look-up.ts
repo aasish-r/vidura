@@ -100,8 +100,8 @@ function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {
   const mine = q.what === 'owes me'; if (q.about ? q.about !== 'owed' : !mine && !saysOwed(q.said)) return false; const people = c.s.things('person').filter((p) => p.id !== c.w.me), bare = terms([q.what, q.who?.name].filter(Boolean).join(' ')).filter((w) => !saysOwed(w) && !/^(?:how|much|money|who|what|me|i|do|does|to|still|all|everyone|everybody|anyone|anybody|paise?|kitn[aei]|total)$/.test(w)).join(' ');
   const p = q.who?.id ? c.s.find(q.who.id) : bare ? (() => { const x = pick(c.s, bare, people); return 'one' in x ? x.one : undefined; })() : undefined, all = lines.filter((t) => t.line!.kind === 'loan' && t.about && c.s.find(t.about)?.role === 'person');
   if (!p && bare && !q.who) return false; if (!p && q.who) return true;           // somebody nobody told me about: nothing is found, and nobody else is named
-  for (const t of p ? all.filter((x) => x.about === p.id) : all) { const at = standing(c.s, t, c.today), who = c.s.find(t.about)!.name; if (at && (p || at.v) && (!mine || at.v > 0)) sums.push({ value: c.f.money(Math.abs(at.v), t.line!.unit), kind: 'an amount', covers: at.v < 0 ? L.whatIOwe(who) : L.whatOwesMe(who), of: [t.id] }); }
-  return !!p || sums.length > 0;
+  for (const t of p ? all.filter((x) => x.about === p.id) : all) { const at = standing(c.s, t, c.today), who = c.s.find(t.about)!.name; if (at && (at.v || (p && !q.about)) && (!mine || at.v > 0)) sums.push({ value: c.f.money(Math.abs(at.v), t.line!.unit), kind: 'an amount', covers: at.v < 0 ? L.whatIOwe(who) : L.whatOwesMe(who), of: [t.id] }); }
+  return !!p || !!q.about || sums.length > 0;
 }
 /** Did I take it? Every dose around the days that are asked about, and every mark, also one on a day when nothing was due. Nothing is concluded here: the words are in assistant/dose-asked.ts. */
 function doses(c: Ctx, q: Query & { took: NonNullable<Query['took']> }, lines: Thing[], not?: Id): DoseSeen {

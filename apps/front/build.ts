@@ -4,18 +4,19 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { filesIn, pages } from './pages.ts';
-import { AT_CALENDAR, AT_WAY, HEADERS } from './policy.ts';
+import { AT_CALENDAR, AT_MAIL, AT_WAY, HEADERS } from './policy.ts';
 
 /** `calendar`: the client id from Google's console for reading a calendar in a browser. It is public. Empty is the switch, off: nothing offers it, and /calendar is no address of ours. `calendarFor`: `try` offers it only in a browser that was once opened at /calendar#try, `all` offers it to everybody. */
-/** `way`: the same for the way in with a Google account (issue 171), which comes back to /g. */
-export interface Site { hosts: string[]; calendar: string; calendarFor: 'try' | 'all'; way: string; android: { package: string; certs: string[] } }
+/** `way`: the same for the way in with a Google account (issue 171), which comes back to /g. `mail`: for reading the mail of banks, which comes back to /m (docs/decisions/170). `mailFor`: as `calendarFor`, at /m#try. */
+export interface Site { hosts: string[]; calendar: string; calendarFor: 'try' | 'all'; way: string; mail: string; mailFor: 'try' | 'all'; android: { package: string; certs: string[] } }
 
 /** The address is set in one place, workers/vault/wrangler.jsonc, because the vault must agree with the page about it. */
 export function site(vaultSettings: string, android: string, google = '{ "calendar": "", "for": "try", "way": "" }'): Site {
-  const vars = (JSON.parse(vaultSettings.replace(/^\s*\/\/.*$/gm, '')) as { vars: { APP_HOST: string; ALSO_HOSTS: string } }).vars, { calendar = '', way = '', for: calendarFor } = JSON.parse(google) as { calendar?: string; way?: string; for: Site['calendarFor'] };
-  const s: Site = { hosts: [vars.APP_HOST, ...vars.ALSO_HOSTS.split(' ').filter(Boolean)], calendar, calendarFor, way, android: JSON.parse(android) };
-  for (const c of [s.calendar, s.way]) if (c && !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c)) throw new Error('not a client id of Google’s');
+  const vars = (JSON.parse(vaultSettings.replace(/^\s*\/\/.*$/gm, '')) as { vars: { APP_HOST: string; ALSO_HOSTS: string } }).vars, { calendar = '', way = '', mail = '', for: calendarFor, mailFor = 'try' } = JSON.parse(google) as { calendar?: string; way?: string; mail?: string; for: Site['calendarFor']; mailFor?: Site['mailFor'] };
+  const s: Site = { hosts: [vars.APP_HOST, ...vars.ALSO_HOSTS.split(' ').filter(Boolean)], calendar, calendarFor, way, mail, mailFor, android: JSON.parse(android) };
+  for (const c of [s.calendar, s.way, s.mail]) if (c && !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c)) throw new Error('not a client id of Google’s');
   if (s.calendarFor !== 'try' && s.calendarFor !== 'all') throw new Error('for whom is the calendar? "try" or "all"');
+  if (s.mailFor !== 'try' && s.mailFor !== 'all') throw new Error('for whom is the mail of banks? "try" or "all"');
   for (const h of s.hosts) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)) throw new Error(`not a host name: "${h}"`);
   for (const c of s.android.certs) if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(c)) throw new Error('a certificate is 32 pairs like AB:CD, in capitals');
   return s;
@@ -24,17 +25,16 @@ export function site(vaultSettings: string, android: string, google = '{ "calend
 /** Addresses of their own that open the app. An invite is /i#CODE, a new device is /link#SECRET, and a group is /with#LINK. */
 export const PLACES = ['/i', '/link', '/with'];
 
-/** The page learns the client ids from its own head, so that one setting switches a button and its address on together. `host`: the one address Google comes back to. */
-export function page(html: string, on: Partial<Pick<Site, 'calendar' | 'calendarFor' | 'way'>>, host: string): string {
-  for (const [name, id, more] of [['google-calendar', on.calendar, ` data-for="${on.calendarFor ?? 'try'}"`], ['google-way', on.way, '']] as const) {
+/** The page learns the client ids from its own head, so that one setting switches a button and its address on together. `host`: the one address Google comes back to. The same page is served at the old address too, and there it only leads here. */
+export function page(html: string, on: Partial<Pick<Site, 'calendar' | 'calendarFor' | 'way' | 'mail' | 'mailFor'>>, host: string): string {
+  for (const [name, id, more] of [['google-calendar', on.calendar, ` data-for="${on.calendarFor ?? 'try'}"`], ['google-way', on.way, ''], ['google-mail', on.mail, ` data-for="${on.mailFor ?? 'try'}"`]] as const) {
     const empty = `<meta name="${name}" content="" />`; if (html.split(empty).length !== 2) throw new Error('the page has no place for the client id');
     if (id) html = html.replace(empty, () => `<meta name="${name}" content="${id}" data-at="https://${host}"${more} />`);
   } return html;
 }
-
 /** The page about privacy says what is read at Google where that can happen, and nothing of it where it cannot. */
-export function privacy(html: string, on: { calendar?: string; way?: string }): string {
-  for (const [name, id] of [['google-calendar', on.calendar], ['google-way', on.way]] as const) {
+export function privacy(html: string, on: { calendar?: string; way?: string; mail?: string }): string {
+  for (const [name, id] of [['google-calendar', on.calendar], ['google-way', on.way], ['google-mail', on.mail]] as const) {
     const part = new RegExp(`[ \\t]*<section data-when="${name}" hidden>\\n([\\s\\S]*?)[ \\t]*</section>\\n`); if (!part.test(html)) throw new Error('the page about privacy has no part about Google');
     html = html.replace(part, (_, inside: string) => (id ? inside : ''));
   }
@@ -55,9 +55,9 @@ export function files(s: Site): Record<string, string> {
     }] : []),
     _headers: [rule('/*', HEADERS), rule('/.well-known/*', { 'Content-Type': 'application/json' }), rule('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
       // Pages joins a header that two rules give, and a browser then keeps to both. So the first is taken off here (`!`). If that ever fails the stricter one stands, and nothing is read at Google.
-      ...([[s.calendar, '/calendar', AT_CALENDAR], [s.way, '/g', AT_WAY]] as const).flatMap(([on, at, policy]) => (on ? [`${at}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${policy}\n  Cache-Control: no-store\n`] : []))].join('\n'),
+      ...([[s.calendar, '/calendar', AT_CALENDAR], [s.way, '/g', AT_WAY], [s.mail, '/m', AT_MAIL]] as const).flatMap(([on, at, policy]) => (on ? [`${at}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${policy}\n  Cache-Control: no-store\n`] : []))].join('\n'),
     // They have paths of their own so that the phone app can answer to them. What follows the # never reaches a server.
-    _redirects: [...PLACES, ...(s.calendar ? ['/calendar'] : []), ...(s.way ? ['/g'] : [])].map((p) => `${p} / 200\n`).join(''),
+    _redirects: [...PLACES, ...(s.calendar ? ['/calendar'] : []), ...(s.way ? ['/g'] : []), ...(s.mail ? ['/m'] : [])].map((p) => `${p} / 200\n`).join(''),
     // Only these addresses run code and count as requests. Files are free.
     '_routes.json': JSON.stringify({ version: 1, include: ['/v1/*'], exclude: [] }),
   };

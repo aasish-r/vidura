@@ -3,6 +3,8 @@
 import type { Watched } from './news.ts';
 
 export type Bytes = Uint8Array<ArrayBuffer>;
+/** One reading of a mailbox. `from`: when it began. What stands in `facts` is @vidura/money's. */
+export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; wrote?: Record<string, { name: string; n: number }>; end: 'all' | 'later' | 'ended' }
 export interface Stretch { from: number; to: number }
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });
 export type What =
@@ -16,6 +18,8 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
+  /** What bank mails said, read on this device. The mails are not in it. */
+  | { source: 'mail'; kind: 'read'; body: MailBody }
   // During a focus (#191): what pulled somebody into an app, if they said so, and "I am done" on the notice.
   | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; went?: 'back' | 'open' } }
   | { source: 'focus'; kind: 'done'; body: { focus: string; away?: number } }

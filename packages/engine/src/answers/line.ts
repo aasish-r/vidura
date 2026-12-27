@@ -1,4 +1,5 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
+import { mailWords } from './tasks.ts';
 import { whereIs } from '../files.ts';
 import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, isThing, judge, nextBucket, path, type Rec, type Rule, sameDose, spending, standing, startOf, type StepDay, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
@@ -181,10 +182,12 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
       const base = { id: h.id, name: nameOf(c.s, h) || k?.kind || M.payment, ...(right ? { right } : {}) };
       if (asked.has(h.id)) return { ...base, ...unsure, go: { to: 'bell' as const } };
       if (h.id === q?.id) return { ...base, ...unsure, asks: q.asks };
-      return { ...base, ...(k?.kind ? { note: k.kind } : {}), ...(k?.saved ? { tone: 'plan' as const } : {}), ...(into ? { go: into } : {}) };
+      const why = mailWords(c, h);
+      return { ...base, ...(why ? { why } : {}), ...(k?.kind ? { note: k.kind } : {}), ...(k?.saved ? { tone: 'plan' as const } : {}), ...(into ? { go: into } : {}) };
     };
     const s = spending(c.s, first, last), given = goalId ? goal(c.s, goalId).money : undefined, one = given ? (given.times ? given.n : null) : t?.line?.kind === 'spend' && !goesBy(t.id, 'spending') ? s.by.find((x) => x.t.id === t.id)?.v : line === undefined || own ? undefined : s.total, n = hs.length;
-    const said: Line | undefined = one !== undefined && one !== null ? M.theseEntries(c.f.money(one, s.unit), given ? given.times : hs.filter((h) => h.effects.some((e) => e.kind === 'moves' && e.unit === s.unit)).length) : hs.some((h) => h.via === 'read') ? M.readHere : undefined;
+    const mailed = hs.some((h) => h.from?.some((x) => x.id.startsWith('mail:')));
+    const said: Line | undefined = one !== undefined && one !== null ? M.theseEntries(c.f.money(one, s.unit), given ? given.times : hs.filter((h) => h.effects.some((e) => e.kind === 'moves' && e.unit === s.unit)).length) : hs.some((h) => h.via === 'read') ? M.readHere(mailed) : undefined;
     const label = (m: string) => `${c.f.month(`${m}-01`, { long: true })}${m.slice(0, 4) === c.today.slice(0, 4) ? '' : ` ${m.slice(0, 4)}`}`, now = first.slice(0, 7);
     const months = new Set<string>(); if (!goalId) { for (const k of c.s.things().filter((x) => x.line && (line === undefined || line === 'spending' ? isMoney(x.line.unit) : x.id === line))) for (const h of c.s.touching(k.id)) if (isEntry(c, h, line)) months.add(h.when.day.slice(0, 7)); months.add(now); }
     const all = [...months].sort().reverse(), to = (m: string | undefined): Row | undefined => (m ? { id: m, name: label(m), go: { to: 'entries', ...(line ? { line } : {}), ...(m === c.today.slice(0, 7) ? {} : { month: m }) } } : undefined), before = to(all.find((m) => m < now)), after = to(all.findLast((m) => m > now));
@@ -192,7 +195,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     return {
       title: t ? lineName(c, t) : M.everyEntry, ...(goalId ? {} : { month: label(now) }), ...(said ? { line: said } : {}), groups: days.map((d) => ({ title: goalId || d.slice(0, 7) !== now ? c.f.day(d, { long: true, from: c.today }) : `${weekday(d)} ${+d.slice(8)}`, rows: hs.filter((h) => h.when.day === d).map(row) })),
       months: all.slice(0, 24).map((m) => ({ key: m, label: label(m) })), ...(before ? { before } : {}), ...(after ? { after } : {}), ...(open ? { uncovered: open } : {}),
-      ...(all.length < 2 && !n && !goalId ? { examples: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) } : {}), foot: [n ? '' : goalId ? M.nothingServes : M.noEntries, s.other.size && !own && !goalId ? M.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', M.counted].filter(Boolean).join(' '),
+      ...(all.length < 2 && !n && !goalId ? { examples: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) } : {}), foot: [n ? '' : goalId ? M.nothingServes : M.noEntries, s.other.size && !own && !goalId ? M.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', M.counted(mailed)].filter(Boolean).join(' '),
     };
   },
 

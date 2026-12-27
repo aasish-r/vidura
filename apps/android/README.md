@@ -11,6 +11,7 @@ The web app's screens in a Capacitor shell, and the Kotlin for what a page canno
 | `Rings`, `Bell`, `Reminders` | The agenda: what rings, what was answered, the next alarm |
 | `Near`, `Places` | A place that brings a ring forward ([decision 171](../../docs/decisions/171-a-place-only-brings-the-hour-forward.md)): which ring and when, and the circles that Android watches |
 | `Sources`, `Follow` | Calendar, Health Connect and screen time; reading them with no screen |
+| `Mail` | Bank mail: asks Google for the leave and fetches what the rules in `packages/money` name. It decides nothing, and the leave leaves this file only for Google |
 | `Speech` | Speech into words on the phone, or not at all |
 | `Passkeys` | Android's Credential Manager, with the values that open the vault |
 | `Shell` | The first call, the tile, the settings pages, forgetting |

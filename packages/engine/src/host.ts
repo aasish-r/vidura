@@ -384,7 +384,7 @@ export function createEngine(given: Options): Host {
   /** What takes a paper apart asks and files. Fetched when one is handed over, or when one still waits: no other opening pays for it. */
   let papers: ReturnType<typeof papersOf> | undefined; const paperwork = async () => { if (!o.papers) return undefined; const { papersOf } = await import('./papers.ts'); papers ??= papersOf({ secrets, over: () => over, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, tooLong, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] }); return papers; };
   /** What was read in bank mail. Fetched when a mailbox is read, stopped or asks something: no other opening pays for it. */
-  let mail: ReturnType<typeof mailOf> | undefined; const theMail = async () => { const { mailOf } = await import('./bank-mail.ts'); return mail ??= mailOf({ ...o.mail, ctx: () => ctx(), locale: o.locale, zone: o.zone, clock: o.clock, change, kept: () => (o.sql ? kept<MailKept>(o.sql, 'mail') : undefined) }); };
+  let mail: ReturnType<typeof mailOf> | undefined; const theMail = async () => { const { mailOf } = await import('./bank-mail.ts'); mail ??= mailOf({ ...o.mail, ctx: () => ctx(), locale: o.locale, zone: o.zone, clock: o.clock, change, kept: () => (o.sql ? kept<MailKept>(o.sql, 'mail') : undefined) }); return mail; };
   const beside = besideOf({ clock: o.clock, ctx: () => ctx(), change: (work) => change(work) });
   const onShow = new Set<Id>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {

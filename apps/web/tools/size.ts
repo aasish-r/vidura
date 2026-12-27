@@ -20,10 +20,10 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
 const BEFORE = 700_000;
 /** What the first day and a sentence need. */
-const EVERY = 1_100_000;      // 456 less on 27 December 2026: the old reading of sentences has left (#192).
+const EVERY = 960_000;      // 596 less on 27 December 2026: the old reading of sentences has left, and one small file finds the secrets (#192).
 /** All that an opening fetches, the quiet after the first day included.
  * The owner's phone (Pixel 7) took 0.52 s from nothing at 1,473 KB, the middle of eleven, on 25 December 2026. */
-const ALL = 1_200_000;      // 456 less on 27 December 2026, for the same.
+const ALL = 1_060_000;      // 596 less on 27 December 2026, for the same.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -47,10 +47,6 @@ const PARTS: Part[] = [
   // 33 KB of the rules are the files that a statement needs too. The size counts them for whoever has read no statement yet.
   { what: 'what is done with a mailbox', when: 'where mail is offered and was read, or is stopped', is: /^bank-mail-/, most: 12_000 },
   { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 42_000 },
-  { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
-  { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 40_000, bare: true },
-  { what: 'what cannot be read beside a secret', when: 'with the row above', is: /^unread-/, most: 6_000, bare: true },
-  { what: 'the names a secret has besides PIN and password', when: 'when a sentence may hold one', is: /^by-another-name-/, most: 18_000, bare: true },
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 83_000, without: [PAPER] },
   { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 16_000, bare: true },
   { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 2_000 },

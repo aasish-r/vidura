@@ -126,6 +126,8 @@ export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; thin
 export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { id: Id; name: string; me?: boolean }[]; items: SharedThing[] }
 /** The word for an app of the phone (#185). Two apps may have one name. */
 export interface AppSaid { ids: Id[]; as: 'takes' | 'useful' | 'none' }
+/** What was understood about a focus. `minutes`: how long, or how much more. The hours are clock times: which moments they are, the records know. */
+export interface FocusSaid { do: 'begin' | 'end' | 'more' | 'spent'; name?: string; thing?: Id; day?: Day; time?: Clock; end?: Clock; minutes?: number }
 export interface Hands {
   /** What the one reader is given from the records, and what each sign stands for (#192). Only where that road is on. */
   road?(): Promise<OnRoad>;
@@ -158,6 +160,8 @@ export interface Hands {
   differs?(mondays: Day[]): Promise<{ day: Day; line: string } | { why: 'none' | 'few' | 'empty' }>;
   /** What stands against giving or eating this. */
   /** Shows their days before and after it, with nothing saved. False: this is no matter for that, and it is answered as before. */
+  /** A focus that begins, ends or gets more time, and hours that were told afterwards (#191). The device knows which one runs. Undefined: it cannot be, or none runs. */
+  focus?(x: FocusSaid): Promise<{ change: string; line: string } | undefined>;
   /** When they work, as they said it: a record of its own, one change with one Undo. */
   worksAt?(rule: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<string>;
   /** How long a day of work may become. `usual`: it is shorter than their usual day, and nothing was changed. */

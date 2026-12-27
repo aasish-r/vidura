@@ -81,7 +81,9 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const of = (x: Placed): Id => x.t?.id ?? x.h.id, mayGo = (x: Placed): boolean => !said.still && !said.more?.still && (x.give === 'move' || x.give === 'skip') && !stays.has(of(x)) && !stays.has(x.h.id), clash = all.filter((x) => hit(x) && !mayGo(x)), pushed = all.filter((x) => hit(x) && mayGo(x));
   // Longer days: so many minutes that are free after the last hour of work, and never a day that is longer than they want.
   const spent = (d: Day): number => sum(holds.filter((x) => dayOf(x.a) === d)), longest = Math.max(0, ...days.map(spent)), extra: (Slot & { d: Day })[] = !said.more ? [] : days.filter((d) => d <= said.more!.until && spent(d) > 0).flatMap((d) => {
-    const end = Math.max(...holds.filter((x) => dayOf(x.a) === d).map((x) => x.b)); let left = Math.min(said.more!.minutes, (said.more!.any ? 1440 : limitsOf(s).day) - spent(d)); return left <= 0 ? [] : [...all, ...put, ...holds].reduce(cut, [{ a: end, b: end + said.more!.minutes + 360 }]).flatMap((q) => { const k = Math.min(left, q.b - q.a); left -= k; return k > 0 ? later({ a: q.a, b: q.a + k }).map((x) => ({ ...x, d })) : []; });
+    const end = Math.max(...holds.filter((x) => dayOf(x.a) === d).map((x) => x.b)); const lim = limitsOf(s), n = said.more!.any ? said.more!.minutes : Math.min(said.more!.minutes, lim.extra); let left = Math.min(n, (said.more!.any ? 1440 : lim.day) - spent(d));
+    // Right after the work, however late that is. Where something else stands there, the rest is not laid into the night.
+    return left <= 0 ? [] : [...all, ...put, ...holds].reduce(cut, [{ a: end, b: Math.max(end + n, Math.min(end + n + 360, instant(wall(d, TO), zone))) }]).flatMap((q) => { const k = Math.min(left, q.b - q.a); left -= k; return k > 0 ? later({ a: q.a, b: q.a + k }).map((x) => ({ ...x, d })) : []; });
   });
   const work: Slot[] = [...usual, ...extra].sort((x, y) => x.a - y.a).reduce<Slot[]>((out, x) => { const last = out.at(-1); if (last && last.b === x.a) last.b = x.b; else out.push({ a: x.a, b: x.b }); return out; }, []);
   let standing = all.filter((x) => !pushed.includes(x)); const moved: { x: Placed; to: Slot[] }[] = [], fill: Slot[] = [];
@@ -178,9 +180,11 @@ export interface TooLong { most: number; open: number; need?: { minutes: number;
 export function longerDays(w: World, asks: Wanted[], said: Said = {}, until?: Day): Longer | TooLong | undefined {
   const { more: _, ...own } = said, usual = lookAhead(w, asks, own, until); if (usual.clash.length || !asks.some((x) => x.minutes && !x.at && !x.home) || asks.some((x) => !x.minutes && !x.at)) return undefined;
   if ((!usual.moved.length && !usual.open) || !usual.longest) return undefined; const edge = usual.free.until, limits = limitsOf(w.s), half = (n: number): number => Math.max(0, Math.floor(n / 30) * 30), most = half(Math.min(limits.extra, limits.day - usual.longest));
-  const look = (minutes: number, any?: true): Ahead => lookAhead(w, asks, { ...own, more: { minutes, until: edge, still: true, ...(any ? { any } : {}) } }, until), enough = (a: Ahead): boolean => !a.open && !a.moved.length && !a.clash.length;
+  const look = (minutes: number, any?: true, to = edge): Ahead => lookAhead(w, asks, { ...own, more: { minutes, until: to, still: true, ...(any ? { any } : {}) } }, until), enough = (a: Ahead): boolean => !a.open && !a.moved.length && !a.clash.length;
   // More hours are never worse, so the smallest that is enough is found by halves.
   const least = (to: number, any?: true): { n: number; a: Ahead } | undefined => { let hi = Math.floor(to / 30), lo = 0; if (hi < 1) return undefined; let best = look(hi * 30, any); if (!enough(best)) return undefined; while (hi - lo > 1) { const k = Math.floor((hi + lo) / 2), a = look(k * 30, any); if (enough(a)) { hi = k; best = a; } else lo = k; } return { n: hi * 30, a: best }; };
-  const way = least(most); if (way) return { minutes: way.n, until: way.a.moreUntil ?? edge };
+  const way = least(most);
+  // And no day longer than it has to be: the first day on which they may stop.
+  if (way) { const today = wallAt(w.now, w.zone).slice(0, 10) as Day; let hi = way.a.moreUntil ?? edge, lo = addDays(today, -1); while (dayNo(hi) - dayNo(lo) > 1) { const k = addDays(lo, Math.floor((dayNo(hi) - dayNo(lo)) / 2)), a = look(way.n, undefined, k); if (enough(a)) hi = a.moreUntil && a.moreUntil < k ? a.moreUntil : k; else lo = k; } return { minutes: way.n, until: hi }; }
   const open = most ? look(most).open : lookAhead(w, asks, { ...own, still: true }, until).open, far = least(1440 - usual.longest, true); return open || far ? { most, open, limits, ...(far ? { need: { minutes: far.n, day: usual.longest + far.n } } : {}) } : undefined;
 }

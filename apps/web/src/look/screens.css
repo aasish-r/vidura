@@ -286,20 +286,26 @@ button.look-longer[aria-pressed='true'] { border: 2px solid var(--plan); padding
 .laptop .look-ahead { padding-inline: 0; max-width: 640px; }
 .listed.spent { margin-bottom: 20px; }
 
-/* The card of a medicine: a line for each fact, and what is not sure stands out by its weight and its words, not by a colour of alarm. */
-.medicines { display: grid; gap: 12px; margin-top: 14px; }
-.medicine-card h2 { font: inherit; font-weight: 600; margin: 8px 0 2px; }
-.medicines .button:disabled { color: var(--ink-2); }
-.medicine-card ul { margin: 4px 0; }
-.medicine-card li + li { border-top: 1px solid var(--rule); }
-.medicine-card li > button { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 2px 12px; width: 100%; min-height: 48px; padding: 10px 0; align-items: baseline; text-align: start; }
-.medicine-card li > button strong { font-weight: 500; overflow-wrap: anywhere; }
-.medicine-card .medicine-was, .medicine-card li em { grid-column: 2; font: var(--type-label); color: var(--ink-2); font-style: normal; }
-.medicine-card .is-new strong, .medicine-card .is-open strong, .medicine-card li em { font-weight: 600; color: var(--ink); }
-.medicine-card .is-open { border-inline-start: 3px solid var(--ink); padding-inline-start: 10px; }
-.medicine-edit { display: grid; gap: 10px; padding: 4px 0 14px; }
+/* The card of a medicine: one line for each, opened by a tap. What is not sure stands out by its weight and its words, not by a colour of alarm. */
+.medicines { display: grid; gap: 14px; margin-top: 14px; }
+.medicine-card { padding-block: 4px; }
+.medicine-one + .medicine-one { border-top: 1px solid var(--rule); }
+.medicine-one { padding-block: 2px; }
+.medicine-one.is-off { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 48px; }
+.medicine-line { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 0; align-content: center; text-align: start; overflow-wrap: anywhere; }
+.medicine-line strong { font-weight: 600; }
+.medicine-line .second, .medicine-was, .medicine-one li em { font: var(--type-label); color: var(--ink-2); font-style: normal; }
+.medicine-one ul { margin: 0 0 8px; }
+.medicine-one li > button { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 2px 12px; width: 100%; min-height: 44px; padding: 8px 0; align-items: baseline; text-align: start; }
+.medicine-one li strong { font-weight: 500; overflow-wrap: anywhere; }
+.medicine-was, .medicine-one li em { grid-column: 2; }
+.medicine-one .is-open strong, .medicine-one li em { font-weight: 600; color: var(--ink); }
+.medicine-one .is-open, .medicine-open { border-inline-start: 3px solid var(--ink); padding-inline-start: 10px; }
+.medicine-open { margin: 2px 0 10px; }
+.medicine-edit { display: grid; gap: 10px; padding: 2px 0 12px; }
+.medicine-hour .field { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: center; }
 .medicine-times { display: grid; gap: 10px; }
 .medicine-times > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .medicine-who { border: 0; margin: 0; padding: 0; display: grid; }
 .medicine-who label { display: flex; gap: 10px; align-items: center; min-height: 44px; }
-.medicine-open { border-inline-start: 3px solid var(--ink); padding-inline-start: 10px; margin-top: 8px; }
+.medicines .button:disabled { color: var(--ink-2); }

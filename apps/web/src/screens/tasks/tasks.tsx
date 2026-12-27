@@ -1,8 +1,9 @@
 import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY, SIDES } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
+import { groupsOn } from '../../groups-on.ts';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { aboutDose, Facts, GroupHead, ListRow, Rows, TaskRow } from '../../parts/rows.tsx';
@@ -14,14 +15,31 @@ import { withTicked } from './ticked.ts';
 type Group = Out<'tasks'>['groups'][number];
 const Tasks = ({ g, onTick }: { g: Group; onTick: (id: string) => void }) => <ul role="list" class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} />)}</ul>;
 
-export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
+/** What is open in the groups comes with their pages. */
+type SharedTasks = typeof import('../groups/groups.tsx')['SharedTasks'];
+/** Its own question, asked only where groups are switched on: how many stand behind the word, and what they are. */
+const useShared = () => { const v = useView('shared', {}); return v && !v.off ? v : undefined; };
+function SharedSide() {
+  const v = useShared(), [Here, came] = useState<SharedTasks>(); useEffect(() => { let here = true; import('../groups/groups.tsx').then((m) => { if (here) came(() => m.SharedTasks); }, () => { /* the line above says how many */ }); return () => { here = false; }; }, []);
+  return v && Here ? <Here v={v} /> : null;
+}
+const Count = () => { const v = useShared(); return v ? <span class="how-many"> {v.groups.reduce((n, g) => n + g.rows.length, 0)}</span> : null; };
+export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) { return groupsOn && at.side === 'shared' ? <SharedScreen /> : <OwnTasks at={at} />; }
+function SharedScreen() {
+  const v = useShared(), own = useView('tasks', { side: 'personal' }), line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>, sides = own && <Sides now="shared" counts={own.counts} />;
+  return <Page ready={!!v && !!own}><TopBar />{wide.value ? <>{line && <p class="date">Tasks</p>}{line}{sides}</> : <>{sides}{line}</>}<SharedSide /></Page>;
+}
+const Sides = ({ now, counts }: { now: 'work' | 'personal' | 'shared'; counts: Out<'tasks'>['counts'] }) => (
+  <SubWords now={now} to={(k) => ({ to: 'tasks', side: k })} items={[{ key: 'work' as const, name: SIDES.work, count: counts.work }, { key: 'personal' as const, name: SIDES.personal, count: counts.personal }, ...(groupsOn ? [{ key: 'shared' as const, name: SIDES.shared, more: <Count /> }] : [])]} />
+);
+function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   const side = at.side === 'work' ? 'work' : 'personal';
   const v = useView('tasks', { side });
   const kept = useRef({ side, ticked: new Set<string>(), groups: [] as Group[] });
   if (kept.current.side !== side) kept.current = { side, ticked: new Set(), groups: [] };
   const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked) : [];
   if (v) kept.current.groups = groups;
-  const sides = v && <SubWords now={side} to={(k) => ({ to: 'tasks', side: k })} items={[{ key: 'work' as const, name: SIDES.work, count: v.counts.work }, { key: 'personal' as const, name: SIDES.personal, count: v.counts.personal }]} />;
+  const sides = v && <Sides now={side} counts={v.counts} />;
   const line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>;
   return (
     <Page ready={!!v}>

@@ -8,5 +8,5 @@ export function placeIn(go: string): Go | undefined {
 /** The two addresses that open the app from outside, without their host: an invite and a second device. Every other one leads nowhere. */
 export function doorIn(url: string): string | undefined {
   const u = URL.canParse(url) ? new URL(url) : undefined;
-  return u?.protocol === 'https:' && (u.pathname === '/i' || u.pathname === '/link') ? u.pathname + u.hash : undefined;
+  return u?.protocol === 'https:' && ['/i', '/link', '/with'].includes(u.pathname) ? u.pathname + u.hash : undefined;
 }

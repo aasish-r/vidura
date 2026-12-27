@@ -6,7 +6,7 @@ import { emptied, failed, known, run, status, stillHere, tookBack } from './engi
 import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
-import { Standing, Words, wide } from './parts/frame.tsx';
+import { BackBar, Page, Standing, Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
 import { Button, Forget } from './parts/words.tsx';
 import { useLock } from './screens/keys/gate.tsx';
@@ -24,6 +24,7 @@ import { InvitePage } from './screens/first/invite.tsx';
 import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
 import { onlyGoogle, SHUT } from './google-on.ts';
+import { groupsOn } from './groups-on.ts';
 import { now } from './google-way.ts';
 import { GoogleButton, GooglePage } from './screens/keys/google.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
@@ -42,17 +43,26 @@ import { LeavesScreen, ReadsScreen, UsedScreen, YouScreen } from './screens/you/
 type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { to: K }> }>;
 
 /** Every place and its screen. It does not compile if a place in the contract has no screen and is not in the list of what is left. */
+/** The pages about groups come when one of them is opened. While the switch is off none is, and an address that names one opens the day. */
+type OfGroups = typeof import('./screens/groups/groups.tsx');
+function later<K extends 'GroupsScreen' | 'GroupScreen' | 'GroupInviteScreen' | 'GroupOutScreen' | 'JoinScreen'>(name: K): OfGroups[K] {
+  return ((x: object) => {
+    const [all, came] = useState<OfGroups>(), [failed, fails] = useState(false); useEffect(() => { let here = true; import('./screens/groups/groups.tsx').then((m) => { if (here) came(() => m); }, () => { if (here) fails(true); }); return () => { here = false; }; }, []);
+    const Here = all?.[name] as FunctionComponent<object> | undefined; return Here ? <Here {...x} /> : <Page ready={failed}><BackBar />{failed && <p class="gutter second">{COPY.groups.notHere}</p>}</Page>;
+  }) as OfGroups[K];
+}
 const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
   notes: NotesScreen, note: NoteScreen, you: YouScreen, known: KnownScreen, card: CardScreen, fact: FactScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
   sealed: SealedScreen, recovery: RecoveryScreen, devices: DevicesScreen, device: DeviceScreen, link: LinkScreen, enter: EnterScreen,
+  groups: later('GroupsScreen'), group: later('GroupScreen'), groupInvite: later('GroupInviteScreen'), groupOut: later('GroupOutScreen'), join: later('JoinScreen'),
   track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
 };
 
 /** On a wide page the week stands beside every day, so choosing one is no other page.
  *  One thing's page never becomes another's: an open form or an Undo would then act on the wrong record. */
-const keyOf = (at: Place) => (wide.value && (at.to === 'today' || at.to === 'day') ? 'beside the week' : 'id' in at ? `${at.to} ${at.id}` : at.to);
+const keyOf = (at: Place) => (wide.value && (at.to === 'today' || at.to === 'day') ? 'beside the week' : 'id' in at ? `${at.to} ${at.id}${'who' in at ? ` ${at.who}` : ''}` : at.to);
 /** A page that has nothing to show after this long comes all the same. */
 const LONGEST = 1000;
 /** What may show a number, a key or a code goes the moment it is left. */
@@ -123,7 +133,8 @@ const Emptied = ({ line }: { line: string }) => (
   </main>
 );
 
-if (onlyGoogle) effect(() => { if (SHUT.includes(place.value.to)) go({ to: 'today' }, { replace: true }); });
+const shut = new Set<string>([...(onlyGoogle ? SHUT : []), ...(groupsOn ? [] : ['groups', 'group', 'groupInvite', 'groupOut', 'join'])]);
+effect(() => { if (shut.has(place.value.to)) go({ to: 'today' }, { replace: true }); });
 export function App() {
   const at = place.value, first = beginning.value, asks = askingInvite.value && !!invited.value && at.to !== 'enter' && at.to !== 'link', open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first && !asks;
   const trouble = status.value?.trouble;

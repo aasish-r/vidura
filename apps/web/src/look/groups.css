@@ -1,0 +1,34 @@
+/* The pages about groups. Comes with them. */
+.faces { flex: none; display: flex; align-items: center; min-width: 26px; }
+.faces i { box-sizing: border-box; width: 26px; height: 26px; margin-right: -4px; display: grid; place-items: center; border: 1px solid var(--edge-button); border-radius: 13px; background: var(--surface); color: var(--ink); font: var(--type-label-strong); font-style: normal; }
+.faces span { padding-left: 8px; font: var(--type-label); color: var(--ink-2); }
+.group-row { min-height: 64px; }
+.group-row .row-in { min-height: 64px; }
+.group-row:has(.faces i + i, .icon) .faces { min-width: 34px; }
+section:has(> .rows > .group-row .faces i:nth-child(3)) .faces { min-width: 74px; }
+.shared-in { display: flex; align-items: flex-start; gap: 12px; }
+.shared-in .row-in { flex: 1; min-width: 0; min-height: 44px; }
+.shared-row .body { white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-second); }
+.shared-row .ways, .shared-row .refused, .shared-also { padding-left: 30px; }
+.shared-row .ways .second { flex-basis: 100%; }
+.shared-also { display: grid; gap: 4px; padding-bottom: 10px; font: var(--type-second); overflow-wrap: anywhere; }
+.shared-edit { padding: 4px 0 14px; }
+.shared-row .forget { margin-bottom: 12px; }
+.shared-list { padding-top: 8px; }
+.shared-done { padding-top: 12px; }
+.shared-done summary { min-height: 44px; display: flex; align-items: center; font: var(--type-second); color: var(--ink-2); cursor: pointer; }
+.group-did { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.points .row { display: flex; align-items: flex-start; gap: 12px; padding-block: 9px; min-height: 0; }
+.points .row > :first-child { flex: none; width: 18px; min-height: 21px; display: grid; place-items: center; }
+.points .name, .group-row .name { display: block; overflow: visible; -webkit-line-clamp: none; overflow-wrap: anywhere; }
+.six { margin: 0; padding: 14px 0 10px; text-align: center; font: var(--type-title); font-size: 2.5rem; line-height: 1.2; font-weight: 600; letter-spacing: .22em; margin-right: -.22em; font-variant-numeric: tabular-nums; }
+.from-group { display: flex; gap: 12px; padding-top: 10px; }
+.from-group blockquote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.from-group blockquote::before { content: '“'; }
+.from-group blockquote::after { content: '”'; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.card-head > span { font: var(--type-label); color: var(--ink-2); }
+.shared-groups > section + section { margin-top: 14px; }
+/* Room between a card or a line and the buttons after it, as drawn. */
+.card + .stack, .foot + .stack, .line + .stack, .gutter + .stack, .foot + .gutter-card, .foot + .card, .stack + .foot, .gutter-card + .stack { margin-top: 16px; }
+.shared-row textarea { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--field); border-radius: var(--radius-band); background: var(--surface); color: inherit; font: var(--type-body); }

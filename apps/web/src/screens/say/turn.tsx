@@ -1,7 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { onlyGoogle } from '../../google-on.ts';
-import { useSignal } from '@preact/signals';
+import { signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
@@ -96,8 +96,14 @@ function WhatNow() {
   );
 }
 
+/** What stands under an answer about a group comes with the pages of groups. */
+type OfGroups = typeof import('../groups/groups.tsx');
+const ofGroups = signal<OfGroups | undefined>(undefined);
+const useGroups = () => { useEffect(() => { if (!ofGroups.value) import('../groups/groups.tsx').then((m) => { ofGroups.value = m; }, () => { /* the answer itself stands there */ }); }, []); return ofGroups.value; };
+const GroupCard = ({ id }: { id: string }) => { const G = useGroups(); return G ? <G.GroupCard key={id} id={id} /> : null; };
+const FromGroups = ({ from }: { from: NonNullable<Turn['from']> }) => { const G = useGroups(); return G ? <G.FromGroups from={from} /> : null; };
 const Shown = ({ shows, of, silent }: { shows: NonNullable<Turn['shows']>; of: string; silent: boolean }) =>
-  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : null;
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : shows.view === 'group' ? <GroupCard id={shows.in.id} /> : null;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
@@ -211,6 +217,7 @@ export function Answer({ t }: { t: Turn }) {
       {/* Told on the page of a look: its own way back stands under it, and the picture comes after. */}
       {beside && t.change && (t.state === 'done' || t.state === 'asking') && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {t.shows && <Shown shows={t.shows} of={t.id} silent={!t.line} />}
+      {t.from && <FromGroups from={t.from} />}
       {t.first && !beside && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving />}

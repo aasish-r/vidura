@@ -23,6 +23,8 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   looked?: number;
   /** What somebody's own lock is on this device. */
   own?: OwnLock;
+  /** Groups are on in this window, whatever shelves-on.ts says. */
+  shelves?: true;
   /** Which version of the app this is. */
   made?: string;
   /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */

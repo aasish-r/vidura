@@ -1,0 +1,58 @@
+// Groups (issue 169), walked by two people with an app of their own each and our own server between them: from the tap on "Make a group" to a thing that both see, and out again.
+import type { Browser, BrowserContext } from '@playwright/test';
+import { expect, type Page, test } from '../errors.ts';
+
+const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, SLOW = { timeout: 60_000 };
+const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
+const at = (place = '') => `http://localhost:${ONE}/${place}`, goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }), says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
+const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); };
+const seen = async (page: Page, name: string) => { if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); } };
+const usual = { locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' as const, serviceWorkers: 'block' as const };
+/** Everything a page keeps where somebody could find it later: its address, its history, and what it has stored outside the locked records. */
+const left = (page: Page) => page.evaluate(() => JSON.stringify([location.href, history.state, { ...sessionStorage }, { ...localStorage }]));
+
+/** Somebody with a browser of their own, an invite and a lock, for whom groups are switched on. */
+async function person(browser: Browser): Promise<{ page: Page; context: BrowserContext }> {
+  const context = await browser.newContext(usual); await context.addInitScript(() => { localStorage.setItem('groups', 'try'); }); const page = await context.newPage(), cdp = await context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } });
+  await page.goto(at(`i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, /^Locked with/)).toBeVisible(SLOW); return { page, context };
+}
+async function makes(page: Page, name: string, from: string) { await goes(page, '#/groups'); await button(page, 'Make a group').click(); await page.getByLabel('What it is called').fill(name); await page.getByLabel('What the others call you').fill(from); await button(page, 'Make it').click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(name, SLOW); }
+/** The link as the other phone's camera would read it. The page has it only in its memory, so it is taken where it is sent. */
+async function linkOf(page: Page): Promise<string> { await page.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async (x: { url: string }) => { (window as unknown as { sent: string }).sent = x.url; } }); }); await button(page, 'Send the link').click(); return page.evaluate(() => (window as unknown as { sent: string }).sent); }
+const digits = async (page: Page) => (await page.locator('[data-digits] .hidden').textContent(SLOW))!.replace(/\s/g, '');
+
+test('from an empty app: a group is made, somebody comes in by the link and the same six digits, and what one says the other ticks; then one goes', async ({ browser }) => {
+  const a = await person(browser), b = await person(browser), meera = a.page, arjun = b.page;
+  await goes(meera, '#/you'); await meera.getByRole('link', { name: /Your groups/ }).click(); await expect(says(meera, 'Each one is separate.')).toBeVisible(); await makes(meera, 'Flat 402', 'Meera'); await seen(meera, 'r1-empty');
+  await button(meera, 'Add milk to the Flat 402 list').click(); await expect(meera.getByRole('textbox', { name: 'Tell Vidura, or ask' })).toHaveValue('Add milk to the Flat 402 list'); await meera.keyboard.press('Enter'); await expect(meera.locator('.turn .voice').first()).toContainText('Flat 402', SLOW); await expect(meera.locator('.shared-row')).toContainText('Milk'); await seen(meera, 'r2-said');
+  // Letting somebody in.
+  await goes(meera, '#/groups'); await meera.getByRole('link', { name: /Flat 402/ }).click(); await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); await seen(meera, 'r3-invite'); const link = await linkOf(meera), secret = link.split('#')[1]; expect(link).toMatch(/^http:\/\/localhost:\d+\/with#/); expect(await left(meera)).not.toContain(secret.slice(0, 20));
+  await arjun.goto('about:blank'); await arjun.goto(link); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Meera wants to share Flat 402 with you', SLOW); expect(await left(arjun)).not.toContain(secret.slice(0, 20)); await seen(arjun, 'r4-join');
+  await arjun.getByLabel('What the others call you').fill('Arjun'); await button(arjun, 'Join').click(); const [x, y] = [await digits(meera), await digits(arjun)]; expect(x).toMatch(/^\d{6}$/); expect(y).toBe(x); await seen(meera, 'r5-digits'); await seen(arjun, 'r5-digits-new');
+  for (const p of [meera, arjun]) expect(await left(p)).not.toContain(x); await button(meera, 'Yes, the same').click(); await button(arjun, 'Yes, the same').click();
+  await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW); await expect(says(arjun, 'Milk')).toBeVisible(SLOW); await seen(arjun, 'r6-in'); await expect(says(meera, /Flat 402/)).toBeVisible(SLOW); await seen(meera, 'r6-in-old');
+  // He takes it and ticks it, on Tasks; she sees both.
+  await goes(arjun, '#/tasks'); await arjun.getByRole('link', { name: /Shared/ }).click(); await expect(says(arjun, 'One shared')).toBeVisible(); await seen(arjun, 'r7-shared'); await arjun.locator('.shared-row .row-in').click(); await button(arjun, 'I’ll take it').click(); await expect(arjun.locator('.shared-row .right')).toHaveText('you');
+  await goes(meera, '#/groups'); await meera.getByRole('link', { name: /Flat 402/ }).click(); await expect(meera.locator('.shared-row .right')).toHaveText('Arjun', SLOW); await arjun.getByRole('checkbox', { name: 'Done: Milk' }).click(); await expect(says(arjun, 'Nothing is open in your groups.')).toBeVisible(SLOW);
+  await expect(says(meera, 'Done: 1')).toBeVisible(SLOW); await button(arjun, 'Undo').click(); await expect(arjun.locator('.shared-row')).toContainText('Milk'); await expect(meera.locator('.shared-list .shared-row')).toContainText('Milk', SLOW); await seen(meera, 'r8-group');
+  // Nobody at the server can read any of it.
+  for (const w of ['Milk', 'Flat 402', 'Arjun']) expect(await world('holds', w), w).toEqual([]);
+  await meera.locator('.shared-list .row-in').click(); await button(meera, 'Change it').click(); await seen(meera, 'r9-edit'); await meera.getByLabel('What', { exact: true }).fill('Oat milk'); await button(meera, 'Keep it so').click(); await goes(arjun, '#/groups'); await arjun.getByRole('link', { name: /Flat 402/ }).click(); await expect(says(arjun, 'Oat milk')).toBeVisible(SLOW);
+  await meera.getByRole('link', { name: /Arjun/ }).click(); await expect(meera.getByRole('heading', { level: 1 })).toHaveText('Take Arjun out of Flat 402?'); await seen(meera, 'r10-out'); await button(meera, 'Take Arjun out').click(); await expect(says(meera, 'Arjun gets nothing new from Flat 402 now.')).toBeVisible(SLOW);
+  await arjun.reload(); await expect(says(arjun, /Nothing new comes here any more/)).toBeVisible(SLOW); await expect(says(arjun, 'Oat milk')).toBeVisible(); await seen(arjun, 'r11-over'); await button(arjun, 'Clear it away').click(); await expect(says(arjun, 'Each one is separate.')).toBeVisible(); await expect(arjun.getByRole('link', { name: /Flat 402/ })).toHaveCount(0);
+  await a.context.close(); await b.context.close();
+});
+test('whoever leaves the page of an invite takes the link back, and a no on either side lets nobody in', async ({ browser }) => {
+  const a = await person(browser), b = await person(browser), meera = a.page, arjun = b.page; await makes(meera, 'Flat 402', 'Meera');
+  await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); await button(meera, /^Flat 402|^Group/).first().click().catch(() => meera.goBack()); await goes(meera, '#/groups');
+  const goesIn = async (link: string) => { await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('What the others call you').fill('Arjun'); await button(arjun, 'Join').click(); };
+  await meera.getByRole('link', { name: /Flat 402/ }).click(); await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); await goesIn(await linkOf(meera)); await digits(meera); await digits(arjun); await button(meera, 'No, stop').click(); await expect(says(meera, 'Stopped. Nobody was let in.')).toBeVisible(SLOW);
+  await button(arjun, 'Yes, the same').click(); await expect(says(arjun, /said no|did not find each other/)).toBeVisible(SLOW); await seen(arjun, 'r12-no'); await goes(arjun, '#/groups'); await expect(says(arjun, 'Each one is separate.')).toBeVisible(); await expect(arjun.getByRole('link', { name: /Flat 402/ })).toHaveCount(0);
+  await a.context.close(); await b.context.close();
+});
+test('while groups are switched off no page speaks of them, and their addresses open the day', async ({ browser }) => {
+  const context = await browser.newContext(usual), page = await context.newPage(); await page.goto(at(`i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
+  for (const h of ['#/groups', '#/group/x', '#/join', '#/groupOut/x/y']) { await goes(page, h); await expect.poll(() => new URL(page.url()).hash, h).toBe('#/'); } await goes(page, '#/you'); await expect(says(page, 'Forget everything')).toBeVisible(); await expect(page.locator('main')).not.toContainText('groups'); await goes(page, '#/tasks'); await expect(page.getByRole('link', { name: /Personal/ })).toBeVisible(); await expect(page.getByRole('link', { name: /Shared/ })).toHaveCount(0); await context.close();
+});

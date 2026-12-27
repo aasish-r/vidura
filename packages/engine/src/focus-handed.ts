@@ -38,7 +38,7 @@ export function handed(c: Ctx, f: Handed): Rec[] {
   }
   if (!h) return [];
   if (f.kind === 'pulled') {
-    const app = f.body.app.startsWith(APP) ? f.body.app : `${APP}${f.body.app}`, why = WHYS.find((w) => w === f.body.why), own = (f.body.own ?? (f.body.why?.startsWith(OWN) ? f.body.why.slice(OWN.length) : '')).trim().slice(0, WORDS).toWellFormed(), went = f.body.went, at = c.now as Wall, id = pullId(h.id, at);
+    const app = f.body.app.startsWith(APP) ? f.body.app : `${APP}${f.body.app}`, why = WHYS.find((w) => w === f.body.why), own = (f.body.own ?? (f.body.why?.startsWith(OWN) ? f.body.why.slice(OWN.length) : '')).trim().slice(0, WORDS).toWellFormed(), went = f.body.went, at = c.now as Wall, id = `${pullId(h.id, at)}:${`${Math.floor(f.at / 1000) % 60}`.padStart(2, '0')}`;   // to the second: whoever goes back and tries again at once has answered twice
     if (c.s.recs.has(id) || c.s.forgotten.has(id)) return [];
     return [{ id, act: 'reading', by: c.w.me, via: 'said', state: 'done', when: { day: c.today, start: at }, effects: [], pull: { focus: h.id, app, ...(why ? { why } : {}), ...(went === 'back' || went === 'open' ? { went } : {}) }, ...(own ? { pullWords: own } : {}) }];
   }

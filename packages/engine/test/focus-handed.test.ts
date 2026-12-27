@@ -27,7 +27,8 @@ test('without an end it is watched for three hours and no longer', async () => {
 test('one question is one record, handed over twice or not, and what was not answered is no reason', async () => {
   using l = await life(); begin(l.e, 'deck', '12:00'); const focus = l.id(); await l.go(5);
   await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'stuck', went: 'back' }); await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'stuck', went: 'back' }); assert.equal(l.pulled().length, 1); assert.deepEqual(l.pulled()[0].pull, { focus, app: 'app:com.instagram.android', why: 'stuck', went: 'back' });
-  await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android' }); assert.deepEqual(l.pulled().find((h) => h.when.start === '2026-12-22T10:10')!.pull, { focus, app: 'app:com.instagram.android' });
+  await l.go(0.5); await l.tell('pulled', { focus, app: 'com.instagram.android', why: 'habit', went: 'open' }); assert.deepEqual(l.pulled().map((h) => h.pull!.why).sort(), ['habit', 'stuck'], 'two answers in one minute are two');
+  await l.go(4.5); await l.tell('pulled', { focus, app: 'com.instagram.android' }); assert.deepEqual(l.pulled().find((h) => h.when.start === '2026-12-22T10:10')!.pull, { focus, app: 'app:com.instagram.android' });
 });
 test('their own words stay as written, with an emoji, and twice the same becomes a button', async () => {
   using l = await life(); begin(l.e, 'deck', '12:00'); const focus = l.id(), app = 'com.instagram.android';

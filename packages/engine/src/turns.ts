@@ -4,7 +4,7 @@ import { askedAbout } from './called.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
-import { addDays, canon, isMoney, type Day, deviceOf, doseName, EVENED, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, type Wall, goesBy } from '@vidura/core';
+import { addDays, canon, isMoney, type Day, deviceOf, doseName, EVENED, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, wallAt, type Wall, goesBy } from '@vidura/core';
 import { type Deed, again, alsoAt, type Answer, askFirst, blank, BODY, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, putIt, putOn, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
@@ -17,6 +17,7 @@ import { toldByBank } from './bank.ts';
 import { file, legsFor } from './deeds.ts';
 import { isWork } from './work.ts';
 import { idsFrom } from './made-of.ts';
+import { focusHere, focusName } from './focus-now.ts';
 import { lookOn } from './look-open.ts';
 import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
@@ -197,6 +198,7 @@ export function turnsOf(o: Told): Turns {
       askedEnd: (ids) => saidBefore(o.ctx(at), id).some((x) => ((replyOf(x)?.question?.options ?? []) as Option[]).some((y) => y.key === 'over' && y.deeds?.some((d) => !!d.id && ids.includes(d.id)))),
       async limitsAt(most) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }), now = o.ctx(at), wrong = m.limitWrong(now, most); if (wrong === 'no') return { no: true }; if (wrong) { const works = m.shorter(now, most.day!); return { usual: m.usualDay(now), ...(works ? { works } : {}) }; } const recs = m.limitRecs(now, most); return { change: recs.length ? o.change((c) => c.s.commit(c.w.me, recs, { from: id }).at) : '' }; },
       apps: () => appsNow(o.ctx(at)), async appIs(x) { return o.change((c) => c.s.commit(c.w.me, x.ids.flatMap((i) => wordFor(c, i, x.as)), { from: id }).at); },
+      async focus(x) { const m = await import('./focus-record.ts').catch(() => { throw new NotRead('the focus did not come'); }); return o.change((c) => { const did = m.focusRecs(c, x, () => idsFrom(c, id)('do')); if (!did) return undefined; const { recs, ...of } = did; return { change: c.s.commit(c.w.me, recs, { from: id }).at, ...of }; }); },
       async worksAt(w, most) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }); return m.goodWorks(w) ? o.change((c) => (m.sides(c), c).s.commit(c.w.me, [...m.workRecs(c, w), ...(most ? m.limitRecs(c, { day: most }) : [])], { from: id }).at) : ''; },
       async ahead(asks, question) { const m = await aheadOf(), l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', here?.to === 'turn' ? here.id : undefined, question); if (l) kept.look = l; return !!l; },
       async due(until) { return (await choices()).dueBy(listed(o.ctx(at)), until); },
@@ -476,6 +478,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c), before: formerOf(c), ...((counts) => (counts.length ? { counts } : {}))(things.filter((t) => t.line?.unit === 'count' && t.line.shape === 'sum' && !t.with && (!t.about || t.about === c.w.me) && !t.sealed && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name, ...(changed?.made.some((x) => x.id === t.id) ? { fresh: true as const } : {}) }))), ...(c.medicines ? { noMedicines: true as const } : {}),
     funds: things.filter((t) => t.line?.kind === 'fund' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
+    ...((r) => (r ? { focus: { id: r.h.id, name: focusName(r), ...(r.h.focus?.art ? { art: r.h.focus.art } : {}), from: wallAt(r.from, o.zone), ...(r.until ? { until: wallAt(r.until, o.zone) } : {}), ...(r.is === 'asks' ? { asks: true as const } : {}) } } : {}))(focusHere(c)),
     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
     plans: things.filter((t) => (t.role === 'goal' || t.role === 'project' || isWork(t)) && t.state !== 'done' && t.state !== 'dropped' && !t.sealed).map((t) => ({ id: t.id, name: t.name, ...(things.some((l) => l.parent === t.id && l.line?.kind === 'fund' && l.state !== 'dropped') ? { fund: true as const } : {}) })),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
@@ -496,7 +499,7 @@ function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']>; /** The button whose words they typed (#131). */ tap?: NonNullable<Me['tap']> };
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works', 'shares'] as const satisfies (keyof Option)[], HOW = ['was', 'stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished', 'most'] as const satisfies (keyof Option)[];
+const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works', 'shares', 'focus'] as const satisfies (keyof Option)[], HOW = ['was', 'stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished', 'most'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true, wish: true };

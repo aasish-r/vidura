@@ -11,8 +11,10 @@
 - **One at a time.** The next one ends the one before, at that minute. Two devices that were apart come to the same, because it is worked out from the hours and not from who wrote last. No minute counts twice.
 - **What pulled is a reading,** one for one question, with an id made of the focus and the hour. The same answer from the phone's inbox and from an open page is one record. Not answered is unknown, and no reason.
 - **Their own words** stand in `pullWords`, so two devices never lose one of them. A reading has no `text`, and so it is in no list and no search, and no request to the AI is made from it.
+- **A sentence is read by the phone alone,** in English for now. "Focus on" may name anything, because somebody asks for it. "Started on", "worked on" and "spent" need a task or a project that is on record, since people say them of a medicine too. A sentence with a word of a medicine never begins or ends one, and "Done" does not either while a tablet waits.
+- **An end that has come is written down** by whichever device looks first, with the minutes that were said. "Still on it" is kept with its hour, and the question comes again three hours later.
 
-Held by: `packages/core/test/focus.test.ts` "it runs until the end that was said"; `packages/core/test/focus.test.ts` "without an end it runs three hours"; `packages/core/test/focus.test.ts` "one at a time"; `packages/core/test/focus.test.ts` "what pulled is one record for one question".
+Held by: `packages/engine/test/focus-said.test.ts` "what is no focus stays what it was"; `packages/engine/test/focus-said.test.ts` "a tablet that has just rung"; `packages/core/test/focus.test.ts` "it runs until the end that was said"; `packages/core/test/focus.test.ts` "without an end it runs three hours"; `packages/core/test/focus.test.ts` "one at a time"; `packages/core/test/focus.test.ts` "what pulled is one record for one question".
 
 ## Security
 

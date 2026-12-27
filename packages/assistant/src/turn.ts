@@ -185,7 +185,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (!(weighs && heavy(text.replace(/\bhelp me\b/gi, 'please'), h.me.medicines?.map((m) => m.name))) && !h.me.noting && here?.tier !== 'command') { const w = await beginsWith(text, here ?? undefined, v, keep); if (w) return heardFirst(text, h, v, keep, w); }
   if (!weighs && !h.me.noting && h.me.medicines?.length) { const both = await toldAndAsked(text, h, v, keep); if (both) return both; }
   // The words of a button, typed: it does what a tap on it does.
-  if (h.me.tap && !weighs) return { ...await settle(h.me.tap.option, h.me.tap.said, h, h.me.askedChange), keep, answers: true };
+  // Used, it is gone, and so is the question, as after a tap. An answer that reads the first sentence again would find itself there and never end.
+  if (h.me.tap && !weighs) return { ...await settle(h.me.tap.option, h.me.tap.said, { ...h, me: { ...h.me, tap: undefined, asked: undefined } }, h.me.askedChange), keep, answers: true };
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
   if (asked?.need === 'what' && asked.when && /^(?:never ?mind|nothing|no(?:pe)?|nah|nahi+n?|kuch nahi|rehne do|leave it|forget it|cancel|em(?:i)? ledu|vaddu)[.! ]*$/iu.test(text)) return { ...nothing(keep), line: say('kept', {}, quiet) };
   if (asked?.need === 'what' && asked.when && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 8) {

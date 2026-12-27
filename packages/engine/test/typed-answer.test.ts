@@ -1,5 +1,6 @@
 // Vidura asks, and somebody types the answer in place of tapping it (#131). Wednesday 23 December at 15:26. The danger on the other side: an open question must not swallow a new sentence.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { createEngine } from '../src/host.ts';
@@ -69,4 +70,16 @@ test('"When shall I remind you?" keeps the day that is typed beside the hour', a
 });
 test('an hour that is over is no answer: the day is asked again, and nothing else is made of the words', async () => {
   const l = await life(); await l.say(ASHA); const t = await l.say('today at 2 pm'); assert.deepEqual([t.state, t.question?.text, l.at()], ['asking', 'Which day, for calling Asha on her birthday?', []]); await l.say('Friday'); assert.deepEqual(l.at(), ['2026-12-25T17:00']);
+});
+// On 27 December this froze the app: the answer read the first sentence again, and that reading found the same answer. In a process of its own, because what never ends cannot be waited for here; it takes along what lays a planted fault over the code.
+test('a typed yes or no to "Is tablet a medicine?" ends, and does what the button does', () => {
+  const play = `import { createEngine } from ${JSON.stringify(new URL('../src/host.ts', import.meta.url).href)};
+    const out = []; for (const first of ['Marta takes her tablet at nine', 'My tablet at 9 pm every day', 'Charge the tablet at 8 pm']) for (const key of ['Yes', 'No']) for (const typed of [true, false]) {
+      let now = Date.parse('2026-12-23T15:26:00+05:30'), k = 0; const e = createEngine({ clock: () => (now += 5), random: (n) => new Uint8Array(n).map(() => (k = (k * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
+      await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(first); await e.idle(); const o = t.question?.options.find((x) => x.label === key); if (!o) { out.push([first, key, typed, 'no question']); continue; }
+      let id = t.id; if (typed) { id = (await e.say(key)).id; await e.idle(); } else await e.run({ do: 'choose', turn: t.id, key: o.key });
+      const r = await e.once('turn', { id }); out.push([first, key, typed, r.state, r.question?.text ?? r.line ?? '', [...e.store.recs.values()].filter((x) => x.act !== 'said' && !x.id.startsWith('reads:')).map((x) => x.name ?? x.text ?? '').sort()]);
+    } console.log(JSON.stringify(out)); process.exit(0);`;
+  const all = JSON.parse(execFileSync(process.execPath, [...process.execArgv.flatMap((x, i, all) => (x === '--import' ? [x, all[i + 1]] : [])), '--input-type=module', '-e', play], { timeout: 30_000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })) as [string, string, boolean, ...unknown[]][];
+  assert.ok(all.some((x) => x[3] !== 'no question')); for (let i = 0; i < all.length; i += 2) assert.deepEqual(all[i].slice(3), all[i + 1].slice(3), `${all[i][0]} / ${all[i][1]}: typed, and tapped`);
 });

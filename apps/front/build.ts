@@ -6,14 +6,15 @@ import { pathToFileURL } from 'node:url';
 import { filesIn, pages } from './pages.ts';
 import { AT_GOOGLE, HEADERS } from './policy.ts';
 
-/** `calendar`: the client id from Google's console for reading a calendar in a browser. It is public. Empty is the switch, off: nothing offers it, and /g is no address of ours. */
-export interface Site { hosts: string[]; calendar: string; android: { package: string; certs: string[] } }
+/** `calendar`: the client id from Google's console for reading a calendar in a browser. It is public. Empty is the switch, off: nothing offers it, and /calendar is no address of ours. `calendarFor`: `try` offers it only in a browser that was once opened at /calendar#try, `all` offers it to everybody. */
+export interface Site { hosts: string[]; calendar: string; calendarFor: 'try' | 'all'; android: { package: string; certs: string[] } }
 
 /** The address is set in one place, workers/vault/wrangler.jsonc, because the vault must agree with the page about it. */
-export function site(vaultSettings: string, android: string, google = '{ "calendar": "" }'): Site {
+export function site(vaultSettings: string, android: string, google = '{ "calendar": "", "for": "try" }'): Site {
   const vars = (JSON.parse(vaultSettings.replace(/^\s*\/\/.*$/gm, '')) as { vars: { APP_HOST: string; ALSO_HOSTS: string } }).vars;
-  const s: Site = { hosts: [vars.APP_HOST, ...vars.ALSO_HOSTS.split(' ').filter(Boolean)], calendar: (JSON.parse(google) as { calendar: string }).calendar, android: JSON.parse(android) };
+  const s: Site = { hosts: [vars.APP_HOST, ...vars.ALSO_HOSTS.split(' ').filter(Boolean)], calendar: (JSON.parse(google) as { calendar: string }).calendar, calendarFor: (JSON.parse(google) as { for: Site['calendarFor'] }).for, android: JSON.parse(android) };
   if (s.calendar && !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(s.calendar)) throw new Error('not a client id of Google’s');
+  if (s.calendarFor !== 'try' && s.calendarFor !== 'all') throw new Error('for whom is the calendar? "try" or "all"');
   for (const h of s.hosts) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)) throw new Error(`not a host name: "${h}"`);
   for (const c of s.android.certs) if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(c)) throw new Error('a certificate is 32 pairs like AB:CD, in capitals');
   return s;
@@ -22,10 +23,10 @@ export function site(vaultSettings: string, android: string, google = '{ "calend
 /** Addresses of their own that open the app. An invite is /i#CODE and a new device is /link#SECRET. */
 export const PLACES = ['/i', '/link'];
 
-/** The page learns the client id from its own head, so that one setting switches the button and the address /g on together. `host`: the one address Google comes back to. */
-export function page(html: string, calendar: string, host: string): string {
+/** The page learns the client id from its own head, so that one setting switches the button and the address /calendar on together. `host`: the one address Google comes back to. */
+export function page(html: string, calendar: string, host: string, whom: Site['calendarFor'] = 'try'): string {
   const empty = '<meta name="google-calendar" content="" />'; if (html.split(empty).length !== 2) throw new Error('the page has no place for the client id');
-  return calendar ? html.replace(empty, () => `<meta name="google-calendar" content="${calendar}" data-at="https://${host}" />`) : html;
+  return calendar ? html.replace(empty, () => `<meta name="google-calendar" content="${calendar}" data-at="https://${host}" data-for="${whom}" />`) : html;
 }
 
 /** The page about privacy says what is read at Google where that can happen, and nothing of it where it cannot. */
@@ -46,9 +47,9 @@ export function files(s: Site): Record<string, string> {
     }] : []),
     _headers: [rule('/*', HEADERS), rule('/.well-known/*', { 'Content-Type': 'application/json' }), rule('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
       // Pages joins a header that two rules give, and a browser then keeps to both. So the first is taken off here (`!`). If that ever fails the stricter one stands, and no calendar is read.
-      ...(s.calendar ? [`/g\n  ! Content-Security-Policy\n  Content-Security-Policy: ${AT_GOOGLE}\n  Cache-Control: no-store\n`] : [])].join('\n'),
+      ...(s.calendar ? [`/calendar\n  ! Content-Security-Policy\n  Content-Security-Policy: ${AT_GOOGLE}\n  Cache-Control: no-store\n`] : [])].join('\n'),
     // They have paths of their own so that the phone app can answer to them. What follows the # never reaches a server.
-    _redirects: [...PLACES, ...(s.calendar ? ['/g'] : [])].map((p) => `${p} / 200\n`).join(''),
+    _redirects: [...PLACES, ...(s.calendar ? ['/calendar'] : [])].map((p) => `${p} / 200\n`).join(''),
     // Only these addresses run code and count as requests. Files are free.
     '_routes.json': JSON.stringify({ version: 1, include: ['/v1/*'], exclude: [] }),
   };
@@ -69,7 +70,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const built = existsSync(join(app, 'index.html'));
   if (built) cpSync(app, out, { recursive: true });
   const read = (name: string) => readFileSync(join(here, name), 'utf8'), settings = site(read('../../workers/vault/wrangler.jsonc'), read('android.json'), read('google.json')), made = files(settings);
-  if (built) writeFileSync(join(out, 'index.html'), page(readFileSync(join(out, 'index.html'), 'utf8'), settings.calendar, settings.hosts[0]));
+  if (built) writeFileSync(join(out, 'index.html'), page(readFileSync(join(out, 'index.html'), 'utf8'), settings.calendar, settings.hosts[0], settings.calendarFor));
   if (built) writeFileSync(join(out, 'privacy.html'), privacy(readFileSync(join(out, 'privacy.html'), 'utf8'), settings.calendar));
   mkdirSync(join(out, '.well-known'), { recursive: true });
   for (const [name, text] of Object.entries(made)) writeFileSync(join(out, name), text);

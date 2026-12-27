@@ -114,3 +114,7 @@ test('with the switch off no file goes out, and nothing is said of a cloud; what
   a.e.stop(); const on = await t.device('a', { sql: a.sql, seeds: a.seeds }); await until(() => cloud(b, id), 'the one with the switch on sends it', on, b); assert.equal(await where(b, id), L.files.kept); alike((await take(b, id)).file?.bytes, page(2000));
   await b.e.run({ do: 'forget', id: b.e.store.find(id)!.parent! }); await until(() => !t.files, 'it stays there', b);
 });
+test('a paper that lies at the server alone is fetched when it is to be read once more, and without a connection that is said', async () => {
+  const { t, a, b } = await pair(), { id } = await hand(a, page(2000)); await until(() => cloud(b, id), 'there', a, b); t.before = () => { throw new Offline('cut'); }; assert.equal((await b.e.run({ do: 'read', id })).line, L.files.offline); assert.equal(has(b, id), false);
+  t.before = () => {}; await b.e.run({ do: 'read', id }); assert.ok(has(b, id), 'it was fetched for it');
+});

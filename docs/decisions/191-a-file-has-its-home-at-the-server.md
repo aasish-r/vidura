@@ -20,7 +20,7 @@
 - **A picture is shown on the page, a PDF in a tab of its own, and nothing else is opened.** A file somebody was sent may hold a program, and in a tab from here it would run as ours. Such a file is saved.
 
 **The switch, off.** Joined on 27 December 2026 with `FILES_GO` in `apps/web/src/files-go.ts` off: nothing goes out, no page speaks of a cloud, and the page about privacy says as before that a file stays where it is. What a device with the switch on had sent opens and is forgotten everywhere. `localStorage.files = 'try'` turns it on in one browser. **To turn it on for everybody** the owner says yes, and the page about privacy gets these two sentences, or `privacy.test.ts` is red:
-- in place of "A file you hand over stays on the device you gave it to. ...": "Vidura keeps a file you hand over, and does not read it. If you have joined with an invite, it is locked on the device you gave it to and then kept on our server, so that all your devices can open it. Without an invite it stays on that one device."
+- in place of "A file you hand over, such as a bank statement, stays on the device you gave it to. It is read there.": "A file you hand over, such as a bank statement, is read on the device you gave it to. If you have joined with an invite, it is then locked there and kept on our server, so that all your devices can open it. Without an invite it stays on that one device."
 - under "Our server can see": "how many files you keep there, how large they are, roughly, and when they came. It cannot see their names or what is in them"
 
 **Security**

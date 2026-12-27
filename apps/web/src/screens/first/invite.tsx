@@ -3,6 +3,7 @@ import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { status } from '../../engine.ts';
+import { onlyGoogle } from '../../google-on.ts';
 import { askingInvite, invited, inviteDone } from '../../invited.ts';
 import { Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
@@ -45,5 +46,5 @@ export function InvitePage() {
 }
 
 /** Behind the initial, for as long as it was not used. */
-export const KeptInvite = () => (invited.value && (status.value?.sync ?? 'none') === 'none'
+export const KeptInvite = () => (!onlyGoogle && invited.value && (status.value?.sync ?? 'none') === 'none'
   ? <section class="gutter group"><Rows><li class="row list-row"><button type="button" class="row-in" onClick={() => { show(true); }}><span class="name">{I.have}<span class="note">{I.kept}</span></span><Chevron /></button></li></Rows></section> : null);

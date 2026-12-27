@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { files, page, privacy, site, unanswered } from '../build.ts';
-import { AT_GOOGLE, HEADERS } from '../policy.ts';
+import { AT_CALENDAR, AT_WAY, HEADERS } from '../policy.ts';
 import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
 
@@ -96,21 +96,30 @@ test('the phone app is named only with a whole certificate', () => {
   assert.throws(() => site(settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "https://vidura.day"'), android));
 });
 test('one empty setting is the switch for Google’s calendar: off, there is no address, no wider policy and no id in the page', () => {
-  const ID = '1234-abc.apps.googleusercontent.com', made = (calendar: string) => files(site(settings, android, JSON.stringify({ calendar, for: 'try' }))), off = made(''), on = made(ID), html = '<meta name="google-calendar" content="" />';
-  assert.deepEqual(files(site(settings, android)), off); assert.doesNotMatch(off._headers + off._redirects, /google|\/calendar\b/); assert.equal(page(html, '', 'vidura.day'), html);
-  assert.match(on._redirects, /^\/calendar \/ 200$/m); assert.match(page(html, ID, 'vidura.day'), /data-at="https:\/\/vidura\.day"/); assert.match(page(html, ID, 'vidura.day'), /data-for="try"/); assert.match(page(html, ID, 'vidura.day', 'all'), /data-for="all"/); assert.throws(() => site(settings, android, JSON.stringify({ calendar: ID }))); assert.throws(() => site(settings, android, JSON.stringify({ calendar: ID, for: 'everybody' })));
+  const ID = '1234-abc.apps.googleusercontent.com', made = (calendar: string) => files(site(settings, android, JSON.stringify({ calendar, for: 'try' }))), off = made(''), on = made(ID), html = '<meta name="google-calendar" content="" /><meta name="google-way" content="" />';
+  assert.deepEqual(files(site(settings, android)), off); assert.doesNotMatch(off._headers + off._redirects, /google|\/calendar\b|\/g\b/); assert.equal(page(html, {}, 'vidura.day'), html);
+  assert.match(on._redirects, /^\/calendar \/ 200$/m); assert.match(page(html, { calendar: ID }, 'vidura.day'), /data-at="https:\/\/vidura\.day"/); assert.match(page(html, { calendar: ID }, 'vidura.day'), /data-for="try"/); assert.match(page(html, { calendar: ID, calendarFor: 'all' }, 'vidura.day'), /data-for="all"/); assert.throws(() => site(settings, android, JSON.stringify({ calendar: ID }))); assert.throws(() => site(settings, android, JSON.stringify({ calendar: ID, for: 'everybody' })));
   for (const bad of ['x', `${ID}" onload="x`, 'https://evil.example']) assert.throws(() => made(bad));
   const rule = on._headers.split('\n/').find((x) => x.startsWith('calendar\n'))!; assert.match(rule, /! Content-Security-Policy/); assert.match(rule, /no-store/); assert.equal(on._headers.split('googleapis').length, 3, 'at /calendar and nowhere else');
 });
 test('at /calendar the page may ask Google at two addresses and do nothing else that it may not do elsewhere', () => {
-  const parts = (p: string) => new Map(p.split('; ').map((x) => [x.split(' ')[0], x])), a = parts(HEADERS['Content-Security-Policy']), b = parts(AT_GOOGLE); assert.deepEqual([...b.keys()], [...a.keys()]);
+  const parts = (p: string) => new Map(p.split('; ').map((x) => [x.split(' ')[0], x])), a = parts(HEADERS['Content-Security-Policy']), b = parts(AT_CALENDAR); assert.deepEqual([...b.keys()], [...a.keys()]);
   for (const [k, v] of b) assert.equal(v, k === 'connect-src' ? "connect-src 'self' https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke" : a.get(k));
 });
 test('the page about privacy names Google where a calendar can be read, and only there', () => {
-  const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, ''), on = privacy(html, 'x'); assert.doesNotMatch(off, /Your calendar at Google|data-when/); assert.match(on, /<h2>Your calendar at Google<\/h2>/); assert.doesNotMatch(on, /data-when|hidden>/);
-  for (const x of [off, on]) assert.match(x, /What goes to a model/); assert.throws(() => privacy('<p>', '')); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to an AI model', 'kept nowhere']) assert.ok(on.includes(x), x);
+  const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, {}), on = privacy(html, { calendar: 'x' }); assert.doesNotMatch(off, /Your calendar at Google|data-when/); assert.match(on, /<h2>Your calendar at Google<\/h2>/); assert.doesNotMatch(on, /data-when|hidden>/);
+  for (const x of [off, on]) assert.match(x, /What goes to a model/); assert.throws(() => privacy('<p>', {})); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to an AI model', 'kept nowhere']) assert.ok(on.includes(x), x);
+});
+test('what is deployed today: Google is the way in (issue 171)', () => { const { way } = JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')); assert.equal(way, '466128532518-vh2a97reb57mun9kbl07ivjpsog3au91.apps.googleusercontent.com'); });
+test('the way in with a Google account: one setting opens /g, there the files of the Drive alone, and the page about privacy says what it means', () => {
+  const ID = '1234-abc.apps.googleusercontent.com', on = files(site(settings, android, JSON.stringify({ way: ID, for: 'try' }))), html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), told = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8');
+  assert.match(on._redirects, /^\/g \/ 200$/m); const made = page(html, { way: ID }, 'vidura.day'); assert.match(made, new RegExp(`name="google-way" content="${ID}" data-at="https://vidura.day"`)); assert.match(made, /name="google-calendar" content=""/);
+  assert.match(AT_WAY, /connect-src 'self' https:\/\/www\.googleapis\.com\/drive\/v3\/files https:\/\/www\.googleapis\.com\/drive\/v3\/files\/ https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files;/); assert.doesNotMatch(on._headers + on._redirects, /calendar/);
+  assert.match(privacy(told, { way: ID }), /Whoever gets into your Google account gets into Vidura, and without that account your records cannot be opened\./); assert.doesNotMatch(privacy(told, {}), /gets into Vidura|data-(?:when|unless)/);
+  // Nobody is told of a passkey of theirs, or of a key on paper, where neither is offered; and without Google both stand there as before.
+  assert.doesNotMatch(privacy(told, { way: ID }), /your (?:passkey|key on paper|paper key)|data-(?:when|unless)/); assert.match(privacy(told, {}), /each time, your passkey or your key on paper opens it/); assert.match(privacy(told, {}), /The keys stay with your devices, your passkey and your paper key/);
 });
 test('what is deployed today holds the owner’s client id for the calendar, and offers it to nobody who did not open the address for a try', () => {
   const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { calendar, for: whom } = JSON.parse(now) as { calendar: string; for: string }; assert.match(calendar, /^457833672633-/); assert.equal(whom, 'try', 'for everybody only after the owner has tried it, and by a change of this line');
-  assert.match(page('<meta name="google-calendar" content="" />', calendar, site(settings, android, now).hosts[0], site(settings, android, now).calendarFor), /data-at="https:\/\/vidura\.day" data-for="try"/);
+  assert.match(page('<meta name="google-calendar" content="" /><meta name="google-way" content="" />', site(settings, android, now), site(settings, android, now).hosts[0]), /data-at="https:\/\/vidura\.day" data-for="try"/);
 });

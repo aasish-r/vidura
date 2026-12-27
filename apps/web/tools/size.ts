@@ -88,7 +88,8 @@ const PARTS: Part[] = [
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 32_500, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
-  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
+  // One KB more, and one for the gate: two days in seven languages, a reason without a comma, and the last day of a tablet that begins (#167). Neither is in the first download.
+  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 28_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
   // A mark needs none of it, so it does not come with the row above.
   { what: 'whose tablet it is after all', when: 'right after one was set up', is: /^whose-now-/, most: 8_000, without: [PAPER, GATE, DOSE, MEANT] },
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },

@@ -13,12 +13,10 @@ import { say, type Voice } from './lines.ts';
 import { ringsOn } from './silent.ts';
 import { SMALL as CALM, daySaid, hear, line as sureLine, TODAY } from './stop-sure.ts';
 import { namedIn, saysMedicine } from './medicine.ts';
+import { ENDS, LEAVES, ownPart } from './own-part.ts';
 import { takenOff } from './right-one.ts';
 import { hoursIn, partSaid } from './which.ts';
 
-/** Ends it, leaves it out, or neither. */
-const ENDS = /(?<!\p{L})(?:stop\w*|quit|end|ends|no more|never|not any ?more|discontinue\w*|pause|hold|suspend|band|bandh|roko|rok|aapu|aapeyi|aapey|niruth\w*|nirutt\w*|ఆపు|ఆపెయ్యి|நிறுத்து|बंद|रोको|deja|dejar|para|parar|suspende|arr[eê]te\w*|stoppe\w*|absetzen|setze?|pausier\w*|smett\w*|sospend\w*|interromp\w*)(?!\p{L}|\p{M})/iu;
-const LEAVES = /(?<!\p{L})(?:no|not|skip|leave out|without|dont|don't|do not|nahi+n?|mat|chh?od\w*|vaddu|vendam|वद्दु|नहीं|मत|వద్దు|வேண்டாம்|sin|sem|sans|pas|ohne|kein\w*|nicht|senza|niente|nessun\w*|non|salta\w*|pula\w*|saute\w*)(?!\p{L}|\p{M})/iu;
 /** Changes nothing about what is stopped, or when. */
 const SMALL = new Set([...CALM, ...`im we an to of for on in at just and then will shall want going am is are be take remind me about vidura do dont don t s ring rings ringing dose doses
  ki ka ke kar karo karna karni dena de mujhe se tak liye lena leni leta leti hai hoon hun raha rahi din dino bhi toh
@@ -26,6 +24,8 @@ const SMALL = new Set([...CALM, ...`im we an to of for on in at just and then wi
  yo mis los toca del por para durante que viene proximo proxima desde partir hasta tomar tomo eu da no vem ate um uma mes les du des au pendant jusqu prochaine prochain prends plus n meiner der dem ab bis fur nachste nachsten nachster nehme nehmen io gli di dal per fino prossima prossimo prendo prendere this next coming last from until till through onwards starting between whole`.split(/\s+/).map(bare)]), LEAD = /^(?:from|until|till|til|to|through|thru|after|before|starting|beginning|onwards?|se|tak|ab|bis|nach|vor|desde|hasta|partir|ate|jusqu\w*|apres|avant|dopo|fino|dal|da|dalla|depois|despues|nunchi|varaku|varai|irundhu)$/;
 const UNIT: [RegExp, number][] = [[/^(?:days?|din|dino|dinon|roju\w*|naal\w*|nal|natkal\w*|dias?|jours?|tage?n?|giorn[oi])$/, 1], [/^(?:weeks?|haft[ae]|hafton|haphte|varam|vaaram|varal\w*|vaaral\w*|semanas?|semaines?|wochen?|settiman[ae])$/, 7], [/^(?:fortnight)$/, 14]];
 const words = (s: string): string[] => (s.normalize('NFC').match(/[\p{L}\p{M}]+|\d+/gu) ?? []);
+/** Between two days it joins them, and says nothing else. */
+const AND = /^(?:and|aur|y|e|et|und)$/;
 const count = (w: string): number | undefined => (/^\d{1,2}$/.test(w) ? +w : /^(?:a|an|one|ek|oka|oru|una?|une|eine[rnm]?|uma?|un)$/.test(w) ? 1 : HOURS().get(w));
 
 /** "From 28 to 30 December", "28-30 December", "del 28 al 30 de diciembre": the month belongs to both days. */
@@ -42,7 +42,13 @@ function daysOff(said: string, m: Medicine, today: Day): { off: Off; left: strin
   // The strength goes first: the "40" of Telma 40 is no day. The name stays, because "from" ends a thing only beside it.
   const mine = new Set(words(m.name).map(bare)), text = words(said).filter((w, i, t) => !(mine.has(bare(w)) || (/^\d+$/.test(w) && /^(?:mg|mcg|ml|g)$/i.test(t[i + 1] ?? '')) || /^(?:mg|mcg|ml)$/i.test(w))).join(' '), sentence = spelled(said).replace(/(?<!\p{L})\d+(?:[.]\d+)? ?(?:mg|mcg|ml|g)(?!\p{L})/giu, ' ').split(/\s+/).filter((w) => !words(w).length || !words(w).every((x) => /\d/.test(x) && mine.has(bare(x)))).join(' ');
   const { places, loose } = placesIn(sentence, today), t = words(sentence), low = t.map(bare), used = new Set<number>(places.flatMap((p) => Array.from({ length: p.end - p.i + 1 }, (_, k) => p.i + k))), ends = ENDS.test(text), found: { first: Day; last?: Day }[] = [];
-  const kal = low.findIndex((w, i) => /^(?:kal|repu|nalai|nalaiku|nalaikku|naalai|naalaiku|naalaikku|parso)$/.test(w) && !used.has(i)); if (kal >= 0) { const d = addDays(today, low[kal] === 'parso' ? 2 : 1); used.add(kal); places.push({ i: kal, end: kal, from: d, to: d, in: ['hi'], back: low.slice(0, kal).reverse(), ahead: low.slice(kal + 1), lead: '' } as Place); }
+  const kal = low.findIndex((w, i) => /^(?:kal|repu|nalai|nalaiku|nalaikku|naalai|naalaiku|naalaikku|parso)$/.test(w) && !used.has(i)); if (kal >= 0) { const d = addDays(today, low[kal] === 'parso' ? 2 : 1); const hindi = (i: number, day: Day) => { used.add(i); places.push({ i, end: i, from: day, to: day, in: ['hi'], back: low.slice(0, i).reverse(), ahead: low.slice(i + 1), lead: '' } as Place); }; hindi(kal, d);
+    // "Kal aur parson": beside "kal" it is the day after tomorrow, and by itself it may be an English name.
+    if (low[kal] === 'kal' && low[kal + 1] === 'aur' && /^para?son?$/.test(low[kal + 2] ?? '')) { used.add(kal + 1); hindi(kal + 2, addDays(today, 2)); } }
+  // "Morgen und Mittwoch", "mañana y el miércoles": joined to a day it is tomorrow, and not the morning. "Mittwoch Morgen und Donnerstag" is the morning.
+  const early = low.findIndex((w, i) => /^(?:morgen|manana)$/.test(w) && !used.has(i) && AND.test(low[i + 1] ?? '') && (used.has(i + 2) || (/^(?:el|am|den)$/.test(low[i + 2] ?? '') && used.has(i + 3))) && !/^(?:heute|am|jeden|jeder|guten|la|cada|esta|de|por)$/.test(low[i - 1] ?? ''));
+  if (early >= 0) { const d = addDays(today, 1); used.add(early); places.unshift({ i: early, end: early, from: d, to: d, in: [low[early] === 'morgen' ? 'de' : 'es'], back: low.slice(0, early).reverse(), ahead: low.slice(early + 1), lead: '' } as Place); }
+  for (const [i, w] of low.entries()) if (AND.test(w) && used.has(i - 1) && [1, 2].some((k) => used.has(i + k) && (k === 1 || /^(?:el|am|den|il|le|la|a|o)$/.test(low[i + 1])))) used.add(i);
   // "For three days", "do hafte": from the day that is said, or from today.
   const span = low.map((w, i) => { const u = UNIT.find(([r]) => r.test(w)), n = u && !used.has(i) && i ? count(low[i - 1]) : undefined; return n && !used.has(i - 1) ? { i, days: n * u![1] } : undefined; }).find((x) => x);
   if (span) { used.add(span.i); used.add(span.i - 1); }
@@ -74,15 +80,9 @@ function daysOff(said: string, m: Medicine, today: Day): { off: Off; left: strin
 /** "Morgen" and "mañana" are the morning as well as tomorrow, so no list of days holds them. A reader's "tomorrow" is what decides, and "heute Morgen" is none. */
 const OR_MORNING = /(?<!\p{L})(?<!(?:heute|am|jeden|jeder|guten|la|cada|esta) )(?:morgen|mañana)(?!\p{L})/iu;
 /** The question with its days, or nothing where no day is certain. Then the rule for every stop asks (stop-sure.ts): only this once, or for good? Nothing is offered that nobody understood whole. */
-/** The part of the sentence that refuses this medicine, and nothing beside it: the day of the scan and the day of another medicine stand in other parts. Undefined where none of it stands apart. Another medicine that is named in it is a word nobody understood, so no day is offered. */
-const REASON = /[,;.!]+|(?<!\p{L})(?:because|since|kyu?nki|kyuki|क्योंकि|weil|denn|wegen|porque|parce que|perch[eé])(?!\p{L})/giu;
-function ownPart(said: string, m: Medicine): string | undefined {
-  const parts = said.split(REASON).map((x) => x.trim()).filter(Boolean), of = parts.filter((x) => namedIn(x, [m]).length); if (parts.length < 2 || of.length !== 1 || !(ENDS.test(of[0]) || LEAVES.test(of[0]))) return undefined;
-  return of[0];
-}
 /** `reads`: the days that a reader gave it, one for each act: "tomorrow and Wednesday" may be two. The first is `read`. Where it is a day to come and the words say it too, what is left over ("I have a scan") does not turn it into today: the days are buttons, beside the end for good (#167, J). */
 export function offAsks(said: string, m: Medicine, h: Hands, v: Voice, reads: (Day | undefined)[] = []): Asks | 'now' {
-  const all = h.me.medicines ?? [], today = h.me.today, x = hear(said, m.name); if (x.not || x.how === 'told') return 'now'; const read = reads[0], next = addDays(today, 1), whole0 = daysOff(said, m, today), own = whole0.left.length && read && read > today && !daySaid(said, read, today) ? ownPart(said, m) : undefined, words0 = own ?? said, heard = own ? daysOff(own, m, today) : whole0;
+  const all = h.me.medicines ?? [], today = h.me.today, x = hear(said, m.name); if (x.not || x.how === 'told') return 'now'; const read = reads[0], next = addDays(today, 1), whole0 = daysOff(said, m, today), own = whole0.left.length && read && read > today && !daySaid(said, read, today) ? ownPart(said, m, today) : undefined, words0 = own ?? said, heard = own ? daysOff(own, m, today) : whole0;
   const tomorrow = heard.off === 'now' && read === next && OR_MORNING.test(words0.normalize('NFC')) && words0.search(TODAY) < 0, off: Off = tomorrow ? [{ first: next, last: next }] : heard.off, left = tomorrow ? heard.left.filter((w) => w !== 'morgen') : heard.left, beside = own !== undefined;
   // What nobody understood in that part: the rule for every stop asks, as before. A day that the reader gave and that part does not say is on no button.
   if (typeof off === 'string' || left.length) return 'now';

@@ -33,7 +33,7 @@ export async function words(): Promise<Table | undefined> {
 /** Our sentence for a kind. Without the file it is the short care line of every opening, in the person's language, and never silence. */
 export function ours(k: Careful, v: Voice, table: Table | undefined): string {
   const quiet = { ...v, address: '' }; if (k in HERE) return say(HERE[k as keyof typeof HERE], {}, quiet);
-  if (!table) return say('care', {}, quiet); const row = table.CAREFUL[FETCHED[k as keyof typeof FETCHED]], at = table.ORDER.indexOf((v.other ?? v.lang ?? 'en') as 'en'); return row[Math.max(at, 0)];
+  if (!table) return say('care', {}, quiet); return table.CAREFUL[FETCHED[k as keyof typeof FETCHED]];
 }
 
 /** One side held against the other, or a question at the end: that is how an everyday choice is told, and nobody who may be in danger is helped by it. */

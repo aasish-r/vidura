@@ -88,6 +88,7 @@ A paper key counts as a way in once the person has said that it is written down.
 | | `ALSO_HOSTS` | `vidura-app.pages.dev` | Other addresses that still answer, with spaces between ([moving.md](moving.md)). One that somebody has used is never taken out in a hurry |
 | | `FILES` | `r2` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
 | | `VERSION`, and in the relay too | empty | Set by the script that puts it online: the commit. Every answer names it in the header `x-vidura-version` |
+| | `OPEN_FOR_ALL` | `choices` | Parts of the app that are open for everybody who is in, whatever their invite says ([190](decisions/190-one-switch-in-the-vault.md)). Empty closes them again for whoever has no code for them. `medicines` is ignored here |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
 | | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
 | `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC). The owner has the sums ([decision 041](decisions/041-sonnet-reads.md)) |

@@ -31,7 +31,6 @@ packages/assistant/src/jobs.ts LIMITS: the vault counts by its own list
 
 # There for tests and evaluations, and meant so
 packages/core/src/screens.ts ledger: the hours of a week are drawn day by day in the engine since #185; its own test holds the days on which clocks change
-packages/assistant/src/abroad.ts setFive: takes the five languages away, for tests
 packages/assistant/src/beside.ts setList: takes the words beside a secret away, for tests
 packages/assistant/src/lines-unsaid.ts UNSAID: sentences that nothing says yet; only the tests read them, so no phone fetches them
 packages/assistant/src/later.ts stillWaiting: lets a test see what is still to come

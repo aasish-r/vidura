@@ -129,7 +129,7 @@ export const L = {
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   medicineRight: 'Is this right? Nothing changes before you say so.', lookAtIt: 'Look at it', notNow: 'Not now',
-  nothingChanged: 'I changed nothing. What rang before rings on.', stillMissing: 'One thing is still missing.', notTwice: 'Two rows of one medicine do not fit beside each other. Nothing has changed.',
+  nothingChanged: 'I changed nothing. What rang before rings on.', standsAlready: 'That is how it stands already, so I changed nothing.', stillMissing: 'One thing is still missing.', notTwice: 'Two rows of one medicine do not fit beside each other. Nothing has changed.',
   medicinesStand: (n: number) => (n > 1 ? 'They stand as you said.' : 'It stands as you said.'),
   lastLikeThis: 'After the last one like this, you said',
   aside: (words: string) => `One record cannot be shown${words ? `: "${words}"` : ''}.`, asideMany: (n: string, names: string[]) => `${n} records cannot be shown${names.length ? `: ${names.map((x) => `"${x}"`).join(', ')}` : ''}.`, asideNewer: (many = false) => many ? 'A newer Vidura wrote them. Update this one, and they are shown.' : 'A newer Vidura wrote it. Update this one, and it is shown.',
@@ -242,7 +242,7 @@ export const L = {
     told: {
       odd: (name: string) => `${name} sent something that I cannot read`, oddMore: 'I left it out, on every device. The rest is here. If it goes on, that app wants an update',
       askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
-      made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
+      made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, cameMany: (n: number) => `${n} new devices came in`, cameNote: 'Tap to see which', out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
       on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, after the days it had to wait`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With your device’s lock', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },
     yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Your device’s lock', google: 'Google account', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,

@@ -3,7 +3,6 @@ import { parseAmount } from './amounts.ts';
 import { addDays, dow, fold, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands, Rings } from './hands.ts';
-import { abroad, OFTEN_ABROAD } from './abroad.ts';
 import { count, say, type Voice } from './lines.ts';
 import { aroundNow, dayAs } from './tongues.ts';
 import { inSentence } from './phrase.ts';
@@ -13,7 +12,7 @@ import { strange } from './medicine.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
-const OFTEN = { en: { daily: 'daily', weekdays: 'on weekdays', weekly: 'weekly', monthly: 'monthly' }, hi: { daily: 'roz', weekdays: 'Monday se Friday', weekly: 'har hafte', monthly: 'har mahine' } };
+const OFTEN = { daily: 'daily', weekdays: 'on weekdays', weekly: 'weekly', monthly: 'monthly' };
 export const cap = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
 const HOUR = { morning: '09:00', afternoon: '14:00', evening: '19:00', night: '22:00' }, AT: Record<string, string> = { es: 'a las', pt: 'às', fr: 'à', de: 'um', it: 'alle' };
@@ -65,7 +64,7 @@ export const notTold = (who: string, v: Voice): string => (who ? say('untold', {
 /** On more than one day a week, not on every day, or with a first or a last day: then the days are said in full. */
 export const hasDays = (d: Deed): boolean => !!d.days || (!!d.repeat && !!d.when.untilDay) || (!!d.dose && !!d.repeat && (!!d.when.untilDay || (d.repeat === 'daily' && !!d.when.day)));
 /** "every day but Sunday", "every Monday and Thursday, until Friday", "every day, from Monday". */
-export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code = v.other ?? v.lang ?? 'en', day = (x: string) => whenText({ day: x as Day }, h, v), text = rhythmText({ ...d.days, ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { until: d.when.untilDay } : {}) }, code, day), often = d.days ? '' : abroad(OFTEN_ABROAD, d.repeat ?? 'daily', v.other) ?? (v.lang === 'hi' ? OFTEN.hi : { ...OFTEN.en, daily: 'every day', weekly: 'every week', monthly: 'every month' })[d.repeat ?? 'daily']; return [often, text].filter(Boolean).join(', '); };
+export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code = v.other ?? v.lang ?? 'en', day = (x: string) => whenText({ day: x as Day }, h, v), text = rhythmText({ ...d.days, ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { until: d.when.untilDay } : {}) }, code, day), often = d.days ? '' : { ...OFTEN, daily: 'every day', weekly: 'every week', monthly: 'every month' }[d.repeat ?? 'daily']; return [often, text].filter(Boolean).join(', '); };
 /** The one or two sentences after a change. `v` says how they are addressed and in which language. */
 export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   // Nobody loses a term of classes without seeing it: whenever more than one day went, the first and the last of them are named, whatever else is said.
@@ -127,14 +126,14 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (d.repeat && hasDays(d)) return say('thing', { thing, when: daysText(d, h, v) }, v);      // no hour was said, but a last day was
       if (!when) return d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('thingNoDay', { thing }, v);
-      return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
+      return d.repeat ? say('thingRepeats', { thing, when, often: OFTEN[d.repeat] }, v) : say('thing', { thing, when }, v);
     }
     case 'move': return !when && d.ahead !== undefined ? say('noted', {}, plainVoice(v)) : when ? say('moved', { thing, when }, v) : d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);
     case 'drop': if (d.pause?.says) return offLine(d, d.pause.at ? `${thing}, ${h.f.clock(`${h.me.today}T${d.pause.at}`)}` : thing, h, v); if (d.from) return say('droppedFrom', { thing, day: when || whenText({ day: d.from }, h, v) }, v); if (d.turns && d.when.untilDay) return say('droppedDay', { thing, day: rhythmText({ ...(d.when.day ? { from: d.when.day } : {}), until: d.when.untilDay }, v.other ?? v.lang ?? 'en', (x) => whenText({ day: x }, h, v)) }, v); return d.when.day || (d.turns && when) ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
     case 'log': if (d.flow) return say(d.flow === 'in' ? 'putIn' : 'tookOut', { thing, amount: amount || h.f.money(parseAmount(d.measure!.text, h.me.currency)!.minor, parseAmount(d.measure!.text, h.me.currency)!.currency), day }, v); if (d.turn && d.dose && !d.left) return say('doseTaken', { thing: d.when.day && d.when.day < h.me.today ? `${cap(d.dose)}, ${whenText({ day: d.when.day }, h, v)}` : cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)).replace(/\.$/, d.many ? `, ${d.many}.` : '.'); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
     case 'track': return say('counting', { thing }, v);
-    case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat], day: whenText({ day: d.when.day }, h, v) }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
+    case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: OFTEN[d.repeat], day: whenText({ day: d.when.day }, h, v) }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);
     case 'who_is': return say(d.what ? 'whoNoted' : 'kept', { name: d.who?.name ?? '' }, v);
     case 'address': return say('addressed', {}, v);

@@ -5,7 +5,7 @@ import { english, foreign, type Hands, lengthOf, tongue as tongueOf } from '@vid
 import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Id, instant, isThing, keepAhead, limitsOf, longerDays, lookAhead, type Part, type Said, type Stamp, tookBefore, type Wall, type Wanted, wallAt } from '@vidura/core';
 import type { Done } from './api.ts';
 import { goodWorks, holdsOf, sides, usualDay, workRecs } from './hours-record.ts';
-import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
+import { saysIn, type Says, wordOf } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars, LimitsForm } from './views/day.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
 import { apartOf, asked, inOrder, lastBeside, lastStep, mend, putAside, toldTasks, untaken, withTold } from './look-told.ts';
@@ -19,7 +19,6 @@ import type { Views } from './views/index.ts';
 export interface Look { back?: Pick<Look, 'wants' | 'said' | 'way' | 'later' | 'first' | 'called' | 'back' | 'sure'> & { /** The last change beside the picture, when this one was made. */ other?: Stamp }; /** What could be taken back before each thing was told. */ older?: { t: Id; back?: NonNullable<Look['back']> }[]; wants: Wanted[]; said: Said; way: 'asked' | 'later' | 'no'; later?: Day; /** Another hour was taken than the one that was asked for, and this one was. */ first?: Wall; /** "The Meridian website": as the person said it. */ called?: Record<Id, string>; /** They were asked what else there is, and said nothing. */ sure?: true; /** The sentences in which something else was told on its page, in their order. */ told?: Id[]; /** A question: it waits in the bell and does not ring. */ ask?: true; /** It stood on the list before it was looked at. */ task?: true; /** The change that kept it, and the one in which the hours of work were told here. */ change?: Stamp; hours?: Stamp; left?: true; kept?: AheadOut }
 export type Asked = NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>;
 
-const tongueIn = (said: string): Tongue => { if (english.only) return 'en'; const f = foreign(said); return TONGUES.find((t) => t === f) ?? (tongueOf(said) === 'hi' ? 'hi' : 'en'); };
 const TAKES = /^(?:(?:please|kya main|should i|shall i|can i)\s+)?(?:take on|accept|agree to|say yes to|commit to|do|take up|aceptar|aceitar|accepter|assumere|accettare)\s+(?:the |a |an |la |le |el |o |il |l['’])?|\s+(?:übernehmen|annehmen|kar dun|kar loon|le lun|le loon|karun)$/iu;
 const nameOf = (what: string): string => { const n = what.replace(TAKES, '').trim() || what; return n.charAt(0).toUpperCase() + n.slice(1); };
 /** "Write the report would be ready" is no sentence. What begins with something to do is quoted. */
@@ -33,7 +32,7 @@ export function begin(c: Ctx, id: Id, asks: Asked, text: string, page?: Id, ques
   const wants = asks.flatMap((x, i): Wanted[] => {
     const name = nameOf(x.name), w = { id: madeOf(id, 'look', i + 1), name, ...(x.about ? { about: x.about } : {}) }; if (things.some((t) => t.name.toLowerCase() === name.toLowerCase())) return [];
     // A day without hours of work is off already, and nothing is worked out for it.
-    if (x.off) { const at = x.off.flatMap((d) => { const hs = hoursOn(c, d); return hs.length ? [{ start: wallAt(Math.max(hs[0].a, d === c.today ? Math.ceil(c.w.now / 15) * 15 : 0), c.w.zone), minutes: hs.at(-1)!.b - Math.max(hs[0].a, d === c.today ? Math.ceil(c.w.now / 15) * 15 : 0) }] : []; }).filter((p) => p.minutes > 0); return at.length ? [{ ...w, name: saysIn(tongueIn(text), c.today)('dayOff'), at, off: true as const }] : []; }
+    if (x.off) { const at = x.off.flatMap((d) => { const hs = hoursOn(c, d); return hs.length ? [{ start: wallAt(Math.max(hs[0].a, d === c.today ? Math.ceil(c.w.now / 15) * 15 : 0), c.w.zone), minutes: hs.at(-1)!.b - Math.max(hs[0].a, d === c.today ? Math.ceil(c.w.now / 15) * 15 : 0) }] : []; }).filter((p) => p.minutes > 0); return at.length ? [{ ...w, name: saysIn(c.today)('dayOff'), at, off: true as const }] : []; }
     if (x.at) { const ahead = x.at.filter((p) => p.start > c.now); return ahead.length && inWork(c, ahead) ? [{ ...w, at: ahead }] : []; }
     if (!x.due || x.due < c.today) return []; const guess = x.minutes ? undefined : tookBefore(c.s, name);
     return [{ ...w, due: x.due, ...(x.minutes ? { minutes: x.minutes } : guess ? { minutes: guess.minutes, guessed: true as const } : {}), ...(HOME.test(name) ? { home: true as const } : {}) }];
@@ -86,7 +85,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   // With longer days a bar is as long as its day, so that the longer ones are seen to be longer. Otherwise each day fills its row.
   const full = l.said.more && l.way === 'asked' ? Math.max(0, ...a.days.flatMap((d) => [d.before, d.after]).map((ps) => ps.reduce((n, p) => n + p.b - p.a, 0))) : 0;
   const bars = (ps: Part[]): Bar[] => { const all = Math.max(full, ps.reduce((n, p) => n + p.b - p.a, 0)), out: (Bar & { n: number })[] = []; for (const p of ps) { const kind = mark(p), was = out.at(-1), text = kind === 'taken' || kind === 'free' ? undefined : l.wants.some((w) => w.off && w.id === p.id) ? p.name! : short(p.name!); if (was && was.kind === kind && was.text === text && was.more === p.more) was.n += p.b - p.a; else out.push({ kind, n: p.b - p.a, share: 0, ...(text ? { text } : {}), ...(p.more ? { more: true as const } : {}) }); if (text && !fresh.has(p.id!)) use(p.id!, text); } return out.map(({ n, text, ...b }) => ({ ...b, share: n / all, ...(text && n / all >= (text.length * 6.5 + 8) / 120 ? { text } : {}) })); };
-  const told = (ps: Part[]): string => { const m = new Map<string, number>(); for (const p of ps) { const k = mark(p), n = k === 'room' ? say('roomFor', { x: p.name! }) : k === 'free' || k === 'taken' ? ` ${say(`${k}Word`).toLowerCase()}` : p.name!; m.set(n, (m.get(n) ?? 0) + p.b - p.a); } return [...m].map(([n, x]) => (n.startsWith(' ') ? (say.tongue === 'en' ? `${say.hours(x)}${n}` : `${n.trim()}: ${say.hours(x)}`) : `${n} ${say.hours(x)}`)).join(', ') || say('noWork').toLowerCase(); };
+  const told = (ps: Part[]): string => { const m = new Map<string, number>(); for (const p of ps) { const k = mark(p), n = k === 'room' ? say('roomFor', { x: p.name! }) : k === 'free' || k === 'taken' ? ` ${say(`${k}Word`).toLowerCase()}` : p.name!; m.set(n, (m.get(n) ?? 0) + p.b - p.a); } return [...m].map(([n, x]) => (n.startsWith(' ') ? `${say.hours(x)}${n}` : `${n} ${say.hours(x)}`)).join(', ') || say('noWork').toLowerCase(); };
   const changed = (d: Ahead['days'][number]) => JSON.stringify(d.before) !== JSON.stringify(d.after), shown = a.days.length > 21 ? a.days.filter((d, i) => i < 10 || changed(d)).slice(0, 28) : a.days, rows: DayBars[] = shown.map((d, i) => ({ id: d.day, day: say.day(d.day, true), ...(i && dow(d.day) <= dow(shown[i - 1].day) ? { gap: true as const } : {}), before: bars(d.before), after: bars(d.after), spoken: `${say.day(d.day)}. ${say('before')}: ${told(d.before)}. ${say('after')}: ${told(d.after)}.` }));
   const last = shown.at(-1)?.day ?? c.today, fixed = [...new Map(c.s.between(c.today, last).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.when.start && h.when.start >= c.now && !a.dropped.some((x) => x.id === h.id) && !a.clash.some((x) => x.id === h.id) && shown.some((d) => d.before.some((p) => p.id === (h.thing ?? h.id))) && (h.give ?? c.s.find(h.thing)?.give ?? (h.via === 'read' || !h.thing ? 'fixed' : '')) === 'fixed').map((h) => [h.id, h] as const)).values()].filter((h, _, all) => all.filter((y) => (y.text ?? y.thing) === (h.text ?? h.thing)).length === 1).slice(0, 2).map((h) => use(h.id, `${h.text ?? c.s.find(h.thing)?.name ?? ''} ${say.day(h.when.day, true)}`));
 
@@ -146,7 +145,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   const longer: AheadOut['longer'] = does && more ? { text: say('moreStill', { n: say.longer(more.minutes), d: say.day(more.until) }), ...taken! } : !way && taken ? { text: more ? say('moreTaken', { n: say.longer(more.minutes), d: say.day(more.until) }) : say('moreMost', { n: say.hours(lim.extra), m: say.hours(lim.day) }), ...taken } : way && 'until' in way ? { text: say(a.open ? 'moreInTime' : 'moreStill', { n: say.longer(way.minutes), d: say.day(way.until) }), key: `more:${way.minutes}@${way.until}` } : way && 'most' in way ? { text: [way.most && way.open ? say('moreShort', { n: say.longer(way.most), m: say.hours(way.open) }) : '', !way.need ? '' : way.need.day > way.limits.day ? say('limitDay', { n: say.hours(way.need.day), m: say.hours(way.limits.day), k: short2(way.need.day), l: short2(way.limits.day) }) : say('limitExtra', { n: say.longer(way.need.minutes), m: say.hours(way.limits.extra) })].filter(Boolean).join(' '), ...(way.need ? { limits: limitsForm(way.limits, say) } : {}) } : undefined;
   const stop = !no && (unknown || a.clash.length > 0 || a.fresh.some((f) => f.none)), notes = [...(held.length ? [say('held', { x: held.join(', ') })] : []), ...(apart.length ? [say('heldHome', { x: apart.join(', ') })] : []), ...(beyond.length ? [say('beyond', { x: beyond.map((t) => use(t.id, t.name)).join(', ') })] : []), ...(no ? [] : apartOf(c, l, a)).map((x) => say('apartAt', { x })), ...(none.length ? [say('uncounted', { x: none.join(', ') })] : [])];
   const out: AheadOut = {
-    turn, lang: say.tongue === 'hi' ? 'hi-Latn' : say.tongue, title: say('title'), status: say(l.task ? 'listed' : 'open'), saved: false, line: line.filter(Boolean).join(' '),
+    turn, lang: 'en', title: say('title'), status: say(l.task ? 'listed' : 'open'), saved: false, line: line.filter(Boolean).join(' '),
     ways: { name: say('answer'), value: l.way, options: [{ key: 'asked', label: say('asked') }, ...(later ? [{ key: 'later' as const, label: say('by', { d: say.last(later) }) }] : []), { key: 'no', label: say('no') }] },
     days: { title: say('days'), before: say('before'), after: say('after'), rows, note: [say('grey'), ...(fixed.length ? [say('stay', { x: fixed.join(', ') })] : [])].join(' ') }, changes: { title: say('changes'), rows: changes },
     ...(longer ? { longer } : {}),
@@ -181,7 +180,7 @@ function keptLine(c: Ctx, l: Look, a: Ahead, say: Says): string {
   const shown = [...new Set(parts)], rest = shown.length - 4; return say('isKept', { x: [...shown.slice(0, rest > 1 ? 4 : 5), ...(rest > 1 ? [say('andMore', { n: String(rest) }).toLowerCase()] : [])].join(', ') });
 }
 const NOTHING: AheadOut = { turn: '', gone: true, lang: 'en', title: '', status: '', saved: false, line: '', ways: { name: '', value: 'no', options: [] }, days: { title: '', before: '', after: '', rows: [], note: '' }, changes: { title: '', rows: [] }, chips: [] };
-const lookAt = (c: Ctx, id: Id): { r: Reply; l: Look; say: Says } | undefined => { const h = c.s.get(id), r = h && !isThing(h) ? h.reply as Reply | undefined : undefined, l = r?.look; return h && !isThing(h) && r && l && !lookGone(c, r) ? { r, l, say: saysIn(tongueIn(h.text ?? ''), c.today) } : undefined; };
+const lookAt = (c: Ctx, id: Id): { r: Reply; l: Look; say: Says } | undefined => { const h = c.s.get(id), r = h && !isThing(h) ? h.reply as Reply | undefined : undefined, l = r?.look; return h && !isThing(h) && r && l && !lookGone(c, r) ? { r, l, say: saysIn(c.today) } : undefined; };
 export const aheadViews: Pick<Impl<Views>, 'ahead'> = {
   ahead(c, { turn }) {
     const x = lookAt(c, turn); if (!x) return NOTHING; const { r, l, say } = x;
@@ -279,7 +278,7 @@ function pressed(c: Ctx, id: Id, l: Look, say: Says, s: string): Heard {
 }
 /** What came of a sentence that was said on the page of a look. undefined: it is not about the picture. Of two things that are said in one breath both are understood, or neither is done. */
 function hears(c: Ctx, id: Id, text: string): Heard {
-  const x = lookAt(c, id); if (!x || over(x.l, x.r, c)) return undefined; const own = tongueIn(text), say = own === 'en' ? x.say : saysIn(own, c.today), s = text.trim().replace(/[.!]+$/, ''); if (s.length > 160) return undefined;
+  const x = lookAt(c, id); if (!x || over(x.l, x.r, c)) return undefined; const { say } = x, s = text.trim().replace(/[.!]+$/, ''); if (s.length > 160) return undefined;
   // "I can do 2 more hours a day this week": longer days, reckoned like the way that is offered.
   const longer = ASKS.test(s) && !/^(?:(?:and |so )?what if|and if|if|agar|(?:y |¿y )?si|¿?qu[eé] tal si|e se|et si|und wenn|was wenn)(?!\p{L})/iu.test(s) ? undefined : moreHours(c, x.l, s);
   if (longer === 'puzzled') return { line: say('puzzled').split(/(?<=\.) /)[0] }; if (longer === 'most') return { line: say('moreMost', { n: say.hours(limitsOf(c.s).extra), m: say.hours(limitsOf(c.s).day) }) };
@@ -290,7 +289,7 @@ function hears(c: Ctx, id: Id, text: string): Heard {
   // When they work is said here too, and is no day that is offered.
   if (/(?<!\p{L})(?:work|working|office|kaam|duty|shift)(?!\p{L})/iu.test(s) && /\d.*\d/.test(s)) return undefined;
   if (NONE_ELSE.test(s) && !x.l.sure && (x.l.told?.length || knowsNothing(c, x.l))) return { look: tapped(x.l, 'sure')!, quiet: true };
-  const press = pressed(c, id, x.l, x.say, s) ?? (say.tongue !== x.say.tongue ? pressed(c, id, x.l, say, s) : undefined); if (press) return press;
+  const press = pressed(c, id, x.l, x.say, s); if (press) return press;
   // The last thing goes first. What was told here is a change like any other, and "undo" takes that back as it does everywhere.
   if (UNDO.test(s)) { const other = lastBeside(c, x.l, id), before = x.l.back ? undefined : lastStep(c, x.l), page = before?.undo, drawn = x.l.back ?? (page ? undefined : before?.look.back); if (other && (drawn ? other > (drawn.other ?? '') : (!page || other > page) && (!x.l.hours || c.s.undone(x.l.hours) || other > x.l.hours))) return undefined; const step = lastStep(c, x.l), told = step?.undo, hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : step && (!hours || !told || told > hours) ? step : hours ? { key: 'unhours' } : { line: say('open') }; }
   const parts = s.split(JOIN).filter(Boolean); if (parts.length < 2) return one(c, x.l, s, say);
@@ -332,7 +331,7 @@ function tells(c: Ctx, l: Look, s: string): boolean {
   const known = new Set([...l.wants.map((w) => w.name), ...[...c.s.things('task')].filter((t) => t.state === 'open').map((t) => t.name)].flatMap(words)); return words(s).some((w) => !EMPTY.has(w) && !known.has(w) && !FILL.test(w) && !LENGTH.test(w) && !/^\p{N}/u.test(w) && !WEEK.some((y) => y.test(w)));
 }
 function one(c: Ctx, l: Look, s: string, say: Says): Heard {
-  const same = (k: 'no' | 'asked') => allOf(k).some((y) => y.toLowerCase() === s.toLowerCase());
+  const same = (k: 'no' | 'asked') => wordOf(k).toLowerCase() === s.toLowerCase();
   if (NO.test(s) || same('no')) return { look: tapped(l, 'no')! }; if (YES.test(s)) return { key: l.way === 'no' ? 'leave' : 'keep' }; if (same('asked')) return { look: tapped(l, 'asked')! };
   const { a } = work(c, l), day = dayIn(s, c.today), taskOf = (h: Id): Id => { const r = c.s.get(h); return r && !isThing(r) && r.thing ? r.thing : h; }, base = l.way === 'no' ? work(c, { ...l, way: 'asked' }).a : a, no = { line: l.wants.length === 1 && !l.wants[0].at ? say('puzzled') : say('puzzled').split(/(?<=\.) /)[0] };
   const every = [...base.days.flatMap((d) => d.before.flatMap((p) => (p.id ? [{ id: taskOf(p.id), name: p.name!, day: d.day }] : []))), ...base.moved.map((m) => ({ id: taskOf(m.id), name: m.name, day: m.from.day }))], things = [...new Map([...every].reverse().map((t) => [t.id, t] as const)).values()].reverse(), said = new Set(words(s).filter((w) => !EMPTY.has(w)));
@@ -366,7 +365,7 @@ function one(c: Ctx, l: Look, s: string, say: Says): Heard {
   return (KEEP.test(s) || WAIT.test(s)) && few && !spare.length ? no : undefined;
 }
 /** What the answer to such a sentence says, when it was understood: the picture says the rest. */
-const seenLine = (c: Ctx, text: string): string => saysIn(tongueIn(text), c.today)('seen');
+const seenLine = (c: Ctx, text: string): string => saysIn(c.today)('seen');
 /** A sentence on the page of a look: what came of it, with the picture under it. `page`: the answer it was said under, where that is not the look itself. */
 export async function saidOn(o: { ctx(): Ctx; write: Pen['write']; change: Pen['change']; choose(id: Id, key: string): Promise<Done> }, own: Id, page: Id, of: Id, text: string): Promise<Reply | undefined> {
   const c = o.ctx(), x = lookAt(c, of), shows = { view: 'ahead' as const, in: { turn: of } }; if (!x || over(x.l, x.r, c)) return undefined;

@@ -10,7 +10,6 @@ import { currencyOf } from './place.ts';
 import { keep, type Statement, TooLong } from './saved.ts';
 import { pdfThread } from '@vidura/money/thread';
 import { isRepeat } from './bank.ts';
-import { repeatAsked } from './comes-again.ts';
 import type { Ctx } from './views/types.ts';
 
 type Rules = Pick<typeof import('./paper-rules.ts'), 'empty' | 'propose' | 'readPaper'> & Partial<Pick<typeof import('./paper-rules.ts'), 'Draft' | 'repeats'>>; type Banks = typeof import('./bank-papers.ts');
@@ -133,7 +132,7 @@ export function papersOf(o: Reader) {
   /** What keeps coming back, now that this paper is in: the largest of them is asked about, once. One at a time, and a no is never asked again. */
   const comes = (c: Ctx, mine: Rec[]): Rec[] => {
     if (!rules?.repeats || !rules.Draft || [...c.s.things('question')].some((q) => isRepeat(q) && q.state === 'open')) return [];
-    const k = life(c), d = new rules.Draft(k); for (const r of mine) if (!('gone' in r && r.gone)) d.set(r); const [one] = rules.repeats(k, d).sort((a, b) => b.n - a.n); return one ? [repeatAsked(c, one)] : [];
+    const k = life(c), d = new rules.Draft(k); for (const r of mine) if (!('gone' in r && r.gone)) d.set(r); const [one] = rules.repeats(k, d).sort((a, b) => b.n - a.n); return one && c.bank ? [c.bank.repeatAsked(c, one)] : [];
   };
   const goes = (w: Waiting): Done => {
     const c = o.ctx(), { paper } = w, id = paper.id ?? '', asks = weighed(c, w, 'questions').asks; if (asks && !w.counted) count(c, w);

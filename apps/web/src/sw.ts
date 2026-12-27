@@ -10,7 +10,7 @@ const PAGE = './';
 /** Addresses that open the same page: an invite, and the link for a second device. */
 const SAME = ['./i', './link'];
 /** Where Google comes back with a leave behind the `#`, which this file may see in the address it is asked for. It does nothing there: no answer, nothing kept, and the site itself gives the page, with the policy that belongs to it. */
-const NEVER = './calendar';
+const NEVER = ['./calendar', './g'];
 
 here.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELF).then((shelf) => shelf.addAll([new Request(PAGE, { cache: 'reload' }), ...FILES])));
@@ -43,7 +43,7 @@ here.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url), home = new URL('./', here.location.href);
   if (e.request.method !== 'GET' || url.origin !== home.origin) return;
   const asked = `./${url.pathname.slice(home.pathname.length)}`.replace(/^\.\/index\.html$|\.html$/, (x) => (x === '.html' ? '' : PAGE)), name = SAME.includes(asked) ? PAGE : asked;
-  if (asked.replace(/\/$/, '') === NEVER) return;
+  if (NEVER.includes(asked.replace(/\/$/, ''))) return;
   if (name === PAGE || FILES.includes(name)) e.respondWith(caches.open(SHELF).then(async (shelf) => (await shelf.match(name)) ?? fetch(e.request)));
   // The name of a file in here says what is in it, so another version's can be handed out as well.
   else if (name.startsWith('./assets/')) e.respondWith(caches.match(name).then((r) => r ?? fetch(e.request)));

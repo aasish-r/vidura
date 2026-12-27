@@ -119,7 +119,8 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
     if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };
   }
   // Decision 070: at the first thing kept in a browser, which may clear what it holds, and at the third on a phone. Only once there is a locked copy for a way in to open.
-  if (c.place.vault && !copied(c) && (!phone || over(c, 2))) {
+  if (c.place.own === 'google') { /* with Google as the one way in no other is offered (issue 171) */ }
+  else if (c.place.vault && !copied(c) && (!phone || over(c, 2))) {
     if (device.finger && !c.place.ways?.some((w) => w.stays)) { if (open(c, 'lock')) return { key: 'lock', line: say('askLock', lockWords(c.place.own), plain), button: L.offer.lock }; }
     else if (open(c, 'keep')) return { key: 'keep', line: say(device.home ? 'askKeep' : 'askPaper', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   } else if (device.home && !copied(c) && open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };

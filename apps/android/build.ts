@@ -5,7 +5,7 @@ import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
-import { site } from '../front/build.ts';
+import { page as withIds, privacy, site } from '../front/build.ts';
 import { POLICY } from '../front/policy.ts';
 
 /** The rules of the web page, with two changes. The page is served from inside the app, so Vidura's own address has to be named. And
@@ -31,11 +31,11 @@ const OLD = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const here = import.meta.dirname, web = join(here, '../web/dist'), assets = join(here, 'app/src/main/assets'), out = join(assets, 'public');
   if (!existsSync(join(web, 'index.html'))) throw new Error('build the web app first');
-  const host = site(readFileSync(join(here, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(here, '../front/android.json'), 'utf8')).hosts[0];
+  const made = site(readFileSync(join(here, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(here, '../front/android.json'), 'utf8'), readFileSync(join(here, '../front/google.json'), 'utf8')), host = made.hosts[0];
   rmSync(out, { recursive: true, force: true });
   // The service worker keeps a web page working without a connection. In the app every file is on the phone already.
   cpSync(web, out, { recursive: true, filter: (f) => !/[\\/](sw\.js|\.vite|app\.webmanifest|apple-touch-icon\.png)$/.test(f) });
-  for (const f of ['index.html', 'privacy.html']) writeFileSync(join(out, f), page(readFileSync(join(web, f), 'utf8'), policy(host)));
+  for (const f of ['index.html', 'privacy.html']) writeFileSync(join(out, f), page(f === 'index.html' ? withIds(readFileSync(join(web, f), 'utf8'), { way: made.way }, host) : privacy(readFileSync(join(web, f), 'utf8'), { way: made.way }), policy(host)));
   writeFileSync(join(assets, 'rules.txt'), policy(host));          // for the workers: MainActivity sends it with each script
   writeFileSync(join(out, 'old.html'), OLD);
   await build({ configFile: false, logLevel: 'warn', build: {

@@ -9,8 +9,8 @@ export { answerRepeat, repeatAsked, repeated } from './comes-again.ts';
 
 const known = (c: Ctx, unit: string) => ({ s: c.s, me: c.w.me, pack: packOf(unit), today: c.today });
 /** "For you, or a gift?", as it is drawn (Entries): one entry at the most, and none after one was answered today. */
-export function unsure(c: Ctx): { id: Id; options: { key: string; label: string }[] } | undefined {
-  const unit = accountUnit(c.s); if (!unit) return undefined; const k = known(c, unit), d = doubt(k, askedOn(k)); return d && { id: d.id, options: d.ways.map((x) => ({ key: x.line, label: x.name })) };
+export function unsure(c: Ctx): { id: Id; asks: { text: string; options: { key: string; label: string }[] } } | undefined {
+  const unit = accountUnit(c.s); if (!unit) return undefined; const k = known(c, unit), d = doubt(k, askedOn(k)); return d && { id: d.id, asks: { text: 'For you, or a gift?', options: d.ways.map((x) => ({ key: x.line, label: x.name })) } };
 }
 /** What an entry was for, tapped: it goes to that line, and the shop is remembered. */
 export const taught = (c: Ctx, h: Happening, unit: string, into: Id): Rec[] => teach(known(c, accountUnit(c.s) ?? unit), h.id, into, { id: `${TAP}${h.id}`, at: c.now });

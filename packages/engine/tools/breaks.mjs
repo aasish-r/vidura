@@ -20,6 +20,10 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['with Google as the way in a key on paper stands under You', 'packages/engine/src/answers/you.ts', '...(google ? [] :', '...(false ? [] :', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['with Google as the way in the bell asks for the key on paper', 'packages/engine/src/answers/bell.ts', "!!c.place.eight && c.place.own !== 'google'", '!!c.place.eight', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['with Google as the way in a lock or a key on paper is offered', 'packages/engine/src/answers/first.ts', "if (c.place.own === 'google')", 'if (false)', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['a device that is shut out is not said to come in again with its Google account', 'packages/engine/src/answers/you.ts', 'byGoogle(c) ? L.keys.byGoogle.lost : L.keys.lost', 'L.keys.lost', 'keys', 'where Google is the one way in, no page and no bell'],
   ['a day that is none is taken for a day', 'packages/phone/src/google.ts', 'return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === day;', 'return !Number.isNaN(t);', '../phone/google', 'not of the right shape'],
   ['nobody hears with which number Google refused', 'packages/phone/src/google.ts', '{ no: r.status === 200 ? 0 : r.status }', '{ no: 0 }', '../phone/google', 'one page that does not come'],
   ['a browser\'s reading of Google stands beside the phone\'s', 'packages/engine/src/inbox.ts', 'if (google && [...c.s.haps()].some(', 'if (false && [...c.s.haps()].some(', 'calendar', 'where a phone brings the calendar'],
@@ -497,7 +501,7 @@ const BREAKS = [
   ['the name of a kind becomes the name of the shop', 'packages/engine/src/deeds.ts', "if (into && !r.effects.some((e) => e.thing === into)) {", "if (into === '') {", 'money-rows', 'the shop keeps its name'],
   ['a gift is asked about again and again on one day', 'packages/engine/src/bank-told.ts', "doubt(k, askedOn(k))", "doubt(k, false)", 'money-rows', 'For you, or a gift'],
   ['an answer that was tapped is asked again', 'packages/engine/src/bank-told.ts', "{ id: `${TAP}${h.id}`, at: c.now }", "{ id: `${TAP}${h.id}` }", 'money-rows', 'For you, or a gift'],
-  ['what the bank told is known only until the app is closed', 'packages/engine/src/host.ts', "if (!over && !bank && toldByBank(ctx())) busy(", "if (over && !bank) busy(", 'money-rows', 'after the app was opened again'],
+  ['what the bank told is known only until the app is closed', 'packages/engine/src/host.ts', "if (!over && !bank && repeatWaits(ctx())) busy(", "if (over && !bank) busy(", 'money-rows', 'after the app was opened again'],
   ['a payment that keeps coming is drawn ahead without a yes', 'packages/engine/src/comes-again.ts', "const made = key === 'yes' ?", "const made = key ?", 'money-rows', 'three months in a row'],
   ['a no to what keeps coming is asked again', 'packages/engine/src/comes-again.ts', "state: 'done', closed: c.now, question: { ...q.question!, answer: key }", "question: { ...q.question!, answer: key }", 'money-rows', 'three months in a row'],
   // Money for a plan (decision 204).

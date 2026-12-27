@@ -130,6 +130,8 @@ export class Lock {
     }
     return k
   }
+  /** What a reader without a ring gets (reader.ts): it opens the boxes of today's key, and leads to no older one and to none that comes. */
+  get reading(): { epoch: number; key: Bytes } { return { epoch: this.epoch, key: this.#for(this.epoch) } }
   seal(place: Place, plain: Bytes): Bytes { return sealWith(this.#for(this.epoch), this.epoch, this.space, place, plain) }
   open(place: Place, box: Bytes): Bytes {
     const epoch = epochOf(box)

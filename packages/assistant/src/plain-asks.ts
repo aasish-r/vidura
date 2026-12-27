@@ -9,7 +9,8 @@ import { plainVoice } from './confirm.ts';
 import { dateAlone, oneDay, placesIn } from './days-said.ts';
 import { say, type Voice } from './lines.ts';
 import { seven } from './seven.ts';
-import { ask, commit, daysFor, dayTyped, nothing, turn } from './turn.ts';
+import { dayTyped } from './day-typed.ts';
+import { ask, commit, daysFor, nothing, turn } from './turn.ts';
 import { hoursIn } from './which.ts';
 
 // en, hi, es, pt, fr, de, it

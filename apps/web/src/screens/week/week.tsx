@@ -2,6 +2,7 @@ import { useSignal } from '@preact/signals';
 import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status, useStill } from '../../engine.ts';
+import { CalendarOffer, CalendarRead } from '../../parts/calendar-line.tsx';
 import { BackBar, Page, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { Timetable } from '../../parts/timetable.tsx';
@@ -17,7 +18,8 @@ function OneWeek({ day, beside }: { day: string; beside?: boolean }) {
   return (
     <Page ready={!!v && !still?.old} date={v?.title}>
       {!wide.value && <BackBar right={COPY.timetable} />}
-      {v && <header class="week-head"><h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>{v.line && <Voice>{v.line}</Voice>}</header>}
+      {v && <header class="week-head"><h1 class="date" tabIndex={-1} data-lead>{v.title}</h1><CalendarRead v={v.calendar} />{v.line && <Voice>{v.line}</Voice>}</header>}
+      {v && <CalendarOffer v={v.calendar} />}
       {v && <Movable key={v.days[0].day} v={v} chosen={beside ? day : undefined} />}
     </Page>
   );

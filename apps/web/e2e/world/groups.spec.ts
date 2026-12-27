@@ -46,8 +46,9 @@ test('from an empty app: a group is made, somebody comes in by the link and the 
 });
 test('whoever leaves the page of an invite takes the link back, and a no on either side lets nobody in', async ({ browser }) => {
   const a = await person(browser), b = await person(browser), meera = a.page, arjun = b.page; await makes(meera, 'Flat 402', 'Meera');
-  await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); await button(meera, /^Flat 402|^Group/).first().click().catch(() => meera.goBack()); await goes(meera, '#/groups');
+  await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); const first = await linkOf(meera); await goes(meera, '#/groups'); await expect(says(meera, 'Each one is separate.')).toBeVisible();
   const goesIn = async (link: string) => { await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('What the others call you').fill('Arjun'); await button(arjun, 'Join').click(); };
+  await goesIn(first); await arjun.waitForTimeout(4000); await expect(arjun.locator('[data-digits]'), 'nobody stands behind the first link any more').toHaveCount(0); await expect(meera.locator('[data-digits]')).toHaveCount(0);
   await meera.getByRole('link', { name: /Flat 402/ }).click(); await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); await goesIn(await linkOf(meera)); await digits(meera); await digits(arjun); await button(meera, 'No, stop').click(); await expect(says(meera, 'Stopped. Nobody was let in.')).toBeVisible(SLOW);
   await button(arjun, 'Yes, the same').click(); await expect(says(arjun, /said no|did not find each other/)).toBeVisible(SLOW); await seen(arjun, 'r12-no'); await goes(arjun, '#/groups'); await expect(says(arjun, 'Each one is separate.')).toBeVisible(); await expect(arjun.getByRole('link', { name: /Flat 402/ })).toHaveCount(0);
   await a.context.close(); await b.context.close();
@@ -55,4 +56,11 @@ test('whoever leaves the page of an invite takes the link back, and a no on eith
 test('while groups are switched off no page speaks of them, and their addresses open the day', async ({ browser }) => {
   const context = await browser.newContext(usual), page = await context.newPage(); await page.goto(at(`i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
   for (const h of ['#/groups', '#/group/x', '#/join', '#/groupOut/x/y']) { await goes(page, h); await expect.poll(() => new URL(page.url()).hash, h).toBe('#/'); } await goes(page, '#/you'); await expect(says(page, 'Forget everything')).toBeVisible(); await expect(page.locator('main')).not.toContainText('groups'); await goes(page, '#/tasks'); await expect(page.getByRole('link', { name: /Personal/ })).toBeVisible(); await expect(page.getByRole('link', { name: /Shared/ })).toHaveCount(0); await context.close();
+});
+test('with two groups a sentence that names none is asked about, and nothing is shared before; an answer says which group it is from, and whose words they are', async ({ browser }) => {
+  const a = await person(browser), page = a.page; await makes(page, 'Flat 402', 'Meera'); await makes(page, 'Parents', 'Meera'); await goes(page, '#/groups'); await seen(page, 's1-list'); await expect(page.locator('.group-row')).toHaveCount(2);
+  await say(page, 'Add milk to our list'); for (const x of ['Flat 402', 'Parents', 'Only mine']) await expect(button(page, x)).toBeVisible(); await seen(page, 's2-whose'); await goes(page, '#/tasks/shared'); await expect(says(page, 'Nothing is open in your groups.')).toBeVisible();
+  await say(page, 'Add eggs to our list'); await button(page, 'Parents').click(); await expect(page.locator('.shared-row')).toContainText('Eggs', SLOW); await seen(page, 's3-chosen'); await goes(page, '#/tasks/shared'); await expect(page.locator('.group-head')).toHaveText(/Parents/); await expect(page.locator('.shared-row')).toHaveCount(1);
+  await say(page, 'Tell Parents Mr Rao came for the geyser'); await say(page, 'What did Parents say about the geyser?'); await expect(page.locator('.from-group')).toContainText('geyser', SLOW); await expect(page.locator('main')).toContainText('From Parents'); await expect(page.locator('main')).toContainText('Only the people in Parents see this.'); await seen(page, 's4-answer');
+  await a.context.close();
 });

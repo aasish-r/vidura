@@ -1,10 +1,10 @@
 /* The pages about groups. Comes with them. */
-.faces { flex: none; display: flex; align-items: center; min-width: 26px; }
+.faces { flex: none; display: flex; align-items: center; min-width: 30px; }
+.faces:empty { display: none; }
 .faces i { box-sizing: border-box; width: 26px; height: 26px; margin-right: -4px; display: grid; place-items: center; border: 1px solid var(--edge-button); border-radius: 13px; background: var(--surface); color: var(--ink); font: var(--type-label-strong); font-style: normal; }
 .faces span { padding-left: 8px; font: var(--type-label); color: var(--ink-2); }
 .group-row { min-height: 64px; }
 .group-row .row-in { min-height: 64px; }
-.group-row:has(.faces i + i, .icon) .faces { min-width: 34px; }
 section:has(> .rows > .group-row .faces i:nth-child(3)) .faces { min-width: 74px; }
 .shared-in { display: flex; align-items: flex-start; gap: 12px; }
 .shared-in .row-in { flex: 1; min-width: 0; min-height: 44px; }

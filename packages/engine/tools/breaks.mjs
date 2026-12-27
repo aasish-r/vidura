@@ -803,6 +803,7 @@ const BREAKS = [
   ['what I call a group goes to the group', 'packages/engine/src/shelf.ts', 'note(sid, { called: line(as, 80) });', 'note(sid, { called: line(as, 80) }); const x = by(sid); change(x, (s) => s.commit(own(sid), [{ ...s.find(NAME)!, text: as }]));', 'shelf-say', 'no group learns of another'],
   ['all of a private thing goes to the others', 'packages/engine/src/shelf.ts', 'SHARED.flatMap((f) => (t[f] === undefined ? [] : [[f, t[f]]]))', 'Object.keys(t).flatMap((f) => (t[f] === undefined ? [] : [[f, t[f]]]))', 'shelf', 'nothing but the seven fields'],
   ['a lost device says that its person was taken out', 'packages/engine/src/shelf.ts', '&& at?.all.includes(at.me)', '', 'shelf', 'goes from the shelf when it goes from their own vault'],
+  ['whoever was taken out goes on reading that they are in it', 'packages/engine/src/shelf.ts', 'if (changed) for (const x of open.values()) delete x.at; ', '', 'groups', 'is told on the page that stands open'],
   ['words written apart are not shown', 'packages/engine/src/shelf.ts', '...(also.length ? { also } : {})', '', 'shelf', 'two write apart both stand'],
   ['the tables of a shelf are those of the records', 'packages/engine/src/shelf-sql.ts', '`shelf${n}_${x}`', 'x', 'shelf', 'stand apart from the records'],
   ['a medicine that is named goes to others', 'packages/assistant/src/shelf-said.ts', '&& !namesOne(words)', '', '../assistant/shelf-said', 'about a body, about money'],

@@ -2334,8 +2334,10 @@ const BREAKS = [
   ['after a refused correction every sentence is lost until midnight', 'packages/engine/src/turns.ts', "(changed?.changed ?? []).flatMap(", "changed!.changed.flatMap(", 'one-device', 'every sentence that follows'],
   ['the old button of a second question sets what was stopped', 'packages/assistant/src/turn.ts', "for (const q of [hour.question, ...hour.question.next ?? []])", "for (const q of [hour.question])", 'one-device', 'of the second question'],
   ['an hour that is gone is replaced all the same', 'packages/assistant/src/turn.ts', "|| (dose.replaces && !h.me.medicines?.some(", "|| (!dose.replaces && !h.me.medicines?.some(", 'one-device', 'of the second question'],
-  ['"every day" of the one tablet is said of the other', 'packages/assistant/src/keeps-days.ts', "everyDaySaid(parts.length > 1 ?", "everyDaySaid(parts.length < 1 ?", 'one-device', 'keeps its Sundays'],
+  ['"every day" of the one tablet is said of the other', 'packages/assistant/src/keeps-days.ts', "if (parts.length < 2) return true;", "return true;", 'one-device', 'of another thing it is not'],
   ['any word beside "tablet" is the name of one', 'packages/assistant/src/none-yet.ts', "namesOne(name) && !saysMedicine(name) : KIND.test(name))", "namesOne(name) && !saysMedicine(name) : saysMedicine(name))", 'one-device', 'are no names'],
+  ['a yes sets a tablet that never rings', 'packages/assistant/src/keeps-days.ts', "x && comes(x.often,", "x && ((..._: unknown[]) => true)(x.often,", 'one-device', 'before the next own day'],
+  ['"every morning" sets the evening', 'packages/assistant/src/turn.ts', ": !part && p.at?.length ?", ": p.at?.length ?", 'one-device', 'never sets the evening'],
   // "Nothing was changed", also when the disk is gone (025)
   ['the disk is gone, and nobody is told', 'packages/engine/src/host.ts', 'vault?.reopened(); } catch { drift(); }', 'vault?.reopened(); } catch { /* */ }', 'adrift', 'takes nothing and gives nothing'],
   ['half of a change is drawn', 'packages/engine/src/host.ts', 'soon = undefined; if (adrift) return;', 'soon = undefined;', 'adrift', 'takes nothing and gives nothing'],

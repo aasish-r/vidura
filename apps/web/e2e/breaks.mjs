@@ -287,6 +287,8 @@ const BREAKS = [
   ['the key at Google does not open what is sealed', 'src/google-key.ts', "sealed: await of('sealed')", 'sealed: crypto.getRandomValues(new Uint8Array(32))', 'what is sealed opens with it too', 'world'],
   ['the line about records on their way stays when they are here', 'src/screens/keys/asked.tsx', "if (comes.value && status.value?.sync === 'synced')", 'if (false)', 'whose records come a moment later', 'world'],
   ['a day from before the records came is shown once more', 'src/engine.ts', 'whole = true; last.clear();', 'whole = true;', 'whose records come a moment later', 'world'],
+  ['a link opens nothing for somebody who is in already', 'src/invited.ts', 'if (onlyGoogle && !away) {', 'if (false) {', 'for somebody who is signed in already', 'world'],
+  ['the word of a link is lost on the way in with Google', 'src/google-flow.ts', 'await hold(k); /* a code', 'await hold(k); here.done(); /* a code', 'keeps its word for whoever comes in', 'world'],
   ['the button comes back for a moment after a sign-in that worked', 'src/app.tsx', 'if (onlyGoogle && (cameBack.value ?', 'if (onlyGoogle && !status.value && (cameBack.value ?', 'on a slow phone nothing after Google', 'world'],
   ['another account gets a key for records that Google opens', 'src/google-flow.ts', 'if (now!.google) return', 'if (false) return', 'no other folder gets a key for them', 'world'],
   ['a second key goes into a folder that opens other records', 'src/google-flow.ts', "return d.ok ? { ok: false, line: G.others, other: true } : said(d);", 'break;', 'gets no second key beside them', 'world'],

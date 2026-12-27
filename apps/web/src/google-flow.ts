@@ -35,7 +35,7 @@ export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Pro
   }
   if (!vault) {
     // The newest first. One that opens nothing any more is passed over: its records were forgotten. A server that does not answer is no such thing.
-    for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'enter', with: t })); if (d.ok) { await hold(k); here.done(); return d.whole ? { ok: true, line: G.back } : { ...said(d), comes: true }; } if (!d.nothing) return said(d); }
+    for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'enter', with: t })); if (d.ok) { await hold(k); /* a code that came with them may open something more: `startInvite` asks */ return d.whole ? { ok: true, line: G.back } : { ...said(d), comes: true }; } if (!d.nothing) return said(d); }
     const code = await here.code(); if (!code) return nothing(keys);
     await here.begins(true); const d = await step({ step: 'invite', code }); if (!d.ok) { if (d.used) { here.done(); return { ok: false, line: G.used }; } return said(d); }
     vault = (await step({ step: 'ask' })).ask?.user; if (!vault) return { ok: false, line: d.line ?? COPY.keys.failed }; here.done();                // no connection: the invite is kept, and used later

@@ -580,14 +580,18 @@ class Filing {
   /** The money was to go to a plan, and there is no such plan, or it was no money. Nothing is changed, and that is said. */
   private stayed?: true;
   /** "It was for the Goa trip, not the website": the money goes over to that plan, and an entry that was called after the old one is called after this one. What was only spent hangs on it from then on. False: it was no money that went out. */
-  private toPlan(r: Rec, id: Id): boolean {
-    const on = this.c.s.find(id); if (!on || isThing(r)) return false; const had = r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit)); if (had?.thing === id) { this.same = true; return true; }
+  private toPlan(r: Rec, id: Id, part = false): boolean {
+    const on = this.c.s.find(id); if (!on) return false;
+    // "Move it to the website project": the task or the note hangs there, and keeps its words (#160). A medicine hangs on nothing.
+    if (isThing(r)) { if (!part || r.id === id || !['task', 'note', 'rhythm'].includes(r.role) || isDose(this.c.s, r)) return false; if (r.parent === id) this.same = true; else this.change([{ ...r, parent: id }]); return true; } const had = r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit)); if (had?.thing === id) { this.same = true; return true; }
     const out = r.effects.filter((e) => e.kind === 'moves' && isMoney(e.unit) && this.d.isSpend(e.thing)), unit = out[0]?.unit, old = had && this.c.s.find(had.thing)?.name; if (!had && (!unit || out.some((e) => e.unit !== unit))) return false;
     this.change([{ ...r, effects: had ? r.effects.map((e) => (e === had ? { ...e, thing: id } : e)) : [...r.effects, { thing: id, kind: 'serves', n: out.reduce((n, e) => n + e.n!, 0), unit: unit! }], ...(old && fold(r.text ?? '') === fold(old) ? { text: on.name } : {}) }]); return true;
   }
   private correct(x: Deed): void {
     const { c } = this, id = x.id, rec = id ? this.d.get(id) : undefined; if (!id || !rec) return; if (onlyWhose(x) && isDose(c.s, rec)) return; 
-    if (x.on) { if (!this.toPlan(rec, x.on.id)) { this.stayed = true; return; } if (!x.money && !x.when.day && !x.when.at) return; const { on: _, ...more } = x; this.correct({ ...more, what: '' }); return; }
+    // "That was not a note, it is a task."
+    if (x.as && x.as !== 'part') { if (!isThing(rec) || !['task', 'note'].includes(rec.role)) this.stayed = true; else if (rec.role === x.as) this.same = true; else this.change([x.as === 'note' ? { ...rec, role: 'note', text: rec.text ?? rec.name, ...(rec.parent === 'personal' || rec.parent === 'work' ? { parent: undefined } : {}) } : { ...rec, role: 'task', parent: rec.parent ?? this.parent(rec.name) }]); return; }
+    if (x.on) { if (!this.toPlan(rec, x.on.id, x.as === 'part')) { this.stayed = true; return; } if (!x.money && !x.when.day && !x.when.at) return; const { on: _, ...more } = x; this.correct({ ...more, what: '' }); return; }
     const w = x.when, r = x.who ? this.others(rec, x.who) : rec;
     if (!x.who && isThing(r) && x.what && !isDose(c.s, r) && !x.money && !w.day && !w.at && !x.repeat && [r.name, r.text ?? ''].some((s) => fold(s.trim()) === fold(x.what!.trim()))) { this.same = true; return; }
     if (x.who && !x.what && !x.money && !x.measure && !w.day && !w.at && !x.repeat) { if (r !== rec) this.change([r]); return; }

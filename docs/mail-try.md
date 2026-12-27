@@ -39,7 +39,7 @@ With `"mailFor": "try"` nobody is offered anything. Only a browser that has once
 | --- | --- | --- |
 | At Google: `redirect_uri_mismatch` | The address differs by a letter or a stroke, or Google does not know it yet | You |
 | "I found no mail from a bank ..." | Your bank writes to another address, or not at all. What helps stands beneath it | You |
-| Mails "that I could not read" | A wording that no rule knows. Tell us the bank and what the mail was about, in your own words | V2 |
+| Mails that "I could not read for certain" | A wording that no rule knows. Tell us the bank and what the mail was about, in your own words | V2 |
 | "Google sent an answer that this window did not ask for" | More than ten minutes went by at Google, or it came back in another window. Tap *Connect* again | You |
 | Step 1 shows no such line | The version with the id is not online yet | The lead |
 

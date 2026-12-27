@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import type { Out } from '@vidura/engine';
+import { useEffect, useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useStill, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
@@ -13,7 +14,6 @@ import { Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { go } from '../../router.ts';
 import { choose } from './choose.ts';
 import { mondayOf, plus } from './days.ts';
-import { useEffect, useRef } from 'preact/hooks';
 
 /** The timetable. `beside`: on a laptop it stands beside a day, which is then the chosen one. */
 export function WeekScreen({ day = status.value?.dayAt, beside }: { day?: string; beside?: boolean }) {
@@ -22,7 +22,7 @@ export function WeekScreen({ day = status.value?.dayAt, beside }: { day?: string
 function OneWeek({ day, beside }: { day: string; beside?: boolean }) {
   const still = useStill('week', { day: mondayOf(day) }), v = still?.out, mon = v?.days[0].day, d = useView('different', { day: mon ?? mondayOf(day) }), turned = useRef(false);
   // Another week is no other page: the arrow that was pressed stays under the finger, and whoever listens hears which week it is. Beside a day, that day is said already.
-  const turn = (n: number) => { const to = plus(day, 7 * n); if (beside) choose(to); else { turned.current = true; go({ to: 'week', day: to }, { replace: true }); } };
+  const turn = (n: number) => { const to = plus(day, 7 * n); if (beside) choose(to); else { turned.current = true; go({ to: 'week', day: to }, { still: true, replace: true }); } };
   useEffect(() => { if (turned.current && v && !still?.old) { turned.current = false; announce(v.title); } }, [v?.title, still?.old]);
   return (
     <Page ready={!!v && !still?.old} date={v?.title}>

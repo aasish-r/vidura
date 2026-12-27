@@ -42,7 +42,7 @@ const received = (damage: (s: Store) => Rec[]) => { const mine = meera(), other 
 /** As somebody writes it who does not think of a circle. */
 const simply = (s: Store, t: Thing): number => { let n = 0; for (let q: Thing | undefined = t; q; q = s.find(q.parent)) if (++n > 10_000) assert.fail(`no way up from ${t.id} ends`); return n; };
 for (const [what, damage] of [['itself', (s: Store) => circles(s, 1)], ['one other', (s: Store) => circles(s, 2)], ['two others', (s: Store) => circles(s, 3)], ['things of every other kind', mixed], ['itself in every field that names another', itself]] as const) test(`every page opens when each thing stands under itself by way of ${what}, received and opened again`, { timeout: 60_000 }, async () => {
-  await comes('ahead'); assert.deepEqual([...new Set([...ALL.map(([v]) => v), 'ahead'])].sort(), Object.keys(everyView()).sort(), 'all of them');
+  await comes('ahead'); await comes('different'); assert.deepEqual([...new Set([...ALL.map(([v]) => v), 'ahead'])].sort(), Object.keys(everyView()).sort(), 'all of them');
   const got = received(damage), sql = nodeSql(), life = load(sql, at, () => 'aaaa'); life.store.join(got.snapshot()); save(sql, life);
   const acts = [{ do: 'choice', what: 'take on the Meridian website, 14 hours', gloss: '', who: '', amount: '', day: '', time: '', until: '2026-12-24', repeat: '' }], relay = async (job: string) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' });
   for (const e of [engine({ records: got, relay }), engine({ sql, relay })]) {

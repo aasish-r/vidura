@@ -35,7 +35,7 @@
 .week-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; padding-bottom: 12px; }
 .week-head > * { grid-column: 1 / -1; }
 .week-head > .date { grid-column: 1; }
-.other-weeks { grid-row: 1; grid-column: 2; display: flex; padding-right: 6px; }
+.other-weeks { grid-row: 1; grid-column: 2; display: flex; margin-block: -6px; padding-right: 6px; }
 .other-weeks button { display: grid; place-items: center; width: 44px; height: 44px; }
 .week-head .voice { padding: 0 20px; }
 .timetable { --minute: calc(26px / 60); display: grid; grid-template-columns: 27px repeat(7, minmax(0, 1fr)); gap: 3px; padding: 0 16px; }
@@ -78,6 +78,8 @@
 .week-list { display: none; padding: 0 20px; }
 /* What was different: the name, what it was, and what is usual */
 .week-days ~ .card.different { margin-top: 12px; }
+.laptop .week-days ~ .card.different { max-width: 640px; margin-left: 46px; }
+.laptop .other-weeks { margin-block: -6px -14px; padding-right: 0; }
 .different h2 { font: var(--type-card); margin-bottom: 4px; }
 .different table { width: 100%; border-collapse: collapse; font: var(--type-second); font-variant-numeric: tabular-nums; }
 .different th { font-weight: 400; text-align: start; }

@@ -11,11 +11,11 @@ const test = base.extend<{ wide: undefined }, { look: Look }>({ look: ['light', 
 const now = (more: Partial<CardRow['now']>): CardRow['now'] => ({ name: '', dose: '', who: '', whoName: '', times: [], on: [], from: '2026-12-28', ...more });
 const row = (key: string, how: CardRow['how'], more: Partial<CardRow>): CardRow => ({ key, how, now: now({}), unsure: [], lacks: [], ...more });
 const ROWS: CardRow[] = [
-  row('m1', 'set', { now: now({ name: 'Telma', dose: '40 mg', times: ['09:00'] }) }),
+  row('m1', 'set', { now: now({ name: 'Telma 40 mg', times: ['09:00'] }) }),
   row('m2', 'set', { now: now({ name: 'Ecosprin', who: 'amma', whoName: 'Amma', times: ['21:00'], until: '2027-01-02' }), unsure: ['until'] }),
   row('m3', 'set', { now: now({ name: 'Xyzol' }), lacks: ['times'], unplaced: 'after the walk' }),
-  row('m4', 'change', { of: 'metformin', now: now({ name: 'Metformin', dose: '500 mg', times: ['08:00', '21:00'] }), before: now({ name: 'Metformin', dose: '500 mg', times: ['14:00', '20:00'] }) }),
-  row('m5', 'end', { of: 'pan', now: now({ name: 'Pan', dose: '40', times: ['07:00'] }), before: now({ name: 'Pan', dose: '40', times: ['07:00'] }) }),
+  row('m4', 'change', { of: 'metformin', now: now({ name: 'Metformin 500 mg', times: ['08:00', '21:00'] }), before: now({ name: 'Metformin 500 mg', times: ['14:00', '20:00'] }) }),
+  row('m5', 'end', { of: 'pan', now: now({ name: 'Pan 40', times: ['07:00'] }), before: now({ name: 'Pan 40', times: ['07:00'] }) }),
 ];
 const open = async (page: Page, rows: CardRow[]) => { await stands(page, 'turn', { id: 'one', said: 'Doctor changed everything today', at: 'Monday, 18:00', state: 'asking', became: [], question: { text: 'Is this right? Nothing changes before you say so.', options: [{ key: 'look', label: 'Look at it' }, { key: 'leave', label: 'Not now' }] }, medicines: { rows, today: '2026-12-28', people: [{ id: 'amma', name: 'Amma' }, { id: 'kiran', name: 'Kiran' }] } }); await page.goto('/?demo#/turn/one'); await expect(page.locator('.medicine-card')).toHaveCount(1); await expect(page.locator('.medicine-one')).toHaveCount(rows.length); };
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -33,6 +33,10 @@ test('a whole prescription in lines: only what is missing or not sure is open, a
 });
 test('a single medicine is one line and two buttons', async ({ page }, info) => {
   await open(page, [ROWS[0]]); await expect(line(page, 0)).toHaveText('Telma 40 mg · 09:00, every day'); await expect(page.getByRole('button', { name: 'Right', exact: true })).toBeEnabled(); await shoot(page, info.project.name, 'MedicineCardOne', false);
+});
+test('one for when it is needed asks for no hour, and says that it never rings; two amounts of one medicine are two lines', async ({ page }) => {
+  await open(page, [row('m1', 'set', { now: now({ name: 'Dolo 650', needed: true }) }), row('m2', 'set', { now: now({ name: 'Warfarin', dose: '3 mg', times: ['20:00'], on: [1, 3, 5] }) }), row('m3', 'set', { now: now({ name: 'Warfarin', dose: '2 mg', times: ['20:00'], on: [0, 2, 4, 6] }) })]);
+  await expect(line(page, 0)).toHaveText('Dolo 650 · only when needed, never rings'); await expect(line(page, 1)).toHaveText('Warfarin, 3 mg · 20:00, Mon, Wed, Fri'); await expect(line(page, 2)).toHaveText('Warfarin, 2 mg · 20:00, Tue, Thu, Sat, Sun'); await expect(page.getByRole('button', { name: 'Right', exact: true })).toBeEnabled();
 });
 test('it is heard as well as seen, shut and open', async ({ page }) => {
   await open(page, ROWS); const all = async () => (await new AxeBuilder({ page }).include('.medicines').analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`); expect(await all()).toEqual([]);

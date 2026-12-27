@@ -19,8 +19,8 @@ async function life(told: string[], o: { now?: string } = {}) {
 const NAMES = 'Asha Kiran Divya Arjun Meera Ravi Priya Rohan Sunita Vikram Leela Farid Tara Imran Nadia'.split(' ');
 const ask = async (told: string[], s: string) => { using l = await life(told); return (await l.say(s)).line; };
 
-test('the questions of the set are answered whole, without a model, in English, Hinglish, Hindi and Telugu', async () => {
-  const rows = readFileSync(new URL('../../../evals/own-days/own-days.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { text: string; line?: string; own?: true }), wrong: string[] = []; assert.equal(rows.length, 62);
+test('the questions of the set are answered whole, without a model', async () => {
+  const rows = readFileSync(new URL('../../../evals/own-days/own-days.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { text: string; line?: string; own?: true }), wrong: string[] = []; assert.equal(rows.length, 32);
   for (const { text, line } of rows) { using l = await life([...WEEK, WORK]); const t = await l.say(text); if (/did not understand|Samajh nahi/.test(t.line ?? '') || (line && t.line !== line)) wrong.push(`${text}\n  is:   ${t.line}\n  want: ${line}`); assert.deepEqual(l.jobs, []); }
   assert.deepEqual(wrong, []);
 });

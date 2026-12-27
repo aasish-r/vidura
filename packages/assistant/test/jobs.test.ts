@@ -12,7 +12,7 @@ import { leaks, Mask, sealed } from '../src/mask.ts';
 import { body, reply, units, worst } from '../src/relay.ts';
 import { fixedLine, misspoken, quiet, told } from '../src/costs.ts';
 import { lineFaults } from '../src/check.ts';
-import { type Voice, voiceFor } from '../src/lines.ts';
+import { type Voice, theirVoice } from '../src/lines.ts';
 import { strays } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me } from './phone.ts';
@@ -192,7 +192,6 @@ test("the fixed line reads core's facts as core writes them, and names every cos
   assert.equal(fixed([{ k: 'skipped', name: 'Gym' }], [{ k: 'without', name: 'Dinner with Asha' }]), 'If you do, gym is left out this time. If not, you miss the dinner with Asha.'); assert.equal(fixed([{ k: 'skipped', name: 'Gym' }], [{ k: 'without', name: 'Dinner with Asha' }], undefined, { said: 'dinner with Asha?' }), 'If you do, gym is left out this time.');
   // Nothing moves: that is not said. A title with a mark in it, or an order in the middle of Hindi, is quoted. Grief: one thing, softly, and no money.
   assert.equal(fixed([]), 'There is time for it, madam.'); assert.equal(fixed([{ k: 'skipped', name: 'Review: Q4 plan' }]), 'If you do, the review is left out this time.');
-  assert.equal(fixed([{ k: 'moved', name: 'Call Amma', ...to }, { k: 'less', name: 'the car loan', n: 200000 }], [], { address: '', lang: 'hi' }), 'Haan ho to car loan chukane ke liye ₹2000 kam rahenge aur "Call Amma" ka din Saturday ho jayega.');
   assert.equal(fixed([{ k: 'fund', name: 'the stock money', n: 650000 }, { k: 'moved', name: "Otieno's delivery", ...to }], [], undefined, { lost: true }), "Otieno's delivery can move to Saturday and ₹6500 comes out of the stock money.");
 });
 test("a line may not speak like a scheduler, shrink a debt, or tell them the clash they told", () => {
@@ -218,7 +217,7 @@ test('"you two" counts nobody, and an order somebody gave themselves is not ours
 test('a line in another language than the question is not shown', () => {
   assert.ok(strays('La revisión de la moto vence el 12 de marzo, según lo que dijiste.', 'it')); assert.ok(strays('El turno es a la misma hora que la cresima.', 'it')); assert.ok(strays('The sleepover takes the place of the climbing club.', 'it')); assert.ok(strays('Nahi to subah ki bus roz neend leti rahegi.', 'en'));
   for (const [s, l] of [['La revisione scade il 12 marzo.', 'it'], ['Cycle ke {F1} ghar ke fund se jayenge.', 'hi'], ['The film takes {F1} from the Goa fund.', 'en'], ['As I said, "kal nahi aana hai", and so it was.', 'en'], ['{C1} vezes este mês.', 'pt'], ['{C1}.', 'it']]) assert.ok(!strays(s, l), s);
-  assert.equal(voiceFor('', 'quando scade la revisione del motorino?').other, 'it'); assert.equal(voiceFor('', 'quando foi que troquei o filtro da água?').other, 'pt'); assert.equal(voiceFor('', '¿cuándo le cambié el aceite?').other, 'es');
+  assert.equal(theirVoice('', 'quando scade la revisione del motorino?').other, 'it'); assert.equal(theirVoice('', 'quando foi que troquei o filtro da água?').other, 'pt'); assert.equal(theirVoice('', '¿cuándo le cambié el aceite?').other, 'es');
 });
 
 // ---- Background jobs

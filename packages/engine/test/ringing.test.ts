@@ -3,27 +3,26 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LINES } from '@vidura/assistant/lines';
-import { ABROAD } from '../../assistant/src/abroad.ts';
 import { UNSAID } from '../../assistant/src/lines-unsaid.ts';
 import { createEngine, type Options } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
 
 /** "I will ring", "I will remind you", in each language we answer in. */
 const PROMISE = /\b(I will|I'll|shall I) (ask|remind|call|ring|tell|wake)\b|yaad (dila(ya jay)?[eu]?ga|dilana hai)|kiske liye bajana|liye bajana|\b(te lo recuerdo|te aviso|lo hago sonar|devo (lembrar|tocar)|vais vous|dois-je|soll ich|ricordo\?|devo suonare)/i;
-const PAGE = [LINES.cannotRing.en], OFF = [LINES.ringsOff.en];
+const PAGE = LINES.cannotRing.en, OFF = LINES.ringsOff.en;
 const life = (o: Partial<Options> = {}) => { let now = Date.parse('2026-12-23T10:00:00+05:30'); const e = createEngine({ clock: () => (now += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...o }); return { e, to: (t: string) => { now = Date.parse(`${t}:00+05:30`); } }; };
 const phone = { place: () => ({ kind: 'phone' as const }) };
 /** Each with the language that the answer has to be in: its place in the two lists above. */
-const SAID: [string, number][] = [['Remind me to take my tablet every morning at eight', 0], ['Remind me to water the tulsi every day at 9', 0], ['Call Asha tomorrow at 7 pm', 0], ['thyroid tablet at 6', 0], ['Remind me at 11 to oil the door', 0], ['roz subah 8 baje dawai yaad dilana', 1], ['kal shaam 5 baje bank ko phone karna yaad dilana', 1],
-  ['Recuérdame tomar la pastilla cada día a las 8', 2], ['Recuérdame llamar al banco mañana a las 17:00', 2], ['Lembre-me de tomar o remédio todos os dias às 8', 3], ['Rappelle-moi de prendre mon comprimé chaque jour à 8 h', 4], ['Ricordami di prendere la pastiglia ogni giorno alle 8', 6]];
+const SAID: string[] = ['Remind me to take my tablet every morning at eight', 'Remind me to water the tulsi every day at 9', 'Call Asha tomorrow at 7 pm', 'thyroid tablet at 6', 'Remind me at 11 to oil the door', 'roz subah 8 baje dawai yaad dilana', 'kal shaam 5 baje bank ko phone karna yaad dilana',
+  'Recuérdame tomar la pastilla cada día a las 8', 'Recuérdame llamar al banco mañana a las 17:00', 'Lembre-me de tomar o remédio todos os dias às 8', 'Rappelle-moi de prendre mon comprimé chaque jour à 8 h', 'Ricordami di prendere la pastiglia ogni giorno alle 8'];
 const answered = async (e: ReturnType<typeof life>['e'], said: string) => { const asked = await e.say(said), q = asked.question; if (q) { const o = q.options.find((x) => /\d/.test(x.label))!; assert.ok((await e.run({ do: 'choose', turn: asked.id, key: o.key })).ok, said); } return { asked, turn: await e.once('turn', { id: asked.id }) }; };
 
-test('where nothing can ring, every answer with an hour says so itself, in its own language, and none promises it', async () => {
+test('where nothing can ring, every answer with an hour says so itself, and none promises it', async () => {
   for (const [o, ring, all] of [[{}, undefined, PAGE], [phone, 'no', OFF]] as const) {
     const { e } = life(o); if (ring) await e.run({ do: 'ringing', ring }); let n = 0;
-    for (const [said, i] of [...SAID, ...SAID.slice(1, 3)]) {      // the first sentence of all, the second and the fourteenth
-      const { asked, turn } = await answered(e, said); n++; assert.ok(turn.line?.endsWith(` ${all[i]}`), `${n} ${said}: ${turn.line}`); assert.equal(turn.ringsOff, ring && true);
-      for (const x of [asked.line, asked.question?.text, turn.line]) assert.doesNotMatch(x ?? '', PROMISE, said); if (asked.question) assert.ok(asked.mayRing || /This page cannot ring\. When|Notifications are off, so nothing rings\. When|baj nahi sakta|kuch nahi bajega|no puede sonar|nada suena|não pode tocar|nada toca|peut pas sonner|rien ne sonne|può suonare|non suona niente/.test(asked.question.text), `in the question, or right under it: ${asked.question.text}`); assert.ok(!(asked.mayRing && /cannot ring/.test(asked.question!.text)), 'and once'); assert.equal(turn.mayRing, undefined);
+    for (const said of [...SAID, ...SAID.slice(1, 3)]) {      // the first sentence of all, the second and the fourteenth
+      const { asked, turn } = await answered(e, said); n++; assert.ok(turn.line?.endsWith(` ${all}`), `${n} ${said}: ${turn.line}`); assert.equal(turn.ringsOff, ring && true);
+      for (const x of [asked.line, asked.question?.text, turn.line]) assert.doesNotMatch(x ?? '', PROMISE, said); if (asked.question) assert.ok(asked.mayRing || /This page cannot ring\. When|Notifications are off, so nothing rings\. When/.test(asked.question.text), `in the question, or right under it: ${asked.question.text}`); assert.ok(!(asked.mayRing && /cannot ring/.test(asked.question!.text)), 'and once'); assert.equal(turn.mayRing, undefined);
     }
     assert.equal(n, 14);
   }
@@ -111,7 +110,7 @@ test('a medicine answers as if nothing had been read ahead, also when a model fi
   for (const said of ['Metformin every day at 8 am, remind me an hour before', 'Remind me 30 minutes before breakfast to take Metformin', 'BP tablet at 9 am, remind me 10 minutes before']) { const { e } = life(phone); await e.run({ do: 'ringing', ring: 'yes' }); await e.say(said); assert.ok(![...e.store.haps(), ...e.store.things()].some((x) => x.ahead), said); assert.ok((await rung(e)).every((x) => /T0[789]:00|:30/.test(new Date(x.at + 19_800_000).toISOString())), said); }
   const { e } = life({ ...phone, relay: (async (job: string) => job !== 'understand' ? { ok: false, why: 'resting' } : { ok: true, out: { acts: [{ do: 'task', what: 'Korvanil', gloss: 'medicine', who: '', amount: '', day: 'fri', time: '17:00', until: '', repeat: '' }], unsure: 'none' } }) as never });
   await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'ringing', ring: 'yes' }); const t = await e.say('Korvanil lena shukravar ko 5 baje, ek ghanta pehle yaad dilana'), now = await e.once('turn', { id: t.id });
-  assert.match(now.question!.text, /ek ghanta pehle” samajh nahi aaya/); assert.ok(![...e.store.haps(), ...e.store.things()].some((x) => x.ahead) && !JSON.stringify([...e.store.haps()]).includes('"ahead"'), 'nothing of it, also not behind a button');
+  assert.match(now.question!.text, /I did not understand “Korvanil lena shukravar, ek ghanta pehle”/); assert.ok(![...e.store.haps(), ...e.store.things()].some((x) => x.ahead) && !JSON.stringify([...e.store.haps()]).includes('"ahead"'), 'nothing of it, also not behind a button');
 });
 test('two hours, another day and what is done before something else: named and asked, and no hour is made up', async () => {
   for (const said of ['Dentist on Friday at 5 pm and gym on Saturday at 7 am, remind me an hour before', 'Remind me to call Asha an hour before the dentist on Friday at 5 pm']) { const { e } = life(phone); await e.run({ do: 'ringing', ring: 'yes' }); const t = await e.say(said); assert.match(t.question!.text, /^I did not understand “/, said); assert.equal(t.state, 'asking'); assert.ok([...e.store.haps()].every((x) => x.act === 'said'), said); }

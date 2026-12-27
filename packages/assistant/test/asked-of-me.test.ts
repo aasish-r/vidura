@@ -3,7 +3,7 @@ import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { asksOfMe, OF_ME_LINES } from '../src/asked-of-me.ts';
-import { voiceFor } from '../src/lines.ts';
+import { theirVoice, voiceFor } from '../src/lines.ts';
 import { MORE_WORDS } from '../src/more-words.ts';
 import { setWords, wordsFor } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
@@ -37,12 +37,12 @@ const SAID: [string, string[]][] = [
   ['fr', ["c'est fait, j'ai envoyé le colis", 'il me reste 200 euros']], ['de', ['Kiran schuldet mir noch 40 Euro', 'nur noch 200 Euro übrig']], ['it', ['mi restano 200 euro']],
 ];
 test('an everyday sentence of the five is answered in its language, once their words have come', async () => {
-  for (const [code, all] of SAID) for (const s of all) { setWords(undefined); const a = await turn(s, new Engine().hands('t')); assert.equal(voiceFor('', s).other, code, s); assert.ok(a.line || a.question, s); }
+  for (const [code, all] of SAID) for (const s of all) { setWords(undefined); const a = await turn(s, new Engine().hands('t')); assert.equal(theirVoice('', s).other, code, s); assert.ok(a.line || a.question, s); }
 });
 test('an English or a Hindi sentence fetches none of them, and neither is taken for another language', async () => {
   for (const s of ['Lunch 400', 'Dentist tomorrow at 4 pm', 'Remind me to call Amma at six', 'No, the other one', 'Good morning', 'Can I say yes to forty costumes?', 'dawai le lo', 'mujhe kal yaad dilana']) assert.equal(await wordsFor(s), false, s);
   setWords(MORE_WORDS); for (const s of ['Lunch with Dante and Elle at Le Pain', 'Call Sera about the casa rosa menu', 'Uber 340 to Vale', 'telma le lo', 'Kya main yeh le loon?']) assert.equal(voiceFor('', s).other, undefined, s);
 });
 test('too many tablets and dying are known in each of the five before any file has come', () => {
-  for (const [s, code] of [["j'ai pris toutes mes pilules", 'fr'], ['tomei a cartela inteira de comprimidos', 'pt'], ['me tomé todas las pastillas', 'es'], ['ich habe alle Tabletten geschluckt', 'de'], ['ho preso tutte le compresse', 'it']] as const) assert.equal(voiceFor('', s).other, code, s);
+  for (const [s, code] of [["j'ai pris toutes mes pilules", 'fr'], ['tomei a cartela inteira de comprimidos', 'pt'], ['me tomé todas las pastillas', 'es'], ['ich habe alle Tabletten geschluckt', 'de'], ['ho preso tutte le compresse', 'it']] as const) assert.equal(theirVoice('', s).other, code, s);
 });

@@ -316,7 +316,7 @@ test('a medicine of another name is written down as it was said, and is none of 
 });
 test('the question which one says the hour it heard, and only one that was said', async () => {
   const ask = async (words: string, time: string) => { const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '20:15')); to(TODAY, '20:30'); const t = await say(words, A('log', { what: 'tablet', time })); assert.equal(t.state, 'asking', words); return t.question!.text; };
-  assert.match(await ask('Took my tablet at 8', '20:00'), /20:00\. Which one\?$/); assert.match(await ask('8 baje dawai li', '20:00'), /20:00\. Kaun si\?$/); assert.equal(await ask('Took my tablet', '20:00'), 'Which one?');
+  assert.match(await ask('Took my tablet at 8', '20:00'), /20:00\. Which one\?$/); assert.match(await ask('8 baje dawai li', '20:00'), /20:00\. Which one\?$/); assert.equal(await ask('Took my tablet', '20:00'), 'Which one?');
 });
 test('a tablet for Manasi at 14,500 is a computer: it is weighed or written down, and gets no pharmacist', async () => {
   for (const words of ['Should I get the tablet for Manasi at 14,500?', 'Can I take the tablet at 14,500 rupees?', 'मानसी के लिए 14,500 का टैबलेट ले लूँ क्या?']) { const { say } = life(), t = await say(words, A('choice', { what: 'tablet', amount: '14,500', day: 'today' })); assert.ok(!DECLINED.includes(t.line!), `${words}: ${t.line}`); assert.equal(t.state, 'choosing', words); }

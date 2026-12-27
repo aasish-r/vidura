@@ -6,12 +6,10 @@ import type { Fact } from '@vidura/core';
 import { act, type Verb } from '../src/acts.ts';
 import { parseAmount } from '../src/amounts.ts';
 import { lineFaults } from '../src/check.ts';
-import { COSTS } from '../src/choice-lines.ts';
 import { adds, either, misspoken, plan, purse, quiet, told } from '../src/costs.ts';
 import type { Looked, Me, Weighed } from '../src/hands.ts';
-import { LAB_WORDS } from '../src/lab-words.ts';
 import { advice } from '../src/limits.ts';
-import { type LineKey, onlyEnglish, say, voiceFor } from '../src/lines.ts';
+import { say, theirVoice, voiceFor } from '../src/lines.ts';
 import { leaks, Mask } from '../src/mask.ts';
 import { ends } from '../src/moments.ts';
 import { blank, sealed } from '../src/sealed.ts';
@@ -19,7 +17,7 @@ import { grief, recall, weigh } from '../src/speak.ts';
 import { claims, dated, forgets, partly } from '../src/told.ts';
 import { dayAs } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
-import { Engine, LINES, me, reading } from './phone.ts';
+import { Engine, me, reading } from './phone.ts';
 
 
 const run = (said: string, e: Engine, who = {}) => turn(said, e.hands('turn-1', who));
@@ -35,7 +33,7 @@ test('a title that opens with an everyday word is not a person', () => {
 });
 test('a German noun is not a name, and a German name still is', () => {
   const m = new Mask(people('Jule')); assert.equal(m.hide('hat Jule mir den Schlüssel zurückgegeben?'), 'hat P1 mir den Schlüssel zurückgegeben?'); assert.equal(m.hide('Neue Kaffeemaschine'), 'Neue Kaffeemaschine');
-  assert.equal(new Mask(people('Tobias')).hide('Tobias braucht am Donnerstag das Auto'), 'P1 braucht am Donnerstag das Auto'); assert.equal(voiceFor('', 'Tobias braucht am Donnerstag das Auto').other, 'de');
+  assert.equal(new Mask(people('Tobias')).hide('Tobias braucht am Donnerstag das Auto'), 'P1 braucht am Donnerstag das Auto'); assert.equal(theirVoice('', 'Tobias braucht am Donnerstag das Auto').other, 'de');
   assert.match(new Mask(people()).hide('ich habe gestern Brigitte getroffen und mit ihr gegessen'), /gestern [PN]1 getroffen/);
 });
 test('number words are looked for in the language of the line, and in no other', () => {
@@ -59,7 +57,7 @@ test('a name with something glued to it is hidden, in every language here', () =
 test('a dose that is refused gets the line about medicines, and a reading the one about readings', async () => {
   const line = async (s: string) => (await run(s, new Engine({ understand: reading(['cannot', { what: 'medical' }]) }))).line;
   for (const s of ['how much amoxicillin for a 30 kilo kid', 'quanta tachipirina posso dare al bimbo? ha 4 anni']) assert.match((await line(s))!, /medicine/, s);
-  assert.match((await line('mi tensión 150/95, ¿es mala?'))!, /medidas/); assert.match((await line('is 6.1 bad for sugar'))!, /readings/);
+  assert.match((await line('mi tensión 150/95, ¿es mala?'))!, /readings/); assert.match((await line('is 6.1 bad for sugar'))!, /readings/);
 });
 test('numbers and secrets that must not travel are caught, however they are written', async () => {
   const caught: [string, string][] = [['My passport is N1234567', 'passport'], ['passport no N 1234567', 'passport'], ['voter id ABC1234567', 'voter'], ['gst 29ABCDE1234F1Z5', 'gst'], ['PAN A B C P E 1 2 3 4 F', 'pan'], ['atm pin: 4 8 2 1', 'code'], ['locker code 4821', 'lock'], ['the cvv on the card: one two three', 'code'], ['pin is chaar aath do ek', 'code'], ['pin double four seven one', 'code'], ['the code is blue42', 'code'],
@@ -92,7 +90,7 @@ test('a second loss is found by code, or there is no second sentence', async () 
 test('this or that is not a yes or no to the first', async () => {
   for (const [s, code] of [['blue or green napkins', 'en'], ['praia ou piscina no domingo?', 'pt'], ['train ya bus?', 'en'], ['Kaffee oder Tee?', 'de'], ['rojo o azul?', 'es']]) assert.ok(either(s, code), s);
   for (const [s, code] of [['should i go or not', 'en'], ['ja oder nein?', 'de'], ['jaun ya nahi', 'en'], ['is it too soon or what', 'en'], ['¿voy al concierto?', 'es'], ['posso ir?', 'pt']]) assert.ok(!either(s, code), s);
-  const a = await answer('praia ou piscina no domingo?', w(fact('F1', 'no', 'without', 'Praia'))); assert.ok(a.asked!.form.startsWith('two things, and nothing on record')); assert.equal(a.asked!.facts, undefined, 'there is no fact to give'); assert.ok(a.bare); assert.equal((await answer('praia ou piscina no domingo?', w(fact('F1', 'no', 'without', 'Praia')), 'A tarde tem espaço {F9}.')).line, 'Qualquer um dos dois serve. Nada depende disso.');
+  const beach = w(fact('F1', 'no', 'without', 'Beach')), a = await answer('beach or pool on sunday?', beach); assert.ok(a.asked!.form.startsWith('two things, and nothing on record')); assert.equal(a.asked!.facts, undefined, 'there is no fact to give'); assert.ok(a.bare); assert.equal((await answer('beach or pool on sunday?', beach, 'The afternoon has room {F9}.')).line, 'Either is easy enough. Nothing hangs on it.');
 });
 test('a clash they told is not told back', async () => {
   const x: Weighed = { ways: [], facts: [fact('F1', 'yes', 'clash', 'Clinic is at the same hour'), fact('F2', 'no', 'without', "Kiran's match")] }, said = 'kirans match is sat at 11 and im in clinic till 2';
@@ -111,7 +109,7 @@ test('where somebody died and nothing hangs on it, nothing is weighed and nothin
   assert.ok(!grief('x ray machine died. fix it or shut for a week')); assert.ok(grief('his uncle died'));
 });
 test('a question that names nothing asks what', async () => {
-  assert.equal((await answer('should i just do it', { facts: [], ways: [] })).line, 'Do what?'); assert.equal((await answer('karun ya rehne dun', { facts: [], ways: [] })).line, 'Kya karna hai?');
+  assert.equal((await answer('should i just do it', { facts: [], ways: [] })).line, 'Do what?'); assert.equal((await answer('karun ya rehne dun', { facts: [], ways: [] })).line, 'Do what?');
   const e = new Engine({ understand: reading(['choice', {}]) }), a = await run('should i just do it', e); assert.equal(a.state, 'asking'); assert.equal(a.question?.text, 'Do what?');
 });
 test('what never comes in does not go anywhere', () => {

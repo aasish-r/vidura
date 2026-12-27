@@ -23,7 +23,7 @@ test('a paper that was not read is never only "kept"', async () => {
   const none = createEngine({ clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); assert.match((await hand(none)).line!, /I could not read what is in it/);
 });
 test('a file handed over before a sentence belongs to it, and the answer speaks of both, also after a restart and in another language', async () => {
-  for (const [said, both] of [['Print the report tomorrow', /print the report.*I have kept letter\.pdf with it, but I could not read what is in it/i], ['Kal lift walon ko is report ke liye phone karna hai', /Iske saath letter\.pdf bhi rakh li hai/]] as const) {
+  for (const [said, both] of [['Print the report tomorrow', /print the report.*I have kept letter\.pdf with it, but I could not read what is in it/i], ['Kal lift walon ko is report ke liye phone karna hai', /I have kept letter\.pdf with it, but I could not read what is in it/]] as const) {
     const e = engine(); await hand(e); const t = await e.say(said); assert.match(t.line!, both); assert.deepEqual(tied(e, t.id), ['letter.pdf']); assert.ok(t.became.some((r) => r.name === 'letter.pdf'));
     assert.match((await e.once('turn', { id: t.id })).line!, both); assert.equal(onDisk(e.ctx().sql!), whole(e.store));
     assert.doesNotMatch((await e.say('Lunch 400')).line ?? '', /letter/, 'and only to that one');

@@ -40,9 +40,9 @@ function figures(ds: Deed[]): Set<number> {
 const SHORT = /^ (?:min|h(?:ou)?rs?|h |hour)/u, within = (d: Deed): boolean => !!d.work || !!d.ahead || d.measure?.unit === 'min' || !!d.when.untilAt || (!!d.when.at && d.do !== 'log' && d.do !== 'done');
 const timed = (d: Deed): boolean => !!(d.when.day || d.when.week || d.when.month || d.when.untilDay || d.when.untilAt || d.repeat || d.work || d.measure || d.ahead);
 const MAKES = /^(?:task|event|log|track|goal|remember|note|spend|receive|lend|borrow)$/;
-/** What was said and stands nowhere, in the person's own words. `whole`: the sentence as it may be stored, never as it was typed. What puts something right names the old figure too, and is not looked at. */
+/** What was said and stands nowhere, in the person's own words. `whole`: the sentence as it may be stored, never as it was typed. What puts something right names the old figure too, and is not looked at. Nor is a tablet that was taken: "Metformin 500" is its strength, and how many it were has rules of its own. */
 export function leftOutOf(whole: string, ds: Deed[]): string[] {
-  if (whole.includes('•') || !ds.some((d) => MAKES.test(d.do)) || ds.some((d) => /^(?:correct|move|drop|forget)$/.test(d.do))) return []; const said = whole.normalize('NFC'), s = [...said].map((c) => { const b = bare(c); return b.length === c.length ? b : c; }).join(''), all = piecesOf(s); if (!all.length || s.length !== said.length) return [];
+  if (whole.includes('•') || !ds.some((d) => MAKES.test(d.do)) || ds.some((d) => /^(?:correct|move|drop|forget)$/.test(d.do) || (d.do === 'log' && d.dose !== undefined))) return []; const said = whole.normalize('NFC'), s = [...said].map((c) => { const b = bare(c); return b.length === c.length ? b : c; }).join(''), all = piecesOf(s); if (!all.length || s.length !== said.length) return [];
   const text = bare(ds.map(textOf).join(' | ')), has = figures(ds), hours = new Set(ds.flatMap((d) => [d.when.at, d.when.at ? d.when.untilAt : undefined, d.pause?.at, d.stays, ...d.rests ?? []].filter((x) => x !== undefined) as string[])), out: string[] = [];
   // "38 litres at 62" is a sum that both figures went into.
   const ns = all.flatMap((p) => (p.n ? [p.n] : [])), worked = (n: number): boolean => ns.some((m) => m !== n && [n * m, n / m, m / n, n + m].some((x) => x > 1 && [...has].some((y) => Math.abs(x - y) < 0.01)));

@@ -192,8 +192,8 @@ export function turnsOf(o: Told): Turns {
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
       async body(text) {
         // Fetched with the first sentence of that kind. Without them it goes the usual way.
-        if (!BODY.test(text)) return undefined; const m = await import('./lab-said.ts').catch(() => undefined); if (!m) return undefined; const { askedOfLab, toldOfBody, toldOfLab } = m;
-        const c = o.ctx(at), got = await toldOfBody(c, text, async () => o.report?.(), !!o.labs) ?? (o.labs || c.s.things('line').some((t) => t.decimals !== undefined) ? await askedOfLab(c, text, !!o.labs) : undefined) ?? (o.labs ? await toldOfLab(c, text, () => idsFrom(o.ctx(), id)('do')) : undefined); if (!got) return undefined;
+        const c = o.ctx(at), labs = !!o.labs || c.s.things('line').some((t) => t.decimals !== undefined); if (!BODY.test(text) && !(labs && (await import('@vidura/assistant/lab-names').catch(() => undefined))?.MEASURED.test(text))) return undefined;
+        const got = await (await import('./lab-said.ts').catch(() => undefined))?.ofBody(c, text, { labs, writes: !!o.labs, report: async () => o.report?.(), id: () => idsFrom(o.ctx(), id)('do') }); if (!got) return undefined;
         const { sums, recs, deeds, ...answer } = got; if (sums) kept.sums = sums; if (!get(id)) throw new Error('forgotten');
         if (recs) { const ch = o.change((x) => x.s.commit(x.w.me, recs.map((r) => ({ ...r, from: [...r.from ?? [], { id, as: 'said' as const }] })), { from: id })); return { ...answer, ...(ch.ops.length ? { change: ch.at } : {}) }; }
         return deeds ? { ...answer, deeds, change: (await hands.commit(deeds)).change } : answer;

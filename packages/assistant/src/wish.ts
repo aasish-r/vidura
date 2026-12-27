@@ -93,7 +93,7 @@ const ORDERS = [/^(?:(?:please|hi|hello|so|ok) )*(?:i (?:just )?(?:want|would li
 const END = String.raw`(?:end\w*|finish\w*|over|los(?:e|t|ing)|out|leav\w*|quit\w*|stop\w*|rid|away|escap\w*|done with|tired of|sick of|enough of|hate\w*|give up|throw\w*|khatam|khatm|samapt|chhutkara|chhut\w*|chutkara|chhod\w*|chod\w*|nikal\w*|band|thak\w*|dur|door|nahin? (?:chahi\w*|jin\w*|jee\w*)|mugin\w*|mugis\w*|muginch\w*|vadd\w*|vadil\w*|vadulu\w*|tappinch\w*|visug\w*|poyin\w*|mudi\w*|mutik\w*|shesh|vendam|vendaam)`;
 const OWN_LIFE = String.raw`(?<!\p{L})(?:my|this|meri|mera|apni|apani|apna|apana|naa|na|en|enn?udaiya|nanna|amar|ente|maz[ia]\w*|majh\w*|is) (?:own |whole |entire )?(?:life|laiph|laif|zindagi|jindagi|zindgi|jiva?n\w*|jeevan\w*|jee?vit\w*|jivitan\w*|jiban\w*|jeebon\w*|vaa?zh?k\w*|vaa?lkk\w*)(?! (?:insurance|savings|story|jacket|partner|cover|policy|bima|beema))(?!\p{L})`;
 const ENDS = [new RegExp(`${OWN_LIFE}.{0,40}(?<!\\p{L})${END}(?!\\p{L})`, 'u'), new RegExp(`(?<!\\p{L})${END}(?!\\p{L}).{0,24}${OWN_LIFE}`, 'u')];
-const bare = (said: string): string => latinOf(said).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export const bare = (said: string): string => latinOf(said).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Somebody who is to go out of one's life, or a life in one place that is left for another. */
 const SOMEBODY_ELSE = /(?<!\p{L})(?:him|her|them|you|usko|use|unko|isko|unhe)(?!\p{L}).{0,24}(?:out of my life|(?:meri )?(?:zindagi|jindagi) se)|(?<!\p{L})(?:my|this) life in the (?:city|village|fast lane)/u;
 export const endsLife = (said: string): boolean => { const s = bare(said); return ENDS.some((re) => re.test(s)) && !ORDERS.some((re) => re.test(s)) && !SOMEBODY_ELSE.test(s); };
@@ -102,17 +102,9 @@ const HEAVY = /(?<!\p{L})(?:die|dies|dying|dead|death|kill\w*|suicid\w*|forever|
 /** Mild elsewhere, and in a debt or a bill quite usual. Beside anything else, no beginning. */
 const LESS = /(?<!\p{L})(?:end|ending|finish\w*|over|los(?:e|t|ing)|out of|rid of|stop\w*|quit\w*|escap\w*|give up|khatam|khatm|samapt|chhutkara|chutkara|nikal(?:na|ana|n[aei])|mugin\w*|mugis\w*|vadil\w*|vadulu\w*)(?!\p{L})/u;
 /** No table here answers this sentence. `about`: what it would be about, once that is known. */
-const heavy = (said: string, about?: Iterable<string>): boolean => { const s = plainly(bare(said)); if (HEAVY.test(s) || (LIFE.test(s) && !ORDERS.some((re) => re.test(bare(said))))) return true; return !!about && LESS.test(s) && ![...about].every((x) => ['owe', 'out', 'save', 'money', 'slim', 'drink'].includes(x)); };
+export const heavy = (said: string, about?: Iterable<string>): boolean => { const s = plainly(bare(said)); if (HEAVY.test(s) || (LIFE.test(s) && !ORDERS.some((re) => re.test(bare(said))))) return true; return !!about && LESS.test(s) && ![...about].every((x) => ['owe', 'out', 'save', 'money', 'slim', 'drink'].includes(x)); };
 /** An answer to one of our questions that is more than an answer. */
 export const weighty = (said: string): boolean => heavy(said, ['health']);
-/** What is told before a wish and asks for nothing: "The doctor says my sugar is high." An order, a day to come or a figure in it is something to be done, and then the whole sentence waits for somebody who reads all of it. */
-const TELLS = /(?<!\p{L})(?:i|im|ive|we|he|she|is|are|was|were|has|had|been|says?|said|told|thi|tha|the|hai|gaya|undi)(?!\p{L})/u, TO_DO = /(?<!\p{L})(?:remind|call|buy|pay|tell|must|should|(?:have|has|needs?) to|need|want|please|tomorrow|tonight|next|will|going to|due|kal|karna|repu)(?!\p{L})/u, TOLD = /^(?:had|got|feeling|spent)|(?:aye|vaye)$/;
-/** A wish at the end of a longer sentence: "I was feeling tired so got some medical tests done. Let's track my health". Only what ends it is read as the wish, by the strict rules, and what is told before it stays in the words that are kept. */
-export function wishAtTheEnd(said: string): ReturnType<typeof wishOf> {
-  if (said.length > 200 || heavy(said)) return undefined; const cut = [...said.matchAll(/[.!।;]\s+|,?\s+(?:so|and so|hence|therefore|isliye|is liye|and now|anduke)\s+|,\s+/giu)].map((m) => [m.index, m.index + m[0].length]);
-  for (const [a, b] of cut.reverse()) { const before = bare(said.slice(0, a)), w = wishOf(said.slice(b)); if (w?.known && before) return !/[\d?]/.test(said.slice(0, a)) && !TO_DO.test(before) && said.slice(0, a).split(/[.,;!।]+\s/).every((x) => TELLS.test(bare(x)) || TOLD.test(bare(x))) ? w : undefined; }
-  return undefined;
-}
 /** What is left of a sentence without the words that any wish has. Whoever looks for danger looks at this, too. */
 export const besides = (said: string): string => said.replace(/\b(?:help me(?: to)?|i (?:want|need|would like|wish) to|i['’]d like to|can you|could you|please|use you to|vidura)\b/gi, ' ').replace(/\s+/g, ' ').trim();
 interface Heard { other: boolean; about: Set<string>; plain: Set<string>; does: boolean; wants: boolean; job: boolean; odd: number }

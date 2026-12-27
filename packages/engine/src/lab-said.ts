@@ -90,4 +90,6 @@ export async function toldOfLab(c: Ctx, text: string, id: () => Id): Promise<Sai
   const hap: Happening = { id: id(), act: 'reading', state: 'done', text: t.name, by: c.w.me, via: 'said', when: { day }, format: 2, lab, effects: [{ thing: line.id, kind: 'reads', n: to[0]!, unit: line.line!.unit }] };
   return { state: 'done', line: sayLab('labNoted', { thing: t.name, value: figureOf(c, hap as Happening & { lab: LabValue }), day: spoken(c.f, day, c.today) }, v), recs: [...(made ? [line] : []), hap] as (Thing | Happening)[] };
 }
+/** What a sentence tells of one's own body, asks of the values on record, or adds to them. `labs`: there are such values, or they may be written down. */
+export const ofBody = async (c: Ctx, text: string, o: { labs: boolean; writes: boolean; report(): Promise<Near | undefined>; id(): Id }): Promise<Said | undefined> => await toldOfBody(c, text, o.report, o.writes) ?? (o.labs ? await askedOfLab(c, text, o.writes) : undefined) ?? (o.writes ? await toldOfLab(c, text, o.id) : undefined);
 export type { Lab };

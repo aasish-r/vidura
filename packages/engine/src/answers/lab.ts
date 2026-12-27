@@ -53,3 +53,4 @@ export function labCards(c: Ctx, lines: Thing[]): { cards: Card[]; row?: Row } |
 }
 /** What the health record says beside a paper that was read. */
 export const paperNote = (c: Ctx, paper: Thing): string | undefined => { const all = valuesOf(c, paper.id); return all.length ? `${long(c, all[0].when.day)}, ${P.lab.values(all.length)}` : undefined; };
+export * as pages from './lab.ts';

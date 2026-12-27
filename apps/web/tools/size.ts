@@ -24,8 +24,7 @@ const EVERY = 1_640_000;
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
-// 5 KB more on 27 December, for the reports of labs (H1): a wish at the end of a longer sentence, 2 KB, and what tells that a sentence speaks of a body or a report, which has to be there before anything is fetched. Their words, rules and pages are fetched when they are spoken of.
-const ALL = 1_725_000;
+const ALL = 1_720_000;
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -71,7 +70,9 @@ const PARTS: Part[] = [
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'a tablet that is wanted beside a no', when: 'when a medicine is refused and nothing would ring', is: /^beside-a-no-/, most: 5_000, without: [PAPER, GATE] },
   { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
-  { what: WISH, when: 'with the first sentence', is: /^wish-/, most: 51_000, files: 2 },
+  { what: WISH, when: 'with the first sentence', is: /^wish-(?!end-)/, most: 50_000, files: 2 },
+  { what: 'a wish that ends a longer sentence', when: 'when a sentence has more than one part', is: /^wish-end-/, most: 3_000, without: [WISH] },
+  { what: 'the names of what a lab measures', when: 'where such values are on record', is: /^lab-names-/, most: 2_000 },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 60_000, files: 0, without: [PAPER, GATE, FELT, WISH] },
   { what: FELT, when: 'when they tell of it', is: /^felt-/, most: 7_000, without: [PAPER, GATE] },
   { what: 'the same in five languages', when: 'when it is told or asked in one of the five', is: /^labs-in-five-/, most: 5_000 },

@@ -78,3 +78,12 @@ test('what is forgotten goes from what was sent with a sentence as well', async 
   const l = await life(); await l.say('collect the marmalade', [{ do: 'task', what: 'Collect the marmalade' }]); const id = [...l.e.store.things()].find((t) => t.name === 'Collect the marmalade')!.id, t = await l.say('and call me', [{ do: 'task', what: 'Call' }]); assert.match(JSON.stringify(l.asked.at(-1)), /marmalade/);
   assert.match(JSON.stringify(l.e.store.get(t.id)), /marmalade/, 'it stands in what was sent'); await l.e.run({ do: 'forget', id }); assert.doesNotMatch(JSON.stringify(l.e.store.get(t.id)), /marmalade/);
 });
+test('a medicine that the model files as an ordinary reminder still comes onto the card, and only "no" keeps it off', async () => {
+  for (const medicine of ['yes', 'unsure'] as const) { const l = await life(), t = await l.say('zorvex nine every night', [{ do: 'task', medicine, what: 'Zorvex', time: '21:00', every: 'day' }]); assert.equal(t.medicines?.rows[0].now.name, 'Zorvex'); assert.ok(!l.things().includes('Zorvex')); assert.equal(t.medicines!.rows[0].unsure.length > 0, medicine === 'unsure'); }
+  const l = await life(), t = await l.say('water the plants at seven', [{ do: 'task', medicine: 'no', what: 'Water the plants', time: '07:00', every: 'day' }]); assert.ok(!t.medicines); assert.ok(l.things().includes('Water the plants'));
+  const once = await l.say('dolo tonight at nine', [{ do: 'task', medicine: 'yes', what: 'Dolo', day: '2026-12-27', time: '21:00' }]); assert.deepEqual([once.medicines!.rows[0].now.from, once.medicines!.rows[0].now.until], ['2026-12-27', '2026-12-27']);
+});
+test('a count that stands on the list is found by its sign, on the day that was said', async () => {
+  const l = await life(); await l.say('count the nights I am up', [{ do: 'track', what: "Nights I'm up" }]); await l.say('up five times on the 3rd', [{ do: 'log', id: 'G1', what: 'Up in the night', n: 5, unit: 'times', day: '2026-12-03' }]); assert.match(l.asked.at(-1)!.input.goals, /G1 Nights I'm up/);
+  const line = [...l.e.store.things()].find((t) => t.name === "Nights I'm up")!; assert.deepEqual(l.haps().filter((h) => h.effects.some((f) => f.thing === line.id)).map((h) => [h.when.day, h.effects[0].n]), [['2026-12-03', 5]]);
+});

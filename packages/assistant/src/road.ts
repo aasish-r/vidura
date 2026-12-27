@@ -15,7 +15,7 @@ export function given(open: OnRecord, words: string, hide = false): { input: Inp
   return { ids, shown, input: {
     now: `${weekday(today)} ${today}, ${r.now.slice(11, 16)}`, days, currency: r.currency, ...(r.hours ? { hours: line(r.hours).slice(0, 80) } : {}), ...(people ? { people } : {}),
     medicines: list(r.medicines, 'M', 20, (m) => `${m.name}, ${m.whose ? `for ${m.whose}` : 'their own'}, ${m.times.join(' and ')}, ${m.days ?? 'every day'}${m.until ? ` until ${m.until}` : ''}${m.today ? `; today: ${m.today}` : ''}`, 1600) || 'none',
-    open: list(r.open, 'T', 40, (t) => `${t.name}${t.note ? `, ${t.note}` : ''}`, 2400), goals: list(r.goals, 'G', 10, (g) => `${g.name}${g.note ? `, ${g.note}` : ''}`, 800),
+    open: list(r.open, 'T', 40, (t) => `${t.name}${t.note ? `, ${t.note}` : ''}`, 2400), goals: list(r.goals, 'G', 20, (g) => `${g.name}${g.note ? `, ${g.note}` : ''}`, 800),
     before: (r.before ?? []).map((x) => line(x).slice(0, 260)).slice(-3).join('\n'), said: line(said).slice(0, 1200),
   } };
 }

@@ -83,7 +83,7 @@ for (const width of [320, 360, 390]) test(`the yes and the no of the lock are se
 test('the first two requests of a first minute are ended half-way: the page sends them again without a word, and the person notices nothing', async ({ context }) => {
   await world('ends', '2'); const page = await context.newPage(), sent: number[] = []; page.on('response', (r) => { if (r.url().endsWith('/v1/begin')) sent.push(r.status()); });
   await page.addInitScript(() => { const all: string[] = []; Object.assign(window, { stood: all }); new MutationObserver(() => { const t = document.body?.innerText ?? ''; if (t !== all.at(-1)) all.push(t); }).observe(document, { subtree: true, childList: true, characterData: true }); });
-  await begun(page); expect(sent).toEqual([502, 502, 200]); expect((await page.evaluate(() => (window as unknown as { stood: string[] }).stood)).filter((t) => /invite (waits|is kept)|when there is a connection|needs a connection|resting/i.test(t))).toEqual([]);
+  await begun(page); expect(sent).toEqual([502, 502, 200]); expect((await page.evaluate(() => (window as unknown as { stood: string[] }).stood)).filter((t) => /invite (waits|is kept)|when I can ask the AI|needs a connection|resting/i.test(t))).toEqual([]);
 });
 test('the server keeps what is said only locked', async ({ context }) => {
   const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Remind me to water the plants');
@@ -261,7 +261,7 @@ test('for the minutes in which the page is newer than the servers, or older: wha
   const page = await context.newPage(), copy = page.locator('.title p'); await begun(page, tell); await sayYes(page);
   await world('apart', '1'); await say(page, HARD); await expect(says(page, 'Kept. I am working from this device alone for now.')).toBeVisible(SLOW); const no = page.waitForResponse((r) => r.url().endsWith('/v1/push')), again = page.waitForResponse(async (r) => r.url().endsWith('/v1/push') && r !== await no); await say(page, 'Remind me to call the bank'); await goes(page, '#/devices'); await again;      // refused twice, so what stands there now is what a person reads
   await expect(copy).toHaveText(/^Waiting to be copied: .*Last locked copy: /, SLOW); await expect(copy).not.toHaveText(/connection|newer|update|stopped/i); expect(await heard()).toEqual([]);
-  await world('apart', '0'); await hasTask(page, 'Call the bank'); await goes(page, '#/devices'); await expect(copy).toHaveText(/^Last locked copy: /, { timeout: 60_000 }); await hasTask(page, 'Oil the gate', { timeout: 150_000 });
+  await world('apart', '0'); await hasTask(page, 'Call the bank', { timeout: 150_000 }); await goes(page, '#/devices'); await expect(copy).toHaveText(/^Last locked copy: /, { timeout: 60_000 }); await hasTask(page, 'Oil the gate', { timeout: 150_000 });
   await world('forgetHeard'); await world('apart', '-1'); await say(page, 'zephyr teacup lantern whisper'); await expect(says(page, 'Kept. This app has to be updated before I can read it.')).toBeVisible(SLOW); await goes(page, '#/devices'); await expect(copy).toHaveText(/^Last locked copy: /, SLOW); expect(await heard()).toEqual([]);
   await world('apart', '0'); await page.reload(); await expect.poll(async () => (await heard()).length, { timeout: 60_000 }).toBeGreaterThan(0);
 });

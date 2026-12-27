@@ -47,9 +47,9 @@ export const comingIn = signal(false);
 /** What is said on the day after somebody has come in. It goes with the first step away from there. */
 export const cameBack = signal('');
 /** Only straight from a tap. */
-export async function touch(to: (a: Answer) => KeyStep, coming?: true, before?: true): Promise<KeyBack> {
-  // The key that Google keeps lies on this device too, so nobody is asked for anything. `before`: the lock from the time before Google.
-  if (onlyGoogle && !before) { const k = await held(); return k ? hand(await touched(k) as Answer, to) : { ok: false, need: 'finger' }; }
+export async function touch(to: (a: Answer) => KeyStep, coming?: true): Promise<KeyBack> {
+  // The key that Google keeps lies on this device too, so nobody is asked for anything.
+  if (onlyGoogle) { const k = await held(); return k ? hand(await touched(k) as Answer, to) : { ok: false, need: 'finger' }; }
   if (!ask) { await getReady(); if (!ask) return { ok: false, line: COPY.keys.moved }; }
   const { input } = ask;
   return hand(await (await phone).passkeys.get(input as PrfInput, coming).catch(() => null) as Answer | null, to);

@@ -104,6 +104,8 @@ export const lastChange = signal<string | undefined>(undefined);
 let acts = 0, newest = 0;
 /** Called at the press or at Enter, and what it gives once the change is there. An answer that took its time never stands before something done since. */
 export function act(): (change: string | undefined) => void { const mine = ++acts; return (change) => { if (mine < newest) return; newest = mine; lastChange.value = change; }; }
+/** Records from before Google go, and the window goes on: it is loaded afresh right after. */
+export async function clearOld(): Promise<Done> { const d = await (await engine).run({ do: 'clearOld' }); if (d.ok) { await letGo(); drawerAgain(); } return d; }
 export async function run(c: Command): Promise<Done> {
   const made = act(), d = await (await engine).run(c);
   if (d.ok && (c.do === 'forgetEverything' || c.do === 'leaveHere')) { await letGo(); await gone(d.line ?? ''); }

@@ -7,25 +7,31 @@ import { COPY } from './copy.ts';
 import { type Came, type Folder, type How, withGoogle } from './google-flow.ts';
 import { b64 } from './google-key.ts';
 import { ASKED, CAME, way } from './google-on.ts';
-import { inviteCode, inviteDone } from './invited.ts';
+import { begins, begun, inviteCode, inviteDone } from './invited.ts';
+import { clearOld } from './engine.ts';
+import { keep } from './keep.ts';
 import { cameBack, shell, step } from './lock.ts';
 import { phone } from './phone.ts';
 
 const LEAVE = 'https://www.googleapis.com/auth/drive.appdata', DRIVE = 'https://www.googleapis.com', OLD = 600_000, LONGEST = 300_000, G = COPY.keys.google;
-interface Asked { how: How; state: string; at: number; here?: true; from: string }
+/** `quiet`: right after something was cleared away. Google is asked without a page of its own, if it can answer so. */
+interface Asked { how: How; state: string; at: number; quiet?: true; from: string }
+const AGAIN = 'google-way-again';
 
-/** Off to Google. `here`: these records are the ones from now on. */
-export function toGoogle(how: How, here?: true): void {
-  if (shell) { void overSheet({ how, state: '', at: 0, from: location.hash, ...(here ? { here } : {}) }); return; }
+/** Off to Google. */
+export function toGoogle(how: How, quiet?: true): void {
+  if (shell) { void overSheet({ how, state: '', at: 0, from: location.hash, ...(quiet ? { quiet } : {}) }); return; }
   const state = b64(crypto.getRandomValues(new Uint8Array(32)));
-  sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now(), from: location.hash, ...(here ? { here } : {}) } satisfies Asked));      // without it no answer would be believed, so where nothing can be kept nobody is sent away
-  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: way, redirect_uri: `${location.origin}/g`, response_type: 'token', scope: LEAVE, state, prompt: 'select_account' })}`);
+  sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now(), from: location.hash, ...(quiet ? { quiet } : {}) } satisfies Asked));      // without it no answer would be believed, so where nothing can be kept nobody is sent away
+  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: way, redirect_uri: `${location.origin}/g`, response_type: 'token', scope: LEAVE, state, prompt: quiet ? 'none' : 'select_account' })}`);
 }
 /** What Google sent back, if this window asked for it a moment ago. An answer that somebody else made up, with a folder of their own, finds no question that fits. A question is good for one answer. */
-function answer(): { asked?: Asked; leave?: string; line?: string } {
+function answer(): { asked?: Asked; leave?: string; line?: string; again?: true } {
   const g = new URLSearchParams(arrived.way ?? ''), one = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''); delete arrived.way;
   let asked: Asked | undefined; try { asked = JSON.parse(sessionStorage.getItem(ASKED) ?? 'null') as Asked ?? undefined; sessionStorage.removeItem(ASKED); } catch { /* then nobody asked */ }
   const age = asked ? Date.now() - asked.at : NaN; if (!way || !asked?.state || one('state') !== asked.state || !(age >= 0 && age <= OLD)) return { line: G.notAsked };
+  // It would have had to show a page: two accounts, or none signed in. Then it does.
+  if (g.has('error') && asked.quiet) return { asked, again: true };
   if (g.has('error')) return { asked, line: g.get('error') === 'access_denied' ? G.no : G.noAnswer };
   if (!one('scope').split(' ').includes(LEAVE)) return { asked, line: G.noFolder };                       // the box for the folder was not ticked
   return one('token_type').toLowerCase() === 'bearer' && one('access_token') ? { asked, leave: one('access_token') } : { asked, line: G.noAnswer };
@@ -49,18 +55,19 @@ function folder(leave: string): Folder {
 }
 
 /** What stands on the page while this goes on, in place of every other. `say`: a line, and one button that goes on. */
-export type Now = { is: 'busy' } | { is: 'other'; line: string } | { is: 'lock'; go(): Promise<{ ok: boolean; line?: string; need?: 'finger' }> } | { is: 'say'; line: string };
+export type Now = { is: 'busy' } | { is: 'say'; line: string };
 export const now = signal<Now | undefined>(undefined);
 /** The end of it: the app is loaded afresh and can no longer speak to Google. What came of it is said then. */
 function afresh(x: Came, to: string): void { try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
 /** Said once, by the page after that one. */
 export function saidThen(): void {
+  try { if (sessionStorage.getItem(AGAIN)) { sessionStorage.removeItem(AGAIN); now.value = { is: 'busy' }; toGoogle({ how: 'go' }, true); return; } } catch { /* nothing was kept */ }
   try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown }; if (typeof x.line !== 'string' || !x.line) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) cameBack.value = x.line; else now.value = { is: 'say', line: x.line }; } catch { /* nothing was kept */ }
 }
 
 let back: ReturnType<typeof answer> | undefined;
 /** `first`: what the page was fetching already. A load that is cut off is a mistake nobody caught, in Safari. */
-export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (back.leave) { now.value = { is: 'busy' }; return; } await first.catch(() => {}); afresh({ ok: false, line: back.line! }, back.asked?.from ?? ''); await new Promise(() => {}); }
+export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (back.leave) { now.value = { is: 'busy' }; return; } await first.catch(() => {}); if (back.again) { toGoogle(back.asked!.how); await new Promise(() => {}); } afresh({ ok: false, line: back.line! }, back.asked?.from ?? ''); await new Promise(() => {}); }
 export async function fromGoogle(engine: Promise<unknown>): Promise<void> {
   const { asked, leave } = back ?? {}; back = undefined; if (asked && leave) await through(asked, folder(leave), engine);
 }
@@ -74,11 +81,9 @@ async function through(asked: Asked, f: Folder, engine: Promise<unknown>): Promi
   // Whatever becomes of it, this page keeps neither its wider right nor the leave.
   const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = (x: Came) => { clearTimeout(late); afresh(x, to); }, late = setTimeout(() => { end({ ok: false, line: G.late }); }, LONGEST);
   try {
-    await engine; const run = (here: boolean) => withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone }, here);
-    const got = await run(!!asked.here); if (got.other) { now.value = { is: 'other', line: got.line }; return; } if (!got.again) { end(got); return; }
-    // Records from before Google have a lock already, and it is asked for this once.
-    let next = got.again; now.value = { is: 'lock', go: async () => { const d = await next(); if (d.again) { next = d.again; return { ok: false, need: 'finger' }; } end(d); return { ok: true }; } };
+    await engine; let code: string | undefined; const here = { code: async () => code ??= await inviteCode(), done: inviteDone, begins, begun, clear: clearOld };
+    const got = await withGoogle(f, asked.how, step, here); if (!got.anew) { end(got); return; }
+    // This window has nothing left. The invite goes on with it, and so does the way: Google is asked again, because its leave is kept nowhere.
+    if (code) await keep('invite', code); sessionStorage.setItem(AGAIN, '1'); clearTimeout(late); history.replaceState(null, '', '/'); location.reload();
   } catch { end({ ok: false, line: COPY.keys.failed }); }
 }
-/** The answer to "other records": these from now on, or as it was. The leave may be over by then, so Google is asked once more. */
-export const theseOnes = (yes: boolean): void => { if (yes) toGoogle({ how: 'go' }, true); else afresh({ ok: true, line: '' }, ''); };

@@ -268,7 +268,7 @@ export const L = {
   saidOn: (day: string) => `You said so ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}.`, noAddress: 'Vidura uses no form of address.', iCallYou: (as: string) => `I call you ${as}.`,
   workedOut: 'Worked out from your days', fromNote: (name: string) => `From your note “${name}”`, youToldMe: 'You told me', goneSince: 'Something you have since forgotten',
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
-  readAt: (day: string, at: string) => `Read ${day} at ${at}`,
+  readAt: (day: string, at: string) => `Read ${day} at ${at}`, calendarRead: (day: string, at: string) => `Calendar read${day === 'today' ? '' : ` ${day}`} at ${at}`,
   onlyOnPhone: 'Only the phone app can read this', notHere: 'Not at this address. The phone app can read it', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
 /** In a browser the calendar is never among what only the phone can do: Google's is read here, or the phone has brought it already. */
   readsLine: (kind: 'phone' | 'web', n: number, a: string, brings = false) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, your calendar${brings ? ', which your phone reads,' : ' at Google,'} and what you hand over${a}. Only the phone app can read sleep, steps and screen time. None of it is required.`,

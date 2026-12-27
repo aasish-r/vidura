@@ -88,6 +88,11 @@ test('words a person wrote vanish only if someone who had them in front of them 
     for (const id of NOTES) { const standing = [(s.get(id) as Thing | undefined)?.text, ...s.versions(id, 'text').map((v) => v.v)].filter(Boolean).sort(), due = w.forgotten.has(id) ? [] : w.written.filter((x) => x.id === id && !replaced.has(x.at)).map((x) => x.text).sort(); assert.deepEqual(standing, due); }
   }), { numRuns: 600 });
 });
+test('a note that was taken back and made once more keeps the words that were written in it since, also when that second making is taken back (a throw of 27 December)', () => {
+  const w = world(); for (const x of [{ t: 'set', d: 1, id: 'n1', v: 0 }, { t: 'undo', d: 1, n: 0 }, { t: 'set', d: 1, id: 'n1', v: 0 }, { t: 'words', d: 1, id: 'n1' }, { t: 'undo', d: 1, n: 8 }] as Step[]) w.go(x); w.settle(); for (const d of w.D) assert.equal((d.s.get('n1') as Thing | undefined)?.text, 'w1');
+  // With nothing written since it goes, as anybody would expect.
+  const v = world(); for (const x of [{ t: 'words', d: 1, id: 'n1' }, { t: 'set', d: 1, id: 'n2', v: 0 }, { t: 'undo', d: 1, n: 0 }, { t: 'set', d: 1, id: 'n2', v: 0 }, { t: 'undo', d: 1, n: 2 }] as Step[]) v.go(x); v.settle(); assert.equal(v.D[1].s.get('n2'), undefined);
+});
 test('a clock that is a year out cannot win over an edit made after seeing its own', () => {
   const t = { a: 1_797_000_000_000 + 3.15e10, b: 1_797_000_000_000 }, a = new Store('aaaa', () => t.a), b = new Store('bbbb', () => t.b);
   const c = a.commit('me', [T('n', 'note', 'n', { minutes: 1 })]); b.receive(c); const later = b.commit('me', [{ ...b.thing('n'), minutes: 2 }]); a.receive(later);

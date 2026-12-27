@@ -4,7 +4,7 @@ It counts which website is in front and for how long, and nothing else. Why it i
 
 ## Loading it by hand, on a Mac
 
-1. Double-click `vidura-0.1.0.zip`. A folder called `vidura` appears. Put it where it can stay, for example in Documents: Chrome reads it from there at every start.
+1. Double-click `vidura-0.2.1.zip`. A folder called `vidura` appears. Put it where it can stay, for example in Documents: Chrome reads it from there at every start.
 2. In Chrome, open `chrome://extensions` and switch on "Developer mode", top right.
 3. Click "Load unpacked" and choose the folder `vidura`.
 4. Click the piece of the puzzle beside the address, and the pin beside "Vidura".

@@ -8,6 +8,7 @@ import type { Ctx, Impl } from '../views/types.ts';
 import { asleepFor, isShort, nightBefore, sleepAfter, weekOf } from './day.ts';
 import { futureCard, moment } from './futures.ts';
 import { cameTo, dayRow, goTo, inCalendar, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
+import { calendarLine } from './reads.ts';
 import { onlyWords, saidOn } from './said.ts';
 
 type Block = DayViews['week']['out']['days'][number]['blocks'][number];
@@ -73,7 +74,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
     const now = minuteOf(c.now, c.today) - top;
     return {
       title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}`, ...(shorts.length ? { line: P.weekShort(shorts.map((d) => weekday(addDays(d, -1)))) } : {}),
-      from: clock(top), to: clock(bottom), minutes: bottom - top, hours, ...(days.includes(c.today) && now >= 0 && now <= bottom - top ? { now: { day: c.today, at: now } } : {}),
+      ...calendarLine(c), from: clock(top), to: clock(bottom), minutes: bottom - top, hours, ...(days.includes(c.today) && now >= 0 && now <= bottom - top ? { now: { day: c.today, at: now } } : {}),
       days: cols.map(({ d, blocks }) => { const h = nightBefore(c, d); return {
         day: d, label: `${weekday(d).charAt(0)} ${+d.slice(8)}`, name: c.f.day(d, { long: true }), isToday: d === c.today, past: d < c.today, go: { to: 'day' as const, day: d }, strip: strip(c, d),
         ...(h && shorts.includes(d) ? { shortNight: c.f.minutes(asleepFor(h)) } : {}),

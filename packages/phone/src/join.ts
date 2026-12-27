@@ -1,5 +1,5 @@
 // Ties a phone to the engine: facts in, agenda out. Either side may be a stand-in in a test.
-import type { Agenda, Bytes, Fact, Phone, SourceName, SourceState } from './index.ts';
+import type { Agenda, Bytes, Fact, Phone, SourceName, SourceState, Watched } from './index.ts';
 
 /** What the engine offers to a phone. */
 export interface Desk {
@@ -8,6 +8,8 @@ export interface Desk {
   take(facts: Fact[], bytes: (id: string) => Promise<Bytes | null>): Promise<string[]>;
   /** Drawn now, and again whenever what is to ring has changed. */
   agenda(draw: (a: Agenda) => void): () => void;
+  /** What to look for while the app is closed. The whole list each time, and an empty one ends it. */
+  news?(draw: (all: Watched[]) => void): () => void;
 }
 
 /** Starts at once. Returns the way to stop. */
@@ -39,7 +41,8 @@ export function join(phone: Phone, desk: Desk): () => void {
       writing = false;
     })();
   });
-  return () => { over = true; quiet(); stop(); };
+  const deaf = phone.news && desk.news?.((all) => { void phone.news!.set(all).catch(() => { /* with the next one. Until then the phone looks as before, or not at all */ }); });
+  return () => { over = true; quiet(); stop(); deaf?.(); };
 }
 
 /** Whether a fact holds anything. An empty one says that the source was read and nothing was there. */

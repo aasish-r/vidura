@@ -1,5 +1,6 @@
 // What a phone hands in and takes out. The same shapes as in packages/phone, which imports nothing and which this package does not need:
 // a browser has no inbox. If the two ever differ, the line that joins them in the app does not compile.
+import type { Watched } from './news.ts';
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 /** One reading of a mailbox. `from`: when it began. What stands in `facts` is @vidura/money's. */
@@ -44,4 +45,6 @@ export interface Desk {
   take(facts: Fact[], bytes: (id: string) => Promise<Bytes | null>): Promise<string[]>;
   /** Drawn soon, and again whenever what is to ring has changed. */
   agenda(draw: (a: Agenda) => void): () => void;
+  /** What a phone looks for while the app is closed: the groups this person is in (docs/decisions/218). Drawn as soon as that is known, and again when it changes. */
+  news?(draw: (all: Watched[]) => void): () => void;
 }

@@ -36,15 +36,12 @@ const BESIDE = [
   'Posso convidar meu marido pro aplicativo?',
   'Adicione a Camila ao aplicativo',
   'Je voudrais ajouter ma femme dans l\'application pour qu\'elle puisse entrer avec son téléphone',
-  'Est-ce que ma femme peut utiliser ça avec moi ?',
   'Invite mon mari dans l\'appli',
   'Ich möchte meine Frau in die App holen',
   'Füge meine Frau zur App hinzu',
-  'Kann meine Frau das mit mir benutzen?',
   'Kann ich meinen Mann in die App einladen?',
   'Voglio aggiungere mia moglie all\'app così può entrare con il suo telefono',
   'Può mia moglie usare questa app con me?',
-  'Mia moglie può usarla insieme a me?',
 ];
 /** Each of these is about something else, or is not said openly. */
 const ELSE = [

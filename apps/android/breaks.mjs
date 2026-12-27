@@ -56,6 +56,13 @@ const BREAKS = [
   ['a leave that is over is an empty folder', 'Drawer.kt', '401, 403 -> throw Refused("leave")', '401, 403 -> "{\\"files\\":[]}"'],
   ['no connection is told as a refusal', 'Drawer.kt', 'is IOException -> "offline"', 'is IOException -> "leave"'],
   ['a huge answer is taken in', 'Drawer.kt', 'if (all.size() > MOST) throw Refused("failed")', ''],
+  ['asked once is rung at every look', 'Look.kt', 'now.any { it !in was }', 'now.isNotEmpty()'],
+  ['a look that failed counts as looked', 'Look.kt', 'catch (_: Exception) { return same }\n        fun upTo', 'catch (_: Exception) { return Seen(JSONObject(g.toString()).put("after", 999), false) }\n        fun upTo'],
+  ['a group one was taken out of is asked for ever', 'Look.kt', 'if (c.responseCode == 401) throw Shut()', ''],
+  ['the engine is started for nothing', 'Look.kt', 'if (rows.isEmpty()) return same', ''],
+  ['the token goes wherever an answer points', 'Look.kt', 'c.instanceFollowRedirects = false', 'c.instanceFollowRedirects = true'],
+  ['a box may unpack without end', 'Look.kt', 'if (out.size() > most) return null', ''],
+  ['a list as long as somebody says is made', 'Look.kt', '4 -> { if (n > left) throw Bad(); ', '4 -> { '],
   ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
 ];
 // --lines: only whether each line to break is still there. No file is changed and nothing is built (npm run lines).

@@ -440,14 +440,13 @@ if (!byHand) await check('A picture from another device opens on this phone, a p
     await fine(s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); await fine(s.other.keys({ step: 'wrote' }));
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0DAQGvZt8wAAAAAElFTkSuQmCC', 'base64'); await fine(s.other.run({ do: 'file', name: 'ladder.png', type: 'image/png', bytes: new Uint8Array(png), here: { to: 'notes' } }));
     await until('the picture at the server', 30, async () => { await meet(); return await s.ask<number>('files') === 1; });
-    internet(false); answers = s.answer; at = 'the switch'; await start(); await page("localStorage.setItem('files', 'try')"); await ownDay(); await through(); at = 'the key on paper'; await fine(told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    // Whatever the checks before left on this phone would go to the server as well, once it belongs to somebody, and be counted there.
+    stop(); trySh(`pm clear --user 0 ${APP}`); internet(false); answers = s.answer; at = 'the switch'; await start(); await page("localStorage.setItem('files', 'try')"); await ownDay(); await through(); at = 'the key on paper'; await fine(told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
     at = 'the picture'; await page("location.hash = '#/notes'"); await until('the note on the phone', 60, () => page<boolean>("!!document.querySelector('.note-row a')")); await page("document.querySelector('.note-row a').click()");
     await until('it says where the file lies', 60, () => page<boolean>("/Kept encrypted, on all your devices/.test(document.querySelector('.file-open')?.textContent ?? '')")); await tap('.file-open .file-name');
     await until('the picture is drawn', 60, () => page<boolean>("document.querySelector('.file-open img')?.naturalWidth === 2")); await picture('08-file-from-another-device');
-    at = 'the paper'; const paper = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); share('vidura-try-cloud.pdf', paper);
-    // The page is still the same one, and so is the line to it. Opened anew, whatever the phone asked in between would find no internet, and it asks again only after some minutes.
-    if (!await page<boolean>('true', 5).catch(() => false)) { await connect(); await through(); } const there = () => s.other.store.things('file').find((f) => f.name === 'vidura-try-cloud.pdf');
-    try { await until('the paper at the server', 90, async () => { await meet(); await looked(); return there()?.cloud && await s.ask<number>('files') === 3; }); }
+    at = 'the paper'; const paper = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]); share('vidura-try-cloud.pdf', paper); await connect(); await through(); const there = () => s.other.store.things('file').find((f) => f.name === 'vidura-try-cloud.pdf');
+    try { await until('the paper at the server', 90, async () => { await meet(); return there()?.cloud && await s.ask<number>('files') === 3; }); }
     catch (e) { throw new Error(`${(e as Error).message}; still in the inbox: ${(await inbox()).length}, known to the other device: ${!!there()}, and there as whole: ${!!there()?.cloud}, parts at the server: ${await s.ask<number>('files')} of 3`); } sh('rm /sdcard/Download/vidura-try-cloud.pdf');
     const got = await s.other.run({ do: 'open', id: there()!.id }); must(got.file && Buffer.from(got.file.bytes).equals(paper), got.line ?? 'it is not the same paper');
     // Forgotten there, and then here.

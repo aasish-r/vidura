@@ -4,6 +4,7 @@ import { L } from '../lines.ts';
 import { spokenAt } from '../format.ts';
 import { inCalendar } from './rows.ts';
 import type { Ctx, Impl } from '../views/types.ts';
+import type { CalendarLine } from '../views/day.ts';
 import type { YouViews } from '../views/you.ts';
 
 export const READS = ['calendar', 'health', 'mail', 'screen'] as const;
@@ -29,12 +30,17 @@ export const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.w
 
 /** When a browser last read the calendar at Google, where no phone brings it. */
 export const atGoogle = (c: Ctx): string | undefined => { const t = c.s.find('reads:calendar'); return t && t.state !== 'dropped' && t.text && ![...c.s.haps()].some((h) => inCalendar(h) && !h.id.startsWith('cal:g:')) ? t.text : undefined; };
+/** One line where the week stands (the owner, 27 December 2026: "the calender connection should not be hidden inside the settings page"). It goes for good once somebody said no, or ever had it on; the row under "What Vidura reads" stays. */
+export function calendarLine(c: Ctx): { calendar?: CalendarLine } {
+  const at = c.place.kind === 'phone' ? undefined : atGoogle(c); if (at) return { calendar: { read: L.calendarRead(spokenAt(c.f, at, c.now), c.f.clock(at)) } };
+  return c.s.find('reads:calendar') || c.s.find('offer:calendar')?.state === 'done' || c.telling?.bad(c) ? {} : { calendar: { offer: true } };
+}
 export const readsViews: Pick<Impl<YouViews>, 'reads'> = {
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
-    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), read = k === 'calendar' ? atGoogle(c) : undefined, has = came(c, k), able = k === 'mail' ? !!c.mail : phone, mail = k === 'mail' ? c.mail?.(on) : undefined; if (read && !phone) return { source: k, name: L.reads[k].name, note: L.readAt(spokenAt(c.f, read, c.now), c.f.clock(read)), on, came: true, can: false, google: true as const }; return { source: k, name: L.reads[k].name, ...(mail?.missing ? { missing: mail.missing } : {}), note: k === 'mail' ? mail?.note ?? L.mailElsewhere : able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
+    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), read = k === 'calendar' ? atGoogle(c) : undefined, has = came(c, k), able = k === 'mail' ? !!c.mail : phone, mail = k === 'mail' ? c.mail?.(on) : undefined; if (read && !phone) return { source: k, name: L.reads[k].name, note: L.readAt(spokenAt(c.f, read, c.now), c.f.clock(read)), on, came: true, can: false, google: true as const }; return { source: k, name: L.reads[k].name, ...(mail?.missing ? { missing: mail.missing } : {}), note: k === 'mail' ? mail?.note ?? L.mailElsewhere : able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : k === 'calendar' ? L.notHere : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
     return {
-      line: L.readsLine(kind, can.length + (kind === 'web' && c.mail ? 0 : 1), at, !phone && !!atGoogle(c), !phone && !!c.mail), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
+      line: L.readsLine(kind, can.length + 1, at, came(c, 'calendar') && !atGoogle(c), !!c.mail), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
       rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],
     };
   },

@@ -15,7 +15,7 @@ import { sameMarks } from './since-said.ts';
 import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './twins.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
-import { bothSaid, forgottenWith } from './both-said.ts';
+import { bothSaid, forgottenWith, meant } from './both-said.ts';
 import type { Ctx } from './views/types.ts';
 
 const nothing: Done = { ok: false };
@@ -30,7 +30,8 @@ const save = (c: Ctx, next: (Rec | { id: Id; gone: true })[], by: Id = c.w.me): 
 /** How it was before it was ticked, for a tick that is taken off again. As the log has it; after thirty days, as the rule or its own plan gives it. */
 function unticked(c: Ctx, h: Happening): Happening {
   const at = [...c.s.history.fresh()].filter((x) => x.say !== EVENED && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
-  const { slot: _, ...rest } = h, [when, slot] = [was('when'), was('slot')], open = { ...rest, state: 'planned' as const }, planned = (slot ? slot.was : h.slot) as Day | undefined, kept = planned ? { slot: planned } : {};
+  const { slot: _, ...rest } = h, [when, slot] = [was('when'), was('slot')], open = { ...rest, state: 'planned' as const, ...(h.effects.some((e) => e.unit === 'dose' && e.n !== 1) ? { effects: h.effects.map((e) => (e.unit === 'dose' ? { ...e, n: 1 } : e)) } : {}) },   // the number of a mark goes with the mark
+    planned = (slot ? slot.was : h.slot) as Day | undefined, kept = planned ? { slot: planned } : {};
   if (when?.was) return { ...open, ...kept, when: when.was as Happening['when'] };
   if (!h.slot || (h.moves?.length && h.slot !== h.when.day)) return { ...open, ...kept };
   const rule = c.s.find(h.thing)?.rule?.at, { start, ...day } = h.when; return { ...open, ...kept, when: { ...day, day: h.slot, ...(rule ? { start: wall(h.slot, rule) } : start && h.slot === h.when.day ? { start } : {}) } };
@@ -219,7 +220,9 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       look(); const away = madeAnew(c, ids);
       const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
       // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
-      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }, left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); const along = sameMarks(c); along?.(); look();
+      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); const along = sameMarks(c); along?.(); look();
+      // What two devices marked is put together only now, so only now it is known whether the tablet stands as they meant it.
+      const mark = meant(c, change.at), dose = mark ? named(c, mark.of) : []; if (mark) left = [...left.filter((n) => !dose.includes(n)), ...mark.not ? dose.slice(0, 1) : []];
       // Ticked or moved, and then "No, it is no medicine": what was ticked is gone, and what it became goes on. Nothing was put back, so that is not said (#86).
       if (away && !left.length && !along) return { ok: true, change: change.at, line: L.leftAlone(away) };
       const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }

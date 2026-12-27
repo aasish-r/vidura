@@ -711,3 +711,10 @@ test('the first key at Google is no news, and every later one is news: what the 
   // The same key, made an hour after the beginning, may have been somebody with the phone in the hand.
   const l = await begun({ own: 'google' }); l.t.time += 3_600_000; await google(l.a, l.f); assert.equal((await status(l.a)).bell, 1); assert.match((await line(l.a))!, /^One thing is new/); l.a.e.stop();
 });
+test('a calendar that the phone reads stands on the web page of the same person too: on its day, and as read by the phone (#140)', async () => {
+  const { t, a, f } = await begun(), line = async () => (await a.e.once('reads', {})).line, row = async () => (await a.e.once('reads', {})).rows.find((r) => r.source === 'calendar')!; await lockIt(a, f); assert.match(await line(), /^Here, your calendar at Google, and what you hand over\. Only the phone app can read sleep, steps and screen time\./);
+  const p = t.device('Pixel 9', { web: false, phone: true }); await ok(p, { step: 'enter', with: f.touch((await ok(p, { step: 'ask' })).ask!) }); await p.e.run({ do: 'connect', source: 'calendar', on: true }); const at = Date.parse('2026-12-18T16:00:00+05:30');
+  await p.e.take([{ id: 'calendar@1', at: t.time, source: 'calendar', kind: 'events', body: { from: t.time, to: t.time + 60 * DAYS, events: [{ id: 'x', title: 'Dentist', calendar: 'Family', from: at, to: at + 36e5 }] } }], async () => null); await round(p, a);
+  assert.match(JSON.stringify(await a.e.once('day', { day: '2026-12-18' })), /"name":"Dentist"[^{}]*"tone":"theirs"|"tone":"theirs"[^{}]*"name":"Dentist"/, 'on its day'); const r = await row(); assert.match(r.note, /^Read by your phone/); assert.deepEqual([r.came, r.can, r.google], [true, false, undefined], 'so the page offers no second way beside it');
+  assert.match(await line(), /^Here, your calendar, which your phone reads, and what you hand over\. Only the phone app can read sleep/);
+});

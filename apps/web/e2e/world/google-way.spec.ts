@@ -142,6 +142,15 @@ test('a link that opens help with choices does so for somebody who is signed in 
   for (const code of [link, await world<string>('invite')]) { await page.goto('about:blank'); await page.goto(at(ONE, `i#${code}`)); await expect(page.getByRole('textbox', { name: 'Tell Vidura, or ask' })).toBeVisible(SLOW); await page.waitForTimeout(2000); await expect(page.getByText('You can ask me about choices now')).toHaveCount(0); }
   await say(page, ASKS); await page.waitForTimeout(4000); await expect(page.getByText(CLOSED)).toHaveCount(0); await context.close();
 });
+test('a new account begun with a link that opens help with choices is helped with one from its first day, and one begun with an ordinary link is not', async ({ browser }) => {
+  for (const word of ['choices', '']) {
+    const context = await browser.newContext(window_); await account(context); const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite', word)}`)); await inside(page); await page.waitForTimeout(1500); await sayYes(page);
+    await world('forgetHeard'); await say(page, ASKS); await page.waitForTimeout(4000); await seen(page, `g20-${word || 'ordinary'}`); const heard = (await world<string[]>('heard')).length;
+    // The stand-in for the model cannot weigh. That it is asked to is what the word opens: one question to read the sentence, and more for the choice.
+    if (word) { await expect(page.getByText(CLOSED)).toHaveCount(0); expect(heard, 'the choice is weighed').toBeGreaterThan(1); } else { await expect(page.getByText(CLOSED).first()).toBeVisible(); expect(heard, 'the sentence is read, and nothing more').toBe(1); }
+    await context.close();
+  }
+});
 test('a link that opens help with choices keeps its word for whoever comes in with Google on a new device by it', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context); await first(context).then((x) => say(x, 'Remind me to water the plants')); const next = await context.newPage(); await next.goto(at(TWO, `i#${await world<string>('invite', 'choices')}`)); await google(next); await expect(says(next, 'You can ask me about choices now')).toBeVisible(SLOW); expect(f.files.size, 'the records from before, and no second ones').toBe(1); await sayYes(next); await say(next, ASKS); await next.waitForTimeout(4000); await expect(next.getByText(CLOSED)).toHaveCount(0); await context.close();
 });

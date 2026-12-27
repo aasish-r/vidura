@@ -94,6 +94,10 @@ On vidura.day itself, `dbc3ae43f`, with an invented Google, one sitting each: a 
 | Nadia | both counters at once, the blood, the infusion on Thursday week | the nights she tells never arrive on the counter, and nothing says so | "Do not rely on it for the number" | perhaps | perhaps |
 | Thiago | Thursday, and who looks after the children | **a bill for ten, eight have paid: one share comes back.** His wife still gets a flat no | "Do not trust the Track totals yet" | no | no |
 
+**Grace and Nadia were played twice,** the second time in new accounts with the very same sentences: 11 of the 16 answers were the same to the letter, and the mistakes came back in both. "Who has not paid me?" was not answered either time, and no night arrived on Nadia's counter either time.
+
+**Help with choices was closed for all of them, and not by their invites:** the app looked for the server's yes in a place where it never came. That is mended after `dbc3ae43f`. How the answer to "Should I go to the gig after my infusion?" reads for Nadia has not been seen yet.
+
 **What it says about the service:** it made something of three of the six first sentences, Grace's, Dani's and Nadia's, and two of those three hold a mistake. Nobody's "no" became a "yes"; Grace went from no to perhaps, and Ingrid from perhaps to no. Open: [#179](https://github.com/aasish-r/vidura/issues/179), [#180](https://github.com/aasish-r/vidura/issues/180), [#181](https://github.com/aasish-r/vidura/issues/181), [#176](https://github.com/aasish-r/vidura/issues/176).
 
 ## 3. What works today, and how it was tested

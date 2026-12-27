@@ -10,7 +10,7 @@ import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from 
 import { run } from './commands.ts';
 import { createFormat, type Format, spoken, spokenAt } from './format.ts';
 import { L, SEALS } from './lines.ts';
-import { COACH, endOf, type Ends, type Heard, isOpen, marksOne, type Medicines, medicinesAre, newMedicine, READ, readIt } from './opens.ts';
+import { COACH, endOf, type Ends, type Heard, isOpen, marksOne, type Medicines, medicinesAre, newMedicine, READ, readIt, type Word } from './opens.ts';
 import { own as called } from './own-lock.ts';
 import { agendaOf } from './agenda.ts';
 import type { papersOf, Reader, Shared } from './papers.ts';
@@ -46,12 +46,11 @@ import type { Secrets } from '@vidura/money';
 import type { Open } from '@vidura/sync';
 import type { Shelves } from './shelf.ts';
 import type { Held } from './groups.ts';
+import type { Watched } from './news.ts';
 import type { GroupBack, GroupStep } from './views/groups.ts';
 import { ON as SHELVES } from './shelves-on.ts';
 import type { Ctx, Place } from './views/types.ts';
 
-/** What K1's half of the switch says (#84 f): the vault tells its app `choices: true`, and anything else is a no. */
-export const opensChoices = (account: unknown): boolean => (account as { choices?: unknown } | undefined)?.choices === true;
 export interface Options {
   /** The life to start from. Left out: an empty one, or what `sql` holds. */
   records?: Store;
@@ -329,7 +328,7 @@ export function createEngine(given: Options): Host {
     const stays = (id: Id) => named(id)?.text === STAYS, ds = all.filter((h) => h.kind === 'device'), open = ds.filter((h) => closedAt(s, h.id) === undefined), ways = every.filter((h) => h.kind !== 'device');
     const v = vault?.status(bare());
     const last = vault?.copied(), old = v && (v.stopped ? v.copy : v.sync !== 'synced' && last !== undefined && o.clock() - last > 3 * 864e5 ? L.noCopySince(v.lastSynced ?? '') : vault?.account.hollow ? L.copy.hollow(every.find((h) => h.id === vault?.account.hollow)?.kind === 'paper') : vault?.account.early ? vault.guests.early : undefined);
-    return { ...(vault ? { guests: vault.guests } : {}), ...(vault?.account.early ? { early: true as const } : {}), ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : stopped ? { notice: L.ringStopped } : {}), ...(v?.alone || (vault?.account.vault && open.length <= 1 && all.length > 1 && all.every((h) => h.kind === 'device' || stays(h.id))) ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : closedAt(s, h.id) !== undefined ? L.keys.closedOn(f.day(day(closedAt(s, h.id)!), { from: today })) : since(h), thisOne: h.me, ...(closedAt(s, h.id) !== undefined ? { closed: true as const } : {}), number: `${h.number.slice(0, 3)} ${h.number.slice(3)}`, ...(h.guest ? { guest: true as const } : {}), ...(vault!.account.keyBehind(h.id) ? { key: true as const } : {}) })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : h.google ? L.keys.google : L.keys.passkey, note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today, at(h.until))} at ${f.clock(at(h.until))}`) : stays(h.id) ? `${L.keys.staysHere}. ${since(h)}` : since(h), ...(h.unsure ? { unsure: true as const } : {}), ...(stays(h.id) ? { stays: true as const } : {}), ...(h.kind === 'paper' || named(h.id)?.text === TWICE || h.google ? { lasts: true as const } : {}) })), ...(vault?.account.guest && !all.some((h) => h.kind !== 'device') ? { guest: true as const } : {}), ...(asksEight() ? { eight: true as const } : {}), ...(vault?.account.unanswered.length ? { came: { id: vault.account.unanswered[0], line: L.keys.cameWith(named(vault.account.unanswered[0])?.name ?? L.keys.aDevice) } } : {}), ...told };
+    return { ...(vault ? { guests: vault.guests } : {}), ...(vault?.account.early ? { early: true as const } : {}), ...(old ? { notice: old } : keyless ? { notice: L.copy.stopped.fault } : stopped ? { notice: L.ringStopped } : {}), ...(v?.alone || (vault?.account.vault && open.length <= 1 && all.length > 1 && all.every((h) => h.kind === 'device' || stays(h.id))) ? { alone: true } : {}), ...(vault?.account.vault && all.length > 1 && !vault.account.onlyHere ? last === undefined ? { coming: true as const } : !vault.heard() ? { behind: true as const } : {} : {}), copy: keyless ? L.copy.stopped.fault : v?.copy ?? L.copy.none, lock: lockHere(), vault: !!vault?.account.vault, ...(vault?.account.sealedGone ? { sealedGone: true as const } : {}), paper: ways.some((h) => h.kind === 'paper' && !h.unsure), ...(ds.length ? { devices: ds.map((h) => ({ id: h.id, name: named(h.id)?.name ?? (h.me ? o.joins!.name : L.keys.aDevice), note: h.me ? L.keys.thisOne : closedAt(s, h.id) !== undefined ? L.keys.closedOn(f.day(day(closedAt(s, h.id)!), { from: today })) : since(h), thisOne: h.me, ...(closedAt(s, h.id) !== undefined ? { closed: true as const } : {}), number: `${h.number.slice(0, 3)} ${h.number.slice(3)}`, ...(h.guest ? { guest: true as const } : {}), ...(vault!.account.keyBehind(h.id) ? { key: true as const } : {}) })) } : {}), ways: ways.map((h) => ({ id: h.id, name: h.kind === 'paper' ? L.keys.paper : h.google ? L.keys.google : L.keys.passkey, note: h.unsure ? L.keys.unsure(since(h), h.until === undefined ? undefined : `${spoken(f, day(h.until), today, at(h.until))} at ${f.clock(at(h.until))}`) : stays(h.id) ? `${L.keys.staysHere}. ${since(h)}` : since(h), ...(h.unsure ? { unsure: true as const } : {}), ...(stays(h.id) ? { stays: true as const } : {}), ...(h.kind === 'paper' || named(h.id)?.text === TWICE || h.google ? { lasts: true as const } : {}) })), ...(vault?.account.guest && !all.some((h) => h.kind !== 'device') ? { guest: true as const } : {}), ...(asksEight() ? { eight: true as const } : {}), ...(vault?.account.unanswered.length ? { came: { id: vault.account.unanswered[0], line: L.keys.cameWith(named(vault.account.unanswered[0])?.name ?? L.keys.aDevice) } } : {}), ...told };
   };
   /** In the week after a key on paper was made here and never confirmed: is it at hand? Not on the first day, and after two noes not again. */
   const asksEight = (): boolean => { const e = vault && o.sql && kept<Eight>(o.sql, 'eight'), now = vault?.account.now() ?? 0; return !!e && now >= e.after && now < e.at + 7 * 864e5 && vault!.account.holders.some((h) => h.id === e.id && h.unsure); };
@@ -349,7 +348,7 @@ export function createEngine(given: Options): Host {
       eight: { get: () => o.sql && kept<Eight>(o.sql, 'eight'), set(e) { if (o.sql) o.sql.transaction([e ? keep('eight', e) : { sql: "DELETE FROM kept WHERE k = 'eight'" }]); } },
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
       kept(id, only) { const s = life.store, t = s.find(`holder:${id}`); if (t) try { change(() => s.commit(me, [{ ...t, text: only ? STAYS : TWICE }])); } catch { /* then it is not said in the list. The person has been told just now */ } },
-      opens(words) { heardOpens(words, true); },
+      opens(words) { const now = said0(), more = words.filter((w) => !isOpen(w as Word, now)); heardOpens(words, true); return more; },
       changed(what) { if (what === 'joined') void askOpens(); try { nameThem(); } catch { /* a name is not worth a failure */ } refresh(); if (what === 'joined') readWaiting(true); },
       async reveal(kind) {
         const all = sealedValues(life.store, kind); if (!all.length) return undefined; const got = await opened(all, all.length > 1); if (all.length === 1) return { value: got[0] };
@@ -419,7 +418,7 @@ export function createEngine(given: Options): Host {
   /** Whoever has just been answered may well say the next thing. What is only made ready for later waits a second after an answer, or it stood in the way of that next sentence. Where nobody spoke it waits for nothing. */
   let resting: Promise<void> | undefined; const REST = 1000, rested = () => { const mine: Promise<void> = new Promise<void>((yes) => { const t = setTimeout(yes, REST); (t as { unref?(): void }).unref?.(); }).then(() => { if (resting === mine) resting = undefined; }); resting = mine; };
   const calmed = async (): Promise<void> => { while (said.size || resting) { await Promise.allSettled(said); await resting; } };
-  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? (!o.joins || opensChoices(vault?.account)), ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), report: async () => papers?.near(await beside.near()), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at) } satisfies Told, said = new Set<Promise<unknown>>();
+  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? isOpen('choices', said0()), ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), report: async () => papers?.near(await beside.near()), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at) } satisfies Told, said = new Set<Promise<unknown>>();
   /** The same sum as in `change`, on a store that is thrown away. */
   const tooLong = (rs: Rec[]): boolean => {
     const t = new Store(life.store.device, clock); t.restore({ recs: rs.flatMap((r) => life.store.recs.get(r.id) ?? []), regs: [], forgotten: [], seen: [] }); return tooLarge(t.commit(me, rs));
@@ -653,6 +652,8 @@ export function createEngine(given: Options): Host {
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
     agenda: (draw: (a: Agenda) => void) => watching((c) => agendaOf(listed(c)), draw as never),
+    // For the phone alone, and only once the groups are open: until then nobody knows which there are, and nothing is said.
+    news: (draw) => watching(() => (over || adrift ? null : groups?.now() ? groups.news() : !(o.shelves ?? SHELVES) || !shares() ? [] : null), ((all: Watched[] | null) => { if (all) draw(all); }) as never),
     async take(facts, bytes) {
       const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch (e) { mistake(e); /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
     },

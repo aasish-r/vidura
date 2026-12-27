@@ -26,6 +26,7 @@ const BREAKS = [
   ['with Google as the way in the bar stands beside the one button', 'src/app.tsx', 'if (onlyGoogle && status.value?.start && status.value.sync === \'none\') return', 'if (false) return', 'one button, the page about privacy, and nothing else to press'],
   ['with Google as the way in another address opens the app to somebody who is not in', 'src/app.tsx', 'if (onlyGoogle && status.value?.start && status.value.sync', 'if (onlyGoogle && first && status.value?.sync', 'the same page at every address'],
   ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', '...(onlyGoogle ? SHUT : [])', '', 'no address opens a way from before'],
+  ['the days of one week stand under the name of another', 'src/screens/week/week.tsx', 'what?.old && stood.current', 'false && stood.current', 'while the next week is on its way'],
   ['a week further lets go of the arrow that was pressed', 'src/screens/week/week.tsx', '{ still: true, replace: true }', '{ replace: true }', 'back to any past week and forward again'],
   ['each week that is passed is a step of the back button', 'src/screens/week/week.tsx', '{ still: true, replace: true }', '{ still: true }', 'back to any past week and forward again'],
   ['Google is asked before it is said what will be read', 'src/parts/calendar-line.tsx', 'Asks.value = m.GoogleAsks;', 'void read(); void m;', 'on the week itself, on a phone'],

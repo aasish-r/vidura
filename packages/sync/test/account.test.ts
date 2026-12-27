@@ -255,8 +255,10 @@ test('a key on paper opens a new device, whatever notes others leave at the door
   for (const by of [await passOf(web), as]) { assert.deepEqual(await put(by, good), { no: 'taken' }); assert.deepEqual(await put(by, `x${by.token.slice(-6)}`), {}); }
   for (const key of [paper, maybe]) assert.equal(await (await t.device()).account.enterWithPaper(key), true); });
 test('10 no request ever carries a seed, a PRF value, a paper key, a sealed value or plain text', async () => {
-  const { t, phone } = await started(), key = new Passkey(), secret = 'ABCDE1234F', words = 'lunch with Asha at the usual place'; const text = [secret, words, 'said-', 'Meera'];
-  phone.say(words); phone.put('r', { name: 'Meera' });
+  const { t, phone } = await started(), key = new Passkey(), secret = 'ABCDE1234F', words = 'lunch with Asha at the usual place',
+  // Each with a space in it, or longer than chance: random keys go along as letters, and once in some ten thousand runs five of them spelled "Meera" (27 December).
+    text = [secret, words, 'said-lunch with', 'Meera at home'];
+  phone.say(words); phone.put('r', { name: 'Meera at home' });
   phone.put('facts', { pan: b64(lockValue(await phone.account.sealed(), 'facts', 'pan', new Sealed(secret))) } as Partial<Thing>); await phone.sync.round();
   const paper = await onPaper(phone); await phone.account.addPasskey(key); const laptop = await t.device(), link = newLinkSecret();
   const [a, b] = await Promise.all([phone.account.linkOther(link), laptop.account.linkHere(link)]); await Promise.all([a.letIn(), b.come()]);

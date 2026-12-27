@@ -29,6 +29,7 @@ const BREAKS = [
   ['whoever goes back while the next one comes gets the old page', 'src/app.tsx', 'n: opened.current.n + 1 };', 'n: keyOf(stands.current.at) === key ? stands.current.n : opened.current.n + 1 };', 'opened anew'],
   ['the old page stands for ever', 'src/app.tsx', 'const LONGEST = 1000;', 'const LONGEST = 60_000;', 'no reason to show the old one'],
   ['mail is offered at an address that Google does not come back to', 'src/mail-on.ts', '!shell && at && at === location.origin ? given', '!shell && at ? given', 'at another address of ours'],
+  ['mail is offered to everybody while it is only tried', 'src/mail-on.ts', 'all || trying() ? here', 'here ? here', 'while it is tried it is offered only'],
   ['a mailbox without a word from a bank is shown without help', 'src/screens/you/mail-row.tsx', '{r.missing && ', '{false && ', 'without a word from a bank'],
   ['the kept files answer at /m, and no mail can ever be read', 'src/sw.ts', "const SAME = ['./i', './link'];", "const SAME = ['./i', './link', './m'];", 'leaves the address of the mail alone'],
   ['the old address does not say where mail can be read', 'src/screens/you/you.tsx', '{v && elsewhere && ', '{v && false && ', 'at another address of ours'],

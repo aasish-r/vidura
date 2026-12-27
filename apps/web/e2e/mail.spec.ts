@@ -14,11 +14,11 @@ const CLIENT = '1234-abc.apps.googleusercontent.com', TOKEN = 'a-leave-that-only
 const spent = (n: string, shop: string, ends = '4321') => mail('hdfc', `Rs.${n} is debited from your HDFC Bank Credit Card ending ${ends} towards ${shop} on ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(Date.now()).replace(/ (?=\d{4}$)/, ', ')} at 00:10:00.`);
 
 /** Google as far as this page meets it. `says`: what its page answers. */
-async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes', there = SITE) {
+async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes', there = SITE, whom: 'all' | 'try' = 'all') {
   const g = playGmail({ me: ME, mails }), went = { asked: [] as URLSearchParams[], revoked: 0, else: [] as string[], says };
   await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
   for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/m', AT_MAIL]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
-    const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-mail" content=""', `name="google-mail" content="${CLIENT}" data-at="${there}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
+    const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-mail" content=""', `name="google-mail" content="${CLIENT}" data-at="${there}" data-for="${whom}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
   });
   await context.route('https://accounts.google.com/**', async (r) => {
     const q = new URL(r.request().url()).searchParams; went.asked.push(q); const back = new URLSearchParams(went.says === 'no' ? { error: 'access_denied' } : { access_token: TOKEN, token_type: 'Bearer', expires_in: '3599', scope: went.says === 'unticked' ? '' : q.get('scope')! }); back.set('state', went.says === 'forged' ? 'another' : q.get('state')!);
@@ -81,7 +81,13 @@ test('at another address of ours nothing is offered, one line leads to the one t
   await expect(line.getByRole('link', { name: 'vidura.day' })).toHaveAttribute('href', 'https://vidura.day/#/reads'); await fits(page); await line.scrollIntoViewIfNeeded(); await page.screenshot({ path: `pictures/${info.project.name}-mail-elsewhere.png`, fullPage: true });
   await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(line).toBeVisible({ timeout: 20_000 }); expect(g.asked).toEqual([]); expect(went.asked).toEqual([]);
 });
-test('without a client id there is no mail anywhere, and /m reads nothing', async ({ page }) => { await page.goto('/#/reads'); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0); });
+test('while it is tried it is offered only in a browser that was opened for it, and the page that says so has no wider right left', async ({ page, context }) => {
+  const { g, went } = await google(context, [spent('50.00', 'A SAMPLE')], 'yes', SITE, 'try'); await page.goto('/#/reads'); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0);
+  await page.goto('/privacy'); await page.goto('/m#try'); await expect(row(page)).toContainText('You can try the mail of your bank in this browser now.', { timeout: 20_000 }); expect(new URL(page.url()).pathname).toBe('/'); expect(went.asked).toEqual([]); expect(g.asked).toEqual([]);
+  expect(await page.evaluate((u) => fetch(u).then(() => 'spoke', () => 'refused'), 'https://gmail.googleapis.com/gmail/v1/users/me/profile')).toBe('refused');
+  await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect(row(page)).toContainText('One account I do not know yet', { timeout: 20_000 });
+});
+test('without a client id there is no mail anywhere, and /m reads nothing', async ({ page }) => { for (const at of ['/#/reads', '/m#try']) { await page.goto('/privacy'); await page.goto(at); if (at !== '/#/reads') await page.goto('/#/reads'); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0); } expect(await page.evaluate(() => localStorage.getItem('mail-try'))).toBeNull(); });
 test.describe('with the worker that keeps the files', () => {
   test.use({ serviceWorkers: 'allow' });
   test('it leaves the address of the mail alone, or the page there never gets its right to speak to Gmail; nothing of it is kept', async ({ page, browserName }) => {

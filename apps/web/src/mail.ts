@@ -5,7 +5,7 @@ import { signal } from '@preact/signals';
 import type { Command, Done, Engine } from '@vidura/engine';
 import { arrived } from './arrival.ts';
 import { M } from './mail-copy.ts';
-import { client } from './mail-on.ts';
+import { client, here, mayTry } from './mail-on.ts';
 import { came } from './mail-said.ts';
 import { go } from './router.ts';
 
@@ -36,7 +36,7 @@ async function answer(): Promise<{ how: How; leave?: string; line?: string } | u
 }
 
 /** The end of it: what came of it is said by an app that was loaded afresh and can no longer speak to Google. */
-function afresh(x: NonNullable<typeof came.value>): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', '/#/reads'); location.reload(); }
+function afresh(x?: NonNullable<typeof came.value>): void { try { if (x) sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', '/#/reads'); location.reload(); }
 export function after(): void {
   try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const m = JSON.parse(s) as Record<string, unknown>; if (typeof m.line === 'string') came.value = { line: m.line, ...(typeof m.change === 'string' ? { change: m.change } : {}), ...(m.revoke ? { revoke: true as const } : {}) }; } catch { /* nothing to say */ }
 }
@@ -44,7 +44,9 @@ export function after(): void {
 const plain: RequestInit = { credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };
 let back: Awaited<ReturnType<typeof answer>>;
 /** Google said no, or nobody had asked. Then this page has nothing to do, and is loaded afresh before the engine has begun. `first`: what the page was fetching already, which must not be cut off. */
-export async function turnedAway(first: Promise<unknown>): Promise<void> { back = await answer(); if (!back || back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); await new Promise(() => {}); }
+export async function turnedAway(first: Promise<unknown>): Promise<void> {
+  if (arrived.mail === 'try') { delete arrived.mail; if (here) mayTry(); await first.catch(() => {}); afresh(here ? { line: M.mayTry } : undefined); await new Promise(() => {}); }
+  back = await answer(); if (!back || back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const a = back; back = undefined; if (!a?.leave) return; go({ to: 'reads' }, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;

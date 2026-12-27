@@ -30,6 +30,7 @@ const BREAKS = [
   ['what was known of a place outlives its circle', 'Near.kt', 'copy(seen = seen.filterKeys(on::contains), handles', 'copy(seen = seen, handles'],
   ['who was out is forgotten when no circle is taken', 'Near.kt', 'restarted().copy(handles = emptyMap())', 'blind()'],
   ['whoever is out is not known as out', 'Near.kt', 'needed(rings, now).filter { seen[it.id]?.inside == null }', 'emptyList()'],
+  ['an old word of Google\'s service beats a fresh look', 'Near.kt', 'copy(seen = seen + of.associate { it.id to Seen(false) })', 'copy(seen = of.associate { it.id to Seen(false) } + seen)'],
   ['at the edge of a place counts as out', 'Near.kt', 'away > circle.metres + wrongBy', 'away > circle.metres'],
   ['a place that moved keeps who was seen there', 'Near.kt', 'circles.filterTo(HashSet()) { it in this.circles }', 'circles'],
   ['a place rings what has rung already', 'Rings.kt', 'fun open(now: Long) = waiting().filter', 'fun open(now: Long) = entries.filter'],

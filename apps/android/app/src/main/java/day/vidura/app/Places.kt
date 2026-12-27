@@ -63,16 +63,15 @@ object Places {
      * So the phone is asked once, while the sentence is fresh. Only a clear "elsewhere" counts, whether they are there is left to the circle, and the position is forgotten with this call.
      */
     private fun look(ctx: Context) {
-        if (!may(ctx) || !file(ctx).exists() || read(ctx).unknown(Bell.rings(ctx), System.currentTimeMillis()).isEmpty()) return
-        position(ctx) { at -> if (at != null) runCatching { out(ctx, at) } }
+        if (!may(ctx) || !file(ctx).exists()) return
+        val new = read(ctx).unknown(Bell.rings(ctx), System.currentTimeMillis()); if (new.isEmpty()) return
+        position(ctx) { at -> if (at != null) runCatching { out(ctx, new, at) } }
     }
     @Synchronized
-    private fun out(ctx: Context, at: Location) {
+    private fun out(ctx: Context, new: List<Circle>, at: Location) {
         if (!opened(ctx) || !file(ctx).exists()) return
-        val now = System.currentTimeMillis(); val rings = Bell.rings(ctx); var near = read(ctx)
-        val far = near.unknown(rings, now).filter { c -> Near.isOut(FloatArray(1).also { Location.distanceBetween(at.latitude, at.longitude, c.lat / DEGREE, c.lon / DEGREE, it) }[0], c, at.accuracy) }
-        for (c in far) near = near.sign(c.id, false, rings, now).near
-        if (far.isNotEmpty()) act(ctx, Near.Step(near), now, anew = false)
+        val near = read(ctx); val far = new.filter { c -> c in near.circles && Near.isOut(FloatArray(1).also { Location.distanceBetween(at.latitude, at.longitude, c.lat / DEGREE, c.lon / DEGREE, it) }[0], c, at.accuracy) }
+        if (far.isNotEmpty()) act(ctx, Near.Step(near.isOut(far)), System.currentTimeMillis(), anew = false)
     }
 
     /** One position, asked of the phone and of nobody else. Nothing when it takes too long or is not sure enough to draw a circle around. */

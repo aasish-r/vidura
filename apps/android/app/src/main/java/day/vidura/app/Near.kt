@@ -33,6 +33,8 @@ data class Near(
     }
     /** The places of which nobody has said yet whether they are there. */
     fun unknown(rings: Rings, now: Long): List<Circle> = needed(rings, now).filter { seen[it.id]?.inside == null }
+    /** The phone has just looked, and they are elsewhere. That counts at once, also when Google's service has said "inside" meanwhile: for a new circle it may answer from a position minutes old. */
+    fun isOut(of: List<Circle>) = copy(seen = seen + of.associate { it.id to Seen(false) })
     /** What no circle stands for any more is not known any more. */
     fun tidy(rings: Rings, now: Long): Near = needed(rings, now).mapTo(HashSet()) { it.id }.let { on ->
         copy(seen = seen.filterKeys(on::contains), handles = handles.filterKeys(on::contains), called = called.filterTo(HashSet()) { id -> rings.entries.any { it.id == id } })

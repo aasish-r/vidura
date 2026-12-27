@@ -33,3 +33,4 @@ export { notTold } from './confirm.ts';
 export * from './rhythm.ts';
 export { BODY } from './body-hint.ts';
 export { resolveDay } from './days.ts';
+export { type CardRow, HOWS, isClock, isDay, type MedicineAct, medicineAct, type MedicineField, type Stands } from './medicine-act.ts';

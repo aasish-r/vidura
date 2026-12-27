@@ -1,5 +1,6 @@
 // The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
+import type { MedicineAct } from './medicine-act.ts';
 import type { Beside, Standing } from './right-one.ts';
 import type { Clock, Day, Fact, Id, Often, Taken, Wall } from '@vidura/core';
 import type { Deed, Money, Query } from './acts.ts';
@@ -189,6 +190,8 @@ export interface Answer {
   must?: string[];
   /** `next`: what else this sentence left open, asked one after the other. `rings`: a medicine has no hour yet because of this question, so it rings too, at each of these hours. An empty list: no hour was said at all. */
   question?: Asks;
+  /** What a model understood of medicines. It is drawn as a card, and nothing of it is on record before the person says "Right" (#192). */
+  medicines?: MedicineAct[];
   answers?: true;                // this was the answer to the question that stood open, which is over with it
   care?: CareScreen;
   doubt?: true;                  // state `stopped`, and nothing says that it is a secret. The engine asks before it comes to this (`askFirst`)

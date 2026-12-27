@@ -1,5 +1,6 @@
 import type { FileState } from '../files.ts';
 import type { Go, Line, Row, Text } from '../api.ts';
+import type { CalendarLine } from './day.ts';
 
 export type Page = 'goals' | 'money' | 'body' | 'time';
 /** A dated thing on a line. `y` is where the line stands then, and is absent when it had no figure. `text` is the whole of it in words; `when`, `name` and `note` are the same in the parts that are drawn. */
@@ -35,13 +36,15 @@ export interface TimePage {
   pick?: { first?: true; note: Text; rows: { id: string; name: Text; time: Text; as: AppIs }[]; right: Text };
   took?: { title: Text; value: Text; days: { name: Text; share: number; text: Text; missing?: true }[]; apps: Bar[] };
   when?: { title: Text; bars: Bar[] }; useful?: { title: Text; value: Text; note: Text };
-  week: WeekDays; gap?: Gap; /** They left it three times, and are not asked any more until they say so. */ quiet?: true;
+  week: WeekDays; gap?: Gap; past?: Past; calendar?: CalendarLine; /** They left it three times, and are not asked any more until they say so. */ quiet?: true;
 }
 /** A file of its own (answers/time-page.ts). */
 export interface TimeViews { time: { in: Record<string, never>; out: TimePage } }
+/** What a phone knew before Vidura was there (#186). `ask`: whether it is to be brought in. `line`: from where and from when to when, with a way to take it out again. */
+export interface Past { of: 'health' | 'screen' | 'statement'; ask?: { title: Text; text: Text; yes: Text; no: Text }; line?: Text; out?: Text }
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
-  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };
+  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; past?: Past; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };
   goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[]; /** What will stand in a part that has nothing yet. */ yet?: { cards?: Text; todo?: Text; given?: Text };
     /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
     giving?: { id: string; text: Text; button?: Text } } };

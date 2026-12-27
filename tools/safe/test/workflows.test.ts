@@ -14,6 +14,7 @@ test('every workflow keeps the rules', () => {
   assert.deepEqual(files.flatMap((f) => faults(path.basename(f), readFileSync(path.join(root, f), 'utf8'))), []);
 });
 
+test('the hourly tidying leaves every branch that is kept, also when all of it is in main', () => { const spared = /case "\$name" in ([^)]*)\) continue/.exec(read('tidy.yml'))?.[1].split('|') ?? []; for (const b of ['kept/*', 'main']) assert.ok(spared.includes(b), b); });
 test('a folder is no branch', () => assert.deepEqual(faults('check.yml', read('check.yml').replace('npm run types', 'npm run types && ls build/outputs apps/build/x ./build/y')), []));
 
 const CHECKOUT = /uses: actions\/checkout@\S+ # \S+/;

@@ -1,5 +1,7 @@
 // The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
+import type { CardRow } from '@vidura/assistant';
+import type { Put } from './medicine-card.ts';
 import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
 import type { Desk } from './phone.ts';
@@ -78,6 +80,8 @@ export interface Turn {
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
   question?: { text: Line; options: { key: string; label: Text; quiet?: true }[]; /** This option takes a day and an hour with it (`when` of `choose`), and shows this day first. No day: only the hour. */ pick?: { key: string; day?: Day } };   // state `asking`: something could not be resolved
+  /** The card of a medicine: nothing of it rings, changes or stops before `medicines` comes with its rows. `people`: whose it can be, beside the person's own. */
+  medicines?: { rows: CardRow[]; people: { id: Id; name: string }[]; today: Day };
   /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
   where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
@@ -119,6 +123,7 @@ export interface Turn {
 export type Command =
   | { do: 'undo'; change: string }
   | { do: 'choose'; turn: Id; key: string; when?: { day?: Day; at: string } }                      // a future, or an option of a question
+  | { do: 'medicines'; turn: Id; rows: Put[] | null }                                              // the card of a medicine: "Right", with what was set on it. null: not now
   | { do: 'tick'; id: Id; done: boolean }
   | { do: 'stop'; id: Id }                                       // something that repeats ends here. What was done stays
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
@@ -146,6 +151,7 @@ export type Command =
   | { do: 'gap'; how: 'yes' | 'leave' | 'else' | 'ask'; day?: Day; from?: Clock; to?: Clock }     // the one question about hours nobody knows. `else`: they say it themselves. `ask`: ask me again
   | { do: 'appsRight' }                                          // our guesses about the apps were looked at, and stand
   | { do: 'appWord'; id: Id; as: 'takes' | 'useful' | 'none' }     // what the time in an app of the phone is to them (#185)
+  | { do: 'takeOut'; of: 'health' | 'screen' }                   // what a phone brought goes again, and the source is off. What they said or changed stays
   | { do: 'greet'; said: string }                                // the answer to "How should I address you?" in their own words. ok: false when it is no answer to that: then it is a sentence
   | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
   /** This browser may ring. Without `at`: the key it needs first, in `Done.key`. `at`: where it is reached, said each time the page opens. null: it may not any more. `page`: the address of the app, for a tap on a ring. */

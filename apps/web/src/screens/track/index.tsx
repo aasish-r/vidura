@@ -9,12 +9,13 @@ import { AddLane, Bars, Chart, EmptyLane, Lane, Lanes, LineSpark, Weeks } from '
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
+import { Past } from '../../parts/past.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { FileChip } from '../../parts/file.tsx';
 import { AskLater } from './begin.tsx';
 import { send } from '../../say/say.ts';
-import { offer } from '../../say/say-bar.tsx';
+import { handOver, offer } from '../../say/say-bar.tsx';
 import { AppsScreen, TimeScreen } from './time.tsx';
 
 type Track = Out<'track'>;
@@ -46,6 +47,7 @@ function Money({ v }: { v: Track }) {
   return (
     <>
       <AllLanes groups={lines} />
+      {v.past && <div class="cards"><Past p={v.past} hand={handOver} /></div>}
       {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
     </>
@@ -68,6 +70,7 @@ function Body({ v }: { v: Track }) {
       ))}
       {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
       {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
+      <Past p={v.past} body />
       <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
       {v.coming.length ? <RowCard title={COPY.comingUp} rows={v.coming} /> : <section class="card row-card"><h2 class="label">{COPY.comingUp}</h2><p class="second">{COPY.nothingYet}</p></section>}
       {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}

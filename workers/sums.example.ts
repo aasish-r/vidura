@@ -10,9 +10,9 @@ const sum = (when: string, span: number, job: string, calls: number, nanos: numb
 export function example() {
   const relay: Relay = {
     cost: { since: Date.parse('2031-01-04T09:00:00Z'), away: [{ day: at('2031-03-02T00:00:00Z') / 24, spent: 3, resting: 0 }], sums: [
-      sum('2031-02-20T00:00:00Z', 24, 'understand', 3100, 1_000_000_000, [0, 40, 2300, 600, 120, 30, 10, 0, 0, 0, 0]), sum('2031-02-20T00:00:00Z', 24, 'recall', 210, 1_000_000_000, [0, 0, 0, 10, 60, 90, 40, 8, 2, 0, 0]),
-      sum('2031-02-21T00:00:00Z', 24, 'understand', 2900, 1_000_000_000, [0, 30, 2200, 560, 80, 20, 10, 0, 0, 0, 0]), sum('2031-02-21T00:00:00Z', 24, 'weigh', 160, 1_000_000_000, [0, 0, 0, 5, 45, 70, 30, 8, 2, 0, 0]),
-      sum('2031-03-02T08:00:00Z', 1, 'understand', 140, 1_000_000_000, [0, 2, 104, 26, 6, 2, 0, 0, 0, 0, 0]), sum('2031-03-02T08:00:00Z', 1, 'recall', 1, 1_000_000_000, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], 'late') ] },
+      sum('2031-02-20T00:00:00Z', 24, 'act', 3100, 1_000_000_000, [0, 40, 2300, 600, 120, 30, 10, 0, 0, 0, 0]), sum('2031-02-20T00:00:00Z', 24, 'recall', 210, 1_000_000_000, [0, 0, 0, 10, 60, 90, 40, 8, 2, 0, 0]),
+      sum('2031-02-21T00:00:00Z', 24, 'act', 2900, 1_000_000_000, [0, 30, 2200, 560, 80, 20, 10, 0, 0, 0, 0]), sum('2031-02-21T00:00:00Z', 24, 'weigh', 160, 1_000_000_000, [0, 0, 0, 5, 45, 70, 30, 8, 2, 0, 0]),
+      sum('2031-03-02T08:00:00Z', 1, 'act', 140, 1_000_000_000, [0, 2, 104, 26, 6, 2, 0, 0, 0, 0, 0]), sum('2031-03-02T08:00:00Z', 1, 'recall', 1, 1_000_000_000, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], 'late') ] },
     quarters: [{ quarter: '2031-1', all: 1480, picked: { matter: { answers: 90, is: { lot: 30, little: 40, 'not much': 10 } }, told: { answers: 'few' } }, asked: {
       relied: { all: share(82, 108, 'product', 311), on: { android: { answers: 110, share: 46, margin: 10 }, web: { answers: 70, share: 39, margin: 12 } } }, tasks: { all: share(140, 50, 'product', 311) }, undone: { all: share(8, 171, 'product', 311) }, choices: { all: 'few' }, money: { all: share(74, 61, 'life', 311) }, body: { all: 'few' } } }, { quarter: '2030-4', held: true }],
     year: { from: '2030-2', to: '2031-1', asked: { money: { all: share(170, 90, 'life', 311), on: { android: { answers: 120, share: 83, margin: 17 }, web: { answers: 140, share: 79, margin: 16 } } }, body: { all: share(52, 71, 'life', 311) } } },

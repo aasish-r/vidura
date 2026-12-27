@@ -83,6 +83,6 @@ test('the sums open with their own key and nothing else, and without one there i
 });
 
 test('a call that only keeps the instructions warm is in the sums too, apart from everybody\'s questions', async () => {
-  model(); await ask({ job: 'understand', version: jobs.understand.version, input: { said: 'x' } }); at(now + 50 * 60_000); await entry.default.scheduled!({} as never, E as never); const { sums } = await cost(); const kept = sums.filter((s) => s.how === 'kept');
-  expect(kept.length).toBeGreaterThan(0); expect(kept.every((s) => s.nanos > 0)).toBe(true); expect(sums.filter((s) => s.how !== 'kept').map((s) => [s.job, s.how, s.calls])).toEqual([['understand', 'ok', 1]]);
+  model(); await ask({ job: 'act', version: jobs.act.version, input: { said: 'x' } }); at(now + 50 * 60_000); await entry.default.scheduled!({} as never, E as never); const { sums } = await cost(); const kept = sums.filter((s) => s.how === 'kept');
+  expect(kept.length).toBeGreaterThan(0); expect(kept.every((s) => s.nanos > 0)).toBe(true); expect(sums.filter((s) => s.how !== 'kept').map((s) => [s.job, s.how, s.calls])).toEqual([['act', 'ok', 1]]);
 });

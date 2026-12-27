@@ -14,7 +14,7 @@ import { gone, type Mask, STAND_IN, unended } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
 export { gap } from './moments.ts';
 import { smallSaid } from './numbers.ts';
-import { bareNames, codeOf, named, readable, strays, unitsAs } from './tongues.ts';
+import { bareNames, codeOf, readable, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
 import { grief, lines, TENDER, tender } from './tender.ts';

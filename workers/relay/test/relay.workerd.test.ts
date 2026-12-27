@@ -145,9 +145,9 @@ describe('the instructions are kept warm', () => {
   const MIN = 60_000, kept = { input_tokens: 9, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 3800 };
   const tick = () => relay.scheduled({} as never, E as never);
   const later = (min: number) => vi.setSystemTime(Date.now() + min * MIN);
-  const reading = async () => ask({ job: 'understand', version: jobs.understand.version, input: { said: 'words 5ec2e7' }, ticket: await ticket() }).then(settled);
+  const reading = async () => ask({ job: 'act', version: jobs.act.version, input: { said: 'words 5ec2e7' }, ticket: await ticket() }).then(settled);
   /** The real price, and the hour, are written down after the answer has gone out. */
-  const settled = () => vi.waitFor(async () => { expect(await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => s.storage.sql.exec('SELECT count(*) AS c FROM spent WHERE units = ?', jobs.understand.units).one().c)).toBe(0); });
+  const settled = () => vi.waitFor(async () => { expect(await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => s.storage.sql.exec('SELECT count(*) AS c FROM spent WHERE units = ?', jobs.act.units).one().c)).toBe(0); });
   const sent = (f: ReturnType<typeof model>) => f.mock.calls.map(([, i]) => JSON.parse(i.body as string));
   // Every test begins on a day of its own, two days after anything was asked.
   beforeEach(() => { day++; vi.setSystemTime(NOON + 86_400_000 * day++); });
@@ -181,7 +181,7 @@ describe('the instructions are kept warm', () => {
   });
   test('the model\'s side answers nobody: each try takes its worst price once in 45 minutes, and leaves the day to the people', async () => {
     model(() => Response.json(message({ usage: kept }))); await reading(); const was = (await spent())[1], f = vi.fn((_: string, i: RequestInit) => new Promise<Response>((_ok, no) => { const stop = () => no(new DOMException('over', 'AbortError')); if (i.signal?.aborted) stop(); else i.signal?.addEventListener('abort', stop); })); vi.stubGlobal('fetch', f);
-    const slow = jobs.understand.timeoutMs; Object.assign(jobs.understand, { timeoutMs: 30 }); try { for (let i = 0; i < 27; i++) { later(10); await tick(); } } finally { Object.assign(jobs.understand, { timeoutMs: slow }); }
+    const slow = jobs.act.timeoutMs; Object.assign(jobs.act, { timeoutMs: 30 }); try { for (let i = 0; i < 27; i++) { later(10); await tick(); } } finally { Object.assign(jobs.act, { timeoutMs: slow }); }
     expect(f.mock.calls.length).toBeGreaterThan(3); expect(f.mock.calls.length).toBeLessThanOrEqual(6); expect((await spent())[1] - was).toBeLessThan(20_000 / 4);
   });
   test('a failure costs nothing, says so in the log without a word of ours, and is tried again', async () => {

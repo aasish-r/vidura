@@ -532,7 +532,7 @@ const BREAKS = [
   ['money for a plan in dollars makes every bare figure dollars', 'packages/engine/src/place.ts', "held = accountUnit(s);", "held = accountUnit(s) ?? s.things('line').find((t) => t.line!.kind === 'spend')?.line!.unit;", 'plan-money', 'two currencies are never added up'],
   ['two currencies of a plan are added up', 'packages/engine/src/answers/paid.ts', "by.get(e.unit!) ?? { n: 0, times: 0 }; by.set(e.unit!,", "by.get('INR') ?? { n: 0, times: 0 }; by.set('INR',", 'plan-money', 'two currencies are never added up'],
   ['a tablet is lost in the name of what was paid for', 'packages/assistant/src/for-plan.ts', "if (m && (/[,;:]|", "if (m && said === '' && (/[,;:]|", 'plan-money', 'a dose beside money is never lost'],
-  ['the words of a note go along with the next sentence', 'packages/engine/src/turns.ts', "it.role === 'note' ? 'Noted.'", "it.role === 'person' ? 'Noted.'", 'yes', 'a no ends what waited before it'],
+  ['the words of a note go along with the next sentence', 'packages/engine/src/turns.ts', "it.role === 'note' ? 'Noted.'", "it.role === 'person' ? 'Noted.'", 'plan-money', 'the words of a note do not go along'],
   ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "counted1 = noCount(read, said, h)", "counted1 = read", 'who-meant', 'two to four can be one dose'],
   ['three tablets are the one that is due', 'packages/assistant/src/who-meant.ts', " || (countOf(said)?.n ?? 0) > 1)", ")", 'who-meant', 'two to four can be one dose'],
   ['"my Telma 40 tablet" is forty of them', 'packages/assistant/src/taken.ts', "if (n < 2 || named(front) || (/^\\d\\d/.test(x) && /^\\p{L}{4,}$/u.test(front) &&", "if (n < 2 || (false &&", 'who-meant', 'may look like'],

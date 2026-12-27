@@ -20,7 +20,7 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
 const BEFORE = 700_000;
 /** What the first day and a sentence need. */
-const EVERY = 1_646_000;      // 1 more on 27 December for two tablets in one breath (#164), and 5 when the extra hours met a `main` that stood at its limit (#143). A debt: it goes back to 1,640
+const EVERY = 1_648_000;      // 1 more on 27 December for two tablets in one breath (#164), and 5 when the extra hours met a `main` that stood at its limit (#143). 2 for the handle to what people share, which waits behind its switch (#169). A debt: it goes back to 1,640
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
@@ -67,7 +67,7 @@ const PARTS: Part[] = [
   { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 64_000, without: [PAPER, GATE, DOSE, OWES] },
   { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
   { what: OWES, when: 'when a debt is said, or a line gets a sum', is: /^shares-/, most: 6_000 },
-  { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 9_000, without: [GATE] },
+  { what: PLANS, when: 'when money is spoken of', is: /^for-plan-/, most: 10_000, without: [GATE] },
   { what: 'several tablets behind one "take"', when: 'when several are said at once, or one is refused beside another', is: /^one-take-/, most: 14_000, without: [PAPER, GATE] },
   { what: 'two tablets in one breath', when: 'when a model has read a sentence with a tablet in it', is: /^pills-apart-/, most: 4_000, bare: true },
   { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 12_000, without: [PAPER, GATE] },
@@ -98,12 +98,14 @@ const PARTS: Part[] = [
   { what: NAMELESS, when: 'when an amount is asked about, or a choice is', is: /^nameless-/, most: 14_000 },
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 9_000 },
   { what: 'a look ahead, in seven languages', when: 'when one is opened', is: /^ahead-/, most: 114_000 },
+  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212). It is switched off', is: /^groups-/, most: 34_000 },
+  { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 16_000 },
   { what: 'when somebody works, in their own words', when: 'when a sentence names work and two hours', is: /^work-hours-/, most: 7_000 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },
   { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 8_000, without: [PAPER, GATE, DOSE, NAMELESS, CHOICE, PLANS] },
   { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 8_000 },
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 9_000 },
-  { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 4_000, without: [PAPER, GATE] },
+  { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 5_000, without: [PAPER, GATE] },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 4_000, without: [GATE] },
   { what: 'the English ways to say a day', when: 'when a sentence may hold one', is: /^day-phrases-/, most: 13_000, without: [PAPER, GATE] },

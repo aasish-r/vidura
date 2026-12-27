@@ -80,3 +80,5 @@ export function phraseIn(said: string, o: { today: Day; country?: string }): Phr
 }
 /** "First thing Monday" is Monday morning, and "first thing in the morning" is the next one. */
 export const firstThing = (said: string): string => said.replace(/(?<!\p{L})first thing,? (?:on )?((?:next |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)(?! (?:morning|evening|night|afternoon))/iu, '$1 morning').replace(/(?<!\p{L})first thing,? (?:in the morning|(tomorrow|(?:next |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day) morning)/iu, (_, d?: string) => `${d ?? 'tomorrow'} morning`);
+/** The sentence with the date in the place of its words: "move it to Friday week" as "move it to 1 January 2027", which the rules about days read. */
+export const dated = (said: string, words: string, day: Day): string => said.replace(words, ` ${/^(?:on|to|by)(?!\p{L})/iu.test(words) ? words.split(/\s/)[0] : ''} ${+day.slice(8)} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+day.slice(5, 7) - 1]} ${day.slice(0, 4)} `).replace(/\s+/g, ' ').trim();

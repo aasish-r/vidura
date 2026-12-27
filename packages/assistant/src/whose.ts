@@ -3,8 +3,7 @@
 import { fold } from '@vidura/core';
 import { KIN, marked, ownerOf } from './alike.ts';
 import { plain } from './meals.ts';
-import type { Medicine } from './hands.ts';
-import { namedIn, namesOne, saysMedicine } from './medicine.ts';
+import { namesOne, saysMedicine } from './medicine.ts';
 
 const WHO = `(?:my )?(${KIN}|\\p{Lu}[\\p{L}\\p{M}]+)`, THEIR = '(?:(?:his|her|their|the|a|an) )?', START = '^((?:please )?(?:remind me to |remind me that |yaad dilana )?)';
 const re = (s: string) => new RegExp(s, 'u');
@@ -29,15 +28,6 @@ export function owned(raw: string, names: string[] = []): string {
   const whom = (w: string): string | undefined => (/^(?:me|myself)$/i.test(w) ? '' : isOne(w, names) ? `${w[0].toUpperCase()}${w.slice(1)}'s ` : undefined), drug = (x: string) => namesOne(x) || saysMedicine(x);
   const one = FOR_ONE.exec(s), who = one && whom(one[2]); if (one && who && drug(one[1]) && ownerOf(one[1]) === undefined) return `${who}${one[1]} ${one[3]}`;
   return as(TOOK, 'took ') ?? as(HAS, '') ?? said;
-}
-const unownedOf = (x: string): string => x.replace(/^\p{L}+['’]s /u, '').replace(/ (?:tablet|pill|capsule)$/i, '');
-const GAVE = String.raw`(?:(?:my|the) )?(?:doctor|doc|dr\.?(?: \p{L}+)?|he|she|they) (?:has |have |now )*(?:gave|given|gives?|prescribed|put|wants|started) (?:me )?(?:on |onto |to )?(?:take )?`, TABLET = String.raw`(\p{L}[\p{L}\p{M}'-]*(?: \p{L}[\p{L}\p{M}'-]*)??(?: \d{1,4}(?: ?mg)?)?)`, INTO = String.raw`(\p{L}.*)`;
-const PUT_FOR = [`^(?:please )?(?:switch|change|move|shift)(?: me| over| \\p{Lu}\\p{L}+)? from ${TABLET} to ${INTO}$`, `^(?:please )?replace ${TABLET} (?:with|by) ${INTO}$`, `^${TABLET} (?:was|is|has been|got) replaced (?:with|by) ${INTO}$`, `^(?:instead|in place) of ${TABLET},? (?:${GAVE}|take )?${INTO}$`, `^${TABLET} (?:did not|didn['’]?t|does not|doesn['’]?t|is not|isn['’]?t|was not|wasn['’]?t) (?:help|work|suit|agree)\\p{L}*(?: with| for)?(?: me)?[,;.]? (?:so |and )?${GAVE}${INTO}$`, `^(?:(?:my|the) )?(?:doctor|doc|dr\\.?|he|she|they) (?:has |have )?(?:replaced|changed|switched|swapped) ${TABLET} (?:with|to|by|for) ${INTO}$`].map((x) => new RegExp(x, 'iu'));
-const PUT_AFTER = new RegExp(`^(?:please )?(?:take |give )?${TABLET},? (instead of|in place of|rather than|not) ${TABLET},? ((?:at|every|daily|\\d).*)$`, 'iu');
-/** One tablet in the place of another: "Instead of Telma the doctor gave me Ecosprin at 9 pm", "Telma didn't help, doc gave Ecosprin, 9 pm", "Telma 40 not Telma 80 at 9 am". `said`: what is left to be read, about the new one alone. `old`: the one that goes, where the words say that it was taken. The hour stood behind the one that was refused, and with it the new one was lost (#164). */
-export function inPlace(whole: string, medicines: Medicine[] = []): { said: string; old?: string } | undefined {
-  const s = whole.trim().replace(/[.!]+$/, ''), drug = (x: string) => namesOne(x) || saysMedicine(x) || namedIn(unownedOf(x), medicines.map((m) => ({ ...m, name: unownedOf(m.name) }))).length > 0; for (const x of PUT_FOR) { const m = x.exec(s); const who = /^(?:please )?(?:switch|change|move|shift)(?:e?d)? (?!Me |Over )(\p{Lu}\p{L}+) from /u.exec(s)?.[1]; if (m && !/^\d/.test(m[2]) && (drug(m[1]) || drug(m[2]) || /(?<!\p{L})(?:doctor|doc|dr)(?!\p{L})/iu.test(s))) return { said: who ? `${who}'s ${m[2]}` : `Take ${m[2]}`, old: who ? `${who}'s ${m[1]}` : m[1] }; }
-  const m = PUT_AFTER.exec(s); return m && (/^not$/i.test(m[2]) ? drug(m[1]) && drug(m[3]) : drug(m[1]) || drug(m[3])) && plain(m[1]) !== plain(m[3]) ? { said: `Take ${m[1]} ${m[4]}`, ...(!/^not$/i.test(m[2]) ? { old: m[3] } : {}) } : undefined;
 }
 /** Who stands in the name of a medicine: "Papa" for "Papa's BP tablet". As it was written, to be found among the people. */
 export const whoseIs = (name: string): string | undefined => (ownerOf(name) === undefined ? undefined : /^(?:my )?(\p{L}[\p{L}\p{M}]*)(?:['’]s| k[aie])(?!\p{L})/iu.exec(name)?.[1]);

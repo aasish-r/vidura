@@ -4,7 +4,7 @@ import type { Act } from './acts.ts';
 import type { Medicine } from './hands.ts';
 import { KIN } from './alike.ts';
 import { plain } from './meals.ts';
-import { inPlace } from './whose.ts';
+import { inPlace } from './in-place.ts';
 import { doseIn, ERRAND, namedIn, namesOne, saysMedicine, strange } from './medicine.ts';
 
 /** What joins two names. A plus or a comma is said by hand. */

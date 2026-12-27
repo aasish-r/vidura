@@ -630,6 +630,7 @@ if (!byHand) await check('Focus: an app that takes their time is asked about ove
     await start(); await example(); await set(); await kotlin('Inbox', 'done', { ids: (await inbox()).map((x) => x.id) });
     // What the looking costs while nothing happens: the processor's time of the whole app, page and all, in hundredths of a second.
     const spent = () => sh(`cat /proc/${pid()}/stat`).replace(/^.*\) /, '').split(' ').slice(11, 13).reduce((a, b) => a + Number(b), 0), calm = async () => { const was = spent(); await wait(30_000); return (spent() - was) * 20; };
+    trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);      // a check before may have emptied the app, and its leaves with it
     // Without any leave: a focus is only a focus.
     sh(`appops set ${APP} GET_USAGE_STATS ignore`); sh(`appops set ${APP} SYSTEM_ALERT_WINDOW ignore`); must(JSON.stringify(await kotlin('Focus', 'leave')) === '{"see":"ask","over":"ask"}', 'it says it may'); await fresh(of('none')); open(); await wait(4000); must(!card() && !notes().length, 'asked without a leave'); home(); await wait(3000); const idle = await calm();
     // With both.
@@ -659,7 +660,7 @@ if (!byHand) await check('Focus: an app that takes their time is asked about ove
 if (!byHand && process.env.ONLY) await check('Focus: the phone starts anew in the middle of one, and the question still comes, before Vidura was opened again (#191)', async () => {
   const X = sh('cmd package resolve-activity --brief -a android.intent.action.DIAL').trim().split('\n').at(-1)!.split('/')[0], ASK = 'What pulled you here?', card = () => sh('dumpsys window windows').includes(`${ASK}}`), open = () => sh('am start -W -a android.intent.action.DIAL'), leaves = ['GET_USAGE_STATS', 'SYSTEM_ALERT_WINDOW'];
   try {
-    for (const o of leaves) sh(`appops set ${APP} ${o} allow`); await start(); await example();
+    trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); for (const o of leaves) sh(`appops set ${APP} ${o} allow`); await start(); await example();
     await kotlin('Focus', 'set', { focus: JSON.stringify({ id: 'anew', from: now(), until: now() + 3_120_000, last: now() + 3_120_000, apps: [{ id: X, name: 'X', ask: ASK, open: 'Open X for 5 min', free: 'Open X' }], about: 'Meridian deck', left: '{n} minutes to go', why: [{ key: 'habit', label: 'Just habit' }], own: 'Or in your own words', back: 'Back to the deck', running: 'Focus until 11:30', locked: 'Focus', done: 'I am done' }) });
     sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1'); await unlock();
     const notice = () => ringing().some((r) => r.title === 'Focus until 11:30'), t = Date.now(); await until('it watches again', 180, notice); const after = Math.round((Date.now() - t) / 1000);

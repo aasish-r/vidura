@@ -371,7 +371,7 @@ if (!byHand) {
   });
   // A quarter of an hour, so only where somebody asked for the places.
   if (process.env.ONLY) await check('Places: after a restart the circle stands again, and coming back rings with the app closed', async () => {
-    stand(FAR); await start(); await example(); await stands('come', 'come'); await looked(); sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
+    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await why(stands('come', 'come')); await looked(); sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
     stand(FAR); await unlock(); await wait(60_000); must(!ringing().some((x) => x.key === 'come'), 'it rang far from the place'); stand(HOME); const t = Date.now(); await lock();
     const r = await why(until('the ring by the place', 900, () => ringing().find((x) => x.key === 'come'))), s = Math.round((Date.now() - t) / 1000); must(r.title === 'A reminder' && !r.text, `a locked phone says "${r.title}" and "${r.text}"`); must(s >= 110, `only ${s} s inside: passing by would ring`); await unlock(); return `${s} s after coming back, two minutes of them on purpose`;
   });

@@ -4,14 +4,14 @@ import { test } from 'node:test';
 import { type Happening, spending } from '@vidura/core';
 import { meera } from '@vidura/core/demo';
 import { gmailReader, readBox } from '@vidura/money';
-import { mail, ME, playGmail } from '@vidura/money/fixtures';
+import { accountPdf, mail, ME, playGmail } from '@vidura/money/fixtures';
 import type { Relay } from '../src/relay.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
 async function life(relay?: Relay) {
-  const e: Host = createEngine({ records: meera(), sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', mail: {}, ...(relay ? { relay } : {}) }); if (relay) await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'mail', on: true });
+  const e: Host = createEngine({ records: meera(), sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', mail: {}, papers: { thread: () => 'here' }, ...(relay ? { relay } : {}) }); if (relay) await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'mail', on: true });
   const had = new Set([...e.store.haps()].map((h) => h.id)), was = spending(e.store, '2026-12-01', '2026-12-31').total ?? 0;
   return { e, spent: () => ((spending(e.store, '2026-12-01', '2026-12-31').total ?? 0) - was) / 100, made: () => [...e.store.haps()].filter((h) => !had.has(h.id) && h.act === 'do') as Happening[],
     async mails(...texts: string[]) { const { since } = await e.run({ do: 'mail' }), g = playGmail({ me: ME, mails: texts.map((t) => mail('hdfc', t)) }); return e.run({ do: 'mail', read: { ...(await readBox(gmailReader(since), (p) => g.ask(p), async () => {}))!, from: NOW } }); } };
@@ -44,4 +44,12 @@ test('money that came is one entry too, whether it is said or mailed first', asy
   const got = 'Rs.5,000.00 has been credited to your account ending 1234 from VPA asha.sample@okbank ASHA SAMPLE on 17-12-26.';
   const relay: Relay = async (job) => (job === 'understand' ? { ok: true, out: { acts: [{ do: 'receive', what: '', gloss: '', who: '', amount: '5000', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } } : { ok: false, why: 'late' });
   for (const first of ['said', 'mail']) { const { e, made, mails } = await life(relay); if (first === 'mail') await mails(got); await e.say('I received 5000 today'); await e.idle(); if (first === 'said') await mails(got); assert.deepEqual(made().map((h) => h.from!.map((x) => x.as).sort()), [['bank mail', 'said']], first); }
+});
+test('a statement covers its days, and a mail covers none: what comes after the statement is still named (#129)', async () => {
+  const { e, mails, made } = await life(), open = async () => (await e.once('entries', {})).uncovered ?? '';
+  let d = await e.run({ do: 'file', name: 'statement.pdf', type: 'application/pdf', bytes: accountPdf({ opening: 90_000_000, ends: '1234', from: '2026-12-01', to: '2026-12-10', txs: [{ day: '2026-12-03', n: -45_000, words: 'UPI/SAMPLE GROCER/60001' }] }) });
+  for (let i = 0; i < 4 && d.asks; i++) d = await e.run({ do: 'paper', paper: d.asks.paper, key: d.asks.key, option: d.asks.options[0].key }); assert.ok(d.change, d.line);
+  const was = await open(); assert.match(was, /covers Fri 11 to today/); const had = made().length;
+  await mails(...[11, 12, 13, 14, 15, 16, 17].map((n) => `Rs.${n}0.00 is debited from account 1234 to VPA shop${n}@okbank SHOP SAMPLE on ${n}-12-26. Avl bal Rs.8,00,000.00. Your UPI transaction reference number is 6000000002${n}.`));
+  assert.ok(made().length > had, 'no mail was filed, so nothing is proven'); assert.equal(await open(), was);
 });

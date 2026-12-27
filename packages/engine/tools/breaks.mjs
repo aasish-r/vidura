@@ -747,6 +747,8 @@ const BREAKS = [
   ['a list of their things fetches the words beside a secret at every sentence', 'packages/engine/src/turns.ts', 'meOf(o, id, undefined, at)), true)', 'meOf(o, id, undefined, at)))', 'halves', 'other sentences fetch nothing'],
   ['the hours of work are looked for again from every letter', 'packages/assistant/src/turn.ts', 'const SAYS_WORK = /^(?=', 'const SAYS_WORK = /(?=', 'long-page', 'a page of signs is answered at once'],
   ['thanks may be read in two ways', 'packages/engine/src/look-told.ts', '|thanks?(?: you)?|thx', '|thanks?(?: you)?|thank you|thx', 'long-page', 'thanks said many times'],
+  ['words of a warning count in any order', 'packages/engine/src/warning.ts', 'r.lastIndex = at;', 'r.lastIndex = 0;', 'long-notes', 'in one line, in its order'],
+  ['a warning is put together over the end of a line', 'packages/engine/src/warning.ts', 'text.split(/[\\n\\r\\u2028\\u2029]/)', '[text]', 'long-notes', 'in one line, in its order'],
   ['a row of words with the numbers of a list between them is none', 'packages/assistant/src/beside.ts', 'else if (!number && ', 'else if (', '../assistant/long', 'twelve words in a row are still seen'],
   ['the rules for other names are not fetched', 'packages/assistant/src/beside.ts', 'STEMS.test(text) || (!ours', 'false || (!ours', '../assistant/by-another-name', 'any words behind any'],
   ['a full stop and then "it is" hides a secret', 'packages/assistant/src/unread.ts', 'open && !mine.length ? GOES_ON.exec(part) : null', 'null', 'doubt', 'a full stop and then'],

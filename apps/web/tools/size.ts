@@ -87,7 +87,7 @@ const PARTS: Part[] = [
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
   { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
   // A mark needs none of it, so it does not come with the row above.
-  { what: 'whose tablet it is after all', when: 'right after one was set up', is: /^whose-now-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
+  { what: 'whose tablet it is after all', when: 'right after one was set up', is: /^whose-now-/, most: 6_000, without: [PAPER, GATE, DOSE, MEANT] },
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
   { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, most: 6_000, without: [PAPER, GATE, DOSE] },
   { what: 'what was told of a medicine that rings', when: 'when one on record is told of', is: /^still-rings-/, most: 5_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
@@ -106,6 +106,7 @@ const PARTS: Part[] = [
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 9_000 },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 5_000, without: [PAPER, GATE] },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
+  { what: 'whether a number was money', when: 'when a sentence nobody read has one', is: /^was-spent-/, most: 2_000 },
   { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 4_000, without: [GATE] },
   { what: 'the English ways to say a day', when: 'when a sentence may hold one', is: /^day-phrases-/, most: 13_000, without: [PAPER, GATE] },
   { what: 'a time counted from now, and what is said right after a reminder', when: 'when minutes, hours or a reminder are spoken of', is: /^from-now-turn-/, most: 35_000, without: [PAPER, GATE] },

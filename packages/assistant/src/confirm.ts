@@ -121,7 +121,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
       if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) {
         // Set once more after it was taken: nothing rings a second time, and the line must not sound as if it did (#141).
-        const start = `${d.when.day}T${d.when.at}`, took = h.me.medicines?.filter((m) => fold(m.name) === fold(d.dose!)).flatMap((m) => m.doses ?? []).find((x) => x.took && x.at === start)?.took;
+        const start = `${d.when.day}T${d.when.at}`, own = h.me.medicines?.filter((m) => fold(m.name) === fold(d.dose!)) ?? [], took = own.some((m) => m.at) ? undefined : own.flatMap((m) => m.doses ?? []).find((x) => x.took && x.at === start)?.took;   // beside one of every day, one more for tonight is a dose of its own
         return took ? say('marked', { dose: `${thing}, ${when}`, time: h.f.clock(took) }, v) : say('onceDose', { thing, when }, v);
       }
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);

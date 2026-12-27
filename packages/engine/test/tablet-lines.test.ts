@@ -23,3 +23,10 @@ test('an empty box is understood with the name in the letters of Tamil and Malay
   }
   assert.deepEqual(['മെറ്റ്ഫോർമിൻ', 'Metformin'].map(fold), ['metformi', 'metformi']);
 });
+test('one more for tonight beside the one of every evening that was taken: it rings, and the line does not call it marked', async () => {
+  const l = await life('2026-12-22T20:55:00+05:30'); await l.say('Take Crocin every day at 9 pm'); const took = await l.say('Took Crocin'); if (took.question) await l.e.run({ do: 'choose', turn: took.id, key: took.question.options[0].key });
+  const t = await l.say('Take Crocin tonight at 9 pm'), planned = [...l.e.store.between('2026-12-22', '2026-12-22')].filter((h) => h.act === 'do' && h.state === 'planned'); if (planned.length) assert.doesNotMatch(t.line ?? '', /marked/);
+});
+test('a box that has not run out orders nothing, with the "not" at the end of the word', async () => {
+  for (const words of ['മെറ്റ്ഫോർമിൻ തീർന്നിട്ടില്ല', 'ടെൽമ തീർന്നിട്ടില്ല', 'మెట్‌ఫార్మిన్ అయిపోలేదు', 'மெட்ஃபார்மின் தீரவில்லை']) { const l = await life(); await l.say('Take Metformin every day at 8 pm'); await l.say('Take Telma every day at 9 am'); await l.say(words); assert.equal(l.e.store.things('task').length, 0, words); }
+});

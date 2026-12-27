@@ -505,7 +505,7 @@ const newerNeed = (p: Pending | undefined): boolean => !!p && (!Object.hasOwn(NE
 const beyond = (o: Option): boolean => newerNeed(o.pending) || !!o.deeds?.some(newerDeed) || (!DOES.some((f) => (f === 'deeds' ? o.deeds?.length : o[f] !== undefined)) && Object.keys(o).some((f) => !known.has(f)));
 /** A question that a yes or a no answers. "Which one?" is none. */
 function yesNo(h: Happening, r: Reply, old: boolean): Pick<AskedBy, 'asks'> {
-  const all = r.state === 'asking' ? ((r.question?.options ?? []) as Option[]).filter((x) => !beyond(x)) : [], yes = all.find((o) => /^(?:right|yes|end|undo|over)$/.test(o.key)), no = all.find((o) => /^(?:no|none|leave)$/.test(o.key)); return yes ? { asks: { yes, ...(no ? { no } : {}), said: h.text ?? '', ...(old ? { old: true as const } : {}) } } : {};
+  const all = r.state === 'asking' ? ((r.question?.options ?? []) as Option[]).filter((x) => !beyond(x)) : [], yes = all.find((o) => /^(?:right|yes|end|undo|whose)$/.test(o.key)), no = all.find((o) => /^(?:no|none|leave)$/.test(o.key)); return yes ? { asks: { yes, ...(no ? { no } : {}), said: h.text ?? '', ...(old ? { old: true as const } : {}) } } : {};
 }
 /** "500" and nothing else is no day and no yes: it is for the last question that it can answer. */
 const SUM = /^\D{0,3}\d[\d,]{2,}(?:\.\d+)?\s*$/;

@@ -52,6 +52,8 @@ test('in any doubt there are two: another hour, a medicine with two hours a day,
   const l = await two(); await l.say(0, 'at 8:10', took('08:10')); await l.say(1, 'at 8:30', took('08:30')); await l.meet(); l.both(['08:10', '08:30']);
   const k = await two(['07:00', '08:00']); await k.say(0, 'took it', took()); await k.say(1, 'took it', took()); await k.meet(); k.both(['no hour', 'no hour'], 'which of the two hours, nobody can know');
   for (const [a, b] of [[1, 2], [2, 1], [2, 2]]) { const o = await two(); for (const [i, n] of [a, b].entries()) for (let j = 0; j < n; j++) await o.say(i, 'at 8:10', took('08:10')); await o.meet(); o.both(['08:10', '08:10'], `${a} and ${b}`); }
+  // Which record stands is up to its id, and that is chance. So it is tried until the one that was told alone has the lowest: then both of the other device could be taken for it.
+  for (let i = 0, lowest = false; !lowest; i++) { assert.ok(i < 40, 'chance never made it the lowest'); const o = await two(), ids = [0, 1, 1].map(() => ''); for (const [j, d] of [0, 1, 1].entries()) { await o.say(d, 'at 8:10', took('08:10')); ids[j] = o.e[d].store.between(D, D).filter((x) => x.act === 'do' && x.state === 'done' && !ids.includes(x.id))[0].id; } lowest = ids[0] < ids[1] && ids[0] < ids[2]; await o.meet(); o.both(['08:10', '08:10'], 'one and two, whichever stands'); }
   const h = await two(); await h.say(0, 'took it', took()); await h.meet(); h.at(`${D}T09:40`); await h.say(1, 'took it', took()); await h.meet(); h.both(['09:40', 'no hour'], 'told again, knowing of the first');
 });
 test('one without its hour, then the devices meet, then both tell the one of 08:40 apart: that one was no other telling of the first, so there are two', async () => {

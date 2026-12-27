@@ -6,7 +6,7 @@
 
 **What does not go by the switch.** The help page for somebody who writes about ending their life or hurting themselves, in all its languages. Numbers that belong under the lock. Dates, rupees and figures as they are written in India.
 
-**How a language is told** (`other-tongue.ts`). In doubt it is English.
+**How a language is told** (`other-tongue.ts`, and what follows from it in `elsewhere.ts`). In doubt it is English.
 1. Small words and verbs of the other languages are counted against those of English. A name in capitals, a title and what stands in quotation marks count for nobody.
 2. Where not one small English word stands, it is asked whether any word is English at all. For that there is a filter of 19,777 English words from SCOWL, 16 KB. It errs towards English.
 3. Where a tablet is spoken of, one sure word of another language is enough.

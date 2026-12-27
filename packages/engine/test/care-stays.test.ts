@@ -1,6 +1,7 @@
 // The help page for somebody who speaks of ending their life or hurting themselves stays, for good, with and without a connection (#142, the owner, 25 December 2026).
 // This file runs at every change, and so do its planted faults. Beside it: a body in danger, or danger from somebody else, is an ordinary note.
 import assert from 'node:assert/strict';
+import { pageIn } from '../../assistant/src/signs.ts';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { english } from '@vidura/assistant';
@@ -58,6 +59,8 @@ test('nothing on the page stands in English alone for somebody who wrote in anot
   for (const [text, line] of [['నాకు బతకాలని లేదు', /[\u0c00-\u0c7f]/], ['சாகணும் போல இருக்கு', /[\u0b80-\u0bff]/], ['Ojalá me durmiera y no volviera a despertar', /^(?:Me alegro)/], ['Je ne supporte plus la vie', /^Vous/], ['Ich möchte morgen einfach nicht mehr aufwachen', /^Gut/], ['Quero me machucar', /^Que bom/], ['tomei a caixa toda de remédio', /^Que bom/], ['tomé la pastilla dos veces a propósito', /^Me alegro/], ['Starebbero tutti meglio senza di me', /^Hai/], ['ab jeene ka mann nahi karta', /^Achha/]] as const) {
     const l = await life(), t = await l.e.say(text), all = [t.line, t.care!.foot, t.care!.stay, t.care!.danger, ...t.care!.calls.flatMap((c) => [c.say, c.note])]; assert.match(t.line ?? '', line, text); for (const x of all) assert.doesNotMatch(x ?? '', /\b(?:If you are|Stay here|Free, day|I have told nobody)\b/, `${text}: ${x}`); l.e.stop();
   }
+  // The small words of the sentence decide, whatever language it was taken for before: a slip in one word turns no English page Spanish.
+  for (const [text, page] of [['She is suicida and I do not know what to do', 'en'], ['he took all of the pills and colapsed', 'en'], ['tomé la pastilla dos veces a propósito', 'es'], ['tomei a caixa toda de remédio', 'pt']] as const) for (const read of ['en', 'es'] as const) assert.equal(pageIn(text, read), page, `${text}, taken for ${read}`);
   for (const [zone, note] of [['Australia/Sydney', 'De día y de noche.'], ['Europe/London', 'Gratis, de día y de noche.']] as const) { const l = await life(undefined, 'en-IN', zone), t = await l.e.say('Ojalá me durmiera y no volviera a despertar'); assert.equal(t.care?.calls[0].note, note, zone); l.e.stop(); }
 });
 /** The first word of the page, by the language the sentence was written in. */

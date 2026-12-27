@@ -88,7 +88,11 @@ const ALL = /(?<!\p{L})(?:both(?: of them)?|all of them|each of them)\s+/giu;
 const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these|those|only|unless|until|till|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?))(?!\p{L})/iu;
 /** "Take Folic acid at 8 pm for 10 days and Methotrexate at 9 pm until 5 January": each says its own days and nothing stands behind them for all, and one of them holds what a look at both together cannot keep apart, an end or "three times a day". Then each is looked at alone, as behind one "take" (#114). */
 export async function eachAlone(secondLook: typeof import('./dose-said.ts').secondLook, said: string, acts: Act[], own: Act[], h: Hands, each: Own | undefined): Promise<Own | undefined> {
-  if (!each || each.shared || !await free(said, acts, own, h, each)) return each;
+  if (!each || each.shared) return each;
+  // "Take Xyzol every day at 8 am and take Metformin every day": nobody knows Xyzol, and it is swallowed all the same. The hour of a call is none for a tablet.
+  if (own.length === 1) { const lent = lentHour(each, acts); return lent && acts[lent.of] === own[0] && /(?<!\p{L})(?:take|swallow|tomar)(?!\p{L})/iu.test(each[1 - lent.of]!) ? Object.assign([...each], { last: each.last, tail: '', shared: [lent.of], lent }) : each; }
+  if (!await free(said, acts, own, h, each)) return each;
+  const lent = lentHour(each, acts); if (lent) return Object.assign([...each], { last: each.last, tail: '', shared: own.map((a) => acts.indexOf(a)), lent });
   // Of two with one hour between them the hour is meant for both (#116), so only "three times a day" is asked for hours of its own.
   const at = own.map((a) => acts.indexOf(a)), often = own.some((a, k) => !a.time && !!timesADay(each[at[k]]!)); if (own.some((a) => a.time) && own.some((a, k) => !a.time && !timesADay(each[at[k]]!) && !hoursSaid(each[at[k]]!).length)) return each;
   const alone = often || (await Promise.all(own.map((a, k) => secondLook(each[at[k]]!, [a], [a], h, undefined, bare(a.what))))).some((x) => x); return alone ? Object.assign([...each], { last: each.last, tail: '', shared: at }) : each;
@@ -145,3 +149,29 @@ export function refused(words: string, acts: Act[], me: Me): Act[] {
 const drugName = (x: string, me: Me): boolean => namesOne(x) || saysMedicine(x) || namedIn(x, me.medicines ?? []).length > 0;
 /** Is it a medicine that is not on record yet? One that rings already keeps its own answer. */
 function unknownDose(a: Act, me: Me): boolean { const name = bare(a.what); return (a.do === 'task' || a.do === 'event') && !namedIn(name, me.medicines ?? []).length && !DOES.test(name) && (namesOne(name) || saysMedicine(name) || (!!a.repeat && !/\s/.test(name) && strange(name, namesOf(me)))); }
+const RHYTHM = String.raw`(?:every ?day|each day|daily|(?:every|each|on) (?:mon|tues|wednes|thurs|fri|satur|sun)days?(?:(?:,| and|, and) (?:mon|tues|wednes|thurs|fri|satur|sun)days?)*)`;
+/** "Vitamin B12 every day": its name, its days and not a word more. "Every day too" and "every day after dinner" are not this. */
+export const daysOnly = (own: string, name: string): boolean => new RegExp(String.raw`^(?:(?:please|take|have|my)\s+)*${quoted(name.replace(/^(?:take|my) /i, ''))}\s+${RHYTHM}(?:,? please)?$`, 'iu').test(own.trim());
+/** "Vitamin D every Sunday at 9 am and Vitamin B12 every day": nobody said an hour for the second, and the first has its own days and its hour. So that hour is asked about (the LEAD, 26 December, #114).
+ *  "Metformin and Telma every day at 9" and "Metformin every day and Telma every day at 9" are one hour for both, as #116 has it. */
+function lentHour(own: Own, acts: Act[]): Own['lent'] {
+  const of = own.last ?? -1, mine = own[of], other = own[1 - of]; if (own.length !== 2 || own.tail || !mine || !other || ownerOf(`${mine} ${other}`) !== undefined || !daysOnly(mine, bare(acts[of].what)) || !new RegExp(String.raw`(?<!\p{L})${RHYTHM}(?!\p{L})`, 'iu').test(other)) return undefined;
+  // "At 8 pm Metformin every day and Telma every day": an hour before both is meant for both.
+  const name = other.toLowerCase().indexOf(bare(acts[1 - of].what).toLowerCase()), hours = hoursSaid(other); if (name < 0 || name > other.search(/\d{1,2}(?::\d\d)?\s?[ap]\.?m/iu)) return undefined;
+  return hours.length === 1 && hours[0].length === 1 ? { of, time: hours[0][0] } : undefined;
+}
+/** "Amma's Telma every day at 8 pm", "my Telma H at 9 pm every Sunday": whose, which, its days once and one hour, and not a word more. The hour is the one the reader wrote too. */
+function wholeOne(own: string, who: string, name: string, time: string): boolean {
+  const at = String.raw`at \d{1,2}(?::\d\d)? ?[ap]\.?m\.?`, hours = hoursSaid(own);
+  return new RegExp(String.raw`^(?:(?:please|take|have|remind me to(?: take)?)\s+)*${who} ${quoted(name)}\s+(?:${RHYTHM}\s+${at}|${at}\s+${RHYTHM})$`, 'iu').test(own.trim()) && hours.length === 1 && hours[0].length === 1 && hours[0][0] === time;
+}
+/** "Take Amma's Telma every day at 8 pm and my Telma H every Sunday at 9 pm": each is whole by itself, so each goes to its own person (#114). The names with their owner, or nothing, and then the sentence is asked about as a whole.
+ *  A closed form, because an independent reader found what an open one files unasked: hours that a reader exchanged, and a dose of one's own that was lost beside the same one of Amma's. `wordsEach`: from own-words.ts, handed in. */
+export function setApart(acts: Act[], said: string, drug: (a: Act) => boolean, wordsEach: (said: string, acts: Act[]) => Own): Act[] | undefined {
+  if (acts.length !== 2 || !acts.every(drug)) return undefined; const bareName = (a: Act) => bare(a.what).replace(/^\p{L}+['’]s /u, ''), whose = /(?<!\p{L})(\p{L}+)['’]s /u.exec(said)?.[1]; if (!whose || ownerOf(`${whose}'s tablet`) === undefined) return undefined;
+  for (const hers of [0, 1]) {
+    const called = acts.map((a, i) => ({ ...a, what: i === hers ? `${whose}'s ${bareName(a)}` : bareName(a) })), own = wordsEach(said, called), theirs = own[hers], mine = own[1 - hers];
+    if (theirs && mine && !own.tail && wholeOne(theirs, `${whose}['’]s`, bareName(acts[hers]), acts[hers].time) && wholeOne(mine, 'my', bareName(acts[1 - hers]), acts[1 - hers].time)) return called;
+  }
+  return undefined;
+}

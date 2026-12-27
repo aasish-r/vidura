@@ -1,4 +1,5 @@
 // Medicines are open for whom the server says, and for nobody else (opens.ts). Every road by which a tablet can come in, in both positions of the one switch.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';
@@ -113,11 +114,11 @@ test('no answer, or an old one, means closed; and what rings already is silenced
 /** Devices of one person, and a server in memory. */
 class Town {
   time = NOON; server = new MemoryServer(() => this.time);
-  device(o: { sql?: NodeSql; seeds?: Joins['seeds']; old?: true } = {}) {
+  device(o: { sql?: NodeSql; seeds?: Joins['seeds']; old?: true; relay?: NonNullable<Options['relay']> } = {}) {
     const kept = new Map<string, Uint8Array>(), d = { cut: false }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? { load: async (w: string) => (kept.get(w) ?? null) as never, save: async (w: string, s: Uint8Array) => { kept.set(w, s); }, drop: async (w: string) => { kept.delete(w); } } as Joins['seeds'], real = this.server.transport(() => { if (d.cut) throw new Error('cut'); });
     const transport: typeof real = { ...real, call: ((c, b, as) => (o.old && c === 'opens' ? Promise.reject(new Error('404')) : real.call(c, b, as))) as typeof real.call };
     const joins = { base: 'https://app.example', host: 'app.example', name: 'Chrome', seeds, transport, wait: async (ms: number) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, post: async () => { throw new Error('none'); }, send: async () => ({ ok: true }) } as unknown as Joins;
-    return { e: createEngine({ clock: () => (this.time += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins }), d, sql, seeds };
+    return { e: createEngine({ clock: () => (this.time += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.relay ? { relay: o.relay } : {}) }), d, sql, seeds };
   }
 }
 const awake = async (t: Town, e: Host) => { t.time += 120_000; await e.wake(); await new Promise((r) => { setTimeout(r, 20); }); };
@@ -127,6 +128,16 @@ test('the server says for whom: an ordinary invite opens nothing, a code of the 
   assert.ok((await a.e.keys({ step: 'invite', code: t.server.invite() })).ok); await awake(t, a.e); assert.equal(a.e.ctx().medicines, 'closed', 'a second ordinary invite is no way in');
   const got = await a.e.keys({ step: 'invite', code: t.server.invite(30, ['medicines']) }); assert.equal(got.line, 'Medicines are open for you now.'); assert.equal(a.e.ctx().medicines, undefined); await a.e.say('Metformin at 8 pm every day'); assert.ok(doses(a.e).length > 0);
   a.d.cut = true; await awake(t, a.e); a.e.stop(); const b = t.device({ sql: a.sql, seeds: a.seeds }); b.d.cut = true; await awake(t, b.e); assert.equal(b.e.ctx().medicines, undefined, 'the last word is kept over a restart without a connection'); assert.ok((await agenda(b.e)).entries.length > 0); b.e.stop();
+});
+test('help with choices opens by the word of the server and by nothing else: not before anybody was asked, not by an ordinary invite, for a new vault and for one that exists', async () => {
+  const jobs: string[] = [], relay = (async (job: string) => { jobs.push(job); return { ok: true, out: job === 'understand' ? { acts: [plainAct({ do: 'choice', what: 'the film', day: 'today', time: '19:30' })], unsure: 'none' } : job === 'sort' ? { kind: 'everyday' } : { quote: '', line: 'It is worth it.', kind: 'cost', tongue: 'English' } }; }) as unknown as NonNullable<Options['relay']>;
+  const t = new Town(), a = t.device({ relay }), b = t.device({ relay }), NO = /^I do not help with choices yet/, helps = async (e: Host) => { jobs.length = 0; const x = await e.say('Should I go to the film tonight at 7:30?'); return { no: NO.test(x.line ?? ''), weighed: jobs.includes('weigh') }; };
+  for (const d of [a, b]) await d.e.run({ do: 'connect', source: 'model', on: true });
+  assert.deepEqual(await helps(a.e), { no: true, weighed: false }, 'before anybody was asked');
+  await a.e.keys({ step: 'invite', code: t.server.invite() }); await awake(t, a.e); assert.deepEqual(await helps(a.e), { no: true, weighed: false }, 'an ordinary invite');
+  await a.e.keys({ step: 'invite', code: t.server.invite(30, ['medicines']) }); await awake(t, a.e); assert.deepEqual(await helps(a.e), { no: true, weighed: false }, 'another word');
+  await a.e.keys({ step: 'invite', code: t.server.invite(30, ['choices']) }); await awake(t, a.e); assert.deepEqual(await helps(a.e), { no: false, weighed: true }, 'a vault that exists');
+  await b.e.keys({ step: 'invite', code: t.server.invite(30, ['choices']) }); await awake(t, b.e); assert.deepEqual(await helps(b.e), { no: false, weighed: true }, 'a new vault'); a.e.stop(); b.e.stop();
 });
 test('a new vault made with such a code has them open, and a code is good for one vault', async () => {
   const t = new Town(), a = t.device(), b = t.device(), code = t.server.invite(30, ['medicines']); await a.e.keys({ step: 'invite', code }); await awake(t, a.e); assert.equal(a.e.ctx().medicines, undefined);

@@ -15,5 +15,6 @@ export const T = {
     ask: 'On your phone I can see which apps take your time, and when.', onPhone: 'Which apps take your time can only be seen by the phone app.', wait: 'I have not seen a whole day of your phone yet.',
   },
   parts: { work: 'Work', people: 'People', screens: 'Screens', exercise: 'Exercise', other: 'Other', deep: 'Deep work', meetings: 'Meetings' },
+  past: (from: string, to: string) => from === to ? `From your phone, ${from}` : `From your phone, ${from} to ${to}`, out: 'Take out',
   workHours: 'Work hours, the last seven days',
 };

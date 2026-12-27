@@ -9,12 +9,13 @@ import { AddLane, Bars, Chart, EmptyLane, Lane, Lanes, LineSpark, Weeks } from '
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
+import { Past } from '../../parts/past.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { FileChip } from '../../parts/file.tsx';
 import { AskLater } from './begin.tsx';
 import { send } from '../../say/say.ts';
-import { offer } from '../../say/say-bar.tsx';
+import { handOver, offer } from '../../say/say-bar.tsx';
 import { AppsScreen, TimeScreen } from './time.tsx';
 
 type Track = Out<'track'>;
@@ -33,7 +34,7 @@ function AllLanes({ groups, frame, add }: { groups: Track['groups']; frame?: Dra
   const drawn = groups.map((g) => ({ ...g, cards: g.cards.filter(isLane) })).filter((g) => g.cards.length), all = drawn.flatMap((g) => g.cards), rows = groups.flatMap((g) => g.cards).filter((k) => !isLane(k) && !k.weeks);
   return (
     <>
-      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{all.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} />)}{add && frame && all.length < 3 && <>{!all.length && <><EmptyLane now={frame.now} /><EmptyLane now={frame.now} /></>}<AddLane go={add} /></>}</Lanes>}
+      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{drawn.flatMap((g) => g.cards.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} named={g.cards.length === 1 && g.name === k.name} />))}{add && frame && all.length < 3 && <>{!all.length && <><EmptyLane now={frame.now} /><EmptyLane now={frame.now} /></>}<AddLane go={add} /></>}</Lanes>}
       {rows.length > 0 && <Rows>{rows.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows>}
     </>
   );
@@ -46,6 +47,7 @@ function Money({ v }: { v: Track }) {
   return (
     <>
       <AllLanes groups={lines} />
+      {v.past && <div class="cards"><Past p={v.past} hand={handOver} /></div>}
       {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
     </>
@@ -68,6 +70,7 @@ function Body({ v }: { v: Track }) {
       ))}
       {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
       {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
+      <Past p={v.past} body />
       <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
       {v.coming.length ? <RowCard title={COPY.comingUp} rows={v.coming} /> : <section class="card row-card"><h2 class="label">{COPY.comingUp}</h2><p class="second">{COPY.nothingYet}</p></section>}
       {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
@@ -113,9 +116,9 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
 export const Nothing = ({ name }: { name: string }) => <Title note={COPY.nothingHere}>{name}</Title>;
 
 /** A goal's line, with how far it is and where it is going. */
-const GoalCard = ({ k }: { k: CardOf }) => (
+const GoalCard = ({ k, named }: { k: CardOf; named?: boolean }) => (
   <To place={k.go} class="card goal-card">
-    <span class="card-head"><strong>{k.name}</strong><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span></span>
+    <span class="card-head"><strong class={named ? 'hidden' : undefined}>{k.name}</strong><span class="second">{[k.value, k.of].filter(Boolean).join(' ')}</span></span>
     {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} now />}
     <span class="aim"><span>{k.aim}</span><Chevron /></span>
   </To>
@@ -149,7 +152,7 @@ export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
           <Title>{v.title}</Title>
           {v.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
           {v.yet?.cards && <div class="cards"><section class="card goal-card empty"><p class="second">{v.yet.cards}</p></section></div>}
-          <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} />))}</div>
+          <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} named={v.cards.length === 1 && k.name === v.title} />))}</div>
           <Giving key={at.id} g={v.giving} />
           <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2>{v.yet?.todo ? <p class="second">{v.yet.todo}</p> : <ul role="list" class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul>}</section>
           <section class="gutter listed"><h2 class="label">{COPY.given}</h2>{v.yet?.given ? <p class="second">{v.yet.given}</p> : <Rows>{given.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</section>

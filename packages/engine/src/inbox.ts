@@ -4,6 +4,7 @@ import { addDays, UNANSWERED, beforeHour, type Day, dayNo, type Effect, type Hap
 import { doses, hours } from './agenda.ts';
 import { READING, SITES_READ } from './apps.ts';
 import { dayOfApps } from './apps-read.ts';
+import { PHONE, theirs } from './by-whom.ts';
 import { happening, moved, ticked, title } from './commands.ts';
 import { inCalendar } from './answers/rows.ts';
 import { L } from './lines.ts';
@@ -12,8 +13,6 @@ import { different, namesAt, same, tabletOf } from './tablets.ts';
 import type { Ctx } from './views/types.ts';
 
 type Next = Rec | { id: Id; gone: true };
-/** Who writes down what a source said. A field that somebody else wrote since is theirs. */
-const PHONE = 'vidura';
 const DAY = /^\d{4}-\d\d-\d\d$/, LARGEST = 25_000_000;
 
 /** A title that somebody else wrote: an invitation, a file from another app. It is as long as they liked, and here it ends. */
@@ -100,8 +99,6 @@ function lineOf(c: Ctx, ...[id, name, unit, shape, page]: LineOf): Thing {
   const own = c.s.find(id) ?? c.s.things('line').find((t) => !t.with && t.state !== 'dropped' && t.line!.unit === unit && t.name.toLowerCase() === name.toLowerCase());
   return own ?? { id, role: 'line', name, by: c.w.me, via: 'measured', made: c.now, page, line: { unit, shape, kind: page } };
 }
-/** Did somebody other than the source write this field last? When the history no longer says, the source goes on. */
-const theirs = (c: Ctx, id: Id, field: string): boolean => { const src = c.s.regs.get(id)?.[field]?.src, by = src && c.s.history.get(src)?.by; return !!by && by !== PHONE; };
 /** So many events of a calendar are taken in, the earliest first. */
 const MOST_EVENTS = 2000, GOOGLE = 'cal:g:';
 /** Everything a source says about a stretch, beside everything it said about it before. `cut`: it said more than was taken in, so what it left out is not known to be gone. */

@@ -31,7 +31,9 @@ if (process.argv[2]) {
     const q = await page.evaluate(async () => { const a = await window.hand('damaged.pdf'); return { a, left: await window.pick(a, 'leave') }; }); assert.match(q.a.asks.text, /damaged/); assert.equal(q.left.change, undefined); assert.deepEqual(await page.evaluate(() => window.money()), have);
     // The page ends while it reads one. The next start does not read it again, and says so.
     await page.evaluate(() => window.share('slow.pdf')); await page.waitForTimeout(700); await page.close({ runBeforeUnload: false }); page = await browser.newPage(); hears(); await open();
-    assert.deepEqual(await page.evaluate(() => window.asks()), ['slow.pdf: I could not read this paper. It is kept as a file.']); assert.deepEqual(await page.evaluate(() => window.money()), have);
+    // What asks about a paper is fetched after the start, so it may come a moment later.
+    let asks = []; for (let i = 0; i < 100 && !asks.length; i++) { asks = await page.evaluate(() => window.asks()); if (!asks.length) await page.waitForTimeout(100); }
+    assert.deepEqual(asks, ['slow.pdf: I could not read this paper. It is kept as a file.']); assert.deepEqual(await page.evaluate(() => window.money()), have);
     assert.deepEqual(outside, []); say('all as it should be');
   } catch (x) { say(JSON.stringify(said)); throw x; } finally { await browser.close(); }
 }

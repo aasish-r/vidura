@@ -119,7 +119,7 @@ test('the way in with a Google account: one setting opens /g, there the files of
   // Nobody is told of a passkey of theirs, or of a key on paper, where neither is offered; and without Google both stand there as before.
   assert.doesNotMatch(privacy(told, { way: ID }), /your (?:passkey|key on paper|paper key)|data-(?:when|unless)/); assert.match(privacy(told, {}), /each time, your passkey or your key on paper opens it/); assert.match(privacy(told, {}), /The keys stay with your devices, your passkey and your paper key/);
 });
-test('what is deployed today holds the owner’s client id for the calendar, and offers it to nobody who did not open the address for a try', () => {
-  const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { calendar, for: whom } = JSON.parse(now) as { calendar: string; for: string }; assert.match(calendar, /^457833672633-/); assert.equal(whom, 'try', 'for everybody only after the owner has tried it, and by a change of this line');
-  assert.match(page('<meta name="google-calendar" content="" /><meta name="google-way" content="" />', site(settings, android, now), site(settings, android, now).hosts[0]), /data-at="https:\/\/vidura\.day" data-for="try"/);
+test('what is deployed today holds the owner’s client id for the calendar, and offers it to everybody in a browser (the lead, 27 December 2026)', () => {
+  const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { calendar, for: whom } = JSON.parse(now) as { calendar: string; for: string }; assert.match(calendar, /^457833672633-/); assert.equal(whom, 'all');
+  assert.match(page('<meta name="google-calendar" content="" /><meta name="google-way" content="" />', site(settings, android, now), site(settings, android, now).hosts[0]), /data-at="https:\/\/vidura\.day" data-for="all"/);
 });

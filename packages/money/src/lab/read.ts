@@ -108,7 +108,8 @@ function prove(l: Line, t: Test, more: string[], point: Point): LabRow | undefin
   const none = t.in.find((x) => x.of === 'none'), found = units[0] ?? (none ? { of: 'none' as const, e: 0, text: '' } : undefined); if (!found) return undefined;
   const u: Unit = t.single && found.of === 'eq' ? { ...found, of: 'mol', text: found.text.replace('Eq', 'mol') } : found, fits = t.in.find((x) => x.of === u.of); if (!fits) return undefined;
   const seen = (x: Num) => value(x) * 10 ** (u.e - fits.e), v = seen(n); if (v < fits.lo * (1 - 1e-9) || v > fits.hi * (1 + 1e-9)) return undefined;
-  const range: Range | undefined = r?.range; if (!range && !isRange(whole)) return undefined; if (range && more.length) return undefined;
+  // "13.0 - 1 7.0", or "13.0" alone: figures and nothing else, and no range. A file that lost a width of its letters prints it so, and then nothing would say that a value lies outside.
+  const range: Range | undefined = r?.range; if (!range && !isRange(whole)) return undefined; if (!range && !more.length && !/[\p{L}<>≤≥]/u.test(whole)) return undefined; if (range && more.length) return undefined;
   // A range of this test in this unit lies where such figures lie. One that does not belongs to another row, or the unit does.
   if (range && ((range.lo && seen(range.lo) > fits.hi) || (range.hi && (seen(range.hi) < fits.lo || seen(range.hi) > fits.hi * 1.5)))) return undefined;
   const at = (x: Num | undefined) => (x ? exact(x.digits, x.decimals, u.e, u.e) : undefined), unit = u.text; if (at(n) === undefined) return undefined;

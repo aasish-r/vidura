@@ -95,3 +95,6 @@ test('lab: a row that is there to keep us busy does not', () => {
   const many = Array.from({ length: 20_000 }, (_, i) => cell(390 + i * 0.01, 66, '777', 9)), at = (y: number, ...r: string[]) => r.map((s, k) => cell([30, 230, 310, 390][k], y, s, 9)), began = performance.now();
   const rows = rowsOf([...at(20, ...DAY), ...at(44, 'Test Name', 'Result', 'Units', 'Reference Range'), ...many], 1); readLab(rows, TODAY); assert.ok(performance.now() - began < 3000, `${Math.round(performance.now() - began)} ms`);
 });
+test('lab: a row with figures that are no range proves nothing', () => {
+  for (const range of ['13.0 - 1 7.0', '13.0 -', '13.0']) { const l = report(NA, ['Haemoglobin', '11.2', 'g/dL', range]); assert.ok(typeof l === 'object'); assert.deepEqual(l.rows.map((r) => r.test), ['na'], range); assert.equal(l.lost.length, 1, range); }
+});

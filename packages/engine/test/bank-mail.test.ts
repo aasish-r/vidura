@@ -10,6 +10,7 @@ import type { Done } from '../src/api.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
 import type { MailBody } from '../src/phone.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
+import { own } from '../../../tools/safe/own-time.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);
 const engine = (records: Store = meera(), more: Partial<Options> = {}): Host => createEngine({ records, sql: nodeSql(), me: 'meera', clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, mail: {}, ...more });
@@ -72,7 +73,7 @@ test('when Google ends it, that is said once, in the bell and on the page, and n
   const e = engine(); await on(e); await reads(e, [], { end: 'ended' }); const [q] = await bell(e); assert.equal(q.title, 'Mail stopped today.'); assert.equal((await row(e))!.note, 'Stopped today. Connect it again'); await pick(e, q, 'ok'); assert.deepEqual(await bell(e), []); await reads(e, [], { end: 'ended' }); assert.deepEqual(await bell(e), []); await on(e); assert.doesNotMatch((await row(e))!.note, /Stopped/);
 });
 test('a mail with many facts, or one that is made up, holds nobody up and ends nothing', async () => {
-  const e = engine(); await on(e); const facts = (await box(e, Array.from({ length: 1500 }, (_, i) => card(`${i + 1}.00`, `SHOP ${i % 40} SAMPLE`, undefined, '8765')))); await e.run({ do: 'mail', read: facts }); const t = performance.now(); for (let i = 0; i < 10; i++) { e.tick(); await bell(e); } assert.ok(performance.now() - t < 1000, `${performance.now() - t}`);
+  const e = engine(); await on(e); const facts = (await box(e, Array.from({ length: 1500 }, (_, i) => card(`${i + 1}.00`, `SHOP ${i % 40} SAMPLE`, undefined, '8765')))); await e.run({ do: 'mail', read: facts }); const t = own(); for (let i = 0; i < 10; i++) { e.tick(); await bell(e); } const took = own() - t; assert.ok(took < 1000, `${took}`);
 });
 test('"Forget everything" leaves nothing of the mailbox', async () => {
   const e = engine(meera(), { wipe: async () => true }); await on(e); await reads(e, [card('50.00', 'A SAMPLE'), card('70.00', 'B SAMPLE', undefined, '8765')]);

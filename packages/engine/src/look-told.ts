@@ -1,7 +1,7 @@
 // What is told on the page of a look ahead, as an answer to "What else have you promised?": which of it is not in the picture, and what a later sentence puts right about it (#148).
 // The page never says "It fits" while something that was told there stands uncounted: it is named in the headline (the lead, 25 December).
 import { lengthOf } from '@vidura/assistant';
-import { hoursIn } from '@vidura/assistant/work-hours';
+import { hoursIn, workLimit } from '@vidura/assistant/work-hours';
 import { type Ahead, type Day, type Happening, type Id, isDose, isThing, type Rec, type Stamp, type Thing } from '@vidura/core';
 import type { Look } from './ahead.ts';
 import { holdsOf } from './hours-record.ts';
@@ -55,7 +55,7 @@ export const withTold = (l: Look, turn: Id): Look => { const { back, sure: _s, .
 /** Something was told on the page of an open look: the answer has the picture under it, also where it was not understood, and then the picture says so. */
 export function beside(c: Ctx, own: Id, page: Id, of: Id, r: Reply, write: (id: Id, r: Reply) => void): Reply | undefined {
   if (!lookOn(c, page) || r.shows) return undefined; const text = replyAt(c, own)?.h.text ?? '', shown = { ...r, shows: { view: 'ahead' as const, in: { turn: of } } };
-  const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
+  const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()) && !workLimit(text, true), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
   const told = r.state === 'done' && !!r.change && (work || (!!r.deeds?.length && r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && !d.id && (d.when.at || d.when.day || d.when.untilDay || d.work)))); if (!missed && !told) return undefined;
   const o = replyAt(c, of)?.r; if (o?.look) write(of, { ...o, look: withTold(o.look, own) }); return r.state === 'asking' ? undefined : shown;
 }

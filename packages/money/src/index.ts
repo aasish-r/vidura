@@ -11,12 +11,13 @@ export { idOf, readPaper, type ReadWith } from './read.ts';
 export type { Due, Line, Paper, Statement } from './statement.ts';
 export type { Known, PaperKnown } from './draft.ts';
 export { empty, propose, type Answers, type Filing, type Need } from './file.ts';
-export { doubt, owedBy, lastTime, past, share, sort, teach, type Doubt, sharedOut } from './categories.ts';
+export { explain } from './explain.ts';
+export { owedBy, lastTime, past, share, sort, sharedOut } from './categories.ts';
+export { askedOn, doubt, TAP, teach, type Doubt } from './teach.ts';
 export { UNSORTED } from './unsorted.ts';
 /** For a payment that was said: the same lines and the same shops as one that was read. */
 export { balanceOf, Draft, moves } from './draft.ts';
 export { commitTo, repeats, type Repeat } from './ahead.ts';
-export { explain } from './explain.ts';
 export { banksIn } from './posts.ts';
 export { fromGmail, readMail, type Mail, type MailFact } from './mail.ts';
 export { type Asked, GMAIL, gmailReader, LEAVE, readBox, type ReadBox as MailBox, type Told as MailTold } from './gmail.ts';

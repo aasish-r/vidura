@@ -15,7 +15,7 @@ function EntryRow({ row }: { row: Entry }) {
   const refused = useRefused(), sort = async (into: string) => { refused.told(await run({ do: 'edit', id: row.id, set: { into } })); };
   const words = <><span class="name" dir="auto">{row.name}</span>{row.note && <span class="kind">{row.note}</span>}<span class="amount">{row.right}</span></>;
   return (
-    <li class={`entry tone-${row.tone ?? 'plain'}${row.asks ? ' asks' : ''}`}>
+    <li class={`entry tone-${row.tone ?? 'plain'}${row.asks ? ' unsure' : ''}`}>
       {row.go ? <To place={row.go} class="entry-in">{words}</To> : <div class="entry-in">{words}</div>}
       {row.why && <details class="entry-why"><summary>{COPY.whyMail}</summary><p dir="auto">{row.why}</p></details>}
       {row.asks && <div class="entry-asks"><span class="second">{row.asks.text}</span>{row.asks.options.map((o) => <Button key={o.key} small aria-label={`${row.name}: ${o.label}`} onClick={() => void sort(o.key)}>{o.label}</Button>)}{refused.line}</div>}

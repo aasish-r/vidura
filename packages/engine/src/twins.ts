@@ -131,8 +131,9 @@ function givenBack(c: Ctx, source: Id, id: Id): boolean {
 /** The Undos of one device that a tap on another came after, without having heard of them: "18:00", said later, is the last word (#190). By the change that was taken back. Nothing where the answer that stands was not tapped. */
 function outlived(c: Ctx, id: Id, r: Reply): Map<string, Change[]> {
   const out = new Map<string, Change[]>(); if (!r.tapped) return out; const same = (x: Reply) => canon([x.change ?? '', x.counts ?? []].flat().map(timeIn)), key = same(r);
-  // The first time it was written. A device that takes this answer over writes it once more, and later.
-  const tap = c.s.writes(id).find((k) => c.s.history.get(k)?.ops.some((o) => o.id === id && o.f === 'reply' && !!(o.v as Reply | undefined)?.tapped && same(o.v as Reply) === key)); if (!tap) return out;
+  // The first time it was written. A device that takes this answer over writes it once more, and later. But "this one stands", tapped under the question which of two is right, is a word of its own, also about an answer that was tapped itself.
+  const all = c.s.writes(id).flatMap((k) => c.s.history.get(k)?.ops.flatMap((o) => (o.id === id && o.f === 'reply' && !!(o.v as Reply | undefined)?.tapped && same(o.v as Reply) === key ? [{ k, is: o.v as Reply, was: o.was as Reply | undefined }] : [])) ?? []);
+  const tap = (all.findLast((x) => x.is.state !== 'asking' && x.was?.state === 'asking' && x.was.question?.options.some((o) => o.key === 'stands')) ?? all[0])?.k; if (!tap) return out;
   for (const u of c.s.history.values()) if (u.undoes && !c.s.undone(u.at)) { const k = timeIn(u.undoes); out.set(k, [...out.get(k) ?? [], u]); }
   for (const [k, us] of out) if (us.some((u) => u.at > tap || deviceOf(u.at) === deviceOf(tap))) out.delete(k);
   return out;

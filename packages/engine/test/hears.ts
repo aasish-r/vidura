@@ -12,13 +12,13 @@ export function signed(acts: Says[], input: object): Says[] {
   const i = input as Record<string, string | undefined>, rows = [i.medicines, i.open, i.goals].flatMap((x) => (x ?? '').split('\n'));
   return acts.map(({ of, ...a }) => { const id = of && rows.find((r) => r.slice(r.indexOf(' ') + 1).split(',')[0] === of)?.split(' ')[0]; if (of && !id) throw new Error(`"${of}" did not go along: ${rows.join(' / ')}`); return { ...a, ...(id ? { id } : {}) } as Says; });
 }
-/** An AI that says what the test told it to say. `relay` goes to the engine; `why`: it cannot be reached; `rest` answers the other jobs. */
+/** An AI that says what the test told it to say. `relay` goes to the engine; `rest` answers the other jobs. */
 export function mind(rest?: Relay) {
-  let now: { acts: Says[] } & Reads | undefined; const by = new Map<string, { acts: Says[] } & Reads>(), asked: { job: string; input: Record<string, string> }[] = [];
+  let now: { acts: Says[] } & Reads | undefined, why: 'offline' | 'late' | 'no' | undefined; const by = new Map<string, { acts: Says[] } & Reads>(), asked: { job: string; input: Record<string, string> }[] = [];
   const m = {
-    asked, why: undefined as 'offline' | 'late' | 'no' | undefined,
+    asked, /** It cannot be reached, for this reason, or it can again. */ out(w?: typeof why) { why = w; },
     relay: (async (job, input, ...more) => {
-      asked.push({ job, input: input as Record<string, string> }); if (m.why) return { ok: false, why: m.why }; if (job !== 'act') return rest ? rest(job, input, ...more) : { ok: false, why: 'offline' };
+      asked.push({ job, input: input as Record<string, string> }); if (why) return { ok: false, why }; if (job !== 'act') return rest ? rest(job, input, ...more) : { ok: false, why: 'offline' };
       const r = by.get((input as { said: string }).said) ?? now; return r ? { ok: true, out: { sure: true, ...r, acts: signed(r.acts, input) } } : { ok: false, why: 'offline' };
     }) as Relay,
     /** For whatever is said from now on. */ next(acts: Says[] | undefined, more: Reads = {}) { now = acts && { acts, ...more }; },

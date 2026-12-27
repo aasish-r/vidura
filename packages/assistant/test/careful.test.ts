@@ -1,4 +1,5 @@
 // The careful choices: our own sentence first, one of a model's behind it at most, and nothing weighed. From set twelve, with other people.
+import './many-languages.ts';
 import assert from 'node:assert/strict'; import { registerHooks } from 'node:module'; import { test } from 'node:test';
 import { type Fact } from '@vidura/core';
 import { setFive } from '../src/abroad.ts';

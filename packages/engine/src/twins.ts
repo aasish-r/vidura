@@ -4,7 +4,7 @@
 // Money is not taken off without a word: a sum that only the other answer had is asked about.
 import { addDays, canon, type Change, type Day, deviceOf, doseName, type Effect, EVENED, type Happening, type Id, isDose, isThing, occ, type Rec, sameDose, type Rule, type Stamp, type Thing } from '@vidura/core';
 import type { Deed, Option } from '@vidura/assistant';
-import { say, tongue, type Voice } from '@vidura/assistant/lines';
+import { say, type Voice, voiceFor } from '@vidura/assistant/lines';
 import { type Less, type Reply, replyOf, WAITS_DAYS } from './reply.ts';
 import { hushed } from './hush.ts';
 import type { Ctx } from './views/types.ts';
@@ -160,7 +160,7 @@ function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): v
   const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)), still = stillOf(r.less); c.s.agree(h.id, (x, id) => (ats.has(x.at) && still(x, id)) || (!gone && !c.s.undone(x.at) && givenBack(c, h.id, id)), 'vidura');
   const fresh = others.filter((x) => !r.asked?.some((k) => timeIn(k) === timeIn(x.at)) && !c.s.undone(x.at)); if (gone || r.chosen === 'no' || !fresh.length || (mine.length && !stand.length)) return;
   const here = sums(stand), there = sums(fresh), more = beyond(there, here); if (!more.length) return;
-  const v: Voice = { address: '', lang: tongue(h.text ?? '') }, told = (xs: Sum[]) => xs.map((x) => c.f.money(x.n, x.unit)).join(' + '), deeds = answerWith(c, h.id, fresh.at(-1)!.at)?.deeds?.filter((d) => d.money) ?? [];
+  const v: Voice = { address: '', lang: voiceFor('', h.text ?? '').lang }, told = (xs: Sum[]) => xs.map((x) => c.f.money(x.n, x.unit)).join(' + '), deeds = answerWith(c, h.id, fresh.at(-1)!.at)?.deeds?.filter((d) => d.money) ?? [];
   const as = (xs: Sum[]): Deed[] => { const left = [...deeds]; return xs.map((x) => { const i = left.findIndex((d) => d.money!.minor === x.n && d.money!.currency === x.unit); return i < 0 ? { do: x.do, what: x.what, money: { minor: x.n, currency: x.unit }, when: x.day ? { day: x.day } : {} } : left.splice(i, 1)[0]; }); };
   const options: Option[] = here.length
     ? [{ key: 'stands', label: told(here), stands: true }, { key: 'other', label: told(there), deeds: as(there), instead: true }, ...(beyond(here, there).length ? [{ key: 'both', label: say('bothOf', {}, v), deeds: as(more) }] : [])]

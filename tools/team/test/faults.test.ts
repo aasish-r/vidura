@@ -29,12 +29,12 @@ test('every list says how many stand on what has changed', { timeout: 60_000 }, 
   for (const l of LISTS) { const r = spawnSync('node', [l.script, ...(l.place ? [l.place] : []), '--since', 'HEAD', '--count'], { cwd: real, encoding: 'utf8' }); assert.match(r.stdout.trim().split('\n').at(-1)!, /^\d+$/, `${l.name}: ${r.stderr.slice(0, 300)}`); }
 });
 
-/** A small project with the same lists. Two faults of the engine's list stand on `packages/engine/src/a.ts`; they are caught unless that file says "blind". */
+/** A small project with the same lists. Two faults of the engine's list stand on `packages/engine/src/a.ts`; they are caught unless that file says "blind". One more stands on `b.ts`, and is named when that file alone has changed. */
 const SCRIPT = `import { execFileSync } from 'node:child_process'; import { readFileSync } from 'node:fs';
-const a = process.argv.slice(2), ref = a[a.indexOf('--since') + 1], mine = import.meta.url.includes('packages/engine/'), files = execFileSync('git', ['diff', '--name-only', ref, 'HEAD'], { encoding: 'utf8' }), plain = readFileSync('packages/engine/src/a.ts', 'utf8').includes('plain'), n = mine && files.includes('packages/engine/src/a.ts') && !(plain && a.includes('--careful')) ? 2 : 0;
+const a = process.argv.slice(2), ref = a[a.indexOf('--since') + 1], mine = import.meta.url.includes('packages/engine/'), files = execFileSync('git', ['diff', '--name-only', ref, 'HEAD'], { encoding: 'utf8' }), plain = readFileSync('packages/engine/src/a.ts', 'utf8').includes('plain'), n = mine && files.includes('packages/engine/src/a.ts') && !(plain && a.includes('--careful')) ? 2 : mine && files.includes('packages/engine/src/b.ts') ? 1 : 0;
 if (readFileSync('packages/engine/src/a.ts', 'utf8').includes('mute')) process.exit(1);
 if (a.includes('--count')) { console.log(n); process.exit(0); }
-const s = readFileSync('packages/engine/src/a.ts', 'utf8'); if (s.includes('early')) process.exit(0); console.log('caught  one'); console.log(s.includes('blind') ? 'MISSED  two: its test passes' : 'caught  two'); process.exit(s.includes('blind') ? 1 : 0);\n`;
+const s = readFileSync('packages/engine/src/a.ts', 'utf8'); if (s.includes('early')) process.exit(0); if (n === 1) { console.log(readFileSync('packages/engine/src/b.ts', 'utf8').includes('blind') ? 'MISSED  three: its test passes' : 'caught  three'); process.exit(readFileSync('packages/engine/src/b.ts', 'utf8').includes('blind') ? 1 : 0); } console.log('caught  one'); console.log(s.includes('blind') ? 'MISSED  two: its test passes' : 'caught  two'); process.exit(s.includes('blind') ? 1 : 0);\n`;
 function place(github = '{"workflow_runs":[]}') {
   const dir = mkdtempSync(path.join(tmpdir(), 'near-')), here = path.join(dir, 'here'), bare = path.join(dir, 'main.git');
   const git = (cwd: string, ...a: string[]) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -55,6 +55,15 @@ test('what touches the app is refused until its planted faults are green for exa
   const word = p.put('docs/b.md', 'x'); assert.match(p.run('faults').said, /Nothing to play/, `nothing came near since: ${word}`);
   const next = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, 'another commit that touches it, another run'); assert.equal(p.onMain(), p.first);
   assert.equal(p.run('faults').code, 0); assert.match(p.run('faults').said, /Nothing to play/); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), next);
+}));
+test('after a green run only what has come near since is played, and an unnoticed one among it keeps the join out', () => inside((p) => {
+  const a = p.put('packages/engine/src/a.ts', 'two'); assert.match(p.run('faults').said, /green engine: 2 of 2/);
+  p.put('packages/engine/src/b.ts', 'blind'); const no = p.run('push'); assert.equal(no.code, 4); assert.match(no.said, /engine: 1\n/);
+  const played = p.run('faults'); assert.equal(played.code, 1, played.said); assert.match(played.said, new RegExp(`engine 1 since ${a.slice(0, 9)}`)); assert.match(played.said, /MISSED {2}three/); assert.equal(p.run('push').code, 4); assert.equal(p.onMain(), p.first);
+  const good = p.put('packages/engine/src/b.ts', 'three'); assert.match(p.run('faults').said, /green engine: 1 of 1/); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), good);
+}));
+test('a red run is nothing to go on from: all are played again', () => inside((p) => {
+  p.put('packages/engine/src/a.ts', 'blind'); assert.equal(p.run('faults').code, 1); p.put('packages/engine/src/b.ts', 'three'); const no = p.run('push'); assert.equal(no.code, 4); assert.match(no.said, /engine: 2\n/);
 }));
 test('an unnoticed fault keeps the join out, and is named', () => inside((p) => {
   p.put('packages/engine/src/a.ts', 'blind'); const played = p.run('faults'); assert.equal(played.code, 1); assert.match(played.said, /RED +engine: 1 of 2/); assert.match(played.said, /MISSED {2}two/); assert.match(played.said, /about the app first/);

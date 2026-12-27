@@ -1,4 +1,5 @@
 // Something with a last day and no hour of its own (#143). It once was weighed as ninety minutes on the morning of that day: "There is time for it", about fourteen hours of work.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';

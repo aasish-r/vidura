@@ -1,4 +1,5 @@
 // Whose it is. A fact, a debt and a birthday belong to one person: they are found under that person, corrected to the right one, and never told of somebody else (#75, numbers 9, 10, 23 and 27).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';

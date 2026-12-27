@@ -1,4 +1,5 @@
 // What the answer says of a tablet where nothing was wrong with what rings, but the words left it open (#141). Each sentence as it was said.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fold } from '@vidura/core';

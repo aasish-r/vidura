@@ -1,4 +1,5 @@
 // The look ahead for a person who has just begun (#148, proposals 077 and 078): nothing on record but what they say here. Every other test of it brings its own hours of work, and that is how both faults were missed.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Out } from '../src/api.ts';

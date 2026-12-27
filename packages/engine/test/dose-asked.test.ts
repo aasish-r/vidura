@@ -1,6 +1,7 @@
 // "Did I take the BP tablet yesterday?" (#77 h) and "I have taken the BP tablet, did I take the thyroid one?" (#69). Whoever trusts a wrong answer may take a second tablet.
 // The answer states what stands on record, with the name, the day and the hour, and never a bare yes or no. What is not on record comes first. A day that was not understood is asked about. A sentence that nobody read stands in every answer about the tablet it may speak of.
 // No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

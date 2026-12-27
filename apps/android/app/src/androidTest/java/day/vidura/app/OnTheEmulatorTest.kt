@@ -274,7 +274,7 @@ class OnTheEmulatorTest {
             News.set(ctx, JSONArray().put(group)); for (w in listOf("title", "token", "key", "who")) assertFalse(w, String(file.readBytes(), Charsets.ISO_8859_1).contains(group.getString(w)))
             News.now(ctx, ask(made.getInt("first"))); assertEquals("something was added: nobody is rung", 0, said().size)
             shell("locksettings set-pin 1470"); shell("input keyevent 223"); Thread.sleep(3_000); assertTrue("the phone is locked", keyguard().isDeviceLocked)
-            News.now(ctx, ask(rows.size)); until { said().isNotEmpty() }; val one = said().single(); assertEquals(android.app.Notification.VISIBILITY_PRIVATE, one.visibility)
+            News.now(ctx, ask(rows.size)); assertEquals("the locked phone looked at all", 2, asked); until { said().isNotEmpty() }; val one = said().single(); assertEquals(android.app.Notification.VISIBILITY_PRIVATE, one.visibility)
             assertEquals("Something new in The family", one.publicVersion.extras.getString("android.title")); assertEquals("a locked screen is told no more", null, one.publicVersion.extras.getString("android.text"))
             val at = one.`when`; News.now(ctx, ask(rows.size)); Thread.sleep(500); assertEquals("asked once, rung once", at, said().single().`when`); assertEquals(3, asked)
             News.front = true; News.now(ctx, ask(rows.size)); assertEquals("the app is open and shows it itself", 3, asked); News.front = false

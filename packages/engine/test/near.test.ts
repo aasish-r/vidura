@@ -1,4 +1,5 @@
 // A reminder with a place always has an hour as well, and it rings once (docs/decisions/171). No phone is needed: the signs of the place are made up. Invented people, and a place in the middle of a sea.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Answer } from '@vidura/assistant';

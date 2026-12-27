@@ -1,4 +1,5 @@
 // A medicine that is not simply every day is asked before it rings. What becomes of that question: two hours, a yes in words, a yes that comes late, and a dose that is due before anybody answered.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

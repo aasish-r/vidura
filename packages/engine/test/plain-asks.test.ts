@@ -1,4 +1,5 @@
 // The weak points of the owner's review (#172): what somebody without the AI service says in the first week, each from an empty app. No model is asked, and nothing goes out.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec } from '@vidura/core';

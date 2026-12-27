@@ -1,4 +1,5 @@
 // A tablet that somebody waits for, silent because a no stands beside it (#164). Each sentence was "Kept. Nothing rings for this." on Wednesday 23 December at 15:26, read by the phone alone and by a stand-in for the model.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

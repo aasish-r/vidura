@@ -1,4 +1,5 @@
 // What a blind reader found of medicines on 26 December (#167): one hour of two, whose tablet was given, and an hour that can be of the morning or of the evening. Each sentence as it was said.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

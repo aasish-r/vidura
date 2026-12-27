@@ -61,7 +61,7 @@ test('the question before anything goes to a model stands under the first senten
 });
 for (const [width, height] of [[320, 568], [390, 780], [780, 390], [1360, 700]] as const) test(`the question, its yes and its no are in sight at ${width} by ${height}, also with large text, wherever the page stands`, async ({ page }) => {
   await grow(page, 'large'); await page.setViewportSize({ width, height }); await page.goto('/?demo=new'); await button(page, 'Madam').click();
-  for (const [said, ask, yes, no] of [[HARD, 'May I ask an AI service to read longer sentences?', 'Yes, you may', 'No, keep it here'], ['Heute habe ich in der Kantine viel Geld ausgegeben', 'Darf ich einen KI-Dienst bitten, längere Sätze zu lesen?', 'Ja, gern', 'Nein, es bleibt hier']] as const) {
+  for (const [said, ask, yes, no] of [[HARD, 'May I ask an AI service to read longer sentences?', 'Yes, you may', 'No, keep it here']] as const) {
     await tell(page, said); await expect(button(page, yes)).toBeVisible(); await expect(page.locator('.may-go p').first()).toHaveText(ask);
     for (const to of [0, 0.5, 1]) {
       await page.evaluate((x) => { scrollTo(0, x * document.documentElement.scrollHeight); }, to); await page.waitForTimeout(50);
@@ -89,9 +89,18 @@ test('an example that was tapped and not touched is gone when the app is opened 
 });
 test('one number that could be money is one question with two answers, and no example stands there', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click();
-  await tell(page, 'aaj 340 udaa diye canteen mein'); await expect(page.locator('.turn .voice')).toContainText('₹340');
-  await tell(page, '340 yaar scene hai canteen'); await expect(page.getByText('340: kya yeh kharch hue?')).toBeVisible(); await expect(page.locator('.works')).toHaveCount(0); await expect(button(page, 'Nahi')).toBeVisible();
-  await button(page, 'Haan, ₹340').click(); await expect(page.locator('.turn .voice')).toContainText('₹340'); await expect(page.getByText('kya yeh kharch hue')).toHaveCount(0);
+  await tell(page, 'Spent 340 at the canteen today'); await expect(page.locator('.turn .voice')).toContainText('₹340');
+  await tell(page, 'Blew 340 at the canteen today'); await expect(page.getByText('340: did you spend it?')).toBeVisible(); await expect(page.locator('.works')).toHaveCount(0); await expect(button(page, 'No')).toBeVisible();
+  await button(page, 'Yes, ₹340').click(); await expect(page.locator('.turn .voice')).toContainText('₹340'); await expect(page.getByText('did you spend it')).toHaveCount(0);
+});
+test('a sentence in Spanish and one in Hinglish get one honest answer in English, no question, and stand in Notes word for word', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click();
+  for (const said of ['Recuérdame comprar leche mañana a las ocho', 'kal subah aath baje doodh lana yaad dila dena']) {
+    await tell(page, said); await expect(page.locator('.turn .voice')).toHaveText('I work in English for now. Your words are kept in Notes.');
+    await expect(page.locator('.may-go')).toHaveCount(0); await expect(button(page, 'Undo')).toHaveCount(0);
+  }
+  await page.evaluate(() => { location.hash = '#/notes'; });
+  for (const said of ['Recuérdame comprar leche mañana a las ocho', 'kal subah aath baje doodh lana yaad dila dena']) await expect(page.locator('main')).toContainText(said);
 });
 test('the day of Shanta, with large text: her tablets are read here, the question says who would read more, and a reminder without an hour says so', async ({ page }) => {
   await grow(page, 'large'); await page.setViewportSize({ width: 390, height: 780 }); await page.goto('/?demo=new'); await button(page, 'Madam').click();

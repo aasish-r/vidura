@@ -25,6 +25,8 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **What is already inside the step being joined is not asked for again by its team:** the run on the joined commit judges it. A team asks for the one part that judges what it is mending (`-f only=...`).
 
+**`tools/team/join <test files>`** joins: it takes in the newest `main`, plays `npm run quick`, the tests you name and the planted faults that must be green, and pushes. When `main` has moved on meanwhile it begins again by itself. A clash or a red stops it.
+
 **`tools/team/faults`** plays the planted faults that stand on what a branch has touched and are about danger, medicines, keys or what leaves the device, from all seven lists, in a copy of the commit, and writes down what was green. Which files those are says `careful` in `tools/safe/changed.ts`; the name of a fault's file or of its test decides. Of those it takes the ones that the branch came close to: the line that a fault breaks was changed, or one within two lines of it, or its test's file. Only these hold a push. `--all` plays the others too; without it they play on `main`. Each list does it by itself too: `--since origin/main`, and with `--count` it only says how many. What is green already for this commit is not played again. The list of the Android app is played on GitHub only: `gh workflow run android.yml --ref <your branch>`.
 
 **All of them run, also after a red one, and every red one is named at the end** (`tools/safe/quick.ts`), so nobody mends one rule and then waits to hear of the next.

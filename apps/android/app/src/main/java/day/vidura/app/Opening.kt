@@ -45,11 +45,15 @@ object Opening {
     /** The day, where the focus stands. */
     fun focus(ctx: Context): PendingIntent = PendingIntent.getActivity(ctx, 0, ours(ctx, "person").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
+    /** The page with the numbers of people to talk to. */
+    fun care(ctx: Context): Intent = ours(ctx, "care").putExtra(PROOF, proof(ctx)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     fun read(activity: Activity, intent: Intent, reopened: Boolean) {
         // Coming back through the list of recent apps hands over the old intent once more. That is not a second share or a second tap.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         when {
             intent.getStringExtra(BY) == "listen" -> if (intent.getStringExtra(PROOF) == proof(activity)) { Ear.fromTile(activity); tell(by("listen"), reopened) }
+            intent.getStringExtra(BY) == "care" -> if (intent.getStringExtra(PROOF) == proof(activity)) tell(by("care"), reopened)
             intent.getStringExtra(BY) == "reminder" -> tell(by("reminder").put("entry", intent.getStringExtra("entry") ?: return).put("go", intent.getStringExtra("go")), reopened)
             intent.action == Intent.ACTION_VIEW -> if (Guard.ours(intent.dataString)) tell(by("link").put("url", intent.dataString), reopened)
             intent.action == Intent.ACTION_SEND -> share(activity, intent, reopened)

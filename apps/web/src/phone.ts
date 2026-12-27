@@ -30,6 +30,8 @@ export function follow(o: Opened) {
   if (o.by === 'listen') askedToSpeak.value = true;
   // Any app can start this one with words of its own, so what is not a place in Vidura leads nowhere. And through the address, so that a place this version does not have leads to today.
   else if (o.by === 'reminder' && o.go) { const to = placeIn(o.go); if (to) go(placeAt(address(to))); }
+  // Words written over another app during a focus (#191). The page has no address of its own, so that nobody comes back to it by chance.
+  else if (o.by === 'care') go({ to: 'care' });
   // An invite, or the link for a second device. Its page reads the address before anything else does, so the page is loaded at it.
   else if (o.by === 'link') { const to = doorIn(o.url); if (to) location.replace(to); }
 }

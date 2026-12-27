@@ -92,6 +92,8 @@ export interface Options {
   medicines?: boolean;
   /** Whether the invite of this person opens help with choices. Left out: yes on a device that stays alone or in a test, and with `joins` no, until the vault has said yes. */
   weighs?(): boolean;
+  /** The one road (#192), off everywhere until the owner has decided what goes to the model with a sentence. Only the tests and the trial turn it on. */
+  oneRoad?(): boolean;
   /** The way for one answer about use, or a line to the makers. It carries nothing that says who. Left out: the one that comes with `joins`. */
   send?: Joins['send'];
   /** May this device open shelves that people share? Left out: what shelves-on.ts says. */
@@ -418,7 +420,7 @@ export function createEngine(given: Options): Host {
   /** Whoever has just been answered may well say the next thing. What is only made ready for later waits a second after an answer, or it stood in the way of that next sentence. Where nobody spoke it waits for nothing. */
   let resting: Promise<void> | undefined; const REST = 1000, rested = () => { const mine: Promise<void> = new Promise<void>((yes) => { const t = setTimeout(yes, REST); (t as { unref?(): void }).unref?.(); }).then(() => { if (resting === mine) resting = undefined; }); resting = mine; };
   const calmed = async (): Promise<void> => { while (said.size || resting) { await Promise.allSettled(said); await resting; } };
-  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? isOpen('choices', said0()), ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), report: async () => papers?.near(await beside.near()), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at) } satisfies Told, said = new Set<Promise<unknown>>();
+  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? isOpen('choices', said0()), ...(o.oneRoad ? { oneRoad: o.oneRoad } : {}), ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), report: async () => papers?.near(await beside.near()), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at) } satisfies Told, said = new Set<Promise<unknown>>();
   /** The same sum as in `change`, on a store that is thrown away. */
   const tooLong = (rs: Rec[]): boolean => {
     const t = new Store(life.store.device, clock); t.restore({ recs: rs.flatMap((r) => life.store.recs.get(r.id) ?? []), regs: [], forgotten: [], seen: [] }); return tooLarge(t.commit(me, rs));

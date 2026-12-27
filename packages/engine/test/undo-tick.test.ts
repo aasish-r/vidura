@@ -9,7 +9,7 @@ import { createEngine, type Host } from '../src/host.ts';
 
 const ms = (wall: string) => Date.parse(`${wall}:00+05:30`);
 function life(start = '2026-12-17T10:00') {
-  let now = ms(start); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+  let now = ms(start); const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
   return { e, set: (wall: string) => { now = ms(wall); e.tick(); } };
 }
 const task = (e: Host, name: string) => e.store.things('task').find((t) => t.name === name)!;

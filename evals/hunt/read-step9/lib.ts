@@ -4,7 +4,7 @@ export { createEngine };
 export const blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
 export function person(clock = '2026-12-28T12:00', locale = 'en-IN', zone = 'Asia/Kolkata', off = '+05:30') {
   let acts: any[] = [], now = Date.parse(clock + ':00' + off), calls = 0;
-  const e = createEngine({ clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone, locale, place: () => ({ kind: 'phone' as const }), relay: (async (job: string) => { calls++; return job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }; }) as never });
+  const e = createEngine({ rules: true, clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone, locale, place: () => ({ kind: 'phone' as const }), relay: (async (job: string) => { calls++; return job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }; }) as never });
   const at = (t: string) => { now = Date.parse(t + ':00' + off); };
   const say = async (words: string, ...a: any[]) => { acts = a.map((x) => ({ ...blank, ...x })); return e.say(words); };
   const list = (from: string, to: string) => e.ctx().s.between(from, to).filter((h: any) => h.act === 'do').map((h: any) => `${h.text ?? e.store.find(h.thing)?.name}@${h.when.day.slice(5)}${h.when.start ? 'T' + h.when.start.slice(11) : ''}${h.state === 'planned' ? '' : ':' + h.state}`);

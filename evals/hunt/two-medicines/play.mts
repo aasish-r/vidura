@@ -4,7 +4,7 @@ const DAYS = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 11, 23
 for (const said of readFileSync(process.argv[3],'utf8').split('\n').filter(Boolean)) {
   const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
   const [text, js] = said.split(' ## ');
-  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: JSON.parse(js).map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: JSON.parse(js).map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   if (process.argv[4]) e.change(() => e.store.commit('meera', medicine('BP tablet', '09:00')));
   await e.run({ do: 'connect', source: 'model', on: !!js });
   const recs = () => { const by: Record<string, string[]> = {}; for (const x of e.store.between(DAYS[0], DAYS[59])) if (x.thing && x.state === 'planned') { const n = e.store.find(x.thing)?.name ?? '?'; (by[n] ??= []).push(x.when.start ?? x.when.day ?? ''); }

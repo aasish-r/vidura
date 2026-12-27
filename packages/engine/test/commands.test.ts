@@ -33,7 +33,7 @@ const each: [Command, (e: Host) => unknown][] = [
   [{ do: 'file', name: 'a.pdf', type: 'application/pdf', bytes: new Uint8Array([1]) }, (e) => assert.ok([...e.store.things()].some((t) => t.role === 'file' && t.name === 'a.pdf'))],
 ];
 for (const [cmd, holds] of each) test(`${JSON.stringify(cmd).slice(0, 80)}: one change, one undo`, async () => {
-  const sql = nodeSql(), e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', records: meera(), sql }), face = e.store.face(), log = e.store.log.size;
+  const sql = nodeSql(), e = createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', records: meera(), sql }), face = e.store.face(), log = e.store.log.size;
   const d = await e.run(cmd); assert.ok(d.ok, d.line); assert.ok(d.change); assert.equal(e.store.log.size, log + 1, 'one change'); holds(e);
   for (const r of e.store.recs.values()) if (!r.gone) assert.deepEqual(wrong(r, e.store.get), []);
   const u = await e.run({ do: 'undo', change: d.change! }); assert.ok(u.ok); assert.ok(u.what, 'and it says of what'); assert.equal(e.store.face(), face); assert.equal(e.store.log.size, log + 2);
@@ -56,7 +56,7 @@ test('the card holds twenty lines and says so', async () => {
   assert.equal([...e.store.things()].filter((t) => t.always).length, 20); assert.equal(ok, 10); assert.match(line, /20 lines/);
 });
 test('forget: the record, its days, its history and its search entry are gone, and no undo brings them back', async () => {
-  const sql = nodeSql(), e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', records: meera(), sql });
+  const sql = nodeSql(), e = createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', records: meera(), sql });
   const w = await e.run({ do: 'write', text: 'xylophone lessons' }), id = (w.go as Extract<Go, { to: 'note' }>).id; await e.run({ do: 'write', id, text: 'xylophone lessons on Friday' }); const d = await e.run({ do: 'forget', id }); assert.ok(d.ok); assert.equal(d.change, undefined);
   assert.equal(e.store.get(id), undefined); assert.ok(!JSON.stringify([...e.store.log.values()]).includes('xylophone')); assert.equal(sql.all('SELECT * FROM rec WHERE body LIKE ?', ['%xylophone%']).length, 0); assert.equal(sql.all("SELECT * FROM words WHERE words MATCH 'xylophone'").length, 0); assert.equal(sql.all('SELECT * FROM log WHERE body LIKE ?', ['%xylophone%']).length, 0);
   await e.run({ do: 'undo', change: w.change! }); assert.equal(e.store.get(id), undefined);
@@ -70,7 +70,7 @@ test('an undo leaves alone what was changed since, and names it', async () => {
   assert.match(u.line!, /except Book the flights/); assert.equal((e.store.get('plan:flights') as Happening).when.day, '2026-12-30'); assert.equal(e.store.get('plan:stay'), undefined);
 });
 test('sealing: the value goes to the lock and to nowhere else', async () => {
-  const got: string[] = [], sql = nodeSql(), e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', records: meera(), sql, seal: async (k, v) => { got.push(k, v); } });
+  const got: string[] = [], sql = nodeSql(), e = createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera', records: meera(), sql, seal: async (k, v) => { got.push(k, v); } });
   assert.ok((await e.run({ do: 'seal', kind: 'mobile', value: '55501 23456' })).ok); assert.deepEqual(got, ['mobile', '55501 23456']); assert.equal(e.store.thing('sealed:mobile').sealed, true);
   const all = JSON.stringify([sql.all('SELECT * FROM rec'), sql.all('SELECT * FROM log'), sql.all('SELECT text, fold FROM words')]); assert.ok(!all.includes('55501') && !all.includes('23456'));
   assert.deepEqual(await demoEngine().run({ do: 'seal', kind: 'mobile', value: '55501 23456' }), { ok: false, line: 'There is no lock on this device yet, so I did not keep that number.' });

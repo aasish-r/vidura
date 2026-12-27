@@ -14,7 +14,7 @@ import type { Relay } from '../src/relay.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 function life(o: Partial<Options> = {}) {
-  let now = Date.UTC(2026, 11, 23, 5, 12); const e = createEngine({ clock: () => (now += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...o });
+  let now = Date.UTC(2026, 11, 23, 5, 12); const e = createEngine({ rules: true, clock: () => (now += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...o });
   const tap = async (t: Turn, label: string | RegExp) => { const q = t.question?.options.find((x) => (typeof label === 'string' ? x.label === label : label.test(x.label))); assert.ok(q, `${label} is not offered: ${t.question?.options.map((x) => x.label)}`); assert.ok((await e.run({ do: 'choose', turn: t.id, key: q.key })).ok); return e.once('turn', { id: t.id }); };
   /** A sentence, or a button in square brackets. */
   const walk = async (...steps: string[]) => { let t!: Turn; for (const s of steps) t = /^\[/.test(s) ? await tap(t, s.slice(1, -1)) : await e.say(s); return t; };
@@ -163,7 +163,7 @@ test('offline, not reached, turned away and too busy are four sentences, and eac
   const said = async (onLine: boolean, post: () => Promise<unknown>) => { Object.defineProperty(globalThis, 'navigator', { value: { onLine }, configurable: true }); const { e } = life({ relay: relayOver({ tickets: async () => ['t'], post } as never) }); await e.run({ do: 'connect', source: 'model', on: true }); return (await e.say('The plumber wants to be called back sometime')).line!; };
   const turned = async () => { throw new Error('status 403'); };
   try { const no = async () => { throw new TypeError('no'); }; lines.push(await said(false, no), await said(true, no), await said(true, async () => ({ no: 'busy' })), await said(true, turned)); } finally { if (real) Object.defineProperty(globalThis, 'navigator', real); }
-  assert.match(lines[0], /when there is a connection/); assert.match(lines[1], /could not reach the server/); assert.doesNotMatch(lines[1], /when there is a connection/); assert.equal(new Set(lines).size, 4); assert.match(lines[2], /The reader is busy/); assert.match(lines[3], /Our server turned me away/);
+  assert.match(lines[0], /when I can ask the AI/); assert.match(lines[1], /could not reach the server/); assert.doesNotMatch(lines[1], /when I can ask the AI/); assert.equal(new Set(lines).size, 4); assert.match(lines[2], /The reader is busy/); assert.match(lines[3], /Our server turned me away/);
 });
 test('health or money as a whole, in a language that this phone does not read: no line of that name, in the words of a second reader', async () => {
   for (const [said, what, gloss] of [['Quiero llevar un registro de mi salud', 'salud', 'health'], ['Ich möchte meine Gesundheit verfolgen', 'Gesundheit', 'health'], ['Je veux suivre ma santé', 'santé', 'my health']]) { const l = await withModel(A('track', { what, gloss })), t = await l.e.say(said); assert.equal(t.state, 'asking', said); assert.deepEqual(kept(l.e), [], said); }

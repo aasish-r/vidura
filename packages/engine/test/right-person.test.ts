@@ -10,7 +10,7 @@ import { nodeSql } from './node-sql.ts';
 const at = (s: string) => Date.parse(`${s}:00+05:30`), BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
 /** One life whose sentences are read by hand, as a model would give them: a name stands in for itself. */
 async function life(sql = nodeSql()) {
-  let now = at('2026-12-17T16:40'), acts: object[] = []; const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql, relay: (async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  let now = at('2026-12-17T16:40'), acts: object[] = []; const e = createEngine({ rules: true, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql, relay: (async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
   return { e, go: (s: string) => { now = at(s); e.tick(); }, async say(words: string, ...as: object[]): Promise<Turn> { acts = as; const t = await e.say(words); await e.idle(); return t; } };
 }
 const known = (e: Host) => e.store.things('known').filter((t) => t.state !== 'dropped'), rowsOf = (t: Turn) => (t.lists ?? []).flatMap((l) => l.rows.map((r) => r.name)), all = (t: Turn) => [t.line ?? '', ...rowsOf(t)].join(' | '), person = (e: Host, name: string) => e.store.things('person').find((p) => p.name === name)?.id;

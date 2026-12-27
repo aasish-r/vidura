@@ -14,7 +14,7 @@ const LIFE = ['Take Metformin every day at 8 pm', 'Give Amma Telma every day at 
 
 async function play(folder: string, file: string, to: string, part: number, of: number): Promise<void> {
   const { createEngine } = await import(`${folder}/packages/engine/src/host.ts`);
-  const make = (now: () => number, seed: number) => createEngine({ clock: now, random: bytes(seed), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
+  const make = (now: () => number, seed: number) => createEngine({ rules: true, clock: now, random: bytes(seed), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
   let start = at('2026-12-23T14:00'); const first = make(() => start, 7);
   await first.run({ do: 'ringing', ring: 'yes' }); await first.run({ do: 'connect', source: 'model', on: false }); for (const s of LIFE) { start += 60_000; await first.say(s); } await first.idle();
   const life = first.store.snapshot(), out: Record<string, Record<string, string[]>> = {};

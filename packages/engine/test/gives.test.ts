@@ -15,7 +15,7 @@ function reading(said: string): Act | undefined {
   return save ? A('goal', { what: save[2], amount: save[1], repeat: 'monthly' }) : aim ? A('goal', { what: aim[2], amount: aim[1], day: '2027-03' }) : buy ? A('choice', { what: `buy ${buy[1]}`, amount: buy[2] }) : /account has/.test(said) ? A('log', { what: 'account', amount: '40,000', day: 'today' }) : /dinner/.test(said) ? A('spend', { what: 'dinner', amount: '600', day: 'today' }) : undefined;
 }
 async function life(...said: string[]): Promise<{ e: Host; last: Turn; say(words: string): Promise<Turn> }> {
-  let now = ''; const e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: async (job) => { const act = reading(now); return job === 'understand' && act ? { ok: true, out: { acts: [act], unsure: 'none' } } : { ok: false, why: 'late' }; } });
+  let now = ''; const e = createEngine({ rules: true, clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: async (job) => { const act = reading(now); return job === 'understand' && act ? { ok: true, out: { acts: [act], unsure: 'none' } } : { ok: false, why: 'late' }; } });
   const say = (words: string) => { now = words; return e.say(words); }; await e.run({ do: 'connect', source: 'model', on: true }); let last!: Turn; for (const s of said) last = await say(s); return { e, last, say };
 }
 const GOA = 'Save 10,000 a month for Goa', LAPTOP = 'Save 5,000 every month for a laptop', SHOES = 'Should I buy shoes for 5,000?', LAMP = 'Should I buy lamp for 2,000?';

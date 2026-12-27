@@ -8,7 +8,7 @@ import { createEngine } from '../src/host.ts';
 /** Thursday 17 December 2026, ten in the morning in India. `acts`: what a model would have read, by hand. Without them the device reads alone. */
 async function person() {
   let acts: object[] = []; const blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
-  const e = createEngine({ clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
+  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
   const say = async (words: string, act?: object) => { await e.run({ do: 'connect', source: 'model', on: !!act }); acts = act ? [{ ...blank, ...act }] : []; return e.say(words); }, days = (until: Day = '2027-01-20') => e.ctx().s.between('2026-12-17', until).filter((h) => h.act === 'do' && h.state === 'planned').map((h) => h.when.day.slice(5));
   return { e, say, days };
 }
@@ -75,7 +75,7 @@ test('an exception belongs to the thing it was said of, and where nobody can tel
     ['Morning walk every day at 6 am and evening walk every day at 6 pm except 28 December', ['Evening walk 2026-12-28'], [WALK, LATE]], ['Morning walk every day at 6 am except 28 December and evening walk every day at 6 pm', ['Morning walk 2026-12-28'], [WALK, LATE]],
     ['Yoga every day at 7 am and gym every day at 6 pm, both except 28 December', ['Yoga 2026-12-28', 'Gym 2026-12-28'], [DAWN, GYM]], ['Yoga roz 7 baje aur gym roz 6 baje, dono 28 December ko chhodkar', ['Yoga 2026-12-28', 'Gym 2026-12-28'], [DAWN, GYM]],
   ] as const) {
-    let acts: object[] = (two ?? [PLANTS, YOGA]).map((x) => ({ ...blank, ...x })); const e = createEngine({ clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+    let acts: object[] = (two ?? [PLANTS, YOGA]).map((x) => ({ ...blank, ...x })); const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
     const t = await e.say(words); acts = []; assert.deepEqual(skipped(e).sort(), [...left].sort(), `${words} -> ${t.line}`); if (!left.length) assert.match(t.line!, /did not understand “except 28 December”/); e.stop();
   }
 });
@@ -87,6 +87,6 @@ test('only a day on which it comes is left out, and one entry for it', async () 
   ] as const) { const { e, say } = await person(), t = await say(words, act); assert.deepEqual(skipped(e), left, `${words} -> ${t.line}`); if (!left.length) assert.match(t.line!, /did not understand “except 28 December”/, words); else assert.doesNotMatch(t.line!, /did not understand/, words); e.stop(); }
 });
 test('beside another thing, too, a day that was none of its days is said back, and only those words', async () => {
-  const both = [{ ...YOGA }, { do: 'event', what: 'gym', time: '07:00', repeat: 'daily' }].map((x) => ({ gloss: '', who: '', amount: '', day: '', until: '', ...x })), e = createEngine({ clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts: both, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  const both = [{ ...YOGA }, { do: 'event', what: 'gym', time: '07:00', repeat: 'daily' }].map((x) => ({ gloss: '', who: '', amount: '', day: '', until: '', ...x })), e = createEngine({ rules: true, clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts: both, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
   const t = await e.say('Yoga every Monday at 7 pm except 29 December, gym every day at 7 am'); assert.deepEqual(skipped(e), []); assert.match(t.line!, /did not understand “except 29 December”/); e.stop();
 });

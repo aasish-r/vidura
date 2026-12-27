@@ -1,4 +1,5 @@
 // Two things in one sentence that each have to be asked about: the second question comes after the first, and no thing is lost in silence behind "Noted" (#116, #115, proposal 062). Read rightly by a stand-in for the model, on Wednesday 23 December at 15:26.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

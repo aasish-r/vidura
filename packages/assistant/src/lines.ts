@@ -9,7 +9,7 @@
 
 import { abroad, claimed, fillFive, hasFive, sentence, type Row } from './abroad.ts';
 import type { CHOICE } from './choice-lines.ts';
-import { codeOf, foreign, inTime, named, wordsFor } from './tongues.ts';
+import { codeOf, english, foreign, inTime, named, wordsFor } from './tongues.ts';
 
 export type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
@@ -205,7 +205,6 @@ export const LINES = table({
   eachDayUntil: { en: '{time}, every day until {day}', hi: 'Roz {time}, {day} tak' },
   eachWeekFrom: { en: '{time}, every week from {day}', hi: 'Har hafte {time}, {day} se' },
   notAllChecked: { en: 'I could not check whether I took in all of it.', hi: 'Sab kuch samjha ya nahi, yeh jaanch nahi ho payi.' },
-  englishOnly: { en: 'I only understand English so far. Your words are kept.' },
   doubtDose: { en: 'I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
   whichMeant: { en: 'I am not sure which one you mean. Nothing has changed, and your words are kept.' },
   forgetThis: { en: 'Shall I forget “{thing}”?' },
@@ -430,6 +429,11 @@ export const LINES = table({
   saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
   saidOpen: { en: 'You said at {time}: “{words}” My question about it is still open.', hi: 'Aapne {time} par kaha tha: “{words}” Uske baare mein sawaal abhi khula hai.' },
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
+  /** Said in another language, while Vidura works in English (#183). The second behind it when a medicine is spoken of. */
+  englishFirst: { en: 'I work in English for now. Your words are kept in Notes.' },
+  /** The same beside a weighty word: such a sentence stands in no list that somebody else could open (hush.ts). */
+  englishKept: { en: 'I work in English for now. Your words are kept.' },
+  ringsAsBefore: { en: 'Nothing about a medicine was changed.' },
   onlyEnglish: { en: 'I read {language}, but I can only answer in English so far.' },
   /** When nobody can be sure which language it is: a wrong name is worse than none. */
   /** The answer itself is in Hindi, so the note may not say English. */
@@ -504,7 +508,9 @@ type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K e
 export type Slots<K extends LineKey> = Slot<Every[K]['en']>;
 /** `lang`: English, or Hindi in Latin letters. `other`: one of the languages in abroad.ts, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
-export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
+/** The voice in their own language. While Vidura works in English it is for danger alone: the help page, and the way to it. */
+export const theirVoice = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
+export const voiceFor = (address: string, said: string): Voice => (english.only ? { address, lang: 'en' } : theirVoice(address, said));
 /** Before a sentence is answered: is it in one of the five, their lines are fetched. If they do not come, or not within four seconds, the answer is in English, and what is about danger, a secret, a medicine or a ring still in theirs. True when they have just come, so that what was drawn without them can be drawn again. */
 export const readyFor = async (...said: string[]): Promise<boolean> => { const known = await wordsFor(...said); return hasFive() || !said.some((x) => claimed(foreign(x))) ? known : inTime(fillFive().then(() => true), known); };
 /** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.

@@ -37,6 +37,10 @@ function strips(c: Ctx, from: Day, until: Day): Strip[] {
 }
 const runs = (x: Strip): { from: number; to: number; n: number }[] => { const out: { from: number; to: number; n: number }[] = []; for (let i = 0; i < x.over; i++) { const l = out.at(-1); if (l && l.n === x.is[i]) l.to = i + 1; else out.push({ from: i, to: i + 1, n: x.is[i] }); } return out; };
 
+const drawn = (c: Ctx, all: Strip[]): WeekDays['days'] => all.map((x) => ({ day: x.day, name: weekday(x.day).slice(0, 3), parts: runs(x).filter((r) => r.n).map((r) => ({ from: r.from / x.is.length, to: r.to / x.is.length, is: ORDER[r.n - 1] })), said: `${weekday(x.day)}: ${[...ORDER].flatMap((k, i) => { const n = x.is.reduce((s, y) => s + (y === i + 1 ? 1 : 0), 0) + (k === 'told' ? x.loose : 0); return n ? [`${T.week.kinds[k].toLowerCase()} ${c.f.minutes(n)}`] : []; }).join(', ') || T.week.nothing}.` }));
+/** The days of a week that is over, as the page of the week draws them (different.ts). */
+export const daysFrom = (c: Ctx, mon: Day): WeekDays['days'] => drawn(c, strips(c, mon, addDays(mon, 6)));
+
 /** The seven days up to yesterday: a day that is still going on would look like one with much missing. */
 export function weekDays(c: Ctx): WeekDays {
   const all = strips(c, addDays(c.today, -SEVEN), addDays(c.today, -1)), sum = new Map<WeekKind, number>(); let total = 0;
@@ -45,7 +49,7 @@ export function weekDays(c: Ctx): WeekDays {
   const seen = hours.slice(0, -1).reduce((n, h, i) => n + (kinds[i] === 'usual' ? 0 : h), 0), usual = kinds.includes('usual') ? hours[kinds.indexOf('usual')] : 0;
   return {
     line: !known ? T.week.none : T.week.line(seen, usual, total > known),
-    days: all.map((x) => ({ day: x.day, name: weekday(x.day).slice(0, 3), parts: runs(x).filter((r) => r.n).map((r) => ({ from: r.from / x.is.length, to: r.to / x.is.length, is: ORDER[r.n - 1] })), said: `${weekday(x.day)}: ${[...ORDER].flatMap((k, i) => { const n = x.is.reduce((s, y) => s + (y === i + 1 ? 1 : 0), 0) + (k === 'told' ? x.loose : 0); return n ? [`${T.week.kinds[k].toLowerCase()} ${c.f.minutes(n)}`] : []; }).join(', ') || T.week.nothing}.` })),
+    days: drawn(c, all),
     kinds: [...kinds.map((k, i) => ({ is: k, label: T.week.kinds[k], text: text(hours[i], sum.get(k)!) })), ...(total > known ? [{ is: 'unknown' as const, label: T.week.unknown, text: text(hours.at(-1)!, total - known) }] : [])],
   };
 }

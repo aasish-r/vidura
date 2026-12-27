@@ -5,7 +5,7 @@ import type { Fact, Leave, Nudge, Phone, SourceName } from './index.ts';
 /** Chrome makes it from the public half of a key in the extension's manifest, so it is the same everywhere (apps/extension/id.ts). */
 export const EXTENSION = 'pilbpeefegmpiddmchlghhmfnlfgkpmd';
 type Told = { words: Record<string, string>; work: [number, number][] };
-type Says = { v: 1; is: 'ask' | 'on'; computer?: string; all?: [string, number, number][]; since?: number; sites?: string[] };
+type Says = { v: 1; is: 'ask' | 'on'; computer?: string; all?: [string, number, number][]; since?: number; sites?: string[]; pulls?: { id: string; at: number; focus: string; app: string; why?: string; own?: string; way?: 'back' | 'open' }[] };
 interface Runtime { sendMessage(id: string, q: object, back: (a: unknown) => void): void; lastError?: unknown }
 const runtime = (): Runtime | undefined => (globalThis as { chrome?: { runtime?: Runtime } }).chrome?.runtime;
 /** Undefined: there is none, or it did not answer in time. */
@@ -38,7 +38,7 @@ export interface Computer { phone: Phone; there(): Promise<boolean>; /** The wor
 export function withComputer(phone: Phone, whose: () => Promise<string | undefined>, clock: () => number = Date.now): Computer {
   let name: ReturnType<typeof whose> | undefined;
   const ask = async (q: object): Promise<Says | undefined> => { name ??= whose(); const who = await name; return who ? send({ who, ...q }) : undefined; };
-  let hears: ((n: Nudge) => void)[] = [], followed = false, days: { id: string; end: number }[] = [];
+  let hears: ((n: Nudge) => void)[] = [], followed = false, days: { id: string; end: number }[] = [], pulled = new Map<string, string>();
   const nudge = () => { for (const h of hears) h({ is: 'facts' }); }, state = async (): Promise<Leave> => { const s = await ask({ ask: 'there' }); return s ? s.is === 'on' ? 'yes' : 'ask' : 'cannot'; };
   const leave = async () => ({ ...await phone.sources.leave(), screen: await state() });
   // A window that stays open over midnight fetches the day when somebody comes back to it.
@@ -52,11 +52,14 @@ export function withComputer(phone: Phone, whose: () => Promise<string | undefin
         ...phone.inbox,
         async take(): Promise<Fact[]> {
           const now = clock(), s = await ask({ ask: 'days', until: midnight(now) }); if (s?.is !== 'on' || !s.computer || !Array.isArray(s.all)) return phone.inbox.take();
+          // What pulled somebody during a focus (#191). An older extension knows no such question and answers nothing.
+          const pulls = (await ask({ ask: 'pulls' }))?.pulls ?? []; pulled = new Map(pulls.map((p) => [`pulled:${p.id}@${p.at}`, p.id]));
           const got = daysOf(s.all, s.since ?? now, midnight(now)); days = got.map((d) => ({ id: `sites:${s.computer}:${d.day}@${d.end}`, end: d.end }));
-          return [...await phone.inbox.take(), ...got.map(({ day, sites }, i): Fact => ({ id: days[i].id, at: now, source: 'screen', kind: 'sites', body: { computer: s.computer!, day, apps: appsOf(sites) } }))];
+          // biome-ignore lint/suspicious/noThenProperty: the shape of a fact, which nobody waits for
+          return [...await phone.inbox.take(), ...pulls.map((p): Fact => ({ id: `pulled:${p.id}@${p.at}`, at: p.at, source: 'focus', kind: 'pulled', body: { focus: p.focus, app: p.app, ...(p.why ? { why: p.why } : {}), ...(p.own ? { own: p.own } : {}), ...(p.way ? { then: p.way } : {}) } })), ...got.map(({ day, sites }, i): Fact => ({ id: days[i].id, at: now, source: 'screen', kind: 'sites', body: { computer: s.computer!, day, apps: appsOf(sites) } }))];
         },
         // Only now may the extension forget: the days are in the records. One that could not be filed holds back itself and those after it.
-        async done(ids) { let until = 0; for (const d of days) { if (!ids.includes(d.id)) break; until = d.end; } if (until) await ask({ ask: 'forget', until }); const mine = new Set(days.map((d) => d.id)), rest = ids.filter((i) => !mine.has(i)); if (rest.length) await phone.inbox.done(rest); },
+        async done(ids) { let until = 0; for (const d of days) { if (!ids.includes(d.id)) break; until = d.end; } if (until) await ask({ ask: 'forget', until }); const got = ids.flatMap((i) => pulled.get(i) ?? []); if (got.length) await ask({ ask: 'took', ids: got }); const mine = new Set([...days.map((d) => d.id), ...pulled.keys()]), rest = ids.filter((i) => !mine.has(i)); if (rest.length) await phone.inbox.done(rest); },
       },
       sources: {
         ...phone.sources, leave,
@@ -65,6 +68,8 @@ export function withComputer(phone: Phone, whose: () => Promise<string | undefin
         // Turned off here: the counting ends and what waits is gone. That it was off already when the page opened says less: this browser may not know yet what another device switched on.
         async follow(names) { const on = names.includes('screen'); if (followed && !on) await ask({ ask: 'stop' }); followed = on; await phone.sources.follow(names); },
       },
+      // Connected once, it asks during a focus too. Our page stands before the site, so there is nothing more to be allowed.
+      focus: { leave: async () => ({ see: await state(), over: 'yes' }), set: async (now) => { await ask({ ask: 'focus', focus: now }); } },
       async forget() { await ask({ ask: 'stop' }); await phone.forget(); },
     },
     async tell(words) { const s = await ask({ ask: 'days', until: 0 }); if (s?.is !== 'on') return; const ids = new Map((s.sites ?? []).map((x) => [x, appOfSite(x).id])), { words: w, work } = await words([...new Set(ids.values())]); await ask({ ask: 'tell', words: Object.fromEntries([...ids].filter(([, id]) => w[id]).map(([x, id]) => [x, w[id]])), work }); },

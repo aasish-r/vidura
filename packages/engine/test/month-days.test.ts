@@ -1,5 +1,6 @@
 // "On the last day of every month", and two days in one sentence, each with its hour (#149). Said on Thursday 17 December 2026 at 14:00, without a model, and with one that reads rightly, leaves the day out, or takes only half.
 // The tablet of these sentences is dangerous on a wrong day. So the last day is the last one, also in February, and a day that nobody can place is asked for and never offered. No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

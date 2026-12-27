@@ -1,4 +1,5 @@
 // "Cancel lunch with Divya" never cancels Asha's, "No yoga next week" never ends yoga, and a yoga that is moved is the one that was named. What the answer says is what stands afterwards (#75, 11 to 13).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';

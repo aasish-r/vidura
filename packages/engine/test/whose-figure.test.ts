@@ -1,4 +1,5 @@
 // Whose figure it is. What is told of somebody else carries their name and stands on no line of the person's own, wherever a reader put that name.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

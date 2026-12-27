@@ -1,4 +1,5 @@
 // How Vidura is used, as the device tells it: nothing before a yes, nothing that is not on the public list, one answer a week, and no words but by a tap.
+import '../../assistant/test/many-languages.ts';
 import { setIndia } from '@vidura/assistant';
 import { INDIA } from '../../assistant/src/india.ts';
 import { L } from '../src/lines.ts';

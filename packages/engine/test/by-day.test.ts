@@ -1,4 +1,5 @@
 // "Finish the report by Thursday" is a task on the phone too, without a model (#157), and what is only told stays a note.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

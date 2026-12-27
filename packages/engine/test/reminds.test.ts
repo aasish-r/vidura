@@ -1,5 +1,6 @@
 // Everyday sentences of people who want to be reminded in a little while. None may ask back what was said, each rings at that very minute, and no name holds the time.
 // Clock: 23 December 2026, 15:26 in India, a phone that may ring, nobody else to read the sentence. No native speaker has read the ones that are not English.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fillIndia } from '@vidura/assistant';

@@ -1,4 +1,5 @@
 // A medicine that rings on some days only, or until a day, and a new hour for it (#95, proposal 044). Where nobody said how often, an hour changes the hour and nothing else: a weekly medicine that rings every day can kill.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

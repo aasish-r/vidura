@@ -1,4 +1,5 @@
 // What somebody asks about the medicines they take, answered from the record (#75: 7 and 39).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec } from '@vidura/core';

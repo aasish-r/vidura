@@ -8,6 +8,7 @@
 //   --job      only the choices, or only the questions about the past. With --model it compares two writers of one job:
 //              node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines --model claude-opus-5-5 --effort low
 //   --model and --effort try another writer for this run. Nothing it writes is saved, and what ships stays as it is. See TRIALS in live.mjs.
+import '../../packages/assistant/test/many-languages.ts';   // its rows in other languages play the old way until they leave main (#183, part 2)
 import fs from 'node:fs';
 import { judge, speak } from './judge.mjs';
 import { mode, recorder, timing, trial } from './live.mjs';

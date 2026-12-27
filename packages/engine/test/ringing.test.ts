@@ -1,4 +1,5 @@
 // No promise to ring where nothing can ring (#65). Somebody waited three mornings for "I will ask about the tablet at 08:00" in a browser.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Agenda } from '../src/phone.ts';

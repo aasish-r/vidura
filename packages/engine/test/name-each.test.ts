@@ -1,4 +1,5 @@
 // Several things put on record at once, and one of them is a medicine: the answer names every one with its hour and its day. "Two things, both kept." told nobody that a tablet they had just left off rings from now on (#159).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

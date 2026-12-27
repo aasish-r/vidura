@@ -15,10 +15,30 @@ export interface Drawing {
   months: { x: number; text: Text }[]; marks: Mark[]; gaps?: { from: number; to: number; text: Text; said: Text }[]; blocks?: { x: number; text: Text; ahead?: true }[]; years?: true; ends?: Text[]; said?: Text;
   band?: { from: number; to: number; text: Text };                                                              // a lab's own range, behind the line. No colour of a warning, and no word about it
 }
-export interface Bar { label: Text; share: number; text: Text; unseen?: true }                                 // unseen: the part of a whole that nobody saw
+export interface Bar { label: Text; share: number; text: Text; unseen?: true; /** Their free time, drawn quieter than the hours of work and of the night. */ free?: true }                                 // unseen: the part of a whole that nobody saw
 /** `of`: the amount aimed for, after the figure. `aim`: the target and its day. `weeks`: the last twelve weeks of something that is counted; `before`: nobody was counting yet. */
 export interface Card { id: string; name: Text; value: Text; note?: Text; drawing?: Drawing; bars?: Bar[]; go: Go; /** Nothing stands on it yet. */ empty?: true; of?: Text; aim?: Text; weeks?: { is: 'noted' | 'none' | 'before'; text: Text }[]; months?: Text[] }
 
+/** What an hour of the week was. `takes`, `useful`, `sleep` and `exercise` were seen. `usual`: only their usual hours of work, and never counted as known. */
+export type WeekKind = 'takes' | 'useful' | 'sleep' | 'exercise' | 'told' | 'usual';
+/** Seven days as strips, each from 0 to 1 of its own hours. What is in no part of it nobody knows. */
+export interface WeekDays { line: Line; days: { day: string; name: Text; parts: { from: number; to: number; is: WeekKind }[]; said: Text }[]; kinds: { is: WeekKind | 'unknown'; label: Text; text: Text }[] }
+/** One question about hours nobody knows. `usual`: they are usually work, and a yes is enough. `start`: how a sentence about them could begin. */
+export interface Gap { day: string; from: string; to: string; usual: boolean; text: Text; start: Text }
+export type AppIs = 'takes' | 'useful' | 'none';
+/** The page of Time. */
+export interface TimePage {
+  line: Line; /** What the hours of work were made of, for whoever follows a part of them. */ work?: { title: Text; bars: Bar[] };
+  /** Why nothing is seen of the phone. `ask`: a button leads to Android's own page. */
+  phone?: { line: Text; ask?: true };
+  /** The apps with their words. `first`: they have not looked at our guesses yet. */
+  pick?: { first?: true; note: Text; rows: { id: string; name: Text; time: Text; as: AppIs }[]; right: Text };
+  took?: { title: Text; value: Text; days: { name: Text; share: number; text: Text; missing?: true }[]; apps: Bar[] };
+  when?: { title: Text; bars: Bar[] }; useful?: { title: Text; value: Text; note: Text };
+  week: WeekDays; gap?: Gap; /** They left it three times, and are not asked any more until they say so. */ quiet?: true;
+}
+/** A file of its own (answers/time-page.ts). */
+export interface TimeViews { time: { in: Record<string, never>; out: TimePage } }
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
   track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };

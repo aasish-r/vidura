@@ -10,6 +10,8 @@
 - **It looks every 30 seconds and writes down that it did.** After sleep, a crash or a change that nobody told of, a visit ends where it was last seen. What is not known is a gap.
 - **Nothing is counted before somebody taps Connect** beside "Screen time" in Vidura. From then on the list belongs to the records that were open. When others open Vidura in the same browser they get none of it, and if they connect it themselves it begins empty.
 - **Whole days are handed over,** and the extension forgets them only when they are on disk in the records. A day that comes twice stands once, by its computer and its date. The first day, of which a part is missing, stays out.
+- **A minute that phone and computer both show is one minute.** It goes to what takes their time, before what is useful, before what does not count. It is taken off when the sums are read and not when a day is written, because either device may come days later. The hours for it are those of 219, to five minutes, so a sum can be a few minutes off.
+- **Where a phone is read, a day of which only the computer tells is "no data".** It would look like a day with little in it.
 - **In the records a site is an app** (219): youtube.com is written on the YouTube of the phone, with the one word it has.
 
 ## Security
@@ -29,7 +31,6 @@
 
 ## Open
 
-- **One minute on two devices still counts on both.** The readings of 219 keep no hours, so nobody can take it out later. Asked of V1 on #185.
 - Firefox. What a browser does its own way stands in one file.
 - The Chrome Web Store asks for a fee and gives the extension another name (`EXTENSION` in `packages/phone/src/computer.ts`). That is the owner's to decide.
 
@@ -40,4 +41,5 @@ People miss today's sites in Vidura, or the two minutes are wrong for whoever re
 Held by: `apps/web/e2e/extension.spec.ts` "only the active tab of the one in front counts"
 Held by: `apps/web/e2e/extension.spec.ts` "gone from the extension"
 Held by: `apps/extension/test/count.test.ts` "no moment counts twice"
+Held by: `packages/engine/test/sites.test.ts` "is one minute, and goes to what takes their time"
 Held by: `packages/engine/test/sites.test.ts` "no request to a model holds the name of a site"

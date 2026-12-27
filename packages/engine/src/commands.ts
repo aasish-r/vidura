@@ -2,7 +2,6 @@
 import { addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
-import { wordFor } from './apps.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
@@ -208,7 +207,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'letGo' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'letGo' | 'gap' | 'appWord' | 'appsRight' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {
@@ -265,7 +264,6 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       const mine = next.id === t.id ? [] : [...c.s.haps()].filter((h) => h.byPlace?.place === t.id && h.state === 'planned').map((h) => ({ ...h, byPlace: { ...h.byPlace!, place: next.id } }));
       return { ...save(c, [next, ...mine, ...(next.id === t.id ? [] : [{ id: t.id, gone: true as const }])]), line: L.placeKnown(t.name) };
     }
-    case 'appWord': return save(c, wordFor(c, cmd.id, cmd.as));
     case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped',
       // Which device answers is the one whose yes was the last. A yes on a second device says the same as the first, so it needs a mark of its own, or both would answer.
       ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}), ...(cmd.source === 'calendar' && !cmd.on && old?.text ? { text: '' } : {}) } as Thing,

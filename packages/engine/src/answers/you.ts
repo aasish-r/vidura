@@ -1,5 +1,5 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
-import { toldOfSites } from '../apps.ts';
+import { toldOfSites } from '../apps-read.ts';
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
 import { addDays, dayNo, dow, type Happening, type Id, isThing, spotOf, type Thing, upwards, goesBy, livedOn } from '@vidura/core';

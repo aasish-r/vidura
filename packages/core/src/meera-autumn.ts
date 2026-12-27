@@ -29,7 +29,7 @@ export function autumn(s: Store): Rec[] {
   const measured = { via: 'measured' as const };
 
   // Where time goes. A line under "Work" is part of it.
-  const time = (id: Id, name: string, more: Partial<Thing> = {}) => T(id, 'line', name, { page: 'time', line: { unit: 'min', shape: 'mean', kind: 'time' }, ...more });
+  const time = (id: Id, name: string, more: Partial<Thing> = {}) => T(id, 'line', name, { page: 'time', via: 'measured', line: { unit: 'min', shape: 'mean', kind: 'time' }, ...more });
   out.push(time('worktime', 'Work'), time('meetings', 'Meetings', { parent: 'worktime' }), time('mailchat', 'Mail and chat', { parent: 'worktime' }), time('otherwork', 'Other', { parent: 'worktime' }),
     time('people', 'People'), time('screen', 'Screens'), time('exercise', 'Exercise'), T('breaks', 'line', 'What broke in', { serves: 'deep', line: { unit: 'min', shape: 'sum', kind: 'time' } }));
   for (let i = 0; i < 7; i++) {
@@ -82,6 +82,13 @@ export function autumn(s: Store): Rec[] {
   const kept = (id: Id, from: string, days: string) => { [...days].forEach((c, i) => { const d = addDays(from, i); out.push(H({ day: d }, { id: `${id}@${d}`, thing: id, slot: d, state: c === 'y' ? 'done' : 'skipped' })); }); };
   kept('step1', '2026-11-17', 'ynnynnynnynynnynnynn'); kept('step2', '2026-12-08', 'yyyynyyyyy');
 
+  // The apps of her phone, day by day: what takes her time, when that was, and what is useful (#185).
+  const APPS: [Id, string, string][] = [['app:com.instagram.android', 'Instagram', 'apps:takes'], ['app:com.google.android.youtube', 'YouTube', 'apps:takes'], ['app:com.whatsapp', 'WhatsApp', 'apps:useful'], ['app:com.slack', 'Slack', 'apps:useful'], ['app:com.google.android.apps.maps', 'Maps', 'apps:none']];
+  for (const [id, name, parent] of APPS) out.push(T(id, 'service', name, { parent, ...measured }));
+  for (const [i, [free, work, late]] of ([[45, 15, 0], [60, 0, 20], [50, 0, 0], [55, 15, 25], [90, 0, 0], [70, 0, 35], [65, 20, 25]] as const).entries()) {
+    const d = addDays('2026-12-10', i), part = (p: string, all: [number, number, string][]) => out.push({ id: `apps:${d}:${p}`, act: 'reading', by: 'meera', state: 'done', ...measured, when: { day: d }, effects: all.filter((x) => x[1]).map(([a, n]) => min(APPS[a][0], n)), spells: all.filter((x) => x[1]).map(([a, n, c]) => ({ thing: APPS[a][0], at: c, minutes: n })) } as Happening), a = Math.round(free * 0.12) * 5;
+    part('free', [[0, a, '20:10'], [1, free - a, '21:20'], [2, 30, '08:15'], [4, 10, '09:00']]); if (dow(d) % 6) part('work', [[0, work, '13:05'], [3, 35, '11:10']]); part('late', [[0, late, '23:20']]);
+  }
   // Money before December.
   for (const [day, text, kind, r, goa] of EARLIER) did(H({ day }, { via: 'read', text, effects: pay('account', kind, r, ...(goa ? [{ thing: 'goa', kind: 'serves' as const, n: rs(r), unit: 'INR' }] : [])) }));
 

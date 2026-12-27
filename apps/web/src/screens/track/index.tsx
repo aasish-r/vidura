@@ -5,7 +5,7 @@ import { COPY, NAMES, PAGES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { back } from '../../router.ts';
-import { AddLane, Bars, Chart, EmptyLane, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../parts/drawing.tsx';
+import { AddLane, Bars, Chart, EmptyLane, Lane, Lanes, LineSpark, Weeks } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
@@ -15,6 +15,7 @@ import { FileChip } from '../../parts/file.tsx';
 import { AskLater } from './begin.tsx';
 import { send } from '../../say/say.ts';
 import { offer } from '../../say/say-bar.tsx';
+import { AppsScreen, TimeScreen } from './time.tsx';
 
 type Track = Out<'track'>;
 type CardOf = Track['groups'][number]['cards'][number];
@@ -68,31 +69,29 @@ function Body({ v }: { v: Track }) {
       {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
       {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
       <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
-      <RowCard title={COPY.comingUp} rows={v.coming} />
+      {v.coming.length ? <RowCard title={COPY.comingUp} rows={v.coming} /> : <section class="card row-card"><h2 class="label">{COPY.comingUp}</h2><p class="second">{COPY.nothingYet}</p></section>}
       {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
     </div>
   );
 }
 
-function Time({ v }: { v: Track }) {
-  const all = v.groups.filter((g) => !g.name).flatMap((g) => g.cards), week = all.filter((k) => k.bars), lines = all.filter((k) => !k.bars);
-  return (
-    <div class="cards">
-      {week.map((k, i) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{(i === 0 || k.empty) && <span class="second">{k.value}</span>}</div>{i === 0 ? <ShareBar shares={k.bars!} /> : <Bars bars={k.bars!} />}</section>)}
-      {lines.map((k) => (
-        <To key={k.id} place={k.go} class="card spark-card">
-          <span><strong>{k.name}</strong><span class="second">{[k.value, k.note].filter(Boolean).join('. ')}</span></span>
-          {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} />}
-        </To>
-      ))}
-    </div>
-  );
-}
+const Time = ({ v }: { v: Track }) => (
+  <div class="cards">
+    {v.groups.filter((g) => !g.name).flatMap((g) => g.cards).map((k) => (
+      <To key={k.id} place={k.go} class="card spark-card">
+        <span><strong>{k.name}</strong><span class="second">{[k.value, k.note].filter(Boolean).join('. ')}</span></span>
+        {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} />}
+      </To>
+    ))}
+  </div>
+);
 
 const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
 export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
   const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
+  if (at.add === 'apps') return <AppsScreen />;
   if (at.add) return <AskLater at={at} asks={v?.asks} />;
+  if (v && page === 'time') return <TimeScreen v={v}><Time v={v} /></TimeScreen>;
   const none = page === 'goals' && !!v && !v.groups.length;
   return (
     <Page ready={!!v}>

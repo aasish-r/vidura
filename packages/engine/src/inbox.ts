@@ -2,7 +2,8 @@
 // what is new is written, what is gone is taken away, and what a person changed by hand is left as they left it.
 import { addDays, UNANSWERED, beforeHour, type Day, dayNo, type Effect, type Happening, hourAfter, type Id, isDose, isThing, placeOf, type Rec, type Thing, wallAt } from '@vidura/core';
 import { doses, hours } from './agenda.ts';
-import { dayOfApps, READING, SITES_READ } from './apps.ts';
+import { READING, SITES_READ } from './apps.ts';
+import { dayOfApps } from './apps-read.ts';
 import { happening, moved, ticked, title } from './commands.ts';
 import { inCalendar } from './answers/rows.ts';
 import { L } from './lines.ts';
@@ -80,14 +81,14 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       if (f.kind === 'sites') {
         const b = f.body; if (off('screen') || !DAY.test(b.day) || !/^[\w-]{1,40}$/.test(b.computer)) return;
         // Beside the phone's own readings, because the phone writes all of its day anew each time. A part without a minute is not written: that somebody did not sit there says nothing about their day.
-        const mark = `${SITES_READ}${b.computer}:${b.day}:`, { things, readings } = dayOfApps(c, b.day, b.apps, (id, when, effects) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects }), mark); if (things.length) c.s.commit(PHONE, things); replace(c, mark, b.day, b.day, readings.filter((r) => r.effects.length)); return;
+        const mark = `${SITES_READ}${b.computer}:${b.day}:`, { things, readings } = dayOfApps(c, b.day, b.apps, (id, when, effects, spells) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects, ...(spells?.length ? { spells } : {}) }), mark); if (things.length) c.s.commit(PHONE, things); replace(c, mark, b.day, b.day, readings.filter((r) => r.effects.length)); return;
       }
       // Half a day would look like a day with little of it. The phone says when it still knew the whole day.
       if (off('screen') || !f.body.whole || !DAY.test(f.body.day)) return; const day = f.body.day, line = c.s.find('screen');
       // One total for all of it says nothing (#185). Only a line that somebody made of it goes on, and what one had before stays.
       if (line && line.state !== 'dropped' && (line.via === 'said' || line.target)) replace(c, 'screen:', day, day, [measured(`screen:${day}`, { day }, 'Screens', [{ thing: line.id, kind: 'reads', n: f.body.minutes, unit: 'min' }])]);
       if (f.body.apps.some((a) => !a.id || !a.at)) return;   // left behind by an older version, which did not know when
-      const { things, readings } = dayOfApps(c, day, f.body.apps, (id, when, effects) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects }));
+      const { things, readings } = dayOfApps(c, day, f.body.apps, (id, when, effects, spells) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects, ...(spells?.length ? { spells } : {}) }));
       if (things.length) c.s.commit(PHONE, things); replace(c, READING, day, day, readings);
     }
   }

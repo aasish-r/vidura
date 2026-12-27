@@ -11,7 +11,7 @@ import { offer } from '../../say/say-bar.tsx';
 import { send } from '../../say/say.ts';
 
 type At = Extract<Go, { to: 'track' }>;
-type Kind = Exclude<NonNullable<At['add']>, 'new' | 'goal'>;
+type Kind = Exclude<NonNullable<At['add']>, 'new' | 'goal' | 'apps'>;
 const KINDS = ['weight', 'sleep', 'spending', 'savings', 'exercise', 'headaches'] as const satisfies readonly Kind[];
 const B = {
     title: 'What would you like to keep an eye on?', goal: 'What do you want to reach?', tap: 'Tap one, and I ask you the rest.',

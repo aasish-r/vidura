@@ -350,8 +350,9 @@ export const LINES = table({
   /** Nobody else reads it: they said no, or there is no way to a model. Where it is, and that nothing else came of it. Never "kept" and "read": two people did not know what had been kept, or where. */
   notReadHere: { en: 'I wrote that down under Notes. I did not understand it, so I have done nothing else.', hi: 'Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.' },
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
-  mayGo: { en: 'May I ask an AI service to read longer sentences?', hi: 'Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai?' },
+  mayGo: { en: 'May I ask an AI service to read what you say?', hi: 'Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai?' },
   mayGoWhat: { en: 'I need an AI service to understand what you say.', hi: 'Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali.' },
+  mayGoAgain: { en: 'More goes to the AI now than when you said yes, so I ask once more.' },
   mayGoGets: { en: 'With each sentence it gets your medicines and their hours, your open things and goals, and what was said in the last half hour. Names I know go as signs, others as you typed them.', hi: 'Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh nahi jate.' },
   mayGoMore: { en: 'What leaves, and when', hi: 'Kya bahar jata hai, aur kab' },
   mayGoWithout: { en: 'If not, what you say is kept in Notes, and you can still fill in everything by hand.', hi: 'Nahi bhi ho, to reminder, list aur paise ka hisaab yahan chalta rahega, aur aapki har baat rakhi jayegi.' },

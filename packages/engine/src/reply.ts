@@ -62,6 +62,9 @@ export const waitedOut = (h: Happening, today: Day): boolean => waits(h) && repl
 export const canBeTask = (h: Happening): boolean => isHeld(h) && !replyOf(h)!.asksDose;
 export const isHeld = (h: Happening): boolean => waits(h) && replyOf(h)!.waits === 'held';
 export const CONSENT = 'reads:model';
+/** Which words the yes was given to. On 27 December 2026 more began to go with each sentence (#192), so a yes from before is asked once more. `again`: such a yes, given to the new words. */
+export const AGREES = '2', AGAIN = '2 again';
+export const agrees = (t: Thing | undefined): boolean => t?.state === 'open' && (t.text === AGREES || t.text === AGAIN);
 /** That words once went to a model, and nothing about them. It outlives the sentences: "Forget everything" must say that a provider may still have something. */
 export const WENT = 'reads:went';
 export const wentMark = (): Thing => ({ id: WENT, role: 'service', name: 'model', by: 'vidura', via: 'said', state: 'dropped' });
@@ -74,6 +77,6 @@ export function covered(s: Store, h: Happening): boolean {
   const said = s.wrote(h.id, 'act') ?? ''; if (Object.values(s.regs.get(CONSENT) ?? {}).every((r) => r.at <= said)) return true;
   const all = s.writes(CONSENT); if (!all.length || replyOf(h)?.yes === all.at(-1)) return true;
   const after = all.filter((x) => x > said).length, open = s.find(CONSENT)?.state === 'open';
-  return !after || (open && after === 1 && all.length === 1);
+  return !after || (open && after === 1 && (all.length === 1 || s.find(CONSENT)?.text === AGAIN));
 }
 export interface Spoken { said: string; day: Day; at: string }

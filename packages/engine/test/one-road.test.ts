@@ -156,3 +156,11 @@ test('a shared bill leaves the account once: what came back is not spent, and wh
   const m = await life(); await m.say('460 for four, two have paid', [{ do: 'spend', what: 'Dinner', sum: '460' }, { do: 'receive', who: 'Asha', sum: '460/4', kind: 'share' }, { do: 'receive', who: 'Kiran', sum: '460/4', kind: 'share' }, { do: 'lend', who: 'Col', sum: '460/4', kind: 'share' }]); const b = sums(m); assert.deepEqual([b.spend, b.loan], [11500, 11500], JSON.stringify(b));
   const n = await life(); await n.say('lunch 450, lent Kiran 200', [{ do: 'spend', what: 'Lunch', sum: '450' }, { do: 'lend', who: 'Kiran', sum: '200' }]); assert.deepEqual([sums(n).spend, sums(n).loan], [45000, 20000]);
 });
+test('a yes from before more went is asked once more: until then nothing goes, the words are kept, and after the yes they are read', async () => {
+  const l = await life({ ask: true }), day = async () => (await l.e.once('day', { day: '2026-12-27' })) as { agree?: { what: string; gets: string } }; assert.equal((await day()).agree, undefined, 'who was never asked is asked under the first sentence');
+  l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [{ id: 'reads:model', role: 'service', name: 'model', by: 'me', via: 'said', made: '2026-12-20T09:00', state: 'open' }]));
+  assert.match((await day()).agree?.what ?? '', /More goes to the AI now/); assert.match((await day()).agree!.gets, /your medicines/); l.answers({ acts: [{ do: 'task', what: 'Buy milk' }], sure: true });
+  const t = await l.e.say('buy milk'); assert.equal(t.state, 'kept'); assert.equal(l.asked.length, 0); await l.e.run({ do: 'connect', source: 'model', on: true }); for (let i = 0; i < 20 && !l.things().includes('Buy milk'); i++) { await l.e.idle(); await new Promise((r) => setImmediate(r)); }
+  assert.equal((await day()).agree, undefined); assert.ok(l.asked.length > 0, 'what was kept is read after the yes'); assert.ok(l.things().includes('Buy milk'));
+  await l.e.run({ do: 'connect', source: 'model', on: false }); assert.equal((await day()).agree, undefined, 'a no is not asked again'); const n = l.asked.length; await l.e.say('buy tea'); assert.equal(l.asked.length, n);
+});

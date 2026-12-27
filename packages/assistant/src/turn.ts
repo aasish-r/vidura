@@ -1354,9 +1354,9 @@ const EVERY_DAY = /(?<!\p{L})(?:every|each|daily|twice a day|\p{L}+ times a day|
 /** What people do every day, and `strange` does not know. Beside a tablet nobody asks whether football is one. */
 const DOINGS = /^(?:football|cricket|badminton|tennis|chess|karate|ballet|choir|netflix|physio\p{L}*|prayers?|journal|plants|aerobics|crossfit|exercises?|skincare|moisturi[sz]er|sunscreen|mosque|aarti|riyaz|sadhana|news|podcast|bedtime|sleep)$/iu;
 /** "Kiran needs Xyzol at 9 pm every day". */
-const NEEDS = /(?<!\p{L})(?:needs?|braucht|necesita|precisa|a besoin|ha bisogno|chahiye)(?!\p{L}| to(?!\p{L}))/iu;
-/** Is there a figure, or a word for a number, an hour or a share? Then it is looked whether it was kept (left-out.ts). */
-const FIGURE = /\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|noon|midday|midnight|half|third|quarter)\b/i;
+const NEEDS = /\bneeds?\b(?! to\b)/i;
+/** May there be a figure, an hour or a share in it? The beginnings of the words are enough: left-out.ts looks properly. */
+const FIGURE = /\d|\b(?:tw|th[ir]|fo|fi|si|se|ei|ni|no|te|el|half|mid|quar)/i;
 const TAKES = /(?<!\p{L})(?:take|taking|give|giving|dose|doses|dosage|swallow|dosis|dosi|tomar\p{L}*|tomo|dar(?:le|e|gli|ne|me|lhe)?|doy|dou|prendere\p{L}*|prendo|donner|prendre|prends|nehmen|nehme|geben|gebe|einnehmen|le ?lu+n?|leni|lena|de ?du+n?|dena|deni|khila\p{L}*|kha ?lu+n?|minum|kunywa|uminom|inumin|wziąć|dać)(?!\p{L})/iu;
 const READS = /\d{2,3} ?\/ ?\d{2,3}|(?<!\p{L})(?:reading|report|result|bp|pressure|sugar|glucose|cholesterol|hba1c|tensi[oó]n|press[aã]o|pressione|blutdruck|az[uú]car|a[cç][uú]car|glicemia|zucker|tension art\p{L}*|weight|bmi|scan|symptom\p{L}*|normal\p{L}*|high|low|alt[ao]|baix[ao]|bass[ao]|hoch|zyada|kam)(?!\p{L})/iu;
 /** What was declined stands on the list, and the line says so. Where the line has the day in it, it has said it already. */

@@ -120,7 +120,11 @@ export interface SharedThing { id: Id; role: 'task' | 'note' | 'known'; name: st
 /** `add`: new things. `mark`: one that stands there. `copy`: of something that stands elsewhere, one's own or in another group. */
 export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; things: string[]; /** One person of the group, who is asked by name. */ ask?: Id } | { do: 'mark'; how: 'done' | 'take' | 'give'; id: Id } | { do: 'ask'; id: Id; ask: Id } | { do: 'copy'; own?: Id; name: string; text?: string; role?: 'task' | 'known' });
 export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { id: Id; name: string; me?: boolean }[]; items: SharedThing[] }
+/** The word for an app of the phone (#185). Two apps may have one name. */
+export interface AppSaid { ids: Id[]; as: 'takes' | 'useful' | 'none' }
 export interface Hands {
+  /** The apps that were seen on this phone. They stay on the device: no job may take them. */
+  apps?(): { id: Id; name: string }[]; appIs?(x: AppSaid): Promise<string>;
   me: Me;
   /** Only for somebody who shares something. Each answers with a change that can be taken back. `copy`: undefined where that thing does not go to others. */
   shelves?: { all: SharedWith[]; add(on: string, things: { role: 'task' | 'known'; name: string; text?: string; meant?: Id }[]): Promise<string>; ask(on: string, id: Id, of: Id): Promise<string>; mark(on: string, id: Id, how: 'done' | 'take' | 'give'): Promise<string>; /** What this person calls it for themselves. */ call(on: string, as: string): void; copy(on: string, own: Id): Promise<string | undefined> };

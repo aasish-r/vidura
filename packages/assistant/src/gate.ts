@@ -12,7 +12,8 @@ import { mealed, plain } from './meals.ts';
 import type { Medicine } from './hands.ts';
 import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
-import { inPlace, owned } from './whose.ts';
+import { inPlace } from './in-place.ts';
+import { owned } from './whose.ts';
 import { END_OF_MONTH, endOf, placesIn, rhythmIn, type Said, TOO } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
 export { dayOfIt, rhythmOf } from './when-said.ts';
@@ -118,7 +119,7 @@ const BEGUN = /^(?:start|begin)(?: (taking|giving|with))? (?!from |on |at |it |a
 /** "Start Prednisolone 8 am, stop on Saturday": of one that begins, the stop is its last day. It is asked with that day and its date, as "until Saturday" is (#167). Only behind an hour, and only at the end. */
 const LAST_DAY = /(?<=^(?:please )?(?:take|give|start|begin)(?!\p{L}).*\d.*?)(?:\s*[,;]\s*(?:and |then |and then )?|\s+(?:and then|and|then)\s+)(?:i )?(?:stop|end|finish)(?: (?:it|taking it))? (?:on |after )?(?<day>(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:the )?\d{1,2}(?:st|nd|rd|th)?(?: (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*))$/iu;
 function apart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
-  let rest = ((x) => inPlace(x)?.said ?? x)(withoutAsking(clocked(said.trim()).replace(/[.!]+$/, ''))).replace(BEGUN, (_, how: string | undefined, what: string, day: string | undefined) => `${/giv/i.test(how ?? '') ? 'Give' : 'Take'} ${what}${day ? ` from ${day}` : ''}`).replace(LAST_DAY, ' until $<day>'), step: number | undefined, last: number | undefined, once: Day | undefined;
+  let rest = ((x) => inPlace(x, medicines)?.said ?? x)(withoutAsking(clocked(said.trim()).replace(/[.!]+$/, ''))).replace(BEGUN, (_, how: string | undefined, what: string, day: string | undefined) => `${/giv/i.test(how ?? '') ? 'Give' : 'Take'} ${what}${day ? ` from ${day}` : ''}`).replace(LAST_DAY, ' until $<day>'), step: number | undefined, last: number | undefined, once: Day | undefined;
   if (hoursSaid(rest).length === 1 && !medicines.some((m) => m.at && namedIn(rest, [m]).length)) {
     rest = owned(rest.replace(KEPT, (x) => (/optional/i.test(x) ? ' ' : new RegExp(`[,;]|${AND}`, 'iu').test(rest) ? x : /giving$/i.test(x) ? 'give' : ' ')), names).replace(/\s+/g, ' ').trim();
     const on = ON_TERMS.exec(rest), x = on?.groups; if (on && x) { const g = apart(`${rest.slice(0, on.index)}${x.verb}${x.mid}${x.tail.replace(/^[\s,;]*(?:(?:but|and) )?(?:give|take) (?:it|them)(?= )/iu, '')}`, today, medicines, names); return { ...g, over: [`${x.no} … ${x.terms}`, g.over].filter(Boolean).join(', ') }; }

@@ -270,7 +270,8 @@ export const L = {
   readAt: (day: string, at: string) => `Read ${day} at ${at}`, calendarRead: (day: string, at: string) => `Calendar read${day === 'today' ? '' : ` ${day}`} at ${at}`,
   onlyOnPhone: 'Only the phone app can read this', notHere: 'Not at this address. The phone app can read it', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
 /** In a browser the calendar is never among what only the phone can do: Google's is read here, or the phone has brought it already. */
-  readsLine: (kind: 'phone' | 'web', n: number, a: string, brings = false) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, your calendar${brings ? ', which your phone reads,' : ' at Google,'} and what you hand over${a}. Only the phone app can read sleep, steps and screen time. None of it is required.`,
+  sitesHere: 'The site in front, and for how long',
+  readsLine: (kind: 'phone' | 'web', n: number, a: string, brings = false, sites = false) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, your calendar${brings ? ', which your phone reads,' : ' at Google,'}${sites ? ' time on websites' : ''} and what you hand over${a}. Only the phone app can read ${sites ? 'sleep and steps' : 'sleep, steps and screen time'}. None of it is required.`,
 };
 /** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
 export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };

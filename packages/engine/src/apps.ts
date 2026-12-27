@@ -2,20 +2,18 @@
 // An app is a "service" on record. Under which of the three words it stands is its `parent`, and `guessed` says that the word is ours and not theirs. The minutes stand by the app and by the part of the day, never by the word,
 // so a word that is changed holds for the days before too. A reading has no words, so no list, search or answer comes upon it, and no request to a model ever holds the name of an app from here.
 import { addDays, type Day, giveOf, goesBy, type Happening, isNight, type Id, sideOf, span, type Thing } from '@vidura/core';
+import { type AppWord, guessOf } from './app-words.ts';
+import { appOfSite } from './site-apps.ts';
 import type { Ctx } from './views/types.ts';
 
-export type AppWord = 'takes' | 'useful' | 'none';
+export type { AppWord };
+
 /** After lights out goes before work: nobody is asked twice about one minute. */
 export type AppPart = 'late' | 'work' | 'free';
 export interface AppDay { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }
-export const APP = 'app:', READING = 'apps:', under = (w: AppWord): Id => `${READING}${w}`;
+export const APP = 'app:', READING = 'apps:', SITES_READ = 'sites:', under = (w: AppWord): Id => `${READING}${w}`;
 export const isApp = (t: Thing | undefined): t is Thing => t?.role === 'service' && t.id.startsWith(APP);
 export const wordOf = (t: Thing): AppWord => (t.parent === under('takes') ? 'takes' : t.parent === under('useful') ? 'useful' : 'none');
-
-const BY_KIND: Record<string, AppWord> = { social: 'takes', game: 'takes', video: 'takes', productivity: 'useful', maps: 'none', audio: 'none' };
-/** Well-known apps that may give Android no kind. Whatever is not here and gives none does not count until the person says so. */
-const KNOWN: Record<string, AppWord> = Object.fromEntries('com.instagram.android com.instagram.barcelona com.facebook.katana com.facebook.lite com.zhiliaoapp.musically com.snapchat.android com.twitter.android com.reddit.frontpage com.pinterest com.google.android.youtube com.netflix.mediaclient com.amazon.avod.thirdpartyclient in.startv.hotstar com.jio.media.ondemand com.discord tv.twitch.android.app in.mohalla.sharechat in.mohalla.video'.split(' ').map((id) => [id, 'takes' as const]));
-export const guessOf = (id: string, kind?: string): AppWord => BY_KIND[kind ?? ''] ?? KNOWN[id] ?? 'none';
 
 type Span = [number, number];
 /** The minutes of `a` that lie in none and in some of `b`. */
@@ -32,12 +30,23 @@ function hoursOf(c: Ctx, day: Day): { late?: Span[]; work?: Span[] } {
   return { ...(late.length ? { late } : {}), ...(work.length ? { work } : {}) };
 }
 /** What one whole day of the phone writes: each app it has not met, and up to three readings. A part without its hours has none, and one with its hours and no minute in it has one that is empty. */
-export function dayOfApps(c: Ctx, day: Day, apps: AppDay[], reading: (id: Id, when: Happening['when'], effects: Happening['effects']) => Happening): { things: Thing[]; readings: Happening[] } {
+export function dayOfApps(c: Ctx, day: Day, apps: AppDay[], reading: (id: Id, when: Happening['when'], effects: Happening['effects']) => Happening, mark = `${READING}${day}:`): { things: Thing[]; readings: Happening[] } {
   const hours = hoursOf(c, day), sums: Record<AppPart, { thing: Id; ms: number }[]> = { late: [], work: [], free: [] }, seen = apps.filter((a) => a.id && a.minutes > 0);
   for (const a of seen) { const thing = `${APP}${a.id}`, n = cut(a.at, hours.late ?? []), w = cut(n.outside, hours.work ?? []); for (const [part, all] of [['late', n.inside], ['work', w.inside], ['free', w.outside]] as const) sums[part].push({ thing, ms: all.reduce((s, [x, y]) => s + y - x, 0) }); }
   const things = seen.filter((a) => !c.s.get(`${APP}${a.id}`)).map((a): Thing => ({ id: `${APP}${a.id}`, role: 'service', name: a.name.slice(0, 80), by: c.w.me, via: 'measured', made: c.now, parent: under(guessOf(a.id, a.kind)), guessed: ['parent'] }));
   const parts: AppPart[] = [...(hours.late ? ['late' as const] : []), ...(hours.work ? ['work' as const] : []), 'free'];
-  return { things, readings: parts.map((p) => reading(`${READING}${day}:${p}`, { day }, sums[p].map((x) => ({ thing: x.thing, kind: 'reads' as const, n: Math.round(x.ms / 60_000), unit: 'min' })).filter((e) => e.n > 0))) };
+  return { things, readings: parts.map((p) => reading(`${mark}${p}`, { day }, sums[p].map((x) => ({ thing: x.thing, kind: 'reads' as const, n: Math.round(x.ms / 60_000), unit: 'min' })).filter((e) => e.n > 0))) };
+}
+
+/** What one whole day at a computer writes (#189). A site that has an app is that app. Beside the phone's own readings, because the phone writes all of its day anew each time. A part without a minute is not written: that somebody did not sit there says nothing about their day. */
+export function dayOfSites(c: Ctx, { computer, day, sites }: { computer: string; day: Day; sites: { site: string; at: Span[] }[] }, reading: Parameters<typeof dayOfApps>[3]): { mark: string; things: Thing[]; readings: Happening[] } {
+  const by = new Map<string, AppDay>(), mark = `${SITES_READ}${computer}:${day}:`;
+  for (const { site, at } of sites) { const a = appOfSite(site), was = by.get(a.id), all = [...was?.at ?? [], ...at.filter(([x, y]) => y > x)]; by.set(a.id, { ...a, at: all, minutes: all.reduce((n, [x, y]) => n + y - x, 0) / 60_000 }); }
+  const { things, readings } = dayOfApps(c, day, [...by.values()], reading, mark); return { mark, things, readings: readings.filter((r) => r.effects.length) };
+}
+/** What the small window of the extension needs: the word of each site that was counted there, and today's hours of work. Nothing else of the records leaves for the unlocked list of the extension. */
+export function toldOfSites(c: Ctx, sites: string[]): { words: Record<string, AppWord>; work: [from: number, to: number][] } {
+  return { words: Object.fromEntries(sites.map((site) => { const a = appOfSite(site), t = c.s.find(`${APP}${a.id}`); return [site, isApp(t) ? wordOf(t) : guessOf(a.id, a.kind)]; })), work: hoursOf(c, c.today).work ?? [] };
 }
 
 export interface AppSum { minutes: number; apps: { id: Id; name: string; minutes: number; guessed?: true }[] }
@@ -51,7 +60,7 @@ export interface AppTime {
 }
 /** Where the time in apps went, by the words as they stand now. */
 export function appTime(c: Ctx, from: Day, until: Day): AppTime {
-  const by = new Map<Id, number>(), parts: AppTime['takes']['parts'] = { free: 0 }, read = new Set<Day>(), part = /^apps:\d{4}-\d\d-\d\d:(late|work|free)$/;
+  const by = new Map<Id, number>(), parts: AppTime['takes']['parts'] = { free: 0 }, read = new Set<Day>(), part = /^(?:apps|sites:[\w-]+):\d{4}-\d\d-\d\d:(late|work|free)$/;
   for (const h of c.s.between(from, until)) {
     const p = h.act === 'reading' && !h.gone ? (part.exec(h.id)?.[1] as AppPart | undefined) : undefined; if (!p) continue; read.add(h.when.day); parts[p] ??= 0;
     for (const e of h.effects) { const t = c.s.find(e.thing); if (!isApp(t) || !e.n) continue; by.set(t.id, (by.get(t.id) ?? 0) + e.n); if (wordOf(t) === 'takes') parts[p]! += e.n; }

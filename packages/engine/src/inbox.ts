@@ -2,7 +2,7 @@
 // what is new is written, what is gone is taken away, and what a person changed by hand is left as they left it.
 import { addDays, UNANSWERED, beforeHour, type Day, dayNo, type Effect, type Happening, hourAfter, type Id, isDose, isThing, placeOf, type Rec, type Thing, wallAt } from '@vidura/core';
 import { doses, hours } from './agenda.ts';
-import { dayOfApps, READING } from './apps.ts';
+import { dayOfApps, dayOfSites, READING } from './apps.ts';
 import { happening, moved, ticked, title } from './commands.ts';
 import { inCalendar } from './answers/rows.ts';
 import { L } from './lines.ts';
@@ -77,6 +77,10 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       }), ['exercise', 'Exercise', 'min', 'mean', 'time']); return;
     }
     case 'screen': {
+      if (f.kind === 'sites') {
+        const b = f.body; if (off('screen') || !DAY.test(b.day) || !/^[\w-]{1,40}$/.test(b.computer)) return;
+        const { mark, things, readings } = dayOfSites(c, b, (id, when, effects) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects })); if (things.length) c.s.commit(PHONE, things); replace(c, mark, b.day, b.day, readings); return;
+      }
       // Half a day would look like a day with little of it. The phone says when it still knew the whole day.
       if (off('screen') || !f.body.whole || !DAY.test(f.body.day)) return; const day = f.body.day, line = c.s.find('screen');
       // One total for all of it says nothing (#185). Only a line that somebody made of it goes on, and what one had before stays.

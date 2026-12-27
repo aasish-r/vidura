@@ -30,12 +30,18 @@ const pill = (words: string, medicines: Medicine[], names: string[]): 'sure' | '
 };
 /** "Take Telma and Xyzol" is two acts, each with the hour, the days and the person of the whole. Only where every part is a tablet or may be one, and at least one surely is. */
 function apart(a: Act, medicines: Medicine[], names: string[]): Act[] {
-  if (a.do !== 'task') return [a]; const parts = a.what.replace(BEFORE, '').replace(BEHIND, '').split(JOIN).map((x) => x.trim()).filter(Boolean); if (parts.length < 2 || parts.length > 5) return [a];
+  if (a.do !== 'task') return [a]; const to = a.who ? new RegExp(`\\s+(?:to|for) (?:my )?${a.who.replace(/[^\p{L}\p{M}\p{N} ]/gu, '.')}$`, 'iu') : /$^/, parts = a.what.replace(BEFORE, '').replace(BEHIND, '').replace(to, '').split(JOIN).map((x) => x.trim()).filter(Boolean); if (parts.length < 2 || parts.length > 5) return [a];
   const is = parts.map((x) => pill(x, medicines, names)); if (is.some((x) => !x) || !is.includes('sure')) return [a];
   return parts.map((x) => ({ ...a, what: `Take ${x}`, gloss: '' }));                                           // whoever it is given to stands in `who`
 }
+/** "Switch from Telma to Ecosprin at 8 am": the old one stops, where it is on record, and the new one rings every day. As one errand it rang once, and nobody could mark it. Only where one of the two surely is a tablet. */
+const SWITCH = /^(?:please )?(?:switch|change|move|shift)(?:e?d)?(?: me| over)? (?:from )?(.+?) to (.+)$/iu;
+function changed(a: Act, medicines: Medicine[], names: string[]): Act[] {
+  const m = a.do === 'task' && a.time ? SWITCH.exec(a.what) : null, [old, fresh] = m ? [pill(m[1], medicines, names), pill(m[2], medicines, names)] : []; if (!m || !old || !fresh || (old !== 'sure' && fresh !== 'sure')) return [a];
+  return [...(namedIn(m[1], medicines).length ? [{ ...a, do: 'drop' as const, what: bare(m[1]), gloss: '', day: '', time: '', until: '', repeat: '' as const }] : []), { ...a, what: `Take ${bare(m[2])}`, gloss: '', day: '', repeat: 'daily' as const }];
+}
 export function pillsApart(acts: Act[], said: string, medicines: Medicine[], names: string[]): Act[] {
-  const known = saysMedicine(said) || namesOne(said) || namedIn(said, medicines).length > 0; let out = SHARED_OUT.test(said) || ERRAND.test(plain(said)) ? acts : acts.flatMap((a) => apart(a, medicines, names));
+  const known = saysMedicine(said) || namesOne(said) || namedIn(said, medicines).length > 0; let out = SHARED_OUT.test(said) || ERRAND.test(plain(said)) ? acts : acts.flatMap((a) => changed(a, medicines, names)).flatMap((a) => apart(a, medicines, names));
   // Somebody whom the sentence does not name, neither by name nor as "her": a reader took them from what it knows, and the tablet would ring as theirs. In another script nobody here can tell, so it stays.
   if (known && !/[^\p{Script=Latin}\p{P}\p{N}\p{S}\s]/u.test(said) && !SOMEBODY.test(said) && !RELATIVE.test(said)) out = out.map((a) => (a.who && names.some((n) => n.toLowerCase() === a.who.toLowerCase()) && !said.toLowerCase().includes(a.who.toLowerCase().slice(0, 3)) ? { ...a, who: '' } : a));
   // "Telma for 10 days" is Telma, and its end stands in a field of its own.

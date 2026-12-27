@@ -29,7 +29,8 @@ const save = (c: Ctx, next: (Rec | { id: Id; gone: true })[], by: Id = c.w.me): 
 
 /** How it was before it was ticked, for a tick that is taken off again. As the log has it; after thirty days, as the rule or its own plan gives it. */
 function unticked(c: Ctx, h: Happening): Happening {
-  const at = [...c.s.history.fresh()].filter((x) => x.say !== EVENED && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
+  const at = [...c.s.history.fresh()].filter((x) => x.say !== EVENED && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), gone = !!at?.ops.some((o) => o.id === h.id && o.f === 'gone' && o.was),       // a move that was taken back still lies in the day it had made, and is no plan
+    was = (f: 'when' | 'slot') => gone ? undefined : at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
   const { slot: _, ...rest } = h, [when, slot] = [was('when'), was('slot')], open = { ...rest, state: 'planned' as const, ...(h.effects.some((e) => e.unit === 'dose' && e.n !== 1) ? { effects: h.effects.map((e) => (e.unit === 'dose' ? { ...e, n: 1 } : e)) } : {}) },   // the number of a mark goes with the mark
     planned = (slot ? slot.was : h.slot) as Day | undefined, kept = planned ? { slot: planned } : {};
   if (when?.was) return { ...open, ...kept, when: when.was as Happening['when'] };

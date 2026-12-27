@@ -141,6 +141,12 @@ function Giving({ g }: { g?: Out<'goal'>['giving'] }) {
     </section>
   );
 }
+/** "About how long did it take?" One tap or Skip, and what was answered stands here with its Undo. */
+function Took({ q }: { q?: Out<'goal'>['took'] }) {
+  const did = useSignal<Done | undefined>(undefined), refused = useRefused();
+  if (did.value) return <section class="card took"><p>{did.value.line}</p>{did.value.change && <Undo change={did.value.change} onDone={() => { did.value = undefined; }} />}</section>;
+  return q ? <section class="card took"><p class="second">{q.done}</p><h2>{q.text}</h2><div class="took-ways">{q.options.map((o) => <Button key={o.minutes} small onClick={() => void run({ do: 'took', id: q.id, minutes: o.minutes }).then((d) => { refused.told(d); if (d.ok) did.value = d; })}>{o.label}</Button>)}</div><p class="second">{q.note}</p>{refused.line}</section> : null;
+}
 export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
   const v = useView('goal', { id: at.id }), given = v ? [...v.given, ...v.notes] : [];
   return (
@@ -156,6 +162,7 @@ export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
           <Giving key={at.id} g={v.giving} />
           <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2>{v.yet?.todo ? <p class="second">{v.yet.todo}</p> : <ul role="list" class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul>}</section>
           <section class="gutter listed"><h2 class="label">{COPY.given}</h2>{v.yet?.given ? <p class="second">{v.yet.given}</p> : <Rows>{given.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</section>
+          <Took key={`took-${at.id}`} q={v.took} />
         </>
       )}
     </Page>

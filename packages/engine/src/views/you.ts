@@ -1,6 +1,8 @@
 import type { Id } from '@vidura/core';
 import type { Go, Line, Row, Text } from '../api.ts';
 
+/** What is said of a mailbox in which a bank is missing, and what helps, the first way first. */
+export interface Missing { line: Line; ways: { key: 'address' | 'paper' | 'say'; text: Text }[] }
 export interface YouViews {
   you: { in: Record<string, never>; out: { name: Text; address: Text; groups: { title: Text; rows: Row[] }[];
     /** The way out. `say` is the sentence that opens it, from here or from the bar. */
@@ -23,7 +25,8 @@ export interface YouViews {
   sealed: { in: Record<string, never>; out: { note: Text; none: Text; rows: { kind: string; name: Text; use: Text; set: boolean; id?: Id;
     /** Two devices sealed one each without knowing of the other. Both are kept until one is chosen (`keys`, step `keep`). The newest first. */ apart?: { key: string; note: Text }[] }[];
     /** Nothing opens these any more, on any device. `keys` can begin afresh (step `afresh`). */ gone?: Line } };   // id: for `forget`, when it is set
-  reads: { in: { /** This browser has the extension that counts websites. */ sites?: true }; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; came: boolean; can: boolean; right?: Text; /** A browser read it at Google, and `note` says when. */ google?: true }[]; line: Line; foot: Text; leaves: Row } };
+  reads: { in: { /** This browser has the extension that counts websites. */ sites?: true }; out: { rows: { source: 'calendar' | 'health' | 'mail' | 'screen' | 'files'; name: Text; note: Text; on: boolean; came: boolean; can: boolean; right?: Text; /** A browser read it at Google, and `note` says when. */ google?: true;
+    /** Of mail: a bank is missing, and what helps, one way after the other. */ missing?: Missing }[]; line: Line; foot: Text; leaves: Row } };
   /** For the small window of the extension that counts websites (issue 189): the word of each of these, and today's hours of work. */
   sites: { in: { /** As the records name them, without `app:`. */ ids: string[] }; out: { words: Record<string, 'takes' | 'useful' | 'none'>; work: [from: number, to: number][] } };
   leaves: { in: Record<string, never>; out: { title: Text; /** A browser read a calendar there. The page has the words. */ google?: true; promises: { id: 'vault' | 'model' | 'counts' | 'makers' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[];

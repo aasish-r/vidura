@@ -217,11 +217,13 @@ class FocusService : Service() {
     }
     /** It is quiet about the app before the next look, and only then nothing is asked any more. */
     private fun put(focus: String, app: String, why: String?, own: String?, went: String, care: Boolean) {
-        if (care) runCatching { startActivity(Opening.care(this)) }
-        else if (went == Pull.BACK) runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        val ctx = applicationContext
+        if (care) runCatching { startActivity(Opening.care(this, own!!)) } else if (went == Pull.BACK) runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         off(); runCatching { Focus.quiet(this, focus, app, why, went) }; asked = null; closing = false
-        val ctx = applicationContext; val file = { runCatching { Focus.file(ctx, focus, app, why, own, went) }; Unit }
-        if (!looks.post(file)) thread { file() }                           // the watcher ended in that very moment
+        // Vidura has them as a sentence then, and they are no reason to be counted. Where it did not open, they stay with the answer, and it looks at them when it has it.
+        if (care) thread { Thread.sleep(OPENS); val still = Opening.left(); runCatching { Focus.file(ctx, focus, app, why, still, went) } }
+        val file = { runCatching { Focus.file(ctx, focus, app, why, own, went) }; Unit }
+        if (!care && !looks.post(file)) thread { file() }                           // the watcher ended in that very moment
         reads.post { runCatching { rule.close() } }
     }
     private fun off() { card?.let { runCatching { it.hide() } }; card = null }
@@ -233,7 +235,7 @@ class FocusService : Service() {
         reads.post { runCatching { rule.close() } }; alone.quitSafely(); watch.quitSafely(); off(); super.onDestroy()
     }
 
-    private companion object { const val EVERY = 1000L; /** Android hands some signs over late. */ const val BACK = 10_000L; const val READS = 2500L }
+    private companion object { const val EVERY = 1000L; /** Android hands some signs over late. */ const val BACK = 10_000L; const val READS = 2500L; const val OPENS = 4000L }
 }
 
 @CapacitorPlugin(name = "Focus")

@@ -165,7 +165,7 @@ export function turnsOf(o: Told): Turns {
       stands(id, until) { return standsNow(o.ctx(at), id, until); },
       pays(d) { return paysNow(o.ctx(at), id, d); },
       async commit(deeds, before) {
-        const bank = deeds.some((d) => d.do === 'spend' && d.money && !d.repeat) && toldByBank(o.ctx(at)) ? (o.ctx(at).bank ?? await import('./bank-told.ts')).explain : undefined;
+        const bank = deeds.some((d) => d.money && !d.repeat) && toldByBank(o.ctx(at), true) ? (o.ctx(at).bank ?? await import('./bank-told.ts').catch(() => { throw new NotRead('bank'); })).explain : undefined;
         return o.change((c) => {
           const instead = before && c.s.numberOf(before);
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone

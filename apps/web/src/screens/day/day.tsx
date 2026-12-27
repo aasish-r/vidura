@@ -2,8 +2,8 @@
 
 import { useSignal } from '@preact/signals';
 import type { Command, Go, Out } from '@vidura/engine';
-import { useEffect, useRef } from 'preact/hooks';
-import { shell } from '../../can-prf.ts';
+import type { FunctionComponent } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useStill, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
@@ -15,7 +15,7 @@ import { PickTime } from '../../parts/pick-time.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand, StripRow, useMarks } from '../../parts/rows.tsx';
-import { Button, Field, Pair, Said, useRefused, Voice } from '../../parts/words.tsx';
+import { Button, Pair, Said, useRefused, Voice } from '../../parts/words.tsx';
 import { go, place } from '../../router.ts';
 import type { Place } from '../../routes.ts';
 import { send } from '../../say/say.ts';
@@ -69,26 +69,12 @@ const pickHour = async (c: Extract<Command, { do: 'choose' }>) => { const d = aw
 /** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. "Another time" is said in the bar, and the question stands until then. */
 const answerHour = async (turn: string, key: string, notice?: true) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go(notice ? { to: 'bell' } : { to: 'turn', id: turn }); return d; };
 
-/** What they are on now. The end is theirs, so nothing here counts down in red, and a stretch that was broken off is only shorter. */
-const FocusCard = ({ f }: { f: NonNullable<Day['focus']> }) => { const refused = useRefused(), when = useSignal(false), press = (how: 'done' | 'more' | 'still' | 'stopped', at?: string) => void run({ do: 'focus', id: f.id, how, ...(at ? { at } : {}) }).then(refused.told); return (
-  <section class="card focus-card" aria-labelledby="on-now">
-    <p class="kind">{f.label}</p><h2 id="on-now" dir="auto">{f.name}</h2><p class="second">{f.text}</p>
-    {f.try && <p class="second">{f.try}</p>}
-    {f.share !== undefined && <div class="bar" aria-hidden="true"><b style={{ width: `${Math.round(f.share * 100)}%` }} /></div>}
-    {f.asks ? <><Voice>{f.asks.text}</Voice><Pair><Button small onClick={() => press('still')}>{f.asks.still}</Button><Button small onClick={() => press('stopped')}>{f.asks.stopped}</Button></Pair><Button small look="text" aria-expanded={when.value} onClick={() => { when.value = !when.value; }}>{f.asks.other}</Button>
-        {when.value && <form class="pick-time" aria-label={f.asks.other} onSubmit={(e) => { e.preventDefault(); press('stopped', String(new FormData(e.currentTarget as HTMLFormElement).get('time'))); }}><Field label={COPY.time} name="time" type="time" required /><Button type="submit" small>{COPY.setTime}</Button></form>}</>
-      : <Pair><Button small onClick={() => press('done')}>{f.done}</Button>{f.more && <Button small look="text" onClick={() => press('more')}>{f.more}</Button>}</Pair>}
-    {refused.line}
-  </section>
-); };
-
-/** In the phone's app: may Vidura ask what pulled them? */
-const MayAsk = () => { const Here = useSignal<typeof import('./focus-leave.tsx')['FocusLeave'] | undefined>(undefined); useEffect(() => { void import('./focus-leave.tsx').then((m) => { Here.value = m.FocusLeave; }, () => { /* the focus runs all the same */ }); }, []); return Here.value ? <Here.value /> : null; };
-
-/** At the hour of a task. It goes away by itself, and nothing starts without a tap. */
-const FocusOffer = ({ o }: { o: NonNullable<Day['begin']> }) => { const refused = useRefused(), press = (how: 'start' | 'leave') => void run({ do: 'focus', id: o.id, how }).then(refused.told); return (
-  <section class="card focus-card" aria-label={o.text}><Voice>{o.text}</Voice><Pair><Button small onClick={() => press('start')}>{o.yes}</Button><Button small look="text" onClick={() => press('leave')}>{o.no}</Button></Pair>{refused.line}</section>
-); };
+/** The card of a focus, and its offer. Fetched for whoever has one, so that no opening pays for it. */
+type FocusOf = Pick<Day, 'focus' | 'begin'>;
+function FocusLater(x: FocusOf) {
+  const [Here, came] = useState<FunctionComponent<FocusOf>>(); useEffect(() => { let here = true; void import('./focus.tsx').then((m) => { if (here) came(() => m.FocusParts); }, () => { /* the line above it says what runs, and the next opening asks again */ }); return () => { here = false; }; }, []);
+  return Here ? <Here {...x} /> : null;
+}
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
@@ -98,7 +84,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
       {head && <DayHead v={v} />}
       {v.doubts?.map((d) => <section key={d.id} class="card stack doubt" aria-label={d.line}><Voice>{d.line}</Voice><p class="second">{d.at}. {d.note}</p><To place={d.go} class="button firm small">{d.show}</To></section>)}
       {v.asks && <Asks asks={v.asks} />}
-      {v.focus && <FocusCard f={v.focus} />}{shell && v.focus && !v.focus.asks && <MayAsk />}{v.begin && !v.asks && !v.doubts && <FocusOffer o={v.begin} />}
+      {(v.focus || (v.begin && !v.asks && !v.doubts)) && <FocusLater focus={v.focus} begin={v.focus ? undefined : v.begin} />}
       {head && v.isToday && !v.doubts && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}

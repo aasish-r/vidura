@@ -273,7 +273,7 @@ export const L = {
 /** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
 export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };
 export const EXAMPLES = {
-  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
+  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Count my coffees', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
   day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team, 400', 'What do you know about me?', 'What can you do?'],
   evening: ['Plan tomorrow', 'Good day. Tired, but glad I went.', 'Lunch with the team, 400', 'What do you know about me?'],
   // Every one of these is read on the device alone: nobody has said yes to anything yet. (packages/engine/test/first.test.ts says each of them.)

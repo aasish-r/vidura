@@ -1753,6 +1753,7 @@ const BREAKS = [
   ["a server that does not answer is asked again and again", 'packages/engine/src/files-far.ts', "else if (got === 'offline') later(); else", "else", 'files', "not asked again and again"],
   ["no answer is taken for a missing part", 'packages/engine/src/files-far.ts', "if (typeof got === 'string') return SAID.offline;", "if (typeof got === 'string') { say(id, undefined); return SAID.offline; }", 'files', "cannot be reached now"],
   ["a yes in words closes a question whose yes nobody here knows", "packages/engine/src/turns.ts", " && !r.question?.options.some((o) => beyond(o as Option))", "", "newer", "a yes in words does not close"],
+  ["after two Undos what stood first is not back", "packages/core/src/store.ts", "?.say === EVENED;", "?.say !== 'never';", "every-order", "the orders that went wrong on 26 December"],
 ];
 
 const REAL = ['windows', 'silent'], testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file === 'silent' ? 'packages/engine/e2e/silent.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

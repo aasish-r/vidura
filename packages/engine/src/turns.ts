@@ -37,13 +37,12 @@ import { takeBack } from './take-back.ts';
 import { asPlanned, untold } from './untold.ts';
 import { NotRead } from './not-read.ts';
 import type { Shelves } from './shelf.ts';
-import { sharedBy } from './shelf-hands.ts';
 import { hushed, listed } from './hush.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
 
 export interface Told {
   /** What they share with others, once it is open. */
-  shelves?(): Shelves | undefined;
+  shelves?(): Shelves | undefined; /** The same for a sentence, while there is a group that is not over. */ sharing?(ctx: () => Ctx): Hands['shelves'];
   ctx(at?: { day: Day; now: string }): Ctx;
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
@@ -173,7 +172,7 @@ export function turnsOf(o: Told): Turns {
           return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
         });
       },
-      ...(o.shelves?.()?.all().some((x) => !x.over) ? { shelves: sharedBy(o.shelves()!, () => o.ctx(at)) } : {}),
+      ...((x) => (x ? { shelves: x } : {}))(o.sharing?.(() => o.ctx(at))),
       async undo(yes) {
         // Said right after something that is shared: that is what they mean, and not an older thing of their own.
         const last = yes ? undefined : saidBefore(o.ctx(at), id).at(-1), shared = last && replyOf(last)?.change; if (typeof shared === 'string' && shared.startsWith('shelf:')) { if (o.shelves?.()?.undo(shared)) return { is: 'done' }; return { is: 'nothing' }; }

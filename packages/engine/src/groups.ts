@@ -10,6 +10,7 @@ import type { GroupBack, GroupFace, GroupFrom, GroupPerson, GroupRow, GroupStep,
 import type { Ctx, Impl } from './views/types.ts';
 
 /** What the engine hands to the views about groups. Absent: the switch is off. */
+export { gather, sharedBy } from './shelf-hands.ts';
 export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's records and are not open yet. */ coming(): boolean }
 
 const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : p?.name || G.someone), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();

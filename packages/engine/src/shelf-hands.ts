@@ -1,10 +1,25 @@
-// The way from a sentence to a shelf: what a sentence may see of it, and the three things it may do (docs/decisions/208).
-import { isDose, isThing, type Thing } from '@vidura/core';
+// What the engine lends to the shelves, with the lock before whatever changes who is in, and
+// the way from a sentence to a shelf: what a sentence may see of it, and the three things it may do (docs/decisions/208).
+import { isDose, isThing, type Store, type Thing } from '@vidura/core';
 import type { Hands } from '@vidura/assistant';
-import type { Shelves } from './shelf.ts';
+import type { Options } from './host.ts';
+import { NotShared, type Shelves, shelvesOf } from './shelf.ts';
+import type { Sql } from './sql.ts';
+import type { Vault } from './vault.ts';
 import type { Ctx } from './views/types.ts';
 
-export const sharedBy = (all: Shelves, ctx: () => Ctx): NonNullable<Hands['shelves']> => ({
+interface Lends { o: Omit<Options, 'sql' | 'joins'> & { sql: Sql; joins: NonNullable<Options['joins']> }; vault(): Vault | undefined; joined(): Promise<Vault>; unlock(open: ReturnType<Vault['account']['take']> | undefined): Promise<unknown>; ctx(): Ctx; own(): Store; change(work: () => void): void; refresh(): void }
+export async function gather({ o, ...h }: Lends): Promise<Shelves> {
+  const { joins } = o, s = shelvesOf({
+    sql: o.sql, transport: async () => (typeof joins.transport === 'function' ? joins.transport() : joins.transport), host: joins.host, clock: o.clock, random: o.random, zone: o.zone, ...(joins.clockwork ? { clockwork: joins.clockwork } : {}), ...(joins.wait ? { wait: joins.wait } : {}), ctx: h.ctx, own: h.own, refresh: h.refresh, change(work) { h.change(() => { work(h.own()); }); },
+    async code() { const r = await (await h.joined()).account.call('shelf', {}); if (!('no' in r)) return r.code; if (r.no === 'full') return undefined; throw new Error(r.no); },
+    holders() { const v = h.vault(), all = v?.heard() ? v.account.holders : [], mine = all.find((x) => x.me); return mine && { me: mine.id, all: all.map((x) => x.id) }; },
+  });
+  await s.start(); const asks = async () => { if (!await h.unlock(h.vault()?.account.take())) throw new NotShared('finger'); };
+  return { ...s, async make(...a) { await asks(); return s.make(...a); }, async join(...a) { await asks(); return s.join(...a); }, async takeOut(...a) { await asks(); return s.takeOut(...a); }, async invite(...a) { await asks(); return s.invite(...a); } };
+}
+
+export const sharedBy = (all: Shelves, ctx: () => Ctx): Hands['shelves'] => (all.all().every((x) => x.over) ? undefined : {
   all: all.all(),
   async add(on, things) { return all.add(on, things); },
   async mark(on, id, how) { return all.mark(on, id, how); },

@@ -771,7 +771,7 @@ const BREAKS = [
   ['a tap takes a thing from somebody', 'packages/engine/src/groups.ts', '(mine || !t.holder)', 'true', 'groups', 'from an empty app'],
   ['choosing the line that stands on top settles nothing', 'packages/engine/src/shelf.ts', 's.versions(id, f).length) c = s.settle', 'false) c = s.settle', 'groups', 'settles it for all'],
   ['a group that is over still takes things by a tap', 'packages/engine/src/groups.ts', 'open && !g.over &&', 'open &&', 'groups', 'who comes and who goes'],
-  ['nobody is asked for the lock before a shelf is opened to somebody', 'packages/engine/src/host.ts', 'async invite(...a) { await asks(); return s.invite(...a); }', 'async invite(...a) { return s.invite(...a); }', 'shelf-say', 'only behind the lock'],
+  ['nobody is asked for the lock before a shelf is opened to somebody', 'packages/engine/src/shelf-hands.ts', 'async invite(...a) { await asks(); return s.invite(...a); }', 'async invite(...a) { return s.invite(...a); }', 'shelf-say', 'only behind the lock'],
   ['"undo" after something shared takes back something of one\'s own', 'packages/engine/src/turns.ts', 'shared.startsWith(\'shelf:\')', 'shared.startsWith(\'none:\')', 'shelf-say', 'taken back'],
   ['words of a warning count in any order', 'packages/engine/src/warning.ts', 'r.lastIndex = at;', 'r.lastIndex = 0;', 'long-notes', 'in one line, in its order'],
   ['a warning is put together over the end of a line', 'packages/engine/src/warning.ts', 'text.split(/[\\n\\r\\u2028\\u2029]/)', '[text]', 'long-notes', 'in one line, in its order'],

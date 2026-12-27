@@ -133,6 +133,8 @@ const PLAIN = /\b(?:mov|shift|push|reschedul|postpon|cancel|call(?:ed)? off|scra
 const MISREAD = /divid|divis|split|rachad|repartid|partag|geteilt|baan?t|half|partly|partial|metade|mitad|moiti|hälfte|haelfte|halfte|halb |metà|a+dha|paid|bezahlt|(?<!\p{L})(?:my|mi|meu|mon|meinen?|mio) \p{L}|(?<!\p{L})(?:rest|resto|reste|remain\p{L}*|balance|baa?ki)(?!\p{L})/iu;
 /** Sentences that count-said.ts and first-said.ts may read (#178). */
 const COUNTS = /(?<!\p{L})(?:count|track|tally)(?!\p{L})|^(?:and|also|plus) /iu, FIRST = /\p{L}.*[,;] ?\S|^(?:please )?(?:text|message|email|whatsapp|write to|reply to|book|order) | my (?:\p{L}+ )?(?:shift|turn|slot|duty|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|^(?:.{0,16} )?(?:i|we) \p{L}+/iu, countSaid = () => import('./count-said.ts').catch(() => undefined);
+/** "Nights I'm up": what is counted is a night and not how often (nights-told.ts, #180). */
+const UNITS = /^(?:night|day|morning|evening)s?(?!\p{L}).* ?(?<!\p{L})i(?!\p{L})/iu, nightsTold = async (text: string, h: Hands) => { if (!h.me.counts?.some((c) => UNITS.test(c.name)) || h.me.noting) return undefined; const m = await import('./nights-told.ts').catch(() => undefined), x = m?.heard(text, m.counters(h.me.counts), h.me.today); return m && x ? { m, x } : undefined; };
 async function answered(said: string, h: Hands): Promise<Answer> {
   // Which language is it? Some words for that lie in a file of their own, and danger does not wait for it.
   if (!alarming(said.trim(), h.me) && !doubtful(said)) await wordsFor(said);
@@ -194,6 +196,9 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (!weighs && !h.me.noting && here?.tier !== 'command' && SPENT.test(text) && !nearOne(text, h.me)) { const x = await (await plainAsks())?.spentAsk(text, h, quiet); if (x) return { ...nothing(keep), state: 'done', ...x }; }
   // "2 coffees", and "How many coffees this week?": what is counted for them stands here, so nobody else is asked (#178). A question that is open is answered first.
   if (h.me.counts?.length && !weighs && !h.me.noting && !asked && !nearOne(text, h.me) && text.length < 100) { const m = await countSaid(), d = m?.mention(text, h.me.counts, h.me.today), n = d ? undefined : await m?.howMany(text, h, quiet); if (d) return m!.counted(d, h, v, keep); if (n) return { ...nothing(keep), state: 'done', ...n }; }
+  // "Last night I was up four times, no blood": where the whole sentence is about such nights, nobody else is asked.
+  const nights = weighs || asked || nearOne(text, h.me) ? undefined : await nightsTold(text, h);
+  if (nights?.x.told.length && !nights.x.other.length && !nights.x.unsure.length && !nights.x.more) return nights.m.filed(nights.x, h, v, keep, []);
   // "Count the nights I am up, and any blood". Blood is a tender word and may be counted all the same: nothing is said of what it means.
   if (!here && !weighs && !h.me.noting && !h.me.rest && !asked && COUNTS.test(text) && !wants(text, h.me) && !advice(text) && !nearOne(text, h.me)) { const a = await (await countSaid())?.setUp(text, h, v, keep, []); if (a) return a; }
   if (!weighs && !h.me.noting && !asks(text) && asked?.need === 'wish') { const a = await (await onWish())?.wishAnswered(text, asked, here, h, v, keep); if (a) return a; }
@@ -257,10 +262,13 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (!weighs && !h.me.last && !advice(text) && await ofNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
   const got = await understand(text, h, mask, sent);
   const near = h.me.near ? await nearRules() : undefined;
-  if ('reading' in got) { const w = heardCare(got) ? undefined : await beginsWith(text, got.reading, v, keep, true); if (w) return { ...w, sent }; const m = MISREAD.test(text) && !heardCare(got) ? (await import('./misread.ts').catch(() => undefined))?.misread(got.reading, text, h.me.currency, h.me.today) : undefined, r = m?.reading ?? got.reading, a0 = await carryOut(near ? near.ringing(r, h.me) : r, text, h, mask, v, keep, sent), a = m?.aside && a0.change ? { ...a0, line: [a0.line, m.aside(quiet)].filter(Boolean).join(' ') } : a0; return near ? near.certain(a, h.me) : a; }
+  if ('reading' in got) { const w = heardCare(got) ? undefined : await beginsWith(text, got.reading, v, keep, true); if (w) return { ...w, sent }; const m = MISREAD.test(text) && !heardCare(got) ? (await import('./misread.ts').catch(() => undefined))?.misread(got.reading, text, h.me.currency, h.me.today) : undefined, r0 = m?.reading ?? got.reading, n = nights && !heardCare(got) ? await nights.m.onto(r0, nights.x, h) : undefined; if (n && !n.reading.acts.length) return { ...nothing(keep), state: 'done', sent, line: n.aside(quiet) }; const r = n?.reading ?? r0, a0 = await carryOut(near ? near.ringing(r, h.me) : r, text, h, mask, v, keep, sent), told = [m?.aside && a0.change ? m.aside(quiet) : '', n?.aside(quiet)].filter(Boolean), a = told.length && !a0.question ? { ...a0, line: [a0.line, ...told].filter(Boolean).join(' ') } : a0; return near ? near.certain(a, h.me) : a; }
   // No model to ask, and nothing by that name has a day here. That is said, and a question is no note.
   if (missed && ['alone', 'no', 'offline', 'unasked'].includes(got.why)) return { ...nothing(keep), sent, state: 'done', ...missed };
-  return onRecord(warned(await unread(text, weighs, here, got, h, mask, v, keep, sent), text, h), text, h, quiet);
+  // Nobody else will read it. The night is counted all the same, and what was not understood is said.
+  // A medicine has its own road, and what the phone has read already stays read: then the answer says that the night was not counted.
+  const alone = nights?.x.told.length && ['alone', 'no', 'unasked'].includes(got.why) ? nights : undefined; if (alone && !here && !saysMedicine(text) && !namesOne(text)) return alone.m.filed(alone.x, h, v, keep, sent);
+  const a = onRecord(warned(await unread(text, weighs, here, got, h, mask, v, keep, sent), text, h), text, h, quiet); return alone && !a.care && !a.question && a.state !== 'stopped' ? { ...a, line: [a.line, alone.m.notCounted(alone.x)].filter(Boolean).join(' ') } : a;
 }
 /** Nobody read it, because there is no model, or it was late, or the day's share is used. What somebody named in it must not have stands on record all the same, and is shown word for word. Nothing is judged and nothing is weighed. */
 function onRecord(a: Answer, said: string, h: Hands, quiet: Voice): Answer {

@@ -48,6 +48,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] E5. Old branches are packed into `kept/for-later`, with an index in its README, and the owner deletes them. A branch that is left over and not wholly in `main` is packed there too.
 - [x] E6. Five payments of one sum, one of them said by hand, a statement on one device and their mails on both, all while apart: after they meet, one of the five is missing. Found by dice in `packages/money/test/equal-payments.test.ts` (seed 1792819549), so that test is red now and then. The payment that was said keeps only one device's papers when both had added some.
 - [x] E7. A dose told without its hour, then the devices meet, then both tell the same one of 08:40 apart: only one of the two doses is left. Found by dice in `packages/engine/test/one-dose.test.ts` (steps: 0 `took it`, meet, 1 tells 08:40, 0 tells 08:40), so that test is red now and then. (#190)
+- [ ] E8. A damaged report makes the reader of PDFs throw something that nobody catches ("Bad (uncompressed) XRef entry: 11R"), so the dice in `packages/engine/test/lab-broken.test.ts` are red once in well over a thousand cases. No value that is shown was wrong. Seen once on 27 December, and not in 1,200 cases after it.
 
 **Waits for the owner:** everything on a real phone, going online.
 

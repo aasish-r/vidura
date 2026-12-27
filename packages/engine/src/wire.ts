@@ -26,6 +26,8 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   made?: string;
   /** Files that are handed over go to the server, locked. */
   files?: true;
+  /** What a lab measured is written down: see `Options` in host.ts. */
+  labs?: true;
   /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
   sqlite?: true }
 export type Ask =

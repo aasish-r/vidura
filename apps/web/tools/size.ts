@@ -37,7 +37,7 @@ interface Part {
   /** Fetched at every opening after all, in the quiet after the first day. */
   quiet?: true;
 }
-const PLANS = 'money for a plan, and which plan', PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
+const PLANS = 'money for a plan, and which plan', PAPER = 'the rules for a paper', WISH = 'what a wish needs', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice', OWES = 'who owes whom';
 /** Files that are fetched only when somebody needs them. A new one is a new row. */
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
@@ -73,7 +73,10 @@ const PARTS: Part[] = [
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'a tablet that is wanted beside a no', when: 'when a medicine is refused and nothing would ring', is: /^beside-a-no-/, most: 5_000, without: [PAPER, GATE] },
   { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
-  { what: 'what a wish needs', when: 'with the first sentence', is: /^wish-/, most: 50_000 },
+  { what: WISH, when: 'with the first sentence', is: /^wish-(?!end-)/, most: 50_000, files: 2 },
+  { what: 'a wish that ends a longer sentence', when: 'when a sentence has more than one part', is: /^wish-end-/, most: 3_000, without: [WISH] },
+  { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 67_000, files: 0, without: [PAPER, GATE, WISH] },
+  { what: 'the same in five languages', when: 'when it is told or asked in one of the five', is: /^labs-in-five-/, most: 5_000 },
   { what: "all of today's tablets", when: 'when that is the answer to the question', is: /^todays-/, most: 3_000, without: [PAPER, GATE, DOSE] },
   { what: 'a sentence that waited', when: 'when it is read once more', is: /^again-/, most: 4_000, without: [PAPER, GATE, DOSE] },
   { what: 'the appointment on the help page', when: 'when the sentence that opened it names a day', is: /^appointment-/, most: 4_000, without: [PAPER, GATE, DOSE, 'a task made of a sentence'] },
@@ -100,6 +103,7 @@ const PARTS: Part[] = [
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 9_000 },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 4_000, without: [PAPER, GATE] },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
+  { what: 'on which day something was paid', when: 'when a payment may name one', is: /^paid-day-/, most: 4_000, without: [GATE] },
   { what: 'the English ways to say a day', when: 'when a sentence may hold one', is: /^day-phrases-/, most: 13_000, without: [PAPER, GATE] },
   { what: 'a time counted from now, and what is said right after a reminder', when: 'when minutes, hours or a reminder are spoken of', is: /^from-now-turn-/, most: 35_000, without: [PAPER, GATE] },
   { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 6_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },

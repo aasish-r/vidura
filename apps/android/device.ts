@@ -133,7 +133,13 @@ async function core(ask: { k: 'once' | 'run' | 'say' | 'agenda' | 'keys' } & Rec
 const told = async <T>(ask: Parameters<typeof core>[0], seconds?: number): Promise<T> => { const m = JSON.parse(await core(ask, seconds)) as { k: string; what?: string; out: T }; must(m.k !== 'fault', `the core said ${m.what}`); return m.out; };
 /** One call to one of our Kotlin plugins, as `android.ts` makes it. */
 const kotlin = <T>(plugin: string, method: string, o: object = {}, seconds = 30) => page<T>(`Capacitor.nativePromise(${JSON.stringify(plugin)}, ${JSON.stringify(method)}, ${JSON.stringify(o)}).catch((e) => { throw e.code || e.message; })`, seconds);
-const drawn = () => until('the page is drawn', 30, () => page<boolean>("document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded'"));
+const bar = () => until('the page is drawn', 30, () => page<boolean>("document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded'"));
+/** The first page has one button and no bar (#171), and an emulator has no Google account. So the trials begin with the ways from before, which are still in the app, switched off. */
+const byGoogle = "document.querySelector('.one-way button') !== null && document.fonts.status === 'loaded'";
+const drawn = async () => {
+  const is = await until('the page is drawn', 30, () => page<string | false>(`${byGoogle} ? 'google' : document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded' && 'bar'`));
+  if (is === 'google') { await page("localStorage.setItem('ways-before', 'yes'); setTimeout(() => location.reload(), 50); 1"); await wait(1500); await connect(); } await bar();
+};
 async function start(): Promise<number> { if (locked()) await unlock(); const ms = Number(sh(`am start -W -n ${SCREEN}`).match(/TotalTime: (\d+)/)?.[1] ?? 0); await connect(); return ms; }
 /** Meera's example day. Nothing of the person's is touched while it is open, and it leaves the agenda and the inbox to this script. */
 async function example(place = '') { await page(`location.href = '/?demo${place}'`); await wait(1500); await connect(); await drawn(); }
@@ -156,7 +162,15 @@ else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_anim
 trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
-await check('The app starts, for the first time', async () => { const ms = await start(); await drawn(); await wait(1500); await picture('01-first'); return `${ms} ms to the first picture`; });
+await check('The app starts, for the first time, with one button: Continue with Google', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google', said); return `${ms} ms to the first picture`; });
+await check('Where there is no Google account it says so, and nothing is changed', async () => {
+  if (byHand) return 'left out: this phone has an account, and its folder is somebody’s own';
+  await page("(() => { globalThis.google = 'waits'; Capacitor.nativePromise('Google', 'ask', {}).then((x) => { globalThis.google = x.is + (x.code === undefined ? '' : `, ${x.code}`); }, (e) => { globalThis.google = `thrown: ${e.code || e.message}`; }); })()"); await wait(6000); await picture('01-google');
+  // Google's sheet may offer to add an account. Going back is a no.
+  const got = await until<string | undefined>('an answer', 40, async () => { const is = await page<string>('globalThis.google', 5); if (is !== 'waits') return is; sh('input keyevent 4'); await wait(2500); return undefined; }); must(/^(cannot|no|offline)/.test(got), got);
+  const list = await kotlin('Google', 'list').then(() => 'a list', (e: Error) => e.message); must(/leave/.test(list), `without a leave the folder answered: ${list}`); if (!inFront(sh('dumpsys activity activities'), APP)) await start(); return got;
+});
+await check('The page with the bar, for all that follows', async () => { await drawn(); return undefined; });
 await check('It runs from the phone and reaches nothing but Vidura', async () => {
   must(await page<string>('location.origin') === 'https://localhost', 'another origin');
   const other = await reach('https://example.com/'); must(other === 'stopped', `example.com: ${other}`);

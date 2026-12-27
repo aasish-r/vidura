@@ -86,8 +86,6 @@ export interface KeysOf {
   changed(what: 'joined' | 'ring'): void;
   /** Is this way in on this device and nowhere else, or does its keeper have a second copy? Written down beside its name. */
   kept(id: Id, stays: boolean): void;
-  /** Google keeps this one. Written down beside its name, and asked about where the names are read. */
-  google: { is(id: Id): boolean; add(id: Id): void };
   /** One sealed fact, or all that were sealed apart. undefined: there is none. */
   reveal(kind: string): Promise<Pick<KeyBack, 'value' | 'values' | 'line'> | undefined>;
   /** This one of them is right. false: it is not there, or does not open. */
@@ -162,11 +160,11 @@ export function keysOf(o: KeysOf) {
         clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); (timer as { unref?(): void }).unref?.(); return { ok: true };
       }
       case 'passkey': {
-        const none = !account.holders.some((h) => !h.unsure && h.kind !== 'device'), made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
+        const none = !account.holders.some((h) => !h.unsure && h.kind !== 'device'), made = await account.addPasskey({ create: async () => s.made, get: async () => null }, s.google); shut(v);
         // Whoever makes the first lock in order to let a device in has just touched it. A second touch of the same lock would prove nothing more. K1's conditions stand at `waiting`.
         if (made && s.goOn && none) { waiting = { secret: s.goOn, by: s.made }; const mine = waiting, late = setTimeout(() => { if (waiting === mine) waiting = undefined; }, MINUTE); (late as { unref?(): void }).unref?.(); }
         if (!made) return { ok: false, line: K.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
-        if (s.google) { o.google.add(made.id); return { ok: true, line: K.google }; }
+        if (s.google) { return { ok: true, line: K.google }; }
         const line = stays ? K.lockedHere : stays === false ? K.locked : K.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${K.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
       }
       case 'paper': {
@@ -218,8 +216,8 @@ export function keysOf(o: KeysOf) {
       case 'whose': { const there = await account.opensAny({ create: async () => s.with, get: async () => s.with }); return there ? { ok: true } : { ok: false, nothing: true, line: K.notOurs }; }
       case 'out': {
         // The new key first, with the old one behind it. Then the new one stands behind the change that takes the device and the old key out together.
-        if (!await account.unlock(s.was)) return { ok: false, line: K.notOurs }; const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v); if (!made) return { ok: false, line: K.noSecret };
-        const old = account.holders.filter((h) => h.id !== made.id && h.kind === 'passkey' && o.google.is(h.id)).map((h) => h.id); o.changed('ring'); o.google.add(made.id);
+        if (!await account.unlock(s.was)) return { ok: false, line: K.notOurs }; const made = await account.addPasskey({ create: async () => s.made, get: async () => null }, true); shut(v); if (!made) return { ok: false, line: K.noSecret };
+        const old = account.holders.filter((h) => h.id !== made.id && !!h.google).map((h) => h.id); o.changed('ring');
         try { if (!await account.unlock(s.made)) return { ok: false, added: true, line: L.keys.failed }; await account.remove([s.id, ...old]); } catch (e) { return { ok: false, added: true, line: why(e) ?? L.keys.failed }; } finally { shut(v); }
         o.changed('ring'); void v.go(); return { ok: true, added: true, line: K.shutOut };
       }

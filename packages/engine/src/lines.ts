@@ -68,9 +68,6 @@ export const L = {
   /** Sentences under the question about a secret are on one device and in no copy. Said wherever that device is emptied, given up or taken along. */
   waitsToo: (n: number, how: 'goes' | 'shut') => { const it = n === 1 ? 'One sentence still waits' : `${upper(inWords(n))} sentences still wait`, one = n === 1; return `${it} here for your answer. ${how === 'goes' ? `${one ? 'It is' : 'They are'} on this device only, and ${one ? 'goes' : 'go'} too.` : `${one ? 'It is' : 'They are'} on this device only, so answer first if you want to keep ${one ? 'it' : 'them'}.`}`; },
   noBytes: 'That file lies on another device of yours, and not here.',
-  /** Where a file lies, under its name. */
-  files: { only: 'On this device only, until you have an account', going: 'On its way to your other devices', waiting: 'Waiting for a connection', full: 'On this device only. There is no room left for it in the cloud', lone: 'On this device only. There is room for more once a second way in opens your records', kept: 'Kept encrypted, on all your devices', elsewhere: 'Still only on the device where you gave it to me',
-    offline: 'That file is in the cloud, and I cannot reach it without a connection.', broken: 'A part of that file is missing in the cloud. A device of yours that still has it sends it again.' },
   /** To whoever asks for everything as a file. */
   noFile: 'I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.',
   forgetAll: (kind: 'phone' | 'web', joined: boolean, sent: boolean) => [

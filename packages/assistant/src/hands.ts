@@ -128,6 +128,8 @@ export interface Hands {
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
+  /** What is told of one's own body, or asked of a lab's values, read whole on this device. Undefined: it is something else. */
+  body?(said: string): Promise<Partial<Answer> | undefined>;
   /** What stands on their own days, whole, as the page of the day has it. */
   days?(q: DaysAbout): Promise<DaysSeen>;
   /** What stands against giving or eating this. */

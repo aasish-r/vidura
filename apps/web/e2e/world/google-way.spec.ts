@@ -6,14 +6,16 @@ import { expect, type Page, test } from '../errors.ts';
 const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, TWO = BASE + 12, THREE = BASE + 13, SLOW = { timeout: 60_000 }, APP = '1234-tests.apps.googleusercontent.com', LEAVE = 'https://www.googleapis.com/auth/drive.appdata';
 const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
 const at = (door: number, place = '') => `http://localhost:${door}/${place}`;
-interface Folder { files: Map<string, string>; asked: URLSearchParams[]; tokens: string[]; how: 'yes' | 'no' | 'unticked' | 'forged'; down: boolean; else: string[] }
+interface Folder { files: Map<string, string>; asked: URLSearchParams[]; tokens: string[]; how: 'yes' | 'no' | 'unticked' | 'forged'; down: boolean; quiet: boolean; else: string[] }
 /** One Google account. Everybody whose window has it sees the same folder. */
 async function account(context: BrowserContext): Promise<Folder> {
-  const f: Folder = { files: new Map(), asked: [], tokens: [], how: 'yes', down: false, else: [] }; let n = 0; await world('google', APP);
+  const f: Folder = { files: new Map(), asked: [], tokens: [], how: 'yes', down: false, quiet: false, else: [] }; let n = 0; await world('google', APP);
   await context.route((u) => !['localhost', 'accounts.google.com', 'www.googleapis.com'].includes(u.hostname), (r) => { f.else.push(r.request().url()); return r.abort(); });
   await context.route('https://accounts.google.com/**', async (route) => {
     const q = new URL(route.request().url()).searchParams, token = `leave-${++n}-${crypto.randomUUID()}`; f.asked.push(q); f.tokens.push(token);
     const back: Record<string, string> = f.how === 'no' ? { error: 'access_denied', state: q.get('state')! } : { state: f.how === 'forged' ? 'another' : q.get('state')!, access_token: token, token_type: 'Bearer', expires_in: '3599', scope: f.how === 'unticked' ? 'openid' : q.get('scope')! };
+    // Asked without a page of its own, right after something was cleared away: one account that has said yes already is enough for an answer.
+    if (q.get('prompt') === 'none') { const to = `${q.get('redirect_uri')}#${new URLSearchParams(f.quiet ? back : { error: 'interaction_required', state: q.get('state')! })}`; await route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(to)})</script>` }); return; }
     await route.fulfill({ contentType: 'text/html', body: `<button onclick="location.href='${q.get('redirect_uri')}#${new URLSearchParams(back)}'">Meera</button>` });
   });
   await context.route('https://www.googleapis.com/**', async (route) => {
@@ -27,7 +29,7 @@ async function account(context: BrowserContext): Promise<Folder> {
 }
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }), says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
 const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
-const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); };
+const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); };
 const hasTask = async (page: Page, name: string) => { await goes(page, '#/tasks/personal'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(SLOW); };
 const google = async (page: Page) => { await button(page, 'Continue with Google').click(); await button(page, 'Meera').click(); };
 /** And in: the app has been loaded afresh. A step taken before that would be lost with the page it was taken on. */
@@ -72,11 +74,36 @@ test('a no at Google, a box that is not ticked, an answer nobody asked for, Goog
   f.down = true; await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); expect(f.files.size).toBe(0); await context.close();
 });
 
-test('records from before Google: their own lock is asked once, and from then on Google opens them on every device', async ({ browser }) => {
-  const context = await browser.newContext(window_), page = await context.newPage(), cdp = await context.newCDPSession(page); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } });
-  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect.poll(() => page.url()).toBe(at(ONE)); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(page.getByText(/^Locked with this computer’s lock/).first()).toBeVisible(SLOW); await seal(page);
-  const f = await account(context); await page.goto(at(ONE)); await goes(page, '#/devices'); await expect(button(page, 'Lock it')).toHaveCount(0); await google(page); await expect(says(page, 'Your records have a lock from before.')).toBeVisible(SLOW); await seen(page, 'g8-before'); await button(page, 'Go on').click(); await expect(page.getByText('Your records open with your Google account now').first()).toBeVisible(SLOW); expect(f.files.size).toBe(1);
-  const other = await context.newPage(); await other.goto(at(TWO)); await inside(other); await hasTask(other, 'Water the plants'); await goes(other, '#/sealed'); await button(other, 'Show PAN').click(); await expect(other.getByText('ABCPE1234F')).toBeVisible(SLOW); await context.close();
+/** Records of the old kind, begun while the switch was off, in a browser that holds them still. `lock`: with a lock of their own, which holds the copy on the server. */
+async function before(context: BrowserContext, lock = false) {
+  await world('google'); const page = await context.newPage(); if (lock) { const cdp = await context.newCDPSession(page); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } }); }
+  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect.poll(() => page.url()).toBe(at(ONE)); await say(page, 'Remind me to paint the fence'); await goes(page, '#/devices'); if (lock) { await button(page, 'Lock it').click(); await expect(page.getByText(/^Locked with this computer’s lock/).first()).toBeVisible(SLOW); } await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW); return page;
+}
+for (const lock of [false, true]) test(`records from before Google${lock ? ' with a lock of their own' : ''}: the plain first page, one tap there clears them and begins the new ones, and nothing of the old is left here`, async ({ browser }) => {
+  const context = await browser.newContext(window_), page = await before(context, lock), was = Object.keys(await world<object>('changes')); const f = await account(context); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await expect(page.getByText('This begins anew. What this device kept before goes.')).toBeVisible(); await expect(page.getByText('fence')).toHaveCount(0); await seen(page, 'g8-old');
+  f.quiet = true; await inside(page); expect(f.asked.map((q) => q.get('prompt'))).toEqual(['select_account', 'none']); expect(f.files.size).toBe(1); await say(page, 'Remind me to water the plants'); await hasTask(page, 'Water the plants'); await expect(page.getByText('Paint the fence')).toHaveCount(0);
+  expect(Object.keys(await world<object>('changes')).filter((x) => was.includes(x)).length, 'only its own lock may take a copy off the server').toBe(lock ? was.length : was.length - 1); await context.close();
+});
+test('a second device that still holds old records: the same tap clears them and brings the ones that Google opens, without an invite', async ({ browser }) => {
+  const other = await browser.newContext(window_), context = await browser.newContext(window_), page = await before(context), f = await account(other); await first(other).then((x) => say(x, 'Remind me to water the plants')); const g = await account(context); g.files = f.files; g.quiet = true;
+  await page.goto(at(ONE)); await inside(page); await hasTask(page, 'Water the plants'); await expect(page.getByText('Paint the fence')).toHaveCount(0); expect(f.files.size).toBe(1); await other.close(); await context.close();
+});
+test('old records stay where nothing would come in their place: no invite, a no at Google, Google silent, no connection to us', async ({ browser }) => {
+  const context = await browser.newContext(window_), page = await before(context), f = await account(context); await page.goto(at(ONE));
+  for (const [how, line] of [['yes', 'An invite begins them.'], ['no', 'You said no at Google.']] as const) { f.how = how; await google(page); await expect(page.getByText(line).first()).toBeVisible(SLOW); await button(page, 'Go on').click(); }
+  f.how = 'yes'; await page.goto(at(ONE, `i#${await world<string>('invite')}`)); f.down = true; await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); await button(page, 'Go on').click(); f.down = false;
+  await context.route('**/v1/**', (r) => r.abort()); await google(page); await expect(page.getByText(/^I could not reach|connection/i).first()).toBeVisible(SLOW); await context.unroute('**/v1/**'); await world('google'); await page.goto('about:blank'); await page.goto(at(ONE)); await hasTask(page, 'Paint the fence'); await context.close();
+});
+test('records that Google opens are never cleared by this road: not by another account, not by an empty folder, not without a connection to us', async ({ browser }) => {
+  const context = await browser.newContext(window_), f = await account(context), page = await first(context); await say(page, 'Remind me to water the plants'); await hasTask(page, 'Water the plants'); const key = new Map(f.files);
+  // The first page is not shown to them at all, so the road is walked by its address: the question is asked as the button asks it.
+  for (const [files, invite, cut] of [[new Map(), true], [new Map([['x', JSON.stringify({ v: 1, vault: 'A'.repeat(43), key: 'B'.repeat(42) + 'A' })]]), true], [new Map(), false], [new Map(), true, true]] as const) {
+    f.files = new Map(files); await page.goto('about:blank'); await page.goto(at(ONE, invite ? `i#${await world<string>('invite')}` : '')); await expect(button(page, 'Continue with Google')).toHaveCount(0); await hasTask(page, 'Water the plants');
+    if (cut) await context.route('**/v1/**', (r) => r.abort());
+    await page.evaluate((app) => { const state = 'A'.repeat(43); sessionStorage.setItem('google-way', JSON.stringify({ how: { how: 'go' }, state, at: Date.now(), from: '' })); location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: app, redirect_uri: `${location.origin}/g`, scope: 'https://www.googleapis.com/auth/drive.appdata', state })}`); }, APP); await button(page, 'Meera').click();
+    await expect(page.getByText(/Your key is not in this Google account|An invite begins them|What this Google account opened was forgotten|could not reach|connection/i).first()).toBeVisible(SLOW); await button(page, 'Go on').click(); await hasTask(page, 'Water the plants'); if (cut) await context.unroute('**/v1/**');
+  }
+  f.files = key; const again = await context.newPage(); await again.goto(at(TWO)); await inside(again); await hasTask(again, 'Water the plants'); await context.close();
 });
 test('Forget everything: only an "are you sure", the key at Google opens nothing any more, and a new invite begins anew beside it', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context), page = await first(context); await say(page, 'Remind me to water the plants'); await goes(page, '#/you'); await button(page, 'Forget everything').click(); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await seen(page, 'g9-forget'); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/this device is empty|gone from/i).first()).toBeVisible(SLOW);

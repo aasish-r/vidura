@@ -11,10 +11,10 @@ import type { Ctx } from './views/types.ts';
 export interface Row { used?: number; sent?: true; part?: number; at?: number; full?: number; drop?: true; gone?: true; bad?: true }
 export type FileState = 'only' | 'going' | 'waiting' | 'full' | 'lone' | 'kept' | 'elsewhere';
 
-/** Said under the name of a file, where it is named. */
-export const whereIs = (c: Ctx, t: Thing): { where?: string } => { const at = c.fileAt?.(t); return at ? { where: L.files[at] } : {}; };
+/** Shown under the name of a file, where it is named. The page has the words for each (copy.ts), so that a first day does not carry them. */
+export const whereIs = (c: Ctx, t: Thing): { where?: FileState } => { const at = c.fileAt?.(t); return at ? { where: at } : {}; };
 /** A row that opens the file itself. */
-export const opens = (c: Ctx, t: Thing): { opens?: string; where?: string } => (t.role === 'file' && t.file && c.fileAt ? { opens: t.file.type, ...whereIs(c, t) } : {});
+export const opens = (c: Ctx, t: Thing): { opens?: string; where?: FileState } => (t.role === 'file' && t.file && c.fileAt ? { opens: t.file.type, ...whereIs(c, t) } : {});
 
 export interface FilesSetup {
   sql?: Sql; ctx(): Ctx; clock(): number; vault(): Vault | undefined; hasVault(): boolean; over(): boolean;
@@ -50,7 +50,7 @@ export function filesOf(o: FilesSetup) {
     /** Bytes were put in, or the records were read again. */
     changed(whole = false) { stale = true; if (whole) once = false; },
     /** Written with the change that forgets a file, so that no stop in between leaves it at the server. */
-    forgotten(f: ReadonlySet<Id>): Statement[] { if (!once) look(); const out: Statement[] = []; for (const id of new Set([...rows.keys(), ...here.keys()])) if (f.has(id)) { if (rows.has(id) && !rows.get(id)!.drop) out.push(note(id, { drop: true })); if (here.has(id)) { o.mem.delete(id); stale = true; } } return out; },
+    forgotten(f: ReadonlySet<Id>): Statement[] { look(); const out: Statement[] = []; for (const id of new Set([...rows.keys(), ...here.keys()])) if (f.has(id)) { if (rows.has(id) && !rows.get(id)!.drop) out.push(note(id, { drop: true })); if (here.has(id)) { o.mem.delete(id); stale = true; } } return out; },
     clear(): void { rows.clear(); here.clear(); o.mem.clear(); stale = true; once = false; },
     /** Every file that lies at the server, or partly, has a row here before anybody can forget it. */
     known(): void { look(); const more: Statement[] = []; for (const t of o.ctx().s.things('file')) if (t.cloud && !rows.has(t.id)) more.push(note(t.id, { used: o.clock() })); if (more.length) write(more); },
@@ -64,7 +64,7 @@ export function filesOf(o: FilesSetup) {
     /** The file, from here or fetched. A line when it cannot be had. `keepIt`: it stays here, because somebody looks at it. */
     async open(id: Id, keepIt = true): Promise<Uint8Array | string> {
       const mine = bytes(id), t = rec(id); if (!t || t.gone) return L.noBytes; if (mine) { if (keepIt) put(id, { ...rows.get(id), used: o.clock() }); return mine; }
-      if (!o.vault()?.account.vault) return L.noBytes; return far().then((f) => f.fetched(id, keepIt), () => L.files.offline);
+      return far().then((f) => f.fetched(id, keepIt), () => L.notReadYet);
     },
   };
 }

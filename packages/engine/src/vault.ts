@@ -1,7 +1,7 @@
 // Sync, joined to the records. A change and the parcel that will carry it are written in one transaction, and so are a row from the server and what it held.
 import { type Change, mergeOf, openChange, packChange, deviceOf, type Id, type Stamp, wallAt, livedOn } from '@vidura/core';
-import { b64, hash, Sealed, unb64 } from '@vidura/crypto';
-import { Account, type Clockwork, Fault, Forgotten, Full, Outdated, Refused, Removed, Resting, SignedOut, Shut, Loop, MemoryStore, Offline, type Open, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
+import { b64, Sealed, unb64 } from '@vidura/crypto';
+import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Open, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
 import type { Status } from './api.ts';
 import { L } from './lines.ts';
 import { deviceName } from './told.ts';
@@ -34,7 +34,7 @@ export const GUESTS = {
 /** `transport` may be a promise of one, so that nobody without a vault loads what only a vault needs. */
 export interface VaultSetup { seeds: Seeds; transport: Transport | (() => Promise<Transport>); host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void> }
 /** Nobody answered, or the server asks for a rest. */
-export type Later = 'offline' | 'resting';
+
 export interface Vault {
   readonly account: Account;
   /** Take in and send, now. Also after `account.begin` or after this device was let in: from then on it goes by itself. */
@@ -47,7 +47,7 @@ export interface Vault {
   send(changes: Change[]): Statement[];
   /** The records were read from disk again, because a write failed. */
   reopened(): void;
-  status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'goOn' | 'copy' | 'lock' | 'alone'>;
+  status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'goOn' | 'copy' | 'lock' | 'alone' | 'old'>;
   /** Lock one fact with the second key, or open it. 'finger': the lock has to be opened first. It is shut again after each. */
   /** 'offline': another device changed the lock, and this one has to hear of it first. 'lost': nothing opens what was sealed before. With `anew`, because the person said so, the lock starts again and that stays shut for ever. */
   conceal(id: Id, value: string, anew?: boolean, open?: Open): Promise<{ locked: string } | 'finger' | 'lost' | 'offline'>;
@@ -67,12 +67,8 @@ export interface Vault {
   pushKey(): Promise<Uint8Array | undefined>;
   /** Where this browser is reached. null: it rings no more, and what waits is dropped. false: the server said no. */
   reach(url: string | null): Promise<boolean>;
-  /** One part of a file goes out, locked. 'full': the vault has no room for it. 'bad': what lies there does not go with it. */
-  filePart(id: Id, i: number, parts: number, text: Uint8Array): Promise<'ok' | 'full' | 'bad' | Later>;
-  /** The whole file, opened here. undefined: a part of it is missing, or does not open. Never said when only nobody answered. */
-  fileGet(id: Id): Promise<Uint8Array | undefined | Later>;
-  /** These are deleted at the server, whole or not, whoever sent them. */
-  fileDrop(ids: Id[]): Promise<boolean>;
+  /** The way of files to the server and back: files-far.ts, which comes when there is a file. */
+  files(): { sync: Sync; account: Account };
   /** When this device last had everything and had sent everything, in milliseconds. */
   copied(): number | undefined;
   /** Copying has stopped, and this is why. */
@@ -86,12 +82,8 @@ interface Around { /** The connection is back, or this device has just come in. 
 
 const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'synced', waiting: 'waiting', offline: 'offline', resting: 'resting' };
 
-/** The name of a file at the server. It is worked out from the record's own id, which is random and which the server never sees: so every device of the person knows it, and nobody else. */
-export const fileName = (id: Id): Uint8Array => hash(new TextEncoder().encode(`vidura file ${id}`)).slice(0, 16) as Uint8Array;
 /** The records are gone, and with them whatever a round was still to do. */
-class Ended extends Error { override name = 'Ended'; }
-/** Is it only that nobody answers now? Anything else is a mistake, and is thrown on. */
-const notNow = (e: unknown): Later => { if (e instanceof Resting) return 'resting'; if (e instanceof Offline || e instanceof SignedOut || e instanceof Outdated || e instanceof Removed || e instanceof Forgotten || e instanceof Ended) return 'offline'; throw e; };
+export class Ended extends Error { override name = 'Ended'; }
 /** There is no server to listen to any more: it would only be asked again and again. */
 const GONE = new Set<State>(['removed', 'forgotten']);
 const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), day = livedOn(c.w, w); return `${day === c.today ? '' : `${spoken(c.f, day, c.today)}, `}${c.f.clock(w)}`; };
@@ -164,9 +156,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     odd: () => [...sync?.odd ?? []].flatMap(([dev, at]) => { const id = account.holderOf(tagOf(dev)); return id === undefined ? [] : [{ id, at }]; }),
     devOf: (holder) => { const { ring } = account.lock; return ring.members.has(holder) ? ring.joined.get(holder) : undefined; },
     async remind(what) { const r = await account.call('remind', what); return 'no' in r ? undefined : r.waits; }, async pushKey() { const r = await account.call('pushKey', {}); return 'no' in r ? undefined : r.key; }, async reach(url) { return !('no' in await account.call('endpoint', { url })); },
-    async filePart(id, i, parts, text) { open(); try { await sync!.sendPart(fileName(id), i, parts, text); return 'ok'; } catch (e) { if (e instanceof Full) return 'full'; if (e instanceof Refused) return 'bad'; return notNow(e); } },
-    async fileGet(id) { open(); try { return await sync!.getFile(fileName(id)) ?? undefined; } catch (e) { if (e instanceof Fault) return undefined; return notNow(e); } },
-    async fileDrop(ids) { open(); try { return !('no' in await account.call('fileDrop', { files: ids.map(fileName) })); } catch (e) { notNow(e); return false; } },
+    files() { open(); return { sync: sync!, account }; },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); }, end() { over = true; hush(); loop?.stop(); },
@@ -177,7 +167,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
         // In a browser that begins afresh, what opens the records is what the new lock begins with.
         ways = new Set(account.holders.filter((h) => h.sealed || (web && gone && !h.unsure)).map((h) => h.kind));
       // A phone that lost its own key to the sealed values asks like a browser, until a passkey or a paper key lets it back in. Where nothing opens them, it may start again.
-      const lock = account.opensSealed || (gone && !web) ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}) };
+      const lock = account.opensSealed || (gone && !web) ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}), ...(account.vault && !account.hadGoogle ? { old: true as const } : {}) };
       if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
       // Counted now. The loop's own word is from before the newest change was on the disk, or from before it at all.
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';

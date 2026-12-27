@@ -5,10 +5,9 @@ import { newLinkSecret } from '@vidura/crypto';
 import { FILE_TEXT, Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Files } from '../src/files.ts';
-import { PART } from '../src/files-far.ts';
+import { fileName, PART, SAID } from '../src/files-far.ts';
 import { createEngine } from '../src/host.ts';
 import { L } from '../src/lines.ts';
-import { fileName } from '../src/vault.ts';
 import { meeting } from './meeting.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
 
@@ -46,18 +45,18 @@ const has = (d: Dev, id: string) => d.sql.all('SELECT 1 FROM file WHERE id = ?',
 
 test('a part is as long here as where it is sent', () => { assert.equal(PART, FILE_TEXT); const _: Files | undefined = undefined; assert.equal(_, undefined); });
 test('a file that was handed over goes out by itself, locked, and opens on the other device; each says where it is', async () => {
-  const { t, a, b } = await pair(), bytes = page(2.4 * PART), { id } = await hand(a, bytes); assert.notEqual(await where(a, id), L.files.kept, 'nothing is said before it is so');
-  await until(() => cloud(a, id) && cloud(b, id), 'it never went', a, b); assert.equal(t.parts(id), 3); assert.equal(await where(a, id), L.files.kept); assert.equal(await where(b, id), L.files.kept); assert.equal(has(b, id), false, 'it comes when somebody wants it');
+  const { t, a, b } = await pair(), bytes = page(2.4 * PART), { id } = await hand(a, bytes); assert.notEqual(await where(a, id), 'kept', 'nothing is said before it is so');
+  await until(() => cloud(a, id) && cloud(b, id), 'it never went', a, b); assert.equal(t.parts(id), 3); assert.equal(await where(a, id), 'kept'); assert.equal(await where(b, id), 'kept'); assert.equal(has(b, id), false, 'it comes when somebody wants it');
   const got = await take(b, id); assert.ok(got.ok, got.line); alike(got.file!.bytes, bytes); assert.equal(got.file!.name, 'ladder.png'); assert.ok(has(b, id));
   t.calls.length = 0; await take(b, id); assert.deepEqual(t.calls, [], 'the second time it is here'); const stored = [...[...t.server.spaces.values()][0].files.values()][0]; for (const box of stored.boxes.values()) assert.equal(Buffer.from(box).includes(Buffer.from(bytes.subarray(0, 64))), false);
 });
 test('what lay on a device before it had an account goes out too, and until then it says that it is here only', async () => {
-  const t = new Town(), a = await t.device('a'), { id } = await hand(a, page(5000)); assert.equal(await where(a, id), L.files.only); await quiet(a); assert.equal(t.files, 0);
+  const t = new Town(), a = await t.device('a'), { id } = await hand(a, page(5000)); assert.equal(await where(a, id), 'only'); await quiet(a); assert.equal(t.files, 0);
   await a.v.account.begin(t.server.invite()); await until(() => cloud(a, id), 'it never went', a); assert.equal(t.parts(id), 1);
 });
 test('it goes on where it stopped: without a connection, and after the app was closed halfway', async () => {
   const { t, a, b } = await pair(); let left = 2; t.before = (who, call) => { if (who === 'a' && call === 'filePut' && left-- <= 0) throw new Offline('cut'); }; const bytes = page(4.2 * PART), { id } = await hand(a, bytes);
-  await until(() => t.parts(id) === 2, 'two parts', a); await quiet(a, b); assert.equal(cloud(a, id), false); assert.equal(await where(b, id), L.files.elsewhere); assert.equal((await take(b, id)).line, L.noBytes);
+  await until(() => t.parts(id) === 2, 'two parts', a); await quiet(a, b); assert.equal(cloud(a, id), false); assert.equal(await where(b, id), 'elsewhere'); assert.equal((await take(b, id)).line, L.noBytes);
   // A part is on its way and nobody answers: nothing waits for it.
   let go: (() => void) | undefined; t.before = (who, call) => (who === 'a' && call === 'filePut' ? new Promise<void>((_, no) => { go = () => { no(new Offline('cut')); }; }) : undefined); await until(() => go, 'it never tried again', a);
   assert.equal(await Promise.race([a.e.run({ do: 'write', text: 'Said meanwhile' }).then((d) => d.ok), pause(20_000).then(() => 'it waits for the file')]), true); go!(); a.e.stop(); t.before = () => {}; t.calls.length = 0;
@@ -65,13 +64,13 @@ test('it goes on where it stopped: without a connection, and after the app was c
 });
 test('without a connection it says so, and a file that is elsewhere says that it cannot be reached now', async () => {
   const { t, a, b } = await pair(), first = await hand(a, page(3000)); await until(() => cloud(b, first.id), 'the first', a, b); t.before = () => { throw new Offline('cut'); }; await quiet(a, b);
-  const { id } = await hand(a, page(4000, 7), 'second.png'); await quiet(a); assert.equal(await where(a, id), L.files.waiting); assert.equal((await take(b, first.id)).line, L.files.offline); assert.ok(cloud(b, first.id), 'no answer is no missing part');
+  const { id } = await hand(a, page(4000, 7), 'second.png'); await quiet(a); assert.equal(await where(a, id), 'waiting'); assert.equal((await take(b, first.id)).line, SAID.offline); assert.ok(cloud(b, first.id), 'no answer is no missing part');
 });
 test('a server that does not answer is not asked again and again', async () => {
   const { t, a } = await pair(); let n = 0; t.before = (_, call) => { if (call === 'filePut') { n++; throw new Offline('cut'); } }; await hand(a, page(2000)); for (let i = 0; i < 30; i++) { t.now += 1000; await quiet(a); } assert.ok(n >= 3 && n <= 6, `${n} in half a minute`);
 });
 test('no room: it is said, it stays here, and it goes once there is room', async () => {
-  const t = new Town(), a = await t.device('a'); await a.v.account.begin(t.server.invite()); await quiet(a); const { id } = await hand(a, page(6 * PART)); await until(async () => await where(a, id) === L.files.lone, 'it says why', a); assert.ok(has(a, id)); assert.equal(cloud(a, id), false);
+  const t = new Town(), a = await t.device('a'); await a.v.account.begin(t.server.invite()); await quiet(a); const { id } = await hand(a, page(6 * PART)); await until(async () => await where(a, id) === 'lone', 'it says why', a); assert.ok(has(a, id)); assert.equal(cloud(a, id), false);
   await a.v.account.newPaper(); await a.v.account.wroteDown(); await quiet(a); assert.equal(cloud(a, id), false, 'not asked again at once'); t.now += 3_700_000; await until(() => cloud(a, id), 'an hour later', a); assert.equal(t.parts(id), 6);
 });
 test('the key changes between two parts: the rest goes under the new one, and all of it opens', async () => {
@@ -98,7 +97,7 @@ test('one that is taken back before it went does not go', async () => {
 });
 test('over the limit the one used longest ago leaves this device, and only after it was read back; it opens all the same', async () => {
   const { t, a, b } = await pair({ room: 9000 }), one = await hand(a, page(5000, 1), 'one.png'), two = await hand(a, page(5000, 2), 'two.png'); await until(() => cloud(a, one.id) && cloud(a, two.id), 'both', a, b); await quiet(a); assert.ok(has(a, one.id) && has(a, two.id), 'nothing of today goes');
-  t.now += 2 * DAY; await take(a, one.id); t.calls.length = 0; await until(() => !has(a, two.id), 'it stays', a); assert.ok(has(a, one.id)); assert.ok(t.calls.includes('a fileGet'), 'read back first'); assert.equal(await where(a, two.id), L.files.kept); alike((await take(a, two.id)).file?.bytes, page(5000, 2));
+  t.now += 2 * DAY; await take(a, one.id); t.calls.length = 0; await until(() => !has(a, two.id), 'it stays', a); assert.ok(has(a, one.id)); assert.ok(t.calls.includes('a fileGet'), 'read back first'); assert.equal(await where(a, two.id), 'kept'); alike((await take(a, two.id)).file?.bytes, page(5000, 2));
 });
 test('one that is not whole at the server never leaves the device that has it, and is sent again', async () => {
   const { t, a, b } = await pair({ room: 1000 }), bytes = page(2.2 * PART), { id } = await hand(a, bytes); await until(() => cloud(b, id), 'there', a, b); const f = [...[...t.server.spaces.values()][0].files.values()][0]; f.boxes.delete(1);
@@ -107,15 +106,15 @@ test('one that is not whole at the server never leaves the device that has it, a
 test('a part is missing where somebody opens it: that is said, and a device that has it sends it again', async () => {
   for (const spoil of [(m: Map<number, Uint8Array>) => m.delete(1), (m: Map<number, Uint8Array>) => m.get(1)!.fill(7, 60, 90)]) {
     const { t, a, b } = await pair(), bytes = page(2.2 * PART), { id } = await hand(a, bytes); await until(() => cloud(b, id), 'there', a, b); spoil([...[...t.server.spaces.values()][0].files.values()][0].boxes as Map<number, Uint8Array> as never);
-    assert.equal((await take(b, id)).line, L.files.broken); assert.equal(has(b, id), false); await until(() => cloud(b, id), 'nobody sends it', b, a); alike((await take(b, id)).file?.bytes, bytes);
+    assert.equal((await take(b, id)).line, SAID.broken); assert.equal(has(b, id), false); await until(() => cloud(b, id), 'nobody sends it', b, a); alike((await take(b, id)).file?.bytes, bytes);
   }
 });
 test('with the switch off no file goes out, and nothing is said of a cloud; what another device had sent opens here all the same, and is forgotten there', async () => {
   const { t, a, b } = await pair({ files: false }), { id } = await hand(a, page(2000)); for (let i = 0; i < 3; i++) { t.now += 600_000; await quiet(a, b); } assert.deepEqual([t.files, t.calls], [0, []]); assert.deepEqual([await where(a, id), await where(b, id)], [undefined, undefined]); alike((await take(a, id)).file?.bytes, page(2000));
-  a.e.stop(); const on = await t.device('a', { sql: a.sql, seeds: a.seeds }); await until(() => cloud(b, id), 'the one with the switch on sends it', on, b); assert.equal(await where(b, id), L.files.kept); alike((await take(b, id)).file?.bytes, page(2000));
+  a.e.stop(); const on = await t.device('a', { sql: a.sql, seeds: a.seeds }); await until(() => cloud(b, id), 'the one with the switch on sends it', on, b); assert.equal(await where(b, id), 'kept'); alike((await take(b, id)).file?.bytes, page(2000));
   await b.e.run({ do: 'forget', id: b.e.store.find(id)!.parent! }); await until(() => !t.files, 'it stays there', b);
 });
 test('a paper that lies at the server alone is fetched when it is to be read once more, and without a connection that is said', async () => {
-  const { t, a, b } = await pair(), { id } = await hand(a, page(2000)); await until(() => cloud(b, id), 'there', a, b); t.before = () => { throw new Offline('cut'); }; assert.equal((await b.e.run({ do: 'read', id })).line, L.files.offline); assert.equal(has(b, id), false);
+  const { t, a, b } = await pair(), { id } = await hand(a, page(2000)); await until(() => cloud(b, id), 'there', a, b); t.before = () => { throw new Offline('cut'); }; assert.equal((await b.e.run({ do: 'read', id })).line, SAID.offline); assert.equal(has(b, id), false);
   t.before = () => {}; await b.e.run({ do: 'read', id }); assert.ok(has(b, id), 'it was fetched for it');
 });

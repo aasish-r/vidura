@@ -2,6 +2,8 @@
 // Vidura's own fixed sentences exist in English and in Hindi. A line that a model writes can be in any language, and what code puts into it has to be in the same one.
 import { addDays, type Day, dayNo, fold, latinOf, nightOf, type Wall } from '@vidura/core';
 
+/** English only for now (#183, the owner's word of 27 December 2026). One switch. Off, seven languages are answered and many more are read, as before. What is about danger does not go by it. */
+export const english = { only: true };
 const words = (s: string) => new Set(s.split(' '));
 /** Small everyday words that point to one language. Words that are also English or Hindi in Latin letters are left out. */
 const MARKS: [string, Set<string>][] = [

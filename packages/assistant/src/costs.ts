@@ -1,8 +1,6 @@
 // What a choice costs, in words. The phone's own line when no model writes one, the facts as a model is told them, and what a model's line may not do with them.
 import type { Fact } from '@vidura/core';
 import type { Me, Weighed } from './hands.ts';
-import { abroad } from './abroad.ts';
-import { COSTS_ABROAD } from './costs-abroad.ts';
 import type { COSTS as Lines } from './choice-lines.ts';
 import { say, type Voice } from './lines.ts';
 import { isName, Mask } from './mask.ts';
@@ -206,17 +204,16 @@ export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, 
   if (p.form === 'told' && yes.some((f) => f.kind === 'clash')) { const other = yes.find((f) => f.kind === 'clash'); if (!inPerson(o.said ?? '', w.facts)) return say('someoneElse', {}, bare); if (about && other) { const b = thingOf(other), work = (x: string) => x.replace(WORK_FOR, '') !== x, can = (x: string) => work(x) || !IN_PERSON.test(x), [gives, stays] = can(b) || !can(about) ? [b, about] : [about, b]; return upper(say(work(gives) ? 'oneToAnother' : 'oneMoves', { b: aloud(gives), a: aloud(stays) }, bare)); } alone = true; } if (p.form === 'lost') return say('nothingNow', {}, bare); if (p.form === 'open') return say('yours', {}, bare); if (p.form === 'unknown') return say('notKnown', { who: whoKnows(o.said ?? '', v) }, bare); if (!o.lost && p.form === 'light') return say('nothingBetween', {}, bare);
   const clause = (f: Fact, as?: 'brings'): string => {
     const x = code || v.reads ? quoted(thingOf(f), h.me, code ?? v.reads!) : f.kind === 'fund' ? purse(thingOf(f), h.me, { hi }) : asSpeech(thingOf(f), h.me, hi), kind = as ?? (p.form === 'waits' && f.kind === 'clash' ? 'without' : undefined) ?? (soldLater(f, o.said ?? '') ? 'later' : forGood(f, o.said ?? '') || (f.kind === 'skipped' && COMES_BACK.test(o.said ?? '')) ? 'ends' : f.kind === 'less' && OWED.test(x) ? 'owed' : f.kind === 'shorter' && !f.value ? 'shorterBare' : o.lost && f.kind === 'moved' ? 'canMove' : f.kind);
-    const c: { en: string; hi: string } | undefined = COSTS[kind as keyof typeof Lines]; const many = !v.reads && !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
-    const there = abroad(COSTS_ABROAD, kind, code); if (there) return there.replace('{thing}', () => x).replace('{value}', () => val(f));
-    return (hi ? c.hi : many ? c.en.replace(/\{thing\} (moves|is|has)/, (_, y: string) => `{thing} ${{ moves: 'move', is: 'are', has: 'have' }[y]}`) : c.en).replace('{thing}', () => (kind === 'owed' ? payee(x) : x)).replace('{value}', () => (hi && f.kind === 'moved' ? val(f).replace(/ ko$/, '') : val(f)));
+    const c: { en: string } = COSTS[kind as keyof typeof Lines]; const many = !v.reads && !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
+    return (many ? c.en.replace(/\{thing\} (moves|is|has)/, (_, y: string) => `{thing} ${{ moves: 'move', is: 'are', has: 'have' }[y]}`) : c.en).replace('{thing}', () => (kind === 'owed' ? payee(x) : x)).replace('{value}', () => val(f));
   };
-  const join = (c: string[]) => (c.length < 2 ? c.join('') : `${c.slice(0, -1).join(', ')}${{ es: ' y ', pt: ' e ', fr: ' et ', de: ' und ', it: ' e ' }[code ?? ''] ?? (hi ? ' aur ' : c.length > 2 ? ', and ' : ' and ')}${c.at(-1)}`);
+  const join = (c: string[]) => (c.length < 2 ? c.join('') : `${c.slice(0, -1).join(', ')}${c.length > 2 ? ', and ' : ' and '}${c.at(-1)}`);
   // They told of the clash, and nobody can stand in: what they did not say is what a no costs. Where that is nothing, the clash is all there is.
   if (alone) { const lost = no.filter((f) => f.kind !== 'without').map((f) => clause(f)); return lost.length ? say('ifNo', { costs: join(lost.slice(0, 2)) }, bare) : say('ifYes', { costs: join(yes.filter((f) => f.kind === 'clash').map((f) => clause(f))) }, bare); }
   if (o.lost) { const m = yes.find((f) => f.kind === 'moved') ?? yes.find((f) => ['skipped', 'late', 'unplaced'].includes(f.kind)) ?? yes[0]; const paid = yes.filter((f) => f !== m && f.kind === 'fund'); return m ? `${upper(join([m, ...paid].map((f) => clause(f))))}.` : no.some((f) => f.kind === 'less') ? `${upper(clause(no.find((f) => f.kind === 'less')!, 'brings'))}.` : say('nothingNow', {}, bare); }
   const named = yes.filter((f, i) => i < 3 || person(f)), left = yes.length - named.length;
   // What is missed: only a person, or what a person asked for, and never the thing they have just named.
-  const heard = new Set(words(o.said ?? '')), missed = no.flatMap((f) => { if (f.kind !== 'without') return [clause(f)]; if (!p.losses.includes(f)) return []; const x = f.text.split(/[.,]/)[0].trim(), there = abroad(COSTS_ABROAD, 'without', code); return person(f) && !words(x).every((y) => heard.has(y)) ? [there ? there.replace('{thing}', () => `"${x}"`) : COSTS.without[hi ? 'hi' : 'en'].replace('{thing}', () => asSpeech(x, h.me, hi).replace(/^Being /, 'being '))] : []; }).slice(0, 2);
+  const heard = new Set(words(o.said ?? '')), missed = no.flatMap((f) => { if (f.kind !== 'without') return [clause(f)]; if (!p.losses.includes(f)) return []; const x = f.text.split(/[.,]/)[0].trim(); return person(f) && !words(x).every((y) => heard.has(y)) ? [COSTS.without.en.replace('{thing}', () => asSpeech(x, h.me, hi).replace(/^Being /, 'being '))] : []; }).slice(0, 2);
   const out = [...(atTheWheel(o.said ?? '') ? [say('tooTired', {}, bare)] : []), ...(named.length ? [upper((p.form === 'either' || either(o.said ?? '', code ?? v.reads)) && about ? say('ifThis', { thing: aloud(about), costs: join(named.map((f) => clause(f))) }, bare) : say('ifYes', { costs: join(named.map((f) => clause(f))) }, bare))] : []), ...(missed.length ? [say('ifNo', { costs: join(missed) }, bare)] : [])];
   if (!out.length) return w.ways.length ? say('fitsFree', {}, v) : say('noPlaceFound', {}, v);
   return `${out.join(' ')}${left ? ` ${say('restBelow', {}, bare)}` : ''}`;

@@ -3,17 +3,12 @@ import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
-import { misspoken } from '../src/costs.ts';
 import type { Weighed } from '../src/hands.ts';
 import { voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { grief, weigh } from '../src/speak.ts';
 import { Engine, LINES } from './phone.ts';
-import { setFive } from '../src/abroad.ts';
-import { FIVE } from '../src/five.ts';
-import { RINGS } from '../src/rings-in-five.ts';
 
-setFive(FIVE, RINGS);   // these tests weigh without a turn, and a turn is what fetches them
 
 const moved = (text: string): Fact => ({ id: 'F1', side: 'yes', kind: 'moved', text: `${text}, moved to {F1}`, value: { at: '2026-12-21T10:00' } }) as Fact, skipped = (text: string): Fact => ({ id: 'F1', side: 'yes', kind: 'skipped', text: `${text}, this time` }) as Fact;
 const without = (text: string): Fact => ({ id: 'F2', side: 'no', kind: 'without', text }) as Fact, clash = (text: string): Fact => ({ id: 'F1', side: 'yes', kind: 'clash', text: `${text} is at the same hour` }) as Fact;
@@ -22,7 +17,7 @@ const ways = [{ id: 'W1', moves: ['F1'] }];
 const ask = async (said: string, facts: Fact[], writes?: string, w: Partial<Weighed> = {}) => { const e = new Engine(writes ? { weigh: { line: writes, quote: '' } } : {}), h = e.hands('turn-1'); return { ...await weigh(said, { facts, ways, ...w }, h, new Mask(h.me), h.send, voiceFor('', said)), asked: e.sent.length }; };
 
 test('asked "this or that", the line names the one that is meant', async () => {
-  for (const [said, facts, name] of [['kirtan tomorrow evening or stay with my painting', [skipped('Evening painting'), without('Kirtan')], /^If it is .*[Kk]irtan/], ['sábado vou ao jogo ou acabo a obra?', [moved('Obra'), without('Jogo do Duarte')], /^Se for .*jogo do Duarte/i], ['voy al cine o termino la obra?', [moved('Obra'), without('Cine')], /^Si es .*cine/i]] as const) {
+  for (const [said, facts, name] of [['kirtan tomorrow evening or stay with my painting', [skipped('Evening painting'), without('Kirtan')], /^If it is .*[Kk]irtan/]] as const) {
     assert.match((await ask(said, [...facts])).line, name, said); const o = await ask(said, [...facts], 'If you do, the other one waits.'); assert.match(o.line, name, said); assert.equal(Boolean(o.asked), Boolean(o.why), said);
   }
   const o = await ask('the fair on sunday or a quiet day', [moved('Bicycle repair'), without('Fair')], 'If you do, the bicycle repair waits until {F1}.'); assert.ok(o.asked && o.why); assert.match(o.line, /^If it is (?:the )?fair/i);
@@ -45,7 +40,7 @@ test('a pudding for grandmother is no death', () => {
 });
 test('what comes every month is said with it, once, and a sum that comes once is not', async () => {
   const less = (n: number, unit = 'INR'): Fact => ({ id: 'F1', side: 'no', kind: 'less', text: '{F1} less for Goa trip', value: { n, unit } }) as Fact;
-  assert.match((await ask('they want me in Pune, 3000 more a month', [less(300000)])).line, /3,000 a month/); assert.match((await ask('mi vogliono a Imola, 300 euro in più al mese', [less(30000, 'EUR')])).line, /300 al mese/); assert.match((await ask('run the club? 350 a week', [less(35000)])).line, /350 a week/);
+  assert.match((await ask('they want me in Pune, 3000 more a month', [less(300000)])).line, /3,000 a month/); assert.match((await ask('mi vogliono a Imola, 300 euro in più al mese', [less(30000, 'EUR')])).line, /300 a month/); assert.match((await ask('run the club? 350 a week', [less(35000)])).line, /350 a week/);
   assert.equal((await ask('they want me in Pune, 3000 more a month', [less(300000)], 'Staying leaves {F1} a month less for the Goa trip.')).line.match(/a month/g)?.length, 1);
   for (const s of ['extra shift for 3000?', 'extra shift for 3000? I work 5 days a week', 'extra shift for 3000. last month was hard']) assert.doesNotMatch((await ask(s, [less(300000)])).line, /a (?:month|week)/, s);
 });

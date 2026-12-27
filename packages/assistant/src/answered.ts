@@ -1,7 +1,6 @@
 // What a question is answered with: a choice that is weighed, or what the records say. It was a part of turn.ts, and uses what stands there.
 // A file of its own, fetched when somebody asks. When it does not come nothing is answered, and that is said: danger was looked for before, and waits for no file.
 import type { Day } from '@vidura/core';
-import { CLAIMED } from './abroad.ts';
 import type { Deed, Query } from './acts.ts';
 import { confirm, plainVoice } from './confirm.ts';
 import type { Answer, Hands, Looked } from './hands.ts';
@@ -17,11 +16,11 @@ import { firstNames, owned } from './whose.ts';
 
 /** English, Hindi, and the five in the order of CLAIMED. They stand here and not with the others, because only this answer needs them. No native speaker has read them. */
 const YET = {
-  cannotWeighYet: ['I cannot weigh this yet: it has a last day and no hour of its own.', 'Ise abhi tolna mushkil hai: iska aakhri din hai, par apna koi samay nahi.', 'Todavía no puedo sopesar esto: tiene un último día y ninguna hora propia.', 'Ainda não consigo pesar isto: tem um último dia e nenhuma hora própria.', "Je ne peux pas encore peser cela : il y a un dernier jour, mais pas d'heure.", 'Das kann ich noch nicht abwägen: Es hat einen letzten Tag und keine eigene Uhrzeit.', 'Non posso ancora soppesarlo: ha un ultimo giorno e nessun orario.'],
-  shallAdd: ['Shall I add it? {thing}', 'Jod dun? {thing}', '¿Lo añado? {thing}', 'Quer que eu acrescente? {thing}', "Je l'ajoute ? {thing}", 'Soll ich es eintragen? {thing}', 'Lo aggiungo? {thing}'],
-  dueToo: ['Due by then as well: {things}.', 'Tab tak yeh bhi hai: {things}.', 'Para entonces también: {things}.', 'Até lá também: {things}.', "D'ici là aussi : {things}.", 'Bis dahin auch: {things}.', 'Entro allora anche: {things}.'],
+  cannotWeighYet: 'I cannot weigh this yet: it has a last day and no hour of its own.',
+  shallAdd: 'Shall I add it? {thing}',
+  dueToo: 'Due by then as well: {things}.',
 };
-const yet = (k: keyof typeof YET, v: Voice, slots: Record<string, string> = {}): string => YET[k][v.other ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0].replace(/\{(\w+)\}/g, (_, x: string) => slots[x] ?? '');
+const yet = (k: keyof typeof YET, v: Voice, slots: Record<string, string> = {}): string => YET[k].replace(/\{(\w+)\}/g, (_, x: string) => slots[x] ?? '');
 /** It has a last day and no hour of its own. Where it would go nobody here can work out yet, so that is said, with what is known, and what was said of it is kept (#143). */
 async function notYet(q: Query, h: Hands, a: Answer, v: Voice, first: string): Promise<Answer> {
   const { said: _, do: __, last: ___, mine: ____, took: _____, ...it } = q, deed: Deed = { ...it, do: 'task' }, due = await h.due?.(q.when.untilDay!) ?? [], day = (d: Day) => h.f.day(d, { from: h.me.today });
@@ -54,7 +53,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     const words = await speak();
     const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
-    const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
+    const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(v, o.tongue)].filter(Boolean).join(' ');
     if (o.bare || !w) return { ...a, state: 'done', line };
     return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w?.earlier ? { quote: w.earlier.id } : {}) }, uses: w?.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }
@@ -94,11 +93,11 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   /** "I know of no call with Kiran." Said instead of the nearest thing that shares a word with it, whoever read the question (#153). */
   const none = async () => { if (!seen.noSuch || !h.days || seen.sums.length || !q[0].what) return undefined; const m = await import('./asked-days.ts'), named = { ask: 'when' as const, what: m.askedDays(said, h.me.today, h.me.now)?.what ?? (q[0].who && !q[0].what.includes(q[0].who.name) ? `${q[0].who.name}: ${q[0].what}` : q[0].what), from: h.me.today, to: h.me.today }; return m.notOnRecord(named, await h.days(named), h, v); };
   if (!any()) { const no = await none(); if (no && !first()) return { ...a, state: 'done', ...no }; }
-  if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [first(), nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
+  if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [first(), nothingOf(words)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await (await speak()).recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
   // Nobody worded it, and what was found only shares a word with what was asked for.
   if (o.why && !reason(o.why)) { const no = await none(); if (no) return { ...a, state: 'done', ...no }; }
   const own = reason(o.why) ?? (told ? nothingOf(words) : o.line);
-  return { ...a, state: 'done', line: [first(), own, onlyEnglish(v, o.tongue, own)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
+  return { ...a, state: 'done', line: [first(), own, onlyEnglish(v, o.tongue)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }

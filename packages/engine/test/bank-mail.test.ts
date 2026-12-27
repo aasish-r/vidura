@@ -5,7 +5,6 @@ import { spending, Store, type Thing } from '@vidura/core';
 import { meera } from '@vidura/core/demo';
 import { gmailReader, readBox } from '@vidura/money';
 import { accountPdf, mail, ME, playGmail } from '@vidura/money/fixtures';
-import { mailWords } from '../src/answers/tasks.ts';
 import type { Done } from '../src/api.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
 import type { MailBody } from '../src/phone.ts';
@@ -27,7 +26,7 @@ test('where mail cannot be read nobody is offered it, and nothing of it is taken
 test('before a yes nothing is written, and after it one reading is one change that one undo takes back', async () => {
   const e = engine(), before = whole(e.store), two = [card('612.40', 'SAMPLE BISTRO'), card('90.00', 'TEA SAMPLE')], early = await box(e, two); assert.equal((await e.run({ do: 'mail', read: early })).ok, false); assert.equal(whole(e.store), before);
   await on(e); const was = spent(e), d = await reads(e, two); assert.ok(d.ok && d.change); assert.equal(d.line, 'HDFC wrote to you. 2 entries from your mail.'); assert.equal(spent(e) - was, 70_240); assert.equal(onDisk(e.ctx().sql!), whole(e.store)); assert.equal((await row(e))!.note, '2 entries, last read today');
-  const why = mailWords(e.ctx(), [...e.store.haps()].find((h) => h.from?.some((s) => s.words?.includes('TEA SAMPLE')))!)!; assert.match(why, /^Read on your device in a mail of .*: “Rs\.90\.00 is debited from your HDFC Bank Credit Card ending 4321 towards TEA SAMPLE/);
+  const why = (await e.once('entries', { month: '2026-12' })).groups.flatMap((g) => g.rows).find((r) => r.name === 'Tea Sample')!.why!; assert.match(why, /^Read on your device in a mail of .*: “Rs\.90\.00 is debited from your HDFC Bank Credit Card ending 4321 towards TEA SAMPLE/);
   assert.equal((await reads(e, two)).line, 'Nothing new from your bank.'); assert.equal(spent(e) - was, 70_240, 'read twice, counted once');
   await e.run({ do: 'undo', change: d.change! }); assert.equal(spent(e), was); assert.equal((await reads(e, two)).change, undefined, 'and it does not come back by itself');
 });

@@ -20,6 +20,8 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a day that is none is taken for a day', 'packages/phone/src/google.ts', 'return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === day;', 'return !Number.isNaN(t);', '../phone/google', 'not of the right shape'],
+  ['nobody hears with which number Google refused', 'packages/phone/src/google.ts', '{ no: r.status === 200 ? 0 : r.status }', '{ no: 0 }', '../phone/google', 'one page that does not come'],
   ['a browser\'s reading of Google stands beside the phone\'s', 'packages/engine/src/inbox.ts', 'if (google && [...c.s.haps()].some(', 'if (false && [...c.s.haps()].some(', 'calendar', 'where a phone brings the calendar'],
   ['a reading of Google that comes after the switch was turned off is filed', 'packages/engine/src/inbox.ts', 'if (off(\'calendar\')) return; if (google)', 'if (google)', 'calendar', 'what a browser read at Google'],
   ['an invitation at Google that was not accepted is taken', 'packages/phone/src/google.ts', 'me[0].responseStatus === \'accepted\'', 'me[0].responseStatus !== \'declined\'', '../phone/google', 'only what was accepted'],
@@ -2647,8 +2649,8 @@ const windows = (file, guard, broken) => { const mine = turn.then(() => new Prom
 const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(Number.isInteger(share) && Number.isInteger(of) && share >= 0 && share < of)) throw new Error(`no such share: ${process.env.SHARE}`);
 let list = BREAKS;
 if (since) {
-  const { careful, changed, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
-  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]).filter((b) => !process.argv.includes('--careful') || [b[1], testOf(b[4])].some(careful)); if (process.argv.at(-1) === '--count') { console.log(list.length); process.exit(0); } console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
+  const { careful, changed, close, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
+  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]).filter(process.argv.includes('--careful') ? ((is) => (b) => [b[1], testOf(b[4])].some(careful) && is(b))(close(c, root, (b) => [b[1], testOf(b[4])], (b) => b[2])) : () => true); if (process.argv.at(-1) === '--count') { console.log(list.length); process.exit(0); } console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
 }
 const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 // Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.

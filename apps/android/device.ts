@@ -377,7 +377,7 @@ await check('A lab report shared from another app is read, asked about in the be
   stop(); await start(); await page("location.hash = '#/bell'"); await until('the question, after the app was stopped', 30, async () => /Meera Sample|24 results/.test(await text('.question')));
   if ((await text('.question')).includes('Whose is it?')) await press('Mine'); await until('the 24 rows', 30, async () => (await text('.question')).includes('I have read 24 results')); const asked = await text('.question'); must(/haemoglobin 11\.2 g\/dL/i.test(asked) && asked.includes('What they mean is for your doctor.'), asked.slice(0, 400)); await picture('09-lab-rows');
   await press('Keep these 24'); const kept = await until('the values under Body', 30, labs); must(kept.row?.right === '24 values' && kept.cards.some((x) => x.name === 'Haemoglobin' && x.value === '11.2 g/dL'), JSON.stringify(kept).slice(0, 400));
-  await page("location.hash = '#/track/body'"); await until('the card on the page', 20, async () => (await text('.labs-card')).includes('Lab report, 19 December')); await wait(500); await picture('10-lab-body');
+  await page("location.hash = '#/track/body'"); await until('the card on the page', 20, async () => /Lab report, (?:19 December|December 19)/.test(await text('.labs-card'))); await wait(500); await picture('10-lab-body');
   const t = await told<Turn & { line?: string }>({ k: 'say', text: 'What was my haemoglobin?' }); must(/11\.2 g\/dL/.test(t.line ?? '') && !/\b(?:low|high|normal|anaemi)/i.test(t.line ?? ''), `asked for the value it says: ${t.line}`);
   await told({ k: 'run', c: { do: 'forget', id: kept.row!.id } }); await until('all of it gone with the paper', 15, async () => !await labs()); return undefined;
 });

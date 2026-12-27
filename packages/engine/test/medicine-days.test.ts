@@ -1,4 +1,5 @@
 // "Mondays and Thursdays" is possible, and "not on Sunday" is not Sunday: which days a medicine rings is what the person said, whatever a reader made of it. No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

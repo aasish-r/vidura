@@ -1,4 +1,5 @@
 // "Every Monday except 28 December" leaves out that day and says so, and a dentist that moves to next week has days to tap (C4's 1 and 5).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Day } from '@vidura/core';

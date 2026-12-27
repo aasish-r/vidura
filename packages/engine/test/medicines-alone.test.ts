@@ -1,4 +1,5 @@
 // The fixed set of sentences with a medicine and an hour (evals/medicines), on a device that asks no model. What is understood rings, what is not is asked and rings as a question, and a no stays a no.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error: a plain script, shared with the evaluation

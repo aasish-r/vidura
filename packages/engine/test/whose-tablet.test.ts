@@ -1,4 +1,5 @@
 // One tablet of one person: one notice, and one "Taken" that marks it and nothing beside it (#84, a). Two people's tablets at one hour gave one ring, and one press marked both.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';

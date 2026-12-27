@@ -1,4 +1,5 @@
 // "ammas metformin", "my mothers", "अम्मा की": somebody else's tablet, without the apostrophe that nobody types (#167, A). Mine was moved or ended for it, and hers rang on.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fold } from '@vidura/core';

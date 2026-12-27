@@ -1,6 +1,7 @@
 // Every pair of a medicine on record and a medicine that is asked for, marked and not, in many ways of asking: 1,078 questions, some seconds. By the keeper, and a test since the architect's proposal 033.
 // A person who reads finds examples, and this finds the rule. Whoever adds a language or a way of asking adds it to the lists here, and every medicine is asked for in it.
 // Invented people and medicines. The patterns know English and Hindi.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';

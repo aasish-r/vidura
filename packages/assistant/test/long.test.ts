@@ -1,4 +1,5 @@
 // Text comes from anywhere: pasted, shared by another app, a title in an invitation. None of it may stop the app, however it is built.
+import './many-languages.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { otherwiseNamed } from '../src/beside.ts';

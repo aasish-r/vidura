@@ -39,6 +39,9 @@ object Look {
         return Seen(upTo(last, now), now.any { it !in was })
     }
 
+    /** Something that may refuse for a moment: three times in about a second, and then the mistake itself. It never becomes "nothing there". */
+    fun <T> again(wait: Long = 500, work: () -> T): T { for (i in 1..2) try { return work() } catch (_: Exception) { Thread.sleep(wait) }; return work() }
+
     /** null: it is more than any box of ours holds, or no such thing. */
     fun inflate(b: ByteArray, most: Int = UNPACKED): ByteArray? {
         val z = Inflater(true); val out = ByteArrayOutputStream(); val part = ByteArray(8192)

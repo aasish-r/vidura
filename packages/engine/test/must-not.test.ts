@@ -1,4 +1,5 @@
 // What somebody must not have is never chosen from a list, never cut and never told alone (docs/decisions/149). C4's finds after #75, and the dice.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';

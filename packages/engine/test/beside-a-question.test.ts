@@ -1,4 +1,5 @@
 // A question about a tablet, and something else beside it. What stands beside it is never passed over: a heavy word opens the page, and any other sentence goes to whoever can read it.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

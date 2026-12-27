@@ -438,12 +438,7 @@ async function daySaidOf(x: Act, said: string, h: Hands): Promise<{ x: Act; othe
 /** A way to say a day that no single word says, and the sentence with "first thing" as the morning it is. */
 async function phraseOf(said: string, h: Hands): Promise<{ said: string; found?: import('./day-phrases.ts').Phrase } | undefined> { if (!saysPhrase(said)) return undefined; const g = await import('./day-phrases.ts'), plain = g.firstThing(said), found = g.phraseIn(plain, { today: h.me.today, country: h.me.country }); return { said: plain, ...(found ? { found } : {}) }; }
 /** For what a model made of it. One reading: that is the day, whatever the model wrote, because "a week on Friday" is no Friday. More than one: asked, with each on a button. A day that only the person knows is asked where the model wrote none, or today, which nobody said. */
-async function phraseSaid(x: Act, said: string, h: Hands): Promise<{ x: Act; unread?: Pick<Read, 'lost' | 'could' | 'both'> } | undefined> {
-  if (!['task', 'event'].includes(x.do) || x.repeat || x.until) return undefined; const found = (await phraseOf(said, h))?.found; if (!found) return undefined; const { day, could, both, open } = found, had = resolveDay(x.day, h.me.today); if (day) return { x: { ...x, day } };
-  // "Before the demo" with no hour is what it is for: it goes on the list with no day, and there is nothing to ask. With an hour it would ring on a day that nobody said. A day that only the reader has is on a button.
-  if (open) { const other = had?.day && had.day !== h.me.today ? had.day : undefined, rest = (await phraseOf(said, h))!.found!.rest; if (other && (await daysSaid()).placesIn(rest, h.me.today).places.length) return undefined; return { x: { ...x, day: '' }, ...(other || x.time || CLOCK.test(said) ? { unread: { lost: true, ...(other ? { could: [...new Set([other, ...[1, 2, 3].map((k) => addDays(h.me.today, k))])] } : {}) } } : {}) }; }
-  return { x: { ...x, day: '' }, unread: { lost: true, ...(could ? { could } : {}), ...(both ? { both } : {}) } };
-}
+const phraseSaid = async (x: Act, said: string, h: Hands) => (saysPhrase(said) ? (await import('./day-phrases.ts')).saidOf(x, said, h) : undefined);
 /** "Move yoga on 6/1 to 8/1": the first says which one, so both are read by whoever looks for it (which-days.ts). */
 const twoDates = (s: string): boolean => (s.match(/(?<![\d/])\d{1,2}\/\d{1,2}(?![\d/])/g) ?? []).length > 1;
 /** The day of what a model gave an hour and no day: read by the phone, or asked. Nothing where the sentence says no day at all, or says today. */

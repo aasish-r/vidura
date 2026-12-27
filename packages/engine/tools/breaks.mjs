@@ -332,7 +332,7 @@ const BREAKS = [
   ['a week on Friday is this Friday', 'packages/assistant/src/says-when.ts', 'PHRASE.test(said)', 'false', 'day-phrases', 'is that day, whoever reads it'],
   ['3/4 is filed as the way of the country has it', 'packages/assistant/src/day-phrases.ts', 'return all.length > 1 ? { could: all }', 'return all.length > 1 ? { day: all[0] }', 'day-phrases', '3/4 is asked in every country'],
   ['the end of the month is filed as its last day', 'packages/assistant/src/day-phrases.ts', 'return x.length > 1 ? { could: x }', 'return x.length > 1 ? { day: x[0] }', 'day-phrases', 'two readings of a day'],
-  ['a day that only a model wrote is filed', 'packages/assistant/src/turn.ts', 'if (other && (await daysSaid())', 'if (other || (await daysSaid())', 'day-phrases', 'only the person knows'],
+  ['a day that only a model wrote is filed', 'packages/assistant/src/day-phrases.ts', 'if (other && placesIn(', 'if (other || placesIn(', 'day-phrases', 'only the person knows'],
   ['a tablet on 3/4 is filed for one of the two', 'packages/assistant/src/turn.ts', 'if (!often && !times && saysPhrase(said) &&', 'if (false && saysPhrase(said) &&', 'day-phrases', 'a medicine on a day with two readings'],
   ['the question about the day of a tablet does not ring', 'packages/assistant/src/turn.ts', 'wonder(q.text, q.options, q.pending, [when.at]); continue; }\n      if (often)', 'wonder(q.text, q.options, q.pending); continue; }\n      if (often)', 'day-phrases', 'a medicine on a day with two readings'],
   ['a reminder for next week at five is said and never rings', 'packages/assistant/src/turn.ts', 'when.at && !when.day && (when.week || when.month)) {', 'false) {', 'day-phrases', 'asked for its day, because'],

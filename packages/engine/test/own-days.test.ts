@@ -63,7 +63,7 @@ test('an event of the calendar is told with its hour, and an invitation that nob
   const line = (await l.say('What do I have tomorrow?')).line!; assert.match(line, /^Tomorrow: 11:00, Review with Asha; 15:00, /); assert.doesNotMatch(line, /won/);
 });
 test('what is no question about their days goes its usual way: a medicine, food, a price, somebody else', async () => {
-  const { askedDays } = await import('../../assistant/src/own-days.ts');
+  const { askedDays } = await import('../../assistant/src/asked-days.ts');
   for (const s of ['Did I take my tablet today?', 'What do I have in my fridge?', "What's on Netflix tomorrow?", 'What do I have for a headache?', 'When did I last call Amma?', 'How much did I spend today?', 'What should I eat today?', 'Is Kiran free on Friday?', 'What did Asha say today?', 'Today', 'Friday', 'Meet Kiran on Friday', 'Can I have Friday off?', 'What is the weather tomorrow?', 'Am I free to leave?', 'What is a week?', 'When should I take Metformin?', 'Kal Kiran ko call karna hai', 'Aaj 500 diye', 'Kya khana hai aaj?', 'Is the bank still open?', 'When does the gym close?', 'How long does rice take?', 'Have I done enough?', 'Plan tomorrow', 'Free tickets for Friday', 'Next week I start yoga']) assert.equal(askedDays(s, MON, `${MON}T09:00`), undefined, s);
 });
 test('by dice: everything that the page of a day shows is told or counted, whatever was said', async () => {
@@ -134,7 +134,7 @@ test('in a full week every day is named, also for what is only counted', async (
 });
 test('now is this moment, a trip is one trip, and words without a question mark stay words', async () => {
   await later(['Dentist today at 9:45 am'], '', [['Am I free now?', 'Now: nothing is planned. Next: Dentist, today, 09:45.']]); await withEvents(['2026-12-30', '2026-12-31', '2027-01-01'].map((d) => event(`g${d}`, 'Goa trip', d)), [['When is the trip?', 'Goa trip: Wednesday to Friday.']]);
-  const { askedDays } = await import('../../assistant/src/own-days.ts'); for (const s of ['Busy between 2 and 5 on Thursday', 'Free on Friday after 5', 'When is lunch, ask Kiran']) assert.equal(askedDays(s, MON, `${MON}T09:00`), undefined, s);
+  const { askedDays } = await import('../../assistant/src/asked-days.ts'); for (const s of ['Busy between 2 and 5 on Thursday', 'Free on Friday after 5', 'When is lunch, ask Kiran']) assert.equal(askedDays(s, MON, `${MON}T09:00`), undefined, s);
 });
 test('the list under an answer has everything that the answer names, or there is none', async () => {
   const listed = async (told: string[], q: string) => { using l = await life(told); return ((await l.say(q)).lists ?? []).flatMap((g) => g.rows.map((r) => `${r.name} ${r.right ?? ''}`)); };

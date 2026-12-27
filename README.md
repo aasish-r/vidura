@@ -31,5 +31,9 @@ Each state three times: `phone-light`, `phone-dark`, `wide`.
 | `21-it-takes-10-hours` | "It takes 10 hours", said next, is about the accounts |
 | `22-not-understood` | A sentence that was not understood is named, and "It fits" is not said |
 | `23-undo-said` | "undo" after Ravi was told |
+| `24-longer-offered` | "Nothing moves and nothing is late if you work one more hour a day until Thursday 24." |
+| `25-longer-taken` | The same way, tapped: the longer days |
+| `26-a-limit-in-the-way` | A limit of 9 hours keeps it from being offered, and can be changed there |
+| `27-the-hours-of-work` | The page "Work", with the two limits |
 
 Pictures 10 to 15 are of `build/look-waits`, an empty app and the real clock of the day. 16 to 19 are of `build/look-empty`, with the lead's four changes in it.

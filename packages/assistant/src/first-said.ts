@@ -21,7 +21,7 @@ const OF_MONEY = new RegExp(`^(?:${SUM}(?: ${STATE})?|${STATE}(?: ${SUM})?)$`, '
 /** Vidura sends, books and orders nothing, and the answer says so (outward.ts). It is a thing to remember like any other. "Pay" stays out: a payment may be meant that was made. */
 const ERRAND = /^(?:please )?(?:text|message|email|whatsapp|write to|reply to|book|order) (?!(?:id|no|number|cancel\p{L}*|status|refund|kiya|kar\p{L}*|is|was|came|has|arriv\p{L}*|from|about|me|you|it|that|them|him|her|book|club|shop|fair)(?!\p{L}))\p{L}[\p{L}\p{M}\p{N}'’ &-]{1,80}$/iu;
 /** A piece that turns another one round, or leans on it. Then none of them is filed. */
-const LEANS = /^(?:but|except|not|no|cancel|unless|if|only|instead|then|or|never|don['’]?t|wait|actually|sorry|maybe|because|so|lekin|magar|par|nahi|mat)(?!\p{L})|(?<!\p{L})(?:it|that|this|them|those|these|same|both|either)(?!\p{L})/iu;
+const LEANS = /^(?:(?:an? )?(?:half|quarter)(?: an?| past| to)? (?:hours?|\p{L}+)$(?<!paid|due|left|pending)|(?:an? )?quarter$|(?:about |around |\p{L}+ |\d+ )(?:hours?|hrs?|minutes?|mins?)(?!\p{L}))|^(?:but|except|not|no|cancel|unless|if|only|instead|then|or|never|don['’]?t|wait|actually|sorry|maybe|because|so|lekin|magar|par|nahi|mat)(?!\p{L})|(?<!\p{L})(?:it|that|this|them|those|these|same|both|either)(?!\p{L})/iu;
 /** Hindi, German and the rest begin with the same words and mean something else: "order cancel hua", "Text für die Karte". */
 const FOREIGN = /[^ -~’]|(?<!\p{L})(?:k[aeio]|ko|se|mein|hai|hain|hua|hui|gay[aei]|kiya|karn[aei]|kholn[aei]|dena|bhejna|der|die|das|den|dem|schreiben|para|pour|per|una?)(?!\p{L})|\d{5}/iu;
 /** How often, in more than the plain ways: the day that is read of it would be one of many (each-day.ts reads them, for a sentence of its own). */

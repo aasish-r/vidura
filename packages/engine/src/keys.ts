@@ -80,8 +80,8 @@ export interface KeysOf {
   invite: { get(): string | undefined; set(code: string | undefined): void };
   /** The key on paper that was made here and is not confirmed yet. */
   eight: { get(): Eight | undefined; set(e: Eight | undefined): void };
-  /** The server said what it has opened for this vault (opens.ts). */
-  opens(words: string[]): void;
+  /** The server said what it has opened for this vault (opens.ts). Back come the words that are new here. */
+  opens(words: string[]): string[];
   /** This device is in a vault now, or something was let in or taken out. */
   changed(what: 'joined' | 'ring'): void;
   /** Is this way in on this device and nowhere else, or does its keeper have a second copy? Written down beside its name. */
@@ -135,7 +135,7 @@ export function keysOf(o: KeysOf) {
 
   async function begin(code: string): Promise<KeyBack> {
     // Whoever has a vault already may have been given a code that opens something for it. Any other code does nothing here, and is not used up.
-    const v = await o.vault(); if (v.account.vault) { const r = await v.account.call('opens', { code }).catch(() => undefined); if (r && 'no' in r) { o.invite.set(undefined); return { ok: true }; } if (r) o.opens(r.opens); o.invite.set(r ? undefined : code); return r?.opens.includes('medicines') ? { ok: true, line: L.medicines.open } : { ok: true }; }
+    const v = await o.vault(); if (v.account.vault) { const r = await v.account.call('opens', { code }).catch(() => undefined); if (r && 'no' in r) { o.invite.set(undefined); return { ok: true }; } const more = r ? o.opens(r.opens) : []; o.invite.set(r ? undefined : code); const line = [more.includes('medicines') ? L.medicines.open : '', more.includes('choices') ? K.choices : ''].filter(Boolean).join(' '); return { ok: true, ...(line ? { line } : {}) }; }
     o.invite.set(code);
     try { await v.account.begin(code); } catch (e) {
       if (e instanceof Offline || e instanceof Resting) return { ok: true, line: K.inviteWaits };

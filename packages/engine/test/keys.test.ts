@@ -106,6 +106,16 @@ test('the page asks for two things at once when it opens: the link begun in one 
 test('what was said a moment ago is said to be waiting, until the server has it', async () => {
   const { a } = await begun(); assert.match((await status(a)).copy!, /^Last locked copy/); await write(a, 'Just now'); const s = await status(a); assert.equal(s.sync, 'waiting'); assert.doesNotMatch(s.copy!, /^Last locked copy/); await round(a); assert.match((await status(a)).copy!, /^Last locked copy/); assert.equal((await status(a)).sync, 'synced');
 });
+test('a link with choices opens them for records that are here already, says so once, and another device hears it from the server', async () => {
+  const { t, a } = await begun(), costumes = 'Can I say yes to forty costumes?', closed = /I do not help with choices yet/; t.answer = () => ({ out: { acts: [{ do: 'choice', what: 'forty costumes', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } });
+  await a.e.run({ do: 'connect', source: 'model', on: true }); assert.match((await a.e.say(costumes)).line!, closed); assert.equal((await ok(a, { step: 'invite', code: t.server.invite() })).line, undefined); assert.match((await a.e.say(costumes)).line!, closed, 'an ordinary link');
+  const code = t.server.invite(30, ['choices']); assert.match((await ok(a, { step: 'invite', code })).line!, /^You can ask me about choices now/); assert.doesNotMatch((await a.e.say(costumes)).line ?? '', closed); assert.equal((await ok(a, { step: 'invite', code })).line, undefined, 'nothing new the second time');
+  assert.equal(a.e.ctx().medicines, 'closed'); const f = new Finger(); await lockIt(a, f); await round(a); const b = t.device('Laptop'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); await b.e.idle(); assert.doesNotMatch((await b.e.say(costumes)).line ?? '', closed);
+});
+test('the device that began the records never says that they are on their way: not with a key at Google, and not before the first copy', async () => {
+  const t = new Town(), f = new Finger(), a = t.device('Chrome', { own: 'google' }), call = a.joins.transport.call.bind(a.joins.transport); a.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { if (name === 'pull') throw new Offline('late'); return call(name, body, token); }) as never;
+  await step(a, { step: 'invite', code: t.server.invite() }); await ok(a, { step: 'passkey', made: f.touch((await ok(a, { step: 'ask' })).ask!), google: true }); const s = await status(a); assert.deepEqual([s.first, s.start, s.sync], [true, 'hello', 'offline']); assert.doesNotMatch((await a.e.once('day', { day: '2026-12-17' })).empty ?? '', /on their way/); assert.equal((await a.e.once('sealed', {})).none, 'Nothing is sealed yet.');
+});
 test('in, but the records have not come: nothing here says that there is nothing, until they are here', async () => {
   const { t, a, f } = await begun(), { paper } = await ok(a, { step: 'paper' }); await touchPaper(a, paper!); assert.ok((await a.e.run({ do: 'seal', kind: 'pan', value: 'ABCPE1234F' })).ok); await round(a);
   const b = t.device('Firefox'), call = b.joins.transport.call.bind(b.joins.transport); let held = true; b.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { if (held && name === 'pull') throw new Offline('late'); return call(name, body, token); }) as never;
@@ -700,4 +710,11 @@ test('the first key at Google is no news, and every later one is news: what the 
   const b = t.device('Pixel 9', { own: 'google' }); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(a, b, a); assert.deepEqual([(await status(a)).bell, await line(a)], [1, 'One thing is new. Please look at it below.']); a.e.stop(); b.e.stop();
   // The same key, made an hour after the beginning, may have been somebody with the phone in the hand.
   const l = await begun({ own: 'google' }); l.t.time += 3_600_000; await google(l.a, l.f); assert.equal((await status(l.a)).bell, 1); assert.match((await line(l.a))!, /^One thing is new/); l.a.e.stop();
+});
+test('a calendar that the phone reads stands on the web page of the same person too: on its day, and as read by the phone (#140)', async () => {
+  const { t, a, f } = await begun(), line = async () => (await a.e.once('reads', {})).line, row = async () => (await a.e.once('reads', {})).rows.find((r) => r.source === 'calendar')!; await lockIt(a, f); assert.match(await line(), /^Here, your calendar at Google, and what you hand over\. Only the phone app can read sleep, steps and screen time\./);
+  const p = t.device('Pixel 9', { web: false, phone: true }); await ok(p, { step: 'enter', with: f.touch((await ok(p, { step: 'ask' })).ask!) }); await p.e.run({ do: 'connect', source: 'calendar', on: true }); const at = Date.parse('2026-12-18T16:00:00+05:30');
+  await p.e.take([{ id: 'calendar@1', at: t.time, source: 'calendar', kind: 'events', body: { from: t.time, to: t.time + 60 * DAYS, events: [{ id: 'x', title: 'Dentist', calendar: 'Family', from: at, to: at + 36e5 }] } }], async () => null); await round(p, a);
+  assert.match(JSON.stringify(await a.e.once('day', { day: '2026-12-18' })), /"name":"Dentist"[^{}]*"tone":"theirs"|"tone":"theirs"[^{}]*"name":"Dentist"/, 'on its day'); const r = await row(); assert.match(r.note, /^Read by your phone/); assert.deepEqual([r.came, r.can, r.google], [true, false, undefined], 'so the page offers no second way beside it');
+  assert.match(await line(), /^Here, your calendar, which your phone reads, and what you hand over\. Only the phone app can read sleep/);
 });

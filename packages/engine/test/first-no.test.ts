@@ -47,7 +47,7 @@ test('a question that nobody answers is no silence: the phone rings with it at e
   }
 });
 test('a no about a medicine is no dose and no question: nothing is filed, nothing is offered, and that nothing rings is said', async () => {
-  for (const [said, line] of [['no tomar la pastilla a las 8', /Nothing rings/], ['na goli lena 8 baje', /kuch nahi bajega/], ['I have no tablet at 6', /Nothing rings/], ['Doctor said stop the thyroid tablet at 6', /Nothing rings/], ['Remind me not to take my BP tablet at 9 pm', /Nothing rings/]] as const) {
+  for (const [said, line] of [['no tomar la pastilla a las 8', /No suena nada/], ['na goli lena 8 baje', /kuch nahi bajega/], ['I have no tablet at 6', /Nothing rings/], ['Doctor said stop the thyroid tablet at 6', /Nothing rings/], ['Remind me not to take my BP tablet at 9 pm', /Nothing rings/]] as const) {
     const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); assert.match(t.line ?? '', line, said); assert.deepEqual([t.question, t.unread, doses(e), e.store.things('task').length], [undefined, undefined, [], 0], said); assert.deepEqual(await ringing(e), [], said);
   }
 });

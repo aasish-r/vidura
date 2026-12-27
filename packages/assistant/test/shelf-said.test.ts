@@ -5,9 +5,9 @@ import { own } from '../../../tools/safe/own-time.ts';
 import type { SharedWith } from '../src/hands.ts';
 import { mayGo, shelfSaid } from '../src/shelf-said.ts';
 
-const thing = (id: string, name: string, o: object = {}) => ({ id, role: 'task' as const, name, done: false, made: '2026-12-26T09:00', ...o }), me = { name: 'Meera', me: true };
-const FAMILY: SharedWith = { id: 'a', name: 'The family', people: [me, { name: 'Arjun' }, { name: 'Kiran' }], items: [thing('1', 'Milk'), thing('2', 'Car papers', { role: 'known', text: 'In the blue folder' }), thing('4', 'Bread', { done: true })] }, CAKE: SharedWith = { id: 'b', name: 'Birthday', people: [me, { name: 'Arjun' }], items: [thing('3', 'Order the cake')] };
-const said = (s: string, all = [FAMILY, CAKE]): string => { const d = shelfSaid(s, all); if (!d) return ''; if (d.do === 'call') return `call ${d.on.name} ${d.as}`; if (d.do === 'list') return `list ${d.on.map((x) => x.name).join('/')}`; return 'on' in d ? `${d.do}${d.on.sure ? '' : '?'} ${d.on.all.map((x) => x.name).join('/')}: ${'things' in d ? `${d.role} ${d.things.join('|')}` : 'what' in d ? d.what : ''}`.trim() : `${'how' in d ? d.how : d.do}: ${d.of.map((x) => x.thing.name).join('|')}`; };
+const thing = (id: string, name: string, o: object = {}) => ({ id, role: 'task' as const, name, done: false, made: '2026-12-26T09:00', ...o }), me = { id: 'who:me', name: 'Meera', me: true };
+const FAMILY: SharedWith = { id: 'a', name: 'The family', people: [me, { id: 'who:arjun', name: 'Arjun' }, { id: 'who:kiran', name: 'Kiran' }], items: [thing('1', 'Milk'), thing('2', 'Car papers', { role: 'known', text: 'In the blue folder' }), thing('4', 'Bread', { done: true })] }, CAKE: SharedWith = { id: 'b', name: 'Birthday', people: [me, { id: 'who:arjun', name: 'Arjun' }], items: [thing('3', 'Order the cake')] };
+const said = (s: string, all = [FAMILY, CAKE]): string => { const d = shelfSaid(s, all); if (!d) return ''; if (d.do === 'call') return `call ${d.on.name} ${d.as}`; if (d.do === 'list') return `list ${d.on.map((x) => x.name).join('/')}`; if (d.do === 'askone') return `ask${d.sure ? '' : '?'} ${d.ways.map((x) => `${x.name} in ${x.on.name}${x.thing ? `, ${x.thing.name}` : ''}`).join('/')}: ${d.what}`; return 'on' in d ? `${d.do}${d.on.sure ? '' : '?'} ${d.on.all.map((x) => x.name).join('/')}: ${'things' in d ? `${d.role} ${d.things.join('|')}` : 'what' in d ? d.what : ''}`.trim() : `${'how' in d ? d.how : d.do}: ${d.of.map((x) => x.thing.name).join('|')}`; };
 
 test('what says with whom, or names what stands there, is about the shelf', () => {
   for (const [s, is] of [
@@ -27,4 +27,15 @@ test('everything else goes its usual way, and without a shelf all of it does', (
 test('what is about a body, about money or a secret is not for others, and a long sentence is read at once', () => {
   for (const s of ['Metformin is in the drawer', 'I take Metformin at 8', 'I take Xyzol every morning', 'my tablet is in the drawer', 'the rent is ₹20,000', 'my salary came', 'my sugar was 142', 'card 4111 1111 1111 1111']) assert.equal(mayGo(s), false, s); assert.equal(mayGo('Bring Zyx', [{ name: 'Zyx' }]), false); for (const s of ['The school is shut on Friday', 'Buy two litres of milk', 'The plumber comes at 9']) assert.equal(mayGo(s), true, s);
   for (const w of ['tell ', 'add ', 'to ', 'the family ', ' ', 'and ', ', ', 'family ko ', 'take ', 'milk ']) { const from = own(); shelfSaid(`Tell the family ${w.repeat(Math.floor(1100 / w.length))}`, [FAMILY, CAKE]); mayGo(w.repeat(Math.floor(1100 / w.length))); assert.ok(own() - from < 1000, w); }
+});
+
+test('"Ask Kiran to take the milk": one person, a thing that stands there or a new one, and never a guess in which group', () => {
+  for (const [s, is] of [
+    ['Ask Kiran to take the milk', 'ask Kiran in The family, Milk: Take the milk'], ['Ask Arjun to order the cake', 'ask Arjun in Birthday, Order the cake: Order the cake'], ['Please ask Arjun if he can get milk', 'ask Arjun in The family, Milk: Get milk'], ['Kiran ko bolo milk le aaye', 'ask Kiran in The family, Milk: Milk le aaye'],
+    ['Ask Kiran to call the school', 'ask? Kiran in The family: Call the school'], ['Ask Arjun to book the hall', 'ask? Arjun in The family/Arjun in Birthday: Book the hall'],
+    // Nobody in a group is called so, or nobody is asked for anything: it goes its usual way.
+    ['Ask Neha to take the milk', ''], ['Ask the doctor about the milk', ''], ['Ask Kiran about the milk', ''], ['Did I ask Kiran to take the milk?', ''], ['Ask me to take the milk', ''],
+  ] as const) assert.equal(said(s), is, s);
+  assert.equal(said('Ask Arjun to book the hall', [CAKE]), 'ask Arjun in Birthday: Book the hall', 'a group of two is the two');
+  const two = { ...FAMILY, people: [...FAMILY.people, { id: 'who:other', name: 'Kiran' }] }; assert.equal(said('Ask Kiran to take the milk', [two]), '', 'two of that name in one group: nobody is guessed');
 });

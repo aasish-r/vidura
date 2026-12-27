@@ -57,3 +57,8 @@ test('after a no on the phone the row offers Connect again, which leads to the p
 test('a phone without a health hub says that it has none', async ({ page }) => {
   await phone(page, { answers: 'cannot' }); await connect(page).click(); await expect(health(page)).toContainText('This phone has none.'); await expect(health(page).getByText('On', { exact: true })).toHaveCount(0);
 });
+
+test('in the app the line on the week asks for the phone’s own calendar, and goes once it was asked', async ({ page }) => {
+  await phone(page, { there: ['calendar'] }); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('Dinner tomorrow at 8 pm'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); await page.evaluate(() => { location.hash = '#/'; }); const line = page.getByRole('region', { name: /See the meetings/ }); await expect(line).toContainText('See the meetings from your phone’s calendar here too.'); await expect(line).not.toContainText('Google');
+  await line.getByRole('button', { name: 'Connect' }).click(); await expect.poll(async () => (await played(page)).asked).toEqual(['calendar']); await expect(line).toHaveCount(0); await expect(page.locator('.calendar-read')).toHaveCount(0);
+});

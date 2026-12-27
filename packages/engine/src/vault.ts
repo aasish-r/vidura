@@ -61,6 +61,8 @@ export interface Vault {
   guests: typeof GUESTS;
   /** The number of a device that is in. */
   devOf(holder: Id): number | undefined;
+  /** What a closed phone needs to see that something is new (news.ts), and up to where this device has it all. */
+  reading(): { token: string; space: Uint8Array; epoch: number; key: Uint8Array; after: number } | undefined;
   /** Leaves hours for a browser, or takes them away, and says which wait there now. undefined: nothing is to ring in it, or the server said no. */
   remind(what: In<'remind'>): Promise<number[] | undefined>;
   /** The server's key, which a browser asks for before it may ring. */
@@ -157,6 +159,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     stopped() { const why = stopped(); return why && said(why); },
     odd: () => [...sync?.odd ?? []].flatMap(([dev, at]) => { const id = account.holderOf(tagOf(dev)); return id === undefined ? [] : [{ id, at }]; }),
     devOf: (holder) => { const { ring } = account.lock; return ring.members.has(holder) ? ring.joined.get(holder) : undefined; },
+    reading() { const r = !over && account.reading; return r && sync ? { ...r, after: sync.cursor } : undefined; },
     async remind(what) { const r = await account.call('remind', what); return 'no' in r ? undefined : r.waits; }, async pushKey() { const r = await account.call('pushKey', {}); return 'no' in r ? undefined : r.key; }, async reach(url) { return !('no' in await account.call('endpoint', { url })); },
     files() { open(); return { sync: sync!, account }; },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),

@@ -58,8 +58,6 @@ const PARTS: Part[] = [
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 11_500 },
   { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, most: 3_000 },
   { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, most: 40_000 },
-  { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 46_000 },
-  { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It goes back to 68 or lower with the ledger and the body out of Track (issue 142).
   // 74 and not 73 since 27 December 2026: a file is opened, seen and saved on a line's own page too (#127).
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 74_000, quiet: true },
@@ -82,7 +80,6 @@ const PARTS: Part[] = [
   { what: WISH, when: 'with the first sentence', is: /^wish-(?!end-)/, most: 50_000, files: 2 },
   { what: 'a wish that ends a longer sentence', when: 'when a sentence has more than one part', is: /^wish-end-/, most: 3_000, without: [WISH] },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 68_000, files: 0, without: [PAPER, GATE, WISH] },
-  { what: 'the same in five languages', when: 'when it is told or asked in one of the five', is: /^labs-in-five-/, most: 5_000 },
   { what: "all of today's tablets", when: 'when that is the answer to the question', is: /^todays-/, most: 3_000, without: [PAPER, GATE, DOSE, 'which dose of today is meant'] },
   { what: 'a sentence that waited', when: 'when it is read once more', is: /^again-/, most: 4_000, without: [PAPER, GATE, DOSE] },
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 15_000 },
@@ -122,7 +119,6 @@ const PARTS: Part[] = [
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 5_000, without: [PAPER, GATE] },
   { what: LAST, when: 'when a sentence says a day', is: /^last-day-/, most: 13_000 },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE, LAST] },
-  { what: 'the small words around an answer in five languages', when: 'with the sentences in them', is: /^around-in-five-/, most: 6_000 },
   { what: 'what "undo" means', when: 'when it is said', is: /^take-back-/, most: 5_000 },
   { what: 'more words of five languages', when: 'when a sentence looks like one of the five', is: /^more-words-/, most: 9_000 },
   { what: 'questions about Vidura itself, and who has not paid', when: 'when a sentence may ask one', is: /^asked-of-me-/, most: 12_000, without: [GATE] },

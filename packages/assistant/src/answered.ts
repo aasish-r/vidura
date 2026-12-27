@@ -1,7 +1,6 @@
 // What a question is answered with: a choice that is weighed, or what the records say. It was a part of turn.ts, and uses what stands there.
 // A file of its own, fetched when somebody asks. When it does not come nothing is answered, and that is said: danger was looked for before, and waits for no file.
 import type { Day } from '@vidura/core';
-import { CLAIMED } from './abroad.ts';
 import type { Deed, Query } from './acts.ts';
 import { confirm, plainVoice } from './confirm.ts';
 import type { Answer, Hands, Looked } from './hands.ts';
@@ -17,11 +16,11 @@ import { firstNames, owned } from './whose.ts';
 
 /** English, Hindi, and the five in the order of CLAIMED. They stand here and not with the others, because only this answer needs them. No native speaker has read them. */
 const YET = {
-  cannotWeighYet: ['I cannot weigh this yet: it has a last day and no hour of its own.', 'Ise abhi tolna mushkil hai: iska aakhri din hai, par apna koi samay nahi.', 'Todavía no puedo sopesar esto: tiene un último día y ninguna hora propia.', 'Ainda não consigo pesar isto: tem um último dia e nenhuma hora própria.', "Je ne peux pas encore peser cela : il y a un dernier jour, mais pas d'heure.", 'Das kann ich noch nicht abwägen: Es hat einen letzten Tag und keine eigene Uhrzeit.', 'Non posso ancora soppesarlo: ha un ultimo giorno e nessun orario.'],
-  shallAdd: ['Shall I add it? {thing}', 'Jod dun? {thing}', '¿Lo añado? {thing}', 'Quer que eu acrescente? {thing}', "Je l'ajoute ? {thing}", 'Soll ich es eintragen? {thing}', 'Lo aggiungo? {thing}'],
-  dueToo: ['Due by then as well: {things}.', 'Tab tak yeh bhi hai: {things}.', 'Para entonces también: {things}.', 'Até lá também: {things}.', "D'ici là aussi : {things}.", 'Bis dahin auch: {things}.', 'Entro allora anche: {things}.'],
+  cannotWeighYet: 'I cannot weigh this yet: it has a last day and no hour of its own.',
+  shallAdd: 'Shall I add it? {thing}',
+  dueToo: 'Due by then as well: {things}.',
 };
-const yet = (k: keyof typeof YET, v: Voice, slots: Record<string, string> = {}): string => YET[k][v.other ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0].replace(/\{(\w+)\}/g, (_, x: string) => slots[x] ?? '');
+const yet = (k: keyof typeof YET, v: Voice, slots: Record<string, string> = {}): string => YET[k].replace(/\{(\w+)\}/g, (_, x: string) => slots[x] ?? '');
 /** It has a last day and no hour of its own. Where it would go nobody here can work out yet, so that is said, with what is known, and what was said of it is kept (#143). */
 async function notYet(q: Query, h: Hands, a: Answer, v: Voice, first: string): Promise<Answer> {
   const { said: _, do: __, last: ___, mine: ____, took: _____, ...it } = q, deed: Deed = { ...it, do: 'task' }, due = await h.due?.(q.when.untilDay!) ?? [], day = (d: Day) => h.f.day(d, { from: h.me.today });

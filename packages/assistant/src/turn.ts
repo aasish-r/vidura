@@ -16,7 +16,6 @@ import { type Answer, type Asks, type Hands, type Me, type Medicine, type MustNo
 import { english, named, wordsFor } from './tongues.ts';
 import { type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
-import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, theirVoice, type Voice, readyFor, voiceFor, setChoice } from './lines.ts';
 import { asPerson } from './who.ts';
 import type { Beside } from './right-one.ts';
@@ -53,14 +52,14 @@ import { grief, lines, tender } from './tender.ts';
 import { LISTED, partOfIt } from './listed.ts';
 
 /** A PAN opens papers here, and a door, a locker or a bike has a code that somebody has to look up. Only these may be offered a place under Sealed. The PIN of a card, a password and a code that works once are blanked and kept nowhere. */
-const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
-  pan: { en: 'a PAN', hi: 'PAN', seal: true }, card: { en: 'a card number', hi: 'card number', seal: false }, aadhaar: { en: 'an Aadhaar number', hi: 'Aadhaar number', seal: false },
-  tax: { en: 'a tax number', hi: 'tax number', seal: false }, code: { en: 'a code or a PIN', hi: 'code ya PIN', seal: false }, password: { en: 'a password', hi: 'password', seal: false },
-  lock: { en: 'the code of a lock', hi: 'taale ka code', seal: true },
-  passport: { en: 'a passport number', hi: 'passport number', seal: false }, voter: { en: 'a voter ID number', hi: 'voter ID number', seal: false }, gst: { en: 'a GST number', hi: 'GST number', seal: false },
+const SEALED: Record<SealedKind, { en: string; seal: boolean }> = {
+  pan: { en: 'a PAN', seal: true }, card: { en: 'a card number', seal: false }, aadhaar: { en: 'an Aadhaar number', seal: false },
+  tax: { en: 'a tax number', seal: false }, code: { en: 'a code or a PIN', seal: false }, password: { en: 'a password', seal: false },
+  lock: { en: 'the code of a lock', seal: true },
+  passport: { en: 'a passport number', seal: false }, voter: { en: 'a voter ID number', seal: false }, gst: { en: 'a GST number', seal: false },
 };
 /** "A code or a PIN", in the language of the sentence. */
-export const secretKind = (v: Voice): string => abroad(KINDS, 'code', v.other) ?? (v.lang === 'hi' ? SEALED.code.hi : SEALED.code.en);
+export const secretKind = (_v?: Voice): string => SEALED.code.en;
 /** Danger, also by the name of a medicine that only the records know. Before a model is asked and before anything is filed. */
 /** The gate before a medicine and the words for its days come when a medicine is spoken of, and what weighs a choice or tells from the records when one of the two is asked. No opening pays for them. */
 /** For somebody who has a medicine on record those rules are fetched with the others, before a sentence waits for them. */
@@ -74,7 +73,7 @@ const emptyBoxes = async (me: Me): Promise<typeof import('./empty-box.ts') | und
 /** Several days in one sentence, and a day of the month that is asked for (#149). */
 export const eachDays = () => import('./each-day.ts');
 const ifDays = () => eachDays().catch(() => undefined);
-export const gate = () => import('./gate.ts'), stops = () => import('./stops.ts'), meantOf = () => import('./who-meant.ts'), stands = () => import('./silent.ts'), daysSaid = () => import('./days-said.ts'), keptDays = () => import('./keeps-days.ts'), paidAgain = () => import('./said-again.ts'), speak = async () => { const [words, own] = await Promise.all([import('./speak.ts'), import('./choice-lines.ts')]); setChoice(own.CHOICE, own.CHOICE_FIVE); words.setCosts(own.COSTS); return words; }, doseSaid = () => import('./dose-said.ts'), /** Which dose of today somebody means. It comes with the first medicine that is marked; if it cannot come, nothing is marked. */ doseTurns = () => import('./dose-turn.ts'), takenRules = () => import('./said-taken.ts').catch(() => undefined);
+export const gate = () => import('./gate.ts'), stops = () => import('./stops.ts'), meantOf = () => import('./who-meant.ts'), stands = () => import('./silent.ts'), daysSaid = () => import('./days-said.ts'), keptDays = () => import('./keeps-days.ts'), paidAgain = () => import('./said-again.ts'), speak = async () => { const [words, own] = await Promise.all([import('./speak.ts'), import('./choice-lines.ts')]); setChoice(own.CHOICE); words.setCosts(own.COSTS); return words; }, doseSaid = () => import('./dose-said.ts'), /** Which dose of today somebody means. It comes with the first medicine that is marked; if it cannot come, nothing is marked. */ doseTurns = () => import('./dose-turn.ts'), takenRules = () => import('./said-taken.ts').catch(() => undefined);
 /** Which thing is meant that somebody moves, ends or puts right, and which of its days. Only such a sentence needs it, and one that says how often. When it does not come nothing is changed, as without the days that were said. */
 export const rightOne = () => import('./right-one.ts');
 /** Which of its days, which question is about nothing, and what a question is answered with. When one of them does not come nothing is changed and nothing is answered, and it is said. */
@@ -168,7 +167,7 @@ export async function answered(said: string, h: Hands): Promise<Answer> {
   // Somebody may be in danger, and no reader will see this sentence. The page comes, with the number blanked.
   if (caught && goodbye(text, h.me)) return care(keep, h, v);
   if (caught) {
-    const k = SEALED[caught.kind], kind = abroad(KINDS, caught.kind, v.other) ?? (v.lang === 'hi' ? k.hi : k.en);
+    const k = SEALED[caught.kind], kind = k.en;
     return { ...nothing(keep), state: 'stopped', line: [say(k.seal ? 'sealedCaught' : 'secretCaught', { kind }, quiet), ...(caught.kind === 'code' || caught.kind === 'password' ? [say('sayAgain', {}, quiet)] : [])].join(' '), sealed: { name: kind, seal: k.seal }, ...(inDoubt(text) ? { doubt: true as const } : {}) };
   }
   const abroad0 = h.me.noting ? undefined : await elsewhere(text, h, v, keep); if (abroad0) return abroad0;
@@ -650,7 +649,7 @@ export const fresh = (h: Hands) => h.f.clock(wallAt((Math.floor(instant(h.me.now
 // ---- From acts to deeds
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-const thisOne = (v: Voice) => THIS[(CLAIMED as readonly string[]).indexOf(v.other ?? '')] ?? (v.lang === 'hi' ? 'yeh' : 'this');
+const thisOne = (_v?: Voice) => 'this';
 export interface Plan { /** Of several things, the words that say when each of them is, by its name. */ own?: Map<string, string>; deeds: Deed[]; queries: Query[]; cannot: Act[]; question?: NonNullable<Answer['question']>; asksMedicine?: true; unmarked?: string[]; everyDay?: Deed; line?: string; also?: { thing: string; day: string }[]; over?: string; /** What was to be ended and is not on the list: said beside what was done (proposal 068). */ absent?: string[]; /** Words of which nothing was done, while something else in the sentence was. */ lost?: string; /** A part of the rules could not be fetched, so nobody looked whether the reader left something out. */ unlooked?: true; undo?: true; now?: true; help?: Act }
 const IT = /^(it|that|this|this one|that one|the last one|isko|ise|usko|use|woh|wo|yeh|ye|isse|eso|isso)?$/i;
 

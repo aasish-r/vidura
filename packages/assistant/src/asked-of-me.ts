@@ -3,22 +3,15 @@
 import { flat } from './guard.ts';
 import { later } from './later.ts';
 import { spoken, type Voice } from './lines.ts';
-import type { Row } from './abroad.ts';
-import { abroad } from './abroad.ts';
 
 /** NOBODY WHO GREW UP WITH THESE LANGUAGES HAS READ THEM YET. Never "nobody sees it" alone: whoever holds the open device does, and what leaves it stands on the page that opens. */
 export const OF_ME_LINES = {
-  onlyYou: { en: 'Only you see what you write here, and whoever holds your device while it is open. What leaves this device, and when, stands here.', hi: 'Yahan likha hua sirf aap dekhte hain, aur woh jiske haath mein aapka khula device ho. Is device se kya aur kab bahar jaata hai, yahan likha hai.' },
+  onlyYou: { en: 'Only you see what you write here, and whoever holds your device while it is open. What leaves this device, and when, stands here.' },
   /** For somebody who shares something. */
-  andGroups: { en: 'What you put into a group, its people see too.', hi: 'Jo aap kisi group mein daalte hain, use us group ke log bhi dekhte hain.' },
-  fromYou: { en: 'I know only what you told me, handed me or let me read. What I know about you stands here, and where it came from.', hi: 'Mujhe sirf wahi pata hai jo aapne bataya, diya ya padhne diya. Aapke baare mein jo pata hai woh yahan hai, aur kahan se aaya, yeh bhi.' },
-} as const satisfies Record<string, { en: string; hi: string }>;
-export const OF_ME_FIVE: Record<keyof typeof OF_ME_LINES, Row> = {
-  onlyYou: ['Lo que escribes aquí solo lo ves tú, y quien tenga tu dispositivo abierto en la mano. Aquí está qué sale de este dispositivo y cuándo.', 'O que você escreve aqui só você vê, e quem estiver com o seu aparelho aberto na mão. Aqui está o que sai deste aparelho e quando.', "Ce que vous écrivez ici, vous seul le voyez, avec quiconque tient votre appareil ouvert. Ce qui quitte cet appareil, et quand, se trouve ici.", 'Was du hier schreibst, siehst nur du, und wer dein Gerät offen in der Hand hat. Was dieses Gerät verlässt und wann, steht hier.', 'Quello che scrivi qui lo vedi solo tu, e chi ha in mano il tuo dispositivo aperto. Che cosa esce da questo dispositivo, e quando, è scritto qui.'],
-  andGroups: ['Lo que pones en un grupo lo ve también su gente.', 'O que você põe em um grupo, as pessoas dele também veem.', 'Ce que vous mettez dans un groupe, ses membres le voient aussi.', 'Was du in eine Gruppe legst, sehen auch ihre Leute.', 'Quello che metti in un gruppo lo vedono anche le sue persone.'],
-  fromYou: ['Solo sé lo que me has contado, me has dado o me has dejado leer. Lo que sé de ti está aquí, y de dónde viene.', 'Só sei o que você me contou, me deu ou me deixou ler. O que sei sobre você está aqui, e de onde veio.', "Je ne sais que ce que vous m'avez dit, donné ou laissé lire. Ce que je sais de vous se trouve ici, et d'où cela vient.", 'Ich weiß nur, was du mir erzählt, gegeben oder zu lesen erlaubt hast. Was ich über dich weiß, steht hier, und woher es kommt.', 'So solo quello che mi hai detto, dato o lasciato leggere. Quello che so di te è qui, e da dove viene.'],
-};
-export const sayOfMe = (key: keyof typeof OF_ME_LINES, v: Voice): string => spoken(abroad(OF_ME_FIVE, key, v.other) ?? OF_ME_LINES[key][v.lang === 'hi' && !v.other ? 'hi' : 'en'], {}, v);
+  andGroups: { en: 'What you put into a group, its people see too.' },
+  fromYou: { en: 'I know only what you told me, handed me or let me read. What I know about you stands here, and where it came from.' },
+} as const satisfies Record<string, { en: string }>;
+export const sayOfMe = (key: keyof typeof OF_ME_LINES, v: Voice): string => spoken(OF_ME_LINES[key].en, {}, v);
 
 const WHO = "(?:[\\p{L}'-]+ ){1,3}?", MINE = '(?:notes|words|records|things|entries|sentences|answers)';
 /** `ask`: only with a question mark, because without one it tells something: "Julio ve esto". */

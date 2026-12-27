@@ -13,10 +13,9 @@ import type { GroupBack, GroupFrom, GroupStep } from './views/groups.ts';
 
 export type { Device, Offer } from './views/first.ts';
 export type { Drawing } from './views/track.ts';
-export type { KeyBack, KeyStep, Touched } from './keys.ts';
-export type { GroupBack, GroupFace, GroupFrom, GroupPerson, GroupPoint, GroupRow, GroupStep } from './views/groups.ts';
+export type { KeyBack, KeyStep } from './keys.ts';
+export type { GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, GroupStep } from './views/groups.ts';
 
-export type { Views } from './views/index.ts';
 export type ViewName = keyof Views;
 export type In<K extends ViewName> = Views[K]['in'];
 export type Out<K extends ViewName> = Views[K]['out'];

@@ -1,6 +1,6 @@
 // A payment that comes again and is on record already (proposal 045, #96). Filed once more it would be counted twice, and two salaries make a purchase fit that does not.
 // The same again writes nothing. Another sum, or other days, is asked and never done in silence: two flats have two rents.
-import { addDays, type Day, type Often } from '@vidura/core';
+import type { Day, Often } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { cap, daysText, whenText } from './confirm.ts';
 import type { Asks, Hands, Option, Paying } from './hands.ts';

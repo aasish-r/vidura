@@ -1,6 +1,6 @@
 // The last two weeks of focus, for the page of Time (#191): hours, how often something pulled, the reasons counted, and one thing to try. No score, no comparison and no blame.
 // A sentence about a pattern needs two weeks and five answers, and one reason that is more than half of them. Not answered is unknown, and is counted as no reason.
-import { addDays, type Day, focusOf, type Happening, pullOf, pulls, type Rec, type Thing } from '@vidura/core';
+import { addDays, focusOf, type Happening, pullOf, pulls, type Rec, type Thing } from '@vidura/core';
 import type { Text } from './api.ts';
 import { TRIES, TRY, TRY_DAYS, tried, type Why } from './focus-now.ts';
 import type { Ctx } from './views/types.ts';

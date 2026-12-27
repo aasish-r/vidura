@@ -1,12 +1,11 @@
-import { addDays, bucketOf, committed, type Day, dayNo, type Happening, history, isDose, isMoney, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy, upwards } from '@vidura/core';
+import { addDays, bucketOf, committed, type Day, dayNo, type Happening, history, isDose, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy, upwards } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import type { Card, Page, Past, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { inWords, spoken, upper, weekday } from '../format.ts';
+import { inWords, spoken, upper } from '../format.ts';
 import { P } from '../further-lines.ts';
 import { M } from '../money-lines.ts';
 import { L, to } from '../lines.ts';
-import { weekOf } from './day.ts';
 import { clearsIn, type Dated, daysRead, draw, frame, held, long, oldBalance, scaleOf, shortDate, sixMonths, type Stretch, thirtyDays } from './drawing.ts';
 import { labPages } from './lab-here.ts';
 import { isLabLine } from './lab-records.ts';

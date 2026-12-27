@@ -1,6 +1,6 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
 import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
-import type { Answer, Asks, CardRow, Deed, Option, Pending } from '@vidura/assistant';
+import type { Answer, Asks, CardRow, Deed, Pending } from '@vidura/assistant';
 import type { Look } from './ahead.ts';
 import type { FutureCard, Go, Turn } from './api.ts';
 
@@ -83,4 +83,3 @@ export function covered(s: Store, h: Happening): boolean {
   const after = all.filter((x) => x > said).length, open = s.find(CONSENT)?.state === 'open';
   return !after || (open && after === 1 && (all.length === 1 || s.find(CONSENT)?.text === AGAIN));
 }
-export interface Spoken { said: string; day: Day; at: string }

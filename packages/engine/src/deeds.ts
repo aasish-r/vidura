@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, terms, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, terms, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, gaveBack, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
@@ -78,7 +78,7 @@ class Filing {
     const gone = new Set(this.gone.map((r) => r.id)), until = addDays(c.today, 40), open = dosesOf(c.s, name, [...c.s.things('rhythm')], [], new Set()), now = dosesOf(c.s, name, [...this.d.things('rhythm')], this.d.records(), gone); if (twice(now(c.today, until)) > twice(open(c.today, until))) return false;
     if (x.do !== 'move' && x.do !== 'correct') return true;
     // "Skip it today", then "No, tomorrow": the day that was left out would stay silent, and the other one ring as well (#86, row 27). One that was taken is not put on another day either: this one would be neither open nor marked.
-    if (x.do === 'correct' && w.day) { const it = c.s.get(x.id!); if (it && !isThing(it) && !!it.slot && (it.state === 'skipped' || it.state === 'done') && it.when.day !== w.day && !(it.state === 'done' && !!w.at && w.at < '04:00' && w.day === addDays(it.when.day, 1))) return false; }
+    if (x.do === 'correct' && w.day) { const it = c.s.get(x.id!); if (it && !isThing(it) && it.slot && (it.state === 'skipped' || it.state === 'done') && it.when.day !== w.day && !(it.state === 'done' && !!w.at && w.at < '04:00' && w.day === addDays(it.when.day, 1))) return false; }
     // "Took it", then "No, 9 pm", at half past eight: nobody has taken it at an hour that is still to come (#86, row 48). At one at night, two is still to come as well.
     if (x.do === 'correct' && w.at) { const had = c.s.get(x.id!), is = this.d.get(x.id!), clock = c.now.slice(11, 16); if (had && !isThing(had) && had.state === 'done' && is && !isThing(is) && ((is.when.start ?? '') > c.now || (!w.day && clock < '04:00' && w.at < '04:00' && w.at > clock))) return false; }
     // An open dose that is put to an hour that is over would be silent (#86, row 19).

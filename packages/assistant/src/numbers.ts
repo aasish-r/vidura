@@ -170,10 +170,6 @@ function weigh(phrase: string): { n: number; scaled: boolean; indian: boolean } 
   let langs = TONGUES; for (const w of all) { const m = means(w); if (m.has('')) return null; langs = langs.filter((l) => m.has(l) || LINKS[l].has(w)); if (!langs.length) return null; }
   let one: { n: number; scaled: boolean; indian: boolean } | null = null; for (const l of langs) { const x = inOne(all, l); if (!x) continue; if (one && one.n !== x.n) return null; one ??= { ...x, indian: !LINKS[l].size }; } return one;
 }
-/** What it is worth in one of these languages, if all of them that can read it agree. For a place where the words beside it say already that a number is meant. */
-export function worthIn(phrase: string, langs: string[]): number | undefined {
-  needWhole(phrase); const all = phrase.toLowerCase().replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, ' ').trim().split(/\s+/), n = new Set(langs.flatMap((l) => inOne(all, l)?.n ?? [])); return n.size === 1 ? [...n][0] : undefined;
-}
 /** The languages this phrase can be read in as a number, by the tables above. */
 export const readIn = (phrase: string): string[] => { const all = phrase.toLowerCase().split(/[\s-]+/); return Object.keys(LINKS).filter((l) => inOne(all, l)); };
 /** The number words of such a language, for somebody who looks for a slip of spelling beside one. */
@@ -221,8 +217,6 @@ const UNSPACED = /[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{
 /** What counts something after figures in those scripts: a year, a day, an hour, people, money. */
 const COUNTER = /^(?:年|月|日|時|时|点|分|秒|人|円|圓|元|块|塊|個|个|回|歳|岁|歲|度|番目|階|층|년|월|일|시|분|명|원|개|번째|살|ปี|วัน|บาท|คน|โมง|นาที)/u;
 interface Row { at: number; to: number; digits: number }
-/** One small word over and over is a laugh, a no, or a key that sticks: "ha ha ha ha", and "to to to to" with nothing around it. It does not go to a model, and nobody is asked about it. */
-export function isCall(row: string, said: string): boolean { const all = row.trim().split(/[\s,.\-–—/·_]+/).map(flat); return CALLS.has(all[0]) && all.every((w) => w === all[0]) && (!/^(?:do|to|si|da|ja|ne|nee)$/.test(all[0]) || row.trim() === said.trim().replace(/[.!?]+$/, '')); }
 /** Figures far away that are words of every day in English or Hindi: all short ones, and these. "Fifty fifty, once it is sold": in Spanish that is eleven. */
 const AWAY = list('once soon song fire pump null dues baat wala mann asia tara lima'); export const elsewhere = (w: string): boolean => /^[a-z]{1,3}$/.test(w) || AWAY.has(w);
 /** What may stand between two of them. */
@@ -481,9 +475,6 @@ const TOLD = new Even(/(?<!\p{L})(?:number|numbers|no|nr|num|nambar|namba|nambar
 
 /** A card or an account that is one's own, as far as the words go: nothing beside it but "my", the bank and the kind. "Her", "Kiran", "my wife's" or any word that is not known here may be somebody else, and then nobody counts it unasked. */
 export const OWN_CARD = String.raw`(?:(?:my|the|our)\s+)?(?:(?:hdfc|icici|sbi|axis|kotak|idfc|first|indusind|yes|federal|canara|pnb|bob|rbl|hsbc|citi|citibank|amex|visa|master ?card|rupay|onecard|amazon pay|bank|credit|debit|savings?|current|salary|joint|forex|metro|travel|gift|prepaid|new|old|other|second)\s+){0,3}(?:cards?|account|a\/c)`;
-const WITH_ONE = /(?<!\p{L})(?:on|with|by|via|from|using)\s+((?:[\p{L}\p{M}'’]+\s+){0,5}?(?:cards?|account|a\/c))(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])([\p{L}\p{M}]+)\s+(?:ke|ki|ka|के|की|का)\s+(?:(?:\p{L}+\s+)?(?:card|account|khate|khata)|कार्ड|खाते)\s+(?:se|से)(?![\p{L}\p{M}])/giu, ALL_OWN = new RegExp(`^${OWN_CARD}$`, 'iu');
-/** Was it paid with a card or from an account that may be somebody else's? "Her card", "Kiran card", "from Amma account", "Kiran ke card se". "A birthday card" is a thing that was bought. */
-export const othersCard = (text: string): boolean => [...text.matchAll(WITH_ONE)].some(([, of, whose]) => (whose ? !/^(?:mere|mera|meri|apne|apna|hamare|bank|hdfc|icici|sbi|axis|kotak|मेरे|मेरा|अपने|हमारे|बैंक)$/i.test(whose) : !ALL_OWN.test(of) && !(/^an?\s/i.test(of) && !/['’]s?\s/.test(of))));
 /** "Petrol 2000 on my HDFC card": what was bought, the sum, and what it was paid with. Finnish and Polish say "is" with "on" and "to", and there they stand before the number.
  *  Every word before the figure has to be a thing that is bought, or a small word beside one. A name, a shop nobody knows, "use" or "the new one": it stops, as ever. */
 const PAID_WITH = new RegExp(String.raw`^\s*(?:(?:rs\.?|₹|inr|rupees)\s?)?(?:\d{2,6}|\d{1,3}(?:,\d{2,3})+)(?:\/-|\.00)?\s+(?:on|to|with|by|via|from)\s+${OWN_CARD}(?:\s+(?:today|yesterday|this morning|just now|now))?[.! ]*$`, 'iu');
@@ -543,5 +534,3 @@ export function beside(text: string): Odd[] {
   const hard = found.filter((o) => (o.digits > 2 || o.how !== 'digits') && !/^\d{1,3}[.,]\d\d$/.test(text.slice(o.at, o.to))); return (said.length || s.told) && hard.reduce((n, o) => n + o.digits, 0) > 2 ? hard : [];
 }
 
-/** The words of the table as they are typed in Latin letters. Only for tools/india-words.mjs and its test. */
-export const typedWords = (): string => [...new Set(TENS().filter((x) => x.lang !== 'hi' && x.typed).map((x) => x.typed))].sort().join(' ');

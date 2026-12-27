@@ -1,7 +1,7 @@
 // "Is it ok to take 3 at once?" names nothing. Without the thing there is nothing to weigh, and the thing may be a medicine. So the phone asks: "Of what?"
 // No list of medicines settles this. These are the words that can stand in such a question and still name nothing: when nothing else is left, nothing was named.
 // Fetched when a sentence asks about an amount or a choice is weighed (`nothingNamed` in turn.ts). What comes with every opening of it is ask-back.ts. When it does not come nothing is weighed, and that is said.
-import { MONEY, mayAskOfNothing, split } from './ask-back.ts';
+import { split } from './ask-back.ts';
 
 const words = (s: string) => new Set(s.trim().split(/\s+/));
 const ALWAYS = 'ok okay pls please';
@@ -88,12 +88,3 @@ export const empty = (text: string): boolean => { const w = split(text); return 
 /** "Make i do am abi make i leave am", in a language nobody here has words for: the same few small words said twice, with a different one between them. To do or to leave, and no word of what. */
 export const leavesOpen = (text: string): boolean => { const w = split(text).map((x) => x.toLowerCase()), twice = new Set(w.filter((x, i) => w.indexOf(x) !== i)), once = w.filter((x) => !twice.has(x)); return w.length > 5 && twice.size > 1 && w.length - once.length >= 2 * once.length - 1 && once.length < 5 && w.every((x) => x.length < 6 && !/^[pn]\d/.test(x)); };
 
-/** A choice that does not say what it is about. `what` and `gloss` are the reader's, `before` is the sentence before, and all come with names hidden. */
-export function nameless(a: { what: string; gloss: string }, said: string, before = ''): boolean {
-  if (MONEY.test(said)) return false;
-  const own = a.gloss || a.what, held = `${before} `.toLowerCase(), carried = split(`${a.what} ${a.gloss}`).some((x) => x.length > 2 && !empty(x) && held.includes(x.toLowerCase()));
-  // Nothing in the sentence: only the one before it can have named the thing. Else the reader found something, or found only "3 at once".
-  return empty(said) ? !carried : Boolean(own) && empty(own) && !carried;
-}
-/** The same, before any model has been asked: it asks, it speaks of an amount, and nothing in it is a thing. */
-export const asksOfNothing = (said: string): boolean => mayAskOfNothing(said) && empty(said) && split(said).length > 1;

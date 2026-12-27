@@ -1,23 +1,24 @@
 // The demo: Meera's life in the real engine. The only thing made up is the model, because a demo has no account to ask one with:
 // a few sentences have their reading and their wording written here, in the shape a model gives them. The engine does all the rest.
-import type { Act } from '@vidura/assistant';
 import { demoEngine } from '@vidura/engine/demo';
 import { createEngine, type Host, type Options } from '@vidura/engine/host';
 import type { Relay } from '@vidura/engine/relay';
+import { answerOf, type Ear } from './ear.ts';
 
-const act = (does: Act['do'], more: Partial<Act>): Act => ({ do: does, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
-/** Sentences the device cannot read by itself, and what a model makes of them. People arrive as stand-ins: the first one named is P1. */
-const READ: [RegExp, Act[]][] = [
-  [/see a film/i, [act('choice', { what: 'a film', who: 'P1', amount: '600', day: 'today', time: '19:30' })]],
-  [/drinks/i, [act('choice', { what: 'team drinks', amount: '1200', day: 'today', time: '19:30', until: '22:30' })]],
-  [/buy.*shoes/i, [act('choice', { what: 'buy shoes', amount: '5000' })]],
-  [/landlord.*about/i, [act('task', { what: 'Write to the landlord about the heating' })]],
-  [/good film/i, [act('words', { what: 'Good film. Tired, but glad I went.' })]],
+/** Sentences of the example, and what the AI makes of them. */
+const HERS_SAID: Ear = [
+  [/see a film/i, [{ do: 'choice', what: 'A film', kind: 'go', who: '@', sum: '600', in: 0, time: '19:30' }]],
+  [/drinks/i, [{ do: 'choice', what: 'Team drinks', kind: 'go', sum: '1200', in: 0, time: '19:30', end: '22:30' }]],
+  [/buy.*shoes/i, [{ do: 'choice', what: 'Buy shoes', kind: 'buy', sum: '5000' }]],
+  [/landlord.*about/i, [{ do: 'task', what: 'Write to the landlord about the heating' }]],
+  [/good film/i, [{ do: 'words', what: 'Good film. Tired, but glad I went.' }]],
+  [/goa budget/i, [{ do: 'ask_records', what: 'Goa budget', kind: 'open' }]],
+  [/^paid 600 for dinner/i, [{ do: 'spend', what: 'Dinner', sum: '600' }]],
 ];
 
 const model = async (job: Parameters<Relay>[0], input: Parameters<Relay>[1]): ReturnType<Relay> => {
-  const { said = '', choice = '', facts = '' } = input as Record<string, string | undefined>;
-  if (job === 'understand') { const acts = READ.find(([words]) => words.test(said))?.[1]; if (acts) return { ok: true, out: { acts, unsure: 'none' } }; }
+  const { choice = '', facts = '' } = input as Record<string, string | undefined>;
+  if (job === 'act') return answerOf(HERS_SAID, input) ?? { ok: false, why: 'resting' };
   if (job === 'sort') return { ok: true, out: { kind: 'everyday' } };
   if (job === 'weigh') {
     const review = facts.match(/^(F\d+) if they do: (?:the )?review\b.*moved to/im)?.[1], what = /film/i.test(choice) ? 'The film fits' : 'The drinks fit';
@@ -79,9 +80,9 @@ export async function stepLife(): Promise<Host> {
 }
 /** `?demo=ask`: a quiet afternoon in somebody's second week, when Vidura asks whether this device may answer. `?demo=counted`: weeks after a yes. Nothing is sent anywhere: a demo has no server. */
 export async function countedLife(which: 'ask' | 'counted'): Promise<Host> {
-  let now = at('2026-12-17T13:00'), n = 0; const relay: Relay = async (job) => (job === 'understand' ? { ok: true, out: { acts: [act('cannot', { what: 'share' })], unsure: 'none' } } : { ok: false, why: 'resting' });
-  const life = createEngine({ clock: () => now, random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => HERS, send: async () => ({ ok: true }), ...(which === 'counted' ? { relay } : {}) });
+  let now = at('2026-12-17T13:00'), n = 0; const relay: Relay = async (job, input) => (job === 'act' ? answerOf([...HERS_SAID, [/./, [{ do: 'cannot', what: 'Share it', kind: 'share' }]]], input)! : { ok: false, why: 'resting' });
+  const life = createEngine({ clock: () => now, random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => HERS, send: async () => ({ ok: true }), relay }); await life.run({ do: 'connect', source: 'model', on: true });
   life.store.commit('me', [{ id: 'kiran', role: 'person', name: 'Kiran', by: 'me', via: 'said' }]); await life.say('Paid 600 for dinner'); now += 8 * 864e5;
-  if (which === 'counted') { await life.run({ do: 'connect', source: 'model', on: true }); await life.run({ do: 'connect', source: 'counts', on: true }); for (let d = 0; d < 60; d++) { now += 864e5; life.tick(); await life.idle(); } }
+  if (which === 'counted') { await life.run({ do: 'connect', source: 'counts', on: true }); for (let d = 0; d < 60; d++) { now += 864e5; life.tick(); await life.idle(); } }
   return life;
 }

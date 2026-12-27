@@ -236,7 +236,7 @@ function shapes(typed: string): SealedHit[] {
   for (const m of text.matchAll(/\b[A-Z]{3}[ABCFGHJLPT][A-Z][ .-]?\d{4}[ .-]?[A-Z]\b/gi)) add('pan', m);
   // Beside the word itself the fourth letter need not be one that the tax office gives out: it is what they take for their PAN.
   for (const m of text.matchAll(/(?<![\p{L}\p{N}])(?:pan|पैन|పాన్|பான்|ಪ್ಯಾನ್|പാൻ|প্যান|પાન|ਪੈਨ)(?![\p{L}\p{M}])[^\n]{0,30}?(?<![A-Z\d])([A-Z]{5}[ .-]?\d{4}[ .-]?[A-Z])(?![A-Z\d])/giu)) add('pan', m, m[1]);
-  for (const m of text.matchAll(new RegExp(`(?<!\\d)\\d(?:[\\s.\\-–—_|·•*~]{0,3}\\d){12,18}(?!\\d)`, 'g'))) if (luhn(m[0].replace(/\D/g, ''))) add('card', m);
+  for (const m of text.matchAll(/(?<!\d)\d(?:[\s.\-–—_|·•*~]{0,3}\d){12,18}(?!\d)/g)) if (luhn(m[0].replace(/\D/g, ''))) add('card', m);
   for (const m of text.matchAll(/(?<!\d)\d{4}([\s.–—_|·•*~-]{1,3})\d{4}\1\d{4}(?![\s.–—_|·•*~-]?\d)/g)) add('aadhaar', m);
   for (const m of text.matchAll(/\ba+dh?aa?r\D{0,20}(\d{12})\b/gi)) add('aadhaar', m, m[1]);
   for (const m of text.matchAll(/(?<![\p{L}\d+.,])[2-9]\d{11}(?![\p{L}\d]|[.,]\d)/gu)) if (verhoeff(m[0]) && (AADHAAR.test(text) || !/^91[6-9]/.test(m[0]) && !NUMBER_OF.test(text.slice(Math.max(0, m.index - 24), m.index)))) add('aadhaar', m, m[0], !AADHAAR.test(text));

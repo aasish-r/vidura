@@ -2,8 +2,6 @@
 // Vidura's own fixed sentences exist in English and in Hindi. A line that a model writes can be in any language, and what code puts into it has to be in the same one.
 import { addDays, type Day, dayNo, fold, latinOf, nightOf, type Wall } from '@vidura/core';
 
-/** English only for now (#183, the owner's word of 27 December 2026). One switch. Off, seven languages are answered and many more are read, as before. What is about danger does not go by it. */
-export const english = { only: true };
 const words = (s: string) => new Set(s.split(' '));
 /** Small everyday words that point to one language. Words that are also English or Hindi in Latin letters are left out. */
 const MARKS: [string, Set<string>][] = [
@@ -46,17 +44,7 @@ const GRAVE: Record<string, string> = { es: 'he tomé tomado pastilla pastillas 
 let told: [string, Set<string>][] | undefined, more: Record<string, string> | undefined;
 /** Every word that `foreign` goes by. One that is also English or Hindi here does not count twice. */
 const TOLD = (): [string, Set<string>][] => told ??= MARKS.map(([code, set]) => [code, GRAVE[code] ? new Set([...set, ...`${GRAVE[code]} ${more?.[code] ?? ''}`.split(' ').filter((x) => x && !ENGLISH.has(x) && !HINDI.has(x))]) : set]);
-/** For the tests, which take them away. */
-export const setWords = (words: Record<string, string> | undefined): void => { more = words; told = undefined; };
 const TWINS = new Set(['no', 'me', 'a', 'as', 'do', 'so', 'to', 'on', 'in', 'an', 'is', 'at', 'he', 'die', 'war', 'us']);
-/** Small words that English or Hindi sentences have as well: "remind me", "no", "le lo". Alone they fetch nothing. */
-const NEAR = words('le ho de di lo du ya come');
-/** Could this be one of the five? A letter with a mark, or one small word of theirs. */
-const looksLike = (text: string): boolean => /[à-öø-ÿœ¿¡]/iu.test(text) || (text.toLowerCase().match(/[\p{L}'’]+/gu) ?? []).some((x) => !TWINS.has(x) && !NEAR.has(x) && !ENGLISH.has(x) && !HINDI.has(x) && MARKS.some(([code, set]) => SPOKEN.has(code) && set.has(x)));
-/** What is fetched before an answer: four seconds and no longer, and when it does not come, `without`. */
-export const inTime = async (came: Promise<boolean>, without: boolean): Promise<boolean> => { let late: ReturnType<typeof setTimeout> | undefined; try { return await Promise.race([came, new Promise<boolean>((no) => { late = setTimeout(no, 4000, without); })]); } catch { return without; } finally { clearTimeout(late); } };
-/** Before the language of a sentence is asked for: may it be one of the five, their other words are fetched. Without them it goes by the few above. True when they have just come. */
-export const wordsFor = async (...said: string[]): Promise<boolean> => !more && said.some(looksLike) && inTime(import('./more-words.ts').then((m) => { setWords(m.MORE_WORDS); return true; }), false);
 /** A small everyday word of any language here. */
 export const everyday = (w: string): boolean => ENGLISH.has(w) || HINDI.has(w) || MARKS.some(([, set]) => set.has(w));
 /** Marathi and Nepali share their letters with Hindi. These words, and the letter that Hindi does not have, tell them apart. */

@@ -1,4 +1,4 @@
-import { addDays, type Future, instant, isThing, noDay, type Rec, sideOf, type Thing, tooNew, wallAt, weigh, livedOn } from '@vidura/core';
+import { addDays, type Future, instant, isThing, noDay, type Rec, sideOf, type Thing, tooNew, weigh, livedOn } from '@vidura/core';
 import { isRepeat } from '../bank.ts';
 import { count } from '@vidura/assistant/lines';
 import type { TaskViews } from '../views/tasks.ts';

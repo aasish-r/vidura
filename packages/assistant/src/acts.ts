@@ -8,7 +8,6 @@ export const ASKS = ['undo', 'plan_now', 'plan_day', 'plan_week', 'choice', 'ask
 export const VERBS = [...WRITES, ...ASKS] as const;
 export type Write = (typeof WRITES)[number];
 export type Verb = (typeof VERBS)[number];
-export const isWrite = (v: Verb): v is Write => (WRITES as readonly string[]).includes(v);
 
 /** One act as the model or the on-device reader wrote it. Every field is copied words or a small fixed form. Nothing here is trusted yet. */
 export interface Act {
@@ -27,11 +26,6 @@ export interface Act {
   wish?: true;                    // set by code only (for-plan.ts): money that somebody wants to spend, and has not
   offers?: Money[];              // set by code only: what a sum in words may have been, where a word has a slip in it or two readings differ. It is offered, and never filed by itself
 }
-export const UNSURE = ['none', 'what', 'who', 'when', 'amount', 'meaning'] as const;
-export type Unsure = (typeof UNSURE)[number];
-/** `unclear`: refused only because of the word "tablet", and nothing says whether that is a medicine or a computer. */
-export interface Reading { acts: Act[]; unsure: Unsure; unclear?: true; loose?: { texts: string[]; was: Record<string, string> } }   // loose: numbers that nobody could name, left out of what is filed
-export const act = (verb: Verb, more: Partial<Act> = {}): Act => ({ do: verb, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
 
 /** Whole smallest units and an ISO code: 60000 INR is ₹600. */
 export interface Money { minor: number; currency: string }

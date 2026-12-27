@@ -149,7 +149,7 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // Danger that the AI heard is believed, also when the rest of its answer is of no form.
   const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent }; const x = heard(shown(r.out), ids); if (!x) return late('broken');
   const { got, bad } = x;
-  const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
+  const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent, ...(got.answers && !answers ? { answers: true as const } : {}) }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine asks on its own card.
   const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
   // What lies further back, or is a medicine with something said since, is named with its hour, and nothing is taken back before the tap.

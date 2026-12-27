@@ -54,7 +54,6 @@ const hard = (b: string) => b.replace(/b/g, 'p').replace(/d/g, 't').replace(/g/g
 const JOINED = /.{3}(?:tabletten?|tabletter|tablett|medikamente?|pillen|medicijn|medicin|laake)$/;
 
 const NOT_LATIN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}\p{C}\p{Script=Inherited}]/u, OF_INDIA = /[\u0900-\u0d7f]/, WORD = /[\p{L}\p{M}]+/gu, IS = /^(?:tablets?|capsule|medicines?|syrup|insulin|inhaler|injection)$/;
-export const notLatin = (s: string): boolean => NOT_LATIN.test(s);
 /** Latin letters are compared without their accents, and a word of India by its fold, unless it is so short that "I" in Tamil and "not" in Punjabi fold alike. A Latin word is not folded: "davy" is no medicine. */
 const key = (w: string): string => (OF_INDIA.test(w) ? (fold(w).length > 2 ? `~${fold(w)}` : `=${w.normalize('NFC')}`) : w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
 const AS = ['tablet', 'take', 'buy', 'not'], WORDS = later(() => {
@@ -76,19 +75,5 @@ function one(w: string): string {
 }
 /** Is a medicine named here by a word of another language, or in another script? */
 export const remedyIn = (s: string): boolean => (NOT_LATIN.test(s) && s.search(INSIDE[2][0]) >= 0) || (s.normalize('NFC').match(WORD) ?? []).some((w) => { const e = one(w); return e !== w && IS.test(e); });
-/** The sentence with those words in English, word for word, and the rest as it was. "Dare" and "pas" are read as Italian and French only beside a medicine. */
-export function inEnglish(s: string): string {
-  if (!remedyIn(s) && !(NOT_LATIN.test(s) && s.search(INSIDE[0][0]) >= 0)) return s; const t = NOT_LATIN.test(s) ? INSIDE.reduce((x, [re, to]) => x.replace(re, to), s).replace(/(?<![\p{L}\p{M}])నా(?![\p{L}\p{M}])/gu, 'my') : s; return t.normalize('NFC').replace(WORD, one);
-}
-/** The same for another script only. The rules for a whole sentence know the words of Spanish, French and the others in Latin letters by themselves. */
-export const lettersOf = (s: string): string => (NOT_LATIN.test(s) ? inEnglish(s) : s);
-/** The word for medicine by itself, as it was written, for a sentence that names nothing more: "Will you remind me of my tablet?" */
-export const wordFor = (s: string): string | undefined => { const t = s.normalize('NFC'); return t.match(WORD)?.find((w) => IS.test(one(w).toLowerCase())) ?? (NOT_LATIN.test(t) ? t.match(new RegExp(INSIDE[2][0].source, 'u'))?.[0] : undefined); };
-/** What it is called: as it was written, without the word for taking it. */
-export const calledIn = (s: string): string => { const w = s.trim().split(/\s+/), verb = (x: string) => one(x.replace(/[^\p{L}\p{M}]/gu, '')) === 'take' || /^(?:है|हैं|हैं|hai|आहे|aahe|হবে|hobe|છે|chhe|ਹੈ|ہے)$/.test(x); while (w.length > 1 && verb(w[0])) w.shift(); while (w.length > 1 && verb(w.at(-1)!)) w.pop(); return w.join(' '); };
 
-/** Does it end as a question, in the mark of any script? A Greek question ends in what looks like a semicolon. */
-export const marksQuestion = (said: string): boolean => /[?？؟⸮՞፧]["'”’)\s.!]*$/u.test(said.trim()) || (/\p{Script=Greek}/u.test(said) && /[;\u037e]\s*$/u.test(said));
 
-/** Is this one word "tablet", which is a computer too? In Latin letters, and as the English word is written in the scripts of India and beyond. A German "Tablette" is only ever swallowed. */
-export const tabletWord = (w: string): boolean => /^(?:tablets?|tabs?|tabletas?|tablettes?|tablety?|tabletlu|tabletgal\w*)$/i.test(w) || (OF_INDIA.test(w) && /^tablets?$/.test(loan(bones(fold(w)), TAMIL.test(w)) ?? '')) || /^(?:تابلت|التابلت|ٹیبلٹ|ٹیبلیٹ|טאבלט|タブレット|แท็บเล็ต|태블릿)$/u.test(w);

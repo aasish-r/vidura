@@ -1,5 +1,5 @@
 import { couldBeTask } from '@vidura/assistant/could-be';
-import { addDays, unanswered, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, type Thing, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { addDays, unanswered, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';

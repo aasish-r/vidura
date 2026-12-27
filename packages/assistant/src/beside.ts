@@ -16,8 +16,6 @@ type List = { short: [string, string][]; written: string; plain: string; everyda
 const AT_HAND: List | undefined = SHORT && atHand && namesAtHand && UNSPACED_LIST !== undefined && PLAIN !== undefined && EVERYDAY !== undefined ? { short: SHORT, written: UNSPACED_LIST, plain: PLAIN, everyday: EVERYDAY, unread: atHand, names: namesAtHand } : undefined; let list = AT_HAND;
 export const listHere = (): boolean => list !== undefined;
 export function words(): List { if (!list) throw new NoTable('the words beside a secret are not here'); return list; }
-/** For the tests, which take it away and bring it back. */
-export function setList(on: boolean): void { list = on ? AT_HAND : undefined; }
 /** Fetches it. Throws when it does not come. */
 export async function fetchList(): Promise<void> { if (!list) { const [m, { unread }, { byAnotherName }] = await Promise.all([import('./beside-a-secret.ts'), import('./unread.ts'), import('./by-another-name.ts')]); list = { short: m.SHORT, written: m.WRITTEN, plain: m.PLAIN, everyday: m.EVERYDAY, unread, names: byAnotherName }; } }
 

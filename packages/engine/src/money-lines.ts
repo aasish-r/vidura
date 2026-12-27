@@ -1,5 +1,4 @@
 // What is said about money on more than one page: a task or a goal says what was paid for it, Track and a line say the rest. In a file of its own, so that a task does not bring along the words of every other page (further-lines.ts).
-import { upper } from './format.ts';
 
 export const M = {
   inMonth: (n: string, month: string) => `${n} in ${month}`,

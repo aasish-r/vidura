@@ -1,7 +1,7 @@
 // What the phone checks before it believes a model. A failed check never writes anything: the sentence is kept as words.
 import { claimed } from './abroad.ts';
 import { parts } from './limits.ts'; import { oversteps } from './oversteps.ts';
-import { everyday, weekdays } from './tongues.ts';
+import { weekdays } from './tongues.ts';
 
 /** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" and the Hindi "do" are left out: both are everyday words.
  *  Each language has its own list, and a line is read with its own only: "das" is ten in Hindi, "the" in German and "of the" in Portuguese. */

@@ -20,8 +20,8 @@ export interface Done {
   /** Not from the model: `times` holds the one hour that becomes another one. */
   one?: true;
 }
-/** `hard`: a bad day, or something painful. Vidura says less then, and quotes nothing of it later. */
-export interface Heard { acts: Done[]; sure: boolean; hard?: true; ask?: { text: string; options: string[] } }
+/** `answers`: this was the answer to what Vidura asked last, so that question is over. `hard`: a bad day, or something painful. Vidura says less then, and quotes nothing of it later. */
+export interface Heard { acts: Done[]; sure: boolean; hard?: true; answers?: true; ask?: { text: string; options: string[] } }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/, HOUR = /^(?:[01]\d|2[0-3]):[0-5]\d$/, SUM = /^[\d.+\-*/() ]{1,60}$/;
 const isDay = (x: unknown): x is Day => typeof x === 'string' && DAY.test(x) && !Number.isNaN(Date.parse(`${x}T00:00:00Z`)) && new Date(`${x}T00:00:00Z`).toISOString().slice(0, 10) === x, isHour = (x: unknown): x is Clock => typeof x === 'string' && HOUR.test(x);
@@ -51,7 +51,7 @@ function toOthers(x: unknown): ToOthers | undefined {
 export function heard(out: unknown, ids: Set<string>): { got: Heard; bad: { act: Done; field: string }[] } | undefined {
   const o = out as { acts?: unknown; sure?: unknown; ask?: unknown; options?: unknown } | null; if (!o || !Array.isArray(o.acts)) return undefined; const acts: Done[] = [], bad: { act: Done; field: string }[] = [];
   for (const x of o.acts as Done[]) { if (!x || typeof x !== 'object') return undefined; const a = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== '' && v !== null && !(Array.isArray(v) && !v.length))) as unknown as Done, others = toOthers(a.shared), field = wrongForm(a, ids); if (others) a.shared = others; else delete a.shared; if (field) bad.push({ act: a, field }); else acts.push(asMedicine(a)); }
-  return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
+  return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...((o as { answers?: unknown }).answers === true ? { answers: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
 }
 
 /** What each ordinary act is when it carries the sign of a medicine. Nothing about one goes past its own form, whichever verb the model took. */

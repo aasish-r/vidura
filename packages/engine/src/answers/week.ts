@@ -7,7 +7,7 @@ import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { asleepFor, isShort, nightBefore, sleepAfter, weekOf } from './day.ts';
 import { futureCard, moment } from './futures.ts';
-import { cameTo, dayRow, goTo, inCalendar, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
+import { dayRow, goTo, inCalendar, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
 import { calendarLine } from './reads.ts';
 import { onlyWords, saidOn } from './said.ts';
 

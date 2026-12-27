@@ -4,7 +4,7 @@ import type { DoseSeen, Found, Looked, Query, Sum, Unread } from '@vidura/assist
 import { spentOn } from './answers/paid.ts';
 import { saysOwed } from '@vidura/assistant/owing';
 import { ofDay } from './answers/drawing.ts';
-import { cameTo, inCalendar, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
+import { cameTo, inCalendar, nameOf, nextDay, outsider } from './answers/rows.ts';
 import { replyOf } from './reply.ts';
 import { standingText } from './answers/standing.ts';
 import { spoken, } from './format.ts';

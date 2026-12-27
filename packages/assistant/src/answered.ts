@@ -4,10 +4,10 @@ import type { Deed, Query } from './acts.ts';
 import { confirm, plainVoice } from './confirm.ts';
 import type { Answer, Hands } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { Mask } from './mask.ts';
+import type { Mask } from './mask.ts';
 import type { Send } from './speak.ts';
 import { grief, tender } from './tender.ts';
-import { care, forWords, fresh, neverLine, speak } from './shared.ts';
+import { forWords, fresh, neverLine, speak } from './shared.ts';
 import { askBack } from './ask-back.ts';
 
 /** English, Hindi, and the five in the order of CLAIMED. They stand here and not with the others, because only this answer needs them. No native speaker has read them. */

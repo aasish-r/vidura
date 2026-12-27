@@ -4,7 +4,7 @@ import { listed } from '../called.ts';
 import { type Happening, type Id, isThing, type Thing, livedOn, isDose } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
 import { asTitle, title } from '../commands.ts';
-import { spoken, upper } from '../format.ts';
+import { upper } from '../format.ts';
 import { L } from '../lines.ts';
 import { best, type Hit, search } from '../look.ts';
 import type { NoteViews } from '../views/notes.ts';

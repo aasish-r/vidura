@@ -1,6 +1,6 @@
 // "Take out" for what statements brought (#186): exactly that goes, and what the person said or changed, or a mail told, stays. As one change, so that one Undo brings it back. Fetched with the tap.
 // Whoever files a paper writes all of it in one change, and the record of the paper stands in it. So its stamp says of every field whether a paper wrote it, also years later, when the old values have left the history.
-import { type Happening, type Id, isThing, type Rec, type Thing } from '@vidura/core';
+import { type Happening, type Id, isThing, type Rec } from '@vidura/core';
 import { PHONE } from './by-whom.ts';
 import { byPaper } from './past.ts';
 import type { Ctx } from './views/types.ts';

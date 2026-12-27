@@ -534,9 +534,3 @@ export function spoken(text: string, slots: { [s: string]: string }, me: Voice):
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], HINDI = ['', 'Ek', 'Do', 'Teen', 'Chaar', 'Paanch', 'Chhe', 'Saat', 'Aath', 'Nau', 'Das', 'Gyarah', 'Barah'];
 /** Small counts are words in Vidura's mouth: "Three things". In a language it has no words for, they are digits. */
 export const count = (n: number, lang = 'en'): string => (lang === 'hi' ? HINDI : lang === 'en' ? WORDS : [])[n] || String(n);
-/** The language to answer in: the one this sentence was said in. */
-export function tongue(text: string): 'en' | 'hi' {
-  if (/[\u0900-\u097f]/.test(text)) return 'hi';
-  const w = text.toLowerCase().match(/[a-z]+/g) ?? [], hits = w.filter((x) => HINGLISH.has(x)).length; return hits >= 2 || (hits === 1 && w.length <= 4) ? 'hi' : 'en';
-}
-const HINGLISH = new Set('hai hain tha thi ho hua hui gaya gayi gaye diye diya liya liye karna karo kar kiya karu karun raha rahi rahe ka ki ke ko se mein mera meri mere mujhe aaj kal parso nahi nahin kya kyu kyun kitna kitne kitni aur bhi wapas abhi ab wala wali yaad baare lagta laga lagi lene dene lena dena jana jaana accha acha bahut thoda baad pehle subah shaam raat khana paisa paise rupaye udhaar chahiye bola batao hafta hafte mahina mahine saal kaisa kaisi kaise kab kahan kaun kuch neend lu loon lun jau jaun jaye pe toh tak agar yeh woh hu hoon kharch kharche socha socho mann ghar dawai zyada jyada kam bas sirf tum aap'.split(' '));

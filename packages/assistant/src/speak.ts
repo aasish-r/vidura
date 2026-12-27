@@ -1,6 +1,5 @@
 // The two places where a model's words reach the page: a choice, and a question about the past.
 // It sees ids where figures are. The phone fills them in, and falls back to a fixed sentence when a line breaks a rule.
-import { nearOf } from './care.ts';
 import type { Day, Fact } from '@vidura/core';
 import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
 import { readsOut, tame, wayOut } from './guard.ts';

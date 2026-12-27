@@ -4,13 +4,13 @@ import { namedIn, type Query, saysMedicine, type Weighed } from '@vidura/assista
 import { addDays, type Day, currencyOf as unitIn, facts, type Future, type Happening, type Id, isDoseId, isThing, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
 import { futureCard } from './answers/futures.ts';
 import { inCalendar, nameOf } from './answers/rows.ts';
-import { type FutureCard } from './api.ts';
+import type { FutureCard } from './api.ts';
 import { happening, moved } from './commands.ts';
 import { tonight, upper } from './format.ts';
 import { named } from './look.ts';
-import { type Weighing } from './reply.ts';
+import type { Weighing } from './reply.ts';
 import { medicinesOf } from './turns.ts';
-import { type Ctx } from './views/types.ts';
+import type { Ctx } from './views/types.ts';
 
 const usual = (name: string): number => /\b(film|movie|cinema|concert|play|match)\b/i.test(name) ? 170 : /\b(coffee|chai|call|haircut)\b/i.test(name) ? 60 : /\b(party|wedding|picnic)\b/i.test(name) ? 180 : 90;
 const SKIP = /\b(skip|cancel|miss|drop|leave out|chhod\w*)\b/i, OUT = /\b(film|movie|cinema|dinner|lunch|party|drinks|concert|out|meet|visit|play|match|show|trip|coffee|picnic|wedding)\b/i;

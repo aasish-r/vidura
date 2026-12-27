@@ -26,14 +26,9 @@ const HAIKU = { model: 'claude-haiku-5-5', effort: 'off' } as const, SONNET = { 
 const SPOKEN = { lang: { max: 20 }, mood: { max: 10 } } as const;
 
 export const jobs = {
-  // One sentence into acts
-  understand: job({ ...SONNET, version: 4, kind: 'read', maxTokens: 1600, timeoutMs: 8000, units: 370,
-    fields: { now: { max: 60 }, hours: { max: 80 }, currency: { max: 3 }, people: { max: 600 }, before: { max: 300 }, said: { max: 1200 } } }),
-  // The one reader (#192): a sentence into finished acts, with what is on record beside it. Nothing reads the sentence after it. Behind a switch until it is measured
-  act: job({ ...SONNET, version: 3, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 830,
+  // The one reader (#192): a sentence into finished acts, with what is on record beside it. Nothing reads the sentence after it
+  act: job({ ...SONNET, version: 4, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 830,
     fields: { now: { max: 60 }, days: { max: 700 }, currency: { max: 3 }, hours: { max: 80 }, people: { max: 1200 }, medicines: { max: 1600, many: true }, open: { max: 2400, many: true }, goals: { max: 800, many: true }, before: { max: 800, many: true }, said: { max: 1200 } } }),
-  // Which open thing is meant, when no word of it was said
-  match_thing: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 60, timeoutMs: 3000, units: 4, fields: { words: { max: 200 }, things: { max: 1600, many: true } } }),
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
   // The line above two futures
@@ -48,9 +43,6 @@ export const jobs = {
   // The answer to a question about the past
   recall: job({ ...SPEAKS, version: 7, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 640,
     fields: { question: { max: 400 }, found: { max: 6000, many: true }, sums: { max: 1200, many: true }, missing: { max: 400, many: true }, ...SPOKEN } }),
-  // In the background
-  file_entry: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 40, timeoutMs: 10000, units: 3, fields: { shop: { max: 80 }, size: { max: 20 }, before: { max: 400, many: true }, kinds: { max: 1000, many: true } } }),
-  guess: job({ ...HAIKU, version: 1, kind: 'paper', maxTokens: 40, timeoutMs: 10000, units: 4, fields: { question: { max: 200 }, answers: { max: 400, many: true }, like: { max: 1000, many: true }, known: { max: 400, many: true } } }),
 } satisfies Record<string, Job>;
 
 export type JobName = keyof typeof jobs;
@@ -59,13 +51,12 @@ export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J][
 /** How long an app waits for an answer, whatever the relay's own limit is. It is in every app that is out there, so it leaves room for a slower model than today's. The relay says `late` by itself when its limit is up. */
 export const WAITS: Record<Kind, number> = { read: 16_000, words: 24_000, paper: 30_000 };
 
-/** What one person may use in a day, counted from midnight UTC, because the relay's tickets are per UTC day. */
-export const LIMITS: Record<Kind, number> = { read: 150, words: 25, paper: 60 };
 
 /** Is this input what the job takes? Null when it is; otherwise what is wrong, without repeating any of it. `version`: the app is older than this relay. `early`: it is newer, and
- *  the relay will be along. A name we do not know is a newer app's too, so a job that is given up keeps its name here, with a higher version. */
+ *  the relay will be along. A name we do not know is a newer app's too, so one that was given up keeps its name in the list below: an older app that asks for it is told that it is old. */
+const GIVEN_UP = new Set(['understand', 'match_thing', 'file_entry', 'guess']);
 export function wrong(name: string, version: unknown, input: unknown): 'early' | 'version' | 'input' | null {
-  if (!Object.hasOwn(jobs, name)) return 'early';
+  if (!Object.hasOwn(jobs, name)) return GIVEN_UP.has(name) ? 'version' : 'early';
   const j: Job = jobs[name as JobName];
   if (version !== j.version) return Number.isInteger(version) && (version as number) > j.version ? 'early' : 'version';
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return 'input';

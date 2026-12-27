@@ -55,7 +55,3 @@ export function plainForm(text: string, lines = false, lists = false): Plain {
   // From the first piece to the last, and what stands unseen after it goes with it.
   return { text: out, typed: (a, b) => (b <= a ? '' : text.slice(from[a], b < from.length ? Math.max(to[b - 1], from[b]) : text.length)) };
 }
-/** A text as it stands, and beside it the plain form where that is another one. A guard that goes by lines finds a wish in a list; one that is parted by a break, or by a sign that nobody sees, is found in the plain form. */
-export const bothForms = (text: string): string[] => { const plain = plainForm(text).text; return plain === text ? [text] : [text, plain]; };
-/** The same look at both. The first that finds something is believed. */
-export function inBoth<T>(text: string, look: (s: string) => T): T { const [typed, plain] = bothForms(text), found = look(typed); return found || plain === undefined ? found : look(plain); }

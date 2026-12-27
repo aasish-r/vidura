@@ -7,7 +7,7 @@ import { listed } from '../called.ts';
 import { say, type Voice, voiceFor } from '@vidura/assistant/lines';
 import { reminds, saysLength } from '@vidura/assistant/remind';
 import type { Go, Row, Turn } from '../api.ts';
-import { spoken, tonight, upper } from '../format.ts';
+import { tonight, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import { type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
 import { rings } from '../open-hour.ts';

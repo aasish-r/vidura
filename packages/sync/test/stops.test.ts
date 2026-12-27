@@ -3,7 +3,7 @@
 // the other. After that the app is opened again with what is on the disk, and the person must find a way in without help.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, hash, newLinkSecret, rand } from '@vidura/crypto';
+import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, hash, newLinkSecret, rand } from '@vidura/crypto';
 import { type Change, packChange } from '@vidura/core';
 import { Account, type Seeds, Shut, Sync } from '../src/index.ts';
 import { MemoryServer } from '../src/memory.ts';

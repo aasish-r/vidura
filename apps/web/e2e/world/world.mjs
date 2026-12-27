@@ -113,7 +113,7 @@ const changesOf = (dir) => eachVault(dir, (db) => db.prepare('SELECT body FROM r
 /** How many parts of files each vault holds. */
 const filesOf = (dir) => Object.values(eachVault(dir, (db) => db.prepare('SELECT count(*) AS n FROM file').get().n)).reduce((a, b) => a + b, 0);
 /** What the vault handed to the makers of browsers. */
-let pushed = [];
+const pushed = [];
 const controls = {
   pushed: () => pushed,
   google: (id) => { way = id; },

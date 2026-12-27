@@ -38,5 +38,3 @@ const load = () => import('../further.ts'); let coming: Promise<void> | undefine
 /** One fetch, however many wait for it. After one that failed the next page tries again. */
 export const comes = (name?: keyof Views): Promise<void> => name === 'ahead' ? looks() : name === 'different' ? tells() : name === 'time' ? times() : name && GROUPS.includes(name) ? meets() : pages();
 const pages = (): Promise<void> => coming ??= how().then((m) => { rest = m.further; }).finally(() => { coming = undefined; });
-/** For the tests, which take it away, let its fetching fail, and bring it back. */
-export function setFurther(on: boolean, by = load): void { rest = on ? atHand : undefined; how = by; }

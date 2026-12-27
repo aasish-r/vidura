@@ -5,7 +5,6 @@ import type { Deed, When } from './acts.ts';
 import type { Hands, Rings } from './hands.ts';
 import { count, say, type Voice } from './lines.ts';
 import { aroundNow, dayAs } from './tongues.ts';
-import { inSentence } from './phrase.ts';
 import { onDays, rhythmText } from './rhythm.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;

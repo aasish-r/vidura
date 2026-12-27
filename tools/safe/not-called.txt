@@ -17,6 +17,8 @@ packages/crypto/src/shared.ts claim: sharing with somebody else is not in the ap
 packages/crypto/src/shared.ts sealShared: sharing with somebody else is not in the app yet, #128
 packages/crypto/src/shared.ts openShared: sharing with somebody else is not in the app yet, #128
 
+packages/engine/src/apps.ts appTime: the page of Time waits for the owner's yes to its drawing, #185
+
 # Another part does the same work today; whoever has time takes one of the two out, #128
 packages/core/src/futures.ts choose: the engine writes a chosen future by itself
 packages/core/src/proof.ts join: two records of one payment are joined in both-said.ts and in the money package

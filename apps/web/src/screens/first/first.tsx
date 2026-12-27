@@ -57,6 +57,7 @@ function Hello() {
             <h2 id="ways">{v.ask}</h2>
             {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
           </section>
+          {onlyGoogle && <p class="notice">{COPY.keys.google.key} <a href={PRIVACY}>{COPY.privacy}</a></p>}
         </div>
       )}
     </Page>
@@ -84,16 +85,13 @@ function FirstSay() {
 
 /** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it. */
 export function OneButton() {
-  const v = useView('hello', {}), goes = useSignal(false);
-  // Records that this device began under Google itself are none from before: only their key is still to be put there.
-  useEffect(() => { void begun().then((x) => { goes.value = !x; }); }, []);
+  const v = useView('hello', {});
   return (
     <Page ready={!!v}>
       {v && (
         <div class="first hello one-way">
           <Voice heading first>{v.line}</Voice>
           <div class="ways"><GoogleButton /><InviteHere /></div>
-          {status.value?.old && goes.value && <p class="second">{COPY.keys.google.anew}</p>}
           <p class="notice">{COPY.keys.google.about} {status.value?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
         </div>
       )}

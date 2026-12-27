@@ -1,6 +1,6 @@
 // What rings, and in which words. A phone sets its alarms from this and decides nothing. It is written far ahead, because while the app stays closed
 // nobody writes the next one.
-import { addDays, type Day, type Happening, type Id, instant, isDose, isMoney, minWall, span, type Thing, wall, type Wall, wallMin } from '@vidura/core';
+import { addDays, type Day, type Happening, type Id, instant, isDose, isMoney, minWall, span, type Thing, timeOf, wall, type Wall, wallAt, wallMin } from '@vidura/core';
 import type { Deed } from '@vidura/assistant';
 import { waiting } from './answers/bell.ts';
 import { nameOf } from './answers/rows.ts';
@@ -46,15 +46,21 @@ const saidOf = (c: Ctx, d: Deed): Tablet => { const name = d.dose || d.what, who
 function ownHour(c: Ctx, h: Happening): boolean {
   const t = c.s.find(h.thing); return !!t && !!h.when.start && (t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) && h.moves?.at(-1)?.by !== 'vidura';
 }
-/** When it rings, if it does. The one rule for it: the phone, the offer and every answer ask here, so nothing promises what does not ring. A medicine has its own. */
+/** So long before, if they asked for that in so many words. */
+export const leadOf = (c: Ctx, h: Happening): number | undefined => h.ahead ?? c.s.find(h.thing)?.ahead;
+/** When it rings: at its hour, or as long before as was asked for, and then an appointment rings too. The one rule for it: the phone, the offer and every answer ask here, so nothing promises what does not ring. A medicine has its own. */
 export function ringsAt(c: Ctx, h: Happening): Wall | undefined {
-  const t = c.s.find(h.thing); if (h.act !== 'do' || h.state !== 'planned' || h.via !== 'said' || h.gone || t?.state === 'done' || t?.state === 'dropped' || t?.give === 'hold' || (t?.holder !== undefined && t.holder !== c.w.me)) return undefined;   // hours of work are a stretch of the day, and no alarm
-  return ownHour(c, h) ? h.when.start : undefined;
+  const t = c.s.find(h.thing), lead = leadOf(c, h); if (h.act !== 'do' || h.state !== 'planned' || h.via !== 'said' || h.gone || t?.state === 'done' || t?.state === 'dropped' || t?.give === 'hold' || (t?.holder !== undefined && t.holder !== c.w.me)) return undefined;   // hours of work are a stretch of the day, and no alarm
+  if (lead === undefined) return ownHour(c, h) ? h.when.start : undefined;
+  return h.when.start ? minWall(wallMin(h.when.start) - lead) : wall(addDays(h.when.day, -Math.round(lead / 1440)), LAST_DAY[0]);      // no hour was said, and it is whole days before: when anything is brought up that has none
 }
 
 export function agendaOf(c: Ctx): Agenda {
   const zone = c.w.zone, ms = (w: string) => instant(w, zone) * 60_000, now = c.w.now * 60_000, last = addDays(c.today, DAYS), before = addDays(c.today, -1), since = ms(wall(before, '00:00')), entries: Entry[] = [], over = new Set<string>(), open: string[] = [], circles = new Map<string, Circle>(), early: Early[] = [];
   const known = (id: Id | undefined, h?: Happening) => h?.moves?.at(-1)?.at ?? c.s.find(id)?.made ?? '';
+
+  /** When somebody asked for "an hour before". Asked for after that minute, it does not ring late. */
+  const askedAt = (h: Happening): string => { const at = c.s.wrote(h.id, 'ahead') ?? (h.thing ? c.s.wrote(h.thing, 'ahead') : undefined); return at ? wallAt(Math.floor(timeOf(at) / 60_000_000), zone) : ''; };
 
   // Medicines ring on one device only, or someone could take a second tablet.
   // One tablet of one person is one ring. `byName`: every name a ring may have, the bare minute too, which is what a phone wrote before each tablet had its own.
@@ -86,7 +92,7 @@ export function agendaOf(c: Ctx): Agenda {
     for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, about: x.about, title: L.oneAnswer, locked: x.said, buttons: [], go: go({ to: 'turn', id: h.id }) });
     // The app may stay closed after the answer, so the phone has the rings of each answer beforehand.
     for (const o of hours) {
-      const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at); if (start > when && fallsOn(d, day, when.slice(0, 10))) mine.push(plain(`then@${h.id}`, ms(start), upper(d.what), c.f.clock(start), start, { to: 'turn', id: h.id })); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}#${h.id}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byName.has(of) && !minutes.get(`dose@${start}`)?.some((x) => same(tabletOf(c, x), saidOf(c, d)))) { tablets.set(of, saidOf(c, d)); asked.add(of); mine.push(...dose(of, ms(start), day)); } }
+      const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at), soon = d.ahead === undefined ? start : minWall(wallMin(start) - d.ahead); if (soon > when && fallsOn(d, day, when.slice(0, 10))) mine.push({ ...plain(`then@${h.id}`, ms(soon), upper(d.what), c.f.clock(start), soon, { to: 'turn', id: h.id }), locked: L.reminder(c.f.clock(soon)) }); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}#${h.id}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byName.has(of) && !minutes.get(`dose@${start}`)?.some((x) => same(tabletOf(c, x), saidOf(c, d)))) { tablets.set(of, saidOf(c, d)); asked.add(of); mine.push(...dose(of, ms(start), day)); } }
       const until = Math.max(0, ...mine.filter((e) => !e.about?.startsWith('then@')).map((e) => e.at)); entries.push(...[...mine, ...(until && !end ? [again(until, last)] : [])].map((e) => ({ ...e, id: `${e.id}/${h.id}/${o.key}`, after: `${about}/${o.key}` })));
     }
   }
@@ -98,8 +104,15 @@ export function agendaOf(c: Ctx): Agenda {
   }
 
   // What the person gave an hour to. Yesterday's too: it rings no more, and its notice may still be there.
-  for (const h of c.s.between(before, last)) {
-    const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h); if (!t || !when || known(t.id, h) >= when) continue;
+  for (const h of c.s.between(before, addDays(last, 30))) {
+    const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h), lead = leadOf(c, h); if (!when || when.slice(0, 10) > last || known(t?.id, h) >= when) continue;
+    // So long before it, because they asked for that. An appointment rings then too, and the words on a locked phone say no more than the minute.
+    if (lead !== undefined) {
+      if (askedAt(h) >= when) continue; const start = h.when.start, begins = start ? span(h.when, zone)![0] * 60_000 : 0, day = h.when.day === when.slice(0, 10) ? '' : c.f.day(h.when.day, { from: when.slice(0, 10) });
+      const e = plain(t?.role === 'task' ? t.id : h.id, start ? begins - lead * 60_000 : ms(when), nameOf(c.s, h), [day, start ? c.f.clock(start) : ''].filter(Boolean).join(', '), when, t ? { to: 'task', id: t.id } : { to: 'day', day: h.when.day }, !t || t.give === 'fixed' ? undefined : t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done');
+      entries.push({ ...e, locked: L.reminder(c.f.clock(when)), until: Math.max(e.until, begins) }); continue;
+    }
+    if (!t) continue;
     const of = t.role === 'task' ? t.id : h.id, at = (start: Wall, ms: number): Entry => ({ ...plain(of, ms, nameOf(c.s, h), c.f.clock(start), start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'), ...(h.byPlace ? { exact: true } : {}) });
     const ring = at(when, span(h.when, zone)![0] * 60_000), by = broughtForward(c, h, when, ring, last, (start) => at(start, ms(start))); entries.push(...by?.entries ?? [ring]); if (by) { circles.set(by.circle.id, by.circle); early.push(...by.early); }
   }
@@ -121,6 +134,7 @@ export function agendaOf(c: Ctx): Agenda {
   // What was settled in the app lately is taken off the screen of the phone.
   for (const t of c.s.things()) if ((t.role === 'task' || t.role === 'question') && t.closed && t.closed.slice(0, 10) >= addDays(c.today, -1)) over.add(t.id);
   for (const h of c.s.between(addDays(c.today, -1), c.today)) if (h.slot && h.state !== 'planned' && !c.s.find(h.thing)?.serves) over.add(h.id);
+  for (const h of c.s.between(c.today, addDays(c.today, 30))) if (h.ahead !== undefined && h.state !== 'planned') over.add(h.id);
   // The last thing on the list says that the list has ended. Silence would look like "nothing to take".
   if (end) entries.push(again(end, last));
   // Undone or deleted, a thing leaves nothing here to name. So the phone is told what still stands, and takes the notice of everything else away.

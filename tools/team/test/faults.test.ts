@@ -42,16 +42,18 @@ function place(github = '{"workflow_runs":[]}') {
   git(dir, 'init', '-q', '--bare', '-b', 'main', bare); git(dir, 'clone', '-q', bare, here); for (const l of LISTS) { mkdirSync(path.dirname(path.join(here, l.script)), { recursive: true }); writeFileSync(path.join(here, l.script), SCRIPT); }
   const first = put('packages/engine/src/a.ts', 'one'); git(here, 'push', '-q', 'origin', 'HEAD:refs/heads/main'); git(here, 'switch', '-qc', 'mine');
   // The board is empty; what is asked about runs gets the answer of this test, with the commit that was asked for.
-  writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\necho "$*" >> '${dir}/asked'\ncase "$2" in *workflows/engine.yml*) sha=$(echo "$2" | sed 's/.*head_sha=\\([0-9a-f]*\\).*/\\1/'); echo '${github}' | sed "s/SHA/$sha/";; *workflows*) echo '{}';; *) echo '[]';; esac\n`); chmodSync(path.join(dir, 'gh'), 0o755);
+  writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\necho "$*" >> '${dir}/asked'\ncase "$2" in *workflows/engine.yml*status=success*) cat '${dir}/earlier' 2>/dev/null || echo '{}';; *workflows/engine.yml*) sha=$(echo "$2" | sed 's/.*head_sha=\\([0-9a-f]*\\).*/\\1/'); echo '${github}' | sed "s/SHA/$sha/";; *workflows*) echo '{}';; *) echo '[]';; esac\n`); chmodSync(path.join(dir, 'gh'), 0o755);
   const run = (tool: string, ...a: string[]) => { const r = spawnSync(path.join(real, 'tools/team', tool), a, { cwd: here, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, BOARD: 'owner/repo' } }); return { code: r.status, said: r.stdout }; };
   const started = () => readFileSync(path.join(dir, 'asked'), 'utf8').split('\n').filter((l) => l.includes('POST')).map((l) => /workflows\/([\w.]+)\/dispatches -f ref=main$/.exec(l)?.[1] ?? l);
-  return { put, run, started, first, onMain: () => git(bare, 'rev-parse', 'main'), gone: () => rmSync(dir, { recursive: true, force: true }) };
+  const earlier = (...shas: string[]) => { writeFileSync(path.join(dir, 'earlier'), JSON.stringify({ workflow_runs: shas.map((head_sha) => ({ head_sha, conclusion: 'success', display_title: 'Engine' })) })); };
+  return { put, run, started, earlier, first, onMain: () => git(bare, 'rev-parse', 'main'), gone: () => rmSync(dir, { recursive: true, force: true }) };
 }
 const inside = (f: (p: ReturnType<typeof place>) => void, github?: string) => { const p = place(github); try { f(p); } finally { p.gone(); } };
 test('what touches the app is refused until its planted faults are green for exactly this commit', () => inside((p) => {
   p.put('packages/engine/src/a.ts', 'two'); const no = p.run('push'); assert.equal(no.code, 4, no.said); assert.match(no.said, /engine: 2\n/); assert.equal(p.onMain(), p.first);
   const played = p.run('faults'); assert.equal(played.code, 0, played.said); assert.match(played.said, /green engine: 2 of 2/);
-  const next = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, 'another commit, another run'); assert.equal(p.onMain(), p.first);
+  const word = p.put('docs/b.md', 'x'); assert.match(p.run('faults').said, /Nothing to play/, `nothing came near since: ${word}`);
+  const next = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, 'another commit that touches it, another run'); assert.equal(p.onMain(), p.first);
   assert.equal(p.run('faults').code, 0); assert.match(p.run('faults').said, /Nothing to play/); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), next);
 }));
 test('an unnoticed fault keeps the join out, and is named', () => inside((p) => {
@@ -78,3 +80,8 @@ test('what GitHub passes over because of [skip ci] is started by the push: only 
   inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); assert.equal(p.run('push').code, 0); assert.deepEqual(p.started(), [], 'GitHub starts them itself'); });
   inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); p.put('docs/a [skip ci].md', 'x'); assert.equal(p.run('push').code, 0); assert.deepEqual(p.started(), ['check.yml']); }, RUN({}));
 });
+test('green at GitHub a few commits ago counts, while nothing has come near a planted fault since', () => inside((p) => {
+  const c = p.put('packages/engine/src/a.ts', 'two'); p.earlier('0'.repeat(40)); p.put('docs/a.md', 'x'); assert.equal(p.run('push').code, 4, 'a commit that is not in this branch says nothing');
+  p.earlier('0'.repeat(40), c); const last = p.put('docs/b.md', 'x'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), last);
+  const d = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, `touched again since ${c}: ${d}`);
+}));

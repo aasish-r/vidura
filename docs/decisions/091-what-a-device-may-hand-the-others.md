@@ -38,6 +38,8 @@ What is over counts as empty. So nothing larger may be written here either: a se
 
 **What a device has read** is kept as stretches of box numbers. Said of too little, two devices wait for each other for good. Said of too much, the others may delete what nobody has. After a snapshot two devices lack only what both of them lacked.
 
+**What comes together is laid down together.** All the changes of a round go into the records at once: each record is copied, put into the index and looked at once, however many writes it got, and the history is gone through once, however much was forgotten. The result is the same as one change after the other, and a test with random lives holds that.
+
 **Boxes are opened a few at a time,** until what they hold weighs about 8 MB. That is taken in and written down before the next are opened, so a device that is closed in between goes on where it was.
 
 **Nothing grows until it stops the fold.** A record larger than a part of a snapshot goes in pieces, some of its fields in each. One field always fits: beside the text that is shown stand older versions while all of them have 1 MB together, 200 at most, and at most 1,000 stamps of what was replaced before it came. The names of what was forgotten are spread over the parts as well.

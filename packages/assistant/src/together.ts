@@ -22,6 +22,7 @@ const RULES = later(() => [
   // English. "Add my wife" alone is enough; whatever is put or brought must be put into the app.
   `(?:i (?:want|would like|d like|need) to |i'd like to |can i |could i |can you |could you |how (?:do|can) i |please |let's )*(?:(?:add|invite) ${WHO}(?: (?:to|in|into|on) (?:the |this |your )?${APP}| here)?|(?:put|get|bring|have) ${WHO} (?:to|in|into|on|onto) (?:the |this |your )?${APP})(?: (?:too|as well|also|with me))?(?: (?:so|so that|and) ${OWN}(?: ${TOO})*)?(?: please)?`,
   `(?:can|could|may) ${WHO} (?:also )?(?:(?:see|open|join) (?:this|it) (?:too|also|as well)|(?:use|see|open|have|join|share) (?:this|it)(?: ${TOO})* (?:with me|together|together with me|on (?:her|his|their) (?:own )?(?:phone|mobile))|(?:use|join|open|have|share|get into) (?:the app|this app|vidura)(?: ${TOO})*)`,
+  `(?:please )?share (?:(?:this|it|my (?:day|week|list|calendar)) )?with ${WHO}`,
   `can (?:we|the two of us|my (?:${KIN}) and i|(?:${KIN}) and i) (?:both )?(?:use|share) (?:this|it|vidura|the app|this app) together`,
   // Hindi, in Latin letters; what is written in its own comes here in these.
   `(?:kya |main |mujhe |please )*${WHO} ko (?:bhi )?(?:is |iss )?${APP} (?:me|mein|men|main|par|pe) (?:bhi )?(?:add|jod|joda?na|jodo|shamil|dal|dalna|dalo|daalo|daalna|lana|lao)(?: (?:karo|kar do|karna|kar|karu|karun|do|dun|saka?t[aei]))*(?: (?:hai|hain|hun|hoon|chahta hun|chahti hun|chahta hoon|chahti hoon))?`,

@@ -4,7 +4,7 @@
 import type { PlaceName, Word } from './routes.ts';
 
 export const WORDS: Record<Word, string> = { day: 'Day', tasks: 'Tasks', track: 'Track', notes: 'Notes' };
-export const SIDES = { work: 'Work', personal: 'Personal' } as const;
+export const SIDES = { work: 'Work', personal: 'Personal', shared: 'Shared' } as const;
 
 export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time' } as const;
 
@@ -54,12 +54,12 @@ export const COPY = {
   wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`,
   /** The calendar in a browser (decision 200). `asks` is said before Google's page opens. */
   google: {
-    title: 'What Google will ask', note: 'Meetings and appointments, from Google', busy: 'Reading your calendar', goOn: 'Go on to Google', notNow: 'Not now', again: 'Read again', stop: 'Stop reading it',
+    title: 'What Google will ask', week: 'See the meetings from your Google calendar here too.', weekPhone: 'See the meetings from your phone’s calendar here too.', note: 'Meetings and appointments, from Google', busy: 'Reading your calendar', goOn: 'Go on to Google', notNow: 'Not now', again: 'Read again', stop: 'Stop reading it',
     asks: [
       'Google asks whether Vidura may see the events on calendars you own. I read your main one for the next 90 days: names, days and hours. Of invitations I also read your own answer, and take only what you accepted.',
       'I change nothing there. I do not read who else is invited, where it is or what is written in it. Calendars that belong to somebody else, such as your work’s, are not read here.',
       'It is read on this device, when you tap. Our server gets none of it, except locked in your copy. Google learns that you use Vidura, and when you tap.',
-      'Google has not checked this app yet, and its page will say so.',
+      'Google has not checked Vidura yet, so its page will warn you. “Advanced”, and then the line that begins with “Go to”, lead on. Or go back from there, and nothing is read.',
     ],
     leaves: { title: 'To Google', text: 'That you use Vidura, and when you read your calendar there. The events come from there to this device. What an event is called goes to no model.', when: 'Only when you tap' },
     read: (n: number, cut: boolean) => `${n === 0 ? 'Nothing stands in your calendar for the next 90 days.' : n === 1 ? 'One event from your calendar.' : `${n} events from your calendar.`}${cut ? ' There were more than I take in, so the later ones are missing.' : ''}`,
@@ -113,6 +113,8 @@ export const COPY = {
     forgetting: 'Everything is being forgotten.',
     held: 'Another window of this browser still holds your records. Close it, and the rest goes too.',
   },
+  /** The rest comes with their pages: screens/groups/words.ts. */
+  groups: { title: 'Your groups', none: 'None', notHere: 'This page did not come. A connection may be all it needs.', first: 'Then open the link to the group once more.' },
   keys: {
     moved: 'The records moved to another window. Try again there.', nothing: 'Nothing was opened.', notNow: 'Not now', back: 'Back', failed: 'That did not work. Nothing was changed.',
     sealed: { typed: 'Typed here, it goes straight to the lock. It never passes through the say bar.', over: 'Put it in its place', keep: 'Leave it as it is', what: 'What is it?', value: 'Type it here', seal: 'Seal it', show: 'Show', hide: 'Hide', forget: 'Forget it', dots: '••••••', hidden: 'Sealed', apart: 'Sealed on two devices that had not heard of each other. Both are kept until you say which one is right.', both: 'Show both', right: 'This one is right', dead: 'Nothing opens this one any more', afresh: 'Begin afresh',

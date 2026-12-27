@@ -110,7 +110,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
     };
   },
 
-  sealed: (c) => ({ note: byGoogle(c) ? L.keys.byGoogle.sealed : own(L.keys.sealedNote[c.place.lock ?? 'none'], c.place.own), none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, ...(c.place.sealedGone && Object.keys(SEALS).some((k) => sealedAt(c.s, k).thing?.sealed) ? { gone: L.keys.gone } : {}), rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing, all = sealedValues(c.s, kind); return { kind, name, use: P.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}), ...(all.length > 1 ? { apart: all.map(({ at }) => { const w = c.wrote?.(at); return { key: at, note: w ? L.keys.sealedOn(w.where, w.when) : '' }; }) } : {}) }; }) }),
+  sealed: (c) => ({ note: byGoogle(c) ? P.googleSealed : own(L.keys.sealedNote[c.place.lock ?? 'none'], c.place.own), none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, ...(c.place.sealedGone && Object.keys(SEALS).some((k) => sealedAt(c.s, k).thing?.sealed) ? { gone: L.keys.gone } : {}), rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing, all = sealedValues(c.s, kind); return { kind, name, use: P.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}), ...(all.length > 1 ? { apart: all.map(({ at }) => { const w = c.wrote?.(at); return { key: at, note: w ? L.keys.sealedOn(w.where, w.when) : '' }; }) } : {}) }; }) }),
 
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && sentOf(h).length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
@@ -131,7 +131,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   },
   device(c, { id }) {
     const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
-    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? [...(d.thisOne && c.doubts?.().length ? [L.waitsToo(c.doubts().length, 'shut')] : []), ...(byGoogle(c) ? L.keys.byGoogle.lost : L.keys.lost)] : [], ...(d && c.place.guests?.device(c.place, d)), ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? [...(d.thisOne && c.doubts?.().length ? [L.waitsToo(c.doubts().length, 'shut')] : []), ...(byGoogle(c) ? P.googleLost : L.keys.lost)] : [], ...(d && c.place.guests?.device(c.place, d)), ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
   },
 };
 

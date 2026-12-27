@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jsqr from 'jsqr';
-import { qr, squares } from '../src/qr.ts';
+import { MOST, qr, squares } from '../src/qr.ts';
 
 /** Drawn as a camera would see it, and read by a reader that we did not write. */
 function read(words: string): string | undefined {
@@ -12,5 +12,10 @@ function read(words: string): string | undefined {
 test('the code on the screen is read back as the link, whatever its secret', () => {
   for (let i = 0; i < 40; i++) { const link = `https://vidura.example.org/link#${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')}`; assert.equal(read(link), link); }
   for (const words of ['', 'x', 'y'.repeat(106)]) assert.equal(read(words), words);
-  assert.throws(() => squares('y'.repeat(107))); assert.equal(qr('x').size, 45);
+  assert.throws(() => squares('y'.repeat(231))); assert.equal(qr('x').size, 45);
+});
+test('a longer link, as a group has it, takes a larger code, up to the largest there is, in any script', () => {
+  const secret = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
+  for (const [from, name] of [['Meera', 'Flat 402'], ['Arjun', 'The whole family and the neighbours'], ['मीरा', 'हमारा परिवार']]) for (let i = 0; i < 6; i++) { const link = `https://vidura.day/with#${secret()}.${Buffer.from(JSON.stringify([from, name, i])).toString('base64url')}`; assert.equal(read(link), link); }
+  for (let n = 100; n <= MOST; n++) { const words = secret().repeat(6).slice(0, n); assert.equal(read(words), words, `${n} bytes`); }
 });

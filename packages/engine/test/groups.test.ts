@@ -81,3 +81,8 @@ test('what another app made up breaks no page: a day that is none does not get i
   for (const [i, bad] of [{ made: 'never' }, { made: '2026-99-99T77:00' }, { due: { day: 'soon' } }, { due: { day: '2026-02-31' } }, { text: 9 }].entries()) write({ id: `bad${i}`, ...bad }); write({ id: 'odd', holder: 'nobody we know' }); write({ id: 'none', name: '\u202e' });
   await t.round(meera, arjun); assert.deepEqual(hers.all()[0].items.map((i) => i.name).sort(), ['Tiles', '…']); const out = JSON.stringify([await page(meera, sid), await meera.e.once('shared', {}), await meera.e.once('groups', {}), await t.say(meera, 'Who has the tiles?')]); assert.doesNotMatch(out, /undefined|NaN|Invalid|\[object|\u202e|"name":""/);
 });
+test('somebody who was taken out is told on the page that stands open, also when that page was drawn just before', async () => {
+  const { t, arjun, sid, hers } = await family(), who = hers.all()[0].people.find((p) => p.name === 'Arjun')!.id, seen: (string | undefined)[] = [];
+  const stop = arjun.e.watch('group', { id: sid }, (g) => { seen.push((g as Partial<On<'group'>>).face?.over); }); await hers.takeOut(sid, who); await t.round(arjun); for (let i = 0; i < 100 && !seen.at(-1); i++) await new Promise((r) => { setTimeout(r, 20); }); stop();
+  assert.equal(seen[0], undefined); assert.match(seen.at(-1) ?? '', /^Nothing new comes here any more/);
+});

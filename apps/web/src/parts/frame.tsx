@@ -88,11 +88,11 @@ export function BackBar({ right, home }: { right?: ComponentChildren; home?: boo
 }
 
 /** Pages of one word, such as Work and Personal. */
-export function SubWords<K extends string>({ items, now, to }: { items: { key: K; name: string; count?: number }[]; now: K; to: (k: K) => Place }) {
+export function SubWords<K extends string>({ items, now, to }: { items: { key: K; name: string; count?: number; more?: ComponentChildren }[]; now: K; to: (k: K) => Place }) {
   if (items.length < 2) return null;
   return (
     <nav class="sub-words" aria-label="Show">
-      {items.map((i) => <To key={i.key} place={to(i.key)} replace aria-current={i.key === now ? 'page' : undefined}>{i.name}{i.count !== undefined && <span class="how-many"> {i.count}</span>}</To>)}
+      {items.map((i) => <To key={i.key} place={to(i.key)} replace aria-current={i.key === now ? 'page' : undefined}>{i.name}{i.count !== undefined && <span class="how-many"> {i.count}</span>}{i.more}</To>)}
     </nav>
   );
 }

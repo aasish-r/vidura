@@ -61,7 +61,7 @@ export const planned = (c: Ctx, n: number): string => n < 120 ? `${n} min` : c.f
 export const standsAt = (c: Ctx, h: Happening): string | undefined => { const at = isDose(c.s, h) && h.state === 'done' && !h.moves?.length ? c.s.find(h.thing)?.rule?.at : undefined; return at ? `${h.slot ?? h.when.day}T${at}` : h.when.start; };
 export function medicineRow(c: Ctx, h: Happening): Row {
   const name = doseName(c.s, h), t = c.s.find(h.thing), from = standsAt(c, h)?.slice(11) ?? t?.rule?.at, to = goTo(c, t), base = { id: h.id, name, dose: true as const, ...(to ? { go: to } : {}), ...(from ? { time: { from } } : {}) };
-  if (h.state === 'done') return { ...base, tone: 'done', tick: 'done', right: h.when.start ? `taken ${c.f.clock(h.when.start)}` : 'taken' };
+  if (h.state === 'done') { const n = h.effects.find((e) => e.unit === 'dose')?.n ?? 1; return { ...base, tone: 'done', tick: 'done', right: `taken${h.when.start ? ` ${c.f.clock(h.when.start)}` : ''}${n > 1 ? `, ${n}` : ''}` }; }
   if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
   const due = !h.when.start || h.when.start <= c.now;
   return { ...base, tone: due ? 'attention' : 'plan', ...(due ? { right: 'not marked', tick: 'open' as const, mark: 'Taken' } : {}) };   // before its hour nobody marks it by a slip
@@ -147,8 +147,8 @@ export function strip(c: Ctx, day: string): Strip {
   const free = bar.reduce((a, x) => a + (x ? 0 : 1), 0);
   return { parts, spoken: `${c.f.minutes(Math.round(free / 30) * 30)} free` };
 }
-/** An example as somebody says it where this person is: nobody in London pays 600 for a dinner, and a weight in the United States is in pounds. */
-export const asHere = (c: Ctx, x: string): string => { const y = inTens(c.country) ? x.replace('22,000', '2,200').replace(/(?<![\d,])([46])00(?![\d,])/, '$10') : x; return c.country === 'US' ? y.replace('Weight 64.1', 'Weight 141 lb') : c.country === 'GB' ? y.replace('Weight 64.1', 'Weight 64.1 kg') : y; };
+/** An example as somebody says it where this person is: nobody in London pays 600 for a dinner. */
+export const asHere = (c: Ctx, x: string): string => (inTens(c.country) ? x.replace('22,000', '2,200').replace(/(?<![\d,])([46])00(?![\d,])/, '$10') : x);
 /** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself: a list, because to ask the rules would mean to load them before the first day. */
 export function suggest(c: Ctx, given: string[], alone: string[] = []): string[] {
   const all = c.medicines ? given.filter((x) => x !== EXAMPLES.dose) : given;

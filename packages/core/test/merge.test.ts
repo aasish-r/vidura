@@ -6,8 +6,34 @@ import { H, T, at } from '../src/make.ts';
 import { meera } from '../src/meera.ts';
 import { mergeOf, openChange, packChange } from '../src/merge.ts';
 import type { Happening, Rec, Thing } from '../src/schema.ts';
-import { deviceOf, Store, type Change } from '../src/store.ts';
+import { canon, deviceOf, stampOf, Store, type Change } from '../src/store.ts';
 
+/** All that a device holds, and what it has to write to its disk. */
+const holds = (s: Store) => { const by = <T>(m: Iterable<[string, T]>) => [...m].sort(([x], [y]) => (x < y ? -1 : 1)); return canon([by(s.recs), by(s.regs), [...s.forgotten].sort(), by(s.log), by(s.seen), s.things().map((t) => t.id).sort(), s.between('2026-12-01', '2026-12-31').map((h) => h.id).sort()]); };
+test('many changes taken in together are the same as one after the other, whatever they are and wherever the lump is cut', async () => {
+  const ids = ['ann', 'plan', 'job', 'one', 'two', 'said'], kinds: Record<string, object> = { ann: { role: 'person' }, plan: { role: 'project' }, job: { role: 'task' }, one: { act: 'do', when: { day: '2026-12-10' } }, two: { act: 'do', when: { day: '2026-12-10' } }, said: { act: 'said' } };
+  const value = (f: string, n: number): unknown => ({ parent: ids[n % 6], thing: ids[n % 3], about: ids[n % 6], when: { day: `2026-12-${10 + n % 9}` }, did: n % 2 ? { day: '2026-12-12' } : undefined, lasts: n, state: ['open', 'done', 'planned', 'dropped'][n % 4], gone: n % 2 ? true : undefined, reply: { of: [ids[n % 6]], line: `l${n}`, uses: [ids[(n + 1) % 6]] }, sent_x: [{ taken: [{ at: 0, of: [ids[n % 6]], is: 'note', words: `t${n}` }] }], from: [{ id: 'said', as: 'said' }] } as Record<string, unknown>)[f] ?? (f === 'text' || f === 'name' ? `w${n}` : undefined);
+  const act = fc.record({ who: fc.nat(2), how: fc.constantFrom('write', 'write', 'write', 'undo', 'forget'), id: fc.constantFrom(...ids), n: fc.nat(40), fs: fc.uniqueArray(fc.constantFrom('name', 'text', 'parent', 'thing', 'about', 'when', 'did', 'lasts', 'state', 'gone', 'reply', 'sent_x', 'from'), { minLength: 1, maxLength: 4 }), hears: fc.boolean() });
+  await fc.assert(fc.property(fc.array(act, { minLength: 4, maxLength: 30 }), fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 30, maxLength: 30 }), (acts, cuts) => {
+    let time = 1_797_000_000_000; const devs = ['aaaa', 'bbbb', 'cccc'].map((d) => new Store(d, () => time)), all: Change[] = [], heard = [0, 0, 0];
+    for (const x of acts) {
+      time++; const s = devs[x.who]; if (x.hears) for (; heard[x.who] < all.length; heard[x.who]++) s.receive(all[heard[x.who]]); let c: Change | undefined;
+      if (x.how === 'forget') c = s.forget(x.id, 'me'); else if (x.how === 'undo') { const some = [...s.log.values()].filter((y) => !y.old && !y.forget); if (some.length) c = s.undo(some[x.n % some.length].at, 'me').change; }
+      else if (!s.forgotten.has(x.id)) c = s.commit('me', [{ ...kinds[x.id], id: x.id, by: 'me', via: 'said', ...s.asWritten(x.id), ...Object.fromEntries(x.fs.map((f, i) => [f, value(f, x.n + i)])) } as Rec], x.n % 2 ? { from: 'said' } : {});
+      if (c?.at) all.push(JSON.parse(JSON.stringify(c)) as Change);
+    }
+    // Somebody whose own sentence took words of others along: written over in the same lump in which those are forgotten, it was said by this device all the same.
+    const mine = () => { const s = new Store('dddd', () => time); s.commit('me', [{ id: 'mine', act: 'said', by: 'me', via: 'said', state: 'done', effects: [], when: { day: '2026-12-10' }, reply: { of: ['job'], line: 'x', uses: ['one'] } } as unknown as Rec]); s.drain(); return s; };
+    all.splice(acts[0].n % (all.length + 1), 0, { at: stampOf(time * 1000 + 900, 'eeee'), by: 'me', ops: [{ id: 'mine', f: 'reply', v: null }] });
+    const a = mine(), b = mine(); for (let at = 0, k = 0; at < all.length; k++) { const lump = all.slice(at, at + cuts[k % 30]); at += lump.length; for (const c of lump) a.receive(c); b.receiveAll(lump); assert.equal(holds(b), holds(a)); const said = new Set(b.owes()); for (const id of a.owes()) assert.ok(said.has(id), 'and what has to be said once more is said'); }
+  }), { numRuns: Number(process.env.RUNS ?? 150) });
+});
+test('a note, and then my own sentence that names it, are forgotten elsewhere and come in one round: the forgetting of the note is said once more, as if they had come one by one', () => {
+  const T0 = 1_797_000_000_000, had = { by: 'me', via: 'said', state: 'done', effects: [], when: { day: '2026-12-10' } };
+  const me = () => { const s = new Store('dddd', () => T0); s.commit('me', [{ ...had, id: 'note', act: 'said', text: 'q' }, { ...had, id: 'ask', act: 'said', text: 'q', reply: { of: ['note'], line: 'x' } }] as unknown as Rec[]); s.drain(); return s; };
+  const lump = ['note', 'ask'].map((id, i): Change => ({ at: stampOf(T0 * 1000 + 900 + i, 'aaaa'), by: 'me', forget: [id], ops: [] }));
+  const a = me(), b = me(); for (const c of lump) a.receive(c); b.receiveAll(lump); assert.deepEqual(a.owes(), ['note']); assert.deepEqual(b.owes(), ['note']);
+});
 const NOTES = ['n1', 'n2', 'n3'], TAGS = ['aaaa', 'bbbb', 'cccc'];
 const step = fc.oneof(
   { weight: 6, arbitrary: fc.record({ t: fc.constant('set' as const), d: fc.nat(2), id: fc.constantFrom(...NOTES), v: fc.nat(99) }) },
@@ -129,4 +155,10 @@ test('two answers to one sentence, and only the later stands: a device that know
   const one = a.commit('me', [T('paid', 'task', 'Pay the clinic')], { from: 'said' }); c.join(a.snapshot()); const two = b.commit('me', [T('known', 'note', 'About the clinic')], { from: 'said' }); b.receive(one);
   const later = (x: Change) => x.at === two.at, evened = b.agree('said', later, 'vidura')!; c.receive(two); c.receive(evened);
   assert.ok(!c.log.has(one.at), 'it never saw who had made it'); for (const s of [b, c]) { assert.equal(s.agree('said', later, 'vidura'), undefined); assert.equal(s.get('paid'), undefined); assert.equal((s.get('known') as Thing).name, 'About the clinic'); } assert.equal(b.face(), c.face());
+});
+test('two devices answered one question alike, one of them takes its answer back while they are apart, and the other answer stands: the day that both had moved is there', () => {
+  let now = 1_797_000_000_000; const [a, b] = ['aaaa', 'bbbb'].map((tag) => new Store(tag, () => (now += 1000))), gym = T('gym', 'rhythm', 'Gym'), told = a.commit('me', [gym]), made = () => [H(at('2026-12-17', '21:00'), { id: 'gym@2026-12-17', state: 'planned', thing: 'gym', slot: '2026-12-17' })]; b.receive(told);
+  const mine = a.commit('me', made(), { from: 'said' }), theirs = b.commit('me', made(), { from: 'said' }), back = a.undo(mine.at, 'me').change; a.receive(theirs); b.receive(mine); b.receive(back); assert.equal(b.get('gym@2026-12-17'), undefined, 'taken off for a moment');
+  for (const s of [a, b]) s.agree('said', (x) => x.at === theirs.at, 'vidura'); for (const [s, o] of [[a, b], [b, a]]) for (const c of [...o.log.values()]) if (c.say === 'evened') s.receive(c);
+  for (const s of [a, b]) assert.equal((s.get('gym@2026-12-17') as Happening | undefined)?.when.start, '2026-12-17T21:00'); assert.equal(a.face(), b.face());
 });

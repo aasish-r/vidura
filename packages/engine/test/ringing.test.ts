@@ -140,3 +140,8 @@ test('what nobody here can read gets no hour of today, two things get no reminde
 test('what is injected or dripped is a medicine in every language, and is not read ahead', async () => {
   for (const what of ['Jab', 'Inyección', 'Gocce', 'Tropfen', 'Spritze', 'Piqûre', 'Sui', 'सुई', 'Vaccination']) { const e = await ready(); await e.say(`${what} tomorrow at 9 am, remind me 10 minutes before`); assert.ok([...e.store.haps(), ...e.store.things()].every((x) => !x.ahead), what); assert.ok((await rung(e)).every((x) => ist(x.at) !== '12-24 08:50'), what); }
 });
+test('a reminder before something is promised only when the phone holds it already, and otherwise the answer says when it is for', async () => {
+  for (const [day, line] of [['12 January', /I will remind you at 16:00\.$/], ['14 January', /The reminder is for 16:00\.$/], ['25 March', /The reminder is for 16:00\.$/]] as const) {
+    const e = await ready(), t = await e.say(`Dentist on ${day} at 5 pm, remind me an hour before`), at = await rung(e); assert.match(t.line!, line, day); assert.equal(at.length, /I will remind/.test(t.line!) ? 1 : 0, `${day}: what is promised is on the agenda`);
+  }
+});

@@ -2199,6 +2199,7 @@ const BREAKS = [
   ['a no to "did you spend it" says that it was read', 'packages/assistant/src/turn.ts', "label: say('noMedicine', {}, v), unread: why }", "label: say('noMedicine', {}, v) }", 'first-no', 'money in everyday words'],
   ['one number that could be money is left without a question', 'packages/assistant/src/turn.ts', '? maybeSpent(text, h.me.currency) : undefined;', '? undefined : undefined;', 'first-no', 'money in everyday words'],
   ['a dose found late gets the reminder of an appointment', 'packages/assistant/src/hour-before.ts', 'if (dosed(a)) return undefined; a = { ...a, keep };', 'a = { ...a, keep };', 'ringing', 'as if nothing had been read ahead'],
+  ['a reminder is promised that no phone holds yet', 'packages/engine/src/ringing.ts', 'promises(c) && at.slice(0, 10) < addDays(c.today, DAYS); return say(sure', 'promises(c); return say(sure', 'ringing', 'when the phone holds it already'],
   ['a second thought about the reminder moves the thing itself', 'packages/assistant/src/ahead.ts', "if (SECOND.test(after)) return got('', words(from));", '', 'ringing', 'a second thought'],
   ['a name that may be a medicine is asked about without the hour before', 'packages/assistant/src/ahead.ts', '(!a.deeds.length && !!a.question.aside && !!a.question.rings?.length) ||', '', 'ringing', 'as if nothing had been read ahead'],
   ['a no leaves a reminder unread and silent', 'packages/engine/src/turns.ts', "reminds(x.text ?? '') && replyOf(x)?.state === 'kept'", "false", 'first-no', 'waited for the yes becomes the question'],

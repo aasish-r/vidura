@@ -41,7 +41,8 @@ const hash = (p, h) => p.evaluate((x) => { location.hash = x; }, h);
 const SAID = ['Remind me to water the plants', 'Remind me to call the bank', 'Remind me to oil the door'];
 /** Somebody's first minute, as it is drawn, up to so many sentences. Counted by `w`, or by nobody when it only sets the stage. */
 async function first(w, p, sentences = 1) {
-  await w.go(p, at(0, `i#${await world('invite')}`), () => b(p, 'Madam').waitFor());
+  await w.go(p, at(0, `i#${await world('invite')}`), () => b(p, 'I am 18 or over. Use my invite').waitFor());
+  await w.tap(p, b(p, 'I am 18 or over. Use my invite'), () => b(p, 'Madam').waitFor());
   await w.tap(p, b(p, 'Madam'), () => sees(p, 'People say things like'));
   for (const s of SAID.slice(0, sentences)) { await w.type(p, p.getByRole('textbox', { name: 'Tell Vidura, or ask' }), s); await p.keyboard.press('Enter'); w.taps++; await p.locator('.turn .voice, .gutter-card .voice').first().waitFor(); await p.waitForTimeout(400); await w.read(p);
     // A question is an answer too. It gets its own, and nothing else may be offered beside it.

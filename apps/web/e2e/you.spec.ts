@@ -235,9 +235,9 @@ test.describe('without any script', () => {
   });
 });
 
-test('the page that says early version: one tap from You once the first page is switched on, and until then no page leads to it; without any script, and it leads back', async ({ page }) => {
-  const link = page.getByRole('link', { name: 'An early version: what it cannot do yet, and the terms' }); await page.goto('/?demo#/you'); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toBeVisible(); await expect(link).toHaveCount(0);
-  await page.evaluate(() => { localStorage.setItem('first-page', 'try'); }); await page.reload(); await link.click(); await expect(page.getByRole('heading', { name: 'This is an early version' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'The terms' })).toBeVisible(); await page.getByRole('link', { name: 'Vidura', exact: true }).click(); await expect(page.locator('main')).toBeVisible();
+test('the page that says early version: one tap from You; without any script, and it leads back', async ({ page }) => {
+  const link = page.getByRole('link', { name: 'An early version: what it cannot do yet, and the terms' }); await page.goto('/?demo#/you'); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toBeVisible(); 
+  await link.click(); await expect(page.getByRole('heading', { name: 'This is an early version' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'The terms' })).toBeVisible(); await page.getByRole('link', { name: 'Vidura', exact: true }).click(); await expect(page.locator('main')).toBeVisible();
 });
 test('tell us what went wrong: one tap under an answer, the button in sight', async ({ page }) => {
   await page.goto('/?demo=counted'); await tell(page, 'Call the bank tomorrow at 5 pm'); await page.getByRole('button', { name: 'Tell us what went wrong' }).click(); const form = page.locator('.went-wrong form'), box = form.locator('textarea');

@@ -1,5 +1,9 @@
 // Every view, with inputs that find something and inputs that find nothing. For the rules that must hold on all of them.
+import { comes } from '../src/answers/index.ts';
 import type { In, ViewName } from '../src/api.ts';
+
+// A file of its own in the app, fetched when somebody goes back to a week.
+await comes('different');
 
 const TODAY = '2026-12-17';
 export const ALL: [ViewName, In<ViewName>[]][] = [['hello', [{}]], ['begin', [{}]], ['offer', [{ device: {} }, { turn: 'none', device: { ring: 'ask' as const, home: true as const } }]], ['day', ['2026-12-16', TODAY, '2026-12-19', '2027-03-01'].map((day) => ({ day }))], ['week', [TODAY, '2026-12-21'].map((day) => ({ day }))], ['night', ['2026-12-15', '2026-12-16', TODAY].map((day) => ({ day }))], ['words', [{ day: TODAY }, { day: '2026-12-01' }]], ['said', [{ id: 'said1' }, { id: 'none' }]], ['turn', [{ id: 'said1' }]], ['couldSay', [{}, { here: { to: 'notes' } }]], ['whatNow', [{}]], ['bell', [{}]], ['tasks', [{ side: 'work' }, { side: 'personal' }]], ['task', [{ id: 'electricity' }]], ['track', [{}, ...(['goals', 'money', 'body', 'time'] as const).map((page) => ({ page }))]],

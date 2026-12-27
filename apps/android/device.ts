@@ -356,6 +356,8 @@ await check('A PDF that was shared is kept and not read, and asks nothing, also 
 const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); };
 if (!byHand) await check('A picture from another device opens on this phone, a paper from this phone opens there, and forgotten on one it is gone from both and from the server (#127)', async () => {
   const [host] = site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts, s = await ourServer(host), fine = async (p: Promise<{ ok: boolean; line?: string }>) => { const got = await p; must(got.ok, got.line ?? 'refused'); }, meet = async () => { await s.other.wake(); }; let at = 'the other device begins';
+  /** Somebody looks at the app again. Without internet the phone has no open line, and hears of others only then or after some minutes. */
+  const looked = async () => page("self.dispatchEvent(new MessageEvent('message', { data: { k: 'front', at: performance.timeOrigin + performance.now() } }))", 30, await engine());
   /** Our server answers this page. A page that was opened anew has to be told so again. */
   const through = () => send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] });
   try {
@@ -371,7 +373,7 @@ if (!byHand) await check('A picture from another device opens on this phone, a p
     const got = await s.other.run({ do: 'open', id: there()!.id }); must(got.file && Buffer.from(got.file.bytes).equals(paper), got.line ?? 'it is not the same paper');
     // Forgotten there, and then here.
     at = 'the forgetting';
-    await fine(s.other.run({ do: 'forget', id: s.other.store.things('note').find((n) => n.name === 'ladder')!.id })); await page("location.hash = '#/notes'"); await until('the note is gone here too', 60, async () => { await meet(); return page<boolean>("!document.querySelector('.note-row a')"); });
+    await fine(s.other.run({ do: 'forget', id: s.other.store.things('note').find((n) => n.name === 'ladder')!.id })); await page("location.hash = '#/notes'"); await until('the note is gone here too', 60, async () => { await meet(); await looked(); return page<boolean>("!document.querySelector('.note-row a')"); });
     await fine(told({ k: 'run', c: { do: 'forget', id: there()!.id } })); await until('nothing is left at the server', 60, async () => { await meet(); return !there() && await s.ask<number>('files') === 0; }); return undefined;
   } catch (e) { await picture(`cloud-${at.replaceAll(' ', '-')}`); throw new Error(`${at}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }      // this phone belongs to nobody again
 });

@@ -176,6 +176,7 @@ const BREAKS = [
   ['a word is lost in some order', 'src/say/draft.ts', "return keep(HERE, text ? { text, at: Date.now(),", "return keep(HERE, text && !text.includes('\\n') ? { text, at: Date.now(),", 'in whatever order'],
   ['the bar is let go of only when the page is painted', 'src/say/say-bar.tsx', 'useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);', 'useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);', 'pressed as the page changes'],
   ['a sheet that closes takes the bar from whoever pressed it again', 'src/router.ts', 'if (again && samePage) lay();', 'void again;', 'pressed as its sheet closes'],
+  ['every question fetches the vault', 'src/screens/say/turn.tsx', "useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal'))", 'useLock()', 'fetches no cryptography'],
   ['a page that goes by itself takes the bar with it', 'src/screens/say/turn.tsx', "{ replace: true, stay: bar.held() }); }); }, [v]);", "{ replace: true }); }); }, [v]);", 'does not take the bar out of'],
   ['a sentence sent while the history follows has the address of the day', 'src/router.ts', 'if (follows.length) {\n    const next', 'if (follows.length > 9) {\n    const next', 'Enter in the very moment'],
   ['a bar let go of while the history follows goes back one page too many', 'src/router.ts', 'if (follows.length) over.value = false; else ', '', 'let go of in that very moment'],

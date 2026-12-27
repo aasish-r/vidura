@@ -6,20 +6,23 @@ import { comes, everyView, mustCome, setFurther } from '../src/answers/index.ts'
 import { labsLack, setLabs } from '../src/answers/lab-here.ts';
 import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
+import { hands } from './hands.ts';
 
 const TODAY = '2026-12-17', settled = () => new Promise<void>((r) => { setTimeout(r, 30); });
+/** Whatever is said is lunch for 400. */
+const lunch = () => { const h = hands(); h.hear({ do: 'spend', what: 'Lunch', sum: '400' }); return demoEngine({ relay: h.relay }); };
 const without = async (work: () => Promise<void>) => { setFurther(false); try { await work(); } finally { setFurther(true); } };
 test('the day, a sentence, a thing to do, the bell and a note need nothing of it, and what is watched is drawn at once', () => without(async () => {
   const e = demoEngine(), days: unknown[] = []; e.watch('day', { day: TODAY }, (d) => days.push(d)); assert.ok((await e.say('Lunch 400')).id); await settled(); assert.ok(days.length > 0);
   for (const v of ['day', 'turn', 'tasks', 'task', 'bell', 'note', 'offer', 'reads'] as const) assert.equal(mustCome(v), false, v); for (const v of ['week', 'track', 'line', 'known', 'devices'] as const) assert.equal(mustCome(v), true, v); e.stop();
 }));
 test('a page of it is drawn when the file is there, like any other, and goes on being drawn; whoever has left it gets nothing', () => without(async () => {
-  const e = demoEngine(), here: unknown[] = [], left: unknown[] = []; const stop = e.watch('track', { page: 'money' }, (t) => here.push(t)), leave = e.watch('week', { day: TODAY }, (w) => left.push(w)); leave(); assert.deepEqual(here, [], 'never during the call');
+  const e = lunch(), here: unknown[] = [], left: unknown[] = []; const stop = e.watch('track', { page: 'money' }, (t) => here.push(t)), leave = e.watch('week', { day: TODAY }, (w) => left.push(w)); leave(); assert.deepEqual(here, [], 'never during the call');
   for (let i = 0; i < 40 && !here.length; i++) await settled(); assert.equal(here.length, 1); assert.deepEqual(left, []); await e.say('Lunch 400'); await settled(); assert.equal(here.length, 2, 'a change is drawn'); stop(); await e.say('Chai 20'); await settled(); assert.equal(here.length, 2); e.stop();
 }));
 test('when it does not come, whoever asked is told, nothing else stops, and the next page tries again', () => without(async () => {
   let there = false; setFurther(false, async () => { if (!there) throw new TypeError('Failed to fetch'); return import('../src/further.ts'); });
-  const e = demoEngine(), drawn: unknown[] = []; let told = 0; e.watch('track', { page: 'money' }, (t) => drawn.push(t), () => { told++; }); await settled(); assert.deepEqual([drawn.length, told], [0, 1]); await assert.rejects(e.once('week', { day: TODAY }), /Failed to fetch/);
+  const e = lunch(), drawn: unknown[] = []; let told = 0; e.watch('track', { page: 'money' }, (t) => drawn.push(t), () => { told++; }); await settled(); assert.deepEqual([drawn.length, told], [0, 1]); await assert.rejects(e.once('week', { day: TODAY }), /Failed to fetch/);
   assert.equal((await e.say('Lunch 400')).state, 'done'); there = true; e.watch('track', { page: 'money' }, (t) => drawn.push(t)); for (let i = 0; i < 40 && !drawn.length; i++) await settled(); assert.equal(drawn.length, 1); e.stop();
 }));
 test('it comes in the quiet after the first day, before anybody opens a page, and again on waking when it did not: a lost connection takes no page away', () => without(async () => {

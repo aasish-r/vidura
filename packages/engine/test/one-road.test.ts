@@ -137,5 +137,11 @@ test('a very large sum goes under a sign and is the same sum again when it comes
   await l.say('lunch 1,250', [{ do: 'spend', what: 'Lunch', sum: '1250' }]); assert.equal(l.asked.at(-1)!.input.said, 'lunch 1,250');
 });
 test('without a yes nothing is sent, the words are kept, and what the AI would get is said with the question', async () => {
-  const l = await life({ ask: true }), t = await l.say('buy milk', []); assert.equal(l.asked.length, 0); assert.equal(t.state, 'kept'); assert.match(t.mayGo?.gets ?? '', /medicines and their hours.*signs like P1.*goes as you typed it/s); assert.ok(!l.things().includes('Buy milk'));
+  const l = await life({ ask: true }), t = await l.say('buy milk', []); assert.equal(l.asked.length, 0); assert.equal(t.state, 'kept'); assert.match(t.mayGo?.gets ?? '', /medicines and their hours.*go as signs, others as you typed them/s); assert.ok(!l.things().includes('Buy milk'));
+});
+test('a shared bill leaves the account once: what came back is not spent, and what is owed stands as owed', async () => {
+  const sums = (l: Awaited<ReturnType<typeof life>>) => { const by: Record<string, number> = {}; for (const h of l.haps()) for (const f of h.effects) if (f.kind === 'moves') { const k = l.e.store.find(f.thing)?.line?.kind ?? '?'; by[k] = (by[k] ?? 0) + f.n!; } return by; };
+  const l = await life(), t = await l.say('curry 72, col owes 24', [{ do: 'spend', what: 'Curry', sum: '72' }, { do: 'lend', who: 'Col', sum: '72/3', kind: 'share' }]); assert.equal(t.state, 'done', t.line); const a = sums(l); assert.equal(Object.values(a).reduce((x, y) => x + y, 0), 0); assert.deepEqual([a.spend, a.loan], [4800, 2400], JSON.stringify(a));
+  const m = await life(); await m.say('460 for four, two have paid', [{ do: 'spend', what: 'Dinner', sum: '460' }, { do: 'receive', who: 'Asha', sum: '460/4', kind: 'share' }, { do: 'receive', who: 'Kiran', sum: '460/4', kind: 'share' }, { do: 'lend', who: 'Col', sum: '460/4', kind: 'share' }]); const b = sums(m); assert.deepEqual([b.spend, b.loan], [11500, 11500], JSON.stringify(b));
+  const n = await life(); await n.say('lunch 450, lent Kiran 200', [{ do: 'spend', what: 'Lunch', sum: '450' }, { do: 'lend', who: 'Kiran', sum: '200' }]); assert.deepEqual([sums(n).spend, sums(n).loan], [45000, 20000]);
 });

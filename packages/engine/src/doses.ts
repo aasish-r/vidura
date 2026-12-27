@@ -7,8 +7,9 @@ import type { Ctx } from './views/types.ts';
 export const hourOf = (t: Thing | undefined, h: Happening): Wall | undefined => { const at = t?.rule?.at; return h.state === 'done' && h.slot && !h.moves?.length ? at && wall(h.slot, at) : h.slot || h.state !== 'done' ? h.when.start : undefined; };
 /** Every dose of these hours that is planned or taken, the earliest first. `at`: its hour, also when it was taken at another one. */
 export function dosesNow(c: Ctx, of: Thing[]): { of: string; id: string; at: Wall; took?: Wall }[] {
-  const ids = new Map(of.map((t) => [t.id, t])), next = addDays(c.today, 1), night = c.now.slice(0, 10) === next, hour = (h: Happening): Wall | undefined => hourOf(ids.get(h.thing!), h) ?? h.when.start;
-  return c.s.between(c.today, night ? next : c.today).filter((h) => h.act === 'do' && !!h.slot && ids.has(h.thing!) && (h.state === 'planned' || h.state === 'done')).flatMap((h) => { const at = hour(h); return at && (h.when.day === c.today || at <= c.now) ? [{ of: h.thing!, id: h.id, at, ...(h.state === 'done' ? { took: h.when.start ?? at } : {}) }] : []; }).sort((a, b) => (a.at < b.at ? -1 : 1));
+  // The one of one at night can be taken at half past ten: from four hours before on it is there.
+  const ids = new Map(of.map((t) => [t.id, t])), next = addDays(c.today, 1), soon = new Date(Date.parse(`${c.now.slice(0, 16)}:00Z`) + 240 * 60_000).toISOString().slice(0, 16), night = soon.slice(0, 10) === next, hour = (h: Happening): Wall | undefined => hourOf(ids.get(h.thing!), h) ?? h.when.start;
+  return c.s.between(c.today, night ? next : c.today).filter((h) => h.act === 'do' && !!h.slot && ids.has(h.thing!) && (h.state === 'planned' || h.state === 'done')).flatMap((h) => { const at = hour(h); return at && (h.when.day === c.today || at <= soon) ? [{ of: h.thing!, id: h.id, at, ...(h.state === 'done' ? { took: h.when.start ?? at } : {}) }] : []; }).sort((a, b) => (a.at < b.at ? -1 : 1));
 }
 /** The days of a rule as they were said, where they are not simply every day without an end: what an hour alone must not change (#95). */
 export function oftenOf(r: Rule | undefined): Often & { until?: Day } | undefined {

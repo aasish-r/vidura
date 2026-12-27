@@ -17,6 +17,7 @@ export interface MedicineAct {
   one?: true;                    // `times` names only the hour that becomes another one. Its other hours ring on
   on?: number[];                 // days of the week, 0 is Sunday
   every?: { n: number; unit: 'day' | 'week' | 'month' };
+  daily?: true;                  // "every day" was said as such, and not left out
   from?: Day; until?: Day;
   turn?: { day: Day; at?: Clock };
   count?: number;
@@ -38,10 +39,10 @@ export function medicineAct(raw: unknown): MedicineAct | undefined {
   const from = isDay(x.from) ? x.from : undefined, until = isDay(x.until) ? x.until : undefined; if (has(x.from) && !from) unsure.add('from'); if (has(x.until) && !until) unsure.add('until'); if (from && until && until < from) unsure.add('until');
   const t = x.turn as { day?: unknown; at?: unknown } | undefined, turn = t && isDay(t.day) ? { day: t.day, ...(isClock(t.at) ? { at: t.at } : {}) } : undefined;
   const [ref, name, dose, who, ask, unplaced] = [text(x.ref, 12), text(x.name, 80), text(x.dose, 40), text(x.who, 80), text(x.ask, 300), text(x.unplaced, 300)]; if (has(x.name) && !name) unsure.add('name');
-  return { do: 'medicine', how: x.how as MedicineAct['how'], ...(ref ? { ref } : {}), ...(name ? { name } : {}), ...(dose ? { dose } : {}), ...(x.needed === true ? { needed: true as const } : {}), ...(who ? { who } : {}), ...(times.length ? { times, ...(x.one === true ? { one: true as const } : {}) } : {}), ...(on.length && on.length < 7 ? { on } : {}), ...(every && (every.n > 1 || every.unit !== 'day') ? { every } : {}), ...(from ? { from } : {}), ...(until ? { until } : {}), ...(turn ? { turn } : {}), ...(whole(x.count, 1, 20) ? { count: x.count } : {}), ...(unsure.size ? { unsure: FIELDS.filter((f) => unsure.has(f)) } : {}), ...(ask ? { ask } : {}), ...(unplaced ? { unplaced } : {}) };
+  return { do: 'medicine', how: x.how as MedicineAct['how'], ...(ref ? { ref } : {}), ...(name ? { name } : {}), ...(dose ? { dose } : {}), ...(x.needed === true ? { needed: true as const } : {}), ...(who ? { who } : {}), ...(times.length ? { times, ...(x.one === true ? { one: true as const } : {}) } : {}), ...(on.length && on.length < 7 ? { on } : {}), ...(every && (every.n > 1 || every.unit !== 'day') ? { every } : {}), ...(every?.n === 1 && every.unit === 'day' && !on.length ? { daily: true as const } : {}), ...(from ? { from } : {}), ...(until ? { until } : {}), ...(turn ? { turn } : {}), ...(whole(x.count, 1, 20) ? { count: x.count } : {}), ...(unsure.size ? { unsure: FIELDS.filter((f) => unsure.has(f)) } : {}), ...(ask ? { ask } : {}), ...(unplaced ? { unplaced } : {}) };
 }
 
 /** What stands of one medicine: today on record, or on the card. */
 export interface Stands { name: string; dose: string; who: Id | ''; whoName: string; /** It never rings. */ needed?: true; times: Clock[]; on: number[]; every?: { n: number; unit: 'day' | 'week' | 'month' }; from: Day; until?: Day; /** What takes over from a day on, on record already. */ next?: { from: Day; times: Clock[] } }
 /** One row of the card. `of`: the one on record that it changes. `before`: what stands there today. `lacks`: without it nothing can ring, so it cannot be confirmed yet. `pause`: the days that are left out. */
-export interface CardRow { key: string; how: 'set' | 'change' | 'end' | 'pause'; of?: Id; now: Stands; before?: Stands; pause?: { first: Day; last?: Day; /** Only these hours of it. The others ring. */ at?: Clock[] }; unsure: MedicineField[]; unplaced?: string; ask?: string; lacks: MedicineField[] }
+export interface CardRow { key: string; how: 'set' | 'change' | 'end' | 'pause'; of?: Id; now: Stands; before?: Stands; pause?: { first: Day; last?: Day; /** Only these hours of it. The others ring. */ at?: Clock[] }; /** Which hours were named, and on which days it is taken after all: what was left out of them rings again, where the row changes nothing else. */ again?: { first?: Day; last?: Day; at?: Clock[] }; unsure: MedicineField[]; unplaced?: string; ask?: string; lacks: MedicineField[] }

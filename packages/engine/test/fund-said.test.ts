@@ -16,7 +16,7 @@ test('from an empty app to a line that moves: the goal, what is there, and what 
   }
 });
 test('it is heard in the words people have for it', async () => {
-  for (const s of ['There is 10,000 in the trip fund', 'I have 10000 for the trip', 'Trip fund has 10k in it now', '10,000 is put aside for the trip', 'My trip fund is at 10000']) { using l = await life(); assert.equal((await l.e.say(s)).state, 'done', s); assert.equal((await l.trip()).value, '₹10,000', s); assert.equal((await l.spent()).value, 'nothing yet', s); }
+  for (const s of ['There is 10,000 in the trip fund', 'I have 10000 for the trip', 'Trip fund has 10k in it now', 'My trip fund is at 10000']) { using l = await life(); assert.equal((await l.e.say(s)).state, 'done', s); assert.equal((await l.trip()).value, '₹10,000', s); assert.equal((await l.spent()).value, 'nothing yet', s); }
 });
 test('what was spent on the trip, what is only meant, and what names no fund never goes into it', async () => {
   for (const s of ['Paid 400 for the trip', 'Spent 400 on the trip', '400 for the trip', 'Trip 400', 'Should I put 5000 into the trip fund?', 'I will put 5000 into the trip fund', 'I want to put 5000 into the trip fund', 'I have 10000 for the wedding', 'Put 5000 into the car fund', 'I have 2 days for the trip']) { using l = await life(); await l.e.say(s); assert.deepEqual([(await l.trip()).value, l.moved()], ['Not said yet', 0], s); }

@@ -7,7 +7,7 @@ import type { Named } from './hands.ts';
 
 const SUM = "(?:[₹€£$] ?|rs\\.? ?)?\\d[\\d.,]*\\d(?: ?(?:k|lakhs?|rupees|dollars|euros|pounds))?|(?:[₹€£$] ?|rs\\.? ?)?\\d(?: ?(?:k|lakhs?))?", OF = "(?:the |my |our )?(?<of>[\\p{L}\\p{M}\\d][\\p{L}\\p{M}\\d '’-]{0,38}?)(?<kind> (?:fund|savings|pot|money))?", END = '(?: (?:now|today|already|so far))?[.! ]*$', re = (s: string): RegExp => new RegExp(`^${s}${END}`, 'iu');
 /** What is there now. */
-const THERE = [re(`${OF} (?:now )?(?:has|holds|contains|is at|stands at|is) (?:now )?(?<sum>${SUM})(?: in it| in there)?`), re(`(?:i have |i['’]ve got |i['’]ve |there(?:['’]s| is| are) )?(?<sum>${SUM}) (?:is |are )?(?:already )?(?:in|put aside for|set aside for|put away for) ${OF}`), re(`i(?: have|['’]ve got) (?:already )?(?<sum>${SUM}) (?:for|towards) ${OF}`)];
+const THERE = [re(`${OF} (?:now )?(?:has|holds|contains|is at|stands at|is) (?:now )?(?<sum>${SUM})(?: in it| in there)?`), re(`(?:i have |i['’]ve got |i['’]ve |there(?:['’]s| is| are) )?(?<sum>${SUM}) (?:is |are )?(?:already )?in ${OF}`), re(`i(?: have|['’]ve got) (?:already )?(?<sum>${SUM}) (?:for|towards) ${OF}`)];
 /** What was put there. */
 const PUT = re(`(?:i )?(?:have |just )?(?:put|added|add|moved|deposited|paid|transferred|set aside|saved) (?<sum>${SUM}) (?:more )?(?:aside |away )?(?:in|into|to|for|towards) ${OF}`);
 

@@ -89,10 +89,18 @@ export async function besideNo(said: string, h: Hands, heard: string[] = [], onl
   if (is.ends && (g.over || !(g.last || (g.days?.until && g.days.until >= h.me.today && g.days.until <= addDays(h.me.today, 180))))) return undefined;
   const a = await aboutDose(is.words, h, is.aside ? { ...g, over: is.aside } : g, is.name, is.name), rings = namedIn(said, (h.me.medicines ?? []).filter((m) => m.at)).length ? asBefore(said, h) : ''; return { ...a, keep: blank(said), ...(a.question && rings ? { question: { ...a.question, text: `${rings} ${a.question.text}` } } : {}) };
 }
+/** The one medicine of the sentence with its one hour, where its own part says no days and another part does. */
+function everyDayToo(whole: string, g: Apart, named: string | undefined, h: Hands): Deed | undefined {
+  if (named || g.refused !== 'none' || g.once || g.last || g.step || !(g.days || g.often)) return undefined; const meds = h.me.medicines ?? [], parts = whole.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).filter((x) => x.trim()), its = parts.filter((x) => namesOne(x) || saysMedicine(x) || namedIn(x, meds).length); if (parts.length < 2 || its.length !== 1) return undefined;
+  const hours = hoursSaid(its[0]), one = daySaid(its[0]) || parts.some((x) => x !== its[0] && hoursSaid(x).length) ? undefined : dosesAlone(its[0].trim(), meds, namesOf(h.me)); if (one?.length !== 1 || (one[0].act.repeat && one[0].act.repeat !== 'daily') || one[0].act.day || one[0].act.until || hours.length !== 1 || hours[0].length !== 1) return undefined;
+  const name = one[0].act.what; return { do: 'task', what: name, dose: name, repeat: 'daily', when: { at: hours[0][0] as NonNullable<Deed['when']['at']> } };
+}
 const OVER = /\b(?:took|taken|missed|forgot|had|ask\w*|side effects?|liya|li thi|kha li)\b/;
 /** Understood word for word: filed, and the line says the whole rule. Anything left over: nothing is filed. It is named, and each button says all that it does. It is never silence and never a guess. */
 export async function aboutDose(whole: string, h: Hands, g: Apart, named?: string, beside?: string): Promise<Answer> {
-  const me = h.me, meds = me.medicines, names = namesOf(me), v = voiceFor(me.address, whole), keep = blank(whole), quiet = plainVoice(v), asking = (question: NonNullable<Answer['question']>): Answer => ({ ...nothing(keep), state: 'asking', question });
+  const me = h.me, meds = me.medicines, names = namesOf(me), v = voiceFor(me.address, whole), keep = blank(whole), quiet = plainVoice(v);
+  // "Take Metformin at 8 pm and pay the rent every month": the month stands with the rent. It may be meant for both, so every day is a button beside it (#120, 5).
+  const asking = (q: NonNullable<Answer['question']>): Answer => { const d = everyDayToo(whole, g, named, h), same = d && q.options.some((o) => o.deeds?.length === 1 && o.deeds[0].repeat === 'daily' && !o.deeds[0].days && !o.deeds[0].when.day && !o.deeds[0].when.untilDay); return { ...nothing(keep), state: 'asking', question: d && !same ? { ...q, options: [{ key: 'daily', label: does(h.f.clock(`${h.me.today}T${d.when.at!}`), d, h, v), deeds: [d] }, ...q.options] } : q }; };
   if (typeof g.refused === 'object' && 'which' in g.refused) return whichDose(g.refused.which, whole, h); const only = typeof g.refused === 'object', { rest, last } = g, tz = me.now.slice(0, 10),
     // After midnight the day is still yesterday's, and every hour of it is over: "tonight at nine", said at ten past twelve, is the evening to come.
     late = (x: string | undefined) => (x === me.today && me.today < tz ? tz : x), once = late(g.once), days = g.days?.until ? { ...g.days, until: late(g.days.until) } : g.days, over = g.over || g.often || '', ruled = !!(days || last || once || g.step || g.often);

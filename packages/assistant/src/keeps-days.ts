@@ -1,6 +1,6 @@
 // A medicine that rings on some days only, or until a day, and an hour that is said without a word about how often (proposal 044, #95). The hour changes, and nothing else does: a weekly medicine that rings every day can kill.
 // No native speaker has read these lines.
-import type { Clock, Day } from '@vidura/core';
+import { type Clock, type Day, fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
 import { daysText, ringsSay } from './confirm.ts';
@@ -57,4 +57,10 @@ export function keepsDays(deeds: Deed[], mine: Deed[], has: Ring[], said: string
     return { rest, question: { text: `${had} ${line('also', v, { time: times })}`, options: [...can.map((m, i) => ({ key: `w${i + 1}`, label: one ? say('asWell', {}, v) : fresh.map((x) => howOften(stood(m), x.when.at!, h, quiet)).join('; '), deeds: fresh.map((x) => onThoseOf(x, m, h)) })), leave] } };
   }
   return { rest, question: { text: `${had} ${line('instead', v, { time: times })}`, options: [...free.slice(0, 4).map((m) => ({ key: `i${m.at.replace(':', '')}`, label: say('insteadOf', { time: clock(m.at) }, v), deeds: [{ do: 'move' as const, id: m.id, what: name, dose: name, when: { at: fresh[0].when.at! }, ...as(m, fresh[0]) }, ...fresh.slice(1).filter((x) => nextDay(m, x.when.at!, h)).map((x) => onThoseOf(x, m, h))] })), leave] } };
+}
+/** An hour alone, of one that rings no more and did not ring every day. `own`: on the days it had, `every`: every day, `rest`: whatever else was said. */
+export function asItWas(deeds: Deed[], said: string, h: Hands): { own: Deed[]; every: Deed[]; rest: Deed[] } | undefined {
+  const had = (d: Deed) => (d.do === 'task' && d.dose && d.repeat === 'daily' && d.when.at && !d.days && !d.but?.length && !d.when.day && !d.when.untilDay && !d.everyDay && !d.resumes && !everyDaySaid(said) ? h.me.before?.find((x) => fold(x.name) === fold(d.dose!)) : undefined);
+  const one = deeds.find(had), was = one && had(one)!; if (!was) return undefined; const mine = deeds.filter((d) => had(d) === was);
+  return { own: mine.map((d) => onDays(d, was.often)), every: mine.map((d) => ({ ...d, everyDay: true as const })), rest: deeds.filter((d) => !mine.includes(d)) };
 }

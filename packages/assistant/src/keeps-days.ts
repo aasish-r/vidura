@@ -70,7 +70,8 @@ const comes = (o: Rhythm, from: Day, until: Day | undefined): boolean => { if (!
 /** Was "every day" said of this one? In its own part, or in a part that says nothing else ("..., with food, every day"), or behind it where it has no hour of its own ("Metformin and Dolo every day at 9 pm"). "Metformin every day at 8 and Methotrexate at 9 pm" says it of the other. */
 function saysDaily(said: string, name: string): boolean {
   if (!everyDaySaid(said)) return false; const parts = said.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).filter((x) => x.trim()); if (parts.length < 2) return true;
-  const own = parts.findIndex((x) => namedIn(x, [{ id: '', name: bareName(name) }]).length > 0); return everyDaySaid(parts[own] ?? '') || parts.some(everyDayAlone) || (own >= 0 && !/\d/.test(parts[own]) && parts.slice(own + 1).some(everyDaySaid));
+const names = (x: string) => namedIn(x, [{ id: '', name: bareName(name) }]).length > 0, own = parts.findIndex(names); if (parts.some((x) => names(x) && everyDaySaid(x)) || parts.some(everyDayAlone)) return true;
+  const hour = own < 0 || /\d/.test(parts[own]) ? undefined : parts.slice(own + 1).find((x) => /\d/.test(x)); return !!hour && everyDaySaid(hour);
 }
 /** An hour alone, of one that rings no more and did not ring every day. A first or a last day that is said says nothing of the days between. `own`: on the days it had, `every`: every day, `rest`: whatever else was said. */
 export function asItWas(deeds: Deed[], raw: string, h: Hands): { own: Deed[]; every: Deed[]; rest: Deed[] } | undefined {

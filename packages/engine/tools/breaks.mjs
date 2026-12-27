@@ -2326,7 +2326,7 @@ const BREAKS = [
   ['the tablet of somebody who has died rings on', 'packages/assistant/src/turn.ts', "if (o.key === 'whose' && o.deeds?.length) {", "if (/^(?:whose|over)$/.test(o.key) && o.deeds?.length) {", 'right-person', 'somebody who has died'],
   ['one more tablet for tonight is called marked', 'packages/assistant/src/confirm.ts', "own.some((m) => m.at) ? undefined :", "own.some((m) => !m.name) ? undefined :", 'tablet-lines', 'does not call it marked'],
   ['a box that has not run out is ordered', 'packages/assistant/src/empty-box.ts', "|| NOT_AT_END.test(said.normalize('NFC'))", "", 'tablet-lines', 'orders nothing'],
-  ['a weekly tablet that was over rings every day, unasked', 'packages/assistant/src/turn.ts', "if (!sure && h.me.before?.length) {", "if (!sure && !h.me.before) {", 'one-device', 'keeps its Sundays'],
+  ['a weekly tablet that was over rings every day, unasked', 'packages/assistant/src/keeps-days.ts', "const one = deeds.find(had), was =", "const one = deeds.find((d) => !d.do), was =", 'one-device', 'never becomes every day'],
   ['a weekly tablet that was stopped is forgotten to be weekly', 'packages/engine/src/turns.ts', "end !== '9' && Object.keys(often).length ?", "end !== '9' && t.state !== 'dropped' && Object.keys(often).length ?", 'one-device', 'never becomes every day'],
   ['an old button sets what was stopped', 'packages/assistant/src/turn.ts', "if (now !== o.was ||", "if (now === undefined ||", 'one-device', 'asked as it stands now'],
   ['after a no that could not be, the next one is lost', 'packages/assistant/src/turn.ts', "deeds[0].id ? { same: deeds[0].id } : {}, d =", "deeds[0].id ? {} : {}, d =", 'one-device', 'it is at 23:00'],

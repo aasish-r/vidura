@@ -13,7 +13,8 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
-import { HEADERS } from '../../../front/policy.ts';
+import { page } from '../../../front/build.ts';
+import { AT_WAY, HEADERS } from '../../../front/policy.ts';
 import { lies, search } from './search.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), BASE = Number(process.env.WORLD ?? 4170), INSIDE = BASE, DOORS = [BASE + 11, BASE + 12, BASE + 13];
@@ -22,15 +23,19 @@ const REAL = process.env.MODEL;
 const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
 const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
 
+/** The client id at Google: the switch for the one way in (issue 171). Off, as for every test that was written before it. */
+let way = '';
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', json: 'application/json', webmanifest: 'application/manifest+json' };
 /** What Pages does with the files, with the rules that apps/front/build.ts writes for it. */
 function file(req) {
   let name = decodeURIComponent(new URL(req.url).pathname);
-  if (name === '/' || name === '/i' || name === '/link') name = '/index.html';
+  const { origin } = new URL(req.url), back = way && name === '/g';
+  if (name === '/' || name === '/i' || name === '/link' || back) name = '/index.html';
   // Pages answers /privacy from privacy.html. Without that the service worker, which takes all of its files or none, is never ready here.
   if (!path.extname(name) && existsSync(path.join(dist, `${name}.html`))) name += '.html';
   const at = path.join(dist, name);
   if (!at.startsWith(dist + path.sep) || !existsSync(at) || !statSync(at).isFile()) return new Response('nothing here', { status: 404, headers: HEADERS });
+  if (way && name === '/index.html') return new Response(page(readFileSync(at, 'utf8'), { way }, 'localhost').replaceAll('https://localhost', () => origin), { headers: { ...HEADERS, ...(back ? { 'Content-Security-Policy': AT_WAY } : {}), 'content-type': TYPES.html } });
   return new Response(readFileSync(at), { headers: { ...HEADERS, 'content-type': TYPES[at.split('.').pop()] ?? 'application/octet-stream' } });
 }
 
@@ -104,6 +109,7 @@ const changesOf = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true
 let pushed = [];
 const controls = {
   pushed: () => pushed,
+  google: (id) => { way = id; },
   changes: () => changesOf(kept),
   async invite() {
     const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1 }) });

@@ -47,5 +47,3 @@ async function shutOut(f: Folder, was: Key, id: string, step: Step): Promise<Cam
   if (!d.added) { await f.drop(k.id).catch(() => {}); return said(d); }
   await hold(k); if (d.ok) await f.drop(was.id!).catch(() => { /* it opens nothing any more */ }); return said(d);
 }
-/** The key of this device, as a lock that was touched. Nothing: it has none, and Google is asked (`How` open). */
-export const ownTouch = async () => { const k = await held(); return k && touched(k); };

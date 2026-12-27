@@ -25,8 +25,11 @@ function Before({ n }: { n: Extract<Now, { is: 'lock' }> }) {
     <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void on(() => step({ step: 'finger', paper: typed.value })); }}>
       <Voice heading>{G.before}</Voice>
       {!paper && <Button look="main" disabled={busy.value} onClick={() => void on(() => touch((a) => ({ step: 'finger', with: a }), undefined, true))}>{G.goOn}</Button>}
-      <Field label={COPY.keys.gate.paperOnly} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; }} />
-      <Button type="submit" small disabled={busy.value || !typed.value.trim()}>{COPY.keys.gate.open}</Button>
+      {/* Only for somebody who has no other lock, or whose lock did not open. */}
+      {(paper || line.value) && <>
+        <Field label={COPY.keys.gate.paperOnly} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; }} />
+        <Button type="submit" small disabled={busy.value || !typed.value.trim()}>{COPY.keys.gate.open}</Button>
+      </>}
       {line.value && <p class="second">{line.value}</p>}
     </form>
   );

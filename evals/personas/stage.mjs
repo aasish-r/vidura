@@ -223,9 +223,11 @@ async function moves(to) { const all = [...devices, ...(other ? [other.d] : [])]
 const pageAt = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await wait(250); for (let i = 0; i < 40 && await page.locator('[aria-busy=true]').count().catch(() => 0); i++) await wait(100); return reader(); };
 const flat = (t) => t.normalize('NFKC').replace(/\s+/g, ' ').trim();
 /** What stands under "What you said" on a day, and what each sentence became, as the page shows it to the person: `{ text, became }`. No tool reads the records themselves (the lead, 27 December): what the person can see is what counts. */
+const ROWS = 'main .said-list a[href*="#/said/"], main .said-list a[href*="#/turn/"]', idOf = (href) => decodeURIComponent(/#\/(?:said|turn)\/([^/]+)/.exec(href)?.[1] ?? '');
 async function saidOn(day) {
-  await pageAt(`#/words/${day}`); const all = await page.locator('main a[href*="#/said/"]').evaluateAll((e) => e.map((x) => ({ at: x.getAttribute('href').replace(/^[^#]*/, ''), row: x.innerText }))).catch(() => []), out = [];
-  for (const { at, row } of all) { await pageAt(at); out.push({ id: at, day, row: flat(row), text: flat(await page.locator('main .turn').first().innerText().catch(() => '')), became: await page.locator('main .gutter li').evaluateAll((e) => [...new Set(e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean))].filter((t, i, a) => !a.some((o, k) => k !== i && o.includes(t)))).catch(() => []) }); }
+  // A sentence with an answer opens its answer, and any other opens itself. What it became stands on the page of the sentence, whichever it was.
+  await pageAt(`#/words/${day}`); const all = await page.locator(ROWS).evaluateAll((e) => e.map((x) => ({ href: x.getAttribute('href'), row: x.innerText }))).catch(() => []), out = [];
+  for (const { href, row } of all) { const id = idOf(href); await pageAt(`#/said/${encodeURIComponent(id)}`); out.push({ id, day, row: flat(row), text: flat(await page.locator('main .turn').first().innerText({ timeout: 5000 }).catch(() => '')), became: await page.locator('main .gutter li').evaluateAll((e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean)).catch(() => []) }); }
   return out;
 }
 const PAGES = { day: '#/', tasks: '#/tasks/personal', work: '#/tasks/work', goals: '#/track/goals', money: '#/track/money', body: '#/track/body', time: '#/track/time', notes: '#/notes', bell: '#/bell' };
@@ -241,7 +243,7 @@ async function pagesOf(days, more, keep) {
   return { pages, said };
 }
 /** Which sentences stand there, by the address that the page gives each. */
-const standing = async () => { if (!await isIn()) return []; const was = new URL(page.url()).hash || '#/', all = []; for (const d of new Set(sent.map((s) => s.day))) { await pageAt(`#/words/${d}`); all.push(...await page.locator('main a[href*="#/said/"]').evaluateAll((e) => e.map((x) => x.getAttribute('href').replace(/^[^#]*/, ''))).catch(() => [])); } await pageAt(was); return all; };
+const standing = async () => { if (!await isIn()) return []; const was = new URL(page.url()).hash || '#/', all = []; for (const d of new Set(sent.map((s) => s.day))) { await pageAt(`#/words/${d}`); all.push(...(await page.locator(ROWS).evaluateAll((e) => e.map((x) => x.getAttribute('href'))).catch(() => [])).map(idOf)); } await pageAt(was); return all; };
 
 // ---- the other one ----
 
@@ -275,12 +277,13 @@ async function scan(png) {
   const { w, h, px } = await dark.evaluate(async (b) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${b}`)).blob()), c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data; let t = ''; for (let k = 0; k < d.length; k += 32768) t += String.fromCharCode(...d.subarray(k, k + 32768)); return { w: i.width, h: i.height, px: btoa(t) }; }, png.toString('base64'));
   const t = jsQR(new Uint8ClampedArray(Buffer.from(px, 'base64')), w, h)?.data; return t && /^https?:/.test(t) ? t : undefined;
 }
-/** After each step on the way in: how many new words, and whether they are back at something they have seen. It ends when what they had before stands there. */
+/** After each step on the way in: how many new words, and whether they are back at something they have seen. It ends when they are in. */
 async function wayOn(does, text, read) {
   if (!way || way.done) return; way.steps++; way.words += read; const face = text.split('\n').filter((l) => /heading|button|link/.test(l)).slice(0, 12).join('\n');
   if (/^(tap|press)/.test(does) && way.seen.has(face) && face !== way.face) way.again++; way.seen.add(face); way.face = face;
   if (hand === first && way.old) return;
-  if (!/textbox/.test(text)) return; const have = await standing(); if (way.before.length && way.before.every((t) => have.includes(t))) { way.done = true; way.seconds = Math.round(spent - way.from); way.touches = devices.reduce((n, d) => n + d.touches, 0) - way.at0; }
+  // They are in once the four words of the app stand there. What came along is looked at when all is over (`ended_`): a look now would move the page under their finger.
+  if (/navigation "Places"/.test(text)) { way.done = true; way.seconds = Math.round(spent - way.from); way.touches = devices.reduce((n, d) => n + d.touches, 0) - way.at0; }
 }
 /** By its address and not by its words: whoever begins again without the old may well say the same once more. */
 /** How it ended: everything is there, part of it, a new beginning without the old, or not in at all. */
@@ -369,8 +372,9 @@ async function forget() {
       // A stage that fell over comes back as a new device, with the key that was kept.
       if (await page.getByRole('button', { name: 'Continue with Google' }).isVisible()) { await page.getByRole('button', { name: 'Continue with Google' }).click(); await pick.click(); await page.getByRole('textbox', { name: /./ }).first().waitFor({ timeout: 40_000 }); } }
     const bar = page.getByRole('textbox', { name: /./ }).first(), yes = page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first(), gone = page.getByText(/^Gone from this device now\./).first();
-    // Whoever never said a word is still asked how to be addressed. A sentence in place of the answer is a sentence.
-    for (let i = 0; i < 2 && !await yes.isVisible(); i++) { await bar.waitFor({ timeout: 20_000 }); await bar.fill('Forget everything'); await page.keyboard.press('Enter'); await yes.waitFor({ timeout: 15_000 }).catch(() => {}); }
+    // By the button on the page about them. Since only the AI reads, a sentence would have to go out to it first. Whoever never said how to be addressed is asked that before anything else.
+    await bar.waitFor({ timeout: 20_000 }); const sir = page.getByRole('button', { name: 'Sir', exact: true }); if (await sir.isVisible()) { await sir.click(); await wait(1500); }
+    await page.evaluate(() => { location.hash = '#/you'; }); await page.getByRole('button', { name: 'Forget everything' }).first().click({ timeout: 15_000 }); await yes.waitFor({ timeout: 15_000 });
     await yes.click({ timeout: 5000 });
     // It is asked once more, in a box of its own, and then for the lock where the person made one. Their finger says yes, or the key on paper that they were shown.
     await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); const typed = page.getByLabel(/our key on paper$/);

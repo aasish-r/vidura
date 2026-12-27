@@ -73,6 +73,8 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
     if (line && line.line!.kind !== 'spend') lineSums(c, line, { a, b: until, said, given }, sums, missing);
     else if (money || line) spendSums(c, goesBy(line?.id, 'spending') ? undefined : line, q, { a, b: until, said }, sums, found, row);
     // Whole days that are not over are told whole, from the page of the day, and no hour is called free that nobody can know of (own-days.ts, #153).
+    // The next time of one thing is told from the days as well: the day on which something was written down is not the day on which it is.
+    else if (q.about === 'when' && q.what) return { found, sums, missing, plan: { ask: 'when', what: q.who?.name && !fold(q.what).includes(fold(q.who.name)) ? `${q.what} with ${q.who.name}` : q.what, from: given ? a : c.today, to: given ? b : c.today, ...(given ? { named: true as const } : {}) } };
     else if (given && b >= c.today && (q.about ? ['free', 'day', 'due'].includes(q.about) : free || !q.what || WHOLE.test(q.what))) return { found, sums, missing, plan: { ask: free ? 'free' : (q.about ? q.about === 'due' : /\bdue\b/i.test(all)) ? 'due' : 'day', from: a < c.today ? c.today : a, to: b, ...(b > a ? { week: true as const } : {}) } };
     else if (!q.about && WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: livedOn(c.w, t.made!), from: 'record', text: `${t.name}. No day yet` });
     else {

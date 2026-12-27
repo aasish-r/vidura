@@ -18,13 +18,16 @@ export interface OurServer {
   /** Another device of the same person. */
   other: Host; end(): void;
 }
-export async function ourServer(base = 4270): Promise<OurServer> {
+/** `host`: the address that the app on the phone was built for. The keys of a vault belong to it, so both devices and the server have to say the same. */
+export async function ourServer(host: string, base = 4270): Promise<OurServer> {
   const it = spawn(process.execPath, [fileURLToPath(new URL('../web/e2e/world/world.mjs', import.meta.url))], { env: { ...process.env, WORLD: String(base) }, stdio: ['ignore', 'pipe', 'inherit'] }), door = `http://127.0.0.1:${base + 11}`;
   await new Promise<void>((ok, no) => { it.on('exit', () => { no(new Error('our own server did not start')); }); it.stdout.on('data', (s) => { if (String(s).includes('the world is up')) ok(); }); });
+  const ask = async <T>(what: string) => { const r = await fetch(`http://127.0.0.1:${base + 10}/${what}`); if (!r.ok) throw new Error(await r.text()); return await r.json() as T; };
+  await ask(`limits/${encodeURIComponent(JSON.stringify({ APP_HOST: host }))}`);
   const kept = new Map<string, Uint8Array>(), seeds = { load: async (w: string) => kept.get(w) ?? null, save: async (w: string, s: Uint8Array) => { kept.set(w, s); } } as unknown as Joins['seeds'];
-  const other = createEngine({ clock: () => Date.now(), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), joins: { base: door, host: 'localhost', name: 'A computer', seeds, transport: httpTransport(door), post: async () => ({ no: 'resting' }), send: async () => ({ ok: false }) } });
+  const other = createEngine({ clock: () => Date.now(), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), joins: { base: door, host, name: 'A computer', seeds, transport: httpTransport(door), post: async () => ({ no: 'resting' }), send: async () => ({ ok: false }) } });
   return {
-    other, ask: async <T>(what: string) => { const r = await fetch(`http://127.0.0.1:${base + 10}/${what}`); if (!r.ok) throw new Error(await r.text()); return await r.json() as T; },
+    other, ask,
     async answer({ requestId, request: q }) {
       const { pathname } = new URL(q.url), body = Buffer.concat((q.postDataEntries ?? []).map((x) => Buffer.from(x.bytes ?? '', 'base64')));
       const headers = Object.fromEntries(Object.entries(q.headers).filter(([k]) => /^(origin|authorization|content-type|x-proof|access-control-.*)$/i.test(k)));

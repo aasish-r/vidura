@@ -3,10 +3,11 @@
 //   node apps/android/device.ts emulator <folder>   in CI, with nobody there. Saves pictures in the folder
 // It talks to the app the way a computer over USB can: adb, and the web view's own debugging door, which only the debug build has.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { site } from '../front/build.ts';
 import { NO_SERVER } from '../web/e2e/opens.ts';
 import { inFront, toRing } from './in-front.ts';
 import { type Held, ourServer } from './our-server.ts';
@@ -353,12 +354,12 @@ await check('A PDF that was shared is kept and not read, and asks nothing, also 
 // The way to our own server on this computer. The phone has no internet meanwhile, so nothing of this can reach the real one, and the app is the one that people get.
 const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); };
 if (!byHand) await check('A picture from another device opens on this phone, a paper from this phone opens there, and forgotten on one it is gone from both and from the server (#127)', async () => {
-  const s = await ourServer(), fine = async (p: Promise<{ ok: boolean; line?: string }>) => { const got = await p; must(got.ok, got.line ?? 'refused'); }, meet = async () => { await s.other.wake(); };
+  const [host] = site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts, s = await ourServer(host), fine = async (p: Promise<{ ok: boolean; line?: string }>) => { const got = await p; must(got.ok, got.line ?? 'refused'); }, meet = async () => { await s.other.wake(); };
   try {
     await fine(s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); await fine(s.other.keys({ step: 'wrote' }));
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0DAQGvZt8wAAAAAElFTkSuQmCC', 'base64'); await fine(s.other.run({ do: 'file', name: 'ladder.png', type: 'image/png', bytes: new Uint8Array(png), here: { to: 'notes' } }));
     await until('the picture at the server', 30, async () => { await meet(); return await s.ask<number>('files') === 1; });
-    internet(false); answers = s.answer; await ownDay(); await send('Fetch.enable', { patterns: [{ urlPattern: 'https://vidura.*/v1/*' }] }); await fine(told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    internet(false); answers = s.answer; await ownDay(); await send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] }); await fine(told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
     await page("location.hash = '#/notes'"); await until('the note on the phone', 60, () => page<boolean>("!!document.querySelector('.note-row a')")); await page("document.querySelector('.note-row a').click()");
     await until('it says where the file lies', 60, () => page<boolean>("/Kept encrypted, on all your devices/.test(document.querySelector('.file-open')?.textContent ?? '')")); await tap('.file-open .file-name');
     await until('the picture is drawn', 60, () => page<boolean>("document.querySelector('.file-open img')?.naturalWidth === 2")); await picture('08-file-from-another-device');

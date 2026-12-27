@@ -24,6 +24,9 @@ const BREAKS = [
   ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok,', 'list: list.name, green: true,', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],
   ['the careful ones alone are written down as all', 'tools/team/faults.ts', '!(all && l.careful) && ', '', 'tools/team/test/faults.test.ts', 'the careful ones alone are not all'],
   ['the faults about medicines hold no push', 'tools/safe/changed.ts', 'strict dose doses', 'strict', 'tools/team/test/faults.test.ts', 'danger, medicines, keys'],
+  ['a line that was changed does not bring its planted fault', 'tools/safe/changed.ts', 'f.parts.some(([a, b]) => from <= b && to >= a)', 'false', 'tools/safe/test/close.test.ts', 'when its line was changed'],
+  ['a planted fault whose line is gone counts as far away', 'tools/safe/changed.ts', 'if (at < 0) return true;', 'if (at < 0) return false;', 'tools/safe/test/close.test.ts', 'what cannot be told'],
+  ['green a few commits ago counts, whatever has come since', 'tools/team/faults.ts', '&& count(root, list, l.commit, all) === 0', '', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
   ['every planted fault holds a push again', 'tools/team/faults.ts', "...(all ? [] : ['--careful']), '--count')", "'--count')", 'tools/team/test/faults.test.ts', 'about something else holds no push'],
   ['main stays untested without a word where the last commit skips the runs', 'tools/team/push.ts', ".test(said)) for (const w of", ".test('')) for (const w of", 'tools/team/test/faults.test.ts', 'what GitHub passes over'],
   ['a commit that was green on its branch is played again on main', '.github/workflows/web.yml', "!cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'speed')", "!inputs.only || inputs.only == 'all' || inputs.only == 'speed'", 'tools/safe/test/workflows.test.ts', 'first looks whether'],
@@ -59,10 +62,10 @@ const BREAKS = [
   ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
   ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
   ['every page may speak to Google', 'apps/front/build.ts', '[rule(\'/*\', HEADERS)', '[rule(\'/*\', { ...HEADERS, \'Content-Security-Policy\': AT_GOOGLE })', 'apps/front/test/front.test.ts'],
-  ['at /g the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
+  ['at /calendar the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
   ['the first red rule hides the others', 'tools/safe/quick.ts', 'while (next < beside.length)', 'while (next < beside.length && !red.length)', 'tools/safe/test/quick.test.ts', 'also after a red one'],
   ['a list of planted faults is left out of the quick rules', 'tools/safe/quick.ts', "'workers/count-breaks.mjs', ", '', 'tools/safe/test/quick.test.ts', 'no list of planted faults'],
-  ['mail is switched on by itself', 'apps/front/google.json', '"mail": ""', '"mail": "1-a.apps.googleusercontent.com"', 'apps/front/test/front.test.ts', 'both switches are off'],
+  ['mail is switched on by itself', 'apps/front/google.json', '"mail": ""', '"mail": "1-a.apps.googleusercontent.com"', 'apps/front/test/front.test.ts', 'the mail of banks is off'],
   ['the switch of the calendar opens the mail too', 'apps/front/build.ts', "['/m', s.mail, AT_MAIL]", "['/m', s.mail || s.calendar, AT_MAIL]", 'apps/front/test/front.test.ts', 'one empty setting is the switch'],
   ['a calendar can be read at Google and the page about privacy does not say so', 'apps/front/build.ts', "(ids[what] ? inside : '')", "''", 'apps/front/test/front.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
@@ -114,7 +117,7 @@ if (process.argv[2] === '--lines') {
 }
 // --since origin/main: only those near what has changed. Any other words: only the faults with these in their name.
 const words = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--since').join(' ');
-const mine = (pick(root, BREAKS, (b) => [b[1], b[4]]) ?? BREAKS).filter(([what]) => what.includes(words));
+const mine = (pick(root, BREAKS, (b) => [b[1], b[4]], (b) => b[2]) ?? BREAKS).filter(([what]) => what.includes(words));
 if (!mine.length) { say(words ? `No fault here has "${words}" in its name, so nothing is proven` : 'No fault stands near what has changed'); process.exit(words ? 1 : 0); }
 // Each lane breaks a copy of its own, so nothing here is changed. It was once done in place: a run that was cut off left its fault in the files, and a commit took it along (27 December).
 const lanes = Math.min(4, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'gates-'));

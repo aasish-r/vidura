@@ -33,3 +33,8 @@ test('an expression of this kind finds the same, at the same place, as typed, wh
     assert.deepEqual(of(now), of(was)); assert.equal(s.replace(now, '#'), s.replace(was, '#')); was.lastIndex = now.lastIndex = 0; assert.equal(now.test(s), was.test(s)); assert.equal(now.lastIndex, was.lastIndex);
   }), { numRuns: 4000 });
 });
+test('every match in a text is what a plain expression finds, with nothing in it too, and the expression stands where it stood', () => {
+  for (const source of ['a*', '', '(?=b)', '\\p{L}+', '(?<!\\p{L})(?:pin|кот)(?!\\p{L})', '\\d+(?: \\d+)*']) for (const flags of ['giu', 'gu']) for (const text of ['', 'a pin, PIN 12 34', 'Кот ab😀b', 'पिन 7', 'baab 1']) {
+    const mine = new Even(source, flags); assert.deepEqual([...text.matchAll(mine)].map((m) => [m.index, ...m]), [...text.matchAll(new RegExp(source, flags))].map((m) => [m.index, ...m]), `${source} ${flags} in "${text}"`); assert.equal(mine.lastIndex, 0);
+  }
+});

@@ -15,7 +15,7 @@ export interface TaskViews {
     /** Who can open the records changed: one row for each who came or went, for two weeks. */
     told?: { rows: Row[]; foot: Text };
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
-    questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text;
+    questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text; note?: Text;            // note: why it is asked, although it need not be, or again
       asks?: Asks;                                                 // a paper that waits: `title` says which, `asks` what is not known. No futures. Answered with the command `paper`
-      decided?: { change: string; guess?: { text: Text; right?: boolean[]; note?: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
+      decided?: { change: string; by?: Text; guess?: { text: Text; right?: boolean[]; note?: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
 }

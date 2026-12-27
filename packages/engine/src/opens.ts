@@ -5,6 +5,8 @@ import { addDays, type Day, doseName, type Id, isDose, isDoseId, isThing, type R
 import type { OPENS } from '@vidura/sync/protocol';
 import type { Command } from './api.ts';
 
+/** The coach's step and the sealed guess (#128, decision 210): `true` opens them for whoever has the word `choices`, which is the owner. Until then nobody with a vault has them, only tests and the example life. */
+export const COACH: boolean = false;
 export type Word = (typeof OPENS)[number];
 /** `at`: when the server said it, by its own clock as far as that is known. `decided`: somebody has decided about this vault. One that is older than the switch, and had no code since, is not decided, and that is no "no". */
 export interface Heard { words: string[]; at: number; decided: boolean }

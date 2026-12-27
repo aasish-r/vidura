@@ -15,8 +15,10 @@ const TWIN: Record<string, string> = { ऎ: 'ए', ऒ: 'ओ', 'ॆ': 'े', '�
 /** In Telugu, Kannada and Malayalam the "a" at the end of a word is spoken, as in "Amma" and "Asha". Hindi and Bengali drop it. */
 const SPOKEN = /([\u0c15-\u0c39\u0c95-\u0cb9\u0d15-\u0d39])(?![\p{L}\p{M}])/gu;
 const twin = (s: string): string => s.replace(SPOKEN, '$1\u0c3e').replace(/[\u0980-\u0d7f]/g, (c) => TWIN[c] ?? ((t) => TWIN[t] ?? t)(String.fromCharCode(0x0900 + (c.charCodeAt(0) & 0x7f)))).replace(/[\u200b-\u200d]/g, '');
+/** Plain letters have no other script and no accent to take off. */
+const PLAIN = /^[ -~\n\t]*$/;
 /** One spelling for the many ways a Hindi word is typed: kharcha, karcha, kharchaa and खर्चा all become "karca". English folds too; both sides fold alike. */
-export const fold = (s: string): string => latin(twin(s.normalize('NFC'))).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+export const fold = (s: string): string => (PLAIN.test(s) ? s.toLowerCase() : latin(twin(s.normalize('NFC'))).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
   .replace(/chh?/g, 'c').replace(/sh/g, 's').replace(/ph/g, 'f').replace(/([kgjtdb])h/g, '$1').replace(/w/g, 'v').replace(/z/g, 'j').replace(/q/g, 'k').replace(/x/g, 'ks')
   .replace(/ee|ii/g, 'i').replace(/oo|uu/g, 'u').replace(/a+/g, 'a').replace(/ai|ay(?![aeiou])/g, 'e').replace(/au|ou/g, 'o').replace(/([a-z])\1+/g, '$1').replace(/([aeiou])n?h?(?![a-z])/g, '$1').replace(/y(?=[a-z])/g, 'i').replace(/ii+/g, 'i');
 

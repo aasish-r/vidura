@@ -82,3 +82,11 @@ test('at another address of ours nothing is offered, one line leads to the one t
   await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(line).toBeVisible({ timeout: 20_000 }); expect(g.asked).toEqual([]); expect(went.asked).toEqual([]);
 });
 test('without a client id there is no mail anywhere, and /m reads nothing', async ({ page }) => { await page.goto('/#/reads'); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0); });
+test.describe('with the worker that keeps the files', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('it leaves the address of the mail alone, or the page there never gets its right to speak to Gmail; nothing of it is kept', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium says who answered'); await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    const got = page.waitForResponse((r) => new URL(r.url()).pathname === '/m' && r.request().isNavigationRequest()); await page.goto('/privacy'); await page.goto(`/m#access_token=${TOKEN}`).catch(() => {}); expect((await got).fromServiceWorker()).toBe(false);
+    await expect(page).toHaveURL(/\/#\/reads$/); await page.goto('/privacy'); expect(await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(r.url); return all.join(' '); })).not.toMatch(/\/m(?:[#?\s]|$)|access_token/);
+  });
+});

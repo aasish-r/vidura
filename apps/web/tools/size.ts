@@ -119,7 +119,6 @@ const PARTS: Part[] = [
   { what: 'a look ahead, in seven languages', when: 'when one is opened', is: /^ahead-/, most: 114_000 },
   { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212). It is switched off', is: /^groups-/, most: 34_000 },
   { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 16_000 },
-  { what: 'the leaves a focus can use on the phone', when: 'in the phone’s app, while a focus runs', is: /^focus-leave-/, most: 3_000 },
   { what: 'when somebody works, in their own words', when: 'when a sentence names work and two hours', is: /^work-hours-/, most: 7_000 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },
   { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 8_000, without: [PAPER, GATE, DOSE, NAMELESS, CHOICE, PLANS] },

@@ -244,9 +244,11 @@ class OnTheEmulatorTest {
         })!!
         try {
             val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = (System.currentTimeMillis() / 1000 + 3600) * 1000   // Android keeps whole seconds
-            fun add(title: String, from: Long, to: Long, allDay: Boolean): Uri = ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
+            // On a phone that has just started, Android's own calendar is still busy with itself and refuses an entry now and then: red twice on 27 December, on Android 12. That is our preparation and not what is tried here.
+            fun <T> calm(put: () -> T): T { repeat(5) { try { return put() } catch (_: android.database.sqlite.SQLiteException) { Thread.sleep(2000) } }; return put() }
+            fun add(title: String, from: Long, to: Long, allDay: Boolean): Uri = calm { ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
                 put(Events.CALENDAR_ID, id); put(Events.TITLE, title); put(Events.DTSTART, from); put(Events.DTEND, to); put(Events.ALL_DAY, if (allDay) 1 else 0); put(Events.EVENT_TIMEZONE, if (allDay) "UTC" else ZoneId.systemDefault().id)
-            })!!
+            }) }!!
             add("Dentist", hour, hour + 1_800_000, false); add("Holiday", holiday.toEpochDay() * 86_400_000, (holiday.toEpochDay() + 1) * 86_400_000, true)
             // Android itself works out from the guests what the owner of the calendar has answered.
             for ((title, answer) in listOf("Invited" to Attendees.ATTENDEE_STATUS_INVITED, "Accepted" to Attendees.ATTENDEE_STATUS_ACCEPTED, "Declined" to Attendees.ATTENDEE_STATUS_DECLINED)) {

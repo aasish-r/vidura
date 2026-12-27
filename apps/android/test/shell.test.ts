@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -41,8 +41,19 @@ test('no call between the page and the phone is written to the phone’s log: on
 test('nothing is backed up, nothing is sent in the clear, and only what the design asks for is asked of the phone', () => {
   assert.match(manifest, /android:allowBackup="false"/); assert.match(manifest, /android:usesCleartextTraffic="false"/);
   const asked = [...manifest.matchAll(/<uses-permission android:name="android\.permission\.([\w.]+)"/g)].map((m) => m[1]).sort();
-  assert.deepEqual(asked, ['INTERNET', 'PACKAGE_USAGE_STATS', 'POST_NOTIFICATIONS', 'READ_CALENDAR', 'RECEIVE_BOOT_COMPLETED', 'RECORD_AUDIO', 'SCHEDULE_EXACT_ALARM', 'USE_BIOMETRIC', 'USE_EXACT_ALARM',
-    'health.READ_EXERCISE', 'health.READ_HEALTH_DATA_IN_BACKGROUND', 'health.READ_MENSTRUATION', 'health.READ_SLEEP', 'health.READ_STEPS', 'health.READ_WEIGHT'], 'no messages, no notifications of other apps, no place, no contacts, nothing written');
+  assert.deepEqual(asked, ['ACCESS_BACKGROUND_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'INTERNET', 'PACKAGE_USAGE_STATS', 'POST_NOTIFICATIONS', 'READ_CALENDAR', 'RECEIVE_BOOT_COMPLETED', 'RECORD_AUDIO', 'SCHEDULE_EXACT_ALARM', 'USE_BIOMETRIC', 'USE_EXACT_ALARM',
+    'health.READ_EXERCISE', 'health.READ_HEALTH_DATA_IN_BACKGROUND', 'health.READ_MENSTRUATION', 'health.READ_SLEEP', 'health.READ_STEPS', 'health.READ_WEIGHT'], 'no messages, no notifications of other apps, no contacts, nothing written');
+});
+
+test('a place is asked for only when somebody spoke of one, no other app can say that they came, and it stands in no log and in nothing that is handed to the core', () => {
+  const code = globSync('app/src/main/java/**/*.kt', { cwd: join(import.meta.dirname, '..') }).map((f) => [f.split('/').at(-1), read(f)] as const), places = read('app/src/main/java/day/vidura/app/Places.kt');
+  assert.match(manifest, /<receiver android:name="\.PlaceReceiver" android:exported="false" \/>/);
+  assert.deepEqual(code.filter(([, k]) => /ACCESS_\w+_LOCATION|LocationManager|LocationServices/.test(k)).map(([f]) => f), ['Places.kt'], 'one file knows where the phone is');
+  // Asked by the page alone, after its reason was read. Nothing asks while the app starts or in the background.
+  assert.deepEqual([...places.matchAll(/requestPermissionForAlias\("\w+", call, "(\w+)"\)/g)].map((m) => new RegExp(`@PermissionCallback\\s+fun ${m[1]}\\(`).test(places)), [true, true], 'Capacitor finds the one that hears the answer'); assert.doesNotMatch(places, /override fun load/);
+  // The core is never told that a place rang: each change of the records carries its minute (decision 171).
+  assert.doesNotMatch(places + read('app/src/main/java/day/vidura/app/Near.kt'), /\bLog\.|println|printStackTrace|Inbox\./);
+  const kept = places.match(/const val \w+ = "[^"]*"/g)!.join(); assert.doesNotMatch(kept, /lat|lon/i);
 });
 
 test('no part of the build watches the person who uses it', () => {

@@ -56,6 +56,12 @@ function dayIn(what: string, names: string[]): { what: string; day: string; odd?
 /** The sentence without the name of the plan, once: a day in the name is not the day that was said. */
 export const unnamedIn = (said: string, name: string): string => { const at = said.toLowerCase().indexOf(name.trim().toLowerCase()); return at < 0 ? said : `${said.slice(0, at)}${said.slice(at + name.trim().length)}`; };
 const wordsIn = (plans: (Named | undefined)[]): string[] => plans.flatMap((p) => (p ? fold(p.name).match(/[\p{L}\p{N}]+/gu) ?? [] : []));
+/** "Take Dolo 650 every day at 8 pm", and a reader wrote down 650 paid as well: it is the strength of the tablet, or its hour. Kept as a payment, it would take the hour of the tablet along, and the tablet would not ring. Not where anything is said of paying. */
+const PAYS = /[₹$€£¥]|(?<!\p{L})(?:rs|rupa?y\w*|rupees?|dollars?|euros?|pounds?|bought|buy|pays|bill|diy[ae]|lag[ei]|vaang\w*|kon\w*|pag\p{L}*|compr\p{L}*|achet\p{L}*|bezahl\w*|gekauft|speso)(?!\p{L})|रुप|दिए|दिये|खरीद/iu;
+function strength(a: Act, said: string, me: Me): boolean {
+  const n = /^\D*(\d+)\D*$/.exec(a.amount.replace(/(?<=\d),(?=\d)/g, ''))?.[1]; if (!n || PAYS.test(said) || ASKS.test(said)) return false;
+  return [...said.matchAll(new RegExp(String.raw`(?:([\p{L}\p{M}]+)[ -]?)?(?<![\d.,])${n}(?![\d,])( ?(?:mg|mcg|ml|iu|am|pm|a\.m|p\.m|baje|बजे|o.?clock|:\d\d)(?![\p{L}\p{M}]))?`, 'giu'))].some((m) => !!m[2] || (!!m[1] && (/^(?:at|by|around|las?|às|à|um|alle)$/iu.test(m[1]) || namesOne(m[1]) || namedIn(m[1], me.medicines ?? []).length > 0)));
+}
 /** The plan is put on each sum that was paid for one. `said`: the whole sentence. */
 export function forPlans<R extends Reading>(r: R, said: string, me: Me): R {
   // "It was for the Goa trip": what is put right is the plan that the money hangs on. deeds.ts looks whether it was money.
@@ -68,6 +74,7 @@ export function forPlans<R extends Reading>(r: R, said: string, me: Me): R {
     // "Paid 340 for Metformin and take it at 9 pm every day": "it" is what was bought.
     const it = (a.do === 'task' || a.do === 'event') && /^(?:take|have|give) (?:it|them|this|these|one)$/i.test(a.what.trim()) ? r.acts.filter((x) => x.do === 'spend' && pill(x)) : []; if (it.length === 1) return [{ ...a, what: `take ${it[0].what}` }];
     if (!MONEY.has(a.do)) return [a];
+    if (pill(a) && r.acts.some((x) => (x.do === 'task' || x.do === 'event') && pill(x)) && strength(a, said, me)) return [];
     const real = heardOf(a), by = a.do === 'spend' && !CAME_IN.test(partOf(said, a.amount)) ? planFor(r.acts.length === 1 || !real ? said : `${a.what} ${a.gloss}`, a.what, me) : {}, { one, among } = !by.one && !by.among && a.do === 'spend' && real && !CAME_IN.test(partOf(said, a.amount)) ? { among: undefined, ...byGloss(said, a.gloss, me) } : by;
     // Nobody said it. Only where the sentence names a plan, or stands on its page, is the sum asked for, as it always was.
     if (!real && (one || among)) return [{ ...a, day: '', repeat: '', ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];

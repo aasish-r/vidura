@@ -5,8 +5,8 @@ import {
   type Bytes, type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, isVaultId, makeVaultId, newChallenge, newInviteCode, newSession, requestOk, sessionOf, signInOk,
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
-import { BY_DEVICE, type Call, type In, LIMITS, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
+import { BY_DEVICE, type Call, type In, LIMITS, SHELF, type Live, type No, OPEN, PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -18,6 +18,7 @@ export class Space {
   sent = new Map<number, { day: number; boxes: number }>(); allow: Allowance | undefined;
   push = new Map<number, string | null>(); reminders = new Map<number, Map<number, { at: number; body: Bytes }>>();
   lines = new Set<{ member: string; heard: (l: Live) => void; ended: () => void }>();
+  /** How many shared vaults it made. */ shelves?: Made;
   /** What the owner of the service opened for this vault. Undefined: a vault from before anybody decided. */ opens?: string[];
   get live(): Snapshot | undefined { return this.snaps.find((s) => s.live); }
   get ringBytes(): number { return [...this.rings.vault.changes, ...this.rings.sealed.changes].reduce((n, c) => n + sizeOf(c), 0); }
@@ -143,7 +144,7 @@ export class MemoryServer {
     if ('no' in took) return refuse(took.no, took);
     if (vault.ring !== kept.vault || sealed.ring !== kept.sealed) return refuse('behind');        // someone was quicker while the signatures were checked
     if (took.counted.changes) { if (!ringsFit(s.bytes, s.ringBytes, took.counted.bytes)) refuse('full'); this.#spend(s, 'writes', took.counted.changes); }
-    if (took.strange && !spendOf(s.allow, Math.floor(this.now() / 86_400_000), 'holders', took.came.length + LIMITS.keptForHer)) refuse('full');
+    if (took.strange && !spendOf(s.allow, Math.floor(this.now() / 86_400_000), 'holders', took.came.length + LIMITS.keptForHer, undefined, s.opens)) refuse('full');
     if (took.came.length) this.#spend(s, 'holders', took.came.length);
     vault.ring = took.vault; vault.changes.push(...changes.vault); sealed.ring = took.sealed; if (took.anew) sealed.changes.length = 0; sealed.changes.push(...changes.sealed);
     for (const [k, x] of s.sessions) if (took.went.includes(x.member)) s.sessions.delete(k);
@@ -155,7 +156,7 @@ export class MemoryServer {
   /** Take notes back from the door. */
   #tidy(s: Space, which: (p: Note) => boolean): void { for (const [name, p] of s.papers) if (which(p)) { s.papers.delete(name); this.papers.delete(name); } }
   #spend(s: Space, what: Spent, n: number, tickets?: number): number {
-    const took = spendOf(s.allow, Math.floor(this.now() / 86_400_000), what, n, tickets);
+    const took = spendOf(s.allow, Math.floor(this.now() / 86_400_000), what, n, tickets, s.opens);
     if (!took) return refuse('full');
     s.allow = took.next; return took.got;
   }
@@ -163,7 +164,7 @@ export class MemoryServer {
   async #inside(call: Call, body: never, who: Who): Promise<object> {
     const { space: s, id, member } = who;
     const ring = () => s.rings.vault.ring!, now = this.now(), dev = ring().joined.get(member.id)!, day = Math.floor(now / 86_400_000);
-    const room = (more: number, spare = 1) => { if (s.bytes + more > roomFor(ring()) * spare) refuse('full'); };
+    const room = (more: number, spare = 1) => { if (s.bytes + more > roomFor(ring(), s.opens) * spare) refuse('full'); };
     const newestKey = (box: Bytes) => {
       let epoch = 0; try { epoch = epochOf(box); } catch { refuse('bad'); }
       if (epoch !== ring().epoch) refuse(epoch < ring().epoch ? 'old-key' : 'bad', epoch < ring().epoch ? { epoch: ring().epoch } : {});
@@ -258,12 +259,13 @@ export class MemoryServer {
       }
       case 'silence': s.reminders.delete((body as In<'silence'>).dev); return {};
       case 'tickets': {                                                      // and there is no relay either, unless a test plays one
-        if (!this.tickets) return { no: 'full' };
+        if (!this.tickets || s.opens?.includes(SHELF)) return { no: 'full' };
         this.#spend(s, (body as In<'tickets'>).kind, 0, 400); return { day, tickets: this.tickets() };
       }
+      case 'shelf': { const next = makesShelf(s.shelves, s.opens ?? [], now); if (!next) return refuse(s.opens?.includes(SHELF) ? 'bad' : 'full'); this.#spend(s, 'writes', 1); s.shelves = next; return { code: this.invite(1, [SHELF]) }; }
       case 'opens': {
         const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; if (!code) return { opens: s.opens ?? [], decided: !!s.opens };
-        this.#spend(s, 'writes', 1); if (!used?.opens?.length || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
+        this.#spend(s, 'writes', 1); if (!used?.opens?.length || used.opens.includes(SHELF) || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
         this.codes.set(key, { ...used, until: used.ring ? used.until : now + TIMES.spentCode, ring: name }); s.opens = [...new Set([...s.opens ?? [], ...used.opens])]; return { opens: s.opens, decided: true };
       }
       case 'erase':

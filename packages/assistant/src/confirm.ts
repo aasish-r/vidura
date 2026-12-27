@@ -134,7 +134,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'remember': return say('remembered', {}, v);
     case 'who_is': return say(d.what ? 'whoNoted' : 'kept', { name: d.who?.name ?? '' }, v);
     case 'address': return say('addressed', {}, v);
-    case 'correct': return d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
+    case 'correct': return d.as ? say(d.as === 'task' ? 'correctedTask' : d.as === 'note' ? 'correctedNote' : 'correctedUnder', { plan: d.on?.name ?? '' }, v) : d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
     case 'forget': return say('forgotten', {}, v);
     case 'note': return say('noted', {}, v);
     default: return say('kept', {}, v);

@@ -3,7 +3,7 @@
 import { type Day, giveOf, goesBy, type Happening, instant, sideOf, span, type Thing, unanswered } from '@vidura/core';
 import type { Bar } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
-import { P } from '../further-lines.ts';
+import { T } from '../time-lines.ts';
 import { inCalendar } from './rows.ts';
 
 const word = (x: string) => new RegExp(`(?<![\\p{L}\\p{M}])(?:${x})(?![\\p{L}\\p{M}])`, 'iu');
@@ -25,7 +25,7 @@ export function kindsOf(c: Ctx): Kinds {
     return MOVES.test(n) ? 'exercise' : SCREEN.test(n) ? 'screens' : (h.with && h.with !== c.w.me) || WITH.test(n) || people.some((p) => word(p.name.split(' ')[0].replace(/[^\p{L}\p{M}]/gu, '.')).test(n)) ? 'people' : 'other';
   };
   /** The line of that name takes it, where there is one: two parts called "Work" would be one too many. */
-  const NAMES: Record<Kind, string> = { work: c.s.find('worktime')?.name ?? P.parts.work, people: P.parts.people, screens: P.parts.screens, exercise: P.parts.exercise, other: P.parts.other }, there = (k: Kind) => top.find((t) => t.name === NAMES[k])?.id ?? k;
+  const NAMES: Record<Kind, string> = { work: c.s.find('worktime')?.name ?? T.parts.work, people: T.parts.people, screens: T.parts.screens, exercise: T.parts.exercise, other: T.parts.other }, there = (k: Kind) => top.find((t) => t.name === NAMES[k])?.id ?? k;
   const known = new Map<string, string | undefined>(), kindOf = (h: Happening): string | undefined => { if (!known.has(h.id)) { const own = mine(h) ? top.find((t) => h.effects.some((e) => e.thing === t.id && e.kind === 'reads'))?.id : undefined, k = own ?? guess(h); known.set(h.id, k && !own ? there(k as Kind) : k); } return known.get(h.id); };
   return { kindOf, over, top: { work: there('work') } };
 }
@@ -36,9 +36,9 @@ export function workParts(c: Ctx, from: Day, until: Day): Bar[] {
   const inside = all.filter((t) => t.line!.unit === 'min' && !timed.includes(t) && !goesBy(t.id, 'sleep') && !t.serves), sub = new Map<string, number>(), work = top.work, add = (k: string, n: number) => sub.set(k, (sub.get(k) ?? 0) + n);
   for (const h of c.s.between(from, until)) if (h.act === 'do' && h.when.day >= from && h.when.day <= until && (h.state === 'done' || over(h)) && kindOf(h) === work) {
     const own = h.effects.flatMap((e) => { const t: Thing | undefined = inside.find((x) => x.id === e.thing); return t && e.unit === 'min' ? [[t.name, e.n!] as const] : []; });
-    if (own.length) for (const [k, n] of own) add(k, n); else if (!h.effects.some((e) => goesBy(e.thing, 'worktime')) && h.when.minutes) { const n = nameIn(c, h); add(DEEP.test(n) ? P.parts.deep : inCalendar(h) || MEET.test(n) ? P.parts.meetings : P.parts.other, h.when.minutes); }
+    if (own.length) for (const [k, n] of own) add(k, n); else if (!h.effects.some((e) => goesBy(e.thing, 'worktime')) && h.when.minutes) { const n = nameIn(c, h); add(DEEP.test(n) ? T.parts.deep : inCalendar(h) || MEET.test(n) ? T.parts.meetings : T.parts.other, h.when.minutes); }
   }
-  const w = [...sub].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k, n]) => [sub.size === 1 && k === P.parts.other ? c.s.find('worktime')?.name ?? P.parts.work : k, n] as const), wh = wholeHours(w.map((x) => x[1])), whole = w.reduce((n, x) => n + x[1], 0);
+  const w = [...sub].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k, n]) => [sub.size === 1 && k === T.parts.other ? c.s.find('worktime')?.name ?? T.parts.work : k, n] as const), wh = wholeHours(w.map((x) => x[1])), whole = w.reduce((n, x) => n + x[1], 0);
   return w.map(([k, n], i) => ({ label: k, share: n / whole, text: hoursText(c, wh[i], n) }));
 }
 /** Something shorter than an hour was still seen, so it is given in minutes and never as 0h. */

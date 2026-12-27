@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
-import { appTime, type AppDay } from '../src/apps.ts';
+import { appTime } from '../src/apps.ts';
+import type { AppDay } from '../src/apps-read.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Fact, What } from '../src/phone.ts';
 
@@ -60,14 +61,14 @@ test('one total for the screen is made no more; a line that somebody made of it 
 });
 test('switched off, nothing of the apps is written (#185)', async () => { const e = life(); await e.run({ do: 'connect', source: 'screen', on: false }); await e.take([day(PHONE)], none); assert.deepEqual([time(e).read, [...e.store.things('service')].filter((t) => t.id.startsWith('app:')).length], [[], 0]); });
 
-const page = async (e: Host) => (await e.once('track', { page: 'time' }));
+const page = async (e: Host) => { const time = await e.once('time', {}); return { line: time.line, time }; };
 test('the page begins with our guesses, and stands by itself once they were looked at (#185)', async () => {
-  const e = life(); assert.deepEqual((await page(e)).time!.phone, { line: 'On your phone I can see which apps take your time, and when.', ask: true }); put(e, work, night); await e.take([day(PHONE)], none);
-  const p = await page(e); assert.match(p.line!, /^These took the most time on your phone/); assert.equal(p.time!.pick!.first, true); assert.deepEqual(p.time!.pick!.rows.map((r) => [r.name, r.time, r.as]), [['Instagram', '1h', 'takes'], ['Slack', '45m', 'useful'], ['Maps', '15m', 'none'], ['Little thing', '5m', 'none']]);
-  assert.ok((await e.run({ do: 'appsRight' })).ok); const t = await page(e); assert.equal(t.line, 'Instagram took 1h.'); assert.equal(t.time!.pick!.first, undefined); assert.equal(t.time!.took!.value, '1h, one day');
-  assert.deepEqual(t.time!.when!.bars.map((b) => [b.label, b.text]), [['During work', '10m'], ['After lights out', '30m'], ['Free time', '20m']]); assert.deepEqual([t.time!.useful!.value, t.time!.useful!.note], ['45m', 'Slack. Not counted above.']);
+  const e = life(); assert.deepEqual((await page(e)).time.phone, { line: 'On your phone I can see which apps take your time, and when.', ask: true }); put(e, work, night); await e.take([day(PHONE)], none);
+  const p = await page(e); assert.match(p.line!, /^These took the most time on your phone/); assert.equal(p.time.pick!.first, true); assert.deepEqual(p.time.pick!.rows.map((r) => [r.name, r.time, r.as]), [['Instagram', '1h', 'takes'], ['Slack', '45m', 'useful'], ['Maps', '15m', 'none'], ['Little thing', '5m', 'none']]);
+  assert.ok((await e.run({ do: 'appsRight' })).ok); const t = await page(e); assert.equal(t.line, 'Instagram took 1h.'); assert.equal(t.time.pick!.first, undefined); assert.equal(t.time.took!.value, '1h, one day');
+  assert.deepEqual(t.time.when!.bars.map((b) => [b.label, b.text]), [['During work', '10m'], ['After lights out', '30m'], ['Free time', '20m']]); assert.deepEqual([t.time.useful!.value, t.time.useful!.note], ['45m', 'Slack. Not counted above.']);
   // Six of the seven days were not read. They are said to have no data, and none is a zero.
-  assert.deepEqual(t.time!.took!.days.map((d) => !!d.missing), [true, true, true, true, true, true, false]); assert.match(t.time!.took!.days[0].text, /no data/); assert.doesNotMatch(JSON.stringify(t.time!.took), /"0m?"/);
+  assert.deepEqual(t.time.took!.days.map((d) => !!d.missing), [true, true, true, true, true, true, false]); assert.match(t.time.took!.days[0].text, /no data/); assert.doesNotMatch(JSON.stringify(t.time.took), /"0m?"/);
 });
 test('the hours that are kept for the drawing are to five minutes, and short looks stand in the sum alone (#185)', async () => {
   const e = life(); await e.take([day([app('com.instagram.android', 'Instagram', 'social', ['08:02', '08:13'], ['08:15', '08:21'], ['12:00', '12:01'], ['15:00', '15:02'])])], none); const h = [...e.store.haps()].find((x) => x.id === 'apps:2026-12-16:free')!;

@@ -11,8 +11,6 @@ import { clearsIn, type Dated, daysRead, draw, frame, held, long, oldBalance, sh
 import { labPages } from './lab-here.ts';
 import { isLabLine } from './lab-records.ts';
 import { standingText } from './standing.ts';
-import { timePage } from './time-page.ts';
-import { workParts } from './week-time.ts';
 import { ends, goTo, medicineRow, nextDay, spent, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
@@ -178,7 +176,7 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
   track(c, { page }) {
     const all = new Map(PAGES.map((p) => { const t = trackPage(c, p), mine = pinned(c, p); return [p, mine.length ? { ...t, groups: [...t.groups, { name: M.keptCards, cards: mine }] } : t]; }));
     // The four words always stand there. It opens where today's medicines are, or on the first page with something on it.
-    const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || (p === 'goals' && t.groups.length) || t.rows.some((r) => r.id === 'health' && r.note !== P.yetThere) || !!t.time?.took || !!t.time?.week.kinds.some((k) => k.is !== 'unknown' && k.is !== 'usual') || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
+    const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || (p === 'goals' && t.groups.length) || t.rows.some((r) => r.id === 'health' && r.note !== P.yetThere) || (p === 'time' && c.s.between(addDays(c.today, -7), c.today).some((h) => h.act === 'reading' && h.id.startsWith('apps:'))) || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
     return { ...all.get(at)!, page: at, pages: PAGES, frame: frame(c), asks: { weight: c.country === 'US' ? 'lb' : 'kg', money: signOf(c), months: monthsAhead(c) } };
   },
 };
@@ -221,8 +219,7 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     const coming = comingBody(c, 90), first = line ?? (all.every((k) => k.empty) && !kept.length && !labs && !coming.length ? P.bodyFirst : undefined);
     return { ...empty, ...(first ? { line: first } : {}), ...(labs ? { labs } : {}), groups: [{ cards: all }], medicines: medicineCard(c), rows: record, coming };
   }
-  // First the apps, then the week (#185). Deep work and what it was made of are for whoever follows it, and so is one total of the screen.
-  const mon = addDays(c.today, -7), upTo = addDays(c.today, -1), lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || (t.via === 'said' && !goesBy(t.id, 'worktime'))))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });
-  const work = lines.some((k) => !goesBy(k.id, 'screen')) ? workParts(c, mon, upTo) : [], { line, time } = timePage(c);
-  return { ...empty, line, time, groups: [...(work.length ? [{ cards: [{ id: 'workhours', name: P.workHours(P.lastDays), value: '', bars: work, go: { to: 'track' as const, page: 'time' as const } }] }] : []), ...(lines.length ? [{ cards: lines }] : [])] };
+  // The apps and the week have a view of their own (time-page.ts), which is fetched when somebody opens this page (#185). Here stand the lines somebody follows, and one total of the screen if they made it.
+  const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || (t.via === 'said' && !goesBy(t.id, 'worktime'))))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });
+  return { ...empty, groups: lines.length ? [{ cards: lines }] : [] };
 }

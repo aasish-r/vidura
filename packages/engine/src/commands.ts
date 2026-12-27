@@ -2,15 +2,12 @@
 import { addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
-import { isApp, wordFor } from './apps.ts';
-import { gapsAsked, GAPS, SEVEN } from './answers/week-days.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
 import { spoken, weekday } from './format.ts';
 import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
-import { P } from './further-lines.ts';
 import { L } from './lines.ts';
 import { replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
@@ -27,14 +24,6 @@ const nothing: Done = { ok: false };
 export function happening(c: Ctx, id: Id): Happening | undefined {
   const r = c.s.get(id); if (r) return 'role' in r ? undefined : r;
   const day = /@(\d{4}-\d\d-\d\d)$/.exec(id)?.[1]; return day ? c.s.between(day, day).find((h) => h.id === id) : undefined;
-}
-/** What became of the question about hours nobody knows. A yes writes the hours as told, and one Undo takes both back. Hours that are not in the last week, or not in order, are nobody's question. */
-function gapAnswered(c: Ctx, x: Extract<Command, { do: 'gap' }>): Done {
-  const old = c.s.find(GAPS), left = x.how === 'leave' ? gapsAsked(c).left + 1 : 0, mark: Thing = { ...(old ?? { id: GAPS, role: 'service' as const, name: 'gaps', by: c.w.me, via: 'worked' as const, made: c.now }), text: `${x.how === 'ask' ? '' : c.today} ${left}` };
-  if (x.how !== 'yes') return save(c, [mark]);
-  const at = /^([01]\d|2[0-3]):[0-5]\d$/, mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3), n = x.from && x.to && at.test(x.from) && at.test(x.to) ? mins(x.to) - mins(x.from) : 0;
-  if (!x.day || n <= 0 || x.day >= c.today || x.day < addDays(c.today, -SEVEN)) return nothing;
-  const done = save(c, [mark, { id: c.id(), act: 'do', by: c.w.me, via: 'said', state: 'done', text: P.week.worked, when: { day: x.day, start: wall(x.day, x.from!), minutes: n }, effects: [] }]); return { ...done, line: P.week.wrote(weekday(x.day), c.f.clock(x.from!), c.f.clock(x.to!)) };
 }
 const save = (c: Ctx, next: (Rec | { id: Id; gone: true })[], by: Id = c.w.me): Done => { const ch = c.s.commit(by, next); return ch.ops.length ? { ok: true, change: ch.at } : nothing; };
 
@@ -218,7 +207,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'letGo' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'letGo' | 'gap' | 'appWord' | 'appsRight' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {
@@ -275,9 +264,6 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       const mine = next.id === t.id ? [] : [...c.s.haps()].filter((h) => h.byPlace?.place === t.id && h.state === 'planned').map((h) => ({ ...h, byPlace: { ...h.byPlace!, place: next.id } }));
       return { ...save(c, [next, ...mine, ...(next.id === t.id ? [] : [{ id: t.id, gone: true as const }])]), line: L.placeKnown(t.name) };
     }
-    case 'appWord': return save(c, wordFor(c, cmd.id, cmd.as));
-    case 'appsRight': return save(c, c.s.things('service').filter(isApp).filter((t) => t.guessed?.includes('parent')).map((t) => ({ ...t, guessed: t.guessed!.filter((g) => g !== 'parent') })));
-    case 'gap': return gapAnswered(c, cmd);
     case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped',
       // Which device answers is the one whose yes was the last. A yes on a second device says the same as the first, so it needs a mark of its own, or both would answer.
       ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}), ...(cmd.source === 'calendar' && !cmd.on && old?.text ? { text: '' } : {}) } as Thing,

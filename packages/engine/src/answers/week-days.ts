@@ -3,7 +3,7 @@ import { addDays, type Day, goesBy, giveOf, type Happening, instant, isNight, si
 import type { Gap, WeekDays, WeekKind } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { isApp, READING, wordOf } from '../apps.ts';
-import { P } from '../further-lines.ts';
+import { T } from '../time-lines.ts';
 import { weekday } from '../format.ts';
 import { asleepFor } from './day.ts';
 import { kindsOf, wholeHours } from './week-time.ts';
@@ -44,9 +44,9 @@ export function weekDays(c: Ctx): WeekDays {
   const kinds = (['sleep', 'exercise', 'takes', 'useful', 'told', 'usual'] as const).filter((k) => sum.get(k)), known = kinds.reduce((n, k) => n + sum.get(k)!, 0), hours = wholeHours([...kinds.map((k) => sum.get(k)!), total - known]), text = (h: number, m: number) => (h || !m ? `${h}h` : c.f.minutes(m));
   const seen = hours.slice(0, -1).reduce((n, h, i) => n + (kinds[i] === 'usual' ? 0 : h), 0), usual = kinds.includes('usual') ? hours[kinds.indexOf('usual')] : 0;
   return {
-    line: !known ? P.week.none : P.week.line(seen, usual, total > known),
-    days: all.map((x) => ({ day: x.day, name: weekday(x.day).slice(0, 3), parts: runs(x).filter((r) => r.n).map((r) => ({ from: r.from / x.is.length, to: r.to / x.is.length, is: ORDER[r.n - 1] })), said: `${weekday(x.day)}: ${[...ORDER].flatMap((k, i) => { const n = x.is.reduce((s, y) => s + (y === i + 1 ? 1 : 0), 0) + (k === 'told' ? x.loose : 0); return n ? [`${P.week.kinds[k].toLowerCase()} ${c.f.minutes(n)}`] : []; }).join(', ') || P.week.nothing}.` })),
-    kinds: [...kinds.map((k, i) => ({ is: k, label: P.week.kinds[k], text: text(hours[i], sum.get(k)!) })), ...(total > known ? [{ is: 'unknown' as const, label: P.week.unknown, text: text(hours.at(-1)!, total - known) }] : [])],
+    line: !known ? T.week.none : T.week.line(seen, usual, total > known),
+    days: all.map((x) => ({ day: x.day, name: weekday(x.day).slice(0, 3), parts: runs(x).filter((r) => r.n).map((r) => ({ from: r.from / x.is.length, to: r.to / x.is.length, is: ORDER[r.n - 1] })), said: `${weekday(x.day)}: ${[...ORDER].flatMap((k, i) => { const n = x.is.reduce((s, y) => s + (y === i + 1 ? 1 : 0), 0) + (k === 'told' ? x.loose : 0); return n ? [`${T.week.kinds[k].toLowerCase()} ${c.f.minutes(n)}`] : []; }).join(', ') || T.week.nothing}.` })),
+    kinds: [...kinds.map((k, i) => ({ is: k, label: T.week.kinds[k], text: text(hours[i], sum.get(k)!) })), ...(total > known ? [{ is: 'unknown' as const, label: T.week.unknown, text: text(hours.at(-1)!, total - known) }] : [])],
   };
 }
 
@@ -65,7 +65,7 @@ export function gapNow(c: Ctx): Gap | undefined {
     let best: [number, number] | undefined, at = -1; for (let i = 0; i <= 1440; i++) { if (wait[i]) { if (at < 0) at = i; } else if (at >= 0) { if (i - at >= LEAST && (!best || i - at > best[1] - best[0])) best = [at, i]; at = -1; } }
     if (!best) continue; if (!usual && x.loose >= best[1] - best[0]) continue;
     const [a, b] = best.map((n) => c.f.clock(clock(n))) as [string, string], name = weekday(x.day);
-    return { day: x.day, from: clock(best[0]), to: clock(best[1]), usual, text: usual ? P.week.asUsual(name, a, b) : P.week.whatWas(name, a, b), start: P.week.start(name, a, b) };
+    return { day: x.day, from: clock(best[0]), to: clock(best[1]), usual, text: usual ? T.week.asUsual(name, a, b) : T.week.whatWas(name, a, b), start: T.week.start(name, a, b) };
   }
   return undefined;
 }

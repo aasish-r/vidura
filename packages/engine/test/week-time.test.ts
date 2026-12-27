@@ -9,7 +9,7 @@ const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30
 const life = (at: () => number = () => NOW): Host => createEngine({ clock: at, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
 let n = 0; const fact = (w: What): Fact => ({ id: `f${++n}`, at: NOW, ...w } as Fact), put = (e: Host, ...r: Rec[]) => e.change(() => e.store.commit('me', r));
 const did = (id: string, text: string, day: string, start: string | undefined, minutes: number, more: object = {}): Rec => ({ id, act: 'do', by: 'me', via: 'said', state: 'done', text, when: { day, ...(start ? { start: `${day}T${start}` } : {}), minutes }, effects: [], ...more }) as Rec;
-const D = '2026-12-15', time = async (e: Host) => (await e.once('track', { page: 'time' })).time!;
+const D = '2026-12-15', time = (e: Host) => e.once('time', {});
 const kinds = async (e: Host) => Object.fromEntries((await time(e)).week.kinds.map((k) => [k.label, k.text])), of = async (e: Host, day = D) => (await time(e)).week.days.find((d) => d.day === day)!.parts.map((p) => [p.is, Math.round(p.from * 1440) / 60, Math.round(p.to * 1440) / 60]);
 const hours: Rec = { id: 'hours', role: 'rhythm', name: 'Work', ...base, give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], from: '2026-12-01', at: '09:00', minutes: 540 } };
 const TOLD = 'Told to me, or in your calendar', USUAL = 'Work, as you usually do', NOT = 'Not known';

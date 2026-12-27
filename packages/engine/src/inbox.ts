@@ -2,7 +2,8 @@
 // what is new is written, what is gone is taken away, and what a person changed by hand is left as they left it.
 import { addDays, UNANSWERED, beforeHour, type Day, dayNo, type Effect, type Happening, hourAfter, type Id, isDose, isThing, placeOf, type Rec, type Thing, wallAt } from '@vidura/core';
 import { doses, hours } from './agenda.ts';
-import { dayOfApps, READING } from './apps.ts';
+import { READING } from './apps.ts';
+import { dayOfApps } from './apps-read.ts';
 import { happening, moved, ticked, title } from './commands.ts';
 import { inCalendar } from './answers/rows.ts';
 import { L } from './lines.ts';

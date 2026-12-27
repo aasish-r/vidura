@@ -1,23 +1,25 @@
 // The page of Time (#185): the apps that take one's time, when that was, and the week with its gaps. Every figure and sentence is the engine's.
 import { useSignal } from '@preact/signals';
 import type { Out } from '@vidura/engine';
-import { COPY } from '../../copy.ts';
-import { run } from '../../engine.ts';
+import type { ComponentChildren } from 'preact';
+import { COPY, PAGES } from '../../copy.ts';
+import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { Bars } from '../../parts/drawing.tsx';
-import { Chevron } from '../../parts/icons.tsx';
+import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
+import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
-import { Button, Pair, Undo, useRefused } from '../../parts/words.tsx';
+import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { askPhone, rowState } from '../../phone.ts';
 import { offer } from '../../say/say-bar.tsx';
 
-type TimeOf = NonNullable<Out<'track'>['time']>;
+type TimeOf = Out<'time'>;
 const T = {
   words: { takes: 'Takes my time', useful: 'Useful', none: 'Do not count' }, week: 'Your week', gap: 'One gap, if you like', yes: 'Yes', else: 'Something else', tell: 'Tell you', leave: 'Leave it', again: 'Ask me about gaps', connect: 'Let me see it', hours: ['00', '06', '12', '18', '24'],
 } as const, WORDS = ['takes', 'useful', 'none'] as const;
 
 /** Each app with its three words. The one that stands is pressed. */
-export function Apps({ pick }: { pick: NonNullable<TimeOf['pick']> }) {
+function Apps({ pick }: { pick: NonNullable<TimeOf['pick']> }) {
   const refused = useRefused();
   return (
     <>
@@ -77,7 +79,7 @@ function Ask({ t }: { t: TimeOf }) {
     </>
   );
 }
-export function TimeParts({ t }: { t: TimeOf }) {
+function TimeParts({ t }: { t: TimeOf }) {
   const how = rowState('screen'), shut = !how || how.is === 'ask' || how.is === 'no', refused = useRefused();
   const connect = async () => { const d = refused.told(await run({ do: 'connect', source: 'screen', on: true })); if (d.ok) await askPhone('screen'); };
   return (
@@ -86,6 +88,23 @@ export function TimeParts({ t }: { t: TimeOf }) {
       {t.pick?.first ? <Apps pick={t.pick} /> : <Took t={t} />}
       <Week w={t.week} line={!t.phone} />
       <Ask t={t} />
+      {t.work && <section class="card time-card"><div class="card-head"><h2>{t.work.title}</h2></div><Bars bars={t.work.bars} /></section>}
     </>
   );
+}
+/** The page: its own view beside the one of Track, so that nobody who does not open it fetches it. `children`: the lines somebody follows here. */
+export function TimeScreen({ v, children }: { v: Out<'track'>; children: ComponentChildren }) {
+  const t = useView('time', {});
+  return (
+    <Page ready={!!t}>
+      <TopBar />
+      <SubWords now="time" to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />
+      {t && <><div class="line"><Voice heading>{t.line}</Voice></div><div class="track track-time"><div class="cards"><TimeParts t={t} /></div>{children}<To place={{ to: 'track', page: 'time', add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To></div></>}
+    </Page>
+  );
+}
+/** Every app that was seen, with its word. */
+export function AppsScreen() {
+  const t = useView('time', {});
+  return <Page ready={!!t}><BackBar />{t && <><Title>{COPY.whichApps}</Title><div class="cards">{t.pick && <Apps pick={{ ...t.pick, first: undefined }} />}</div></>}</Page>;
 }

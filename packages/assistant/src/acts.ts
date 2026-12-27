@@ -89,6 +89,7 @@ export interface Deed {
   was?: Money;                   // with `replaces`, a payment: what the one on record was when it was asked. Where it is another sum by now, it is asked again
   anyDay?: true;                 // a payment that comes again: nobody said a day, and today stands in for it
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
+  settles?: boolean;             // spend, receive: it pays back what stands as owed, as the model says. Left out: the old rules look at the words
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
   flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken

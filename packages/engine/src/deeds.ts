@@ -416,8 +416,12 @@ class Filing {
     }
     if (x.do === 'lend') return moves(acct, owedBy(this.d, who!, unit), n, unit);
     if (x.do === 'borrow') return moves(owedBy(this.d, who!, unit), acct, n, unit);
-    if (x.do === 'receive') return owed && open > 0 && (!x.what || BACK.test(x.what)) ? [...moves(owed.id, acct, n, unit), { thing: owed.id, kind: 'uses' as const }] : moves(this.d.line(/\b(salary|pay ?check|tankhwah|stipend)\b/i.test(x.what) ? 'salary' : 'money-in', unit), acct, n, unit);
-    if (owed && open < 0 && (!x.what || BACK.test(x.what))) return [...moves(acct, owed.id, n, unit), { thing: owed.id, kind: 'uses' }];
+    // What is paid back goes to what stands as owed, and only what is more than that is income or a payment of its own. After a part the rest stays owed.
+    if (owed && x.settles && (x.do === 'receive' ? open > 0 : open < 0)) {
+      const of = Math.min(n, Math.abs(open)), rest = n - of > 0 ? this.legs({ ...x, settles: false }, n - of, unit) : []; return [...(x.do === 'receive' ? moves(owed.id, acct, of, unit) : moves(acct, owed.id, of, unit)), { thing: owed.id, kind: 'uses' as const }, ...rest];
+    }
+    if (x.do === 'receive') return owed && open > 0 && x.settles === undefined && (!x.what || BACK.test(x.what)) ? [...moves(owed.id, acct, n, unit), { thing: owed.id, kind: 'uses' as const }] : moves(this.d.line(/\b(salary|pay ?check|tankhwah|stipend)\b/i.test(x.what) ? 'salary' : 'money-in', unit), acct, n, unit);
+    if (owed && open < 0 && x.settles === undefined && (!x.what || BACK.test(x.what))) return [...moves(acct, owed.id, n, unit), { thing: owed.id, kind: 'uses' }];
     const g = this.goalHere(); return [...moves(acct, this.kind(x.what, unit), n, unit), ...(g ? [{ thing: g, kind: 'serves' as const, n, unit }] : [])];
   }
   /** What was paid for a plan is an entry like any other, of its kind and out of an account, and it serves that plan beside. */

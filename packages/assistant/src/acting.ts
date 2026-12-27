@@ -3,7 +3,7 @@ import type { Clock, Day } from '@vidura/core';
 
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
   'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'help', 'cannot', 'foreign', 'care'] as const;
-export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'skip', 'move', 'buy', 'go', 'share'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
+export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'skip', 'move', 'buy', 'go', 'share', 'apart', 'back'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
 /** `app`: what an app of the phone is to them. */
 const APP: readonly string[] = ['takes', 'useful', 'none'], CANNOT: readonly string[] = KINDS.slice(0, 11);
 /** One act, as the model writes it. Whatever was not said is left out. */
@@ -40,6 +40,8 @@ export function wrongForm(a: Done, ids: Set<string>): string | undefined {
 export function heard(out: unknown, ids: Set<string>): { got: Heard; bad: { act: Done; field: string }[] } | undefined {
   const o = out as { acts?: unknown; sure?: unknown; ask?: unknown; options?: unknown } | null; if (!o || !Array.isArray(o.acts)) return undefined; const acts: Done[] = [], bad: { act: Done; field: string }[] = [];
   for (const x of o.acts as Done[]) { if (!x || typeof x !== 'object') return undefined; const a = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== '' && v !== null && !(Array.isArray(v) && !v.length))) as unknown as Done, field = wrongForm(a, ids); if (field) bad.push({ act: a, field }); else acts.push(asMedicine(a)); }
+  // Money that is owed or came in beside a payment is a part of it, or has nothing to do with it. Which of the two has to be said, or a bill of 72 takes 96 out of the account.
+  if (acts.some((a) => a.do === 'spend')) for (const a of acts.filter((x) => (x.do === 'lend' || x.do === 'receive') && !['share', 'apart', 'owed', 'back'].includes(x.kind ?? ''))) { acts.splice(acts.indexOf(a), 1); bad.push({ act: a, field: 'kind' }); }
   return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
 }
 

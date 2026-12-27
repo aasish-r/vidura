@@ -20,7 +20,16 @@ const BREAKS = [
   ['dice that were never thrown make a green run', 'tools/safe/lives.ts', 'return bad || !n.size ? 1 : 0;', 'return 0;', 'tools/safe/test/lives.test.ts', 'makes the run red'],
   ['a join goes in with planted faults nobody has played', 'tools/team/push.ts', 'if (open.length) stop(4,', 'if (open.length > 99) stop(4,', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
   ['green for another commit is green for this one', 'tools/team/faults.ts', '&& l.commit === commit && older(', '&& older(', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
-  ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok }', 'list: list.name, green: true }', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],
+  ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok,', 'list: list.name, green: true,', 'tools/team/test/faults.test.ts', 'an unnoticed fault keeps the join out'],
+  ['the careful ones alone are written down as all', 'tools/team/faults.ts', '!(all && l.careful) && ', '', 'tools/team/test/faults.test.ts', 'the careful ones alone are not all'],
+  ['the faults about medicines hold no push', 'tools/safe/changed.ts', 'strict dose doses', 'strict', 'tools/team/test/faults.test.ts', 'danger, medicines, keys'],
+  ['a line that was changed does not bring its planted fault', 'tools/safe/changed.ts', 'f.parts.some(([a, b]) => from <= b && to >= a)', 'false', 'tools/safe/test/close.test.ts', 'when its line was changed'],
+  ['a planted fault whose line is gone counts as far away', 'tools/safe/changed.ts', 'if (at < 0) return true;', 'if (at < 0) return false;', 'tools/safe/test/close.test.ts', 'what cannot be told'],
+  ['green a few commits ago counts, whatever has come since', 'tools/team/faults.ts', '&& count(root, list, l.commit, all) === 0', '', 'tools/team/test/faults.test.ts', 'what touches the app is refused'],
+  ['every planted fault holds a push again', 'tools/team/faults.ts', "...(all ? [] : ['--careful']), '--count')", "'--count')", 'tools/team/test/faults.test.ts', 'about something else holds no push'],
+  ['main stays untested without a word where the last commit skips the runs', 'tools/team/push.ts', ".test(said)) for (const w of", ".test('')) for (const w of", 'tools/team/test/faults.test.ts', 'what GitHub passes over'],
+  ['a commit that was green on its branch is played again on main', '.github/workflows/web.yml', "!cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'speed')", "!inputs.only || inputs.only == 'all' || inputs.only == 'speed'", 'tools/safe/test/workflows.test.ts', 'first looks whether'],
+  ["Safari's engine runs though nobody asked", '.github/workflows/engine.yml', String.raw`|| '[\"chromium\"]')`, String.raw`|| '[\"chromium\",\"webkit\"]')`, 'tools/safe/test/workflows.test.ts', 'only when somebody asks'],
   ['a list that ended early counts as played', 'tools/team/faults.ts', 'code === 0 && played >= n', 'code === 0', 'tools/team/test/faults.test.ts', 'a list that ends early'],
   ['a list that cannot count has no faults', 'tools/team/faults.ts', "throw new Error(`${list.script} does not say", "return { list, n: 0 }; if (!list) throw new Error(`${list.script} does not say", 'tools/team/test/faults.test.ts', 'one that cannot count stops the push'],
   ['a part of a run on GitHub counts as the whole', 'tools/team/faults.ts', " && !/, only /.test(r.display_title)", '', 'tools/team/test/faults.test.ts', 'a whole green run on GitHub'],
@@ -49,10 +58,10 @@ const BREAKS = [
   ['a secret is taken from any branch', '.github/workflows/look.yml', '    environment: reading\n', '', 'tools/safe/test/workflows.test.ts'],
   ['install scripts run', '.npmrc', 'ignore-scripts=true', 'ignore-scripts=false', 'tools/safe/test/packages.test.ts'],
   ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
-  ['a package ships that nobody listed', 'apps/web/shipped.txt', /^hpke .*\n/m, '', 'apps/web/test/shipped.test.ts'],
+  ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
   ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
   ['every page may speak to Google', 'apps/front/build.ts', '[rule(\'/*\', HEADERS)', '[rule(\'/*\', { ...HEADERS, \'Content-Security-Policy\': AT_GOOGLE })', 'apps/front/test/front.test.ts'],
-  ['at /g the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
+  ['at /calendar the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
   ['a calendar can be read at Google and the page about privacy does not say so', 'apps/front/build.ts', "(calendar ? inside : '')", "''", 'apps/front/test/front.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
   ['the page may ask for the camera', 'apps/front/policy.ts', "['microphone=(self)'", "['camera=(self)', 'microphone=(self)'", 'apps/front/test/front.test.ts'],
@@ -101,8 +110,8 @@ if (process.argv[2] === '--lines') {
   }
   say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
 }
-// --since origin/main: only those near what has changed.
-const mine = pick(root, BREAKS, (b) => [b[1], b[4]]) ?? BREAKS;
+// --since origin/main: only those near what has changed. Words of a fault's name: only those.
+const words = process.argv[2] ?? '', mine = pick(root, BREAKS, (b) => [b[1], b[4]], (b) => b[2]) ?? BREAKS.filter((b) => b[0].includes(words)); if (!mine.length) { say(`No fault has "${words}" in its name, so nothing is proven`); process.exit(1); }
 for (const test of new Set(mine.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
 let missed = 0;
 for (const [what, file, from, to, test, name] of mine) {

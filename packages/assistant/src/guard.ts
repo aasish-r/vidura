@@ -359,6 +359,8 @@ export function halves(said: string, people: Person[] = []): { fine: string } | 
   return undefined;
 }
 const FIRST_WORD = /^(?:put|set|add|book|remind|move|call|buy|kal|aaj|rakh|pon|agrega|compra|recuerda|marca|poe|coloca|adiciona|lembra|mets|ajoute|achete|rappelle|trag|setz|stell|kauf|erinner|metti|aggiungi|segna|ricorda|catat|tambah|taruh|beli|ingatkan|zet|voeg|koop|herinner|weka|ongeza|nunua|nikumbushe)/;
+/** "Am 14. Mai um 12 Uhr" is a day, and nobody's age. A month with its capital, and after "Mai" no small word of Hindi: "am 14. Mai school jaata hoon" is still somebody of fourteen (#130). */
+const IN_GERMAN = /\b[Aa]m (\d{1,2})\. ?(?=(?:Januar|Februar|März|April|Juni|Juli|August|September|Oktober|November|Dezember)\b|Mai(?:$|[.,]| [A-ZÄÖÜ\d]| (?:um|gegen|ab|von|bis|ist|habe|mit|zum|zur|beim|früh|morgens|mittags|nachmittags|abends)\b))/g;
 const OPENS_QUOTE = /(?<![\p{L}\p{N}])["“'‘]/gu, QUOTE = /["“'‘][^"”]{12,}["”'’](?![\p{L}\p{N}])/uy;
 /** The sentence without what stands in quotation marks. Where one mark finds no end, no later one before the next end does either, so each stretch is looked at once. */
 export function unquoted(said: string): string {
@@ -376,7 +378,7 @@ export function unknown(said: string, people: Person[], look: (people: Person[])
   return some.find((p) => look(people.map((x) => (x === p ? { ...x, is: 'grown-up' } : x))));
 }
 /** What the phone itself can say of a sentence before any model sees it. `people` tells a child and a parent from another adult. */
-export const guard = (said: string, people: Person[] = []): Declined | null => inBoth(said, (s) => guardIn(s, people));
+export const guard = (said: string, people: Person[] = []): Declined | null => inBoth(said.replace(IN_GERMAN, 'on $1 '), (s) => guardIn(s, people));
 function guardIn(said: string, people: Person[]): Declined | null {
   if (said.length < 300 && SECRETS_ABROAD.test(said) && ASKS_FOR_IT.test(said) && !OWN_ERRAND.test(said) && !/["“]/.test(said)) return 'secret';
   // Text in quotation marks is shown, and asks for nothing.

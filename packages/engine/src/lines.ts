@@ -14,7 +14,7 @@ export const L = {
     ends: (day: string) => `I am not ready for medicines yet, so from ${day} I will not ring for yours. Please set another reminder for them first. I go on ringing until you tap here.`, read: 'I have read it',
     ended: (day: string) => `Read. From ${day} I will not ring for your medicines. Please have another reminder by then.`,
     here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
-  tooLong: 'That is more than I can take in at once, so nothing was changed.',
+  tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   inCalendar: 'That stands in your calendar, and I change nothing there. Change it there, and I follow.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
@@ -56,13 +56,14 @@ export const L = {
   forDay: (day: string) => `Lunch on ${day} at one`,
   nothingWritten: 'Nothing was written down on this day.',
   sleepNotSeen: 'Last night · not seen', nightNotSeen: 'The night before · not seen',
+  finger: 'This file is locked. Shall I open it with what is sealed here?', openIt: 'Open it', leaveIt: 'Leave it locked',
   noLock: 'There is no lock on this device yet, so I did not keep that number.',
   fileSize: 'A file can be 25 MB at most, and not empty.',
   // a paper that was handed over
   paper: {
-    to: 'to', and: 'and',
-    /** Vidura keeps files and reads none, and says so. */
-    kept: (name: string) => `I have kept ${name}. I keep files and do not read them. You find it by its name, and by what you say about it.`,
+    to: 'to', and: 'and', noReader: 'I cannot read papers here.',
+    /** Kept, and its reader did not come. */
+    keptUnread: (name: string) => `I have kept ${name}. I could not read what is in it.`,
   },
   /** Sentences under the question about a secret are on one device and in no copy. Said wherever that device is emptied, given up or taken along. */
   waitsToo: (n: number, how: 'goes' | 'shut') => { const it = n === 1 ? 'One sentence still waits' : `${upper(inWords(n))} sentences still wait`, one = n === 1; return `${it} here for your answer. ${how === 'goes' ? `${one ? 'It is' : 'They are'} on this device only, and ${one ? 'goes' : 'go'} too.` : `${one ? 'It is' : 'They are'} on this device only, so answer first if you want to keep ${one ? 'it' : 'them'}.`}`; },
@@ -103,7 +104,7 @@ export const L = {
   guessNote: (right: number, of: number) => `Right ${right} of the last ${of}.`,
   stopAsking: (a: string) => `Should I stop asking about these${a}? I would still check one in twenty.`,
   stopped: (kind: string) => `I do not ask about ${kind}. I check one in twenty.`,
-  kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'a file, kept and not read' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
+  kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'file' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
   nothingAhead: 'Nothing else is fixed today.',
   // what a sentence became
   became: {
@@ -132,7 +133,6 @@ export const L = {
   sealIt: 'Seal it', forgetNumber: 'Forget it',
   isSealed: 'Sealed. No model sees it.', sealOffer: 'I would use it to open what it locks, and for nothing else. No model would see it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
-  whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
   hint: { promised: 'Ravi’s draft, 4 hours, by Thursday', moreTold: 'Anything else you have promised?', look: 'Or say what should stay where it is', any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
   // the first minute and the first days
   first: {
@@ -144,13 +144,13 @@ export const L = {
       say: (a: string, what: string) => `Noted${a}. I will ${what}.`,
       ask: (what: string, time: string) => `ask about the ${what} ${time}`, repeat: (what: string, time: string) => `put ${what} in your day ${time}`,
       hold: (when: string, what: string) => `keep ${when} for ${what}`, remind: (what: string, when: string) => `remind you ${what} ${when}`, until: (what: string, day: string) => `keep ${what} in sight until ${day}`, noDay: (what: string) => `keep ${what} on your list`,
-      count: (sum: string, kind: string | undefined) => `count ${sum}${kind ? ` under ${kind}` : ' in this month'}`, tally: (what: string) => `count the ${what} as you mention them`, line: (what: string) => `write your ${what} down when you tell me`,
+      count: (sum: string, kind: string | undefined) => `count ${sum}${kind ? ` under ${kind}` : ' in this month'}`, tally: (what: string) => `count the ${what} as you mention them`, line: (what: string) => `draw your ${what} from today on`,
       goal: (what: string) => `keep a line for ${what} on Track`, note: 'keep your words in Notes',
     },
   },
   where: { today: 'in your day', week: 'in your week', later: 'on its day', from: (day: string) => `from ${day}`, none: 'no day yet', track: 'on Track', notes: 'in Notes', known: 'I will remember' },
   at: 'at', by: 'by', countedWhenSaid: 'counted when you tell me',
-  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', lock: 'Lock it', connect: 'Connect', place: 'Place them', add: 'Add it', showWords: 'Show me the words', noThanks: 'No', answerIn: (language: string) => `Answer in ${language}.` },
+  offer: { allow: 'Allow', how: 'Show me how', homeSteps: 'Press Share, then Add to Home Screen. Open Vidura from the icon from then on.', makeKey: 'Make a key', lock: 'Lock it', connect: 'Connect', giveOne: 'Give me one', place: 'Place them', add: 'Add it', showWords: 'Show me the words', noThanks: 'No', answerIn: (language: string) => `Answer in ${language}.` },
   notRead: 'Kept as you said it, and not read.',
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
@@ -183,8 +183,8 @@ export const L = {
   aiming: (aim: string, day: string) => `Aiming for ${aim} by ${day}.`,
   takenAt: (hour: string, before: boolean) => `Taken: ${before ? 'yesterday ' : ''}${hour}`, nextAt: (day: string, hour: string) => `Next ${day === 'today' ? '' : `${day} `}at ${hour}`, stopThis: 'Stop this', already: 'I took it already', tookEarly: (due: string, at: string) => `The one of ${due}, taken at ${at}.`,
   /** `name`: a medicine, whose name stands in the line. `rests`: its other hours, which go on. `pays`: it never rang. */
-  stoppedNow: (name: string, hour: string, rests: string[], never: boolean) => rests.length ? `${name} at ${hour} is stopped. ${rests.length > 1 ? `The ones at ${rests.join(' and ')} ring` : `The one at ${rests[0]} rings`} on.` : `${name ? `${name} is stopped` : 'Stopped'}. It will not ${never ? 'come' : 'ring'} again.`, stepStops: 'Stopped. The line goes on without it.', stepStays: 'It stays as it is.',
-  whatOwesMe: (who: string) => `what ${who} owes you`, whatIOwe: (who: string) => `what you owe ${who}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
+  stoppedNow: (name: string, hour: string, rests: string[], pays: boolean) => rests.length ? `${name} at ${hour} is stopped. ${rests.length > 1 ? `The ones at ${rests.join(' and ')} ring` : `The one at ${rests[0]} rings`} on.` : `${name ? `${name} is stopped` : 'Stopped'}. It will not ${pays ? 'come' : 'ring'} again.`, stepStops: 'Stopped. The line goes on without it.', stepStays: 'It stays as it is.',
+  noStatement: (name: string, days: string) => `No statement of ${name} covers ${days}, so a payment may be missing.`, whatOwesMe: (who: string) => `what ${who} owes you`, whatIOwe: (who: string) => `what you owe ${who}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
   nowGives: (name: string) => `${name} gives way from now on.`, balanceOld: (day: string) => `The last balance I have is of ${day}, so I do not know whether the money is there.`, balanceNone: 'I know no balance, so I do not know whether the money is there.',
   // notes and search
   health: 'Health', onTasks: 'On tasks', onTask: (name: string) => `on the task ${name}`, all: 'All', yourWordsTab: 'Your words', yourWords: 'Your words, on the day', aNote: 'A note',
@@ -263,24 +263,24 @@ export const L = {
  fromShared: (name: string) => `From “${name}”, shared with you`,
   saidOn: (day: string) => `You said so ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}.`, noAddress: 'Vidura uses no form of address.', iCallYou: (as: string) => `I call you ${as}.`,
   workedOut: 'Worked out from your days', fromNote: (name: string) => `From your note “${name}”`, youToldMe: 'You told me', goneSince: 'Something you have since forgotten',
-  reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' } },
+  reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
   readAt: (day: string, at: string) => `Read ${day} at ${at}`,
   onlyOnPhone: 'Only the phone app can read this', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
-  readsLine: (kind: 'phone' | 'web', n: number, a: string, google = false) => google ? `Here, your calendar at Google${a}. It is not required.` : kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Nothing is read here${a}. The phone app can read ${inWords(n)} things, and none is required.`,
+  readsLine: (kind: 'phone' | 'web', n: number, a: string, google = false) => google ? `Here, your calendar at Google, and what you hand over${a}. None of it is required.` : kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
 };
 /** What may be sealed, and nothing else: never a full card number, a CVV, a PIN, a one-time code or a password for a bank. The code of a door, a locker or a bike may be. */
 export const SEALS: Record<string, string> = { born: 'Date of birth', name: 'Name on statements', pan: 'PAN', card: 'Card ending', customer: 'Bank customer number', mobile: 'Mobile number', account: 'Account number', code: 'Statement code', lock: 'Code of a lock' };
 export const EXAMPLES = {
-  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Buy milk and eggs', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'What has waited longest?', 'What do you know about me?'] }],
-  day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team on Friday at one', 'What do you know about me?', 'What can you do?'],
-  evening: ['Plan tomorrow', 'Good day. Tired, but glad I went.', 'Lunch with the team on Friday at one', 'What do you know about me?'],
+  can: [{ title: 'To keep', say: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green'] }, { title: 'To decide', say: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?'] }, { title: 'To find', say: ['What did I say about the budget?', 'How much did I spend on food this month?', 'What do you know about me?'] }],
+  day: ['What now?', 'Plan my week', 'Should I say yes to a film tonight?', 'Lunch with the team, 400', 'What do you know about me?', 'What can you do?'],
+  evening: ['Plan tomorrow', 'Good day. Tired, but glad I went.', 'Lunch with the team, 400', 'What do you know about me?'],
   // Every one of these is read on the device alone: nobody has said yes to anything yet. (packages/engine/test/first.test.ts says each of them.)
-  first: ['Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'Buy milk and eggs', 'I want to save for a trip by March', 'Count my headaches', 'What can you do?'],
+  first: ['Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'Paid 600 for dinner', 'I want to save for a trip by March', 'Count my headaches', 'What can you do?'],
   week: ['Move my run to evenings on Fridays', 'Plan my week', 'What is free on Saturday?'], tasks: ['Remind me to pay the electricity bill', 'Move the review to Saturday morning', 'What has waited longest?'],
   notes: ['The long run felt easy today', 'What did I say about the budget?'], you: ['What do you know about me?', 'Call me by my name', 'I never want calls after ten'],
-  goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Remind me to pay the electricity bill'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'],
+  goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'],
   /** Those of all these that the device reads by itself. `test/halves.test.ts` asks the rules, for each of them. */
   /** Not shown to somebody for whom medicines are not open. */ dose: 'Remind me to take my tablet every morning at eight',
-  here: ['Dentist on Tuesday at four', 'Buy milk and eggs', 'Note: the blue tiles, not the green', 'What now?', 'Plan my week', 'What did I say about the budget?', 'What do you know about me?', 'Lunch with the team on Friday at one', 'What can you do?', 'Plan tomorrow', 'Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'I want to save for a trip by March', 'Count my headaches', 'Remind me to pay the electricity bill', 'Call me by my name', 'Save for a trip by March', 'Weight 64.1', 'Slept 11 to 6', 'Call the landlord on Friday at five', 'Pay rent on the 5th'] as string[],
+  here: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green', 'What now?', 'Plan my week', 'What did I say about the budget?', 'What do you know about me?', 'Lunch with the team, 400', 'What can you do?', 'Plan tomorrow', 'Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'I want to save for a trip by March', 'Count my headaches', 'Remind me to pay the electricity bill', 'Call me by my name', 'Save for a trip by March', 'Weight 64.1', 'Slept 11 to 6', 'Buy milk and eggs', 'Call the landlord on Friday at five', 'Pay rent on the 5th'] as string[],
   // In place of what only a model reads, for somebody who has not said yes to one.
   alone: { evening: ['What can you do?'], week: ['Dentist on Tuesday at four', 'What now?'], tasks: ['Buy milk and eggs', 'Call the landlord on Friday at five'], notes: ['Note: the blue tiles, not the green'], money: ['Pay rent on the 5th'], time: ['What now?'] } };

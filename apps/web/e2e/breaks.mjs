@@ -9,6 +9,8 @@ import { pick } from '../../../tools/safe/changed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['Google\'s calendar is offered to everybody while the owner tries it', 'src/google-on.ts', 'head?.dataset.for === \'all\' || trying() ? given', 'head ? given', 'offered only in a browser that was opened for it'],
+  ['the page that opens a try at Google keeps the right to speak to Google', 'src/google.ts', 'afresh(given ? { line: M.mayTry } : undefined); await', 'location.hash = \'#/reads\'; await', 'offered only in a browser that was opened for it'],
   ['an answer of Google\'s that nobody asked for is believed', 'src/google.ts', 'one(\'state\') !== asked.state', 'false', 'that nobody here asked for'],
   ['a question to Google is good for ever', 'src/google.ts', '!(age >= 0 && age <= OLD)', 'false', 'good for one answer'],
   ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
@@ -54,7 +56,7 @@ const BREAKS = [
   ['a store that will not open is not said', 'src/app.tsx', 'failed.value || (trouble && !coming))', 'failed.value)', 'cannot be opened are said'],
   ['an address without its record is opened', 'src/routes.ts', 'else if (NEEDED.has(field)) return', 'else if (field === LEFT_OUT) return', 'leads nowhere'],
   ['the number to call is not written out', 'src/screens/say/turn.tsx', '{c.say ?? COPY.call(c.tel)}', '{c.name}', 'numbers to call'],
-  ['a paper is answered with the wrong option', 'src/parts/paper.tsx', 'void onAnswer(o.key)', 'void onAnswer(asks.options[0].key)', 'waits in the bell'],
+  ['a paper is answered with the wrong option', 'src/parts/paper.tsx', 'void pick(o.key)', 'void pick(asks.options[0].key)', 'waits in the bell'],
   ['the ground stops at the bar', 'src/look/parts.css', 'inset: 0 -100vw;', 'inset: 0;', 'on its side'],
   ['a page never gets its records', 'src/engine.ts', 'remember(key, out); draw({ key, out });', 'void out;', ' Said$'],
   ['the page waits for the first answer', 'src/main.tsx', "<App /></Safe>, document.getElementById('app')!);", "{null}</Safe>, document.getElementById('app')!); void import('./engine.ts').then((m) => m.engine).then((e) => new Promise((yes) => { e.status(yes); })).then(() => render(<App />, document.getElementById('app')!));", 'frame is drawn'],
@@ -135,25 +137,30 @@ const BREAKS = [
   ['the engine waits until the page has been read', 'src/early.ts', "try { first = make(); first.addEventListener('error', lost); } catch", 'try { void lost; } catch', 'on its way while the page'],
   ['a thread that did not load is handed over in silence', 'src/early.ts', "first.addEventListener('error', lost);", '', 'asked for once more'],
   ['the engine waits for ever for an SQLite that the page could not make ready', 'src/early.ts', "() => { w.postMessage({ k: 'sqlite' }); }", '() => {}', 'the thread fetches it itself'],
+  ['every opening pays for the reader of PDFs', '../../packages/engine/src/worker.ts', "import { everyMinute } from './minute.ts';", "import { everyMinute } from './minute.ts'; void import('pdfjs-dist/legacy/build/pdf.mjs');", 'reader of PDFs is fetched when'],
   ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const yes = await wiping(kept, line);', 'gone(true); const yes = await wiping(kept, line);', 'and not before'],
   ['the page about the early version is not there', 'vite.config.ts', "'early.html', ", '', 'the page that says early version'],
   ['what somebody types about a mistake lands in the bar below', 'src/screens/you/makers.tsx', "x.querySelector('textarea')?.focus({ preventScroll: true });", '', 'tell us what went wrong'],
   ['beside a hard moment stands a line about our mistakes', 'src/screens/say/turn.tsx', '{!care && !t.near && !t.apart && t.state', '{t.state', 'tell us what went wrong'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'tools/kept.ts', ", 'privacy', 'early'].sort()", ", 'early'].sort()", 'no connection'],
-  ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'gap in a lane and a payment of today'],
+  ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],
   ['lanes are laid after the goals and not under them', 'src/look/track.css', 'grid-auto-flow: column dense;', 'grid-auto-flow: column;', 'stands under its own goal'],
-  ['a name lies on the line of now', 'src/parts/drawing.tsx', 'm.ahead && m.x > d.now + 0.03', 'm.ahead', 'gap in a lane and a payment of today'],
+  ['a name lies on the line of now', 'src/parts/drawing.tsx', 'm.ahead && m.x > d.now + 0.03', 'm.ahead', 'lies on another: Money'],
+  ['December stands under October', 'src/look/track.css', '.weeks p span:not(:first-child, :last-child) { display: none; }', '', 'months of a drawing', 'chromium-large'],
   ['a month lies on Now', 'src/parts/drawing.tsx', 'top + high > line - high - 2', 'false', 'months beside a line'],
   ['two months lie on each other', 'src/parts/drawing.tsx', 'top + high > next', 'false', 'the later one is named'],
   ['with large text six lanes stay as narrow as on a usual phone', 'src/look/track.css', '.lane-row, .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84%, 1fr); }', '.lane-row { grid-auto-columns: minmax(84%, 1fr); }', 'six lines with long names', 'chromium-large'],
   ['a long word leaves its lane', 'src/look/track.css', 'min-width: 0; overflow-wrap: break-word; }', '}', 'six lines with long names', 'chromium-light'],
-  ['an old address of Body or Money opens the day', 'src/routes.ts', "if (to === 'entries' || to === 'haveOwe') return { to: 'track' };", '', 'Track is one page'],
+  ['the arrow says Track for Money', 'src/parts/frame.tsx', '? PAGES[p.page] : NAMES[p.to]', '? NAMES.track : NAMES[p.to]', 'arrow names'],
   ['notes beside a line lie on each other', 'src/parts/drawing.tsx', 'for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + high[i - 1]);', 'for (const [i, m] of d.marks.entries()) out[i] = m.x * tall - 8;', 'lies on another'],
+  ['a payment is sorted as something else', 'src/screens/track/records.tsx', 'void sort(o.key)', 'void sort(row.asks!.options[0].key)', 'answer sorts it'],
   ['an example is sent from an empty page', 'src/screens/track/index.tsx', 'onClick={() => void offer(x)}', 'onClick={() => { location.hash = `#/turn/${x}`; }}', 'only fills the say bar'],
+  ['the fund that gives way cannot be moved', 'src/screens/track/index.tsx', 'set: { givesWay: true }', 'set: {}', 'saves for something each month'],
+  ['the old fund is read aloud after it was moved', 'src/screens/track/index.tsx', 'if (d.line) announce(d.line); } };\n  return (\n    <section class="gutter giving">', 'announce(g.text); } };\n  return (\n    <section class="gutter giving">', 'saves for something each month'],
   ['the answer to a step has no Undo', 'src/screens/track/index.tsx', 'did.value.change && <Undo', 'false && <Undo', 'answer to a step'],
-  ['the line about a kept file goes when the sheet closes', 'src/say/say-bar.tsx', '[JSON.stringify(place.value)]', '[place.value]', 'the line about it stays when the sheet has closed'],
-  ['a file that is chosen goes nowhere', 'src/say/hand.ts', "type, bytes: new Uint8Array(await f.arrayBuffer())", "type, bytes: new Uint8Array(3)", 'chosen is kept and not read'],
+  ['a file is not read', 'src/say/hand.ts', "type, bytes: new Uint8Array(await f.arrayBuffer())", "type, bytes: new Uint8Array(3)", 'chosen is read here'],
+  ['a question about a paper is lost on the way', 'src/say/hand.ts', "handed.value.filter((h) => !h.done || h.done.asks); };", 'handed.value.filter((h) => !h.done); };', 'leaves a question open'],
   ['a dropped file takes the page away', 'src/say/hand.ts', "    e.preventDefault();\n    hand(", '    hand(', 'picture that is dropped'],
   ['any kind of file is taken', 'src/say/hand.ts', "!type.startsWith('image/')", 'false', 'picture that is dropped'],
   ['large text is not large', 'e2e/screens.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
@@ -330,7 +337,7 @@ if (process.argv[2] === '--lines') {
 }
 // --since origin/main, or world --since origin/main: only those near what has changed. A test is found by its name in the files.
 const specs = globSync('apps/web/e2e/**/*.spec.ts', { cwd: root }).map((f) => [f, readFileSync(path.join(root, f), 'utf8')]);
-const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', rest = process.argv.slice(['world', 'usual'].includes(process.argv[2]) ? 3 : 2), here = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')), close = pick(root, here, (b) => [path.posix.join('apps/web', b[1]), ...specs.filter(([, s]) => new RegExp(b[4], 'i').test(s)).map(([f]) => f)], rest), words = close ? '' : rest[0] ?? '', mine = (close ?? here.filter((b) => b[0].includes(words))).filter((_, i) => i % of === share0);
+const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', rest = process.argv.slice(['world', 'usual'].includes(process.argv[2]) ? 3 : 2), here = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')), close = pick(root, here, (b) => [path.posix.join('apps/web', b[1]), ...specs.filter(([, s]) => new RegExp(b[4], 'i').test(s)).map(([f]) => f)], (b) => b[2], rest), words = close ? '' : rest[0] ?? '', mine = (close ?? here.filter((b) => b[0].includes(words))).filter((_, i) => i % of === share0);
 if (words && !mine.length) { console.log(`No fault here has "${words}" in its name${place === 'world' ? '' : '. Those that need the server: world, and then the words'}`); process.exit(1); }
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.

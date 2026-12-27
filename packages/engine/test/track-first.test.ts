@@ -27,6 +27,7 @@ test('a loan has a lane only where there is a loan (#184)', async () => {
 });
 test('a weight on record takes the lane that was empty, and never a second one beside it (#184)', async () => {
   const e = empty(); put(e, line('w', 'My weight', 'g', 'level'), read('w', '2026-12-16', 64_000, 'g')); assert.deepEqual(await names(e, 'body'), [['My weight', '64 kg'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']]);
+  const k = empty(); put(k, line('kilos', 'Weight', 'kg', 'level')); assert.deepEqual(await names(k, 'body'), [['Weight', 'nothing yet'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']], 'whatever unit it is in');
   put(e, { id: 'g', role: 'goal', name: 'Lighter', by: 'me', via: 'said' }, line('w', 'My weight', 'g', 'level', { parent: 'g' })); assert.deepEqual(await names(e, 'body'), [['My weight', '64 kg'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']], 'also where it serves a goal');
 });
 test('one payment is a dot under Spending, and a second is added to it (#184)', async () => {

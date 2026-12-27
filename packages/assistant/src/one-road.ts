@@ -14,6 +14,8 @@ import { dangerAlone } from './no-connection.ts';
 import { given } from './road.ts';
 import { care, nothing, secretStop, without } from './turn.ts';
 
+/** The button on the page about them (further-lines.ts). */
+export const ALL_GONE = 'Forget everything';
 const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', } as const;
 const MONEY = new Set<Done['do']>(['spend', 'receive', 'lend', 'borrow']), ASKS = new Set<Done['do']>(['choice', 'ask_records', 'ask_words', 'ask_known']);
 /** What stands in the acts beside the deeds. `lost`: nothing on record is meant for sure, so nothing was changed. */
@@ -87,6 +89,8 @@ function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | und
 /** `answers`: what they tapped or said in reply to a question of ours, about `said`. */
 export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] }): Promise<Answer> {
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = keepable(said, h.me.cleared), base = nothing(keep); if (!said) return base;
+  // The one button that ends everything sends its own name, letter for letter. It opens that page also where no AI can be reached, and nothing goes by being said.
+  if (said === ALL_GONE) return { ...base, state: 'done', opens: 'forgetEverything' };
   // What is under the lock never leaves, and it is said so.
   if (secrets(said).length && said !== h.me.cleared) return secretStop(said, h, v, keep);
   // A note is a note as it stands, and no model reads it.

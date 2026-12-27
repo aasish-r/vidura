@@ -1,5 +1,5 @@
 // tools/team/six <commit>     starts all six kinds on GitHub for one commit of `main`: check, web, engine, Android, syncing, evaluation sets.
-// On `main` each push starts them too, but whatever joins next pushes the waiting ones out of the queue, and no commit gets all six. For a version the lead names one, and this asks for the whole of it.
+// They do not run at every join (the owner, 27 December): the large runs play once, on a commit that the lead names, or on the version online. This asks for the whole of it.
 // The commit gets a branch of its own, `six/<commit>`: GitHub starts a run on a branch and not on a commit. Its hourly tidying takes the branch away again.
 import { spawnSync } from 'node:child_process';
 import { repoOf } from './faults.ts';

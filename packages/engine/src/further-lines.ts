@@ -37,6 +37,10 @@ export const P = {
     range: (r: string) => `the lab’s range: ${r}`, rangeIs: (r: string) => `The lab’s own range that day: ${r}.`, bandIs: (r: string) => `the lab’s range, ${r}`, printedRange: 'Beside each stands the lab’s own range.', dayOfReport: ', the day of the report', values: (n: number) => `${n} ${n === 1 ? 'value' : 'values'}`, open: 'Open the paper',
   },
   // a line and a goal
+  past: {
+    known: 'Your phone already knows your last thirty days.', bring: 'Bring in the last 30 days?', bringText: 'Sleep, steps, weight, cycle and exercise, from Android’s own Health Connect. Read on this phone. You can take it all out again with one tap.', yes: 'Bring them in', no: 'Not now',
+    health: (from: string, to: string) => from === to ? `From Health Connect, ${from}` : `From Health Connect, ${from} to ${to}`, out: 'Take out',
+  },
   noneYet: 'Nothing here yet.', yet: 'nothing yet', bodyFirst: 'Tell me what you would like to follow, and I draw it here.', itsLine: 'Its line', yetThere: 'Nothing yet', firstPoint: 'Nothing on it yet. The first figure you tell me is its first point.', noLineOf: 'No line yet. Say what you want to see move, and it is drawn here.', noTodo: 'What is left to do for it stands here.', noGiven: 'The money and the time that went into it stand here.', weight: 'Weight', sleep: 'Sleep', steps: 'Steps', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one', lately: (v: string) => `${v} on average, over the last four weeks.`,
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
   reached: (now: string, aim: string) => `${now}. The ${aim} is reached.`,

@@ -68,11 +68,11 @@ export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>, 
   const read = async (names: SourceName[]) => {
     if (!names.length) { tell({}); return; }
     try {
-      const { facts, refused } = await phone.sources.read(names), leave = await phone.sources.leave();
+      const { facts, refused, none } = await phone.sources.read(names), leave = await phone.sources.leave();
       if (facts.length) await take(facts);
       tell(Object.fromEntries(names.map((n): [SourceName, SourceState] => {
         const got = facts.filter((f) => f.source === n), may = leave[n];
-        return [n, got.some(holds) ? 'had' : may !== 'yes' ? may : got.length ? 'empty' : refused.includes(n) ? 'refused' : 'failed'];
+        return [n, got.some(holds) ? 'had' : may !== 'yes' ? may : got.length || none?.includes(n) ? 'empty' : refused.includes(n) ? 'refused' : 'failed'];
       })));
     } catch (e) { tell(Object.fromEntries(names.map((n) => [n, 'failed']))); throw e; }
   };

@@ -1,7 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { onlyGoogle } from '../../google-on.ts';
-import { type Signal, useSignal } from '@preact/signals';
+import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
@@ -97,8 +97,14 @@ function WhatNow() {
   );
 }
 
+/** What stands under an answer about a group comes with the pages of groups. */
+type OfGroups = typeof import('../groups/groups.tsx');
+const ofGroups = signal<OfGroups | undefined>(undefined);
+const useGroups = () => { useEffect(() => { if (!ofGroups.value) import('../groups/groups.tsx').then((m) => { ofGroups.value = m; }, () => { /* the answer itself stands there */ }); }, []); return ofGroups.value; };
+const GroupCard = ({ id }: { id: string }) => { const G = useGroups(); return G ? <G.GroupCard key={id} id={id} /> : null; };
+const FromGroups = ({ from }: { from: NonNullable<Turn['from']> }) => { const G = useGroups(); return G ? <G.FromGroups from={from} /> : null; };
 const Shown = ({ shows, of, silent }: { shows: NonNullable<Turn['shows']>; of: string; silent: boolean }) =>
-  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : null;
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : shows.view === 'group' ? <GroupCard id={shows.in.id} /> : null;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
@@ -136,7 +142,7 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
   const buttons = <><Pair>{options.filter((o) => !o.quiet).map((o, i) => o.key === 'here' && where ? <ThereNow key={o.key} why={why} where={where} label={o.label} choose={choose} lost={refused.say} /> : <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
   // Two ways of the same weight: neither is the one we would like.
   if (t.doubt) return <div class="gutter-card stack"><p class="second">{q.text}</p><Pair>{q.options.map((o) => <Button key={o.key} small look="firm" disabled={lock.busy} onClick={() => void (o.key === 'go' ? choose(o.key)() : lock.open(choose(o.key)))}>{o.label}</Button>)}</Pair>{lock.gate}</div>;
-  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
+  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice heading={!t.line}>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
 
@@ -222,6 +228,7 @@ export function Answer({ t }: { t: Turn }) {
       {/* Told on the page of a look: its own way back stands under it, and the picture comes after. */}
       {beside && t.change && (t.state === 'done' || t.state === 'asking') && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {t.shows && <Shown shows={t.shows} of={t.id} silent={!t.line} />}
+      {t.from && <FromGroups from={t.from} />}
       {t.first && !beside && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving />}

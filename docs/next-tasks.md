@@ -22,8 +22,8 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] A3. `build/card-dice`: four mistakes of the medicine card. **Before anything of A goes online.** (H1, 1 and 2)
 - [x] A4. A debt that is paid back is settled; a shared bill is one payment, also without the mark; a question about one part does not hold up the rest. (C4, 1 to 3)
 - [x] A5. "Stop from the 4th" does not ring on the 4th. (H1, 3)
-- [ ] A6. Tests that only begin with a sentence come over to the new road. (Keeper, 1 and 2; H1, 5)
-- [ ] A7. The old reading leaves the engine, then all that nothing reaches is deleted in one commit. (W1, 1 to 5; H1, 4; V1, 3)
+- [x] A6. Tests that only begin with a sentence come over to the new road. Done for the engine, the AI, the money and the relay. The page tests come after A7: about 70 of them still wait for what the old reading did. (Keeper, 1 and 2; H1, 5)
+- [x] A7. The old reading leaves the engine, then all that nothing reaches is deleted in one commit. (W1, 1 to 5; H1, 4; V1, 3)
 - [ ] A8. One small file for secrets. (W1, 6)
 - [ ] A9. The small ones of C4's table. (C4, 6)
 

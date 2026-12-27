@@ -3,8 +3,8 @@
 import type { Mail } from './mail.ts';
 
 const all = (m: Mail, name: string): string[] => m.headers.filter(([k]) => k.toLowerCase() === name).map(([, v]) => v.slice(0, 20_000).replace(/\s+/g, ' ').trim());
-/** One result as Google writes it for a signature: what came of it, the domain, the selector and the start of the signature. Nothing in it can be a sentence of the sender's. */
-const RESULT = /^dkim=([a-z]+)(?: \([^()";]*\))? header\.(?:i=@|d=)([a-z0-9][a-z0-9.-]*)(?: header\.[sb]=(?:[\w.+/=-]+|"[\w.+/=-]*"))*$/i;
+/** One result as Google writes it for a signature: what came of it, the domain, the selector and the start of the signature. Nothing in it can be a sentence of the sender's, so a result with a remark in brackets ends the reading. */
+const RESULT = /^dkim=([a-z]+) header\.(?:i=@|d=)([a-z0-9][a-z0-9.-]*)(?: header\.[sb]=(?:[\w.+/=-]+|"[\w.+/=-]*"))*$/i;
 
 /** The domains whose signature passed. Only the first such header is Google's. It is read as Google writes it, from its beginning up to the first word that is not a plain result for a signature. */
 export function signers(m: Mail): string[] {

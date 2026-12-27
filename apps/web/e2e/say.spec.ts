@@ -5,10 +5,15 @@ import type { Look } from './playwright.config.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'laptop', 'behaviour does not change with the look'));
+/** The engine and the example never answer. What the page's own HTML asks for is the page itself, whatever the build has called it: `src/engine.ts`, its line to the engine, may be a file of its own. The engine is never among those, or nobody would see a page before it is there. */
+const noEngine = async (page: Page) => {
+  const own = await (await fetch(SITE)).text(); expect(own).toMatch(/assets\/index-/); expect(own).not.toMatch(/assets\/(worker|example)/);
+  await page.route(/assets\/(worker|example|engine)/, (r) => (own.includes(new URL(r.request().url()).pathname.split('/').pop()!) ? r.continue() : undefined));
+};
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 
 test('the frame is drawn while the engine is still on its way', async ({ page }) => {
-  await page.route(/assets\/(worker|example|engine)/, () => {});                 // never answers
+  await noEngine(page);                 // never answers
   await page.goto('/?demo', { waitUntil: 'commit' });                   // the page never finishes loading, and must not need to
   await expect(bar(page)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible();
@@ -24,7 +29,7 @@ test('records that cannot be opened are said, with a way to try again', async ({
 });
 
 test('a sentence is on the page at once, before anyone has read it', async ({ page }) => {
-  await page.route(/assets\/(worker|example|engine)/, () => {});                 // nobody ever reads it, so a sentence that waits for anything never comes
+  await noEngine(page);                 // nobody ever reads it, so a sentence that waits for anything never comes
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');
@@ -33,7 +38,7 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
 });
 
 test('nothing says that it is read in the first second, and after that one line does', async ({ page }) => {
-  await page.route(/assets\/(worker|example|engine)/, () => {});
+  await noEngine(page);
   await page.addInitScript(() => { const at: Record<string, number> = {}; Object.assign(globalThis, { at }); new MutationObserver(() => { for (const k of ['said', 'reading']) if (document.querySelector(`.turn .${k}`)) at[k] ??= performance.now(); }).observe(document, { childList: true, subtree: true }); });
   await page.goto('/?demo', { waitUntil: 'commit' }); await bar(page).fill('Lunch with the team, 400'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .reading')).toHaveText('Reading that.');
   const { said, reading } = await page.evaluate(() => (globalThis as unknown as { at: Record<string, number> }).at); expect(reading - said).toBeGreaterThan(900);
@@ -90,7 +95,7 @@ test('a half-written sentence is there again after the app is closed', async ({ 
 });
 
 test('a sentence sent as the app closes is still delivered', async ({ page, context }) => {
-  await page.route(/assets\/(worker|example|engine)/, () => {});
+  await noEngine(page);
   await page.goto('/?demo', { waitUntil: 'commit' });
   await bar(page).fill('Lunch with the team, 400');
   await page.keyboard.press('Enter');

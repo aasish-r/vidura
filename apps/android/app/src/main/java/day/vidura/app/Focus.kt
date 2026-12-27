@@ -55,14 +55,16 @@ object Focus {
     @Synchronized
     fun set(ctx: Context, focus: JSONObject?) {
         if (focus == null) return end(ctx)
-        val now = Focusing.of(focus); val p = read(ctx)?.replaced(now) ?: Pull(now)
+        val now = Focusing.of(focus); val had = read(ctx); if (had != null && had.focus.id != now.id) away(ctx, had)
+        val p = had?.replaced(now) ?: Pull(now)
         if (p.over(System.currentTimeMillis())) return end(ctx)
         write(ctx, p); wake(ctx)
     }
 
-    /** Nothing of it is left on the phone. */
+    /** Nothing of it is left on the phone but, on its way to the records, how long they were away. `told`: that has gone there already. */
     @Synchronized
-    fun end(ctx: Context) {
+    fun end(ctx: Context, told: Boolean = false) {
+        if (!told) read(ctx)?.let { away(ctx, it) }
         held = null; file(ctx).delete(); notes(ctx).cancel(ASK_ID)
         // One that Android has not started yet finds nothing to watch and ends by itself. Stopped before its first step, it would take the app down with it.
         watcher?.stopSelf()
@@ -76,7 +78,13 @@ object Focus {
     }
 
     /** "I am done", on the quiet notice. The records hear of it with the minute it was pressed. */
-    fun done(ctx: Context, focus: String) { Inbox.add(ctx, Inbox.fact("focus", "done", JSONObject().put("focus", focus))); if (read(ctx)?.focus?.id == focus) end(ctx) }
+    fun done(ctx: Context, focus: String) {
+        val p = read(ctx)?.takeIf { it.focus.id == focus }
+        Inbox.add(ctx, Inbox.fact("focus", "done", JSONObject().put("focus", focus).put("away", p?.let { minutes(ctx, it) }))); if (p != null) end(ctx, told = true)
+    }
+    /** Null where nobody could look: that is not known, and not none. */
+    private fun minutes(ctx: Context, p: Pull): Long? = if (!Sources.screenAllowed(ctx)) null else runCatching { System.currentTimeMillis().let { p.away(signs(ctx, p.focus.from, it), it) } }.getOrNull()
+    private fun away(ctx: Context, p: Pull) { val n = minutes(ctx, p) ?: return; Inbox.add(ctx, Inbox.fact("focus", "away", JSONObject().put("focus", p.focus.id).put("away", n))) }
 
     /** How long this app is left alone now. */
     @Synchronized fun quiet(ctx: Context, focus: String, app: String, why: String?, then: String?) { read(ctx)?.takeIf { it.focus.id == focus }?.let { write(ctx, it.answered(app, then, why, System.currentTimeMillis())) } }

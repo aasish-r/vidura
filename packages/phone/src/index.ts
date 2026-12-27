@@ -122,7 +122,9 @@ export type What =
   /** One question during a focus, whether or not it was answered. `why`: the key of a reason. `own`: the person's own words. Without `then` they simply left the app again. */
   | { source: 'focus'; kind: 'pulled'; body: { focus: string; app: string; why?: string; own?: string; then?: 'back' | 'open' } }
   /** "I am done", pressed on the notice at that minute. */
-  | { source: 'focus'; kind: 'done'; body: { focus: string } }
+  | { source: 'focus'; kind: 'done'; body: { focus: string; away?: number } }
+  /** It is over in any other way: at its end, or because the core said so. It ends nothing by itself. `away`: the whole minutes in those apps, without what was needed for this. Missing with `done`: nobody could look. */
+  | { source: 'focus'; kind: 'away'; body: { focus: string; away: number } }
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } };   // whole: the phone still knew the full day
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
@@ -185,7 +187,7 @@ export interface Places {
 /** A focus that runs. Every word in it is ready to show; the phone changes nothing, and puts only the minutes in `left`. */
 export interface Focusing {
   id: string;                       // the same id is the same focus, and what was answered in it still holds, also when its end has moved
-  until?: number; last: number;     // until: left out where nobody said an end, and then no minutes are shown. last: the phone stops looking then by itself, whatever happens. Milliseconds
+  from: number; until?: number; last: number;     // until: left out where nobody said an end, and then no minutes are shown. last: the phone stops looking then by itself, whatever happens. Milliseconds
   apps: { id: string; name: string; ask: string; open: string; free: string }[];      // the apps that take their time. ask: "What pulled you here?" open: "Open X for 5 min". free: "Open X"
   about: string; left: string;      // "Meridian deck", "{n} minutes to go"
   why: { key: string; label: string; needs?: true }[];      // needs: with this answer nothing more is asked about that app until the focus ends

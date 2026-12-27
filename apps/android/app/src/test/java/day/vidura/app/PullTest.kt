@@ -12,7 +12,7 @@ class PullTest {
     private val min = 60_000L
     private val end = START + 90 * min
     private fun focus(id: String = "deck", until: Long? = end, last: Long = until ?: (START + 600 * min)) = Focusing(
-        id, until, last, listOf("x" to "X", "photos" to "Photos").map { (a, n) -> Focusing.App(a, n, "What pulled you here?", "Open $n for 5 min", "Open $n") }, "Meridian deck", "{n} minutes to go",
+        id, START, until, last, listOf("x" to "X", "photos" to "Photos").map { (a, n) -> Focusing.App(a, n, "What pulled you here?", "Open $n for 5 min", "Open $n") }, "Meridian deck", "{n} minutes to go",
         listOf(Focusing.Why("stuck", "I got stuck"), Focusing.Why("habit", "Just habit"), Focusing.Why("needed", "I need it for this", needs = true)), "Or in your own words", "Back to the deck", "Focus until 11:30", "Focus", "I am done",
     )
     private fun at(app: String?, p: Pull = Pull(focus()), now: Long = START) = p.heard(listOf(Sign(now, app)))
@@ -56,6 +56,12 @@ class PullTest {
 
     @Test fun `a restart of the phone keeps the focus and what was answered, and does not guess what is in front`() {
         val p = at("x").answered("x", Pull.OPEN, "needed", START); val b = Pull.of(p.json()); assertEquals(p.focus, b.focus); assertEquals(p.quiet, b.quiet); assertNull(b.front); assertNull(Pull.of(Pull(focus(until = null)).json()).focus.until)
+    }
+
+    @Test fun `the minutes away are those in the apps they marked, up to its end, and none that were needed for this`() {
+        val signs = listOf(Sign(START - 5 * min, "x"), Sign(START + 10 * min, "x"), Sign(START + 14 * min, "x"), Sign(START + 16 * min, "home"), Sign(START + 20 * min, "photos"), Sign(START + 23 * min, null), Sign(end - 2 * min, "x"))
+        val p = Pull(focus()); assertEquals(6 + 3 + 2L, p.away(signs.reversed(), end + 60 * min)); assertEquals(6L, p.away(signs, START + 18 * min)); assertEquals(0L, p.away(emptyList(), end))
+        assertEquals(3L, p.answered("x", Pull.OPEN, "needed", START).away(signs, end)); assertEquals("five minutes are away all the same", 11L, p.answered("x", Pull.OPEN, "habit", START).away(signs, end))
     }
 
     @Test fun `own words stay as they were written, and what nobody said is absent`() {

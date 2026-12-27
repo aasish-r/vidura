@@ -17,9 +17,9 @@ For whoever goes on building without having been there. Every task is small enou
 ## The tasks
 
 **A. Only the AI reads (#192)**
-- [ ] A1. The switch: join `build/voice-one-road`, if `oneRoad` still stands in `packages/engine/src/host.ts` on `main`. The page tests that say "Buy milk" without a yes to the AI may be red, and are brought over afterwards. (M1)
-- [ ] A2. `build/road-mends`: names stay in titles, money that has not left the account stays in it. (M1, C4)
-- [ ] A3. `build/card-dice`: four mistakes of the medicine card. **Before anything of A goes online.** (H1, 1 and 2)
+- [x] A1. The switch: join `build/voice-one-road`, if `oneRoad` still stands in `packages/engine/src/host.ts` on `main`. The page tests that say "Buy milk" without a yes to the AI may be red, and are brought over afterwards. (M1)
+- [x] A2. `build/road-mends`: names stay in titles, money that has not left the account stays in it. (M1, C4)
+- [x] A3. `build/card-dice`: four mistakes of the medicine card. **Before anything of A goes online.** (H1, 1 and 2)
 - [ ] A4. A debt that is paid back is settled; a shared bill is one payment, also without the mark; a question about one part does not hold up the rest. (C4, 1 to 3)
 - [ ] A5. "Stop from the 4th" does not ring on the 4th. (H1, 3)
 - [ ] A6. Tests that only begin with a sentence come over to the new road. (Keeper, 1 and 2; H1, 5)
@@ -28,9 +28,9 @@ For whoever goes on building without having been there. Every task is small enou
 - [ ] A9. The small ones of C4's table. (C4, 6)
 
 **B. Focus (#191)**
-- [ ] B1. Join `build/focus-care`. (V3, 1)
+- [x] B1. Join `build/focus-care`. (V3, 1)
 - [ ] B2. "What pulled you here?" in Chrome. (V4)
-- [ ] B3. Focus said in words. After A1. (PL1, 1)
+- [x] B3. Focus said in words. The real model has not been asked yet: `evals/road/more.jsonl`, f1 to f12, before it goes online. (PL1, 1)
 
 **C. Medicines on two devices**
 - [ ] C1. #190, a tablet that falls silent. (V2; H1, 6)
@@ -39,6 +39,7 @@ For whoever goes on building without having been there. Every task is small enou
 **D. Groups (#169)**
 - [ ] D1. The Android app opens the link to a group: `build/group-link`. (U2)
 - [ ] D2. A phone notices what others changed: only who is asked by name gets a notice, and a locked screen says only "Something new in Flat 402".
+- [ ] D3. Something said to a group ("Add milk to our list", "What did Parents say about the geyser?") is an act of the AI, with its group, and asked where two could be meant. The old reading did it, and nothing does now. (`packages/assistant/src/shelf-said.ts` as it was, its page test in `groups.spec.ts` before 27 December)
 
 **E. Smaller ones**
 - [ ] E1. "About 7 h left" on a project (#144). (PL1, 3)

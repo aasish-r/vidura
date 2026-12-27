@@ -14,7 +14,7 @@ import { weekOf } from './day.ts';
 import { standingText } from './standing.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
-import { clearsIn, type Dated, daysRead, draw, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
+import { clearsIn, type Dated, daysRead, draw, frame, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
 import { labPages } from './lab-here.ts';
 import { isLabLine } from './lab-records.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
@@ -25,11 +25,14 @@ import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lin
 
 /** On how many days there is something. For a line that adds up, `standing` counts this month only. */
 const readings = (c: Ctx, t: Thing): number => new Set(c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day <= c.today).map((h) => h.when.day)).size;
+/** "72 kg today", "72 kg on Monday". */
+const onDay = (c: Ctx, value: string, day: Day): string => { const d = spoken(c.f, day, c.today); return `${value}${/^(?:today|yesterday)$/.test(d) ? '' : ' on'} ${d}.`; };
 function lineText(c: Ctx, t: Thing): string {
   if (t.line!.unit === 'cycle') return upper(cycleText(c, t) ?? P.noneYet);
-  const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? P.marked(value) : P.noneMarked; if (!at || !value) return [t.target ? L.aiming(c.f.amount(t.target.value, u, { decimals: t.decimals }), long(c, t.target.by)) : '', t.line!.kind === 'fund' ? P.howMuchThere : P.noneYet].filter(Boolean).join(' ');
-  if (!held(t) && readings(c, t) < 3) return [at.is === 'last' ? `${value} on ${spoken(c.f, at.day, c.today)}.` : at.is === 'total' && !at.n ? '' : `${upper(value)}.`, P.tooFew(readings(c, t))].filter(Boolean).join(' '); if (at.is === 'total' && !at.n) return `${upper(P.noneNoted(`in ${c.f.month(c.today, { long: true })}`))}.`;
-  if (!t.target) return at.is === 'last' ? `${value} on ${spoken(c.f, at.day, c.today)}.` : at.is === 'balance' ? `${value}, ${ofDay(c, at)}.` : at.is === 'mean' ? P.lately(value) : `${upper(value)}.`;
+  const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? P.marked(value) : P.noneMarked; if (!at || !value) return [t.target ? L.aiming(c.f.amount(t.target.value, u, { decimals: t.decimals }), long(c, t.target.by)) : '', t.line!.kind === 'fund' ? P.howMuchThere : P.firstPoint].filter(Boolean).join(' ');
+  // One or two readings are no average of anything.
+  if (!held(t) && !t.target && at.is === 'mean' && readings(c, t) < 3) return `${upper(value)}.`; if (at.is === 'total' && !at.n) return `${upper(P.noneNoted(`in ${c.f.month(c.today, { long: true })}`))}.`;
+  if (!t.target) return at.is === 'last' ? onDay(c, value, at.day) : at.is === 'balance' ? `${value}, ${ofDay(c, at)}.` : at.is === 'mean' ? P.lately(value) : `${upper(value)}.`;
   const p = path(c.s, t, c.today), aim = c.f.amount(t.target.value, u, { decimals: t.decimals }), by = long(c, t.target.by);
   if (at.v >= t.target.value && (held(t) || t.target.value > (startOf(c.s, t, c.today)?.v ?? Infinity))) return P.reached(value, aim);
   if (at.is === 'balance') return `${c.f.amount(at.v, u, { decimals: t.decimals })} of ${aim}. ${p && p.short > 0 ? P.shortBy(c.f.amount(p.short, u, { decimals: t.decimals }), by) : P.courseFor(by)}`;
@@ -136,11 +139,13 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
   goal(c, { id }) {
     const g = c.s.find(id); if (g?.role !== 'goal' && g?.role !== 'project') return { title: '', cards: [], todo: [], given: [], notes: [] }; const kind = g.role === 'goal' ? P.goalKind : P.projectKind;
     const all = goal(c.s, id), paid = paidFor(c, id), order = (t: Thing) => `${t.state === 'done' ? 1 : 0}${nextDay(c, t)?.when.day ?? t.due?.day ?? '9'}${t.id}`, todo = all.tasks.filter((t) => t.state !== 'dropped').sort((a, b) => (order(a) < order(b) ? -1 : 1)), left = todo.filter((t) => t.state !== 'done').length;
-    const cards = all.lines.flatMap((t) => { const k = lineCard(c, t); return k ? [farCard(c, t, k)] : []; }), course = courseLine(c, all.lines, true), giving = givingOf(c, all.lines), evening = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min')).every((h) => (h.when.start?.slice(11) ?? '') >= '17:00');
-    const line = [course, left ? P.leftToArrange(left) : todo.length ? P.allArranged : undefined, !cards.length && !todo.length && !all.notes.length && !paid.length && !all.time.times ? P.goalEmpty : undefined].filter(Boolean).join(' ');
+    const cards = all.lines.flatMap((t) => { const k = lineCard(c, t) ?? { id: t.id, name: t.name, value: P.yet, empty: true as const, drawing: frame(c, t), go: { to: 'line' as const, id: t.id } }; return [k.empty ? k : farCard(c, t, k)]; }), course = courseLine(c, all.lines, true), giving = givingOf(c, all.lines), evening = c.s.touching(id).filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves' && e.unit === 'min')).every((h) => (h.when.start?.slice(11) ?? '') >= '17:00');
+    // A goal always has its three parts. An empty one says what will stand there.
+    const given = [...paid, ...(all.time.times ? [{ id: 'time', name: P.timeGiven, right: `${c.f.minutes(all.time.n)}, ${evening ? c.f.count(all.time.times, 'evening', 'evenings') : c.f.count(all.time.times, 'time', 'times')}`, go: { to: 'track' as const, page: 'time' as const } }] : [])], yet = { ...(cards.length || kind !== P.goalKind ? {} : { cards: P.noLineOf }), ...(todo.length ? {} : { todo: P.noTodo }), ...(given.length || all.notes.length ? {} : { given: P.noGiven }) };
+    const line = [course, left ? P.leftToArrange(left) : todo.length ? P.allArranged : undefined].filter(Boolean).join(' ');
     return {
       title: g.name, kind, ...(line ? { line } : {}), cards, ...(giving ? { giving } : {}), todo: todo.map((t) => taskRow(c, t)), notes: all.notes.map((n) => ({ id: n.id, name: n.name, right: P.noteKind, go: goTo(c, n)! })),
-      given: [...paid, ...(all.time.times ? [{ id: 'time', name: P.timeGiven, right: `${c.f.minutes(all.time.n)}, ${evening ? c.f.count(all.time.times, 'evening', 'evenings') : c.f.count(all.time.times, 'time', 'times')}`, go: { to: 'track' as const, page: 'time' as const } }] : [])],
+      given, ...(Object.keys(yet).length ? { yet } : {}),
     };
   },
 
@@ -148,7 +153,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const own = entryPage(c, c.s.get(id), P.forgetFact); if (own) return own;
     const t = c.s.find(id), report = t?.role === 'file' ? labPages(c)?.reportPage(c, t) ?? filePage(c, t) : undefined; if (report) return report; const pages = t?.line && isLabLine(t) ? labPages(c) : undefined; if (t && pages) return pages.labLine(c, t); if (!t?.line) return { title: '', text: P.noneYet, list: [] };
     const up = c.s.find(t.parent), over = stretchOf(c, t);
-    const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, few = !held(t) && readings(c, t) < 3, drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : few ? undefined : draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 });
+    const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, read = readings(c, t), drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : t.line.unit === 'dose' && read < 3 ? undefined : (read || held(t) ? draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 }) : undefined) ?? (t.line.unit === 'dose' || t.line.unit === 'cycle' ? undefined : frame(c, t));
     const step = stepOf(c, t), offer = c.coach?.offer(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), money = isMoney(t.line.unit), n = [...c.s.touching(t.id)].filter((h) => isEntry(c, h, t.id)).length, note = t.line.unit === 'dose' && c.medicines === 'still' && c.s.things('rhythm').some((r) => r.state !== 'dropped' && !!r.rule && r.serves === t.id) ? L.medicines.here : held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
     const links: Row[] = [...(money && n ? [{ id: 'entries', name: M.itsEntries, go: { to: 'entries' as const, line: t.id } }] : []), ...(money ? [{ id: 'money', name: M.everything, go: { to: 'track' as const, page: 'money' as const } }] : [])];
     // Up to the clock's own date: at 00:40 the dose of 00:30 is due, though the day is still yesterday's.

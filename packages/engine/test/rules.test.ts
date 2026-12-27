@@ -21,7 +21,7 @@ async function agree(e: Host): Promise<void> {
     for (const b of card.bars!) { const t = [...e.store.things()].find((x) => x.line?.kind === 'spend' && x.name === b.label)!; assert.equal(rupees(/^(\S+) is/.exec((await e.once('entries', { line: t.id })).line!)![1]), rupees(b.text), b.label); }
   }
   const goals = await e.once('track', { page: 'goals' }), fund = goals.groups.flatMap((g) => g.cards).find((x) => x.id === 'fund'), own = await e.once('line', { id: 'fund' }), have = (await e.once('haveOwe', {})).have.find((r) => r.id === 'fund');
-  if (fund) { assert.ok(own.text.startsWith(fund.value), `${own.text} ${fund.value}`); if (have) assert.equal(have.right, fund.value); assert.equal((await e.once('goal', { id: 'goa' })).cards.find((x) => x.id === 'fund')!.value, fund.value); if (own.kinds && card) assert.deepEqual(own.kinds, card.bars); }
+  if (fund) { assert.ok(own.text.startsWith(fund.value), `${own.text} ${fund.value}`); if (have) assert.equal(have.right, fund.value); const goa = await e.once('goal', { id: 'goa' }); if (goa.title) assert.equal(goa.cards.find((x) => x.id === 'fund')!.value, fund.value); if (own.kinds && card) assert.deepEqual(own.kinds, card.bars); }
   await sameEverywhere(e);
   for (const r of (await e.once('haveOwe', {})).have) assert.ok((await e.once('line', { id: r.id })).text.startsWith(r.right!), `${r.name}: ${r.right} in the list, and on its own page ${(await e.once('line', { id: r.id })).text}`);
   let bell = -1; e.status((s) => { bell = s.bell; })(); const b = await e.once('bell', {}); if (bell >= 0) assert.equal(bell, b.tasks.length + b.questions.filter((q) => !q.decided).length, 'the bell and its page');
@@ -31,15 +31,17 @@ async function agree(e: Host): Promise<void> {
 /** Track and every page under it. A line's figure is one figure: on Track, on its goal, in what is had and owed, on its own page and at the end of its drawing. */
 async function sameEverywhere(e: Host): Promise<void> {
   const pages = await Promise.all((['goals', 'money', 'body', 'time'] as const).map((page) => e.once('track', { page }))), own = await e.once('haveOwe', {}), held = new Map([...own.have, ...own.owe].map((r) => [r.id, r.right!])), first = await e.once('track', {});
-  assert.equal(first.page, first.pages![0] ?? 'goals'); for (const t of pages) assert.equal(t.pages!.includes(t.page!), !!(t.groups.length || t.rows.length || t.coming.length || t.medicines!.length), 'a word is there when its page has something');
+  for (const t of [first, ...pages]) assert.deepEqual(t.pages, ['goals', 'money', 'body', 'time'], 'the four words always stand there (#184)');
   const onTrack = new Map<string, string>(), cards = pages.flatMap((t) => t.groups.flatMap((g) => g.cards)).filter((k) => k.go.to === 'line' && k.go.id === k.id);
   for (const k of cards) {
     const line = await e.once('line', { id: k.id }), figure = k.name === 'Put away' ? k.note! : k.value; assert.equal(onTrack.get(k.id) ?? figure, figure, `${k.name} on two pages`); onTrack.set(k.id, figure);
-    if (!k.tooFew && !/none noted/.test(figure)) assert.ok(line.text.toLowerCase().includes(figure.toLowerCase()), `${k.name}: ${figure} on Track, and on its own page ${line.text}`); else if (k.tooFew) assert.equal(line.text, k.tooFew);
+    if (!k.empty && !/none noted/.test(figure)) assert.ok(line.text.toLowerCase().includes(figure.toLowerCase()), `${k.name}: ${figure} on Track, and on its own page ${line.text}`);
     if (k.name === 'Put away') { if (k.drawing) assert.ok(k.value.startsWith(k.drawing.lived.flat().at(-1)!.value), `Put away: ${k.value} above the line, and at its end ${k.drawing.lived.flat().at(-1)!.value}`); }
     else if (held.has(k.id) && k.drawing) { const end = k.drawing.lived.flat().at(-1)!; assert.equal(end.value.replace(/ left$/, ''), held.get(k.id), `${k.name}: the end of its drawing`); assert.equal(line.drawing!.lived.flat().at(-1)!.value, end.value); assert.equal(line.list[0]?.value ?? end.value, end.value); }
   }
   for (const g of pages[0].groups) {
+    // A line with an aim and no goal over it leads to its own page, and a goal without a line has a lane that waits.
+    if (g.go!.to !== 'goal') { assert.deepEqual(g.cards.map((k) => k.go), [g.go]); continue; } if (g.cards.every((k) => k.empty && k.id.startsWith('none:'))) { assert.deepEqual((await e.once('goal', { id: (g.go as { id: string }).id })).cards, []); continue; }
     const own = await e.once('goal', { id: (g.go as { id: string }).id }); assert.deepEqual(own.cards.map((k) => [k.id, k.value, k.aim]), g.cards.map((k) => [k.id, k.value, k.aim]), `${g.name} on Track and on its own page`);
     const spent = own.given.find((r) => r.id === 'money'), all = await e.once('entries', { line: (g.go as { id: string }).id }), rows = all.groups.flatMap((x) => x.rows);
     if (spent) { assert.equal(rupees(spent.right!.split(', ')[0].replaceAll(',', '')), rows.reduce((n, r) => n + rupees(r.right), 0), `${g.name}: what was spent on it`); assert.equal(Number(/(\d+) entr/.exec(spent.right!)![1]), rows.length); assert.equal(rupees(/^(\S+) is/.exec(all.line!)![1]), rows.reduce((n, r) => n + rupees(r.right), 0)); } else assert.equal(rows.length, 0);

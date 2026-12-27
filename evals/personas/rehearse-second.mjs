@@ -30,7 +30,7 @@ const byCode = async (go, say) => {
   await say('tap', 'It is the same'); await say('other'); await say('tap', 'It is the same'); await say('wait', '4'); await say('wait', '4');
 };
 /** As online: Google is the one way in, and the same account brings what they had. The page says so, and nobody looks at the records. */
-const byGoogle = (name) => stage(name, async (go) => { await go(/./, 'wait', '5'); await go(/button "Continue with Google"/, 'second!'); await google(go, name, /Back\. Everything is here/); });
+const byGoogle = (name) => stage(name, async (go) => { await go(/./, 'wait', '5'); await go(/button "Continue with Google"/, 'second!'); await google(go, name, /Your records are here\./); });
 const ways = {
   'Dani, who took the lock': () => stage('dani', async (go, say) => { await lock(go); assert.ok(!(await say('other')).ok, 'one phone only'); const r = await go(/button "Use my fingerprint"/, 'second!'); assert.match(r, /Monday 11 January at 11:15/); await go(/asks for your finger/, 'tap', 'Use my fingerprint'); await go(/Wednesday|Monday/, 'finger', 'yes'); await say('wait', '4'); assert.ok(!(await say('camera')).ok, 'nothing of the old one'); }, '--before'),
   'Rosa, at the computer': () => stage('rosa', async (go, say) => { await go(/You hold a computer/, 'second!'); await go(/no passkey for this here/, 'tap', 'I have used Vidura before'); assert.ok(!(await say('camera')).ok, 'a computer has no camera to point'); await say('other'); await byCode(go, say); }, '--before'),

@@ -1,5 +1,6 @@
 // The first minute, in place of an empty day: how to be addressed, then one sentence. Nothing is set up first, and nothing is guessed.
 import type { Out } from '@vidura/engine';
+import { arrived } from '../../arrival.ts';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { Page } from '../../parts/frame.tsx';
@@ -92,6 +93,8 @@ export function OneButton() {
         <div class="first hello one-way">
           <Voice heading first>{v.line}</Voice>
           <div class="ways"><GoogleButton /><InviteHere /></div>
+          {/* The link itself is kept nowhere, so it does not come back from Google with them. */}
+          {arrived.group && <p class="second">{COPY.groups.first}</p>}
           <p class="notice">{COPY.keys.google.about} {status.value?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
         </div>
       )}

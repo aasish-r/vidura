@@ -215,6 +215,12 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (h.me.noting && !asks(text)) { const a = await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []); return weighs ? { ...care(keep, h, v), deeds: a.deeds, change: a.change } : { ...a, line: say('noteKept', {}, quiet) }; }
   // "I work Monday to Friday, 10 to 6": when somebody works is theirs to say, and the phone reads it alone (#148).
   if (h.worksAt && !weighs && SAYS_WORK.test(text) && !saysMedicine(text) && !sealed(text).length) { const m = await import('./work-hours.ts'), w = m.workHours(text); if (w?.on) return { ...nothing(keep), state: 'done', change: await h.worksAt({ ...w, on: w.on }), line: m.hoursLine({ ...w, on: w.on }, h.f.clock, v) }; if (w) { const q = m.whichDays(v); return { ...nothing(keep), state: 'asking', question: { text: q.text, options: [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6]].map((on, i) => ({ key: `d${i + 1}`, label: q.labels[i], works: { ...w, on } })) } }; } }
+  if (h.limitsAt && !weighs && SAYS_MOST.test(text) && !saysMedicine(text) && !sealed(text).length) {
+    const most = (await import('./work-hours.ts')).workLimit(text, h.me.looks), done = most && await h.limitsAt(most), len = (n: number) => (v.lang === 'hi' ? `${n / 60} ghante` : n === 60 ? 'one hour' : `${n / 60} hours`);
+    if (done && 'change' in done) return { ...nothing(keep), state: 'done', ...(done.change ? { change: done.change } : {}), line: say(most.day !== undefined ? 'mostDay' : 'mostExtra', { n: len(most.day ?? most.extra!) }, v) };
+    if (done && 'no' in done) return { ...nothing(keep), state: 'done', line: say('mostNo', {}, quiet) };
+    if (done) return { ...nothing(keep), state: 'asking', question: { text: say('mostUsual', { usual: len(done.usual), n: len(most.day!) }, quiet), options: [...(done.works ? [{ key: 'shorter', label: say('mostShorter', { n: len(most.day!) }, v), works: done.works, most: most.day! }] : []), { key: 'leave', label: say('mostLeave', { usual: len(done.usual) }, v), stands: true as const }] } };
+  }
   if (!isRequest(text)) return weighs ? care(keep, h, v) : commit([{ do: 'words', what: text.slice(0, 200), when: {} }], h, quiet, keep, []);   // a page of a journal, not a request
 
   const mask = new Mask(h.me), sent: Answer['sent'] = [];
@@ -346,7 +352,7 @@ async function settled(o: Option, said: string, h: Hands, before?: string): Prom
   if (o.doseDay) return answerIt([{ do: 'ask_records', what: 'medicine', when: { day: o.doseDay }, said }], said, { ...h, me: { ...h.me, doseDay: o.doseDay } }, new Mask(h.me), v, nothing(keep), true);
   if (o.care) return care(keep, h, v);
   if (o.tablet) return turn(said, { ...h, me: { ...h.me, tablet: o.tablet } });
-  if (o.works && h.worksAt) { const m = await import('./work-hours.ts'); return { ...nothing(keep), state: 'done', change: await h.worksAt(o.works), line: m.hoursLine(o.works, h.f.clock, v) }; }
+  if (o.works && h.worksAt) { const m = await import('./work-hours.ts'); return { ...nothing(keep), state: 'done', change: await h.worksAt(o.works, o.most), line: m.hoursLine(o.works, h.f.clock, v) }; }
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.undo) return { ...nothing(keep), ...await takenBack(h, v, o.undo) };
   if (o.stands) return { ...nothing(keep), state: 'done', line: say('noted', {}, plainVoice(v)) };
@@ -572,6 +578,8 @@ const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'rememb
 /** "No, with Arjun" names somebody, and "with" is no new name for the lunch. */
 const BARE = /^(?:(?:no|not|it|was|is|it's|its|that|that's|this|with|for|to|from|of|by|and|the|sorry|i mean|actually)(?:[ ,.]+|$))*$/i;
 /** Work and two hours: what else it says is looked at in work-hours.ts. */
+/** How long a day of work may become: "at most", "never more than", "if I have to", with a number. */
+const SAYS_MOST = /^(?=.*(?:\d|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)(?!\p{L}))).*(?<!\p{L})(?:at (?:the )?most|max(?:imum)?|(?:more|longer) than|up to|limit|if i|when i|if need|if it must|extra|zyada)(?!\p{L})/isu;
 const SAYS_WORK = /^(?=.*(?<!\p{L})(?:work|working|office|job|duty|shift|kaam|my hours)(?!\p{L}))(?=.*(?:\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L})).*(?:\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L})))/isu;
 /** A word that may name a length or a last day. What it says is looked at in work-said.ts. */
 const WORKS = /\d\s?h(?!\p{L})|(?<!\p{L})(?:hours?|hrs?|ghan\p{L}*|hor\p{L}*|heur\p{L}*|stund\p{L}*|or[ae]|min\p{L}*|due|deadline|by|before|tak|para|antes|at[eé]|avant|pour|bis|entro|per|fällig)(?!\p{L})|घंट|तक|d['’]ici/iu;

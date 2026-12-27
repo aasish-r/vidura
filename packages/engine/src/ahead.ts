@@ -2,11 +2,11 @@
 // What was asked and how it was changed stands on the sentence. The picture is worked out from the records each time it is drawn; only what was kept is stored as it was.
 // Fetched when a sentence opens one. When it does not come nothing is changed, and that is said.
 import { foreign, type Hands, lengthOf, tongue as tongueOf } from '@vidura/assistant';
-import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Id, instant, isThing, keepAhead, lookAhead, type Part, type Said, type Stamp, tookBefore, type Wall, type Wanted, wallAt } from '@vidura/core';
+import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Id, instant, isThing, keepAhead, limitsOf, longerDays, lookAhead, type Part, type Said, type Stamp, tookBefore, type Wall, type Wanted, wallAt } from '@vidura/core';
 import type { Done } from './api.ts';
-import { goodWorks, holdsOf, sides, workRecs } from './hours-record.ts';
+import { goodWorks, holdsOf, sides, usualDay, workRecs } from './hours-record.ts';
 import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
-import type { AheadOut, Bar, DayBars } from './views/day.ts';
+import type { AheadOut, Bar, DayBars, LimitsForm } from './views/day.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
 import { apartOf, asked, inOrder, lastBeside, lastStep, mend, putAside, toldTasks, untaken, withTold } from './look-told.ts';
 import { madeOf } from './made-of.ts';
@@ -65,6 +65,8 @@ function laterDay(c: Ctx, l: Look, asked: Ahead): Day | undefined {
 /** As far as something told on this page has its day, but for what is months away: that is said beside the picture. */
 const edgeOf = (c: Ctx, l: Look, later: Day | undefined): Day | undefined => { const last = ownEdge(l, later), far = last ? addDays(last, 28) : undefined; return last && far ? [last, ...toldTasks(c, l).flatMap((t) => (t.due && t.due.day <= far ? [t.due.day] : []))].sort().at(-1) : last; };
 const ownEdge = (l: Look, later: Day | undefined): Day | undefined => [...l.wants.flatMap((w) => [w.due, ...(w.at ?? []).map((p) => p.start.slice(0, 10) as Day)]), l.way === 'later' ? later : undefined].filter((d): d is Day => !!d).sort().at(-1);
+/** The way in which nothing has to give. Under "Not now" and beside a later day there is nothing to reckon it for. */
+const longerFor = (c: Ctx, l: Look): ReturnType<typeof longerDays> => (l.way === 'asked' ? longerDays(c.w, l.wants, l.said, edgeOf(c, l, undefined)) : undefined);
 function work(c: Ctx, l: Look): { a: Ahead; later?: Day } {
   const asked = lookAhead(c.w, l.wants, l.said, edgeOf(c, l, undefined)), later = laterDay(c, l, asked);
   return { a: l.way === 'later' && later ? lookAhead(c.w, dueTo(l, later), { ...l.said, still: true }, edgeOf(c, l, later)) : l.way === 'no' ? lookAhead(c.w, [], {}, edgeOf(c, l, undefined)) : asked, ...(later ? { later } : {}) };
@@ -72,13 +74,16 @@ function work(c: Ctx, l: Look): { a: Ahead; later?: Day } {
 /** The same picture has the same face. A plan that has changed since it was drawn is drawn again, and nothing is written. */
 const face = (a: Ahead): string => { let h = 5381; for (const x of JSON.stringify([a.fresh, a.moved, a.clash])) h = (Math.imul(h, 33) ^ x.charCodeAt(0)) >>> 0; return h.toString(36); };
 
+const limitsForm = (l: { day: number; extra: number }, say: Says): LimitsForm => ({ button: say('limitChange'), day: { label: say('mostADay'), text: say.hours(l.day), value: String(l.day / 60) }, extra: { label: say('mostOnTop'), text: say.hours(l.extra), value: String(l.extra / 60) }, set: say('useLimits') });
 function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: Id[] } {
   const { a, later } = work(c, l), names = new Set<Id>(), taskOf = (h: Id): Id => { const r = c.s.get(h); return r && !isThing(r) && r.thing ? r.thing : h; }, clock = (w: Wall) => c.f.clock(w), no = l.way === 'no', cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1), use = (id: Id, name: string): string => { names.add(taskOf(id)); return name; };
   const promiseOf = (id: Id): Day | undefined => { const t = c.s.find(taskOf(id)); return t?.role === 'task' ? t.due?.day : undefined; }, fresh = new Set(a.fresh.map((f) => f.id)), moved = new Set(a.moved.map((m) => taskOf(m.id))), kept = new Set(l.said.keep ?? []), waits = new Set(l.said.waits ?? []), mark = (p: Part): Bar['kind'] => (!p.id ? 'free' : p.room ? 'room' : fresh.has(p.id) ? 'new' : promiseOf(p.id) ? 'promise' : moved.has(taskOf(p.id)) || kept.has(taskOf(p.id)) ? 'moved' : 'taken');
   // The first word is enough on a bar. All of it stands in the line that is read aloud, and below.
   // A name that would be cut on a narrow phone is left out: about 120 px for the whole day.
   const short = (n: string) => n.replace(/^(?:the|an?|my|our|der|die|das|den|ein(?:en?)?|el|la|los|las|una?|o|os|as|uma?|le|les|une?|il|lo|gli) (?=\p{L}{2})/iu, '').split(/\s+/)[0].replace(/['’]s$/u, '').replace(/[,.;:]$/, '');
-  const bars = (ps: Part[]): Bar[] => { const all = ps.reduce((n, p) => n + p.b - p.a, 0), out: (Bar & { n: number })[] = []; for (const p of ps) { const kind = mark(p), was = out.at(-1), text = kind === 'taken' || kind === 'free' ? undefined : l.wants.some((w) => w.off && w.id === p.id) ? p.name! : short(p.name!); if (was && was.kind === kind && was.text === text) was.n += p.b - p.a; else out.push({ kind, n: p.b - p.a, share: 0, ...(text ? { text } : {}) }); if (text && !fresh.has(p.id!)) use(p.id!, text); } return out.map(({ n, text, ...b }) => ({ ...b, share: n / all, ...(text && n / all >= (text.length * 6.5 + 8) / 120 ? { text } : {}) })); };
+  // With longer days a bar is as long as its day, so that the longer ones are seen to be longer. Otherwise each day fills its row.
+  const full = l.said.more && l.way === 'asked' ? Math.max(0, ...a.days.flatMap((d) => [d.before, d.after]).map((ps) => ps.reduce((n, p) => n + p.b - p.a, 0))) : 0;
+  const bars = (ps: Part[]): Bar[] => { const all = Math.max(full, ps.reduce((n, p) => n + p.b - p.a, 0)), out: (Bar & { n: number })[] = []; for (const p of ps) { const kind = mark(p), was = out.at(-1), text = kind === 'taken' || kind === 'free' ? undefined : l.wants.some((w) => w.off && w.id === p.id) ? p.name! : short(p.name!); if (was && was.kind === kind && was.text === text && was.more === p.more) was.n += p.b - p.a; else out.push({ kind, n: p.b - p.a, share: 0, ...(text ? { text } : {}), ...(p.more ? { more: true as const } : {}) }); if (text && !fresh.has(p.id!)) use(p.id!, text); } return out.map(({ n, text, ...b }) => ({ ...b, share: n / all, ...(text && n / all >= (text.length * 6.5 + 8) / 120 ? { text } : {}) })); };
   const told = (ps: Part[]): string => { const m = new Map<string, number>(); for (const p of ps) { const k = mark(p), n = k === 'room' ? say('roomFor', { x: p.name! }) : k === 'free' || k === 'taken' ? ` ${say(`${k}Word`).toLowerCase()}` : p.name!; m.set(n, (m.get(n) ?? 0) + p.b - p.a); } return [...m].map(([n, x]) => (n.startsWith(' ') ? (say.tongue === 'en' ? `${say.hours(x)}${n}` : `${n.trim()}: ${say.hours(x)}`) : `${n} ${say.hours(x)}`)).join(', ') || say('noWork').toLowerCase(); };
   const changed = (d: Ahead['days'][number]) => JSON.stringify(d.before) !== JSON.stringify(d.after), shown = a.days.length > 21 ? a.days.filter((d, i) => i < 10 || changed(d)).slice(0, 28) : a.days, rows: DayBars[] = shown.map((d, i) => ({ id: d.day, day: say.day(d.day, true), ...(i && dow(d.day) <= dow(shown[i - 1].day) ? { gap: true as const } : {}), before: bars(d.before), after: bars(d.after), spoken: `${say.day(d.day)}. ${say('before')}: ${told(d.before)}. ${say('after')}: ${told(d.after)}.` }));
   const last = shown.at(-1)?.day ?? c.today, fixed = [...new Map(c.s.between(c.today, last).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.when.start && h.when.start >= c.now && !a.dropped.some((x) => x.id === h.id) && !a.clash.some((x) => x.id === h.id) && shown.some((d) => d.before.some((p) => p.id === (h.thing ?? h.id))) && (h.give ?? c.s.find(h.thing)?.give ?? (h.via === 'read' || !h.thing ? 'fixed' : '')) === 'fixed').map((h) => [h.id, h] as const)).values()].filter((h, _, all) => all.filter((y) => (y.text ?? y.thing) === (h.text ?? h.thing)).length === 1).slice(0, 2).map((h) => use(h.id, `${h.text ?? c.s.find(h.thing)?.name ?? ''} ${say.day(h.when.day, true)}`));
@@ -101,6 +106,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     const other = a.moved.filter((m) => !late.includes(m)), rest = other.filter((m) => m.to), first = rest[0]; if (!bad.length) for (const m of other.filter((x) => !x.to).slice(0, 2)) line.push(say('skips', { x: use(m.id, m.name) })); if (first?.to && !bad.length) { line.push(first.also ? say('halves', { x: use(first.id, first.name), d: say.day(first.to.day), l: say.day(first.also.day) }) : say('moves', { x: use(first.id, first.name), d: first.to.day === first.from.day ? `${say.day(first.to.day)}, ${clock(first.to.start!)}` : say.day(first.to.day) })); if (rest.length > 1) line.push(rest.length === 2 ? say('more1') : say('more', { n: String(rest.length - 1) })); }
   }
 
+  const more = l.way === 'asked' ? l.said.more : undefined; if (more && a.moreUntil) line.push(say('moreTaken', { n: say.longer(more.minutes), d: say.day(a.moreUntil) }));
   if (blank && !a.fresh.some((f) => f.unknown)) line.push(say('blank'));
   // What was told and is not counted is named, and what is missing is asked: one thing at a time.
   const wants = asked(open); if (open.length) { line.push(say('notTaken', { x: [...open.slice(0, open.length > 4 ? 3 : 4).map((x) => `“${cap(x.text)}”`), ...(open.length > 4 ? [say('andMore', { n: String(open.length - 3) }).toLowerCase()] : [])].join(', ') })); if (!l.sure && !a.fresh.some((f) => f.unknown)) line.push(open.length > 1 && wants ? say('howLongIs', { x: `“${cap(wants.text)}”` }) : wants ? say('howLong') : open.some((x) => x.words) ? say('sayLike') : ''); }
@@ -110,6 +116,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   if (!no) for (const x of a.dropped) changes.push({ id: x.id, what: cap(use(x.id, x.name)), from: say.day(x.day, true), to: say('out').toLowerCase() });
   for (const id of l.said.keep ?? []) { const p = a.days.flatMap((d) => d.before.map((q) => ({ q, d: d.day }))).find((x) => x.q.id && taskOf(x.q.id) === id); if (p && !moved.has(id) && !no) changes.push({ id, what: cap(use(id, p.q.name!)), stays: `${say('stays').toLowerCase()} `, to: say.day(p.d, true) }); }
   for (let i = changes.length; i-- > 1;) if (changes.findIndex((x) => x.what === changes[i].what && x.from === changes[i].from && x.to === changes[i].to) < i) changes.splice(i, 1);
+  if (more && a.moreUntil) changes.push({ id: 'longer', what: say('moreRow'), to: say('moreTo', { n: say.longer(more.minutes), d: say.day(a.moreUntil, true) }) });
   const count = (m: number) => c.f.number(roughly(m) / 60, 1); if (!unknown && !no && count(a.free.before) !== count(a.free.after)) changes.push({ id: 'free', what: say('freeUntil', { d: say.day(a.free.until) }), from: count(a.free.before), to: count(a.free.after) });
 
   const w = l.wants[0], timed = l.wants.length === 1 && !w.at && !no, g = timed && w.guessed ? tookBefore(c.s, w.name) : undefined, held = no ? [] : a.held.filter((h) => !h.home).map((h) => use(h.id, h.name)), apart = no ? [] : a.held.filter((h) => h.home).map((h) => use(h.id, h.name)), none = no ? [] : a.uncounted.filter((n) => !open.some((x) => x.text === n)).slice(0, 3);
@@ -130,11 +137,14 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     if (timed) { if (w.home || HOME.test(w.name)) chip('home', say('home'), !!w.home); }
   }
   if (a.clash.length && !no) chip('no', say('no'), false);
+  // Nothing is offered that would not do, and taken it stands there to be taken off again.
+  const way = more ? undefined : longerFor(c, l), longer: AheadOut['longer'] = more?.still && !a.open && !a.moved.length ? { text: say('moreStill', { n: say.longer(more.minutes), d: say.day(more.until) }), key: `more:${more.minutes}@${more.until}`, on: true } : way && 'until' in way ? { text: say(a.open ? 'moreInTime' : 'moreStill', { n: say.longer(way.minutes), d: say.day(way.until) }), key: `more:${way.minutes}@${way.until}` } : way && 'most' in way ? { text: [way.most && way.open ? say('moreShort', { n: say.longer(way.most), m: say.hours(way.open) }) : '', !way.need ? '' : way.need.day > way.limits.day ? say('limitDay', { n: say.hours(way.need.day), m: say.hours(way.limits.day), k: String(way.need.day / 60), l: String(way.limits.day / 60) }) : say('limitExtra', { n: say.longer(way.need.minutes), m: say.hours(way.limits.extra) })].filter(Boolean).join(' '), ...(way.need ? { limits: limitsForm(way.limits, say) } : {}) } : undefined;
   const stop = !no && (unknown || a.clash.length > 0 || a.fresh.some((f) => f.none)), notes = [...(held.length ? [say('held', { x: held.join(', ') })] : []), ...(apart.length ? [say('heldHome', { x: apart.join(', ') })] : []), ...(beyond.length ? [say('beyond', { x: beyond.map((t) => use(t.id, t.name)).join(', ') })] : []), ...(no ? [] : apartOf(c, l, a)).map((x) => say('apartAt', { x })), ...(none.length ? [say('uncounted', { x: none.join(', ') })] : [])];
   const out: AheadOut = {
     turn, lang: say.tongue === 'hi' ? 'hi-Latn' : say.tongue, title: say('title'), status: say(l.task ? 'listed' : 'open'), saved: false, line: line.filter(Boolean).join(' '),
     ways: { name: say('answer'), value: l.way, options: [{ key: 'asked', label: say('asked') }, ...(later ? [{ key: 'later' as const, label: say('by', { d: say.last(later) }) }] : []), { key: 'no', label: say('no') }] },
     days: { title: say('days'), before: say('before'), after: say('after'), rows, note: [say('grey'), ...(fixed.length ? [say('stay', { x: fixed.join(', ') })] : [])].join(' ') }, changes: { title: say('changes'), rows: changes },
+    ...(longer ? { longer } : {}),
     ...(timed ? { hours: { ...(w.minutes ? { text: g ? say('guess', { n: say.hours(w.minutes), x: g.name }) : say('told', { n: say.hours(w.minutes) }), value: String(w.minutes / 60) } : { open: true as const }), button: say('change'), label: say('hours'), set: say('set') } } : {}),
     ...(notes.length ? { notes } : {}), ...(stop ? {} : { keep: { key: no ? 'leave' : `keep:${face(a)}`, label: say(no ? 'leave' : 'keep') } }), chips: chips.filter((x, i) => x.on || i < 6),
   };
@@ -180,9 +190,9 @@ const has = <T,>(xs: T[] | undefined, x: T, on: boolean): T[] => (on ? [...new S
 const deep = (b: NonNullable<Look['back']>, n: number): NonNullable<Look['back']> => { const { back, ...rest } = b; return back && n > 1 ? { ...rest, back: deep(back, n - 1) } : rest; };
 /** One tap, or one thing that was said, on the look as it stands. The same tap again takes it back. undefined: it is none of these. */
 export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
-  const [k, id = ''] = key.split(/:(.*)/s), s = l.said, step = { wants: l.wants, said: l.said, way: l.way, ...(l.sure ? { sure: l.sure } : {}), ...(l.back ? { back: deep(l.back, 8) } : {}), ...(l.later ? { later: l.later } : {}), ...(l.first ? { first: l.first } : {}), ...(l.called ? { called: l.called } : {}) }, on = (xs?: string[]) => set ?? !(xs ?? []).includes(id), { left: _, kept: __, back: ___, ...plain } = l, rest: Look = { ...plain, back: step }, now = (said: Said, way: Look['way'] = 'asked'): Look => ({ ...rest, way, said }), same = l.way === 'later' ? 'later' : 'asked';
+  const [k, id = ''] = key.split(/:(.*)/s), s = l.said, step = { wants: l.wants, said: l.said, way: l.way, ...(l.sure ? { sure: l.sure } : {}), ...(l.back ? { back: deep(l.back, 8) } : {}), ...(l.later ? { later: l.later } : {}), ...(l.first ? { first: l.first } : {}), ...(l.called ? { called: l.called } : {}) }, usual = ({ more: _m, ...x }: Said): Said => x, on = (xs?: string[]) => set ?? !(xs ?? []).includes(id), { left: _, kept: __, back: ___, ...plain } = l, rest: Look = { ...plain, back: step }, now = (said: Said, way: Look['way'] = 'asked'): Look => ({ ...rest, way, said }), same = l.way === 'later' ? 'later' : 'asked';
   switch (k) {
-    case 'asked': case 'later': case 'no': return id ? undefined : { ...rest, way: k };
+    case 'asked': case 'later': case 'no': return id ? undefined : { ...rest, said: usual(s), way: k };
     case 'wait': { const yes = on(s.waits); return now({ ...s, waits: has(s.waits, id, yes), ...(yes ? { keep: has(s.keep, id, false) } : {}) }); }
     case 'stay': { const yes = on(s.keep); return now({ ...s, keep: has(s.keep, id, yes), ...(yes ? { waits: has(s.waits, id, false) } : {}) }, same); }
     case 'drop': return now({ ...s, drop: has(s.drop, id, on(s.drop)) });
@@ -190,6 +200,8 @@ export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
     // "No work on Tuesday": the day is kept free, and it is offered no more.
     case 'free': { const yes = on(s.free); return now({ ...s, free: has(s.free, id as Day, yes), ...(yes ? { offers: has(s.offers, id as Day, false) } : {}) }, same); }
     case 'at': { const { first, ...on } = rest, w = rest.wants[0], put = (start: Wall) => [{ ...w, at: [{ ...w.at![0], start }] }]; if (rest.wants.length !== 1 || w.at?.length !== 1 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(id)) return undefined; return first ? { ...on, way: 'asked', wants: put(first) } : { ...on, way: 'asked', first: w.at[0].start, wants: put(id as Wall) }; }
+    // The same key once more takes it off. Said, it holds for the days that were named, and older work may move as before.
+    case 'more': { const m = /^(\d{2,4})@(\d{4}-\d\d-\d\d)$/.exec(id), { more, ...rest_ } = s; if (!m || +m[1] < 30 || +m[1] > 1440 || +m[1] % 30) return undefined; return now(set !== true && more?.minutes === +m[1] && more.until === m[2] ? rest_ : { ...rest_, more: { minutes: +m[1], until: m[2] as Day, ...(set ? {} : { still: true as const }) } }); }
     case 'home': return { ...rest, wants: rest.wants.map(({ home, ...w }) => (home ? w : { ...w, home: true as const })) };
     case 'sure': return { ...rest, sure: true };
     case 'undo': { if (!l.back) return undefined; const { other: _o, ...was } = l.back; return { ...(l.ask ? { ask: l.ask } : {}), ...(l.task ? { task: l.task } : {}), ...(l.hours ? { hours: l.hours } : {}), ...(l.told ? { told: l.told } : {}), ...(l.older ? { older: l.older } : {}), ...was }; }
@@ -263,6 +275,8 @@ function hears(c: Ctx, id: Id, text: string): Heard {
   if (/(?<!\p{L})(?:only|sirf|s[oó]lo|solamente|só|apenas|seulement|nur|solo|soltanto)(?!\p{L})/iu.test(s) && WEEK.some((w) => w.test(s))) return { line: say('sayWork') };
   // When they work is said here too, and is no day that is offered.
   if (/(?<!\p{L})(?:work|working|office|kaam|duty|shift)(?!\p{L})/iu.test(s) && /\d.*\d/.test(s)) return undefined;
+  // "I can do 2 more hours a day this week": longer days, reckoned like the way that is offered.
+  const longer = moreHours(c, x.l, s); if (longer) return longer === 'most' ? { line: say('moreMost', { n: say.hours(limitsOf(c.s).extra), m: say.hours(limitsOf(c.s).day) }) } : { look: tapped(x.l, longer, true)! };
   if (NONE_ELSE.test(s) && !x.l.sure && (x.l.told?.length || knowsNothing(c, x.l))) return { look: tapped(x.l, 'sure')!, quiet: true };
   const press = pressed(c, id, x.l, x.say, s) ?? (say.tongue !== x.say.tongue ? pressed(c, id, x.l, say, s) : undefined); if (press) return press;
   // The last thing goes first. What was told here is a change like any other, and "undo" takes that back as it does everywhere.
@@ -276,6 +290,13 @@ function hears(c: Ctx, id: Id, text: string): Heard {
   for (const p of all) { const got = one(c, l, p, say); if (got && 'look' in got) { l = got.look; known++; } }
   if (known === all.length) return { look: { ...l, ...(l.later && l.later !== x.l.later ? { way: 'later' as const } : {}), back: { ...(x.l.back ? { back: deep(x.l.back, 8) } : {}), wants: x.l.wants, said: x.l.said, way: x.l.way, ...(x.l.later ? { later: x.l.later } : {}), ...(x.l.first ? { first: x.l.first } : {}), ...(x.l.called ? { called: x.l.called } : {}) } } }; const whole = one(c, x.l, s, say); if (whole && !known) return whole;
   return known && all.every((p) => words(p).length < 9) && !TAKES.test(s) ? { line: say('puzzled') } : undefined;
+}
+const EACH_DAY = any('(?:a|per|each|every) day', 'daily', 'roz(?:ana)?', 'har din', 'al d[ií]a', 'por d[ií]a', 'cada d[ií]a', 'por dia', 'ao dia', 'par jour', 'chaque jour', '(?:am|pro) tag', 'jeden tag', 't[aä]glich', 'al giorno', 'ogni giorno'), LONGER_BY = any('more', 'extra', 'longer', 'zyada', 'aur', 'm[aá]s', 'a mais', 'mais', 'de plus', 'mehr', 'l[aä]nger', 'in pi[uù]', 'pi[uù]'), NOT_MORE = any("can['’]?t", 'cannot', 'not', "don['’]?t", "won['’]?t", 'no', 'never', 'nahi', 'n[aã]o', 'pas', 'nicht', 'kein\\p{L}*', 'non');
+const AMOUNT = /(?<![\p{L}\p{N}])(\d{1,3}(?:[.,]\d+)?|half an|an?|one|two|three|four|ek|do|teen|chaar|aadha|una?|uma?|une?|eine?)\s*(?:more |extra |zyada )?(hours?|hrs?|h|min\p{L}*|ghant\p{L}*|horas?|heures?|stunden?|ore|ora)(?!\p{L})/iu;
+/** How much longer somebody says that they can work each day, and until when. Half an hour is the smallest step, and is never rounded down to less than was said. */
+function moreHours(c: Ctx, l: Look, s: string): string | 'most' | undefined {
+  if (!EACH_DAY.test(s) || !LONGER_BY.test(s) || NOT_MORE.test(s)) return undefined; const x = AMOUNT.exec(s), n = !x ? 0 : (/^\d/.test(x[1]) ? +x[1].replace(',', '.') : ({ two: 2, do: 2, three: 3, teen: 3, four: 4, chaar: 4, 'half an': 0.5, aadha: 0.5 } as Record<string, number>)[x[1].toLowerCase()] ?? 1) * (/^m/i.test(x[2]) ? 1 : 60); if (!n || n < 15) return undefined; const m = Math.ceil(n / 30) * 30; const lim = limitsOf(c.s), long = usualDay(c) || ASSUMED.minutes; if (m > lim.extra || long + m > lim.day) return 'most';
+  const sunday = (d: Day): Day => addDays(d, (7 - dow(d)) % 7), last = l.wants.flatMap((w) => (w.due ? [w.due] : [])).sort().at(-1) ?? c.today, until = any('next week', 'agle hafte', 'la pr[oó]xima semana', 'pr[oó]xima semana', 'semaine prochaine', 'n[aä]chste woche', 'settimana prossima').test(s) ? sunday(addDays(sunday(c.today), 1)) : any('this week', 'is hafte', 'esta semana', 'cette semaine', 'diese woche', 'questa settimana').test(s) ? sunday(c.today) : dayIn(s.replace(/\d+(?:[.,]\d+)?\s*\p{L}+/u, ' '), c.today) ?? last; return `more:${m}@${until}`;
 }
 const RIGHTS = /^(?:no|sorry|actually|i mean|nahi|nein|perd[oó]n|non|scusa|pardon|n[aã]o|desculp\p{L}*)[,.]?\s+(?:it|that|the|its|yeh|woh|es|das|der|die|el|la|le|il|o|a|c)(?!\p{L})/iu;
 /** Something of its own is named, with hours or a day beside it: it is told, and no change of the picture. It goes where any sentence goes, and is never turned away here. */

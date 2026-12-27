@@ -18,6 +18,7 @@ export interface Reply {
   weigh?: Weighing; at?: number; cards?: FutureCard[]; more?: true; chosen?: string;   // at: which of the ways is shown beside staying
   quote?: Id;
   show?: Id[];                   // records that were the answer
+  from?: { on: string; id: string }[];   // things in groups that were the answer. Their words are not kept here
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
   ask?: Thing['ask'];            // what `pin` keeps
   shows?: Turn['shows']; go?: Go; could?: true; /** `export`: asked before that was taken out, and by an app that still has it. */ leaving?: Turn['leaving'] | 'export';

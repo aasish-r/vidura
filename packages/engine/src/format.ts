@@ -73,6 +73,8 @@ export const weekday = (d: Day): string => DAYS[dow(d)];
 /** Still to come after midnight, in the night that this day ends with. It is on the calendar's next day, and nobody calls it tomorrow. */
 export const tonight = (start: string | undefined, today: Day): boolean => !!start && start.slice(0, 10) > today && nightOf(start) === today;
 /** Today, tomorrow and yesterday by name, a weekday inside a week, a date beyond it. */
+/** The day beside an hour that has been. The day as lived goes on until four, and "Saturday, 00:50" names a moment a day earlier than Sunday's 00:50: so beside an hour stands the day of the calendar, for now as well (issue 175). */
+export const spokenAt = (f: Format, at: string, now: string): string => spoken(f, at.slice(0, 10), now.slice(0, 10));
 export function spoken(f: Format, d: Day, today: Day, start?: string): string {
   if (tonight(start, today)) return 'tonight'; if (tonight(start, addDays(today, 1))) return 'tomorrow night';
   if (d === today) return 'today';

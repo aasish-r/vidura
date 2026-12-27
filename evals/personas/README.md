@@ -36,7 +36,21 @@ The minutes in the results are **not** measured. They are worked out: how many n
 | --- | --- |
 | nothing said | A stand-in answers every hard sentence with the same task, "Something". Good for trying out the stage and what the device reads by itself. **What it understood says nothing about Vidura** |
 | `play.mjs`, in the workflow "Paid answers" | **The whole week with the real model,** behind our own relay. Haiku plays the person as well. See below |
-| `--at https://… --invite CODE` | The version that is online. One day only: no clock can be moved there. `close` forgets the vault through the app, and says loudly if it did not see that it is gone. Then somebody takes it away by hand |
+| `--at https://…` | **The version that is online, with the real model.** One day only: no clock can be moved there. See below |
+
+## At the real address
+
+```
+INVITE=… LIVE=/a/folder/outside/the/repository node evals/personas/stage.mjs open grace --at https://vidura.day
+```
+
+Only when the lead has said so, with an invite for each person. The invite never stands on the line, in a log or in a result.
+
+- **Google is invented here too,** laid over the browser. Nothing else outside is reached, and the sums and letters of real people get nothing from the stage.
+- **At most 12 questions to the model for each person,** a try that is repeated counted too. The stage counts them and then ends the day. When the service says that it rests, everybody stops.
+- **`LIVE` keeps the key of each invented account,** so that a stage that fell over can come back to it. That folder is a secret like any other: never into a repository.
+- **`close` leaves the account standing.** With `FORGET=yes` it is forgotten through the app, and the stage stays open when it did not see that it is gone.
+- `FILM=yes` records them, at 390 by 844.
 
 ## With the real model
 

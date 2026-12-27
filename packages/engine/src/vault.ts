@@ -5,7 +5,7 @@ import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Open, t
 import type { Status } from './api.ts';
 import { L } from './lines.ts';
 import { deviceName } from './told.ts';
-import { spoken } from './format.ts';
+import { spokenAt } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
 import type { In } from '@vidura/sync/protocol';
 import type { Sql } from './sql.ts';
@@ -47,7 +47,7 @@ export interface Vault {
   send(changes: Change[]): Statement[];
   /** The records were read from disk again, because a write failed. */
   reopened(): void;
-  status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'goOn' | 'copy' | 'lock' | 'alone' | 'old'>;
+  status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'goOn' | 'copy' | 'lock' | 'alone'>;
   /** Lock one fact with the second key, or open it. 'finger': the lock has to be opened first. It is shut again after each. */
   /** 'offline': another device changed the lock, and this one has to hear of it first. 'lost': nothing opens what was sealed before. With `anew`, because the person said so, the lock starts again and that stays shut for ever. */
   conceal(id: Id, value: string, anew?: boolean, open?: Open): Promise<{ locked: string } | 'finger' | 'lost' | 'offline'>;
@@ -88,7 +88,7 @@ const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'sy
 export class Ended extends Error { override name = 'Ended'; }
 /** There is no server to listen to any more: it would only be asked again and again. */
 const GONE = new Set<State>(['removed', 'forgotten']);
-const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), day = livedOn(c.w, w); return `${day === c.today ? '' : `${spoken(c.f, day, c.today)}, `}${c.f.clock(w)}`; };
+const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone); return `${w.slice(0, 10) === c.now.slice(0, 10) ? '' : `${spokenAt(c.f, w, c.now)}, `}${c.f.clock(w)}`; };
 
 export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   /** While a change of ours is being written, sync's rows wait here to go with it. */
@@ -170,7 +170,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
         // In a browser that begins afresh, what opens the records is what the new lock begins with.
         ways = new Set(account.holders.filter((h) => h.sealed || (web && gone && !h.unsure)).map((h) => h.kind));
       // A phone that lost its own key to the sealed values asks like a browser, until a passkey or a paper key lets it back in. Where nothing opens them, it may start again.
-      const lock = account.opensSealed || (gone && !web) ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}), ...(account.vault && !account.hadGoogle ? { old: true as const } : {}) };
+      const lock = account.opensSealed || (gone && !web) ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}) };
       if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
       // Counted now. The loop's own word is from before the newest change was on the disk, or from before it at all.
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';

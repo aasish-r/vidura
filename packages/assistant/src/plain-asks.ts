@@ -9,7 +9,8 @@ import { plainVoice } from './confirm.ts';
 import { dateAlone, oneDay, placesIn } from './days-said.ts';
 import { say, type Voice } from './lines.ts';
 import { seven } from './seven.ts';
-import { ask, commit, daysFor, dayTyped, nothing, turn } from './turn.ts';
+import { dayTyped } from './day-typed.ts';
+import { ask, commit, daysFor, nothing, turn } from './turn.ts';
 import { hoursIn } from './which.ts';
 
 // en, hi, es, pt, fr, de, it
@@ -20,7 +21,7 @@ const AGAIN = ['{x} comes again and again. Only {d}, or for good?', '{x} baar ba
 const ONLY = ['Only {d}', 'Sirf {d}', 'Solo {d}', 'Só {d}', 'Seulement {d}', 'Nur {d}', 'Solo {d}'], GOOD = ['For good', 'Hamesha ke liye', 'Para siempre', 'Para sempre', 'Pour de bon', 'Für immer', 'Per sempre'];
 const STAYS = ['It stays as it is. Nothing was changed.', 'Jaisa hai waisa hi rahega. Kuch nahi badla.', 'Se queda como está. No cambié nada.', 'Fica como está. Nada mudou.', 'Cela reste comme c’est. Rien n’a changé.', 'Es bleibt, wie es ist. Nichts wurde geändert.', 'Resta com’è. Non è cambiato nulla.'];
 const WHICH = ['Which one?', 'Kaun sa?', '¿Cuál?', 'Qual?', 'Lequel ?', 'Welcher?', 'Quale?'];
-const SPAN = { today: ['today', 'aaj', 'hoy', 'hoje', 'aujourd’hui', 'heute', 'oggi'], yesterday: ['yesterday', 'beeta kal', 'ayer', 'ontem', 'hier', 'gestern', 'ieri'], week: ['this week', 'is hafte', 'esta semana', 'esta semana', 'cette semaine', 'diese Woche', 'questa settimana'], lastWeek: ['last week', 'pichhle hafte', 'la semana pasada', 'a semana passada', 'la semaine dernière', 'letzte Woche', 'la settimana scorsa'], month: ['this month', 'is mahine', 'este mes', 'este mês', 'ce mois-ci', 'diesen Monat', 'questo mese'], lastMonth: ['last month', 'pichhle mahine', 'el mes pasado', 'o mês passado', 'le mois dernier', 'letzten Monat', 'il mese scorso'] };
+export const SPAN = { today: ['today', 'aaj', 'hoy', 'hoje', 'aujourd’hui', 'heute', 'oggi'], yesterday: ['yesterday', 'beeta kal', 'ayer', 'ontem', 'hier', 'gestern', 'ieri'], week: ['this week', 'is hafte', 'esta semana', 'esta semana', 'cette semaine', 'diese Woche', 'questa settimana'], lastWeek: ['last week', 'pichhle hafte', 'la semana pasada', 'a semana passada', 'la semaine dernière', 'letzte Woche', 'la settimana scorsa'], month: ['this month', 'is mahine', 'este mes', 'este mês', 'ce mois-ci', 'diesen Monat', 'questo mese'], lastMonth: ['last month', 'pichhle mahine', 'el mes pasado', 'o mês passado', 'le mois dernier', 'letzten Monat', 'il mese scorso'] };
 const SUM = ['{s}: {n}, as far as I know.', '{s}: {n}, jitna mujhe pata hai.', '{s}: {n}, hasta donde sé.', '{s}: {n}, até onde sei.', '{s} : {n}, à ma connaissance.', '{s}: {n}, soweit ich weiß.', '{s}: {n}, per quanto ne so.'];
 const NO_SUM = ['{s}: I know of nothing that was spent.', '{s}: kisi kharch ka mujhe pata nahi.', '{s}: no sé de ningún gasto.', '{s}: não sei de nenhum gasto.', '{s} : je ne connais aucune dépense.', '{s}: Ich weiß von keiner Ausgabe.', '{s}: non so di nessuna spesa.'];
 const OF_IT = ['{s}, on {x}', '{s}, {x}', '{s}, en {x}', '{s}, em {x}', '{s}, pour {x}', '{s}, für {x}', '{s}, per {x}'];
@@ -86,11 +87,16 @@ function spanOf(k: Span['k'], today: Day): Span {
   const mon = addDays(today, -((dow(today) + 6) % 7)), first = `${today.slice(0, 8)}01` as Day, before = addDays(first, -1);
   return { k, ...(k === 'week' ? { from: mon, to: today } : k === 'lastWeek' ? { from: addDays(mon, -7), to: addDays(mon, -1) } : k === 'month' ? { from: first, to: today } : k === 'lastMonth' ? { from: `${before.slice(0, 8)}01` as Day, to: before } : k === 'today' ? { from: today, to: today } : { from: addDays(today, -1), to: addDays(today, -1) }) };
 }
+/** A stretch of time in a question, and the question without it. */
+export function spanIn(text: string, today: Day): { span?: Span; rest: string } {
+  for (const [r, key] of SPANS) { const m = new RegExp(`(?<!\\p{L})(?:in |for |over |during )?(?:${r.source})(?!\\p{L})`, 'iu').exec(text); if (m) return { span: spanOf(key, today), rest: `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, '') }; }
+  return { rest: text };
+}
 /** Undefined where it is no such question. "This month" where no time was said, and the answer says so. `withOn`: only "on groceries", which a plan's own sum or a model answers first (turn.ts). */
 export async function spentAsk(text: string, h: Hands, v: Voice, withOn = false): Promise<{ line: string; show: string[] } | undefined> {
-  let s = text.trim().replace(/\s+/g, ' ').replace(/[?？.! ]+$/, ''), k: Span['k'] | undefined; for (const [r, key] of SPANS) { const m = new RegExp(`(?<!\\p{L})(?:in |for |over |during )?(?:${r.source})(?!\\p{L})`, 'iu').exec(s); if (m) { k = key; s = `${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, ''); break; } }
+  const { span: at, rest: s } = spanIn(text.trim().replace(/\s+/g, ' ').replace(/[?？.! ]+$/, ''), h.me.today);
   const m = EN.exec(s), on = m?.[1] ?? m?.[2]; if ((!m && !HI.test(s)) || !!on !== withOn) return undefined; if (on && (placesIn(on, h.me.today).places.length || /^(?:it|this|that)$/i.test(on) || !/^[\p{L}\p{M}\p{N}'’ .&-]+$/u.test(on) || on.split(' ').length > 4)) return undefined;
-  const span = spanOf(k ?? 'month', h.me.today), l = await h.look({ do: 'ask_records', what: on ?? 'spent', when: { day: span.from, ...(span.to > span.from ? { untilDay: span.to } : {}) }, said: on ? `spent on ${on}` : 'spent' }), sums = l.sums.filter((x) => x.kind === 'an amount'), said = SPAN[span.k], i = +seven(['0', '1', '2', '3', '4', '5', '6'], v, {}), about = cap(on ? OF_IT[i].replace('{s}', said[i]).replace('{x}', on) : said[i]);
+  const span = at ?? spanOf('month', h.me.today), l = await h.look({ do: 'ask_records', what: on ?? 'spent', when: { day: span.from, ...(span.to > span.from ? { untilDay: span.to } : {}) }, said: on ? `spent on ${on}` : 'spent' }), sums = l.sums.filter((x) => x.kind === 'an amount'), said = SPAN[span.k], i = +seven(['0', '1', '2', '3', '4', '5', '6'], v, {}), about = cap(on ? OF_IT[i].replace('{s}', said[i]).replace('{x}', on) : said[i]);
   if (!sums.length && on) return undefined;   // "eating out" may stand under food, and the trip may have been last spring
   if (!sums.length) return { line: NO_SUM[i].replace('{s}', about), show: [] };
   // In all, and what it is made of. A sum in another money stands beside it and is not added.

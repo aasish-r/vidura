@@ -60,3 +60,4 @@ workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/people.ts People: the relay calls it through Cloudflare, named in its wrangler.jsonc
 workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
 
+# Issue 192: the card for a medicine stands, and the one road that hands it over is being built.

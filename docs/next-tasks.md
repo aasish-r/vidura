@@ -39,6 +39,7 @@ For whoever goes on building without having been there. Every task is small enou
 **D. Groups (#169)**
 - [ ] D1. The Android app opens the link to a group: `build/group-link`. (U2)
 - [ ] D2. A phone notices what others changed: only who is asked by name gets a notice, and a locked screen says only "Something new in Flat 402".
+- [ ] D3. Something said to a group ("Add milk to our list", "What did Parents say about the geyser?") is an act of the AI, with its group, and asked where two could be meant. The old reading did it, and nothing does now. (`packages/assistant/src/shelf-said.ts` as it was, its page test in `groups.spec.ts` before 27 December)
 
 **E. Smaller ones**
 - [ ] E1. "About 7 h left" on a project (#144). (PL1, 3)

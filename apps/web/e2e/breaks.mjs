@@ -305,7 +305,6 @@ const BREAKS = [
   ['the link to a group stays in the address', 'src/arrival.ts', "at[1] === 'with' ? '#/join'", "at[1] === 'with' ? `#/join/${secret}`", 'somebody comes in by the link and the same six digits', 'world'],
   ['a link is good after the page of the invite was left', 'src/screens/groups/groups.tsx', "return () => { here.current = false; link.value = ''; void step({ step: 'stop' }); }; }, []);\n  const send", "return () => { here.current = false; link.value = ''; }; }, []);\n  const send", 'takes the link back', 'world'],
   ['an address opens the pages of groups while they are switched off', 'src/app.tsx', '...(groupsOn ? [] :', '...(true ? [] :', 'while groups are switched off', 'world'],
-  ['an answer does not say from which group it is', 'src/screens/say/turn.tsx', '{t.from && <FromGroups', '{false && <FromGroups', 'an answer says which group it is from', 'world'],
   ['nobody can tell that they are in', 'src/screens/first/first.tsx', '{onlyGoogle ? COPY.keys.google.first : v.line}', '{v.line}', 'whoever came in can tell', 'world'],
   ['an answer from Google that nobody here asked for is taken', 'src/google-way.ts', "one('state') !== asked.state", 'false', 'an answer nobody asked for', 'world'],
   ['the folder is not given, and nobody says so', 'src/google-way.ts', "if (!one('scope').split(' ').includes(LEAVE))", 'if (false)', 'a box that is not ticked', 'world'],

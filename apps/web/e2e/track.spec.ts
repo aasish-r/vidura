@@ -200,6 +200,9 @@ test('where there is nothing yet, no figure is shown, and an example only fills 
   await page.goto('/#/track');
   const examples = page.locator('.examples button');
   await expect(examples).toHaveCount(3);
+  // Two of six people took them for records about themselves (#182): they stand under words that say what they are, in quotation marks, and are no row.
+  await expect(page.getByRole('list', { name: 'You could say' }).getByRole('button')).toHaveCount(3); await expect(page.getByRole('heading', { name: 'You could say' })).toBeVisible();
+  await expect(page.locator('.examples q')).toHaveCount(3); await expect(page.locator('.examples :is(.row, .rows)')).toHaveCount(0); expect(await examples.allInnerTexts()).not.toContainEqual(expect.stringMatching(/\d/));
   expect(await page.getByRole('main').innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/);
   const words = await examples.first().innerText();
   await examples.first().click();

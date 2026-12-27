@@ -9,7 +9,8 @@ import type { Mask } from './mask.ts';
 import { shiftIn } from './misread.ts';
 import { read } from './reader.ts';
 import { seven } from './seven.ts';
-import { carryOut, namesOf, nothing, withWhen } from './turn.ts';
+import { nothing } from './shared.ts';
+import { carryOut, namesOf, withWhen } from './turn.ts';
 import { hoursIn } from './which.ts';
 
 // en, hi, es, pt, fr, de, it

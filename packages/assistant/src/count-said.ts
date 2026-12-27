@@ -8,7 +8,8 @@ import type { Voice } from './lines.ts';
 import { SPAN, spanIn } from './plain-asks.ts';
 import { seven } from './seven.ts';
 import { TODO } from './shapes.ts';
-import { commit, nothing } from './turn.ts';
+import { nothing } from './shared.ts';
+import { commit } from './turn.ts';
 
 // en, hi, es, pt, fr, de, it
 const BOTH = ['I will count from today: {x}. Say it when it happens.', 'Aaj se gina jayega: {x}. Jab ho, bata dijiye.', 'Cuento desde hoy: {x}. Dilo cuando ocurra.', 'Conto a partir de hoje: {x}. Diga quando acontecer.', 'Je compte à partir d’aujourd’hui : {x}. Dites-le quand cela arrive.', 'Ich zähle ab heute: {x}. Sag es, wenn es vorkommt.', 'Conto da oggi: {x}. Dillo quando succede.'];

@@ -3,7 +3,8 @@ import { plainVoice } from './confirm.ts';
 import type { Answer, Hands } from './hands.ts';
 import { say, theirVoice, type Voice } from './lines.ts';
 import { inAnother } from './other-tongue.ts';
-import { answered, care, nearOne, nearSays, nothing } from './turn.ts';
+import { care, nearSays, nothing } from './shared.ts';
+import { answered, nearOne } from './turn.ts';
 
 /** While Vidura works in English, such a sentence is kept word for word, makes nothing and moves nothing.
  *  Danger does not go by that (the lead's word on #183). It is noticed at many places on the way of a sentence, so the whole way is walked with empty hands: nothing is filed, and all that is taken from it is the help page, or the way to it.

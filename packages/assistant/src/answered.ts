@@ -11,7 +11,8 @@ import { usual } from './said-open.ts';
 import { sumAsked } from './for-plan.ts';
 import type { Send } from './speak.ts';
 import { grief, tender } from './tender.ts';
-import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
+import { care, forWords, fresh, neverLine, speak } from './shared.ts';
+import { ask, doseRules } from './turn.ts';
 import { firstNames, owned } from './whose.ts';
 
 /** English, Hindi, and the five in the order of CLAIMED. They stand here and not with the others, because only this answer needs them. No native speaker has read them. */

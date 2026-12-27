@@ -9,7 +9,8 @@ import { blank, Mask } from './mask.ts';
 import { tooMany } from './medicine.ts';
 import { guard } from './guard.ts';
 import { howMany } from './how-many.ts';
-import { against, alarming, allOfToday, BEFOREHAND, care, carryOut, declined, heardCare, inTheirs, nearOne, meantOf, namesOf, nothing, paysAgain, resolve, stops, understand } from './turn.ts';
+import { care, nothing } from './shared.ts';
+import { against, alarming, allOfToday, BEFOREHAND, carryOut, declined, heardCare, inTheirs, nearOne, meantOf, namesOf, paysAgain, resolve, stops, understand } from './turn.ts';
 
 const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify([d.do, d.money, d.measure?.text, d.when, d.id, d.who?.name, d.money ? '' : d.what.toLowerCase()]); return a.map(key).sort().join() === b.map(key).sort().join(); };
 export async function reread(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {

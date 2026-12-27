@@ -5,7 +5,8 @@ import { cap, plainVoice } from './confirm.ts';
 import type { Answer, Hands, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { meant, saysMedicine } from './medicine.ts';
-import { ask, commit, gate, nothing, silent, turn, Untold } from './turn.ts';
+import { nothing } from './shared.ts';
+import { ask, commit, gate, silent, turn, Untold } from './turn.ts';
 
 /** "Remind me an hour before": the rest is a sentence of its own, and what comes of it gets the reminder. With nothing else said it is about what was said last.
  *  Words that were not understood to the last one are named, and how long before is asked. undefined: it is about a medicine after all, and goes the way of every medicine, whole. */

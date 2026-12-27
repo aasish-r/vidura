@@ -12,7 +12,7 @@ import { Mask } from './mask.ts';
 import { medicineAct, type MedicineAct } from './medicine-act.ts';
 import { dangerAlone } from './no-connection.ts';
 import { given } from './road.ts';
-import { care, nothing, secretStop, without } from './turn.ts';
+import { care, nothing, secretStop, without } from './shared.ts';
 
 const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', } as const;
 const MONEY = new Set<Done['do']>(['spend', 'receive', 'lend', 'borrow']), ASKS = new Set<Done['do']>(['choice', 'ask_records', 'ask_words', 'ask_known']);

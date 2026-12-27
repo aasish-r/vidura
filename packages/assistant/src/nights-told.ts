@@ -7,7 +7,8 @@ import { cap, plainVoice, whenText } from './confirm.ts';
 import { resolveDay } from './days.ts';
 import type { Answer, Hands, Named } from './hands.ts';
 import type { Voice } from './lines.ts';
-import { commit, nothing } from './turn.ts';
+import { nothing } from './shared.ts';
+import { commit } from './turn.ts';
 
 type Unit = 'night' | 'day' | 'morning' | 'evening';
 interface Counter { it: Named; unit: Unit; /** What is done on them, as whole words: "be up", "wake up", "drink". */ core: string[] }

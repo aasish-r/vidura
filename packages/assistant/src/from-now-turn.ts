@@ -17,7 +17,8 @@ import { saysLength } from './remind.ts';
 import { saysWhen } from './says-when.ts';
 import * as soon from './soon.ts';
 import { maybeSpent } from './spent.ts';
-import { ask, commit, filed, none, nothing, turn, wants } from './turn.ts';
+import { nothing } from './shared.ts';
+import { ask, commit, filed, none, turn, wants } from './turn.ts';
 
 /** What somebody wants to be told of, and no sentence of its own: "Paid 500 for petrol" and "slept at 11" are filed as what they are, and the question stays. */
 const TELLS = /^(?:i|i'm|i've|we|had|took|taken|slept|ate|drank|went|came|paid|spent|got|gave|bought|sold|lost|felt|woke|ran|walked|did|done|finished|met|saw|weight|bp|sugar|mood)(?!\p{L})|(?<!\p{L})(?:khaya|khayi|khaye|piya|liya|li|soya|soyi|gaya|gayi|kiya|kiye|diya|diye|kharch|hua|hui|tha|thi|tinnanu|taganu|vesukunna\p{L}*)[.! ]*$/iu;

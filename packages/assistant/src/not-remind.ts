@@ -9,7 +9,8 @@ import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { plain, REFUSED } from './remind.ts';
 import { ending } from './shapes.ts';
-import { carryOut, nothing } from './turn.ts';
+import { nothing } from './shared.ts';
+import { carryOut } from './turn.ts';
 
 /** More was said than what the reminder is of. Nobody guesses at the rest, so nothing is changed and nothing is made. */
 const MORE = /[,;:?？]|(?<!\p{L})(?:until|till|unless|if|when|while|before|after|but|because|since|except|instead|twice|only|so)(?!\p{L})/iu;

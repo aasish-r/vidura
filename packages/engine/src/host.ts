@@ -559,6 +559,7 @@ export function createEngine(given: Options): Host {
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       // Fetched with the hours of work: nobody needs them for the first day.
       case 'limits': { const m = await import('./hours-record.ts'), { do: _, ...most } = cmd, wrong = m.limitWrong(ctx(), most); return wrong ? { ok: false, line: wrong === 'no' ? L.dayHas24 : L.usualIsLonger(m.usualDay(ctx())) } : change(() => { const c = ctx(), recs = m.limitRecs(c, most); if (!recs.length) return { ok: true }; return { ok: true, change: c.s.commit(c.w.me, recs).at }; }); }
+      case 'gap': case 'appWord': case 'appsRight': { const { timeTold } = await import('./answers/time-page.ts').catch(() => { throw new NotRead('the page of time did not come'); }); return change(() => timeTold(ctx(), cmd)); }
       case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
       case 'mistake': { const { at, made, what } = cmd, m = { at, made, what }; if (!isMistake(m)) return { ok: false }; note(m); return { ok: true }; }
       case 'ringHere': return ringHere(cmd);
@@ -647,7 +648,7 @@ export function createEngine(given: Options): Host {
     get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); refresh(); filesGo(); readWaiting(); countNow(); if (paced) busy(pace()); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch(view, input, draw, failed) {
       used++;
-      const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer'); const wants = lacks(view); if (!wants) return begin();
+      const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer' || view === 'different'); const wants = lacks(view); if (!wants) return begin();
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },

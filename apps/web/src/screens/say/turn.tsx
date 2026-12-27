@@ -6,6 +6,7 @@ import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engi
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
+import { DifferentAnswer } from '../../parts/different.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Futures } from '../../parts/futures.tsx';
@@ -104,7 +105,7 @@ const useGroups = () => { useEffect(() => { if (!ofGroups.value) import('../grou
 const GroupCard = ({ id }: { id: string }) => { const G = useGroups(); return G ? <G.GroupCard key={id} id={id} /> : null; };
 const FromGroups = ({ from }: { from: NonNullable<Turn['from']> }) => { const G = useGroups(); return G ? <G.FromGroups from={from} /> : null; };
 const Shown = ({ shows, of, silent }: { shows: NonNullable<Turn['shows']>; of: string; silent: boolean }) =>
-  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : shows.view === 'group' ? <GroupCard id={shows.in.id} /> : null;
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of || silent} answers={shows.in.turn !== of && silent} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : shows.view === 'changed' ? <Changed change={shows.in.change} /> : shows.view === 'group' ? <GroupCard id={shows.in.id} /> : shows.view === 'different' ? <DifferentAnswer key={shows.in.day} day={shows.in.day} /> : null;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;

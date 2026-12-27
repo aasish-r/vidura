@@ -6,7 +6,7 @@ import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.
 import { decimals, parseMeasure } from './amounts.ts';
 import { keepable, secrets } from './care.ts';
 import { confirm, plainVoice, ringsSay } from './confirm.ts';
-import type { Answer, Hands, OnRoad, Option, Took, Why } from './hands.ts';
+import type { Answer, FocusSaid, Hands, OnRoad, Option, Took, Why } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { medicineAct, type MedicineAct } from './medicine-act.ts';
@@ -112,6 +112,11 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
     // What is forgotten does not come back, so it is asked, whoever understood it.
     return { ...a, state: 'asking', question: { text: one.length === 1 ? say('forgetThis', { thing: one[0].name }, quiet) : say('whichMeant', {}, quiet), options: [...one.slice(0, 4).map((o, i): Option => ({ key: `f${i + 1}`, label: one.length === 1 ? 'Forget it' : o.name, deeds: [{ do: 'forget', id: o.id, what: '', when: {} }] })), { key: 'leave', label: 'Leave it', stands: true }] } };
   }
+  const run = got.acts.filter((x) => FOCUS[x.do]); if (run.length && h.focus) {
+    const f = await h.focus(run.map((x) => focusIn(x, on))), x = f.other && run.find((y) => on.is.get(y.id ?? '')?.ids[0] === f.other), over = x ? on.is.get(x.id!) : undefined;
+    if (over && !a.change) return written([{ do: 'done', what: over.name, id: over.ids[0], when: past(x as Done) }], h, v, b);
+    const change = a.change ?? f.change; return { ...a, state: 'done', line: [a.line, f.line].filter(Boolean).join(' '), ...(change ? { change } : {}) };
+  }
   const own = await settings(got.acts, h, v); if (own) return { ...a, ...own, state: 'done', line: [a.line, own.line].filter(Boolean).join(' '), ...(a.change ?? own.change ? { change: a.change ?? own.change } : {}) };
   if (m.queries.length) { const choice = m.queries.filter((q) => q.do === 'choice'); return choice.length ? (await import('./answered.ts')).answerIt(choice, keep, h, new Mask(h.me), v, a, false) : (await import('./road-answers.ts')).answersTo(m.queries, answers ? `${keep} (${answers.with})` : keep, m.medicine, on.on.medicines, h, v, a); }
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };
@@ -125,6 +130,12 @@ async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer): Promise
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];
   return { ...a, line: [confirm(deeds, h, v, done.untold), ringsSay(done.rings, h, v), warn.length ? say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, quiet) : ''].filter(Boolean).join(' ') };
+}
+/** A focus, or hours that went into something (#191). `n` is in minutes, unless its unit says hours. */
+const FOCUS: Partial<Record<Done['do'], FocusSaid['do']>> = { focus: 'begin', focus_end: 'end', focus_more: 'more', worked: 'spent' };
+function focusIn(a: Done, on: OnRoad): FocusSaid {
+  const of = a.id ? on.is.get(a.id) : undefined, name = (a.what ?? of?.name ?? '').trim(), n = a.n === undefined ? undefined : Math.round(a.n * (a.unit?.trim().toLowerCase()[0] === 'h' ? 60 : 1));
+  return { do: FOCUS[a.do]!, ...(name ? { name } : {}), ...(of ? { thing: of.ids[0] } : {}), ...(a.day ? { day: a.day } : {}), ...(a.time ? { time: a.time } : {}), ...(a.end ? { end: a.end } : {}), ...(n && n > 0 ? { minutes: n } : {}) };
 }
 /** What is no record of a day: their hours of work, what an app is to them, and which week stood out. The names of apps stay here: the word comes back from the model and is found on the device. */
 async function settings(acts: Done[], h: Hands, v: Voice): Promise<Pick<Answer, 'line' | 'change' | 'opens' | 'week'> | undefined> {

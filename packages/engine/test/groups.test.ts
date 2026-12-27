@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GroupBack, Out, Views } from '../src/api.ts';
+import { linkOf, type Shelves } from '../src/shelf.ts';
+import { stepsOf } from '../src/groups.ts';
 import type { Host } from '../src/host.ts';
 import { BASE, family, groups, type Person, Town } from './shelf-town.ts';
 
@@ -53,6 +55,13 @@ test('who comes and who goes: only behind the lock, never by a link whose page w
   await t.say(kiran, 'Add light bulb to our list'); await t.round(meera, kiran); const q = await meera.e.once('groupOut', { id: sid, who: him.id }) as On<'groupOut'>; assert.equal(q.title, 'Take Kiran out of The family?'); assert.equal(q.points.rows[0].note, 'Light bulb'); assert.equal(ok(await meera.e.groups({ step: 'takeOut', id: sid, who: him.id })).line, 'Kiran gets nothing new from The family now.');
   await t.say(meera, 'Add candles to our list'); await t.round(meera, arjun, kiran); const over = await page(kiran, sid); assert.match(over.face.over!, /^Nothing new comes here/); assert.deepEqual([over.invite, over.leave, over.rows.some((r) => r.name === 'Candles'), over.rows.every((r) => !r.take)], [undefined, undefined, false, true]); assert.equal((await kiran.e.run({ do: 'shared', group: sid, id: over.rows[0].id, how: 'done' })).ok, false);
   assert.ok((await kiran.e.run({ do: 'letGo', group: sid })).ok); assert.deepEqual((await all(kiran)).rows, []); const me = (await page(arjun, sid)).face.people.find((p) => p.me)!; assert.equal((await arjun.e.once('groupOut', { id: sid, who: me.id }) as On<'groupOut'>).me, true); ok(await arjun.e.groups({ step: 'leave', id: sid })); assert.match((await all(arjun)).rows[0].over!, /^You left/);
+});
+test('a stop at the very moment the other phone answers counts: the same number can no longer be said, on neither side', async () => {
+  for (const side of ['came', 'join'] as const) {
+    let let_in = 0, no = 0, answers!: () => void; const other = new Promise<void>((yes) => { answers = yes; }), yes = async () => { let_in++; return 'x'; }, link = linkOf(BASE, new Uint8Array(32), { from: 'Meera', shelf: 'Flat 402' });
+    const all = { all: () => [], invite: async () => ({ link, meeting: other.then(() => ({ digits: '123456', yes, no: async () => { no++; } })) }), join: () => other.then(() => ({ digits: '123456', yes, no: () => { no++; } })) } as unknown as Shelves, { step } = stepsOf({ shelves: async () => all, ctx: () => ({ groups: {} }) as never, mistake: assert.fail });
+    if (side === 'came') await step({ step: 'invite', id: 'x', base: BASE }); const waits = step(side === 'came' ? { step: 'came' } : { step: 'join', link, from: 'Arjun' }); await new Promise((r) => { setImmediate(r); }); await step({ step: 'stop' }); answers(); const b = await waits; assert.deepEqual([b.ok, b.digits], [false, undefined], side); assert.equal((await step({ step: 'same' })).ok, false); assert.deepEqual([let_in, no], [0, 1], `${side}: and the other phone hears it`);
+  }
 });
 test('with the switch off nothing leads to a page, and no step does anything', async () => {
   const t = new Town(), d = t.open(undefined, undefined, 'as it is'); for (const v of ['groups', 'shared'] as const) assert.deepEqual(await d.e.once(v, {}), { off: true }); for (const v of ['group', 'groupInvite'] as const) assert.deepEqual(await d.e.once(v, { id: 'x' }), { off: true }); assert.deepEqual(await d.e.once('groupOut', { id: 'x', who: 'y' }), { off: true });

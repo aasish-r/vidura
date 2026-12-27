@@ -758,7 +758,7 @@ const BREAKS = [
   ['a link goes on working after its page was left', 'packages/engine/src/groups.ts', 'const was = now; now = undefined; if (!was) return;', 'return; const was = now;', 'groups', 'never by a link whose page was left'],
   ['the words of a group are not looked up anew', 'packages/engine/src/groups.ts', 'if (!g || !t) return [];', 'if (!g || !t) return [{ group: on, title: \'\', letter: \'\', words: \'\', note: \'\', foot: \'\' }];', 'groups', 'stands in no old answer'],
   ['the switch does not hold the pages about groups', 'packages/engine/src/host.ts', 'if (o.shelves ?? SHELVES) c.groups', 'c.groups', 'groups', 'with the switch off'],
-  ['whoever stopped can still say that the digits are the same', 'packages/engine/src/groups.ts', 'if (now !== mine) return { ok: false, line: G.stopped }; mine.no', 'now = mine; mine.no', 'groups', 'never by a link whose page was left'],
+  ['whoever stopped can still say that the digits are the same', 'packages/engine/src/groups.ts', 'if (now !== mine) { void Promise.resolve(m.no()).catch(() => {}); return { ok: false, line: G.stopped }; }', 'now = mine;', 'groups', 'at the very moment'],
   ['a tap takes a thing from somebody', 'packages/engine/src/groups.ts', '(mine || !t.holder)', 'true', 'groups', 'from an empty app'],
   ['choosing the line that stands on top settles nothing', 'packages/engine/src/shelf.ts', 's.versions(id, f).length) c = s.settle', 'false) c = s.settle', 'groups', 'settles it for all'],
   ['a group that is over still takes things by a tap', 'packages/engine/src/groups.ts', 'open && !g.over &&', 'open &&', 'groups', 'who comes and who goes'],

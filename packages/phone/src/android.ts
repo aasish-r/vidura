@@ -1,6 +1,6 @@
 // The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
 import { b64url, unb64 } from './bytes.ts';
-import type { Agenda, Bytes, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
+import type { Agenda, Bytes, Drawer, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 import { facts, type Raw } from './readers.ts';
 
@@ -61,6 +61,14 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     canSeal: async () => (await call<{ leave: Leave }>('Keys', 'canSeal')).leave,
   };
 
+  const google: Drawer = {
+    ask: () => call('Google', 'ask'),
+    list: async () => (await call<{ ids: string[] }>('Google', 'list')).ids,
+    read: async (id) => (await call<{ text: string }>('Google', 'read', { id })).text,
+    write: async (text) => (await call<{ id: string }>('Google', 'write', { text })).id,
+    remove: async (id) => { await call('Google', 'remove', { id }); },
+  };
+
   const speech: Speech = {
     listen(on, ended, hints = []) {
       let over = false;
@@ -117,7 +125,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
   };
 
   return {
-    kind: 'android', save, keys, speech, passkeys: passkeysOver(sheet, host, also),
+    kind: 'android', save, keys, google, speech, passkeys: passkeysOver(sheet, host, also),
     async start() { const s = await call<{ opened: Opened; facts: number; database: string }>('Shell', 'start'); return { opened: s.opened, facts: s.facts, database: unb64(s.database) }; },
     on(tell) { const l = bridge.addListener('Shell', 'nudge', (n) => tell(n as Nudge)); return () => { void l.remove(); }; },
     inbox: {

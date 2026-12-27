@@ -20,6 +20,10 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['with Google as the way in a key on paper stands under You', 'packages/engine/src/answers/you.ts', '...(google ? [] :', '...(false ? [] :', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['with Google as the way in the bell asks for the key on paper', 'packages/engine/src/answers/bell.ts', "!!c.place.eight && c.place.own !== 'google'", '!!c.place.eight', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['with Google as the way in a lock or a key on paper is offered', 'packages/engine/src/answers/first.ts', "if (c.place.own === 'google')", 'if (false)', 'keys', 'where Google is the one way in, no page and no bell'],
+  ['a device that is shut out is not said to come in again with its Google account', 'packages/engine/src/answers/you.ts', 'byGoogle(c) ? L.keys.byGoogle.lost : L.keys.lost', 'L.keys.lost', 'keys', 'where Google is the one way in, no page and no bell'],
   ['a day that is none is taken for a day', 'packages/phone/src/google.ts', 'return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === day;', 'return !Number.isNaN(t);', '../phone/google', 'not of the right shape'],
   ['nobody hears with which number Google refused', 'packages/phone/src/google.ts', '{ no: r.status === 200 ? 0 : r.status }', '{ no: 0 }', '../phone/google', 'one page that does not come'],
   ['a browser\'s reading of Google stands beside the phone\'s', 'packages/engine/src/inbox.ts', 'if (google && [...c.s.haps()].some(', 'if (false && [...c.s.haps()].some(', 'calendar', 'where a phone brings the calendar'],
@@ -239,6 +243,10 @@ const BREAKS = [
   ['a sentence that was put back before "Only today" was taken back counts as put back after it', 'packages/engine/src/twins.ts', 'y.at > when && put(', 'put(', 'held', 'after "Only today" was'],
   ['after a month a sentence that is put back brings what "No" had replaced', 'packages/engine/src/twins.ts', "if (lifted.size) c.s.commit(", "if (false) c.s.commit(", 'held', 'more than a month ago'],
   ['a medicine that begins tomorrow is said to ring at an hour of today', 'packages/engine/src/doses.ts', '(out || quiet || begins)', '(out || quiet)', 'held', 'set anew in the evening'],
+  ['a payment on 3/4 is filed for one of the two', 'packages/assistant/src/paid-day.ts', 'return { could: days };', 'return { day: days[0] };', 'paid-day', 'asked once'],
+  ['a payment on a day to come goes a year back without a word', 'packages/assistant/src/paid-day.ts', '&& soon(days[0]) ?', '&& false ?', 'paid-day', 'comes again within weeks'],
+  ['the day of a payment is lost and becomes today', 'packages/assistant/src/turn.ts', "if (on && 'day' in on) d.when = { day: on.day };", '', 'paid-day', 'on the day that was said'],
+  ['what is still to pay is taken for paid', 'packages/assistant/src/paid-day.ts', ' || STILL.test(said)', '', 'paid-day', 'still to pay'],
   ['a week on Friday is this Friday', 'packages/assistant/src/says-when.ts', 'PHRASE.test(said)', 'false', 'day-phrases', 'is that day, whoever reads it'],
   ['3/4 is filed as the way of the country has it', 'packages/assistant/src/day-phrases.ts', 'return all.length > 1 ? { could: all }', 'return all.length > 1 ? { day: all[0] }', 'day-phrases', '3/4 is asked in every country'],
   ['the end of the month is filed as its last day', 'packages/assistant/src/day-phrases.ts', 'return x.length > 1 ? { could: x }', 'return x.length > 1 ? { day: x[0] }', 'day-phrases', 'two readings of a day'],
@@ -532,6 +540,7 @@ const BREAKS = [
   ['money for a plan in dollars makes every bare figure dollars', 'packages/engine/src/place.ts', "held = accountUnit(s);", "held = accountUnit(s) ?? s.things('line').find((t) => t.line!.kind === 'spend')?.line!.unit;", 'plan-money', 'two currencies are never added up'],
   ['two currencies of a plan are added up', 'packages/engine/src/answers/paid.ts', "by.get(e.unit!) ?? { n: 0, times: 0 }; by.set(e.unit!,", "by.get('INR') ?? { n: 0, times: 0 }; by.set('INR',", 'plan-money', 'two currencies are never added up'],
   ['a tablet is lost in the name of what was paid for', 'packages/assistant/src/for-plan.ts', "if (m && (/[,;:]|", "if (m && said === '' && (/[,;:]|", 'plan-money', 'a dose beside money is never lost'],
+  ['the words of a note go along with the next sentence', 'packages/engine/src/turns.ts', "it.role === 'note' ? 'Noted.'", "it.role === 'person' ? 'Noted.'", 'plan-money', 'the words of a note do not go along'],
   ['the words of a note go along with the next sentence', 'packages/engine/src/turns.ts', "it.role === 'note' ? 'Noted.'", "it.role === 'person' ? 'Noted.'", 'yes', 'a no ends what waited before it'],
   ['the coach looks at every goal right after the opening', 'packages/engine/src/host.ts', 'paced = false; const t = setTimeout(', 'paced = true; const t = setTimeout(', 'coach-step', 'right after an opening'],
   ['the coach is open for whoever has the word, although it is switched off', 'packages/engine/src/host.ts', "(COACH && isOpen('choices', said0()))", "isOpen('choices', said0())", 'coach-step', 'switched off for whoever has a vault'],
@@ -558,7 +567,6 @@ const BREAKS = [
   ['nobody is asked one in twenty', 'packages/engine/src/renewals.ts', 'check = may && stillAsk(', 'check = may && false && stillAsk(', 'renewals', 'one in twenty'],
   ['the guess stands in what a page gets', 'packages/engine/src/answers/bell.ts', '{ guess: L.guessSealed }', '{ guess: guessed(q)! }', 'renewals', 'written with the question'],
   ['what was let go by itself is on no list', 'packages/engine/src/renewals.ts', '[errand(c, x.name, x.h, x.t)]', '[]', 'renewals', 'decides by itself'],
-  ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "forPlans(noCount(read, said, h), said, h.me)", "forPlans(read, said, h.me)", 'who-meant', 'two to four can be one dose'],
   ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "counted1 = noCount(read, said, h)", "counted1 = read", 'who-meant', 'two to four can be one dose'],
   ['three tablets are the one that is due', 'packages/assistant/src/who-meant.ts', " || (countOf(said)?.n ?? 0) > 1)", ")", 'who-meant', 'two to four can be one dose'],
   ['"my Telma 40 tablet" is forty of them', 'packages/assistant/src/taken.ts', "if (n < 2 || named(front) || (/^\\d\\d/.test(x) && /^\\p{L}{4,}$/u.test(front) &&", "if (n < 2 || (false &&", 'who-meant', 'may look like'],

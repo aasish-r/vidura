@@ -55,6 +55,8 @@ test('a dose beside money is never lost in it', async () => {
 });
 test('the words of a note do not go along with the next sentence', async () => {
   const l = await life(); await l.say('Note: lunch with Zoya at the old mill', A('note', { what: 'lunch with Zoya at the old mill' })); l.sent.length = 0; await l.say('the plumber wants to be called', A('task', { what: 'call the plumber' })); assert.ok(l.sent.length); assert.doesNotMatch(l.sent.join(), /mill|lunch/i);
+  // The answer to a note that was put right says the new words, and they stay here as well.
+  const m = await life(); await m.say('Note: the blue tiles', A('note', { what: 'the blue tiles' })); await m.say('no, the green ones', correct('the green ones')); assert.deepEqual(m.notes(), ['the green ones']); m.sent.length = 0; await m.say('the plumber wants to be called', A('task', { what: 'call the plumber' })); assert.ok(m.sent.length); assert.doesNotMatch(m.sent.join(), /green|tiles/i);
 });
 test('an entry holds only what was said: what a reader makes up, or was told to write by a text from outside, is kept nowhere', async () => {
   const l = await life(); await l.say('thanks, call Asha tomorrow', spend('Zed Traders', ''), A('task', { what: 'call Asha', day: 'tomorrow' })); await l.say('ok good to know', spend('Zed Traders', '1800'), A('words', { what: 'ok good to know' })); assert.deepEqual(l.notes(), []); assert.equal(l.money(), 0);

@@ -786,6 +786,8 @@ const BREAKS = [
   ['two days that nothing joins are offered as one span', 'packages/assistant/src/own-part.ts', '|| (places.length > 1 && !JOINS.test(low[last.i - 1] ?? \'\'))', '', 'other-day', 'nothing joins stay apart'],
   ['"kal aur parson" is one day', 'packages/assistant/src/dose-off.ts', 'hindi(kal + 2, addDays(today, 2));', '', 'other-day', 'never offered for today'],
   ['"stop on Saturday" of one that begins is lost', 'packages/assistant/src/gate.ts', '.replace(LAST_DAY, \' until $<day>\')', '', 'other-day', 'asked with that day'],
+  ['an end that nobody can place takes the tablet away', 'packages/assistant/src/gate.ts', 'if (end && !namesOne(end)', 'if (false && !namesOne(end!)', 'other-day', 'an end that is a number of days'],
+  ['"stop after 5 days" is no last day', 'packages/assistant/src/gate.ts', ".replace(SO_LONG, ' for $<long>')", '', 'other-day', 'an end that is a number of days'],
   ['a stop puts a last day later', 'packages/assistant/src/dose-off.ts', 'if (!gone.length) return undefined;', '', 'dose-off', 'a last day that stands'],
   ['one of two hours takes the other with it', 'packages/engine/src/deeds.ts', '(r) => !at || r.rule!.at === at', '(r) => !!r', 'dose-off', 'one of two hours'],
   ['the strength in a name is a day', 'packages/assistant/src/dose-off.ts', '(x) => /\\d/.test(x) && mine.has(bare(x))', '(x) => !x', 'dose-off', 'the strength in a name'],

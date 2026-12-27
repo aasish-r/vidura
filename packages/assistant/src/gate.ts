@@ -106,6 +106,8 @@ export interface Apart {
 const WITHOUT = /[,;]?\s*(?<!\p{L})(?:except|excluding|but not|other than|apart from|excepto|salvo|exceto|sauf|außer|ausser|aber nicht|tranne|eccetto)(?!\p{L})[^,;]*\d[^,;]*/iu;
 /** A day that is taken out is not left out by a medicine's rule yet. It is named as not understood, and is never offered as the day itself. */
 export function takenApart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
+  const text = said.trim().replace(/[.!]+$/, ''), end = LAST_DAY.test(text) || SO_LONG.test(text) ? undefined : SOME_END.exec(text)?.[0].replace(/^[,;\s]*(?:(?:and|then|but|i)\s+)*/iu, '');
+  if (end && !namesOne(end) && !namedIn(end, medicines).length) { const g = takenApart(text.slice(0, text.length - SOME_END.exec(text)![0].length), today, medicines, names); return { ...g, over: [g.over, end].filter(Boolean).join(', ') }; }
   const but = WITHOUT.exec(said), tail = but?.[0].replace(/^[,;\s]+|[\s.!]+$/g, ''); if (!but || !tail || !placesIn(tail, today).places.length || /\d ?(?:[ap]\.?m\b|baje|o'?clock)|\d:\d\d/i.test(tail)) return apart(said, today, medicines, names);
   const g = apart(`${said.slice(0, but.index)}${said.slice(but.index + but[0].length)}`, today, medicines, names); return { ...g, over: [tail, g.over].filter(Boolean).join(', ') };
 }
@@ -116,9 +118,14 @@ const ON_TERMS = /(?<!\p{L})(?<no>do not|don['’]?t|never|(?:must|should) (?:no
 /** "Start Metformin tomorrow at 8 pm": from then on, and not once. */
 const BEGUN = /^(?:start|begin)(?: (taking|giving|with))? (?!from |on |at |it |again)((?:(?!(?<!\p{L})(?:again|tomorrow|from)(?!\p{L})).)+?)(?: (?:on )?(tomorrow|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?!\p{L})|(?= (?:at )?\d))/iu;
 /** "Start Prednisolone 8 am, stop on Saturday": of one that begins, the stop is its last day. It is asked with that day and its date, as "until Saturday" is (#167). Only behind an hour, and only at the end. */
-const LAST_DAY = /(?<=^(?:please )?(?:take|give|start|begin)(?!\p{L}).*\d.*?)(?:\s*[,;]\s*(?:and |then |and then )?|\s+(?:and then|and|then)\s+)(?:i )?(?:stop|end|finish)(?: (?:it|taking it))? (?:on |after )?(?<day>(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:the )?\d{1,2}(?:st|nd|rd|th)?(?: (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*))$/iu;
+const BEGINS = String.raw`(?<=^(?:please )?(?:i )?(?:take|give|start|begin)(?!\p{L}).*\d.*?)(?:\s*[,;]\s*(?:and |then |and then |but )?|\s+(?:and then|and|then|but)\s+)(?:i )?(?:stop|end|finish)(?: (?:it|taking it))?`;
+const LAST_DAY = new RegExp(String.raw`${BEGINS} (?:on |after )?(?<day>(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:the )?\d{1,2}(?:st|nd|rd|th)?(?: (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*))$`, 'iu');
+/** "Stop after 5 days" is "for 5 days". */
+const SO_LONG = new RegExp(String.raw`${BEGINS} after (?<long>(?:\d{1,3}|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?))$`, 'iu');
+/** "Stop after 5 tablets", "stop when the strip is over", "stop if my stomach hurts": an end that no day is known for. It is no refusal of the tablet, so it is asked about, and the end is named as not understood. */
+const SOME_END = new RegExp(String.raw`${BEGINS} (?:after|when|once|if|as soon as) [^,;.]+$`, 'iu');
 function apart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
-  let rest = ((x) => inPlace(x)?.said ?? x)(withoutAsking(clocked(said.trim()).replace(/[.!]+$/, ''))).replace(BEGUN, (_, how: string | undefined, what: string, day: string | undefined) => `${/giv/i.test(how ?? '') ? 'Give' : 'Take'} ${what}${day ? ` from ${day}` : ''}`).replace(LAST_DAY, ' until $<day>'), step: number | undefined, last: number | undefined, once: Day | undefined;
+  let rest = ((x) => inPlace(x)?.said ?? x)(withoutAsking(clocked(said.trim()).replace(/[.!]+$/, ''))).replace(BEGUN, (_, how: string | undefined, what: string, day: string | undefined) => `${/giv/i.test(how ?? '') ? 'Give' : 'Take'} ${what}${day ? ` from ${day}` : ''}`).replace(LAST_DAY, ' until $<day>').replace(SO_LONG, ' for $<long>'), step: number | undefined, last: number | undefined, once: Day | undefined;
   if (hoursSaid(rest).length === 1 && !medicines.some((m) => m.at && namedIn(rest, [m]).length)) {
     rest = owned(rest.replace(KEPT, (x) => (/optional/i.test(x) ? ' ' : new RegExp(`[,;]|${AND}`, 'iu').test(rest) ? x : /giving$/i.test(x) ? 'give' : ' ')), names).replace(/\s+/g, ' ').trim();
     const on = ON_TERMS.exec(rest), x = on?.groups; if (on && x) { const g = apart(`${rest.slice(0, on.index)}${x.verb}${x.mid}${x.tail.replace(/^[\s,;]*(?:(?:but|and) )?(?:give|take) (?:it|them)(?= )/iu, '')}`, today, medicines, names); return { ...g, over: [`${x.no} … ${x.terms}`, g.over].filter(Boolean).join(', ') }; }

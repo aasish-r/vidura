@@ -14,5 +14,5 @@ export async function elsewhere(text: string, h: Hands, v: Voice, keep: string):
   const a = await answered(text, { ...h, me: { ...h.me, dry: true, tap: undefined, asked: undefined }, commit: async () => ({ change: '' }), send }).catch(() => undefined), sent = a?.sent ?? [];
   if (a?.state === 'care' || a?.care) return { ...care(keep, h, v), sent };
   // The reader could not be reached: the sentence waits, and is asked about danger when it can (again.ts).
-  return { ...nothing(keep), abroad: true, sent, line: [say('englishFirst', {}, quiet), ...(nearOne(text, h.me) ? [say('ringsAsBefore', {}, quiet)] : [])].join(' '), ...(away && a?.again ? { again: true as const } : {}), ...(a?.near ? { near: true as const, ...nearSays(text, theirVoice(h.me.address, text)) } : {}) };
+  return { ...nothing(keep), abroad: true, sent, line: [say(a?.near ? 'englishKept' : 'englishFirst', {}, quiet), ...(nearOne(text, h.me) ? [say('ringsAsBefore', {}, quiet)] : [])].join(' '), ...(away && a?.again ? { again: true as const } : {}), ...(a?.near ? { near: true as const, ...nearSays(text, theirVoice(h.me.address, text)) } : {}) };
 }

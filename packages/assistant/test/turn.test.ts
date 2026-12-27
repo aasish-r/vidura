@@ -224,7 +224,7 @@ test('"Of what?" and the answer are read as one question', async () => {
   assert.match(a.line!, /do not choose them/); assert.match(m.sent[0].input.said!, /^is it ok to take 3 at once, crocin\?$/); assert.equal(a.keep, 'Crocin.');
   const g = new Engine({ understand: reading(['choice', { what: '3 mangoes at once' }]) }); let q = ''; g.more = { futures: async (x) => { q = x.what; return null; } }; await run('mangoes', g, { asked }); assert.equal(q, '3 mangoes at once');
   assert.equal((await run('these', new Engine(), { asked })).question?.text, 'Of what?'); assert.equal((await run('never mind', new Engine(), { asked })).line, 'Kept.');
-  const other = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }]) }); assert.equal((await run('Paid 600 for dinner with Asha last night', other, { asked })).line, '₹600, dinner, today.');
+  const other = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }]) }); assert.equal((await run('Paid 600 for dinner with Asha last night', other, { asked })).line, '₹600, dinner, yesterday.');
 });
 test('a choice with a thing in it is not asked about', async () => {
   for (const [s, what] of [['can i take another cab', 'another cab'], ['should i take the blue ones back to the shop', 'take the blue ones back to the shop'], ['take two days off?', 'two days off'], ['can i have friday off', 'friday off'], ['can i have 3 mangoes at once', '3 mangoes'], ['Give Kiran 5,000?', 'give Kiran 5,000'], ['do cake le lu kya', 'do cake'], ['¿compro tres camisas?', 'tres camisas']]) {

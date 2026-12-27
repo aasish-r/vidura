@@ -1,4 +1,5 @@
 // Is Google's calendar offered in this browser? In a file of its own, because the page "What Vidura reads" asks, and the rest (google.ts) is only fetched when somebody goes there.
+import { signal } from '@preact/signals';
 import { demoAt } from './keep.ts';
 
 const head = demoAt === null && 'document' in globalThis && !('Capacitor' in globalThis) ? document.querySelector<HTMLMetaElement>('meta[name=google-calendar]') : null, at = head?.dataset.at ?? '';
@@ -10,6 +11,11 @@ export const mayTry = (): void => { try { localStorage.setItem(TRY, 'yes'); } ca
 export const given: string = at && at === location.origin ? head!.content : '';
 /** Empty: nothing offers it. */
 export const client: string = head?.dataset.for === 'all' || trying() ? given : '';
+/** What a reading came to waits here for the page after it. Asked before google.ts is fetched, which nobody else needs. */
+export const SAID = 'google-came';
+export const saidWaits = (): boolean => { try { return !!client && !!sessionStorage.getItem(SAID); } catch { return false; } };
+/** This page came back from Google and is about to be loaded afresh. It offers nothing, and what is to be said is for the page after it. */
+export const passing = signal(false);
 
 // ---- the way in (issue 171). Where this is set, Google is the only way in that anybody sees.
 /** The app's own trials on an emulator, where no Google is, begin with the ways from before. It is said on the device itself, opens nothing and protects nothing: the locks of those ways are what they were. */

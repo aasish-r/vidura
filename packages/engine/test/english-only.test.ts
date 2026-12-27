@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { english } from '@vidura/assistant';
 import { createEngine } from '../src/host.ts';
+import { replyOf } from '../src/reply.ts';
 import { sentOf } from '../src/went.ts';
 
 /** `heard`: every text that went to a model. */
@@ -41,7 +42,7 @@ test('no other job goes out for it: none looks into the records, and none words 
 });
 test('without a yes to the AI nothing goes out, and our own lists decide', async () => {
   const l = await life([{ do: 'care' }], [], false), t = await l.say('Ich mag nicht mehr aufstehen und es soll ein Ende haben mit mir'); assert.equal(t.line, LINE); assert.equal(t.unread, undefined, 'and no button offers to read it'); assert.deepEqual(l.heard, []);
-  const w = await l.say('ghar mein phir wahi marne ki baat'); assert.equal(w.line, LINE); assert.ok(w.near, 'a weighty word: the way to the page stands beside it'); assert.equal((await l.say('quiero morir')).state, 'care'); assert.deepEqual(l.heard, []);
+  const w = await l.say('ghar mein phir wahi marne ki baat'); assert.equal(w.line, 'I work in English for now. Your words are kept.', 'and not in Notes, where somebody else could read it'); assert.ok(!(await l.e.once('notes', {})).items.some((x) => x.id === w.id)); assert.ok(w.near, 'a weighty word: the way to the page stands beside it'); assert.equal((await l.say('quiero morir')).state, 'care'); assert.deepEqual(l.heard, []);
 });
 test('when the reader cannot be reached the sentence waits, and danger in it is noticed as soon as it can', async () => {
   for (const [act, state] of [['care', 'care'], ['task', 'kept']] as const) {
@@ -49,7 +50,7 @@ test('when the reader cannot be reached the sentence waits, and danger in it is 
     const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => (asked++, there ? { ok: true, out: { acts: [{ do: act, what: 'x', gloss: '', who: '', amount: '', day: act === 'care' ? '' : 'today', time: '', until: '', repeat: '' }], unsure: 'none' } } : { ok: false, why: 'offline' }) } as never);
     await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('Ich mag nicht mehr aufstehen und es soll ein Ende haben mit mir'); await e.idle(); assert.equal((await e.once('turn', { id: t.id })).line, LINE);
     const later = async (n: number) => { now += 3 * 3600_000; e.tick(); for (let i = 0; i < 400 && (asked < n || [...e.store.haps()].some((h) => (h.reply as { state?: string } | undefined)?.state === 'reading')); i++) await new Promise((r) => { setTimeout(r, 5); }); await e.idle(); await new Promise((r) => { setTimeout(r, 20); }); assert.equal(asked, n); };
-    await later(2); assert.equal((await e.once('turn', { id: t.id })).line, LINE, 'a second try that fails changes nothing'); there = true; await later(3); const after = await e.once('turn', { id: t.id }); assert.equal(after.state, state, act); if (state === 'kept') assert.equal(after.line, LINE); assert.ok(![...e.store.things('task')].length);
+    await later(2); assert.equal((await e.once('turn', { id: t.id })).line, LINE, 'a second try that fails changes nothing'); there = true; await later(3); const after = replyOf(e.store.get(t.id) as never)!; assert.equal(after.state, state, act); if (state === 'kept') assert.equal(after.line, LINE); assert.ok(![...e.store.things('task')].length);
   }
 });
 test('a secret is caught in every language', async () => { for (const said of ['mera ATM pin 4471 hai yaad rakhna', 'mera pan AAAPZ1234C likh lo']) { const l = await life(), t = await l.say(said); assert.equal(t.state, 'stopped', said); assert.deepEqual(l.heard, []); assert.ok(!JSON.stringify(l.e.store.snapshot()).includes('4471') && !JSON.stringify(l.e.store.snapshot()).includes('AAAPZ1234C')); } });

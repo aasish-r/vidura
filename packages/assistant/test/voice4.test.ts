@@ -82,11 +82,12 @@ test('an everyday sentence with a code, a pin or a password in it is left alone'
 });
 
 // ---- Languages
+/** Lines that came after the owner's word of 27 December 2026: English first, and other languages later (#183). They are said in English everywhere. */
+const SINCE = new Set(['detailLeft', 'englishFirst', 'englishKept', 'ringsAsBefore']);
 const TURN: LineKey[] = Object.keys(ABROAD) as LineKey[];
 test('every line that a turn can say, and every cost, is there in each language we claim', async () => {
   const fs = await import('node:fs'), said = new Set(['turn', 'answered', 'speak', 'costs', 'confirm'].flatMap((f) => [...fs.readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8').matchAll(/\bsay\(([^)]*?)['"](\w+)['"](?: : ['"](\w+)['"])?/g)].flatMap((m) => [m[2], m[3]]).filter((k): k is string => Boolean(k) && k in LINES)));
-  assert.ok(said.size > 70); said.delete('englishFirst'); said.delete('ringsAsBefore');      // said in English alone (#183)
-  for (const k of said) assert.ok(TURN.includes(k as LineKey), `${k} is missing in abroad.ts`); for (const k of Object.keys(COSTS)) assert.ok(k in COSTS_ABROAD, k);
+  assert.ok(said.size > 70); for (const k of said) assert.ok(SINCE.has(k) || TURN.includes(k as LineKey), `${k} is missing in abroad.ts`); for (const k of Object.keys(COSTS)) assert.ok(k in COSTS_ABROAD, k);
   const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
   for (const [k, row, en] of [...Object.entries(ABROAD).map(([k, r]) => [k, r, (k in LAB_WORDS ? LAB_WORDS[k as keyof typeof LAB_WORDS] : LINES[k as LineKey]).en] as const), ...Object.entries(COSTS_ABROAD).map(([k, r]) => [k, r, COSTS[k as keyof typeof COSTS].en] as const)]) { assert.equal(row.length, CLAIMED.length, k); for (const s of row) { assert.ok(s.trim(), k); assert.doesNotMatch(/^untold(Bare)?$/.test(k) ? s.replace(';', ',') : s, /[!;—–]|\p{Extended_Pictographic}/u, k); if (k !== 'rereadChanged') assert.equal(slots(s), slots(en), `${k}: ${s}`); } }
 });

@@ -13,6 +13,10 @@ export function leftBehind(whole: string, acts: Act[], today: Day, { placesIn, T
   const cover = (r: RegExp) => { for (const m of said.matchAll(r)) for (const [i, t] of ts.entries()) if (t.from >= m.index && t.to <= m.index + m[0].length) time.add(i); };
   // "On the last day of every month": the day-reader has it (days-said.ts), and it is no part of the thing.
   if (acts.some((a) => a.repeat === 'monthly')) cover(/(?<!\p{L})(?:(?:on|at|am|no|en) )?(?:(?:the|el|le|il|o) |l['’])?(?:(?:last|final|first|[uú]ltimo|dernier|premier|letzten|ersten|primer|primeiro|primo|aa?khi?ri|pehli) (?:day|date|d[ií]a|jour|tag|giorno|din|tareekh|tarikh)|(?:first|end)(?= of (?:every|each) month))(?!\p{L})/giu);
+  // "Once a month": the reader has it as every month, and "month" is no word that it left out (#160).
+  if (acts.some((a) => a.repeat)) cover(/(?<!\p{L})(?:(?:once|one time) (?:an?|per|in an?|every) (?:day|week|month|year)|(?:twice|thrice|(?:two|three|four|five|six|[2-6]) (?:times|days)) (?:an?|per|in a|every|each) week)(?!\p{L})|\d[\d,.]*(?: ?(?:k|lakhs?|rs|rupees|euros?|eur|inr|[₹€£]))? (?:an?|per) (?:week|month|year)(?!\p{L})/giu);
+  // "22,000" is one figure, and the reader has it as the sum.
+  for (const m of said.matchAll(/\d+(?:[,.]\d+)+/g)) if (acts.some((a) => a.amount.replace(/\D/g, '') === m[0].replace(/\D/g, ''))) for (const [i, t] of ts.entries()) if (t.from >= m.index && t.to <= m.index + m[0].length) time.add(i);
   for (const p of placesIn(said, today).places) for (let i = p.i; i <= p.end; i++) time.add(i);
   cover(/(?:(?<!\p{L})(?:at|by|um|gegen|a las?|às|as|à|alle|vers|les|half past|quarter (?:past|to)) )?\d{1,2}(?:[:.]\d{2})?(?: ?(?:am|pm|a\.m|p\.m|o'?clock|baje|uhr|h|hrs))?(?!\p{L})(?! (?:days?|weeks?|months?|years?|times))/giu); cover(new RegExp(TOO.source, 'giu')); cover(/(?<!\p{L})(?:every|each|har|cada|jeden?|jede[ns]?|tous les|toutes les|todos? os|todas? as|todos? los|todas? las|ogni|tutti i|chaque)(?: (?:other|second|third|single|\d+|two|three|four|six))? \p{L}+/giu);
   for (const [i, t] of ts.entries()) if (partOf(t.w) || daySaid(t.w) || daySaid(t.w.replace(/s$/, '')) || TOO.test(t.w) || /^(?:roz|rozana|rozaana|pratidin)$/.test(t.w)) time.add(i);
@@ -48,3 +52,9 @@ export function whenUnread(said: string, what: string, whenLeft: typeof import('
   const t = said.normalize('NFC').replace(/(?:,? (?:at|by))? \d{1,2}(?:[:.]\d{2})? ?(?:[ap]\.?m\b\.?|o['’]clock)|,? at \d{1,2}(?::\d{2})?(?!\d)/giu, '').replace(/[.!]+$/, '');
   return (ANOTHER.test(t) && !ANOTHER.test(what)) || (whenLeft({ what: t }) === 'day' && !whenLeft({ what }));
 }
+/** "Twice a week", "three times a week": it is understood, and what is missing is which days. */
+export const perWeek = (odd: string): boolean => /^(?:twice|thrice|(?:two|three|four|five|six|[2-6]) (?:times|days)) (?:a|per|in a|every|each) week$/i.test(odd);
+/** "Tuesday and Friday", as the answer to that. */
+export function daysTold(text: string, today: Day, rhythmIn: typeof import('./days-said.ts').rhythmIn): number[] | undefined { const x = rhythmIn(text.replace(/[.!]+$/, ''), today); return x?.on && !x.odd && !x.from && !x.until && !x.rest ? x.on : undefined; }
+/** "500 a month", "5,000 rupees a year" beside a sum that was read: every month. "Twice a month" has no sum in front of it. */
+export const perSum = (said: string): string => said.replace(/(?<=\d(?: ?(?:k|lakhs?|rs|rupees|euros?|eur|inr|[₹€£]))? )(?:an?|per) (?=(?:week|month|year)(?!\p{L}))/giu, 'every ');

@@ -63,6 +63,10 @@ test('a stop at the very moment the other phone answers counts: the same number 
     if (side === 'came') await step({ step: 'invite', id: 'x', base: BASE }); const waits = step(side === 'came' ? { step: 'came' } : { step: 'join', link, from: 'Arjun' }); await new Promise((r) => { setImmediate(r); }); await step({ step: 'stop' }); resolve(undefined); const b = await waits; assert.deepEqual([b.ok, b.digits], [false, undefined], side); assert.equal((await step({ step: 'same' })).ok, false); assert.deepEqual([let_in, no], [0, 1], `${side}: and the other phone hears it`);
   }
 });
+test('whoever begins anew with Google goes from their groups first, and what they added stays with the others', async () => {
+  const t = new Town(); let wiped = 0; t.wipe = async () => { wiped++; return true; }; const meera = await t.person(), arjun = await t.person(), id = ok(await meera.e.groups({ step: 'make', name: 'Flat 402', from: 'Meera' })).id!; await lets(meera.e, arjun.e, id, 'Arjun'); await t.say(arjun, 'Add milk to the flat list'); await t.round(meera, arjun);
+  const d = await arjun.e.run({ do: 'clearOld', sure: true } as never); assert.ok(d.ok, JSON.stringify(d)); assert.equal(wiped, 1); await t.round(meera); const g = await page(meera, id); assert.deepEqual([g.face.who, g.rows.map((r) => [r.name, r.note.split(',')[0]])], ['only you so far', [['Milk', 'Arjun']]]);
+});
 test('with the switch off nothing leads to a page, and no step does anything', async () => {
   const t = new Town(), d = t.open(undefined, undefined, 'as it is'); for (const v of ['groups', 'shared'] as const) assert.deepEqual(await d.e.once(v, {}), { off: true }); for (const v of ['group', 'groupInvite'] as const) assert.deepEqual(await d.e.once(v, { id: 'x' }), { off: true }); assert.deepEqual(await d.e.once('groupOut', { id: 'x', who: 'y' }), { off: true });
   assert.equal((await d.e.groups({ step: 'make', name: 'Flat', from: 'Meera' })).ok, false); assert.equal((await d.e.run({ do: 'letGo', group: 'x' })).ok, false); assert.equal(t.wire.length, 0);

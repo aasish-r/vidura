@@ -11,15 +11,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import jsQR from 'jsqr';
-import { LAPTOP, later, missing, moment, PEOPLE, SECOND, self, shows } from './people.mjs';
+import { LAPTOP, later, missing, moment, PEOPLE, READS, SECOND, self, shows } from './people.mjs';
 
 const here = import.meta.dirname, root = path.resolve(here, '../..'), [what, name, ...more] = process.argv.slice(2), flag = (f) => { const i = more.indexOf(`--${f}`); return i < 0 ? undefined : more[i + 1] ?? true; };
 if (!['open', 'close'].includes(what) || !Object.hasOwn(PEOPLE, name ?? '')) { console.log(`open or close, and one of: ${Object.keys(PEOPLE).join(' ')}`); process.exit(1); }
 const laptop = more.includes('--laptop'), address = path.join(tmpdir(), `vidura-persona-${name}.sock`);
 const ask = (words) => new Promise((yes, no) => { const q = http.request({ socketPath: address, method: 'POST' }, (r) => { let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => yes({ ok: r.statusCode === 200, text: t })); }); q.on('error', no); q.end(JSON.stringify(words)); });
 if (what === 'close') { const r = await ask(['close!']).catch(() => ({ ok: false, text: `${name} is not on the stage.` })); console.log(r.text); process.exit(r.ok ? 0 : 1); }
-// What was filed was read through "Give me everything", which left the app on 25 December. A week that nobody can judge afterwards is not begun.
-if (!process.env.WITHOUT_RECORDS) { console.log('The stage cannot be played for now: "Give me everything" is out of the app, and with it the only way to what was filed. See README.md.'); process.exit(1); }
 if (await ask(['clock']).then(() => true, () => false)) { console.log(`${name} is on the stage already. Close first.`); process.exit(1); }
 
 const who = { ...PEOPLE[name], ...(laptop ? LAPTOP : {}) }, away = flag('at'), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -34,13 +32,15 @@ q.on('error', () => { console.log('The phone is off.'); process.exitCode = 1; })
 
 let world, base; const control = async (n, m = '') => { const r = await fetch(`http://localhost:${base + 10}/${n}/${encodeURIComponent(m)}`); if (!r.ok) throw new Error(await r.text()); return r.json(); };
 let site, invite, ahead = 0;
+/** Google is the one way in, as online. `--before`: with the ways from before it, which are still in the app and switched off. */
+const google = !away && !more.includes('--before'), APP = '1234-stage.apps.googleusercontent.com';
 if (away) { site = away.replace(/\/$/, ''); invite = flag('invite'); if (!invite) { console.log('Everybody needs an invite of their own: --invite CODE'); process.exit(1); } } else {
   if (!existsSync(path.join(root, 'apps/web/dist/index.html'))) { console.log('Build it first: cd apps/web && npx vite build'); process.exit(1); }
   base = 4300 + 20 * Object.keys(PEOPLE).indexOf(name);
   world = spawn('node', ['e2e/world/world.mjs'], { cwd: path.join(root, 'apps/web'), env: { ...process.env, WORLD: `${base}`, ...(flag('model') ? { MODEL: flag('model') } : {}) }, stdio: 'ignore' });
   world.on('exit', (code) => { if (code) console.log(`Their world ended by itself (${code}).`); });
   for (let i = 0; ; i++) { if (await control('ready').then(() => true, () => false)) break; if (i > 120 || world.exitCode !== null) { console.log('Their world did not start.'); process.exit(1); } await wait(500); }
-  site = `http://localhost:${base + 11}`; ahead = moment(who.opens, who.zone) - Date.now(); await control('ahead', ahead); invite = await control('invite');
+  site = `http://localhost:${base + 11}`; ahead = moment(who.opens, who.zone) - Date.now(); await control('ahead', ahead); invite = await control('invite'); if (google) await control('google', APP);
 }
 const now = () => Date.now() + ahead;
 
@@ -52,6 +52,29 @@ const PASSKEYS = { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'inter
 // Their phone holds the app's own files (apps/web/src/sw.ts), so it opens and reads without a connection too. That helper is shut out here, because no clock can be moved behind it. So the stage hands out the same files.
 // It is a little kinder than a real phone: there the files are held some seconds after the very first opening, and whoever loses the connection before that is not read. Nobody here loses it that early.
 const HELD = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }; let head = {};
+/** Their Google account: which keys lie in Vidura's hidden folder there. It is invented, and both of its addresses are played here (as in apps/web/e2e/world/google-way.spec.ts), so nothing of this ever reaches Google. Every device of theirs has the same account. */
+const folder = new Map(), leaves = new Set(); let filed = 0;
+const called = `${name[0].toUpperCase()}${name.slice(1)}`, plain = (body) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Google account</title><body style="font:16px/1.5 sans-serif;margin:24px">${body}</body></html>`;
+async function account(context, d) {
+  await context.route('https://accounts.google.com/**', async (route) => {
+    if (d.off) { await route.abort('internetdisconnected'); return; }
+    const q = new URL(route.request().url()).searchParams, token = `leave-${++filed}`, to = (m) => `${q.get('redirect_uri')}#${new URLSearchParams({ state: q.get('state'), ...m })}`, yes = to({ access_token: token, token_type: 'Bearer', expires_in: '3599', scope: q.get('scope') }), no = to({ error: 'access_denied' }); leaves.add(token);
+    if (q.get('prompt') === 'none') { await route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(to({ error: 'interaction_required' }))})</script>` }); return; }
+    const goes = (u) => `onclick="location.href='${u}'" style="display:block;font:inherit;padding:12px 16px;margin:12px 0"`;
+    await route.fulfill({ contentType: 'text/html', body: plain(`<h1 style="font-size:22px">Choose an account</h1><p>to continue to Vidura</p><p>Vidura will be able to see, create and delete its own configuration data in your Google Drive.</p><button ${goes(yes)}>${called}</button><button ${goes(no)}>Cancel</button>`) });
+  });
+  await context.route('https://www.googleapis.com/**', async (route) => {
+    const q = route.request(), u = new URL(q.url()), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': '*' };
+    if (d.off) { await route.abort('internetdisconnected'); return; }
+    if (q.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return; }
+    if (!leaves.has((q.headers().authorization ?? '').replace('Bearer ', ''))) { await route.fulfill({ status: 401, headers, body: '' }); return; }
+    if (q.method() === 'POST') { const id = `file${++filed}`; folder.set(id, /\{"v":1[^}]*\}/.exec(q.postData())[0]); await route.fulfill({ headers, json: { id } }); return; }
+    const one = /\/files\/(.+)$/.exec(u.pathname)?.[1];
+    if (one && q.method() === 'DELETE') { folder.delete(one); await route.fulfill({ status: 204, headers }); return; }
+    if (one) { await route.fulfill(folder.has(one) ? { headers, contentType: 'application/json', body: folder.get(one) } : { status: 404, headers, body: '' }); return; }
+    await route.fulfill({ headers, json: { files: [...folder.keys()].reverse().map((id) => ({ id })) } });
+  });
+}
 /** One thing with a screen. `door`: where it reaches the service. A browser keeps the records of each address apart, so another door is another device. */
 async function device(as, door) {
   const context = await browser.newContext({ viewport: as.size, locale: as.locale, timezoneId: as.zone, colorScheme: as.dark ? 'dark' : 'light', reducedMotion: 'reduce', serviceWorkers: 'block', acceptDownloads: true, ...(as.agent ? { userAgent: as.agent } : {}), ...(as.device === 'phone' ? { hasTouch: true, isMobile: true } : {}) });
@@ -92,14 +115,15 @@ async function device(as, door) {
     if (away || !/^(worker|pdf-thread)-/.test(file)) { await r.continue(); return; }
     const o = await r.fetch(); await r.fulfill({ response: o, body: `import './__clock.js';\n${await o.text()}` });
   });
-  page.on('response', (r) => { if (!d.off && r.request().isNavigationRequest() && r.ok() && r.url().startsWith(`${d.site}/`)) head = r.headers(); });
+  page.on('response', (r) => { if (!d.off && r.request().isNavigationRequest() && r.ok() && r.url().startsWith(`${d.site}/`)) { head = r.headers(); if (/^\/(i|g)?$/.test(new URL(r.url()).pathname)) void r.text().then((t) => { d.first = t; }, () => {}); } });
   const held = async (r) => {
-    const asked = new URL(r.request().url()).pathname, name = ['/', '/i', '/link'].includes(asked) ? '/index.html' : asked, at = path.join(root, 'apps/web/dist', name), kind = HELD[path.extname(name)];
+    const asked = new URL(r.request().url()).pathname, name = ['/', '/i', '/link', '/g'].includes(asked) ? '/index.html' : asked, at = path.join(root, 'apps/web/dist', name), kind = HELD[path.extname(name)];
     if (r.request().method() !== 'GET' || !kind || name.includes('..') || !existsSync(at)) { await (/__clock/.test(asked) ? r.fallback() : r.abort('internetdisconnected')); return; }
-    const body = readFileSync(at), clock = /^\/assets\/(worker|pdf-thread)-/.test(name) ? "import './__clock.js';\n" : '', { 'content-length': _, 'content-encoding': __, ...rest } = kind === 'text/html' ? head : {};
+    const body = name === '/index.html' && d.first ? Buffer.from(d.first) : readFileSync(at), clock = /^\/assets\/(worker|pdf-thread)-/.test(name) ? "import './__clock.js';\n" : '', { 'content-length': _, 'content-encoding': __, ...rest } = kind === 'text/html' ? head : {};
     await r.fulfill({ headers: { ...rest, 'content-type': kind }, body: Buffer.concat([Buffer.from(clock), body]) });
   };
   if (!away) await context.route((u) => d.off && u.href.startsWith(`${d.site}/`), held);
+  if (google) await account(context, d);
   if (!away) await context.addInitScript(clockAt(ahead));
   return d;
 }
@@ -123,7 +147,10 @@ let shownKey = '';
 async function see(does, more) {
   for (let i = 0; i < 20 && await page.locator('[aria-busy=true]').count().catch(() => 0); i++) await wait(150);
   const key = page.locator('[data-paper]'); if (await key.count().catch(() => 0)) shownKey = await key.textContent().catch(() => null) ?? shownKey;
-  const text = await reader(), lines = text.split('\n').map((l) => l.trim()), fresh = lines.filter((l) => !hand.heard.has(l)), read = fresh.join(' ').replace(/^- \w+|[":\-[\]]/g, ' ').split(/\s+/).filter(Boolean).length; hand.heard = new Set(lines); if (/"Lock it"/.test(text)) offered = true;
+  // An empty page is waited out, as a person would, and its seconds are theirs. They are measured on this machine and not on a real phone.
+  const from = Date.now(); let text = await reader(); while (!text.trim() && Date.now() - from < 30_000) { await wait(250); text = await reader(); }
+  const empty = (Date.now() - from) / 1000; if (empty > 1.5) { spent += empty; hand.happened.push(`The page was empty for ${Math.round(empty)} seconds.`); }
+  const lines = text.split('\n').map((l) => l.trim()), fresh = lines.filter((l) => !hand.heard.has(l)), read = fresh.join(' ').replace(/^- \w+|[":\-[\]]/g, ' ').split(/\s+/).filter(Boolean).length; hand.heard = new Set(lines); if (/"Lock it"/.test(text)) offered = true;
   // Only what is new is read. The rest was read before.
   spent += read / who.reads;
   await wayOn(does, text, read);
@@ -136,9 +163,9 @@ async function see(does, more) {
   return [`${shows(now(), who.zone)}. You have been at it for ${minute()}.${hand.off ? ' No connection.' : ''}${devices.length > 1 ? ` You hold ${hand === first ? 'your old phone' : SECOND[name].kind}.` : ''}`, ...also, ...aloud.map((t) => `Said aloud: ${t}`), ...(field ? [`${hand.as.device === 'phone' ? 'The keyboard has come up from below (it is not in the picture), and the' : 'The'} cursor stands in "${field}". You can type now.`] : []), same ? 'Nothing you can hear has changed.' : text || 'Nothing is there.', `Picture: pictures/${picture}`].join('\n');
 }
 const TAPPED = ['button', 'link', 'textbox', 'checkbox', 'radio', 'searchbox', 'tab', 'switch', 'menuitem', 'combobox'];
-/** Where a finger would really meet it: in its middle, or higher or lower where the middle is covered. Nobody taps what lies under something else or outside the screen. */
+/** Where a finger would really meet it (of words that go over two lines, the longer line): in its middle, or higher or lower where the middle is covered. Nobody taps what lies under something else or outside the screen. */
 const open = (e) => e.evaluate((el) => {
-  if (el.closest('[inert]')) return null; const b = el.getBoundingClientRect(), x = b.left + b.width / 2;
+  if (el.closest('[inert]')) return null; const b = [...el.getClientRects()].sort((p, q) => q.width * q.height - p.width * p.height)[0] ?? el.getBoundingClientRect(), x = b.left + b.width / 2;
   for (const part of [0.5, 0.25, 0.75]) {
     const y = b.top + b.height * part; if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
     const hit = document.elementFromPoint(x, y); if (hit && (el.contains(hit) || [...(el.labels ?? [])].some((l) => l.contains(hit)) || (hit.contains(el) && hit !== document.body && hit !== document.documentElement))) return [x, y];
@@ -175,7 +202,7 @@ async function passes(to) {
 }
 /** Everybody's clock at once: the pages, the engines and the server. */
 async function moves(to) { for (const d of devices) await d.page.goto('about:blank'); ahead += to - now(); await control('ahead', Math.round(ahead)); for (const d of devices) { await d.context.addInitScript(clockAt(ahead)); await d.page.goto(`${d.site}/`); d.heard = new Set(); } }
-/** Everything on record was read through "Give me everything", which left the app on 25 December. Until it is back there is no way to it, and none is made for a tool. */
+/** Everything on record. There is no way to it for now: see `READS` in people.mjs. */
 const kept_ = async () => [];
 
 // ---- the second device ----
@@ -199,7 +226,7 @@ async function wayOn(does, text, read) {
 /** How it ended: everything is there, part of it, a new beginning without the old, or not in at all. */
 async function ended_() {
   const d = devices.at(-1), was = hand; take(d); const have = (await kept_()).filter((r) => r.act === 'said').map((r) => r.id); const left = SECOND[name].gives ? (take(first), (await kept_()).length > 0) : undefined; take(was); const there = way.before.filter((t) => have.includes(t)).length;
-  return { had: way.before.length, there, left, end: !way.before.length ? 'nothing was there before' : there === way.before.length ? 'everything is there' : there ? 'a part is there' : have.length ? 'began again without the old' : 'not in', ...(way.done ? {} : { seconds: Math.round(spent - way.from), touches: devices.reduce((n, x) => n + x.touches, 0) - way.at0 }), before: undefined };
+  return { had: way.before.length, there, left, end: !READS ? 'not looked at' : !way.before.length ? 'nothing was there before' : there === way.before.length ? 'everything is there' : there ? 'a part is there' : have.length ? 'began again without the old' : 'not in', ...(way.done ? {} : { seconds: Math.round(spent - way.from), touches: devices.reduce((n, x) => n + x.touches, 0) - way.at0 }), before: undefined };
 }
 const KEYS = { enter: 'Enter', tab: 'Tab', escape: 'Escape', backspace: 'Backspace', space: 'Space' };
 const wrong = (t) => { throw new Error(t); };
@@ -209,7 +236,7 @@ const does = {
   'now!': async () => `${Math.round(now())}`,
   'minute!': async () => minute(),
   /** For the machine's side and not for the person: play.mjs asks for it in the evening, and it leaves no line in the diary. */
-  async 'records!'() { const agenda = await passes(now()), was = hand; let records = []; for (const d of devices) { take(d); const r = await kept_(); if (r.length > records.length) records = r; } take(was); return JSON.stringify({ now: now(), day: local(now()).slice(0, 10), sent, rang, agenda, records }); },
+  async 'records!'() { const agenda = await passes(now()), was = hand; let records = []; for (const d of devices) { take(d); const r = await kept_(); if (r.length > records.length) records = r; } take(was); return JSON.stringify({ reads: READS, now: now(), day: local(now()).slice(0, 10), sent, rang, agenda, records }); },
   async tap(...a) {
     if (a.length === 2 && a.every((x) => /^\d+$/.test(x))) { const [x, y] = a.map(Number); if (x >= hand.as.size.width || y >= hand.as.size.height) wrong('That is beside the screen.'); await sending(() => press(x, y)); return see(`tap ${x} ${y}`); }
     const nth = /^\d+$/.test(a.at(-1)) && a.length > 1 ? Number(a.pop()) : 0, words = a.join(' ') || wrong('Tap what?'), all = await places(words), seen = all.filter((p) => p.at);
@@ -267,13 +294,15 @@ async function forget() {
   try {
     for (const d of devices) { d.finger?.(false); d.off = false; await d.context.setOffline(false); if (base) await control('mend', new URL(d.site).port); }
     take(first); if (lost) { first.site = lost; }
-    await page.goto('about:blank'); await page.goto(`${hand.site}/`); const bar = page.getByRole('textbox', { name: /./ }).first(), yes = page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first(), gone = page.getByText(/^Gone from this device now\./).first();
+    await page.goto('about:blank'); await page.goto(`${hand.site}/`); const pick = page.getByRole('button', { name: called, exact: true });
+    if (google) { await page.getByRole('button', { name: 'Continue with Google' }).or(page.getByRole('textbox', { name: /./ })).first().waitFor({ timeout: 20_000 }); if (!folder.size && await page.getByRole('button', { name: 'Continue with Google' }).isVisible()) return 'Nothing was begun: they never came in.'; }
+    const bar = page.getByRole('textbox', { name: /./ }).first(), yes = page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first(), gone = page.getByText(/^Gone from this device now\./).first();
     // Whoever never said a word is still asked how to be addressed. A sentence in place of the answer is a sentence.
     for (let i = 0; i < 2 && !await yes.isVisible(); i++) { await bar.waitFor({ timeout: 20_000 }); await bar.fill('Forget everything'); await page.keyboard.press('Enter'); await yes.waitFor({ timeout: 15_000 }).catch(() => {}); }
     await yes.click({ timeout: 5000 });
     // It is asked once more, in a box of its own, and then for the lock where the person made one. Their finger says yes, or the key on paper that they were shown.
     await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); const typed = page.getByLabel(/our key on paper$/);
-    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
+    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (/^https:\/\/accounts\./.test(page.url())) await pick.click(); else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
     await gone.waitFor({ timeout: 1000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
   } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); return e; }
 }
@@ -292,7 +321,7 @@ async function close() {
   if (closing) return 'It is closing already.'; closing = true; const gone = await forget(), failed = gone instanceof Error; page_of_results(gone);
   await browser.close().catch(() => {}); if (world) { const over = new Promise((r) => world.once('exit', r)); world.kill('SIGTERM'); await Promise.race([over, wait(10_000)]); }
   rmSync(room, { recursive: true, force: true }); rmSync(address, { force: true });
-  return { ok: !failed || !!world, text: `${failed ? (away ? `NOT GONE at ${site}: ${gone.message.split('\n')[0]}. Somebody has to take this vault away by hand.` : `The app did not say that it is gone (${gone.message.split('\n')[0]}). Their world was on this machine only and is deleted.`) : 'Everything is forgotten, and the app said so.'}\nThe page of results: ${path.relative(root, path.join(out, 'README.md'))}` };
+  return { ok: !failed || !!world, text: `${failed ? (away ? `NOT GONE at ${site}: ${gone.message.split('\n')[0]}. Somebody has to take this vault away by hand.` : `The app did not say that it is gone (${gone.message.split('\n')[0]}). Their world was on this machine only and is deleted.`) : /^Nothing was begun/.test(gone) ? gone : 'Everything is forgotten, and the app said so.'}\nThe page of results: ${path.relative(root, path.join(out, 'README.md'))}` };
 }
 
 rmSync(address, { force: true }); let turn = Promise.resolve();

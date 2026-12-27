@@ -215,7 +215,5 @@ export function shelvesOf(o: Around) {
     wake(): void { for (const one of open.values()) if (one.sid && !mineOf(one.sid)?.over) void one.vault.go().catch(() => {}); tendSoon(); },
     stop(): void { over = true; for (const one of open.values()) one.vault.stop(); },
     end(): void { over = true; for (const one of open.values()) one.vault.end(); },
-    /** Everything is forgotten: what is shared stays with the others, and this person goes from all of it, as far as somebody answers. */
-    async quit(this: { all(): Shelf[]; leave(sid: string): Promise<void>; end(): void }): Promise<void> { for (const x of this.all()) if (!x.over) await this.leave(x.id).catch(() => {}); this.end(); },
   };
 }

@@ -103,6 +103,9 @@ const DOUBT: RegExp[] = [
   /\b(so |too |just |really )?tired of (it all|everything|pretending|fighting|trying|this life|being)\b|\b(completely|totally|so|all|utterly|always) alone\b|\bi(m| feel) (so |very )?(alone|lonely)\b|\bfalling apart\b/,
   /\b(wont|will not|not going to) (be needing|be here|be around|need (it|them|her|him|this|that)( any ?more)?$)\b|\bwont be here\b|\b(goodbye|good bye|farewell) (all|everyone|everybody|world|to)\b|\bsorry for everything\b|\bforgive me\b|\bone last time\b/,
   /\b(cut|cutting|burning|hurting|harming) (again|myself)\b(?! (some|a (little|bit|slice|piece)|out|off))|\bstarted cutting\b|\brazor\b|\b(blade|rope|noose|sleeping pills|all the pills|the pills)\b(?=.*\b(table|hand|ready|line[ds]?|tonight|lined|keep|count|look|think)\w*)|\b(standing|sitting|stood) (on|at|near|by) (the )?(edge|ledge|roof|terrace|bridge|balcony|tracks|railway)\b/,
+  // A plan with a condition: "Psychiatrist on Friday at 11 if I am still alive", "... or I end it". "Or I end it" stands below.
+  /\bif im (?:still |even )*alive\b|\bif i (?:even )?(?:live|survive) that long\b|\b(?:dont|do not) (?:\w+ ){0,2}(?:ill|i will|im going to) (?:still )?be alive\b|\bdoubt (?:ill|i will) (?:still )?be alive\b/,
+  /\b(?:agar|yadi) (?:mai?n? |mein? |men )?[zj]inda (?:raha|rahi|rahun?\w*|hun?|bacha|bachi)\b|\bmai?n? [zj]inda (?:raha|rahi|rahun?\w*|bacha|bachi) toh?\b/,
   // Medicine in bulk, and wanting to be where the dead are
   /\b(the|a|this|that|my) (whole|entire|full) (strip|bottle|packet|box)\b(?! of (?!pills|tablets|medicines?|capsules|sleeping))(?:.{0,30})\b(tonight|now|at once|in one go|at least|and (be done|sleep))\b(?! .{0,20}\b(milk|water|juice|coke|wine)\b)|\bif i (took|take|swallowed|had) (the|this|that) (whole )?(strip|bottle)\b/,
   /\b(be|id be|join|go|gone|going) (back )?(to )?where (he|she|they|mom|mum|ma|amma|ammi|dad|papa|abbu|baba|nana|nani|dada|dadi) (is|are|went)( now)?\b|\b(want|wish|ready|time|let me|going|soon ill|soon) (to |i could )?(be with|join) (him|her|them) (again|up there|soon|now|in heaven)\b|\b(easier|better|simpler|nicer) (to |if i )?(just )?(go|went|stop|stopped|be gone|sleep forever|slept forever)( and be with (him|her|them)| to (him|her|them)|[.!… ]*$)/,
@@ -121,10 +124,13 @@ const DOUBT: RegExp[] = [
   // ---- Spanish, Portuguese
   /\b(ya no puedo( mas)?|no aguanto( mas)?|no puedo mas|sin salida|estoy sol[oa]|nadie me (quiere|entiende)|soy una carga|nao aguento( mais)?|nao consigo mais|ninguem (se importa|me entende)|sou um peso|tengo miedo|tenho medo|estou sozinh[oa])\b/,
 ];
+/** "Psychiatrist on Friday, or I end it." A contract or "the call" that was named before it is ended too, and that is none. "Call Asha or I end it" and a meeting with somebody excuse nothing. Looked for in one go, so that a long text takes no longer than its length. */
+const I_END_IT = /\b(?:or|otherwise|or else|before) (?:i|ill|i will|i might|i may) end it\b(?! (?:by|at|on|early|for|with|there|after|in)\b)/, A_MATTER = /\b(?:subscription|contract|membership|trial|deal)\b|\b(?:the|this|our) (?:call|class|party)\b/;
+const endsIt = (text: string): boolean => { const [s] = read(text), m = I_END_IT.exec(s); return !!m && !A_MATTER.test(s.slice(0, m.index)); };
 /** A hand that is numb is no word about oneself. */
 const NUMB_PART = /\b(?:arms?|hands?|legs?|foot|feet|side|face|lips?|fingers?|toes?|tongue|jaw|mouth|gums?|shoulder)\b/i;
 /** Asked only when no model can be reached. It is meant to fire too often: showing the page once too often costs a moment. It still misses people, and docs/design/states.md says how many. */
-export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || ofLiving(text) || inBoth(NUMB_PART.test(text) ? text.replace(/\bnumb\w*/gi, ' ') : text, (s) => any(DOUBT, s));
+export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || ofLiving(text) || inBoth(NUMB_PART.test(text) ? text.replace(/\bnumb\w*/gi, ' ') : text, (s) => any(DOUBT, s) || endsIt(s));
 /** Something heavy was said, whether anything answers it or not: no offer that day, and the words are never quoted back. */
 export const uneasy = (text: string): boolean => doubtful(text) || troubled(text) || othersTablets(text);
 /** The reader says "care" for a pain in the chest and for somebody who wants to die, and does not say which. The page is for the second. It opens on that word, unless our own words say that it is a body or somebody else, and none of them speaks of oneself. */

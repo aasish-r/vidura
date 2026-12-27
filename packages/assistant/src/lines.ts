@@ -81,6 +81,7 @@ export const LINES = table({
   slept: { en: 'Noted. Slept {from} to {to}.', hi: 'Likh liya. Neend {from} se {to}.' },
   alsoKept: { en: 'The rest is kept.', hi: 'Baaki sab rakh liya.' },
   planSpent: { en: '{amount} for {plan}, {day}.', hi: '{plan} ke liye {amount}, {day}.' },
+  bankHasIt: { en: 'The bank has it already, with {amount}. It stands once.', hi: 'Bank ne yeh pehle hi bataya hai, {amount}. Yeh ek hi baar likha hai.' },
   whichPlan: { en: 'What was {amount} for?', hi: '{amount} kis ke liye tha?' },
   planSoFar: { en: '{sums} for {plan} so far.', hi: '{plan} ke liye ab tak {sums}.' },
   onlyTold: { en: 'I count only what you told me.', hi: 'Sirf wahi gina gaya jo aapne bataya.' },
@@ -104,6 +105,11 @@ export const LINES = table({
   toPay: { en: 'To pay {day}', hi: '{day} dene hain' },
   partNow: { en: '{when} now holds the {n} of {day}.', hi: '{day} ke {n} ab {when} ko hain.' },
   partStays: { en: 'The rest stays: {list}.', hi: 'Baaki wahi hai: {list}.' },
+  mostDay: { en: 'Noted: at most {n} a day{, address}.', hi: 'Theek hai: din mein zyada se zyada {n}{, address}.' },
+  mostExtra: { en: 'Noted: at most {n} on top of a day{, address}.', hi: 'Theek hai: din ke upar zyada se zyada {n}{, address}.' },
+  mostNo: { en: 'A day has 24 hours. I left it as it was.', hi: 'Din mein 24 ghante hote hain. Maine kuch nahi badla.' },
+  mostUsual: { en: 'Your usual day is {usual} long, and at most {n} is shorter. Which is meant?', hi: 'Aapka aam din {usual} ka hai, aur {n} usse kam hain. Kaun sa sahi hai?' },
+  mostShorter: { en: 'My days are {n} now', hi: 'Ab din {n} ka hai' }, mostLeave: { en: 'My days stay {usual}', hi: 'Din {usual} ka hi rahega' },
   noDayNow: { en: '{thing} has no day now.', hi: '{thing} ka ab koi din nahi.' },
   done: { en: '{thing}, done.', hi: '{thing}, ho gaya.' },
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
@@ -149,6 +155,9 @@ export const LINES = table({
   correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.', hi: 'Woh galat tha. Ab yeh aapke baare mein hai.' },
   standsSo: { en: 'That is how it stands already, so I changed nothing.', hi: 'Yeh pehle se aisa hi hai, isliye kuch nahi badla.' },
   correctedPlan: { en: 'That was wrong. The money is for {plan}, and I have changed it.', hi: 'Woh galat tha. Ab yeh paisa {plan} ke liye hai.' },
+  correctedUnder: { en: 'That was wrong. It belongs to {plan}, and I have changed it.', hi: 'Woh galat tha. Ab yeh {plan} ka hissa hai.' },
+  correctedTask: { en: 'That was wrong. It is a task now.', hi: 'Woh galat tha. Ab yeh ek kaam hai.' },
+  correctedNote: { en: 'That was wrong. It is a note now.', hi: 'Woh galat tha. Ab yeh ek note hai.' },
   correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
@@ -432,7 +441,6 @@ export const LINES = table({
   dayBack: { en: 'One thing matters this week, {thing}, {when}. The rest can wait.' },
   dayBackOnly: { en: 'One thing has a date this week, {thing}, {when}.' },
   dayBackSome: { en: '{n} things have a date this week. The first is {thing}, {when}.' },
-  dayBad: { en: 'Kept. Tomorrow has nothing before {time}.' },
   sundayPlaceOne: { en: '{thing} has no day. Shall I place it{, address}?' },
   sundayPlace: { en: '{n} things have no day. Shall I place them{, address}?' },
 
@@ -441,7 +449,6 @@ export const LINES = table({
   firstMoney: { en: '{amount}, {kind}, today. I will say where the month went once there is a month.' },
   count: { en: '{n} since {day}.' },
   body: { en: '{value} on {day}. {before} in {month}.' },
-  moneyReturned: { en: 'The {thing} payment was returned today.' },
 
   // ---- The bell
 

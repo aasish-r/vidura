@@ -17,9 +17,10 @@ const G = COPY.keys.gate;
 
 /** `ways`: the work changes who can open the records. A phone asks for its own lock then, whatever became of its key to sealed facts. */
 /** `open` does the work behind the lock. `gate` is what to draw where the work was asked for: nothing, until the lock did not open by itself. */
-export function useLock(ways = false) {
+/** `needed`: is there anything here that stands behind the lock? To get ready fetches the vault and all its cryptography, 190 KB, on the thread that answers. */
+export function useLock(ways = false, needed = true) {
   const waits = useSignal<(() => Promise<Back>) | undefined>(undefined), line = useSignal(''), wrong = useSignal(''), busy = useSignal(false), typed = useSignal(''), byPaper = useSignal(false);
-  useEffect(() => { void getReady(); }, []);
+  useEffect(() => { if (needed) void getReady(); }, [needed]);
   const say = (words: string | undefined) => { line.value = words ?? ''; if (words) announce(words); };
   const work = async (what: () => Promise<Back>, again = false): Promise<void> => {
     waits.value = undefined; line.value = ''; wrong.value = '';

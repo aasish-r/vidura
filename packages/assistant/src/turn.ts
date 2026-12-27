@@ -35,7 +35,6 @@ import { outward } from './outward.ts';
 import { type Declined, guard, leaning, neverSent, spared, tame, unknown } from './guard.ts';
 import { askBack, mayAskOfNothing } from './ask-back.ts';
 import { unwritten } from './loose.ts';
-import { doseTurn } from './dose-turn.ts';
 import { dangerIn, heavy } from './heavy.ts';
 import { harmless, howMany } from './how-many.ts';
 import { countOf, whoTook } from './taken.ts';
@@ -75,7 +74,7 @@ const emptyBoxes = async (me: Me): Promise<typeof import('./empty-box.ts') | und
 /** Several days in one sentence, and a day of the month that is asked for (#149). */
 export const eachDays = () => import('./each-day.ts');
 const ifDays = () => eachDays().catch(() => undefined);
-export const gate = () => import('./gate.ts'), stops = () => import('./stops.ts'), meantOf = () => import('./who-meant.ts'), stands = () => import('./silent.ts'), daysSaid = () => import('./days-said.ts'), keptDays = () => import('./keeps-days.ts'), paidAgain = () => import('./said-again.ts'), speak = async () => { const [words, own] = await Promise.all([import('./speak.ts'), import('./choice-lines.ts')]); setChoice(own.CHOICE, own.CHOICE_FIVE); words.setCosts(own.COSTS); return words; }, doseSaid = () => import('./dose-said.ts'), takenRules = () => import('./said-taken.ts').catch(() => undefined);
+export const gate = () => import('./gate.ts'), stops = () => import('./stops.ts'), meantOf = () => import('./who-meant.ts'), stands = () => import('./silent.ts'), daysSaid = () => import('./days-said.ts'), keptDays = () => import('./keeps-days.ts'), paidAgain = () => import('./said-again.ts'), speak = async () => { const [words, own] = await Promise.all([import('./speak.ts'), import('./choice-lines.ts')]); setChoice(own.CHOICE, own.CHOICE_FIVE); words.setCosts(own.COSTS); return words; }, doseSaid = () => import('./dose-said.ts'), /** Which dose of today somebody means. It comes with the first medicine that is marked; if it cannot come, nothing is marked. */ doseTurns = () => import('./dose-turn.ts'), takenRules = () => import('./said-taken.ts').catch(() => undefined);
 /** Which thing is meant that somebody moves, ends or puts right, and which of its days. Only such a sentence needs it, and one that says how often. When it does not come nothing is changed, as without the days that were said. */
 export const rightOne = () => import('./right-one.ts');
 /** Which of its days, which question is about nothing, and what a question is answered with. When one of them does not come nothing is changed and nothing is answered, and it is said. */
@@ -386,7 +385,7 @@ async function settled(o: Option, said: string, h: Hands, before?: string): Prom
   if (o.undo) return { ...nothing(keep), ...await takenBack(h, v, o.undo) };
   if (o.stands) return { ...nothing(keep), state: 'done', line: say('noted', {}, plainVoice(v)) };
   // "Which one?" "BP tablet." Before its hour, or when it is marked already, that is the next question.
-  if (o.deeds?.length === 1) { const got = doseTurn(o.deeds[0], said, h, v); if ('question' in got) return { ...nothing(keep), state: 'asking', question: got.question }; o = { ...o, deeds: [got.deed] }; }
+  if (o.deeds?.length === 1 && o.deeds[0].dose) { const got = (await doseTurns()).doseTurn(o.deeds[0], said, h, v); if ('question' in got) return { ...nothing(keep), state: 'asking', question: got.question }; o = { ...o, deeds: [got.deed] }; }
   // A button that says which thing says nothing of its days yet: they are decided as if it had been named.
   if (o.which && o.deeds?.length === 1 && (o.deeds[0].do === 'drop' || o.deeds[0].do === 'move') && o.deeds[0].id && !o.deeds[0].dose) {
     const d = { ...o.deeds[0] }, p: Pick<Plan, 'deeds' | 'also' | 'line' | 'lost' | 'question'> = { deeds: [] }, done = await whichDays(d, d.when, { id: d.id!, name: d.what }, h.stands?.(d.id!, (await rightOne()).spanOf(d.when, h.me.today)?.[1]), said, h, v, p, (text, options, pending) => { p.question ??= { text, options, ...(pending ? { pending } : {}) }; }, o.which);
@@ -788,7 +787,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     if (takes && !found && (d.do === 'log' || d.do === 'done') && !a.amount && unnamed(d.what) && saysMedicine(d.what) && (h.me.medicines ?? []).some((m) => m.doses?.length) && ((f) => !f.not.length && !f.unsure)(marking!.askedFor(whole, (h.me.medicines ?? []).map((m) => m.name), h.me.today))) { p.line ??= say('nothingMarked', {}, plainVoice(v)); continue; }
     // A reader wrote one's own medicine, and the words speak of a friend's, or of a tablet that is not on record: it is not written down as taken, and it is asked by its hour.
     const same = takes && !found && (d.do === 'log' || d.do === 'done') && !a.amount && !d.who ? meds.find((m) => m.at && ownerOf(m.name) === undefined && fold(m.name) === fold(d.what)) : undefined; if (same && (whoTook(whole) === 'other' || !namedIn(whole, [same]).length)) {
-      const got = doseTurn({ ...d, do: 'log', id: same.id, dose: same.name, what: same.name, when: { ...when, day: when.day ?? h.me.today } }, said, h, v, true); if ('question' in got) { behind(got.question); p.asksMedicine = true; } else p.line ??= say('nothingMarked', {}, plainVoice(v)); continue;
+      const got = (await doseTurns()).doseTurn({ ...d, do: 'log', id: same.id, dose: same.name, what: same.name, when: { ...when, day: when.day ?? h.me.today } }, said, h, v, true); if ('question' in got) { behind(got.question); p.asksMedicine = true; } else p.line ??= say('nothingMarked', {}, plainVoice(v)); continue;
     }
     if (takes && found && (d.do === 'log' || d.do === 'done') && !a.amount) {
       const only = 'm' in found ? found.m : undefined, x = takes.of(only ?? { id: '', name: '' }), today = h.me.today, given = when.day, some = only ? [only] : 'ask' in found ? found.ask : [], leave = { key: 'leave', label: say('leaveIt', {}, v) };
@@ -811,7 +810,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
         // Nobody said a word of taking. "Do not stop it", "it is finished", read as taken: the ring would be silent for a dose that nobody took.
         if (x.unsaid) { const { kept } = (await stops()).firstHeard([{ ...at(only, today)[0].deed, do: 'drop' }], said, h, v); if (kept || days.some((day) => day !== today)) { p.line ??= kept ?? say('nothingMarked', {}, plainVoice(v)); continue; } }
         const all = days.flatMap((day) => at(only, day)); if (all.length > 1) { behind({ text: `${only.name}: ${say(days.length > 1 ? 'whichDoseDay' : 'whichOne', {}, plainVoice(v))}`, options: [...all.slice(0, 5).map((y, k) => ({ key: `d${k + 1}`, label: cap(y.label), deeds: [y.deed] })), ...(days.length === 1 && all.length === 2 ? [{ key: 'all', label: say('allOfThem', {}, v), deeds: all.map((y) => y.deed) }] : []), leave] }); p.asksMedicine = true; continue; }
-        const [{ deed }] = all; if (left && x.text) deed.clause = x.text; if (deed.turn || deed.when.day !== today) { p.deeds.push(deed); continue; } const got = doseTurn(deed, x.text ?? said, h, v, !!x.unsaid); if ('deed' in got) p.deeds.push(got.deed); else { behind(got.question); p.asksMedicine = true; } continue;
+        const [{ deed }] = all; if (left && x.text) deed.clause = x.text; if (deed.turn || deed.when.day !== today) { p.deeds.push(deed); continue; } const got = (await doseTurns()).doseTurn(deed, x.text ?? said, h, v, !!x.unsaid); if ('deed' in got) p.deeds.push(got.deed); else { behind(got.question); p.asksMedicine = true; } continue;
       }
       when.day = days[0];
     }
@@ -849,7 +848,7 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
       if (d.do === 'drop') { p.deeds.push({ ...d, ...named, when: ended(said, m) && !when.day ? when : { ...when, day: day ?? h.me.today } }); continue; }
       const left = leftOut(said, m); if (!left && d.do === 'done' && ended(said, m)) { p.line = say('couldNotFile', {}, plainVoice(v)); continue; }   // "finished with it" may be the tablet or the whole course, and a wrong tick would silence a ring
       if (left || d.do === 'done' || tookIt(said, m) || unnamed(d.what) || it || aboutIt(said)) {
-        const got = doseTurn({ ...d, ...named, do: 'log', ...(left ? { left: true as const } : {}), when: { ...when, day } }, said, h, v); if ('deed' in got) p.deeds.push(got.deed); else behind(got.question); continue;
+        const got = (await doseTurns()).doseTurn({ ...d, ...named, do: 'log', ...(left ? { left: true as const } : {}), when: { ...when, day } }, said, h, v); if ('deed' in got) p.deeds.push(got.deed); else behind(got.question); continue;
       }
     }
     if (d.repeat && d.money && !d.dose) await (await paidAgain()).sinceWhen(d, said, r.acts.filter((x) => x.repeat && x.amount).length === 1, h, { rightOne, daysSaid });

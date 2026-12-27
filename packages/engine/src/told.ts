@@ -5,7 +5,7 @@ import { L } from './lines.ts';
 import type { Vault } from './vault.ts';
 import type { Place } from './views/types.ts';
 
-const DAY = 864e5, STAYS = 14 * DAY, T = L.keys.told, G = L.keys.byGoogle;
+const DAY = 864e5, STAYS = 14 * DAY, BEGUN = 30 * 60_000, T = L.keys.told, G = L.keys.byGoogle;
 
 /** The name of a device, as it is shown. Whoever is in may write one, so it is short, and at most two signs of a number stand in it, in any script: the six that somebody is asked for never do. */
 export const deviceName = (name: string | undefined): string => { let left = 2; return (name ?? '').replace(/\p{N}/gu, (n) => (left-- > 0 ? n : '')).replace(/\s+/g, ' ').trim().slice(0, 24).trim() || L.keys.aDevice; };
@@ -14,9 +14,12 @@ export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string
   const newest = (): Told[] => all.sort((a, b) => b.at - a.at).map((x) => x.row);
   if (!vault?.account.vault) return all.length ? { told: newest() } : {};
   const { account } = vault, here = new Map(account.holders.map((h) => [h.id, h]));
+  // The very first key at Google is the one that this person made a minute ago, to begin with. It stands in the list and is no news (issue 177).
+  // Only that one: the ring itself marks the first way in that a lone device adds (`first`), and it was within half an hour of the beginning. Every later key counts, whoever made it.
+  const founding = (t: (typeof account.told)[number]): boolean => !!t.first && t.at - (here.get(t.by.id)?.since ?? -Infinity) <= BEGUN && t.who.every((w) => here.get(w.id)?.google);
   for (const t of account.told) {
     if (now - t.heard > STAYS) continue;
-    const by = t.by.kind === 'device' ? nameOf(t.by.id) : '', right = f.day(day(t.at), { from: today }), fresh = isFresh(t.heard);
+    const by = t.by.kind === 'device' ? nameOf(t.by.id) : '', right = f.day(day(t.at), { from: today }), fresh = founding(t) ? {} : isFresh(t.heard);
     t.who.forEach((w, i) => {
       const it = here.get(w.id), name = w.kind === 'device' ? nameOf(w.id) : '', row = (words: string, note: string, more: object = fresh) => { all.push({ at: t.at + t.n / 1000, row: { id: `told:${t.n}:${i}`, name: words, note, right, ...more } }); };
       if (t.did === 'remove') row(w.kind === 'device' ? T.out(name) : w.kind === 'passkey' ? google ? G.closed : T.closed : T.ended, t.lapsed ? T.lapsed : by ? T.from(by) : '');

@@ -138,9 +138,9 @@ test('what a browser read at Google stands there like the rest, a newer reading 
 test('where a phone brings the calendar a browser adds nothing, and what a browser had brought goes with the phone’s first reading', async () => {
   const p = await person([]), take = (f: Fact) => p.e.take([f], async () => null); await take(google([DAY[0]])); await p.take([DAY[0]]); assert.deepEqual(p.read(), ['cal:a planned 2026-12-28T09:30']); await take(google([DAY[1]], T('2026-12-28T10:00'))); assert.deepEqual(p.read(), ['cal:a planned 2026-12-28T09:30']);
 });
-test('an hour after midnight a reading is of today, and the next noon it was yesterday', async () => {
+test('an hour after midnight a reading is of today, at noon it still is, beside its hour, and the day after it was yesterday (issue 175)', async () => {
   let now = T('2026-12-29T03:15'); const e = createEngine({ clock: () => now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }), note = async () => (await e.once('reads', {})).rows.find((r) => r.source === 'calendar')!.note;
-  await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([google([DAY[0]], now)], async () => null); assert.equal(await note(), 'Read today at 03:15'); now = T('2026-12-29T12:00'); e.tick(); assert.equal(await note(), 'Read yesterday at 03:15');
+  await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([google([DAY[0]], now)], async () => null); assert.equal(await note(), 'Read today at 03:15'); now = T('2026-12-29T12:00'); e.tick(); assert.equal(await note(), 'Read today at 03:15'); now = T('2026-12-30T12:00'); e.tick(); assert.equal(await note(), 'Read yesterday at 03:15');
 });
 test('a browser is told when it was read, and never that a phone did it', async () => {
   const e = createEngine({ clock: () => T('2026-12-28T12:00'), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }), row = async () => (await e.once('reads', {})).rows.find((r) => r.source === 'calendar')!;

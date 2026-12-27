@@ -97,6 +97,7 @@ export const L = {
   cancelYourself: 'You cancel it yourself before then.',
   // the bell
   bellEmpty: 'Nothing needs you today.',
+  bellNew: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing is' : 'things are'} new. Please look at ${n === 1 ? 'it' : 'them'} below.`,
   nothingMore: 'Nothing else needs you today.',
   bell: (n: number, left: boolean) => left ? `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left.` : `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'}. Nothing else needs you today.`,
   decideToday: 'Decide today', decideBy: 'Decide by',

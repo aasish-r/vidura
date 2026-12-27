@@ -24,7 +24,7 @@ const EVERY = 1_552_000;      // 48 less on 27 December, the 9 for the card of a
 /** All that an opening fetches, the quiet after the first day included.
  * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
  * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
-const ALL = 1_650_000;      // 46 less on 27 December, for the same reason. Before that 2 more for the switch to the one road, until the old road is out (#192). 6 more, 1 of it for the card of a medicine; the rest came with main (#192). 3 more on 27 December for the question about the past on three pages of Track (#186), until the other languages have left (#183). 6 more on 27 December for the frames of Track (#184), until the other languages have left (#183). The same 5 more, with the first day that is counted in it, for the same time and reason: then back to 1,665 or lower. Before that 75 less on 27 December, for the same reason as above. The pages about money and the body are in it.
+const ALL = 1_652_000;      // 2 more on 27 December, until the old reading has left (#192): a focus that is said and what is left of a project met here, 55 bytes over. 46 less on 27 December, for the same reason. Before that 2 more for the switch to the one road, until the old road is out (#192). 6 more, 1 of it for the card of a medicine; the rest came with main (#192). 3 more on 27 December for the question about the past on three pages of Track (#186), until the other languages have left (#183). 6 more on 27 December for the frames of Track (#184), until the other languages have left (#183). The same 5 more, with the first day that is counted in it, for the same time and reason: then back to 1,665 or lower. Before that 75 less on 27 December, for the same reason as above. The pages about money and the body are in it.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -92,7 +92,7 @@ const PARTS: Part[] = [
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 32_500, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
-  { what: 'the one road', when: 'when the switch is on and a sentence is said (#192)', is: /^one-road-/, most: 21_000, without: [] },
+  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 29_500, without: [] },   // 7 more for what it shares with the old reading, until that has left (#192), and 1 for a focus that is said (#191)
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000, without: [] },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000, without: [] },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 17_000, without: [PAPER, GATE, DOSE] },
@@ -137,6 +137,7 @@ const PARTS: Part[] = [
   { what: 'how long a task took, and what has gone into a project', when: 'when the page of a goal or project is opened, or the question is answered', is: /^took(?:-told)?-/, most: 10_000 },
   { what: 'taking out what statements brought', when: 'when "Take out" is tapped under them', is: /^paper-out-/, most: 4_000 },
   { what: 'the records of a focus', when: 'when one is begun or ended', is: /^focus-record-/, most: 6_500 },
+  { what: 'a focus that is said', when: 'when a sentence begins or ends one, or tells of hours', is: /^focus-told-/, most: 9_500 },
   { what: 'what the phone gets of a focus, and what it says back', when: 'when one runs', is: /^focus-handed-/, most: 9_500 },
   { what: 'nights that somebody counts', when: 'when somebody counts the nights they are up', is: /^nights-told-/, most: 12_000, bare: true },
   { what: 'what is counted for somebody', when: 'when a sentence asks for a count, or something is being counted', is: /^count-said-/, most: 25_000, without: [PAPER, GATE] },

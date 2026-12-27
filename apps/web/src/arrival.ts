@@ -1,13 +1,14 @@
 // Someone opened the app at the address of an invite or of a second device. Both carry a secret after the `#`, which a browser never sends.
 // It is read before anything else runs and taken out of the address at once, so it is in no history, no bookmark and no picture of the page.
 /** `google`: what Google answered about the calendar, behind the `#` of /calendar. `way`: what it answered to the way in (issue 171), behind the `#` of /g, under other rules. `mail`: about the mail of banks, behind the `#` of /m. No two of them share an address. */
-export const arrived: { invite?: string; link?: string; google?: string; way?: string; mail?: string } = {};
+export const arrived: { invite?: string; link?: string; google?: string; way?: string; mail?: string; /** The link to a group (issue 169): all that stands behind the `#` of /with. */ group?: string } = {};
 
-const at = /\/(i|link|calendar|g|m)\/?$/.exec(location.pathname), secret = location.hash.slice(1);
+const at = /\/(i|link|calendar|g|m|with)\/?$/.exec(location.pathname), secret = location.hash.slice(1);
 if (at) {
   if (at[1] === 'calendar') arrived.google = secret;
   else if (at[1] === 'g') arrived.way = secret;
   else if (at[1] === 'm') arrived.mail = secret;
+  else if (at[1] === 'with') { if (secret) arrived.group = `#${secret}`; }
   else if (secret) arrived[at[1] === 'i' ? 'invite' : 'link'] = decodeURIComponent(secret);
-  history.replaceState(null, '', `${location.pathname.slice(0, at.index)}/${location.search}${at[1] === 'link' && secret ? '#/link' : ''}`);
+  history.replaceState(null, '', `${location.pathname.slice(0, at.index)}/${location.search}${secret && at[1] === 'link' ? '#/link' : secret && at[1] === 'with' ? '#/join' : ''}`);
 }

@@ -6,6 +6,7 @@ import { placesIn } from './days-said.ts';
 import type { Answer, Hands } from './hands.ts';
 import type { Voice } from './lines.ts';
 import type { Mask } from './mask.ts';
+import { shiftIn } from './misread.ts';
 import { read } from './reader.ts';
 import { seven } from './seven.ts';
 import { carryOut, namesOf, nothing, withWhen } from './turn.ts';
@@ -32,6 +33,7 @@ const STORY = /^(?:(?:today|yesterday|last (?:week|month|year|summer|autumn|wint
 
 async function one(piece: string, h: Hands): Promise<Act | undefined> {
   const of = async (s: string) => { const r = await withWhen(read(s, { open: [], today: h.me.today, names: namesOf(h.me) }), s, h); return r && r.tier === 'pattern' && r.acts.length === 1 && !r.lost && !r.could && !r.both && !r.over && !r.dates && !r.doses ? r.acts[0] : undefined; };
+  const shift = shiftIn(piece); if (shift && shift.words.length === piece.trim().length) return act('remember', { what: shift.words });
   if (OFTEN.test(piece)) return undefined; const a = await of(piece); if (a) return ['task', 'event', 'spend', 'track', 'note', 'goal'].includes(a.do) ? a : undefined;
   if (!ERRAND.test(piece) || FOREIGN.test(piece)) return undefined; const what = cap(piece.replace(/^please /i, '')), dated = placesIn(piece, h.me.today).places.length || hoursIn(piece).length; if (!dated) return act('task', { what });
   const b = await of(`Remind me to ${piece.replace(/^please /i, '')}`); return b?.do === 'task' ? { ...b, what: cap(b.what.replace(/ (?:for|on|at|by|in)$/i, '')) } : undefined;

@@ -6,6 +6,7 @@ import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { client, onlyGoogle } from '../../google-on.ts';
 import { byPhone, client as mailClient, elsewhere } from '../../mail-on.ts';
+import { groupsOn } from '../../groups-on.ts';
 import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
@@ -27,6 +28,7 @@ import { Counted, TellMakers, WentWrong } from './makers.tsx';
 function NotYet() {
   const v = useView('devices', {}); return v && !v.google && !status.value?.stopped ? <section class="gutter group not-yet"><p class="second">{COPY.keys.google.still}</p><GoogleButton small /></section> : null;
 }
+function YourGroups() { const v = useView('groups', {}); return v && !v.off ? <section class="gutter group"><Rows><ListRow row={{ id: 'groups', name: COPY.groups.title, right: v.rows.length ? String(v.rows.length) : COPY.groups.none, go: { to: 'groups' } }} /></Rows></section> : null; }
 export function YouScreen() {
   const v = useView('you', {});
   return (
@@ -35,6 +37,7 @@ export function YouScreen() {
       {v && <Title note={v.address}>{v.name}</Title>}
       {v && <KeptInvite />}{v && onlyGoogle && <NotYet />}
       {v?.groups.map((g) => <Group key={g.title} title={g.title} rows={g.rows} />)}
+      {v && groupsOn && <YourGroups />}
       {v && (
         <section class="gutter group">
           <h2 class="label">{COPY.records}</h2>

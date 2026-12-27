@@ -23,6 +23,8 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   looked?: number;
   /** What somebody's own lock is on this device. */
   own?: OwnLock;
+  /** Groups are on in this window, whatever shelves-on.ts says. */
+  shelves?: true;
   /** Which version of the app this is. */
   made?: string;
   /** Files that are handed over go to the server, locked. */

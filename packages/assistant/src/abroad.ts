@@ -152,13 +152,15 @@ export const THIS: Row = ['esto', 'isto', 'ceci', 'das', 'questo'];
 export const abroad = (table: Record<string, Row>, key: string, code: string | undefined): string | undefined => (claimed(code) && Object.hasOwn(table, key) ? table[key][CLAIMED.indexOf(code)] : undefined);
 
 // ---- The rest of the sentences, which come when somebody speaks one of the five
-let five: Record<string, Row> | undefined, rings: Record<string, Row> | undefined;
+let five: Record<string, Row> | undefined, dress: typeof import('./around-in-five.ts').dress | undefined, rings: Record<string, Row> | undefined;
 /** For the tests, which take them away. Without a second one, what is about medicines and rings is still missing. */
 export const setFive = (table: Record<string, Row> | undefined, near?: Record<string, Row>): void => { five = table; rings = near; };
+/** An answer as it is drawn, with the small words around it in its own language too (around-in-five.ts). As it is where that has not come. */
+export const dressed = <T>(turn: T, code: string | undefined): T => (claimed(code) && dress ? dress(turn, CLAIMED.indexOf(code)) : turn);
 export const hasFive = (): boolean => !!five && !!rings;
-/** Fetches both files. Throws when one of them does not come, and keeps the other. */
+/** Fetches the files. Throws when one of the first two does not come, and keeps the other. Without the small words an answer still stands. */
 export async function fillFive(): Promise<void> {
-  await Promise.all([five ?? import('./five.ts').then((m) => { five = m.FIVE; }), rings ?? import('./rings-in-five.ts').then((m) => { rings = m.RINGS; })]);
+  await Promise.all([five ?? import('./five.ts').then((m) => { five = m.FIVE; }), rings ?? import('./rings-in-five.ts').then((m) => { rings = m.RINGS; }), dress ?? import('./around-in-five.ts').then((m) => { dress = m.dress; }, () => {})]);
 }
 /** The reserve (decision 157). When rings-in-five.ts did not come, a line about a medicine or a ring is said with one that did, in their language: never in English, never empty, and never more than is true. No question that is answered with a yes is among them. */
 export const STANDS_FOR: Record<string, string> = {

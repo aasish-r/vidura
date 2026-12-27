@@ -39,6 +39,24 @@ const SCRIPTS: [string, RegExp][] = [['ta', /[\u0b80-\u0bff]/], ['te', /[\u0c00-
 const SPOKEN = new Set(['es', 'pt', 'fr', 'de', 'it']);
 /** Read, never written, and known here by a few words only. */
 const UNSPOKEN = new Set(['hu', 'ro', 'cs', 'fi', 'vi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr', 'gu', 'pa']);
+/** What is said of too many tablets and of dying. It comes with every opening, because danger waits for no file. */
+const GRAVE: Record<string, string> = { es: 'he tomé tomado pastilla pastillas morir matarme quitarme', pt: 'tomei engoli comprimido comprimidos remédio morrer matar', fr: "j'ai pris avalé comprimé comprimés pilules pilule plaquette toutes mourir", de: 'tablette tabletten geschluckt genommen alle sterben umbringen', it: 'preso ingoiato compresse compressa pastiglie pillole morire tutte uccidermi' };
+let told: [string, Set<string>][] | undefined, more: Record<string, string> | undefined;
+/** Every word that `foreign` goes by. One that is also English or Hindi here does not count twice. */
+const TOLD = (): [string, Set<string>][] => told ??= MARKS.map(([code, set]) => [code, GRAVE[code] ? new Set([...set, ...`${GRAVE[code]} ${more?.[code] ?? ''}`.split(' ').filter((x) => x && !ENGLISH.has(x) && !HINDI.has(x))]) : set]);
+/** For the tests, which take them away. */
+export const setWords = (words: Record<string, string> | undefined): void => { more = words; told = undefined; };
+const TWINS = new Set(['no', 'me', 'a', 'as', 'do', 'so', 'to', 'on', 'in', 'an', 'is', 'at', 'he', 'die', 'war', 'us']);
+/** Small words that English or Hindi sentences have as well: "remind me", "no", "le lo". Alone they fetch nothing. */
+const NEAR = words('le ho de di lo du ya come');
+/** A few that stand in many a sentence with no other word of the list above. They only fetch. */
+const HINT = words('agora ahora jetzt pagar comprar euro euros');
+/** Could this be one of the five? A letter with a mark, or one small word of theirs. */
+const looksLike = (text: string): boolean => /[à-öø-ÿœ¿¡]/iu.test(text) || (text.toLowerCase().match(/[\p{L}'’]+/gu) ?? []).some((x) => !TWINS.has(x) && !NEAR.has(x) && !ENGLISH.has(x) && !HINDI.has(x) && (HINT.has(x) || MARKS.some(([code, set]) => SPOKEN.has(code) && set.has(x))));
+/** What is fetched before an answer: four seconds and no longer, and when it does not come, `without`. */
+export const inTime = async (came: Promise<boolean>, without: boolean): Promise<boolean> => { let late: ReturnType<typeof setTimeout> | undefined; try { return await Promise.race([came, new Promise<boolean>((no) => { late = setTimeout(no, 4000, without); })]); } catch { return without; } finally { clearTimeout(late); } };
+/** Before the language of a sentence is asked for: may it be one of the five, their other words are fetched. Without them it goes by the few above. True when they have just come. */
+export const wordsFor = async (...said: string[]): Promise<boolean> => !more && said.some(looksLike) && inTime(import('./more-words.ts').then((m) => { setWords(m.MORE_WORDS); return true; }), false);
 /** A small everyday word of any language here. */
 export const everyday = (w: string): boolean => ENGLISH.has(w) || HINDI.has(w) || MARKS.some(([, set]) => set.has(w));
 /** Marathi and Nepali share their letters with Hindi. These words, and the letter that Hindi does not have, tell them apart. */
@@ -59,19 +77,18 @@ const CAN: [string, RegExp][] = [
   ['it', /^(?:e )?(?:(?:che )?cosa|che) (?:(?:puoi|sai|può|sa) fare|fai|posso (?:dire|chiedere)(?:ti)?)(?: per me)?$/]];
 export const asksWhatICan = (said: string): string | undefined => { const t = said.toLowerCase().normalize('NFC').replace(/[¿?!.,।…]+/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > 60 ? undefined : CAN.find(([, re]) => re.test(t))?.[0]; };
 /** English has these as well: "No, Kiran Rao owes me 500" is not Portuguese. By themselves they prove no other language. */
-const TWINS = new Set(['no', 'me', 'a', 'as', 'do', 'so', 'to', 'on', 'in', 'an', 'is', 'at', 'he', 'die', 'war', 'us']);
 /** The code of the language, `xx` for one that code cannot write, or nothing for English and Hindi. When in doubt, nothing. */
 export function foreign(text: string): string | undefined {
   if (/[\u0900-\u097f]/.test(text)) return NAGARI.find(([, re]) => { const hit = text.match(re) ?? []; return hit.length > 1 || (hit.length === 1 && !SHARED.test(hit[0])); })?.[0]; for (const [code, re] of SCRIPTS) if (re.test(text)) return code;
   const can = asksWhatICan(text); if (can) return can === 'en' || can === 'hi' ? undefined : can;
   const w = text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}'’]+/gu) ?? [], found = (set: Set<string>) => [...new Set(w)].filter((x) => set.has(x)), hits = (set: Set<string>) => found(set).length;
   // "Quando", "la" and "con" are at home in three languages. When two are level, the words that only one of them has decide, and when those are level too, no language is named.
-  const own = /[¿¡ñ]/i.test(text) ? 'es' : /[ãõ]/i.test(text) ? 'pt' : '', ranked = MARKS.map(([code, set]) => ({ code, n: hits(set) + (code === own ? 1 : 0), only: found(set).filter((x) => MARKS.filter(([, other]) => other.has(x)).length === 1).length, sure: code === own || found(set).some((x) => x.length > 4) })).sort((a, b) => b.n - a.n || b.only - a.only), [best, next] = ranked, home = Math.max(hits(ENGLISH), hits(HINDI));
+  const own = /[¿¡ñ]/i.test(text) ? 'es' : /[ãõ]/i.test(text) ? 'pt' : '', ranked = TOLD().map(([code, set]) => ({ code, n: hits(set) + (code === own ? 1 : 0), only: found(set).filter((x) => TOLD().filter(([, other]) => other.has(x)).length === 1).length, sure: code === own || found(set).some((x) => x.length > 4) })).sort((a, b) => b.n - a.n || b.only - a.only), [best, next] = ranked, home = Math.max(hits(ENGLISH), hits(HINDI));
   // One short word proves nothing: "le" is French, and it is Hindi for "take".
-  if (best.n > home && (best.code === own || !found(MARKS.find(([c]) => c === best.code)![1]).every((x) => TWINS.has(x))) && (best.n > 1 || (best.sure && w.length < 5))) {
+  if (best.n > home && (best.code === own || !found(TOLD().find(([c]) => c === best.code)![1]).every((x) => TWINS.has(x))) && (best.n > 1 || (best.sure && w.length < 5))) {
     if (best.n === next.n && best.only === next.only) return 'xx';
     // "la ... chi", "ta ... na": two scraps of three letters are at home in Marathi and Bengali as well. A longer word of another list, or no longer word at all in a language that is only read, and nobody can be sure.
-    const mine = found(MARKS.find(([c]) => c === best.code)![1]); if (best.n < 3 && best.code !== own && mine.every((x) => x.length < 4) && (!SPOKEN.has(best.code) || MARKS.some(([c, set]) => c !== best.code && found(set).some((x) => x.length > 3 && !mine.includes(x))))) return 'xx';
+    const mine = found(TOLD().find(([c]) => c === best.code)![1]); if (best.n < 3 && best.code !== own && mine.every((x) => x.length < 4) && (!SPOKEN.has(best.code) || TOLD().some(([c, set]) => c !== best.code && found(set).some((x) => x.length > 3 && !mine.includes(x))))) return 'xx';
     // Neighbours such as Telugu and Kannada share words, and a wrong name is worse than none: two words that no other list has, or it stays without a name.
     return UNSPOKEN.has(best.code) && best.only < 2 ? 'xx' : best.code;
   }

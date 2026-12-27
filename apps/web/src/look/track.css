@@ -105,7 +105,9 @@
 .track { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 4px; }
 .track > .rows, .track > section > .rows, .track > section > .label { margin-inline: 20px; }
 .track .examples { margin-inline: 20px; }
-.examples .row-in { min-height: 48px; color: var(--ink-2); }
+/* Words to say, and no row: no rules between them, and their marks around them. */
+.examples { padding-block: 8px; }
+.examples button { width: 100%; min-height: 48px; text-align: start; color: var(--ink-2); }
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .cards:empty { display: none; }
 .line.under-title { padding-top: 2px; }

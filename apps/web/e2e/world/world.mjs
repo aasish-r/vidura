@@ -30,7 +30,7 @@ const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 't
 function file(req) {
   let name = decodeURIComponent(new URL(req.url).pathname);
   const { origin } = new URL(req.url), back = way && name === '/g';
-  if (name === '/' || name === '/i' || name === '/link' || back) name = '/index.html';
+  if (name === '/' || name === '/i' || name === '/link' || name === '/with' || back) name = '/index.html';
   // Pages answers /privacy from privacy.html. Without that the service worker, which takes all of its files or none, is never ready here.
   if (!path.extname(name) && existsSync(path.join(dist, `${name}.html`))) name += '.html';
   const at = path.join(dist, name);
@@ -47,8 +47,8 @@ async function model(req) {
   const asked = await req.json(); heard.push(JSON.stringify(asked));
   if (mode === 'hangs') await new Promise((r) => { setTimeout(r, 20_000); });
   if (mode === 'busy') return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'later' } }, { status: 529 });
-  const what = JSON.stringify(asked.messages), title = /[Zz]ephyr/.test(what) ? 'Oil the gate' : 'Something';
-  const act = { do: 'task', what: title, gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' };
+  const what = JSON.stringify(asked.messages), choice = /costumes/.test(what), title = choice ? 'forty costumes' : /[Zz]ephyr/.test(what) ? 'Oil the gate' : 'Something';
+  const act = { do: choice ? 'choice' : 'task', what: title, gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' };
   return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify({ acts: [act], unsure: 'none' }) }] });
 }
 
@@ -117,8 +117,9 @@ const controls = {
   google: (id) => { way = id; },
   changes: () => changesOf(kept),
   files: () => filesOf(kept),
-  async invite() {
-    const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1 }) });
+  /** `opens`: a word that the link opens for whoever uses it, such as `choices`. */
+  async invite(opens) {
+    const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1, ...(opens ? { opens: opens.split(',') } : {}) }) });
     return decode(new Uint8Array(await r.arrayBuffer())).codes[0];
   },
   heard: () => heard, forgetHeard: () => { heard = []; }, mode: (m) => { mode = m; },

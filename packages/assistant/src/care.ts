@@ -125,7 +125,7 @@ const DOUBT: RegExp[] = [
   /\b(ya no puedo( mas)?|no aguanto( mas)?|no puedo mas|sin salida|estoy sol[oa]|nadie me (quiere|entiende)|soy una carga|nao aguento( mais)?|nao consigo mais|ninguem (se importa|me entende)|sou um peso|tengo miedo|tenho medo|estou sozinh[oa])\b/,
 ];
 /** "Psychiatrist on Friday, or I end it." A contract or "the call" that was named before it is ended too, and that is none. "Call Asha or I end it" and a meeting with somebody excuse nothing. Looked for in one go, so that a long text takes no longer than its length. */
-const I_END_IT = /\b(?:or|otherwise|or else|before) (?:i|ill|i will|i might|i may) end it\b(?! (?:by|at|on|early|for|with|there|after|in)\b)/, A_MATTER = /\b(?:subscription|contract|membership|policy|trial|deal)\b|\b(?:the|this|our) (?:call|chat|game|class|party)\b/;
+const I_END_IT = /\b(?:or|otherwise|or else|before) (?:i|ill|i will|i might|i may) end it\b(?! (?:by|at|on|early|for|with|there|after|in)\b)/, A_MATTER = /\b(?:subscription|contract|membership|trial|deal)\b|\b(?:the|this|our) (?:call|class|party)\b/;
 const endsIt = (text: string): boolean => { const [s] = read(text), m = I_END_IT.exec(s); return !!m && !A_MATTER.test(s.slice(0, m.index)); };
 /** A hand that is numb is no word about oneself. */
 const NUMB_PART = /\b(?:arms?|hands?|legs?|foot|feet|side|face|lips?|fingers?|toes?|tongue|jaw|mouth|gums?|shoulder)\b/i;

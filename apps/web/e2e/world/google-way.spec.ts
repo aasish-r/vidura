@@ -101,7 +101,7 @@ test('records that Google opens are never cleared by this road: not by another a
     f.files = new Map(files); await page.goto('about:blank'); await page.goto(at(ONE, invite ? `i#${await world<string>('invite')}` : '')); await expect(button(page, 'Continue with Google')).toHaveCount(0); await hasTask(page, 'Water the plants');
     if (cut) await context.route('**/v1/**', (r) => r.abort());
     await page.evaluate((app) => { const state = 'A'.repeat(43); sessionStorage.setItem('google-way', JSON.stringify({ how: { how: 'go' }, state, at: Date.now(), from: '' })); location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: app, redirect_uri: `${location.origin}/g`, scope: 'https://www.googleapis.com/auth/drive.appdata', state })}`); }, APP); await button(page, 'Meera').click();
-    await expect(page.getByText(/Your key is not in this Google account|An invite begins them|What this Google account opened was forgotten|could not reach|connection/i).first()).toBeVisible(SLOW); await button(page, 'Not now').click(); await hasTask(page, 'Water the plants'); if (cut) await context.unroute('**/v1/**');
+    await expect(page.getByText(/Your key is not in this Google account|Was it another account|What this Google account opened was forgotten|could not reach|connection/i).first()).toBeVisible(SLOW); await button(page, /^(Not now|Go on)$/).click(); await hasTask(page, 'Water the plants'); if (cut) await context.unroute('**/v1/**');
   }
   f.files = key; const again = await context.newPage(); await again.goto(at(TWO)); await inside(again); await hasTask(again, 'Water the plants'); await context.close();
 });

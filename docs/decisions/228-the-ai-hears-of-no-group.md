@@ -1,6 +1,6 @@
 # 228: The AI says that a sentence is for others, and the phone finds for whom
 
-**27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169), after [226](226-one-road.md).** Switched off with the rest of the groups (`packages/engine/src/shelves-on.ts`).
+**27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169), after [226](226-one-road.md).** It goes with the switch of groups (`packages/engine/src/shelves-on.ts`), on since that day.
 
 Held by: `packages/assistant/test/shelf-said.test.ts` "is about the group", "done as it stands, and without a group", "a medicine and a sum of money stay"; `packages/engine/test/shelf-say.test.ts` "the model hears of no group", "a group that nobody named is none", "half a sentence is not shared in silence", "one person is asked by name"
 

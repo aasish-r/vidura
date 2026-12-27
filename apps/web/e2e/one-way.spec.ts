@@ -32,5 +32,5 @@ test('somebody new meets the same page at every address, and not the app without
   await oneWay(context); for (const at of ['/#/you', '/#/notes', '/#/tasks/personal', '/#/bell']) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); }
 });
 test('where Google comes back to another address nothing of it is shown, and the ways from before stand there', async ({ page }) => {
-  await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toContainText('I am Vidura.'); await expect(page.getByRole('button', { name: 'I have used Vidura before' })).toBeVisible(); await expect(google(page)).toHaveCount(0);
+  await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.getByRole('button', { name: 'I have used Vidura before' })).toBeVisible(); await expect(google(page)).toHaveCount(0);
 });

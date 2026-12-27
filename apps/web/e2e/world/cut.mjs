@@ -15,7 +15,8 @@ const btn = (p, name) => p.getByRole('button', { name, exact: typeof name === 's
 
 /** What is done, in order. `seen`: what the page shows when it has taken it. */
 const steps = (yes) => [
-  { what: 'open', go: async (p, x) => { await p.goto(at(`i#${x.invite}`), { waitUntil: 'commit' }); }, seen: (p) => btn(p, 'Madam').waitFor() },
+  { what: 'open', go: async (p, x) => { await p.goto(at(`i#${x.invite}`), { waitUntil: 'commit' }); }, seen: (p) => btn(p, 'I am 18 or over. Use my invite').waitFor() },
+  { what: 'use the invite', go: (p) => btn(p, 'I am 18 or over. Use my invite').click(), seen: (p) => btn(p, 'Madam').waitFor() },
   { what: 'madam', go: (p) => btn(p, 'Madam').click(), seen: (p) => p.getByText('Madam, then.').first().waitFor() },
   { what: 'say A', go: (p) => says(p, A), seen: (p) => p.getByText(HOUR).first().waitFor() },
   { what: 'hour A', go: (p) => btn(p, '09:00').click(), seen: (p) => p.getByText(HOUR).waitFor({ state: 'detached' }) },

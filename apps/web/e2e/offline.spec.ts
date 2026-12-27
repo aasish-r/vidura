@@ -32,7 +32,7 @@ test('the app opens again, and with no connection', async ({ page, context, brow
   await page.goto('/#/'); await tell(page, 'otp एकवीस पंचवीस सत्तर'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(page.locator('main').getByText('एकवीस')).toHaveCount(0);
   for (const name of ['/privacy', '/privacy.html']) { await page.goto(name); await expect(page.getByRole('heading', { name: 'What we cannot promise' })).toBeVisible(); }
   // An invite can be opened in a train. The app keeps it until there is a connection.
-  await page.goto('/i#ABCDEFGHJK'); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
+  await page.goto('/i#ABCDEFGHJK'); await page.getByRole('button', { name: 'I am 18 or over. Use my invite' }).click(); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
 });
 
 test('opened yesterday, and today with no connection: a sum said before anything else is there is read and answered', async ({ context, browserName }) => {
@@ -68,7 +68,7 @@ test('the two fonts of the first words are asked for by the page itself, once', 
   try {
     const go = s.hold(/assets\/worker-/); await page.goto(s.at); await expect(page.locator('main.opening')).toBeAttached(); await expect.poll(fonts).toEqual(['inter-basic', 'newsreader-italic-basic']); expect(s.asked.filter((f) => f.includes('-wide-'))).toEqual([]);
     expect(await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /-basic-.*woff2$/.test(r.name)).map((r) => (r as PerformanceResourceTiming).initiatorType)), 'by the page, and not first by a word that is drawn').toEqual(['link', 'link']);
-    go(); await expect(page.locator('.first .voice-first')).toBeVisible(); await page.waitForTimeout(4000);
+    go(); await expect(page.locator('.first h1')).toBeVisible(); await page.waitForTimeout(4000);
     expect(said, 'a font that was fetched and not used').toEqual([]); expect(fonts(), 'fetched once, though used in many places').toEqual(['inter-basic', 'newsreader-italic-basic']);
   } finally { await s.close(); }
 });
@@ -147,7 +147,7 @@ test.describe('a new version', () => {
     const s = await site(dist), after = only(next, dist);
     try {
       await begun(page, s.at); await page.reload(); s.put(next); s.refuseOld();
-      await page.goto(`${s.at}/i#ABCDEFGHJK`); await expect(page.locator('main .voice', { hasText: 'A newer Vidura is needed for this. Load the page again.' })).toBeVisible({ timeout: 20_000 });
+      await page.goto(`${s.at}/i#ABCDEFGHJK`); await page.getByRole('button', { name: 'I am 18 or over. Use my invite' }).click(); await expect(page.locator('main .voice', { hasText: 'A newer Vidura is needed for this. Load the page again.' })).toBeVisible({ timeout: 20_000 });
       await bar(page).fill('Ask Amma about the');
       const waits = () => page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return (await caches.keys()).length < 2 || !!r?.installing || !!r?.waiting || r?.active?.state !== 'activated'; });
       await expect.poll(waits, { message: 'the new version is let in', timeout: 30_000 }).toBe(false);

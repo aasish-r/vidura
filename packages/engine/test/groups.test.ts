@@ -64,7 +64,7 @@ test('whoever forgets everything goes from their groups first, and what they add
   assert.ok((await arjun.e.run({ do: 'forgetEverything', sure: true })).again); const d = await arjun.e.run({ do: 'forgetEverything', sure: true, again: true }); assert.ok(d.ok, JSON.stringify(d)); assert.equal(wiped, 1); await t.round(meera); const g = await page(meera, id); assert.deepEqual([g.face.who, g.rows.map((r) => [r.name, r.note.split(',')[0]])], ['only you so far', [['Milk', 'Arjun']]]);
 });
 test('with the switch off nothing leads to a page, and no step does anything', async () => {
-  const t = new Town(), d = t.open(undefined, undefined, 'as it is'); for (const v of ['groups', 'shared'] as const) assert.deepEqual(await d.e.once(v, {}), { off: true }); for (const v of ['group', 'groupInvite'] as const) assert.deepEqual(await d.e.once(v, { id: 'x' }), { off: true }); assert.deepEqual(await d.e.once('groupOut', { id: 'x', who: 'y' }), { off: true });
+  const t = new Town(), d = t.open(undefined, undefined, false); for (const v of ['groups', 'shared'] as const) assert.deepEqual(await d.e.once(v, {}), { off: true }); for (const v of ['group', 'groupInvite'] as const) assert.deepEqual(await d.e.once(v, { id: 'x' }), { off: true }); assert.deepEqual(await d.e.once('groupOut', { id: 'x', who: 'y' }), { off: true });
   assert.equal((await d.e.groups({ step: 'make', name: 'Flat', from: 'Meera' })).ok, false); assert.equal((await d.e.run({ do: 'letGo', group: 'x' })).ok, false); assert.equal(t.wire.length, 0);
 });
 test('a field that a later version writes on a line stays there when this one ticks and changes it', async () => {

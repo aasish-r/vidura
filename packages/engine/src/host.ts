@@ -136,7 +136,7 @@ export interface Host extends Engine {
   wake(): Promise<void>;
   /** The records move to another window, or the app ends. */
   stop(): void;
-  /** What this person shares with others (shelf.ts). undefined: it is switched off, or there is no vault yet. Whatever changes who may open a shelf asks for the lock first. */
+  /** What this person shares with others (shelf.ts). undefined: groups are switched off, or there is no vault yet. Whatever changes who may open a shelf asks for the lock first. */
   shelves(): Promise<Shelves | undefined>;
   /** When nothing said is still being worked on. */
   idle(): Promise<void>;
@@ -281,7 +281,7 @@ export function createEngine(given: Options): Host {
   };
   /**
    * The coach and the sealed guess (coaching.ts, #128): which line gets a step, and which renewal is asked about. Looked at in the quiet, once a minute and after an answer, and only when a record or
-   * the day has changed. They are switched off (`COACH` in opens.ts). Switched on, they are open for whoever has help with choices open: one word of the vault, and no setting.
+   * the day has changed. They are open for whoever has help with choices open: one word of the vault, and no setting (`COACH` in opens.ts closes them for all).
    */
   /** For whoever has payments that the bank told of: fetched in the quiet, or with a paper. */
   let bank: Ctx['bank']; const bankTold = async () => bank ??= await import('./bank-told.ts');

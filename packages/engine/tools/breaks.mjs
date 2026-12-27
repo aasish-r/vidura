@@ -727,7 +727,7 @@ const BREAKS = [
   ['a tablet is lost in the name of what was paid for', 'packages/assistant/src/for-plan.ts', "if (m && (/[,;:]|", "if (m && said === '' && (/[,;:]|", 'plan-money', 'a dose beside money is never lost'],
   ['the words of a note go along with the next sentence', 'packages/engine/src/turns.ts', "it.role === 'note' ? 'Noted.'", "it.role === 'person' ? 'Noted.'", 'plan-money', 'the words of a note do not go along'],
   ['the coach looks at every goal right after the opening', 'packages/engine/src/host.ts', 'paced = false; const t = setTimeout(', 'paced = true; const t = setTimeout(', 'coach-step', 'right after an opening'],
-  ['the coach is open for whoever has the word, although it is switched off', 'packages/engine/src/host.ts', "(COACH && isOpen('choices', said0()))", "isOpen('choices', said0())", 'coach-step', 'switched off for whoever has a vault'],
+  ['the coach is open for somebody who does not have the word', 'packages/engine/src/host.ts', "(COACH && isOpen('choices', said0()))", "COACH", 'coach-step', 'and without that word it is closed'],
   ['of two tablets in one act the second is lost', 'packages/assistant/src/pills-apart.ts', 'return parts.map((x) => (', 'return parts.slice(0, 1).map((x) => (', 'pills-apart', 'two names in one act'],
   ['a tablet with an hour is only counted', 'packages/assistant/src/pills-apart.ts', 'a.do === \'track\' && a.time && known &&', 'false && known &&', 'pills-apart', 'read as something to count'],
   ['the blood pressure that is counted is a tablet', 'packages/assistant/src/pills-apart.ts', 'if (!n || MEASURED.test(n)) return undefined;', 'if (!n) return undefined;', 'pills-apart', 'the reading itself'],

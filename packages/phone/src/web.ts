@@ -76,8 +76,8 @@ const speech: Speech = {
 /** Not on an iPhone or an iPad yet: there only an icon on the Home Screen can ring, and nobody has tried it with one. */
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 /** Where Vidura rings with the app closed. The page "This is an early version" says the same, and a test holds the two together (apps/web/test/early.test.ts). `iphone`: true on the day its app is with people, and not before. */
-export const WHERE_IT_RINGS = { android: true, iphone: false, browser: false } as const satisfies Record<string, boolean>;
-/** THE SWITCH for a browser is `browser` above, off: nobody is asked, and no hour goes to the server, until a person has tried it with a real browser. `localStorage.rings = 'try'` turns it on in one browser, for that trial and for the tests. */
+export const WHERE_IT_RINGS = { android: true, iphone: false, browser: true } as const satisfies Record<string, boolean>;
+/** THE SWITCH for a browser is `browser` above, on since 27 December 2026 by the owner's word. No hour goes to the server before the person has allowed it under an answer. No ring has been seen to come through a real browser's maker yet. While it is off nobody is asked, and `localStorage.rings = 'try'` turns it on in one browser. */
 const RINGS: boolean = WHERE_IT_RINGS.browser, tried = (): boolean => { try { return localStorage.getItem('rings') === 'try'; } catch { return false; } };
 const canRing = () => (RINGS || tried()) && 'Notification' in globalThis && 'PushManager' in globalThis && 'serviceWorker' in navigator && !apple();
 const files = async () => (canRing() ? navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined);

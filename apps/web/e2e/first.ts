@@ -6,10 +6,10 @@ const TABLET = 'I take a blood pressure tablet every morning at eight, and I get
 /** Hello is answered with a tap. */
 const hello: Shot['act'] = async (p) => { await p.getByRole('button', { name: 'Madam' }).click(); await expect(p.getByText('People say things like')).toBeVisible(); };
 
-/** The first page with the line and the story, which is switched off (src/first-page.ts): turned on in this one browser. */
-const ruled: Shot['act'] = async (p) => { await p.evaluate(() => { localStorage.setItem('first-page', 'try'); }); await p.reload(); await expect(p.getByText('Vidura counsels.', { exact: false }).first()).toBeVisible(); };
+/** The first page with the line and the story (src/first-page.ts). */
+const ruled: Shot['act'] = async (p) => { await expect(p.getByText('Vidura counsels.', { exact: false }).first()).toBeVisible(); };
 
-const invite: Shot['act'] = async (p) => { await p.evaluate(() => { localStorage.setItem('first-page', 'try'); }); await p.goto('/i#ABCDEFGHJK'); await expect(p.getByRole('button', { name: 'Not now', exact: true })).toBeVisible(); };
+const invite: Shot['act'] = async (p) => { await p.goto('/i#ABCDEFGHJK'); await expect(p.getByRole('button', { name: 'Not now', exact: true })).toBeVisible(); };
 
 export const FIRST: Shot[] = [
   { name: 'Invite', moment: 'new', act: invite },

@@ -47,7 +47,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [ ] E4. The limits of size go back down after A7. (PL1, 4)
 - [ ] E5. Old branches whose work is in `main` are deleted.
 
-**Waits for the owner:** everything on a real phone, going online, files in the cloud, places.
+**Waits for the owner:** everything on a real phone, going online.
 
 ## The board
 

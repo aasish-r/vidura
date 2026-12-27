@@ -5,7 +5,7 @@ import type { Look } from './playwright.config.ts';
 import { playShell, wire } from './wire.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
-const SAID = 'Remind me to take my tablet at 6', OFF = 'Notifications are off, so nothing can ring.', PAGE = 'A page in a browser cannot ring.';
+const SAID = 'Remind me to take my tablet at 6', OFF = 'Notifications are off, so nothing can ring.', PAGE = 'This page cannot ring.';
 
 /** A phone where Vidura may ring, or where its notifications are switched off. */
 async function phone(page: Page, ring: 'yes' | 'no') {

@@ -42,7 +42,7 @@ export const COPY = {
     cannot: (languages: string) => `This phone cannot hear ${languages || 'a language that is not in the list'}. The microphone on your keyboard may.`, either: 'Typing works in either script.',
   },
   asksYou: 'Vidura asks',
-  cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'A page in a browser cannot ring. It waits in your day.', open: 'Open settings' },
+  cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'This page cannot ring. It waits in your day.', open: 'Open settings' },
   begin: {
     noGoal: 'No goal yet. Each one gets a column here: how far it is, and its way to the day.', yours: 'Add yours', more: 'Track something', goal: 'Add a goal',
   },

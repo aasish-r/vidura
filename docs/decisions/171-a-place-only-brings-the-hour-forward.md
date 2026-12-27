@@ -65,7 +65,7 @@ The lead and the security reviewer agree to both open points, on these condition
 - **The phone looks once itself when a circle is new.** Google's service first says where somebody is when it hears a position, and for a sentence said while out that can be at home already. Then they counted as there all along, and coming home rang nothing. So one position is asked of the phone at once. Only a clear "elsewhere" is kept, as the one fact "is out", also when Google's service has said "inside" meanwhile: for a new circle it may answer from a position minutes old. The position is not kept. Held by: `apps/android/test/shell.test.ts` "a place is asked for only when"
 - **Measured on an emulator, Android 17:** whoever was there already was told 36 seconds after the circle stood. A phone that lies still is looked at every five minutes, so coming home takes two minutes on purpose and up to five more.
 - **A ring by the place has no "Still when I am back".** They are back.
-- **Switched off** until it was walked with a real phone: `PLACES` in `apps/web/src/phone.ts`. Until then the page tells the core nothing of places, and nobody is asked.
+- **Switched on** on 27 December 2026 by the owner's word, before it was walked with a real phone: `PLACES` in `apps/web/src/phone.ts`. Off, the page tells the core nothing of places, and nobody is asked.
 - **Not built yet:** the home Wi-Fi (point 7 above). Until then a dinner in the same house rings by the hour. The core understands the sign already, and the phone does not send it.
 
 ## Weighed

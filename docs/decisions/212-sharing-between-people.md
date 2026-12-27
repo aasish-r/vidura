@@ -1,8 +1,8 @@
 # 212: A shelf is a second vault: how people share
 
-**S1, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** Accepted by the lead on the same day, for up to eight people in a group and for several groups at once. **Steps 1 and 2 are built and switched off** (`packages/engine/src/shelves-on.ts`); the pages wait. For a small circle of people who know and trust each other, on Android, with Chrome beside it (the owner, 27 December). The simplest way in which the server cannot read what is shared.
+**S1, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** Accepted by the lead on the same day, for up to eight people in a group and for several groups at once. **Built, with its pages, and switched on on 27 December 2026 by the owner's word** (`packages/engine/src/shelves-on.ts`), before two real phones have tried it. For a small circle of people who know and trust each other, on Android, with Chrome beside it (the owner, 27 December). The simplest way in which the server cannot read what is shared.
 
-Held by: `packages/sync/test/account.test.ts` "a second vault beside one"; `packages/engine/test/shelf.test.ts` "three people share a list", "whoever is taken out gets nothing new", "a second device of the same person", "nothing but the seven fields", "also a made-up one"; `packages/engine/test/shelf-say.test.ts` "everything else is asked", "no group learns of another", "says which group it is from", "makes eight groups by themselves", "only behind the lock", "switched off"; `packages/assistant/test/shelf-said.test.ts` "done as it stands, and without a group"
+Held by: `packages/sync/test/account.test.ts` "a second vault beside one"; `packages/engine/test/shelf.test.ts` "three people share a list", "whoever is taken out gets nothing new", "a second device of the same person", "nothing but the seven fields", "also a made-up one"; `packages/engine/test/shelf-say.test.ts` "everything else is asked", "no group learns of another", "says which group it is from", "makes eight groups by themselves", "only behind the lock", "groups are on"; `packages/assistant/test/shelf-said.test.ts` "done as it stands, and without a group"
 
 ## The choice
 
@@ -43,7 +43,7 @@ The sentence under the digits: "This makes sure that Arjun gets in, and not some
 
 ## What the server sees more than today
 
-One more vault, and that several people share it: how many devices are in it, when each came and went, how many boxes of what size from which device. Beside a person's own vault: how many groups they have made lately, and not which. It cannot read a word, a name, or who is in it. **It could work out who shares with whom, and that somebody is in two groups,** because the same phone asks for all of them at the same moment. We write no such thing down. This has to be said on the privacy page before the switch.
+One more vault, and that several people share it: how many devices are in it, when each came and went, how many boxes of what size from which device. Beside a person's own vault: how many groups they have made lately, and not which. It cannot read a word, a name, or who is in it. **It could work out who shares with whom, and that somebody is in two groups,** because the same phone asks for all of them at the same moment. We write no such thing down. The privacy page says so.
 
 ## Several groups
 

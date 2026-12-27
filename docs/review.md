@@ -112,9 +112,9 @@ On vidura.day itself, `dbc3ae43f`, with an invented Google, one sitting each: a 
 | Reminders that ring | only in the Android app | two emulators and the oldest Android, on `68c6a7b4`, green (run 52081623937). On a real phone the app of that commit starts; no ring on it is on record for this version |
 | Medicines | only where the server opens them | 4,000 invented lives with medicines on `5fee646d`, green (same post as the sets). With the real model 41 of 90 tries about tablets were right, on `4da250d1` ([post](https://github.com/aasish-r/vidura/issues/1#issuecomment-8086769220)) |
 | Google's calendar in a browser | only for a try by the owner | [calendar.md](calendar.md), [calendar-try.md](calendar-try.md) |
-| Ringing in a closed browser, the coach's next step, the sealed guess, the first page with the story | built, switched off | [187](decisions/187-a-browser-that-is-closed-rings.md), [210](decisions/210-the-coachs-step-and-the-sealed-guess.md), [198](decisions/198-the-first-page-and-the-invite.md) |
+| Ringing in a closed browser, the coach's next step, the sealed guess, the first page with the story | in `main` and switched on since 27 December, not online | [187](decisions/187-a-browser-that-is-closed-rings.md), [210](decisions/210-the-coachs-step-and-the-sealed-guess.md), [198](decisions/198-the-first-page-and-the-invite.md) |
 | Reports of labs | in `main` after this version, switched off | [post](https://github.com/aasish-r/vidura/issues/1#issuecomment-8116224441) |
-| Groups that share things | drawn up, not in the app | [#169](https://github.com/aasish-r/vidura/issues/169) |
+| Groups that share things, files in the cloud, reminders by place | in `main` and switched on since 27 December, not online | [#169](https://github.com/aasish-r/vidura/issues/169) |
 
 **Not checked for this version:** Safari's engine, and a native reader for any language but English.
 

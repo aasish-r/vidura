@@ -20,7 +20,7 @@ const ask = (words) => new Promise((yes, no) => { const q = http.request({ socke
 if (what === 'close') { const r = await ask(['close!']).catch(() => ({ ok: false, text: `${name} is not on the stage.` })); console.log(r.text); process.exit(r.ok ? 0 : 1); }
 if (await ask(['clock']).then(() => true, () => false)) { console.log(`${name} is on the stage already. Close first.`); process.exit(1); }
 
-const who = { ...PEOPLE[name], ...(laptop ? LAPTOP : {}) }, away = flag('at'), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const who = { ...PEOPLE[name], ...(laptop ? LAPTOP : {}), ...(process.env.FILM ? { size: { width: 390, height: 844 } } : {}) }, away = flag('at'), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const out = path.join(here, 'out', `${new Date().toISOString().slice(0, 16).replaceAll(':', '')}-${name}-simulated`), room = mkdtempSync(path.join(tmpdir(), `room-${name}-`)); mkdirSync(path.join(room, 'pictures')); mkdirSync(out, { recursive: true });
 writeFileSync(path.join(room, 'me.md'), self(readFileSync(path.join(root, 'docs/personas', `${name}.md`), 'utf8'))); copyFileSync(path.join(here, 'brief.md'), path.join(room, 'how.md'));
 writeFileSync(path.join(room, 'phone'), `#!/usr/bin/env node
@@ -33,8 +33,8 @@ q.on('error', () => { console.log('The phone is off.'); process.exitCode = 1; })
 let world, base; const control = async (n, m = '') => { const r = await fetch(`http://localhost:${base + 10}/${n}/${encodeURIComponent(m)}`); if (!r.ok) throw new Error(await r.text()); return r.json(); };
 let site, invite, ahead = 0;
 /** Google is the one way in, as online. `--before`: with the ways from before it, which are still in the app and switched off. */
-const google = !away && !more.includes('--before'), APP = '1234-stage.apps.googleusercontent.com';
-if (away) { site = away.replace(/\/$/, ''); invite = flag('invite'); if (!invite) { console.log('Everybody needs an invite of their own: --invite CODE'); process.exit(1); } } else {
+const google = !more.includes('--before'), APP = '1234-stage.apps.googleusercontent.com';
+if (away) { site = away.replace(/\/$/, ''); invite = process.env.INVITE; if (!invite || !process.env.LIVE) { console.log('At a real address everybody needs an invite of their own, in INVITE and not on the line, where it would be seen; and LIVE, a folder outside the repository that all who play at once share.'); process.exit(1); } } else {
   if (!existsSync(path.join(root, 'apps/web/dist/index.html'))) { console.log('Build it first: cd apps/web && npx vite build'); process.exit(1); }
   base = 4300 + 20 * Object.keys(PEOPLE).indexOf(name);
   world = spawn('node', ['e2e/world/world.mjs'], { cwd: path.join(root, 'apps/web'), env: { ...process.env, WORLD: `${base}`, ...(flag('model') ? { MODEL: flag('model') } : {}) }, stdio: 'ignore' });
@@ -43,6 +43,20 @@ if (away) { site = away.replace(/\/$/, ''); invite = flag('invite'); if (!invite
   site = `http://localhost:${base + 11}`; ahead = moment(who.opens, who.zone) - Date.now(); await control('ahead', ahead); invite = await control('invite'); if (google) await control('google', APP);
 }
 const now = () => Date.now() + ahead;
+/** At a real address the model is real as well. So many questions may go to it for each person, a try that is repeated counted too, and none once the service rests: then everybody stops. What stands here is kept in a file, so that a stage that fell over can still go back and forget what it began. */
+const MOST = 12, mine = away && path.join(process.env.LIVE, `${name}.json`), rests = away && path.join(process.env.LIVE, 'rests'), held_ = mine && existsSync(mine) ? JSON.parse(readFileSync(mine, 'utf8')) : { asked: 0, folder: [] };
+const keepLive = () => { if (mine) writeFileSync(mine, JSON.stringify({ asked: held_.asked, folder: [...folder] }), { mode: 0o600 }); };
+const over = () => (!away ? '' : existsSync(rests) ? 'The service has said that it rests. Everybody stops here.' : held_.asked >= MOST ? 'That is all you say to it today.' : '');
+async function bounds(context) {
+  const host = new URL(site).hostname;
+  await context.route((u) => u.hostname !== host && !/^(data|blob|about):/.test(u.protocol), (q) => q.abort());                    // the invented Google is laid over this. Nothing else outside is reached
+  await context.route((u) => u.hostname === host && /^\/v1\/(count|words)$/.test(u.pathname), (q) => q.abort());       // the sums and the letters of real people stay free of invented ones
+  await context.route((u) => u.hostname === host && u.pathname === '/v1/ask', async (q) => {
+    if (over()) { await q.abort(); return; } held_.asked++; keepLive();
+    const a = await q.fetch({ timeout: 60_000 }).catch(() => undefined); if (!a) { await q.abort().catch(() => {}); return; }
+    const said = await a.json().catch(() => ({})); if (said.no === 'resting') writeFileSync(rests, name); write('the service answered', { also: [said.no ? `no: ${said.no}` : 'read'], asked: held_.asked }); await q.fulfill({ response: a }).catch(() => {});
+  });
+}
 
 // ---- their phone ----
 
@@ -53,7 +67,7 @@ const PASSKEYS = { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'inter
 // It is a little kinder than a real phone: there the files are held some seconds after the very first opening, and whoever loses the connection before that is not read. Nobody here loses it that early.
 const HELD = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }; let head = {};
 /** Their Google account: which keys lie in Vidura's hidden folder there. It is invented, and both of its addresses are played here (as in apps/web/e2e/world/google-way.spec.ts), so nothing of this ever reaches Google. Every device of theirs has the same account. */
-const folder = new Map(), leaves = new Set(); let filed = 0;
+const folder = new Map(held_.folder), leaves = new Set(); let filed = 0;
 const called = `${name[0].toUpperCase()}${name.slice(1)}`, plain = (body) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Google account</title><body style="font:16px/1.5 sans-serif;margin:24px">${body}</body></html>`;
 async function account(context, d) {
   await context.route('https://accounts.google.com/**', async (route) => {
@@ -68,16 +82,16 @@ async function account(context, d) {
     if (d.off) { await route.abort('internetdisconnected'); return; }
     if (q.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return; }
     if (!leaves.has((q.headers().authorization ?? '').replace('Bearer ', ''))) { await route.fulfill({ status: 401, headers, body: '' }); return; }
-    if (q.method() === 'POST') { const id = `file${++filed}`; folder.set(id, /\{"v":1[^}]*\}/.exec(q.postData())[0]); await route.fulfill({ headers, json: { id } }); return; }
+    if (q.method() === 'POST') { const id = `file${Date.now()}${++filed}`; folder.set(id, /\{"v":1[^}]*\}/.exec(q.postData())[0]); keepLive(); await route.fulfill({ headers, json: { id } }); return; }
     const one = /\/files\/(.+)$/.exec(u.pathname)?.[1];
-    if (one && q.method() === 'DELETE') { folder.delete(one); await route.fulfill({ status: 204, headers }); return; }
+    if (one && q.method() === 'DELETE') { folder.delete(one); keepLive(); await route.fulfill({ status: 204, headers }); return; }
     if (one) { await route.fulfill(folder.has(one) ? { headers, contentType: 'application/json', body: folder.get(one) } : { status: 404, headers, body: '' }); return; }
     await route.fulfill({ headers, json: { files: [...folder.keys()].reverse().map((id) => ({ id })) } });
   });
 }
 /** One thing with a screen. `door`: where it reaches the service. A browser keeps the records of each address apart, so another door is another device. */
 async function device(as, door) {
-  const context = await browser.newContext({ viewport: as.size, locale: as.locale, timezoneId: as.zone, colorScheme: as.dark ? 'dark' : 'light', reducedMotion: 'reduce', serviceWorkers: 'block', acceptDownloads: true, ...(as.agent ? { userAgent: as.agent } : {}), ...(as.device === 'phone' ? { hasTouch: true, isMobile: true } : {}) });
+  const context = await browser.newContext({ viewport: as.size, locale: as.locale, timezoneId: as.zone, colorScheme: as.dark ? 'dark' : 'light', reducedMotion: process.env.FILM ? 'no-preference' : 'reduce', serviceWorkers: 'block', acceptDownloads: true, ...(process.env.FILM ? { recordVideo: { dir: path.join(out, 'film'), size: as.size }, deviceScaleFactor: 2 } : {}), ...(as.agent ? { userAgent: as.agent } : {}), ...(as.device === 'phone' ? { hasTouch: true, isMobile: true } : {}) });
   const page = await context.newPage(), cdp = await context.newCDPSession(page), d = { as, context, page, cdp, site: door, told: [], happened: [], heard: new Set(), last: '', off: false, finger: undefined, touches: 0 };
   await page.exposeBinding('vidura_told', (_, t) => { d.told.push(t); });
   await page.exposeBinding('vidura_copied', (_, t) => { copied = t; });
@@ -123,6 +137,7 @@ async function device(as, door) {
     await r.fulfill({ headers: { ...rest, 'content-type': kind }, body: Buffer.concat([Buffer.from(clock), body]) });
   };
   if (!away) await context.route((u) => d.off && u.href.startsWith(`${d.site}/`), held);
+  if (away) await bounds(context);
   if (google) await account(context, d);
   if (!away) await context.addInitScript(clockAt(ahead));
   return d;
@@ -155,7 +170,7 @@ async function see(does, more) {
   spent += read / who.reads;
   await wayOn(does, text, read);
   const picture = `${String(++shot).padStart(3, '0')}-${minute()}-simulated.png`; await page.screenshot({ path: path.join(room, 'pictures', picture) }).then(() => utimesSync(path.join(room, 'pictures', picture), new Date(0), new Date()), () => {});
-  const aloud = hand.told.splice(0).filter((t, i, all) => t !== all[i - 1]), also = hand.happened.splice(0); write(does, { ...more, picture, ...(aloud.length ? { aloud } : {}), ...(also.length ? { also } : {}) });
+  const aloud = hand.told.splice(0).filter((t, i, all) => t !== all[i - 1]), also = hand.happened.splice(0); write(does, { ...more, picture, ...(away ? { real: new Date().toISOString(), page: text } : {}), ...(aloud.length ? { aloud } : {}), ...(also.length ? { also } : {}) });
   sent.at(-1)?.heard.push(...aloud.filter((t) => !sent.at(-1).heard.includes(t)));
   const same = text === hand.last; hand.last = text;
   // No keyboard is drawn in the picture, so whoever taps a field would think that nothing has happened.
@@ -295,7 +310,9 @@ async function forget() {
     for (const d of devices) { d.finger?.(false); d.off = false; await d.context.setOffline(false); if (base) await control('mend', new URL(d.site).port); }
     take(first); if (lost) { first.site = lost; }
     await page.goto('about:blank'); await page.goto(`${hand.site}/`); const pick = page.getByRole('button', { name: called, exact: true });
-    if (google) { await page.getByRole('button', { name: 'Continue with Google' }).or(page.getByRole('textbox', { name: /./ })).first().waitFor({ timeout: 20_000 }); if (!folder.size && await page.getByRole('button', { name: 'Continue with Google' }).isVisible()) return 'Nothing was begun: they never came in.'; }
+    if (google) { await page.getByRole('button', { name: 'Continue with Google' }).or(page.getByRole('textbox', { name: /./ })).first().waitFor({ timeout: 20_000 }); if (!folder.size && await page.getByRole('button', { name: 'Continue with Google' }).isVisible()) return 'Nothing was begun: they never came in.';
+      // A stage that fell over comes back as a new device, with the key that was kept.
+      if (await page.getByRole('button', { name: 'Continue with Google' }).isVisible()) { await page.getByRole('button', { name: 'Continue with Google' }).click(); await pick.click(); await page.getByRole('textbox', { name: /./ }).first().waitFor({ timeout: 40_000 }); } }
     const bar = page.getByRole('textbox', { name: /./ }).first(), yes = page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first(), gone = page.getByText(/^Gone from this device now\./).first();
     // Whoever never said a word is still asked how to be addressed. A sentence in place of the answer is a sentence.
     for (let i = 0; i < 2 && !await yes.isVisible(); i++) { await bar.waitFor({ timeout: 20_000 }); await bar.fill('Forget everything'); await page.keyboard.press('Enter'); await yes.waitFor({ timeout: 15_000 }).catch(() => {}); }
@@ -318,10 +335,15 @@ function page_of_results(gone) {
 }
 let closing = false;
 async function close() {
-  if (closing) return 'It is closing already.'; closing = true; const gone = await forget(), failed = gone instanceof Error; page_of_results(gone);
+  if (closing) return 'It is closing already.'; closing = true;
+  // At a real address nothing is forgotten unless it is asked for in so many words: somebody may want to look at what was tried.
+  const stays = away && !process.env.FORGET, gone = stays ? 'Not forgotten. The account stands.' : await forget(), failed = gone instanceof Error; page_of_results(gone);
+  // The browser is the only thing that can still forget it, so it stays open.
+  if (failed && away) { closing = false; return { ok: false, stays: true, text: `NOT GONE at ${site}: ${gone.message.split('\n')[0].replaceAll(invite, '…')}. The stage stays open: close it once more, or somebody has to take this vault away by hand.` }; }
+  if (away) for (const d of devices) await d.context.close().catch(() => {});                    // only then is the film whole
   await browser.close().catch(() => {}); if (world) { const over = new Promise((r) => world.once('exit', r)); world.kill('SIGTERM'); await Promise.race([over, wait(10_000)]); }
   rmSync(room, { recursive: true, force: true }); rmSync(address, { force: true });
-  return { ok: !failed || !!world, text: `${failed ? (away ? `NOT GONE at ${site}: ${gone.message.split('\n')[0]}. Somebody has to take this vault away by hand.` : `The app did not say that it is gone (${gone.message.split('\n')[0]}). Their world was on this machine only and is deleted.`) : /^Nothing was begun/.test(gone) ? gone : 'Everything is forgotten, and the app said so.'}\nThe page of results: ${path.relative(root, path.join(out, 'README.md'))}` };
+  return { ok: !failed || !!world, text: `${failed ? `The app did not say that it is gone (${gone.message.split('\n')[0]}). Their world was on this machine only and is deleted.` : /^(Nothing was begun|Not forgotten)/.test(gone) ? gone : 'Everything is forgotten, and the app said so.'}\nThe page of results: ${path.relative(root, path.join(out, 'README.md'))}` };
 }
 
 rmSync(address, { force: true }); let turn = Promise.resolve();
@@ -330,13 +352,14 @@ const server = http.createServer((q, r) => { let t = ''; q.on('data', (d) => { t
   turn = turn.then(async () => {
     const [w = 'look', ...a] = JSON.parse(t);
     try {
-      if (w === 'close!') { const c = await close(); r.statusCode = c.ok ? 200 : 500; r.end(`${c.text}\n`, () => process.exit(c.ok ? 0 : 1)); return; }
+      if (w === 'close!') { const c = await close(); r.statusCode = c.ok ? 200 : 500; r.end(`${c.text}\n`, () => { if (!c.stays) process.exit(c.ok ? 0 : 1); }); return; }
       if (ended) throw new Error('You have stopped already.');
+      if (over() && ['type', 'press', 'tap'].includes(w)) throw new Error(`${over()} Look at what stands there if you want to, then write notes.md and stop with ./phone done.`);
       if (!Object.hasOwn(does, w)) throw new Error(`You can: ${Object.keys(does).filter((k) => !k.endsWith('!')).join(', ')}. See how.md.`);
       r.end(`${await does[w](...a.map(String))}\n`);
     } catch (e) { r.statusCode = 400; r.end(`${e.message.split('\n').slice(0, 6).join('\n')}\n`); }
   });
 }); });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { void close().then((c) => { console.log(c.text ?? c); process.exit(1); }); });
-await page.goto(`${site}/i#${invite}`); await wait(1000);
+await page.goto(`${site}/i#${invite}`).catch((e) => { console.log(`The page did not open: ${e.message.split('\n')[0].replaceAll(invite, '…')}`); process.exit(1); }); await wait(1000);
 server.listen(address, () => { console.log(`${name} is on the stage, ${shows(now(), who.zone)} on their clock. The room of the agent:\n${room}`); });

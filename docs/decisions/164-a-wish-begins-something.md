@@ -63,10 +63,7 @@ The last line is a rehearsal and no measurement: a Sonnet agent read the sentenc
 - **A lab report and blood sugar are not offered yet.** Only what works today is offered. Both come with the reports.
 - **Losing weight** begins with the days and not with a number, in the words of C2: moving, meals, sleep. No target, and weighing is not among the buttons. "5 kilos by March" stays in the words that are kept.
 
-Held by: `packages/engine/test/wish.test.ts` "each beginning is walked to its end"
-Held by: `packages/engine/test/wish.test.ts` "wishes nobody had seen, "
-Held by: `packages/engine/test/wish.test.ts` "danger comes first"
-Held by: `packages/engine/test/wish.test.ts` "wins over every table"
+Held by: no test, because it is over since 27 December 2026: the AI alone reads what is said (226), and the table of wishes is gone with the patterns. It stands here for what was weighed.
 
 ## What would change our mind
 

@@ -36,7 +36,7 @@ The lead, #162 and after the review ([#172](https://github.com/aasish-r/vidura/i
 
 **The names of appointments stay on the device.** They are looked up by the engine (`h.days`) and are in nothing that a request is made from.
 
-Held by: `packages/engine/test/plain-asks.test.ts` "an appointment is moved", "an appointment is called off", "two that fit are asked about", "what only sounds like it", "an event of the calendar", "go to no model", "a chore of every day", "what was spent is told", "the tablets of a week"
+Held by: `packages/engine/test/plain-asks.test.ts` "the tablets of a week"; `packages/engine/test/plain-asks.test.ts` "is the sum of the days that were asked"
 
 ## Added on 27 December: the first sentences of the six
 

@@ -23,4 +23,4 @@ A bill between two, with a name ("split the 840 dinner with Asha"), stays as it 
 
 **What would change our mind.** People who correct such a note into money again and again. Then one question is worth it.
 
-Held by: `packages/engine/test/misread.test.ts` "a bill among many", "a bill between two", "half paid", "a shift that somebody else has", "the rest is Monday"
+Held by: no test, because it is over since 27 December 2026: no code looks again at what the AI made of a sentence (226). Money that came or went in part is told by the form of its answer.

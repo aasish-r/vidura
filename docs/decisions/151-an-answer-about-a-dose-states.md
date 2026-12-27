@@ -1,5 +1,7 @@
 # 151 An answer about a dose states what stands on record, and never says a bare yes or no
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
+
 **Decided 23 December 2026 by the lead, for issues 69 and 77 h.**
 
 **What happened.** Only the BP tablet was on record, and marked. "Did I take the thyroid tablet?" was answered with "Yes. You marked it at 10:00." On Wednesday "Did I take the BP tablet yesterday?" was answered for Wednesday. Each case could be mended by itself, and the next one was found within the hour. What was wrong was the form: "yes" answers a question that Vidura may have misunderstood, and whoever hears it leaves out a tablet or takes a second one.
@@ -24,4 +26,4 @@
 
 **What would change our mind.** If people do not find their answer in the statement, its order changes, and not the rule.
 
-Held by: `packages/engine/test/dose-asked.test.ts` "the day that was said"; `packages/engine/test/dose-asked.test.ts` "what is not on record"; `packages/engine/test/dose-asked.test.ts` "after midnight both"; `packages/engine/test/dose-asked.test.ts` "when nothing was due"; `packages/engine/test/dose-asked.test.ts` "one thing told"; `packages/engine/test/dose-asked.test.ts` "a name fits by a word"; `packages/engine/test/dose-asked.test.ts` "nobody can match for certain"; `packages/engine/test/dose-asked.test.ts` "nobody offers to make a task"; `packages/assistant/test/turn.test.ts` "never worded by a model".
+Held by: `packages/engine/test/dose-asked.test.ts` "the day that was meant is the day that is looked at"; `packages/engine/test/dose-asked.test.ts` "nobody gets the mark of another tablet"; `packages/engine/test/dose-asked.test.ts` "after midnight the evening is still"; `packages/engine/test/dose-asked.test.ts` "when nothing was due"; `packages/engine/test/dose-asked.test.ts` "one thing told"; `packages/assistant/test/turn.test.ts` "never worded by a model".

@@ -14,7 +14,6 @@ export { fillIndia, lacksIndia, NoTable } from './numbers.ts';
 export * from './hands.ts';
 export { namedIn, saysMedicine, whoseIs } from './medicine-words.ts';
 export { secretKind, without } from './shared.ts';
-export { lengthOf } from './work-said.ts';
 export * from './habit.ts';
 export { notTold } from './confirm.ts';
 export * from './rhythm.ts';

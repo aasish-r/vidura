@@ -31,7 +31,7 @@ It lies in the past, so a date without a year is the last one there was: "on 3 A
 
 **Security.** Nothing new is read, kept or sent. If it fails, something stands on a wrong day; the answer names the day, with Undo.
 
-Held by: `packages/engine/test/paid-day.test.ts` "on the day that was said"; `packages/engine/test/paid-day.test.ts` "3/4 is asked once"; `packages/engine/test/day-phrases.test.ts` "is that day, whoever reads it"; `packages/engine/test/day-phrases.test.ts` "two readings of a day are asked once"; `packages/engine/test/day-phrases.test.ts` "3/4 is asked in every country"; `packages/engine/test/day-phrases.test.ts` "a day that only the person knows is asked"; `packages/engine/test/day-phrases.test.ts` "a medicine on a day with two readings"; `packages/engine/test/day-phrases.test.ts` "what only looks like a day is asked nothing"
+Held by: `packages/engine/test/paid-day.test.ts` "on the day that was said"; `packages/engine/test/day-phrases.test.ts` "two readings of a day are asked once"; `packages/engine/test/day-phrases.test.ts` "a medicine whose day is in doubt is filed for no day"; `packages/engine/test/day-phrases.test.ts` "a date in figures with an hour is no card number"
 
 **What would change our mind.** People in one country who always tap the first button for "3/4".
 

@@ -27,5 +27,3 @@ export const limitRecs = (c: Ctx, l: Limits): Rec[] => (['day', 'extra'] as cons
 export function usualDay(c: Ctx): number { const by = new Map<number, number>(); for (const t of holdsOf(c)) for (const d of t.rule?.on ?? []) by.set(d, (by.get(d) ?? 0) + (t.rule!.minutes ?? 0)); return Math.max(0, ...by.values()); }
 /** What cannot be: a day of more than 24 hours, or a longest day that is shorter than a usual one. Everything else is theirs, and nothing is said about it. */
 export const limitWrong = (c: Ctx, l: Limits): 'no' | 'usual' | undefined => (Object.values(l).some((n) => n !== undefined && (!Number.isInteger(n) || n < 0 || n > 1440)) || l.day === 0 ? 'no' : l.day !== undefined && l.day < usualDay(c) ? 'usual' : undefined);
-/** The usual hours, ending so much earlier that no day is longer than this. Only where they are one stretch: of two nobody knows which. */
-export function shorter(c: Ctx, day: number): Works | undefined { const [t, more] = holdsOf(c); return t?.rule?.at && t.rule.on && !more && day >= 60 ? { on: t.rule.on, at: t.rule.at, minutes: day } : undefined; }

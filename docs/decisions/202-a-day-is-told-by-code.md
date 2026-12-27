@@ -2,7 +2,7 @@
 
 **C4, 26 December 2026.** For issue 153, from the architect's proposal 080. Somebody told Vidura their week, asked "What do I have on Friday?", and got a note, or one thing of two and a night that was called free.
 
-Held by: `packages/engine/test/own-days.test.ts` "the questions of the set", "a model that read the question words no answer", "hours are called free only", "more than twelve", "everything that the page of a day shows", "what is no question about their days"
+Held by: `packages/engine/test/own-days.test.ts` "a day is told whole, with its last days", "a model that read the question words no answer", "hours are called free only", "more than twelve", "everything that the page of a day shows", "what is no question about their days"
 
 **The choice.** A question about one's own days is read on the device (`packages/assistant/src/asked-days.ts`), by its whole sentence or not at all. The rows come from where the page of the day has them (`packages/engine/src/own-days.ts`), so an answer cannot leave out what the page shows. The words are ours, in the seven languages of our lines. No model is asked, and where a model read the question, it does not word the answer.
 

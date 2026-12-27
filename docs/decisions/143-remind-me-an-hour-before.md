@@ -1,5 +1,7 @@
 # 143 · "Remind me an hour before" is a number on the thing itself
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
+
 23 December 2026 · team I1, with #65 · the lead's decision on the architect's proposal 023, way 2
 
 **The rule.** Nothing promises a ring but what is on the agenda. The offer, the answer and the phone ask one function (`ringsAt` in `packages/engine/src/agenda.ts`). An appointment does not ring by itself. **Asked for in so many words, it rings.** Whether every appointment should ring is decided after the eight testers.
@@ -30,7 +32,7 @@ A wrong length is worse than none, because a ring at the wrong hour is noticed b
 
 **Security.** Nothing new can be read, and a little less goes to the model. A locked phone shows "A reminder, 16:00" and never what it is. Whoever could write such a record could write the thing itself. If it fails, a reminder does not come: that is why the answer says the hour.
 
-Held by: `packages/engine/test/ringing.test.ts` "what the offer names is on the agenda, at that very hour"; `packages/engine/test/ringing.test.ts` "the reminder goes with the thing"; `packages/engine/test/ringing.test.ts` "is named and asked, the rest is done"; `packages/engine/test/ringing.test.ts` "a medicine answers as if nothing had been read ahead"; `packages/engine/test/ringing.test.ts` "whatever stands behind the reminder is a part of it"; `packages/engine/test/ringing.test.ts` "said afterwards it is about what can ring"; `packages/assistant/test/ahead.test.ts` "is read as what it is, or not at all"; `packages/assistant/test/ahead.test.ts` "are never taken for one"
+Held by: `packages/engine/test/ringing.test.ts` "what the offer names is on the agenda, at that very hour"; `packages/engine/test/ringing.test.ts` "the reminder goes with the thing"; `packages/engine/test/ringing.test.ts` "a medicine rings at its own hour, whatever stands beside it"; `packages/engine/test/ringing.test.ts` "a move with a reminder in it does both"; `packages/engine/test/ringing.test.ts` "a reminder before is about what can ring"; `packages/assistant/test/ahead.test.ts` "is read as what it is, or not at all"; `packages/assistant/test/ahead.test.ts` "are never taken for one"
 
 **Measured.** Every length from 1 minute to 2 days, in figures and in words, in eight ways of writing: 68,680 sentences, none read wrong. In Hindi about one in eight is asked instead of read, for number words our table does not know in that spelling. The words come from somebody who saw no code (`packages/assistant/test/lengths.json`).
 

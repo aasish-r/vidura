@@ -1,5 +1,7 @@
 # 193 · Danger is known by groups of words, and the number follows the phone
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
+
 *Replaced the same day by the decision of #142: help for a body in danger is not in `main` any more, and `harm.ts` with it ([what was kept](../kept.md)). The numbers and the country of the phone stay in use for the page that stays.*
 
 25 December 2026 · team C2, on the order of the lead
@@ -19,7 +21,7 @@
 
 **Security.** Nothing new is read, kept or sent. If it fails, the page opens once too often, or a note stands without the line.
 
-Held by: `packages/engine/test/care-stays.test.ts` "the country the phone is in now, also when it travels"; `packages/engine/test/care-stays.test.ts` "in the language it was said in"
+Held by: `packages/engine/test/care-first.test.ts` "the line to talk to is that of the country the phone is in now"; `packages/engine/test/one-road.test.ts` "danger still opens the page"
 
 **What would change our mind.** A second reader who tries sentences of their own and finds a whole kind missing.
 

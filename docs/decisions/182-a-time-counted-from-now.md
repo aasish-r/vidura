@@ -23,7 +23,7 @@
 
 **Security.** Nothing new can be read, and less goes to a model: a sure sentence is never sent. If it fails, something rings at a wrong minute; the answer names the minute, with Undo.
 
-Held by: `packages/engine/test/reminds.test.ts` "a question about a reminder rings itself"; `packages/engine/test/reminds.test.ts` "it rings no more"; `packages/engine/test/reminds.test.ts` "moves it, and it rings once"; `packages/engine/test/reminds.test.ts` "says that it still rings"; `packages/engine/test/reminds.test.ts` "sixty everyday sentences"; `packages/engine/test/reminds.test.ts` "is the first choice, with its hour"; `packages/engine/test/reminds.test.ts` "never offered as one"; `packages/engine/test/reminds.test.ts` "in one step"
+Held by: `packages/engine/test/reminds.test.ts` "rings at its own hour, until it is answered"; `packages/engine/test/reminds.test.ts` "it rings no more"; `packages/engine/test/reminds.test.ts` "moves it, and it rings once"; `packages/engine/test/reminds.test.ts` "change nothing: it still rings"; `packages/engine/test/reminds.test.ts` "the dice: whatever minute"
 
 **What would change our mind.** People who tap another button than the first when their own time stands there.
 

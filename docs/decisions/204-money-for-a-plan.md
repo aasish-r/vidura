@@ -23,7 +23,7 @@
 
 **What would change our mind.** People who keep money for many plans and miss a sum across them, or who say sums that are often put with the wrong plan.
 
-Held by: `packages/engine/test/plan-money.test.ts` "stands with the project, is corrected and taken back"
+Held by: `packages/engine/test/plan-money.test.ts` "stands with the project, is corrected in its own money"
 Held by: `packages/engine/test/plan-money.test.ts` "a sum that belongs to no plan is an entry and hangs on none"
 Held by: `packages/engine/test/plan-money.test.ts` "a dose beside money is never lost in it"
 Held by: `packages/engine/test/old-entries.test.ts` "it can be forgotten, on both devices"

@@ -23,4 +23,4 @@
 
 **What would change our mind.** If people press "Taken" a second time after saying it, the words for a doubt are too many.
 
-Held by: `packages/engine/test/dose-mark.test.ts` "a day counts where it stands"; `packages/engine/test/dose-mark.test.ts` "where both days could be"; `packages/engine/test/dose-mark.test.ts` "of two that were taken both"; `packages/engine/test/dose-mark.test.ts` "a promise, a doubt"; `packages/engine/test/dose-mark.test.ts` "in any script"; `packages/engine/test/dose-mark.test.ts` "two hours a day"; `packages/engine/test/dose-mark.test.ts` "points to who can judge it"; `packages/engine/test/dose-table.test.ts` "for every medicine".
+Held by: `packages/engine/test/dose-mark.test.ts` "a mark goes to the day that was said"; `packages/engine/test/dose-mark.test.ts` "also after midnight"; `packages/engine/test/dose-mark.test.ts` "of two that were taken both"; `packages/engine/test/dose-mark.test.ts` "a promise, a doubt"; `packages/engine/test/dose-mark.test.ts` "the tablet of the evening is not marked by a word about now"; `packages/engine/test/dose-mark.test.ts` "points to who can judge it".

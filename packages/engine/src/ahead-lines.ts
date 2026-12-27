@@ -101,7 +101,6 @@ const T = {
   seen: 'That is in the picture now.',
 };
 export type Key = keyof typeof T;
-export const wordOf = (k: Key): string => T[k];
 export interface Says { /** "2 more hours", as each language says it. */ longer(m: number): string; (k: Key, slots?: Record<string, string>): string; day(d: Day, short?: true): string; /** A last day: "the 20th". */ last(d: Day): string; /** A day of the week, 0 is Sunday. */ week(n: number, short?: true): string; days(n: number): string; hours(min: number): string }
 /** Everything of one picture in one language. `today`: another month is named, this one is not. */
 export function saysIn(today: Day): Says {

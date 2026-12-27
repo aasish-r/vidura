@@ -1,6 +1,8 @@
 # 155. What moves, ends or marks something is fetched when somebody does it
 
-Held by: `packages/engine/test/halves.test.ts` "which days are cancelled or moved is no part of an opening"; `apps/web/e2e/track.spec.ts` "cannot be fetched"; `apps/web/e2e/track.spec.ts` "the gate for medicines is fetched"
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
+
+Held by: `packages/engine/test/halves.test.ts` "what turns the acts of the AI into deeds is no part of an opening"; `apps/web/e2e/track.spec.ts` "cannot be fetched"; `apps/web/e2e/track.spec.ts` "the gate for medicines is fetched"
 
 **Choice.** Three more parts of the assistant are files of their own, as the gate for a medicine is:
 

@@ -1,6 +1,6 @@
 // "14 hours, due the 20th": how long something takes, and that it has a last day and no hour of its own (#143).
 // A reader leaves both in the words, so the phone looks for them there. Fetched when a sentence names hours or a last day (`maybeWork` in turn.ts). No native speaker has read the words of the five.
-import { addDays, type Day } from '@vidura/core';
+import { addDays } from '@vidura/core';
 import { parseMeasure } from './amounts.ts';
 import type { Deed, Measure } from './acts.ts';
 import type { Hands } from './hands.ts';
@@ -30,10 +30,8 @@ const DAY = String.raw`(?:the |next |this |coming |end of |zum |den |dem |el |le
 const LAST = new RegExp(String.raw`(?<!\p{L})(?:due|deadline|(?:by|before|bis|para|antes de|para antes de|at[eé]|avant|pour|d['’]ici|entro|per)(?: l['’])? ?${DAY}|(?:para|at[eé]|avant|pour|d['’]ici|entro|per|bis) (?:o dia|el d[ií]a|al|el|le|il|dia|zum|den) ?\d{1,2}(?![\p{N}:.,]\d|\s*(?:h|uhr|heures?|horas?|ore)(?!\p{L}))|tak(?!\p{L})|तक|f[aä]llig|entrega)`, 'iu');
 /** A last day is named, and not the day it takes place on: "due the 20th", "by Friday", "Friday tak". */
 export const lastDay = (text: string): boolean => LAST.test(text);
-/** The thing without its length: "the Meridian website, 14 hours" is the Meridian website. */
-export const without = (what: string): string => { const l = lengthOf(what); return (l ? `${what.slice(0, l.at)} ${what.slice(l.at + l.whole.length)}` : what).replace(/\s+([,.;])/g, '$1').replace(/(?:[\s,;–-]|(?<!\p{L})(?:for|about|around|takes?|needs?|with|lag\p{L}*|ke liye))+$/iu, '').replace(/^[\s,;]+/, '').replace(/\s{2,}/g, ' ').trim(); };
 /** It is taken on for somebody, and not only written down. */
-export const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|asum(?:ir|o)|aceitar?|aceito|assum(?:ir|o|ere)|accepter|accepte|prends|prendre|prendo|prendere|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
+const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|asum(?:ir|o)|aceitar?|aceito|assum(?:ir|o|ere)|accepter|accepte|prends|prendre|prendo|prendere|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
 /** To accept an invitation or the terms is one tap somewhere, and no work. */
 const A_REPLY = /(?<!\p{L})(?:invit\p{L}*|einladung\p{L}*|convite\p{L}*|offers?|oferta|offre|angebot|offerta|requests?|terms|conditions|cookies|payment|parcel|delivery|apology|friend)(?!\p{L})/iu;
 /** "Can I take Friday off?" Not a morning of it, and not the shoes. */
@@ -55,5 +53,3 @@ export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'w
   // Days away, and not a rhythm or a rent: "from Tuesday to Thursday" is said of a fast and of a diet as well.
   if (!untilDay || untilDay <= day || n || !AWAY.test(said)) return undefined; const days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= untilDay); return days.length > 14 ? undefined : { ...base, at: days.map((d) => ({ start: `${d}T07:00`, minutes: 900 })) };
 }
-
-export interface Told { name: string; minutes?: number; due?: Day; at?: { day: Day; clock: string; minutes: number } }

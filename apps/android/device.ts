@@ -343,6 +343,56 @@ await check('After a restart it rings before the phone is opened once', async ()
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
 
+// ---- places. A made-up way in the middle of a sea: nobody lives there ----
+if (!byHand) {
+  const HOME = { lat: 1_234_567, lon: -2_345_678 }, FAR = { lat: 1_334_567, lon: -2_445_678 }, KEPT = 'files/near'; let feet = HOME, walks: NodeJS.Timeout | undefined;
+  /** The phone's receiver says it once, and Android wants to hear it again and again. */
+  const stand = (at: typeof HOME) => { feet = at; const go = () => { try { adb('emu', 'geo', 'fix', String(feet.lon / 1e5), String(feet.lat / 1e5)); } catch { /* the next one */ } }; go(); walks ??= setInterval(go, 2000); };
+  const knows = () => trySh(`run-as ${APP} ls ${KEPT}`).trim() === KEPT;
+  /** What the core writes for such a reminder: its hour, and beside it the circle that may bring it forward. */
+  const nearby = (id: string, at: number, on: 'come' | 'there', from = now() - 1000) => kotlin('Reminders', 'set', { agenda: JSON.stringify({ over: [], entries: [{ ...ring(id, at, id), soft: true, title: 'Call Asha', body: 'It is time.', locked: 'A reminder', buttons: [{ key: 'done', label: 'Done' }] }], places: { circles: [{ id: 'home', ...HOME, metres: 150 }], early: [{ entry: id, circle: 'home', on, from, title: 'Call Asha', body: 'For when you are back.' }] } }) });
+  const GIVES = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION'].map((p) => `android.permission.${p}`), HOUR = 40 * 60_000;
+
+  // As on most phones in use: Google's own page asks for this once, and without it the service takes no circle. What it says of ours is written down when a check fails.
+  trySh('content insert --uri content://com.google.settings/partner --bind name:s:network_location_opt_in --bind value:s:1'); trySh('settings put secure location_mode 3'); trySh('cmd location set-location-enabled true');
+  const circles = () => trySh(`run-as ${APP} cat shared_prefs/shell.xml`).match(/name="circles">([^<]*)/)?.[1] ?? 'nothing said';
+  const why = async <T>(work: Promise<T>): Promise<T> => { try { return await work; } catch (e) { writeFileSync(join(folder, `places-${Date.now()}.txt`), `${trySh('dumpsys location')}\n${trySh('dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService')}`.slice(0, 400_000)); throw new Error(`${(e as Error).message}, and Google's service said of the circle: ${circles()}`); } };
+  await check('Places: a sentence, "I am there now", why, and Android’s own two questions. Then a circle stands, and Undo takes it away', async () => {
+    trySh('cmd location set-location-enabled true'); stand(HOME); must((await kotlin<{ leave: string }>('Places', 'leave')).leave === 'ask', 'it was asked before anybody spoke of a place'); await page("localStorage.setItem('places', 'try')"); await ownDay();
+    await page("(() => { const b = document.querySelector('.say textarea'); b.focus(); b.value = 'Remind me to call Asha when I get home'; b.dispatchEvent(new Event('input', { bubbles: true })); b.form.requestSubmit(); })()");
+    const button = (words: string) => until(`"${words}" on the page`, 20, () => page<boolean>(`(() => { const b = [...document.querySelectorAll('main button')].find((x) => x.textContent === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`));
+    await button('I am there now'); await until('why', 10, () => page<boolean>("/all the time/.test(document.querySelector('.why-place')?.textContent ?? '')")); await picture('06-why'); await button('Go on');
+    await press('While using the app', 20); await until('Android’s page for "all the time"', 20, () => /[Aa]llow all the time/.test((sh('uiautomator dump /data/local/tmp/window.xml'), sh('cat /data/local/tmp/window.xml')))); await picture('06-all-the-time'); await press('Allow all the time', 20); sh('input keyevent 4');
+    const line = await until('both halves in the answer', 45, () => page<string>("[...document.querySelectorAll('main')].map((m) => m.innerText).join(' ').match(/When you get home\\. If I cannot tell by [\\d:]+, then at [\\d:]+/)?.[0] ?? ''")); await picture('06-both-halves'); await until('the circle on the phone', 15, knows);
+    must(!sh(`run-as ${APP} cat ${KEPT} | strings`).includes(String(HOME.lat)), 'the place can be read in the file'); await button('Undo'); await until('the circle goes with the reminder', 15, () => !knows()); return line;
+  });
+  /** Google's service says no while it is still starting, and then takes it: the app tries again by itself after a quarter of an hour, and here after ten seconds. */
+  const stands = (id: string, on: 'come' | 'there') => until('Google’s service takes the circle', 240, async () => { await nearby(id, now() + HOUR, on); await wait(10_000); return circles() === 'set'; });
+  /** On a phone that lies still Google looks every five minutes. Where the app itself asks, Google hears it too. */
+  const looked = async () => { for (let n = 0; n < 4; n++) { await kotlin('Places', 'now', {}, 40).catch(() => {}); await wait(8000); } };
+  await check('Places: whoever is there already is told long before the hour, and only once', async () => {
+    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(HOME); await start(); await example(); await stands('there', 'there'); const t = Date.now(); await looked();
+    const r = await why(until('the ring by the place', 360, () => ringing().find((x) => x.key === 'there'))); must(r.text === 'For when you are back.', `it says "${r.text}"`); must(!knows(), 'the circle stayed after its ring'); return `${Math.round((Date.now() - t) / 1000)} s after the circle stood`;
+  });
+  // A quarter of an hour, so only where somebody asked for the places.
+  if (process.env.ONLY) await check('Places: after a restart the circle stands again, and coming back rings with the app closed', async () => {
+    stand(FAR); await start(); await example(); await stands('come', 'come'); await looked(); sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
+    stand(FAR); await unlock(); await wait(60_000); must(!ringing().some((x) => x.key === 'come'), 'it rang far from the place'); stand(HOME); const t = Date.now(); await lock();
+    const r = await why(until('the ring by the place', 900, () => ringing().find((x) => x.key === 'come'))), s = Math.round((Date.now() - t) / 1000); must(r.title === 'A reminder' && !r.text, `a locked phone says "${r.title}" and "${r.text}"`); must(s >= 110, `only ${s} s inside: passing by would ring`); await unlock(); return `${s} s after coming back, two minutes of them on purpose`;
+  });
+  await check('Places: when the leave is taken away the hour still rings, and once', async () => {
+    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); const at = now() + 45_000; await nearby('hour', at, 'come'); must(knows(), 'no circle stood'); sh(`pm revoke ${APP} ${GIVES[2]}`); stand(HOME);
+    const r = await until('the ring by the hour', 90, () => ringing().find((x) => x.key === 'hour')); must(r.text === 'It is time.', `it says "${r.text}"`); return `${((now() - at) / 1000).toFixed(1)} s after the minute`;
+  });
+  await check('Places: no other app can say that somebody came, and no position of ours stands in the phone’s log', async () => {
+    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await nearby('fake', now() + HOUR, 'come'); for (const a of ['CROSSED', 'LOOK']) trySh(`am broadcast -n ${APP}/day.vidura.app.PlaceReceiver -a day.vidura.app.${a}`);
+    // That the receiver is closed to other apps is looked up in the installed app by PhoneSafeTest. Here: what comes from outside rings nothing.
+    await wait(3000); must(!ringing().some((x) => x.key === 'fake'), 'it rang');
+    const mine = adb('logcat', '-d').split('\n').filter((l) => l.includes(` ${pid()} `)).join('\n'); for (const x of ['12.34567', '-23.45678', '1234567', '2345678']) must(!mine.includes(x), 'a position is in the log'); await setAgenda([], ['fake', 'there', 'come', 'hour']); must(!knows(), 'the circle stayed'); return undefined;
+  });
+  clearInterval(walks); for (const p of GIVES) trySh(`pm revoke ${APP} ${p}`); if (!process.env.ONLY || process.env.ONLY.includes('Places')) { await start().catch(() => {}); }
+}
+
 half = SECOND;                                                     // what comes from here on needs nothing that a check above has left behind
 
 // ---- papers from other apps ----

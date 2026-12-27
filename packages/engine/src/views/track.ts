@@ -27,7 +27,7 @@ export interface TrackViews {
     giving?: { id: string; text: Text; button?: Text } } };
   line: { in: { id: string }; out: { title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[]; /** It can be forgotten here, with this question first. */ forget?: { id: string; ask: Text };
     /** The values of a lab: of one test by their days, or of one report by their names. `open`: the paper itself, with the command of that name. */
-    values?: Row[]; open?: { id: string; name: Text; type: string; where?: FileState };
+    values?: Row[]; open?: { id: string; name: Text; /** The paper's own name: `name` is what the button says. */ called: Text; type: string; where?: FileState };
     /** A medicine: its doses of today, and what it repeats by, each of which can be stopped. */
     doses?: Row[]; hours?: { id: string; name: Text; stop: Text }[];
     step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[]; /** Not said yet for today: the evening's question can be answered here as well. */ today?: { text: Text; options: { key: string; label: Text }[] } };

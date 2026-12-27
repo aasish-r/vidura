@@ -37,7 +37,7 @@ test('dice: bytes changed anywhere in a report never change a value that is show
 });
 test('a list of widths that does not fit its font: the file is kept, and no range is shown that the paper does not have', async () => {
   // Found by the dice: one byte, and "13.0 - 17.0" was "13.0 - 1 7.0", so nothing said that 11.2 lies outside it. "< 100" was "< 10".
-  const truth = await right(BIG.pdf); for (const [i, v] of [[224, 48], [276, 49], [282, 58], [286, 47], [288, 45], [288, 48], [289, 65]]) { const b = new Uint8Array(FILE); assert.match(FILE.toString('latin1').slice(i - 170, i + 10), /Widths/); b[i] = v; assert.equal(await holds(b, truth, `${i} ${v}`), 0); }
+  const truth = await right(BIG.pdf); for (const [i, v] of [[224, 48], [276, 49], [282, 58], [286, 47], [287, 11], [287, 160], [288, 45], [288, 48], [289, 65]]) { const b = new Uint8Array(FILE); assert.match(FILE.toString('latin1').slice(i - 170, i + 10), /Widths/); b[i] = v; assert.equal(await holds(b, truth, `${i} ${v}`), 0); }
 });
 test('switched off, a broken report is a file like any other', async () => {
   for (const b of [BIG.pdf, cut(0.5), labReport('19/12/2026', [['Haemoglobin', '11.2', 'g/dL', '13.0 - 17.0']])]) { const x = await handed(b, 'report.pdf', false); assert.equal(x.d.asks?.rows?.some((r) => r.key.startsWith('fix:')) ?? false, false); assert.deepEqual(x.values(), []); assert.ok(![...x.e.store.recs.values()].some((r) => r.format === 2)); x.e.stop(); }

@@ -66,6 +66,18 @@ async function stillRings(e: Engine): Promise<void> {
   const at = await r.reached() ?? await e.run({ do: 'ringHere' }).then((k) => (k.key ? r.reach!(new Uint8Array(k.key)) : null)); if (at) await reached(e, at);
 }
 
+/** THE SWITCH for places, off: nothing is told to the engine, so every reminder goes by its hour and nobody is asked where they are. On once somebody has walked it with a real phone (#82): then this says `true`. `localStorage.places = 'try'` turns it on in one app, for the tests. */
+const PLACES: boolean = false, trying = (): boolean => { try { return localStorage.getItem('places') === 'try'; } catch { return false; } };
+/** What the phone may do about places, told to the engine so that no answer promises more. No places here: the engine says by itself that the hour counts. */
+async function maySee(e: Engine): Promise<void> { const { places } = await phone; if (places && (PLACES || trying())) await e.run({ do: 'placing', where: await places.leave() }); }
+/** "I am there now". The reason was read, or the phone asks for nothing any more. `no`: no leave, so nothing was looked up. `lost`: the phone does not know where it is. The position goes to the records and is shown nowhere. */
+export async function thereNow(place: string): Promise<'known' | 'no' | 'lost'> {
+  const { places } = await phone, e = desks; if (!places || !e) return 'no'; const may = await places.leave() === 'yes' ? 'yes' : await places.ask(); await e.run({ do: 'placing', where: may }); if (may !== 'yes') return 'no';
+  const spot = await places.now(); return spot && (await e.run({ do: 'placeIs', id: place, spot })).ok ? 'known' : 'lost';
+}
+/** Is there still something to explain before the phone asks? */
+export const mayBeSeen = async (): Promise<boolean> => (await (await phone).places?.leave()) === 'yes';
+
 /** The phone's own question about "Say it". */
 export const addTile = async () => (await phone).offerTile().catch(() => 'cannot' as const);
 
@@ -97,11 +109,11 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   if (demoAt !== null) return;                                              // someone else's life: none of it rings here, and nothing of this phone's goes into it
   p.on((n) => { if (n.is === 'opened') follow(n.opened); });
   // They may have been switched on in the settings meanwhile.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && (shell || silent.value)) void p.reminders.leave().then((x) => hush(x.ring)); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (shell || silent.value)) { void p.reminders.leave().then((x) => hush(x.ring)); if (desks) void maySee(desks).catch(() => {}); } });
   const e = await engine, none = async () => null;
   // It is no change of the person's, and is not kept.
   desks = e; tell = (ring) => { if (ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }).catch(() => { /* records that do not open answer nothing, and the page says so elsewhere */ }); };
-  void p.reminders.leave().then((x) => hush(x.ring));
+  void p.reminders.leave().then((x) => hush(x.ring)); void maySee(e).catch(() => { /* the hour counts */ });
   // Not before the copy is up to date: opening the page waits for nobody, and what the others wrote comes first.
   if (!shell) { const end = e.status((s) => { if (s.sync !== 'synced') return; queueMicrotask(() => { end(); }); void stillRings(e).catch(() => { /* at the next opening */ }); }); }
   join(p, {

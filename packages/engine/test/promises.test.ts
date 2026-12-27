@@ -9,10 +9,11 @@ import type { Relay } from '../src/relay.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const WED = '2026-12-16T18:42', PHONE: Partial<Options> = { place: () => ({ kind: 'phone' }) }, ALL: Device = { ring: 'ask', home: true, tile: true };
+/** `never`: a word of the sentence that no model gets to read. */
 /** A new person, whose clock can be moved. `acts`: what a model would make of the next sentence. Without it there is none. */
-function person(at = WED, o: Partial<Options> = {}) {
+function person(at = WED, o: Partial<Options> = {}, never = '\n') {
   const sent: string[] = []; let now = 0, acts: Act[] | undefined; const to = (t: string) => { now = Date.parse(`${t}:00+05:30`); }; to(at);
-  const relay: Relay = async (job, i) => { sent.push(`${job} ${JSON.stringify(i)}`); return job === 'sort' ? { ok: true, out: { kind: 'everyday' } } : job === 'weigh' ? { ok: true, out: { quote: 'S1', line: '' } } : job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: acts ? 'late' : 'offline' }; };
+  const relay: Relay = async (job, i) => { sent.push(`${job} ${JSON.stringify(i)}`); return job === 'sort' ? { ok: true, out: { kind: 'everyday' } } : job === 'weigh' ? { ok: true, out: { quote: 'S1', line: '' } } : job === 'understand' && acts && !JSON.stringify(i).includes(never) ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: acts ? 'late' : 'offline' }; };
   const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...o });
   return {
     e, sent, to: (t: string) => { to(t); e.tick(); }, yes: () => e.run({ do: 'connect', source: 'model', on: true }),
@@ -90,8 +91,8 @@ test('words of anger, grief or pain never come back, nor any others from such a 
 });
 test('a payment, a question and a sentence nobody has read are no words about the last time', async () => {
   assert.equal(await quoted(['Film with Kiran 600', A('spend', { what: 'film with Kiran', amount: '600', day: 'today' })]), undefined);
-  const p = person('2026-11-18T21:00'); await p.says('That film with Kiran, you know, whatever that was'); await p.yes(); p.to(WED); const h = [...p.e.store.haps()].find((x) => x.act === 'said') as Happening; assert.ok(h);
-  const t = await p.says(ASK, film); assert.equal(t.state, 'choosing'); assert.equal(t.quote, undefined);
+  const p = person('2026-11-18T21:00', {}, 'whatever that was'); await p.yes(); await p.says('That film with Kiran, you know, whatever that was'); p.to(WED); const h = [...p.e.store.haps()].find((x) => x.act === 'said') as Happening; assert.ok(h);
+  const t = await p.says(ASK, film); assert.equal(t.state, 'choosing'); assert.ok((p.e.store.get(h.id) as Happening).reply?.waits, 'it still waits'); assert.equal(t.quote, undefined);
 });
 
 // ---- the return

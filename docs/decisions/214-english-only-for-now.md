@@ -1,0 +1,33 @@
+# 214. English only for now, and danger in every language
+
+27 December 2026 · team W1 · the owner's order, #183: "Use english for both input and output first. Then we can add other languages later as needed."
+
+**The rule.** One switch, `english.only` in `packages/assistant/src/tongues.ts`. With it on, every answer is in English. A sentence that is clearly in another language is kept word for word, makes nothing, moves nothing and is not sent. The answer says so: "I work in English for now. Your words are kept in Notes." Of a tablet it adds: "Nothing about a medicine was changed."
+
+**What does not go by the switch.** The help page for somebody who writes about ending their life or hurting themselves, in all its languages. Numbers that belong under the lock. Dates, rupees and figures as they are written in India.
+
+**How a language is told** (`other-tongue.ts`). In doubt it is English.
+1. Small words and verbs of the other languages are counted against those of English. A name in capitals, a title and what stands in quotation marks count for nobody.
+2. Where not one small English word stands, it is asked whether any word is English at all. For that there is a filter of 19,777 English words from SCOWL, 16 KB. It errs towards English.
+3. Where a tablet is spoken of, one sure word of another language is enough.
+
+| Weighed | For | Against |
+| --- | --- | --- |
+| **Counting small words, then a filter of English words** *(chosen)* | Runs on the phone, can be explained word by word, and is measured on English first | 39 KB, fetched with the first sentence |
+| The detection we had | There already. Took no English sentence of ours for another | Missed Swahili, Dutch, Tamil and Telugu in Latin letters, because it was made to choose the language of an answer |
+| Ask the model for the language | Knows them all | The sentence would have to be sent, and that is what is not wanted |
+
+**Danger comes first, and not by a list of its own.** It is noticed at many places on the way of a sentence, some of them late. So a sentence in another language walks that whole way once with empty hands: nothing is filed and nothing is sent, and only the page is taken from it, or the way to the page. Where that way is shown, because a weighty word stands in the sentence, the reader is asked, as before, and only danger is heard of what it says.
+
+**Measured**
+- 2,178 sentences of our sets that are marked as English: none is turned away. Somebody who knew nothing of the rule wrote 300 more: 298 passed.
+- 1,123 sentences of the sets about danger that are in another language: each that opened the page before opens it now.
+- Of other languages about nine in ten are seen. The rest is read as before and answered in English.
+
+**What is lost.** Danger in another language, in words that none of our lists knows, was noticed by the model alone. Those sentences are no longer sent.
+
+**What would change our mind.** An English sentence that somebody finds turned away. A first language to be added again: then that language gets its voice back, and the rule leaves it out.
+
+Everything as it was stands on `kept/many-languages`.
+
+Held by: `packages/engine/test/english-only.test.ts` "makes nothing and is not sent"; `packages/engine/test/english-only.test.ts` "the ring stays"; `packages/engine/test/english-only.test.ts` "gets the page in their own language"; `packages/engine/test/english-only.test.ts` "still shown to the reader"; `packages/assistant/test/other-tongue.test.ts` "no sentence of our sets that is marked as English"; `packages/assistant/test/other-tongue.test.ts` "stays English, as somebody wrote it"

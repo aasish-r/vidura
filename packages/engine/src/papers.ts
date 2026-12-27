@@ -11,9 +11,10 @@ import { PAPER } from './paper-lines.ts';
 import { currencyOf } from './place.ts';
 import { keep, type Statement, TooLong } from './saved.ts';
 import { pdfThread } from '@vidura/money/thread';
+import { isRepeat } from './bank.ts';
 import type { Ctx } from './views/types.ts';
 
-type Rules = Pick<typeof import('./paper-rules.ts'), 'empty' | 'propose' | 'readPaper'> & Partial<Pick<typeof import('./paper-rules.ts'), 'lab'>>; type Banks = typeof import('./bank-papers.ts');
+type Rules = Pick<typeof import('./paper-rules.ts'), 'empty' | 'propose' | 'readPaper'> & Partial<Pick<typeof import('./paper-rules.ts'), 'lab' | 'Draft' | 'repeats'>>; type Banks = typeof import('./bank-papers.ts');
 /** `from`: the files it came from, if they are kept already. The paper takes their place. The same paper may have been shared twice. */
 interface Handed { bytes: Uint8Array; type: string; name: string; from?: Id[] }
 /** `counted`: it fits into one change, and may ask. `found`: its question, and the records it was worked out from.
@@ -149,6 +150,11 @@ export function papersOf(o: Reader) {
   };
   /** It waits until its answer is written: taken away before, it would be read anew in the middle of a change that is turned away. */
   const go = (w: Waiting): Done => { const done = goes(w); if (!done.asks) waiting.delete(w.paper.id ?? ''); return done; };
+  /** What keeps coming back, now that this paper is in: the largest of them is asked about, once. One at a time, and a no is never asked again. */
+  const comes = (c: Ctx, mine: Rec[]): Rec[] => {
+    if (!rules?.repeats || !rules.Draft || [...c.s.things('question')].some((q) => isRepeat(q) && q.state === 'open')) return [];
+    const k = life(c), d = new rules.Draft(k); for (const r of mine) if (!('gone' in r && r.gone)) d.set(r); const [one] = rules.repeats(k, d).sort((a, b) => b.n - a.n); return one && c.bank ? [c.bank.repeatAsked(c, one)] : [];
+  };
   const goes = (w: Waiting): Done => {
     const lab = labIn(w); if (lab && labs) return goLab(w, lab); if (!w.paper.ok && w.paper.lab && labs) return keepFile(w, `${w.paper.lab === 'undated' ? labs.LAB.undated(w.name) : labs.LAB.unread(w.name)} ${labs.LAB.say}`, 'body');
     const c = o.ctx(), { paper } = w, id = paper.id ?? '', asks = weighed(c, w, 'questions').asks; if (asks && !w.counted) count(c, w);
@@ -162,7 +168,7 @@ export function papersOf(o: Reader) {
     if (!f.records.length) return keepFile(w, paper.ok || paper.why === 'not a statement' ? undefined : paper.why === 'picture' ? PAPER.kept(w.name, 'picture') : paper.why === 'locked' ? PAPER.locked(paper.missing ?? []) : PAPER.notRead + unreadRows(paper));
     const mine = records.map((r) => (r.id === id ? { ...r, ...base(c, w) } : r)), shape = paper.ok ? paper.shape : undefined;
     return o.change(() => {
-      const ch = c.s.commit(c.w.me, [...mine, ...gone(w)]); return { ok: true, change: ch.at, line: paper.ok ? told(c, f) : PAPER.noSum + unreadRows(paper) };
+      const ch = c.s.commit(c.w.me, [...mine, ...comes(c, mine), ...gone(w)]); return { ok: true, change: ch.at, line: paper.ok ? told(c, f) : PAPER.noSum + unreadRows(paper) };
     }, () => [...(c.s.get(id) ? o.stored(id, w.bytes) : []), ...(w.open ? [] : [mark(w.from)]), ...(shape && !o.shapes().includes(shape) ? [keep('shapes', [shape, ...o.shapes()].slice(0, 10))] : [])]);
   };
   const hand = async (h: Handed, open?: boolean, answers: Answers = {}): Promise<Done> => {

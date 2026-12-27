@@ -41,6 +41,8 @@ export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; a
   counts?: { state: 'ask' | 'yes' | 'elsewhere' | 'no'; next?: { m: Message; truth?: boolean; day: string }; went: { m: Message; truth?: boolean; day: string }[] };
   /** What the pages show of the coach and of an earned trust. There once its file is, and only for somebody who has it open. */
   coach?: Coach;
+  /** What is asked and said about payments that the bank has told of. There once its file is (bank-told.ts), for whoever has such payments. */
+  bank?: typeof import('../bank-told.ts');
   model?: 'ask' | 'yes' | 'no' }                                          // whether words may go to a model. Absent: there is no way to one from here
 /** One area's views: a function for each, from the records and an input to something ready to draw. */
 export type Impl<V> = { [K in keyof V]: V[K] extends { in: infer I; out: infer O } ? (c: Ctx, input: I) => O | Promise<O> : never };

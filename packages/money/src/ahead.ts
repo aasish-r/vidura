@@ -10,8 +10,9 @@ import { alike, tag } from './text.ts';
 /** `id` is for the question. Once a record with it exists, answered or not, this payment is never offered again. */
 export interface Repeat { id: Id; payee: string; n: number; unit: string; every: 'month' | 'year'; seen: Id[]; account: Id; line: Id; day: string }
 
-export function repeats(k: Known): Repeat[] {
-  const d = new Draft(k), unit = k.pack.unit, paid = d.between(addDays(k.today, -800), k.today).filter((h) => h.act === 'do' && h.state === 'done' && !h.slot && h.text && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && !h.effects.some((e) => goesBy(e.thing, 'cash')));
+/** `d`: a change that is being made, such as a paper that is filed right now. */
+export function repeats(k: Known, d = new Draft(k)): Repeat[] {
+  const unit = k.pack.unit, paid = d.between(addDays(k.today, -800), k.today).filter((h) => h.act === 'do' && h.state === 'done' && !h.slot && h.text && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && !h.effects.some((e) => goesBy(e.thing, 'cash')));
   const committed = [...d.things()].filter((t) => t.role === 'rhythm' && t.state !== 'dropped').map((t) => t.name).concat(d.between(k.today, addDays(k.today, 400)).filter((h) => h.state === 'planned' && total(h, unit)).map((h) => nameOf(d, h)));
   const out: Repeat[] = [];
   for (const [key, all] of Map.groupBy(paid, (h) => shopKey(d, h.text!))) {

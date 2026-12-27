@@ -45,13 +45,17 @@ export interface DayViews {
 }
 
 /** room: kept for an older promise that has no hours yet. taken: already full. free: nothing stands there. new: what was asked for. moved, promise: what goes elsewhere or could, and what somebody waits for. `share` is a part of that day's hours. */
-export interface Bar { kind: 'room' | 'taken' | 'free' | 'new' | 'moved' | 'promise'; share: number; text?: Text }
+export interface Bar { kind: 'room' | 'taken' | 'free' | 'new' | 'moved' | 'promise'; share: number; text?: Text; /** After the usual hours of that day. */ more?: true }
 /** `spoken`: the whole day as one sentence, for whoever does not see the bars. `gap`: a week ends above it. */
 export interface DayBars { id: string; day: Text; gap?: true; before: Bar[]; after: Bar[]; spoken: Text }
+/** The two limits of a day of work, in hours, each in a field. */
+export interface LimitsForm { button: Text; day: { label: Text; text: Text; value: string }; extra: { label: Text; text: Text; value: string }; set: Text }
 export interface AheadOut {
   turn: Id; gone?: true; lang: string; title: Text; status: Text; saved: boolean; line: Line;
   ways: { name: Text; value: 'asked' | 'later' | 'no'; options: { key: 'asked' | 'later' | 'no'; label: Text }[] };
   days: { title: Text; before: Text; after: Text; rows: DayBars[]; note: Text };
+  /** The way in which nothing has to give: some hours more on each day. Send `choose` with its key; the same key again takes it off. No key: it would not be enough, and the line says by how much. */
+  longer?: { text: Line; key?: string; on?: true; /** A limit of theirs keeps it from being offered: it is named, and can be changed here. */ limits?: LimitsForm };
   changes: { title: Text; rows: { id: string; what: Text; from?: Text; /** It stands where it stood: the words before the day. */ stays?: Text; to: Text }[] };
   /** How long it takes, said or guessed. `open`: nobody knows, so it is asked. Send `choose` with `hours:12.5`. */
   hours?: { text?: Text; value?: string; open?: true; button: Text; label: Text; set: Text };

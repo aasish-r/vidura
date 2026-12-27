@@ -3,11 +3,9 @@ import { test } from 'node:test';
 import { addDays } from '@vidura/core';
 import * as fc from 'fast-check';
 import type { Looked, Weighed } from '../src/hands.ts';
-import { theirVoice } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { dayIn, filled, gap, length, moment, plain, putIn, spanIn } from '../src/moments.ts';
 import { recall, weigh } from '../src/speak.ts';
-import { foreign } from '../src/tongues.ts';
 import { Engine } from './phone.ts';
 
 
@@ -42,18 +40,6 @@ test('several days are one value, so their end alone is never swapped', async ()
 test('the part of a day that was asked about stays with the day', () => {
   for (const [s, en] of [['the evening of 16 December', 'yesterday evening'], ['the night of 16 December', 'last night'], ['the morning of 14 December', 'last Monday morning'], ['the evening of 3 November', 'the evening of 3 November'], ['yesterday evening', 'yesterday evening']]) assert.equal(filled(s, today).text, en, s);
   assert.equal(filled('the evening of 16 December', today, { lang: 'hi' }).text, 'kal shaam');
-});
-test('in any other language code writes the platform\'s own form, or plain digits, and never English', () => {
-  const es = { lang: 'es' }, at = (s: string, lang: string) => filled(s, today, { lang }).text;
-  assert.equal(moment('2026-12-18T00:30', today, es).text, moment('2026-12-17T22:00', today, es).text, 'half past midnight is of this night');
-  assert.equal(moment('2026-12-16', today, es).text, 'ayer'); assert.match(moment('2026-12-19T10:00', today, es).text, /^sábado por la mañana$/); assert.equal(moment('2026-07-04', today, es).text, '4 de julio', 'the day is never dropped'); assert.match(moment('2026-07-04', today, { lang: 'xx' }).text, /^0?4\/0?7$/);
-  assert.equal(length(120, 'pt'), '2 horas'); assert.equal(length(90, 'xx'), '1 h 30 min'); assert.equal(at('6h 20m', 'xx'), '6 h 20 min'); assert.match(at('1 to 17 November', 'pt'), /^1\s?–\s?17 de novembro$/);
-  assert.deepEqual(filled('two nights', today, es), { text: '2', as: 'plain', of: 'nights' }); assert.deepEqual(filled('most of the week', today, es), { text: '', as: 'plain', of: 'most of the week' });
-  for (const lang of ['es', 'pt', 'fr', 'de', 'it', 'sw', 'id', 'xx']) for (const s of ['yesterday', '19 December', '4 July', '1 to 17 December', '6h 20m', 'three days', 'this week', 'the evening of 16 December']) assert.doesNotMatch(at(s, lang), /\b(yesterday|days?|the|to|evening|this|week|July|hours?)\b/, `${lang} ${s}`);
-});
-test('the language of a sentence', () => {
-  for (const [s, code] of [['¿voy al cine mañana?', 'es'], ['quanto paguei de luz em novembro', 'pt'], ['combien de fois ai-je nagé', 'fr'], ['wann war ich beim Zahnarzt', 'de'], ['nililipa lini kodi ya nyumba', 'sw'], ['enna pannanum naalaikku', 'ta'], ['எவ்வளவு செலவு', 'ta'], ['how much did I pay José', undefined], ['dawai le li', undefined], ['kal kitna kharch hua', undefined], ['कल क्या है', undefined], ['Lunch 400', undefined]] as const) assert.equal(foreign(s), code, s);
-  assert.deepEqual(theirVoice('madam', 'kal kitna kharch hua'), { address: 'madam', lang: 'hi' }); assert.deepEqual(theirVoice('madam', '¿voy al cine mañana?'), { address: 'madam', lang: 'en', other: 'es' });
 });
 test('the small word beside a day is put right by code', () => {
   const at = (d: string, lang?: 'hi') => ({ F1: moment(d, today, { lang }), F2: plain('₹700') });

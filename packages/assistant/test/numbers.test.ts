@@ -31,6 +31,12 @@ test('the code of a door, a locker or a bike has a place under Sealed. A PIN, a 
 test('an ordinary sentence with a card or a code in it goes on', () => {
   for (const s of ['paid 4500 on the credit card', 'atm se 5000 nikale', 'passport appointment 14 jan 10:30', 'passport office tomorrow 10 30', 'promo code 500 off', 'Postleitzahl 10115', 'change my pin at 6', 'tried the pin 3 times', 'the wifi is slow', 'alarm is 6:30', 'reset the gmail password before friday', 'card bill due 19 dec', 'código de vestimenta é branco', 'recharge the metro card, 300']) { assert.deepEqual(sealed(s), [], s); assert.deepEqual(leaks(out(s), me), [], s); }
 });
+test('what was bought and paid with a card is no code', () => {
+  for (const said of ['Petrol 2000 on my HDFC card', 'petrol 500 on card', 'Groceries 1450 on my card', 'Amazon 1499 on card', 'Lunch and coffee 640 on my card', 'Swiggy 640 on ICICI card today', 'netflix 6,499 on my card']) assert.deepEqual(sealed(said), [], said);
+});
+test('and a figure that may be the PIN of a card still stops, whatever stands round it', () => {
+  for (const said of ['use 4821 on my HDFC card', '4821 on my HDFC card', 'new 4821 on my card', 'mine 4821 on the card', 'it is 4821 on my card', 'HDFC 4821 on my card', 'remember 4821 on my card', 'Amma 4821 on her card', 'Kiran 4821 on my card', 'Meera 4821 on the HDFC card', 'Zudio 1499 on card', 'phone 4821 on my card', 'blue 4821 on my card', 'office 4821 on card', 'petrol Kiran 4821 on my card', 'card 4821 on HDFC', 'petrol pin 2000 on my HDFC card', 'petrol 2000 on my HDFC card pin', 'ATM 2000 on card', 'my HDFC card is 2000', 'petrol 2000 on my card, code 4821', 'locker 4821 to open']) assert.ok(sealed(said).length > 0, said);
+});
 test('a mark says nothing of what it hides: not its length, and not that two are the same', () => {
   assert.equal(out('4821 or 4821 or 90210'), 'NUMBER1 or NUMBER2 or NUMBER3'); const m = new Mask(me), a = m.hide('groceries 1240'); assert.equal(m.hide('groceries 1240'), a); assert.notEqual(m.hide('sofa 1240'), 'sofa NUMBER1');
   const many = Array.from({ length: 130 }, (_, i) => `${5000 + i} or`).join(' '), h = new Mask(me).hide(many); assert.doesNotMatch(h, /\d{3}/); assert.match(h, /a number/); assert.deepEqual(leaks(h, me), []);

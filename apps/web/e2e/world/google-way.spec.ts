@@ -37,7 +37,7 @@ const window_ = { locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width
 /** The first device: the link of an invite, one button, and in. */
 async function first(context: BrowserContext) { const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await seen(page, 'g1-first'); await inside(page); await page.waitForTimeout(1500); await seen(page, 'g2-in'); return page; }
 const seal = async (page: Page) => { await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); };
-test.afterEach(async () => { await world('google'); });
+test.afterEach(async () => { await world('google'); await world('limits', JSON.stringify({ OPEN_FOR_ALL: 'choices' })); });
 
 test('Continue with Google: an invite and two taps on the first device, two taps on the second, the same records on both, and the key goes nowhere but to the folder', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context), sent: string[] = []; context.on('request', (r) => { if (r.url().includes('/v1/')) sent.push(r.url() + (r.postDataBuffer()?.toString('latin1') ?? '') + JSON.stringify(r.headers())); });
@@ -136,6 +136,7 @@ test('a second device whose records come a moment later says so when they are he
 });
 const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); }, ASKS = 'Can I say yes to forty costumes?', CLOSED = 'I do not help with choices yet';
 test('a link that opens help with choices does so for somebody who is signed in already, at once and without Google', async ({ browser }) => {
+  await world('limits', JSON.stringify({ OPEN_FOR_ALL: '' }));       // as it was before they were open for everybody
   const context = await browser.newContext(window_), f = await account(context), page = await first(context); await sayYes(page); await say(page, ASKS); await expect(page.getByText(CLOSED).first()).toBeVisible(SLOW); const asked = f.asked.length;
   const link = await world<string>('invite', 'choices'); await page.goto('about:blank'); await page.goto(at(ONE, `i#${link}`)); await expect(says(page, 'You can ask me about choices now')).toBeVisible(SLOW); expect(page.url()).toBe(at(ONE)); expect(f.asked.length).toBe(asked); await say(page, ASKS); await page.waitForTimeout(4000); await expect(page.getByText(CLOSED)).toHaveCount(0);
   // The same link once more, and an ordinary one: nothing is said, and nothing is lost.
@@ -143,6 +144,7 @@ test('a link that opens help with choices does so for somebody who is signed in 
   await say(page, ASKS); await page.waitForTimeout(4000); await expect(page.getByText(CLOSED)).toHaveCount(0); await context.close();
 });
 test('a new account begun with a link that opens help with choices is helped with one from its first day, and one begun with an ordinary link is not', async ({ browser }) => {
+  await world('limits', JSON.stringify({ OPEN_FOR_ALL: '' }));
   for (const word of ['choices', '']) {
     const context = await browser.newContext(window_); await account(context); const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite', word)}`)); await inside(page); await page.waitForTimeout(1500); await sayYes(page);
     await world('forgetHeard'); await say(page, ASKS); await page.waitForTimeout(4000); await seen(page, `g20-${word || 'ordinary'}`); const heard = (await world<string[]>('heard')).length;
@@ -151,8 +153,20 @@ test('a new account begun with a link that opens help with choices is helped wit
     await context.close();
   }
 });
+test('help with choices is open for whoever is in, with an ordinary invite', async ({ browser }) => {
+  const context = await browser.newContext(window_); await account(context); const page = await first(context); await sayYes(page); await say(page, ASKS); await page.waitForTimeout(4000); await expect(page.getByText(CLOSED)).toHaveCount(0); await context.close();
+});
 test('a link that opens help with choices keeps its word for whoever comes in with Google on a new device by it', async ({ browser }) => {
+  await world('limits', JSON.stringify({ OPEN_FOR_ALL: '' }));
   const context = await browser.newContext(window_), f = await account(context); await first(context).then((x) => say(x, 'Remind me to water the plants')); const next = await context.newPage(); await next.goto(at(TWO, `i#${await world<string>('invite', 'choices')}`)); await google(next); await expect(says(next, 'You can ask me about choices now')).toBeVisible(SLOW); expect(f.files.size, 'the records from before, and no second ones').toBe(1); await sayYes(next); await say(next, ASKS); await next.waitForTimeout(4000); await expect(next.getByText(CLOSED)).toHaveCount(0); await context.close();
+});
+test('when enough devices came in for one day, the next is told so once and has no button that can only fail; another account still works, and tomorrow so does this one', async ({ browser }) => {
+  test.setTimeout(240_000); const context = await browser.newContext(window_), f = await account(context); await first(context); let full: Page | undefined, own: BrowserContext | undefined;
+  for (let k = 0; k < 9 && !full; k++) { own = await browser.newContext(window_); const g = await account(own); g.files = f.files; const page = await own.newPage(); await page.goto(at(TWO)); await google(page); await expect(says(page, /^(?:You are in\.|Enough new devices)/)).toBeVisible(SLOW); if (await page.getByText('Enough new devices').count()) full = page; else await own.close(); }
+  const page = full!; await expect(says(page, 'Enough new devices came in with this Google account today. Tomorrow this one can come in too.')).toBeVisible(); await expect(button(page, 'Continue with Google')).toHaveCount(0); await expect(button(page, 'Go on')).toHaveCount(0); await expect(button(page, 'Use another account')).toBeVisible(); await seen(page, 'g12-enough');
+  await page.reload(); await expect(button(page, 'Use another account')).toBeVisible(SLOW); await expect(button(page, 'Continue with Google')).toHaveCount(0); await page.evaluate(() => { localStorage.setItem('google-later', String(Date.now() - 1)); }); await page.reload(); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await own!.close();
+  // On the first device they are one line, and the list is behind it.
+  const [one] = context.pages(); await one.bringToFront(); await goes(one, '#/bell'); const many = one.getByText(/^\d new devices came in/).first(); await expect(many).toBeVisible(SLOW); await expect(one.getByText(/Chrome on Linux came in/).first()).toBeHidden(); await seen(one, 'g13-bell'); await many.click(); await expect(one.getByText(/Chrome on Linux came in/).first()).toBeVisible(); await seen(one, 'g14-bell-open'); await context.close();
 });
 test('Forget everything: only an "are you sure", the key at Google opens nothing any more, and a new invite begins anew beside it', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context), page = await first(context); await say(page, 'Remind me to water the plants'); await goes(page, '#/you'); await button(page, 'Forget everything').click(); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await seen(page, 'g9-forget'); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/this device is empty|gone from/i).first()).toBeVisible(SLOW);

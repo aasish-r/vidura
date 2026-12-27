@@ -356,7 +356,7 @@ test('forget everything is not said to be done when the browser did not let go o
 
 // ---- who can open the records ----
 
-const DAYS = 864e5, told = async (x: Dev) => ((await x.e.once('bell', {})).told?.rows ?? []).map((r) => [r.name, r.note]), ways = async (x: Dev) => (await x.e.once('devices', {})).ways.map((w) => [w.name, w.note]);
+const DAYS = 864e5, told = async (x: Dev) => ((await x.e.once('bell', {})).told?.rows ?? []).flatMap((r) => r.rows ?? [r]).map((r) => [r.name, r.note]), ways = async (x: Dev) => (await x.e.once('devices', {})).ways.map((w) => [w.name, w.note]);
 /** Two browsers, a passkey and a key on paper that is confirmed. */
 async function two() { const { t, a, f } = await begun(), paper = await paperKey(a); await touchPaper(a, paper); await lockIt(a, f); const b = t.device('Safari on iPhone'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(a, b); return { t, a, b, f, paper }; }
 const rings = (t: Town) => { const { vault, sealed } = [...t.server.spaces.values()][0].rings; return JSON.stringify([vault, sealed].map((r) => r.changes.map((c) => Buffer.from(c.sig).toString('hex')))); };
@@ -370,6 +370,13 @@ test('every step about keys that could change who opens the records: with the lo
   for (const s of Object.values(tries).flat()) { const back = await step(a, s); if (s.step !== 'wrote' && s.step !== 'yes' && s.step !== 'afresh' && s.step !== 'have' && s.step !== 'out') assert.deepEqual([back.ok, back.need], [false, 'finger'], s.step); if (s.step === 'out') assert.equal(back.ok, false); assert.equal(back.paper, undefined); assert.equal(rings(t), before, s.step); }
   // Something that is no lock of this vault opens nothing either.
   assert.equal((await step(a, { step: 'finger', with: new Finger().touch(ask) })).ok, false); assert.equal((await step(a, { step: 'paper' })).need, 'finger'); assert.equal(rings(t), before); await round(b); assert.equal((await status(b)).stopped, undefined);
+});
+test('devices that came in on one day are one line in the bell, with the list behind it; another day is another line, and one alone is named', async () => {
+  const t = new Town(), a = t.device('Chrome', { own: 'google' }), f = new Finger(); await ok(a, { step: 'invite', code: t.server.invite() }); await ok(a, { step: 'passkey', made: f.touch((await ok(a, { step: 'ask' })).ask!), google: true }); await round(a);
+  const come = async (name: string) => { const x = t.device(name, { own: 'google' }); await ok(x, { step: 'enter', with: f.touch((await ok(x, { step: 'ask' })).ask!) }); await round(x, a); }, rows = async () => (await a.e.once('bell', {})).told!.rows.filter((r) => /came in/.test(r.name));
+  await come('Firefox on Windows'); assert.deepEqual((await rows()).map((r) => [r.name, r.rows]), [['Firefox on Windows came in', undefined]]); assert.equal((await status(a)).bell, 1);
+  t.time += DAYS; await come('Safari on iPhone'); await come('Edge on Windows'); await come('Chrome on Mac'); const [many, one, ...more] = await rows(); assert.deepEqual(more, []); assert.equal(many.name, '3 new devices came in'); assert.equal(many.right, 'today'); assert.equal(many.go, undefined); assert.equal(one.name, 'Firefox on Windows came in');
+  assert.deepEqual(many.rows!.map((r) => r.name), ['Chrome on Mac came in', 'Edge on Windows came in', 'Safari on iPhone came in']); assert.ok(many.rows!.every((r) => r.go?.to === 'device' && !('fresh' in r)), 'each can be looked at, and closed'); assert.equal((await status(a)).bell, 2, 'one for each line that is news'); t.time += 2 * DAYS; await round(a); assert.equal((await status(a)).bell, 0);
 });
 test('a key on paper that nobody has confirmed: listed at once on every device with its day and its end, in the bell, and so is its first use', async () => {
   const { t, a, b, paper } = await two(); await touchPaper(a, paper); const next = (await ok(a, { step: 'paper' })).paper!, Q = 900_000, ends = new Date(Math.floor(t.time / Q) * Q + 5.5 * 3_600_000).toISOString().slice(11, 16); await round(a, b);      // the played clock goes on with every look at it, so the quarter of an hour is taken from it

@@ -12,7 +12,11 @@ import { Paper } from '../../parts/paper.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 
-type Question = Out<'bell'>['questions'][number];
+type Question = Out<'bell'>['questions'][number]; type Told = NonNullable<Out<'bell'>['told']>['rows'][number];
+/** Several devices on one day: how many, and behind it which. */
+const CameIn = ({ row, rows }: { row: Told; rows: NonNullable<Told['rows']> }) => (
+  <li class="row list-row came-in"><details><summary class="row-in"><span class="name">{row.name}<span class="note">{row.note}</span></span><span class="right">{row.right}</span></summary><Rows>{rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></details></li>
+);
 const answer = (id: string, key: string) => run({ do: 'answer', id, key });
 
 /** One dot for each answer, once there are ten. A miss is hollow, so it is not told by colour alone. */
@@ -73,7 +77,7 @@ export function BellScreen() {
       <BackBar right={status.value?.moment} />
       {v && <Title note={v.line}>Waiting on you</Title>}
       {v?.notice && <Told notice={v.notice} />}
-      {v?.told && <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{v.told.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows><p class="second">{v.told.foot}</p></section>}
+      {v?.told && <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{v.told.rows.map((r) => (r.rows ? <CameIn key={r.id} row={r} rows={r.rows} /> : <ListRow key={r.id} row={r} />))}</Rows><p class="second">{v.told.foot}</p></section>}
       <div class="bell-list">
         {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} onAnswer={(option, key) => settle(q.title, q.asks!, option, key)} /> : <Asked key={q.id} q={q} />))}
         {filed.value.map((f) => (

@@ -19,6 +19,8 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **`[skip ci]` in the last commit of a push to `main` makes GitHub start nothing.** `tools/team/push` then starts by itself what the push has touched, and leaves out what was green already for that commit. Whoever pushes in another way has to do it by hand.
 
+**`tools/team/six <commit>`** starts all six kinds for one commit of `main` that the lead names for a version, on a branch of its own, `six/<commit>`: no later join pushes it out of the queue. The hourly tidying takes the branch away.
+
 **One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not all. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
 
 **Before every run you ask GitHub for: `npm run quick`,** under half a minute. It looks at types, lint, the lines of the planted faults and every size limit. Has what a model is told changed, it also counts the saved answers that no longer fit, a line and not a red, and takes half a minute longer. On 23 December four runs of `check` between 04:51 and 05:02 were red by one of these, and with three of them the web and engine runs of the same commit had been asked for too, while everybody else waited.

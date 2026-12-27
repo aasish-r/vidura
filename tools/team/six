@@ -1,0 +1,3 @@
+#!/bin/sh
+# See six.ts beside it.
+exec node "$(dirname "$0")/six.ts" "$@"

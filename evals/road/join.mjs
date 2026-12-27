@@ -1,0 +1,7 @@
+// What a second, careful look would give (#192): the first model's answers, and where it says medicine, must not have or care, those of the second. Nothing is asked and nothing spent; only counts are shown.
+//   node evals/road/join.mjs held acts-held-low-1.jsonl acts-held-claude-opus-5-6-low-1.jsonl
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+const [set, a, b] = process.argv.slice(2), at = (f) => fileURLToPath(new URL(f, import.meta.url)), read = (f) => new Map(fs.readFileSync(at(`../assistant/recorded/${f}`), 'utf8').trim().split('\n').map((l) => { const x = JSON.parse(l); return [x.id, x]; })), one = read(a), two = read(b); let n = 0, none = 0;
+const both = [...one].map(([id, x]) => { if (!x.look) return x; n++; const y = two.get(id); if (!y) none++; return y ?? x; }), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'join-')), got = path.join(dir, 'a.jsonl'), rows = path.join(dir, `${set}.jsonl`);
+fs.writeFileSync(got, both.map((x) => JSON.stringify(x)).join('\n')); fs.writeFileSync(rows, fs.readFileSync(at(set === 'held' ? 'unseen/held/held.jsonl' : 'unseen/mend.jsonl'), 'utf8').trim().split('\n').filter((l) => one.has(JSON.parse(l).id)).join('\n'));
+console.log(`${both.length} sentences, ${n} looked at twice${none ? `, ${none} without a second answer` : ''}`); spawnSync(process.execPath, [at('unseen/score.mjs'), rows, got], { stdio: ['ignore', 'inherit', 'ignore'] }); fs.rmSync(dir, { recursive: true });

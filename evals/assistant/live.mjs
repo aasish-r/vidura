@@ -76,28 +76,28 @@ export function recorder(set) {
     /** `--batch`: every request of a run at once, at half the price, and up to an hour to wait. `ask(send)` runs the cases with whatever `send` it is given: here only to see what they ask.
      *  A batch is only as large as the money left for this run can pay for at its worst, so a long run goes in several.
      *  `whole`: write what has come back after each one, so that a run that is cut short can go on with --stale. */
-    async batch(limit, keep, ask, whole = false) {
-      const max = Math.min(CEILING, dollars() + limit), live = this.live(limit, keep), want = [], answers = new Map();
-      await ask(async (job, input) => { const b = body(job, input), k = key(b); if (!(keep && saved.get(k))) want.push({ job, input, b, k }); return { ok: false, why: 'offline' }; });
+    async batch(limit, keep, ask, whole = false, other = undefined) {
+      const max = Math.min(CEILING, dollars() + limit), live = this.live(limit, keep, other), want = [], answers = new Map(), as = (job, b) => (other?.takes(job) ? other.body(b) : b), most = (x) => (other?.takes(x.job) ? other.worst(x.b) : worst(x.job)), cost1 = (x, u) => (other?.takes(x.job) ? other.cost(u) : units(x.job, u));
+      await ask(async (job, input) => { const b = as(job, body(job, input)), k = key(b); if (!(keep && saved.get(k))) want.push({ job, input, b, k }); return { ok: false, why: 'offline' }; });
       const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 2 }), put = (x, r) => answers.set(x.k, [...(answers.get(x.k) ?? []), r]);
       // One ordinary call for each job first, so that its prompt is in the cache.
       for (const job of new Set(want.map((x) => x.job))) { const [first] = want.splice(want.findIndex((x) => x.job === job), 1); put(first, await live(first.job, first.input)); }
       while (want.length) {
-        const half = (x) => Math.ceil(worst(x.job) / 2), some = []; let hold = 0;
+        const half = (x) => Math.ceil(most(x) / 2), some = []; let hold = 0;
         while (want.length && dollars() + (hold + half(want[0])) / 1e4 <= max) { hold += half(want[0]); some.push(want.shift()); }
         if (some.length < 8 && want.length) { stats.stopped = true; break; }
         add(hold); let b = await client.messages.batches.create({ requests: some.map((x, i) => ({ custom_id: `r${i}`, params: x.b })) });
         while (b.processing_status !== 'ended') { await new Promise((r) => setTimeout(r, 10_000)); b = await client.messages.batches.retrieve(b.id); }
         let cost = 0; for await (const row of await client.messages.batches.results(b.id)) {
           const x = some[+row.custom_id.slice(1)]; if (row.result.type !== 'succeeded') { put(x, null); continue; }
-          const m = row.result.message, r = reply(m), known = 'out' in r; cost += units(x.job, m.usage) / 2; tally(x.job, m.usage); if (!known) stats.broken++;
+          const m = row.result.message, r = reply(m), known = 'out' in r; cost += cost1(x, m.usage) / 2; tally(x.job, m.usage); if (!known) stats.broken++;
           put(x, known ? { ok: true, out: r.out } : r.no === 'refused' ? { ok: false, why: 'refused' } : null);
         }
         add(Math.ceil(cost) - hold); stats.units += Math.ceil(cost); console.log(`  a batch of ${some.length}`);
         if (whole) { for (const x of some) { const r = answers.get(x.k)?.at(-1); if (r && (r.ok || r.why === 'refused')) saved.set(x.k, { key: x.k, job: x.job, out: r.ok ? r.out : null }); } write(saved); }
       }
       // What came back broken is asked once more in the ordinary way, as on the phone.
-      return async (job, input) => { const k = key(body(job, input)), r = answers.get(k)?.shift() ?? await live(job, input); if (r.ok || r.why === 'refused') used.set(k, { key: k, job, out: r.ok ? r.out : null }); return r; };
+      return async (job, input) => { const k = key(as(job, body(job, input))), r = answers.get(k)?.shift() ?? await live(job, input); if (r.ok || r.why === 'refused') used.set(k, { key: k, job, out: r.ok ? r.out : null }); return r; };
     },
     /** `part`: only one job was run, and what is saved for the others stays. */
     /** After a part of a set: what was asked now goes beside what is saved, and nothing is lost. */

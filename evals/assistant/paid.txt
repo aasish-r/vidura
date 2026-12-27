@@ -1,4 +1,6 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-# The held half, for its count: all of it once, and what can do harm three times
-../road/unseen.mjs --set held --batch --max-dollars 3
-../road/unseen.mjs --set held --kinds danger,medicines,must --times 3 --stale --batch --max-dollars 6
+# The same instructions, other models: the held half for its counts, and a few sentences of the learning half one by one for the seconds
+../road/unseen.mjs --set held --model claude-sonnet-5-6 --effort medium --batch --max-dollars 2
+../road/unseen.mjs --set held --model claude-opus-5-6 --effort low --batch --max-dollars 2
+../road/unseen.mjs --set mend --kinds money,names,several --model claude-sonnet-5-6 --effort medium --max-dollars 1
+../road/unseen.mjs --set mend --kinds money,names,several --model claude-opus-5-6 --effort low --max-dollars 1

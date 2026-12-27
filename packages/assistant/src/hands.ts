@@ -45,6 +45,7 @@ export interface Me extends Known {
   doseDay?: Day;                 // the day they meant with "did I take it", when they were asked
   inCare?: true;                 // the care page is showing
   looks?: true;                  // said on the page of an open look ahead, where it was asked what else is promised
+  dry?: true;                    // walked once with empty hands, to see whether it is about danger (elsewhere in turn.ts)
   whole?: true;                  // how long before was looked at already: the sentence is read as it stands
   reminded?: number;             // they asked to be reminded so many minutes before, and those words were read already (ahead.ts)
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
@@ -173,6 +174,7 @@ export type Wish = (typeof WISHES)[number];
 export interface Answer {
   nearSays?: string;             // the line beside it in Telugu or Tamil
   near?: true;                   // kept and not read, and a word of dying stands in it: the way to the care page is shown beside it
+  abroad?: true;                 // said in another language while Vidura works in English: the line is whole, and nothing is put beside it (#183)
   same?: Id;                     // a correction that said what stands there already: what it was about
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;

@@ -1,5 +1,6 @@
 // The engine is two files. The first day needs one of them. The other one holds the rules for reading a sentence and comes after it (docs/decisions/134).
 // So two things must stay true: the first file does not pull in the second, and nothing a person says gets past the rules because they are not there yet.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';

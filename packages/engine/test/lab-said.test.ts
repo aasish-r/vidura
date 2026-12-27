@@ -1,4 +1,5 @@
 // What is said around a report, in English, Hindi and Telugu, in their own letters and in Latin ones. No model is asked: each test counts what left, and wants nothing.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BIG, labReport } from '@vidura/money/fixtures';

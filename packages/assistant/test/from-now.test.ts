@@ -1,4 +1,5 @@
 // So many minutes from now, on the phone alone (hunt 2).
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromNow } from '../src/from-now.ts';

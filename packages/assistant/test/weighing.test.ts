@@ -1,4 +1,5 @@
 // What two readers found in answers about a choice (issue 13): each by its form, in the line of the phone and in the line of a writer.
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fact } from '@vidura/core';

@@ -1,6 +1,8 @@
 // English only for now (#183, the owner's word of 27 December 2026). Is a sentence clearly in another language? Then it is kept word for word, makes nothing, and is not sent.
-// When in doubt it is English: "chai 20", "Amma physio Friday", "La La Land at 7", "practise 'ich habe'". So only small words, verbs and words for time are counted, never the name of a thing, and never a name.
+// When in doubt it is English: "chai 20", "Amma physio Friday", "La La Land at 7", "practise 'ich habe'". So small words, verbs and words for time are counted first, never a name. Only where not one of them is English it is asked whether any other word is.
 // Danger is looked for before anybody asks here, in all its languages, and does not go by this file.
+import { WORDS } from './english-words.ts';
+import { namesOne } from './medicine.ts';
 import { foreign } from './tongues.ts';
 
 const list = (s: string): string[] => s.split(' ');
@@ -45,6 +47,22 @@ const PAIRS = /(?<!\p{L})(?:le|kha|khaa|kar|ho|de|pi|daal|bhar|rakh|likh) (?:li|
 /** Swahili says who and when in front of the verb: "nimemkopesha", "nitanunua". */
 const SWAHILI = /^(?:nime|nita|nili)(?!sulide)\p{L}{4,}$/u, NAGARI = /[\u0900-\u097f]/gu, LATIN = /\p{Script=Latin}/gu, OTHER = /[^\p{Script=Latin}\P{L}]/gu;
 
+/** Words from elsewhere that people who write English use every day: relations, dishes, festivals, money, and how things are shortened on a phone. They are in the filter as well. */
+export const LOANS = list("amma appa papa mummy mum nani nana dadi dada didi bhaiya bhabhi chacha chachi masi mausi bua tai anna akka thatha paati ammi abbu maa baba hummus tahini pita falafel kimchi tofu nori chorizo manchego membrillo tortilla salsa burrito quesadilla guacamole churros pesto risotto gnocchi ravioli lasagna mozzarella parmesan pecorino prosciutto espresso cappuccino latte moules frites fromage brie croque bratwurst sauerkraut schnitzel pretzel injera berbere miso udon soba tempura teriyaki gyoza pho banh mi bun cha satay rendang laksa gochujang matcha boba couscous tagine kebab shawarma baklava feta tzatziki gyros moussaka chai thali dal daal roti sabzi paneer biryani dosa idli sambar rasam chutney samosa pakora ladoo kheer halwa naan paratha poha upma vada lassi ghee masala curry pulao raita achar jaggery atta maida besan puja pooja aarti diwali holi eid rakhi onam pongal navratri ganesh karva chauth mehndi haldi sangeet kurta saree sari dupatta lehenga salwar dhobi bai maid auto rickshaw tuk lakh lakhs crore crores rs inr rupee rupees upi gpay paytm phonepe neft pan aadhaar aadhar emi sip fd lic gst itr pnr irctc ola uber zomato swiggy blinkit kirana mandi yoga asana ugali sukuma nyama choma matatu boda chama harambee jollof suya egusi okada danfo owambe aso ebi taco tacos paella tapas sushi ramen pizza pasta tiramisu gelato croissant baguette sauna karaoke origami euro euros kg km ml mg gb tv pc wifi wi app sim atm ok tmrw tmr tom msg pls plz thx dr mr mrs appt appmt mtg hw bday fri mon tue tues wed thu thur thurs sat sun jan feb mar apr jun jul aug sep sept oct nov dec am pm hrs hr mins min");
+/** Where one of these stands, the sentence is not judged by its other words. */
+const SMALL = new Set(list("the my is are were did does how much many what when where who which should can could would will have has had of for and at it its this that with from last be not we you your he she her his they our us about go to by after before until till or if mon tue wed thu fri sat sun monday tuesday wednesday thursday friday saturday sunday today tomorrow tonight tmrw tmr yesterday pm"));
+/** A word without its ending. Rough, and the same for the filter and for what is looked up in it. */
+export const stem = (w: string): string => (w.length > 4 ? w.replace(/'s?$/, '').replace(/(?:ies|ied)$/, 'y').replace(/(?:ing|ed|es|er|ly|s|e)$/, '') : w.replace(/'s?$/, '').replace(/(?<=..)s$/, ''));
+/** Four places in the filter for a word. */
+export const hashes = (w: string, bits: number): number[] => { let a = 0x811c9dc5, b = 5381; for (let i = 0; i < w.length; i++) { a = Math.imul(a ^ w.charCodeAt(i), 0x01000193) >>> 0; b = (Math.imul(b, 33) + w.charCodeAt(i)) >>> 0; } return [0, 1, 2, 3].map((k) => ((a + Math.imul(k, b | 1)) >>> 0) % bits); };
+let filter: Uint8Array | undefined; const has = (w: string): boolean => { filter ??= Uint8Array.from(atob(WORDS), (c) => c.charCodeAt(0)); return hashes(w, filter.length * 8).every((h) => (filter![h >> 3] & (1 << (h & 7))) !== 0); }, english = (w: string): boolean => has(stem(w)) || has(w);
+/** Hardly a word of it is English: "Fenster putzen", "mvua inanyesha". Only small letters are judged, because a name or a shop is in no list; with one small English word, or with a day, it stays English. */
+function hardlyEnglish(all: string[], near: boolean): boolean {
+  const lower = (w: string) => /^\p{Ll}/u.test(w), some = all.some(lower); if (!some && !near) return false;
+  const words = [...new Set((some ? all.filter((w, i) => lower(w) || (i === 0 && all.length > 1 && lower(all[1]))) : all).map((w) => w.toLowerCase().replace(/’/g, "'")))].filter((w) => w.length > 1 && !namesOne(w)), n = words.length;
+  if (words.some((w) => SMALL.has(w))) return false; const known = words.filter(english).length; if (n < 2) return near && n === 1 && !known && all.length > 1;
+  return !known || (n > 3 && known / n < 0.34);
+}
 /** Clearly in another language. `near`: a tablet is spoken of; then one sure word is enough, because a word that is guessed wrong would silence a ring or start one. */
 export function inAnother(said: string, near = false): boolean {
   const text = said.normalize('NFC').replace(/["“«][^"”»]*["”»]|(?<!\p{L})['‘][^'’]{3,}['’](?!\p{L})/gu, ' '), latin = text.match(LATIN)?.length ?? 0, other = text.match(OTHER)?.length ?? 0;
@@ -59,5 +77,5 @@ export function inAnother(said: string, near = false): boolean {
   if (PAIRS.test(words.join(' ')) && home < 3) return true;
   if (sure && (best > home || (near && best === home)) && (best > 1 || (all.length > 1 && (near || (words.length < 4 && !home))))) return true;
   // The older lists know Spanish, Portuguese, French, German and Italian best, and never took an English sentence of ours for one of them.
-  return words.length > 1 && !!foreign(words.join(' '));
+  return (words.length > 1 && !!foreign(words.join(' '))) || hardlyEnglish(all, near);
 }

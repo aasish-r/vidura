@@ -1,4 +1,5 @@
 // A look ahead (#143): something is asked for, their days stand before it and after it, and nothing is saved until they keep it.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';

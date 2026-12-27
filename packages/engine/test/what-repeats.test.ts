@@ -1,5 +1,6 @@
 // What comes again is filed on the days that were said, and said back in full; a day that is not understood is asked, and never becomes today (issues 72 and 75, proposal 022).
 // Each sentence is held against the records of the weeks that follow, and not against the reading or the line. With a reader who gives the best answer that its one word for "how often" allows, and on the phone alone.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

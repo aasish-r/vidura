@@ -1,5 +1,6 @@
 // "I want to use you to track my health": a wish is answered with one question that begins something, the same with a model and without one (decision 164, issue 81).
 // ../../assistant/test/wishes.json: sentences by somebody who had not seen the rules, in English, Hindi in both of its letters, and Telugu in both. NO NATIVE SPEAKER HAS READ THEM.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

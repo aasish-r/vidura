@@ -1,5 +1,6 @@
 // "Every 2 weeks" is how often, and "for 2 weeks" is how long. A weekly medicine that rings every day can kill (issue 73, number 1), so two rules hold whoever read the sentence:
 // what is not simply every day is said back in full and asked before it rings, and every day is filed only when nothing in the sentence speaks against it. No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

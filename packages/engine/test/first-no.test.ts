@@ -1,4 +1,5 @@
 // The first day of somebody who says no to the model. Nothing leaves, nothing is lost in silence, and what can be done here is done.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Status } from '../src/api.ts';

@@ -99,6 +99,7 @@ const PARTS: Part[] = [
   { what: 'the reading of a place', when: 'when a sentence names one', is: /^by-place-turn-/, most: 25_000, without: [PAPER, GATE] },
   { what: NAMELESS, when: 'when an amount is asked about, or a choice is', is: /^nameless-/, most: 14_000 },
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 9_000 },
+  { what: 'whether a sentence is in another language', when: 'with the first sentence', is: /^other-tongue-/, most: 47_000 },
   { what: BOX, when: 'with a medicine on record', is: /^empty-box-/, most: 9_000, without: [GATE] },
   { what: 'a reminder so long before something', when: 'when a sentence has a word for "before"', is: /^hour-before-/, most: 25_000, without: [GATE] },
   { what: 'a look ahead, in seven languages', when: 'when one is opened', is: /^ahead-/, most: 114_000 },

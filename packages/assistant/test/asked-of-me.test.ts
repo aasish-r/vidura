@@ -1,4 +1,5 @@
 // Three questions about Vidura itself, and the language of an answer (#182).
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { asksOfMe, OF_ME_FIVE, OF_ME_LINES } from '../src/asked-of-me.ts';

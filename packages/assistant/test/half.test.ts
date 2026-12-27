@@ -1,4 +1,5 @@
 // Half a sum is no sum. A word that nobody knows touches a sum in words: then it is asked for, whatever the reader says (src/amounts.ts).
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { turn } from '../src/turn.ts';

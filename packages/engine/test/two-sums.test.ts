@@ -1,4 +1,5 @@
 // Several sums in one sentence, read on the device alone (#77 i). Each is filed with its own sum or none is: a sum that is left out in silence is worse than a sentence that is not read.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { read } from '@vidura/assistant';

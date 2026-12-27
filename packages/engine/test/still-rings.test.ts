@@ -1,4 +1,5 @@
 // What is told of a medicine that rings is answered with how it rings, and several things are said as they were done (proposals 067 and 068, docs/decisions/159).
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';

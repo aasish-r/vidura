@@ -111,12 +111,12 @@ export const askFirst = (said: string, me: Me, waiting: readonly Mark[][] = []):
 const LISTS = /^(?:(?:which|what)(?: all)? (?:medicines?|tablets?|pills?|meds|medications?) (?:do i take|am i (?:on|taking)|do i have)|(?:list|show)(?: me)?(?: all)? my (?:medicines|tablets|pills|meds|medications)|(?:main |mai )?(?:kaun ?si|kaun kaun si|kya kya) (?:dawai|dawa|dawaiyan|dawaiyaan|goli|goliyan) (?:leta|leti|khata|khati) (?:hu|hun|hoon)|meri (?:dawaiyan|dawaiyaan|goliyan) (?:kaun ?si|kaun kaun si|kya) (?:hai|hain))(?: (?:now|at the moment|every day|each day|today))?[?？.! ]*$/iu;
 /** What was told of a medicine that rings, and changed nothing on it: how it rings is said, whoever read the sentence (proposal 067). */
 async function told(a: Answer, said: string, h: Hands): Promise<Answer> {
-  if (a.state === 'care' || a.state === 'stopped' || a.care || a.asksDose || a.answers || h.me.noting || h.me.noMedicines || h.me.inCare || asks(said) || !h.me.medicines?.some((m) => m.at)) return a;
+  if (a.state === 'care' || a.state === 'stopped' || a.care || a.abroad || a.asksDose || a.answers || h.me.noting || h.me.noMedicines || h.me.inCare || asks(said) || !h.me.medicines?.some((m) => m.at)) return a;
   const x = await import('./still-rings.ts').catch(() => undefined); return x ? x.stillRings(a, said, h, voiceFor(h.me.address, said.trim())) : a;
 }
 /** One line beside a tablet that was taken twice, or that came up again, whoever read the sentence and whatever became of it. What is about danger has been answered before. */
 export async function turn(said: string, h: Hands): Promise<Answer> {
-  const a = await noDose(await told(warned(await answered(said, h), said, h), said, h), said, h), meds = h.me.medicines ?? []; if (a.state === 'care' || a.care || a.beside || a.asksDose || h.me.noting || h.me.noMedicines || !(meds.length || saysMedicine(said) || namesOne(said))) return a;
+  const a = await noDose(await told(warned(await answered(said, h), said, h), said, h), said, h), meds = h.me.medicines ?? []; if (a.state === 'care' || a.care || a.abroad || a.beside || a.asksDose || h.me.noting || h.me.noMedicines || !(meds.length || saysMedicine(said) || namesOne(said))) return a;
   const rules = await gate().catch(() => undefined), is = rules?.besideOf(said, meds); if (!is || a.deeds.filter((d) => d.dose && d.turn).length > 1) return a; const v = voiceFor(h.me.address, said.trim()); return { ...a, beside: true, line: `${a.line ?? say('kept', {}, plainVoice(v))} ${rules!.besideLine(is, h, v)}` };
 }
 /** Medicines are not open for this person: the rules and the words for that are a file of their own, fetched only when a medicine may be in it. */
@@ -124,7 +124,7 @@ const notReady = () => import('./not-ready.ts').catch(() => undefined);
 const nearOne = (said: string, me: Me, more?: unknown): boolean => saysMedicine(said) || namesOne(said) || namedIn(said, me.medicines ?? []).length > 0 || /"(?:dose|medicine|doseDay)"/.test(JSON.stringify(more ?? null));
 const WAY = { commit: (...x: Parameters<typeof commit>) => commit(...x), asks: (said: string) => asks(said), wants: (said: string, me: Me) => !!wants(said, me), lists: (said: string) => LISTS.test(said) };
 /** The last word on a sentence where they are not open. `settled`: a button was tapped, and the sentence itself has had its answer. */
-const noDose = async (a: Answer, said: string, h: Hands, settled = false): Promise<Answer> => h.me.noMedicines && !a.care && a.state !== 'care' && nearOne(said, h.me, [a.question, a.deeds]) ? (await notReady())?.lastWord(a, said, h, WAY, settled) ?? a : a;
+const noDose = async (a: Answer, said: string, h: Hands, settled = false): Promise<Answer> => h.me.noMedicines && !a.care && !a.abroad && a.state !== 'care' && nearOne(said, h.me, [a.question, a.deeds]) ? (await notReady())?.lastWord(a, said, h, WAY, settled) ?? a : a;
 /** A sentence that may ask about their own days: a question, or a word that shows them, and not a long one. What it asks is read in own-days.ts. */
 const OWN_DAYS = /^(?=.{3,120}$)(?:.*[?？]\s*$|(?:(?:hey|ok|okay|so|please|vidura|can you|could you|tell me|remind me)[, ]+)*(?:what|whats|when|how|am i|do i|did i|have i|is there|any|anything|show|read|give me|tell me|list|free|busy|agenda|schedule|plans?|calendar|my (?:day|week|plan|schedule)|mer[aei]|mujhe|aa?j|kal|kya|is ha|iss ha|agle|na|naa|naku|ee|repu|nenu|ivala|ivvala|day after|next|this|the rest)(?![\p{L}\p{M}])|.*(?<!\p{L})(?:kya|kab|kuch|dikhao|batao|eppudu|emundi|emaina|unda|unnayi|chupinchu)(?!\p{L}).*$|[\u0900-\u097f\u0c00-\u0c7f\s\d.!।]+$)/isu;
 /** Sentences that may be read by plain-asks.ts: something moved or called off, a thing for the list; and how much was spent. */
@@ -137,11 +137,14 @@ const theirs2 = (text: string, h: Hands): [Voice, Voice] => { const v = theirVoi
 /** Is this clearly in another language? When the rule does not come, the few words that every opening has decide. */
 export const inOther = async (text: string, me: Me): Promise<boolean> => { if (!english.only) return false; const near = nearOne(text, me), m = await import('./other-tongue.ts').catch(() => undefined); return m ? m.inAnother(text, near) : !!foreign(text) || tongue(text) !== 'en'; };
 /** While Vidura works in English, such a sentence is kept word for word, makes nothing and moves nothing, and no model reads it (#183).
- *  One exception, as before: may it be about danger, the reader is asked, and only that is heard of what it says. */
+ *  Danger does not go by that. It is noticed at many places on the way of a sentence, so the whole way is walked first with empty hands: nothing is filed, and all that is taken from it is the help page, or the way to it.
+ *  Only where that way ends beside the page, because a weighty word stands in the sentence, is the reader asked, as before. */
 async function elsewhere(text: string, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
-  if (!await inOther(text, h.me)) return undefined; const quiet = plainVoice(v), sent: Answer['sent'] = [];
-  if (doubtful(text) || heavy(text, h.me.medicines?.map((m) => m.name))) { const got = await understand(text, h, new Mask(h.me), sent); if (heardCare(got)) return { ...care(keep, h, v), sent }; }
-  return { ...nothing(keep), sent, line: [say('englishFirst', {}, quiet), ...(nearOne(text, h.me) ? [say('ringsAsBefore', {}, quiet)] : [])].join(' ') };
+  if (h.me.dry || !await inOther(text, h.me)) return undefined; const quiet = plainVoice(v);
+  const walk = (more: Partial<Hands>): Promise<Answer | undefined> => answered(text, { ...h, me: { ...h.me, dry: true, tap: undefined, asked: undefined }, commit: async () => ({ change: '' }), ...more }).catch(() => undefined);
+  let a = await walk({ send: async () => ({ ok: false as const, why: 'no' as const }) }); if (a?.near && a.state !== 'care') a = await walk({}) ?? a; const sent = a?.sent ?? [], near = a?.near;
+  if (a?.state === 'care' || a?.care) return { ...care(keep, h, v), sent };
+  return { ...nothing(keep), abroad: true, sent, line: [say('englishFirst', {}, quiet), ...(nearOne(text, h.me) ? [say('ringsAsBefore', {}, quiet)] : [])].join(' '), ...(near ? { near: true as const, ...nearSays(text, theirVoice(h.me.address, text)) } : {}) };
 }
 async function answered(said: string, h: Hands): Promise<Answer> {
   // Which language is it? Some words for that lie in a file of their own, and danger does not wait for it.

@@ -286,7 +286,6 @@
 
 /* ---- lanes that wait ---- */
 .lane.empty figcaption span { color: var(--ink-2); }
-.lane.blank .lane-head { min-height: 34px; }
 .lane-yours { grid-row: 1 / -1; display: grid; }
 .lane-add { grid-row: 1 / -1; position: relative; display: grid; align-content: start; justify-items: center; gap: 8px; padding-top: calc(var(--lane-tall) * 0.2); border: 1px dashed var(--field); border-radius: var(--radius-lane); font: var(--type-body); font-weight: 600; text-align: center; }
 .lane-plus { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--plan); border-radius: 50%; background: var(--surface); color: var(--plan); }

@@ -70,8 +70,8 @@ function Beside({ t }: { t: Target }) {
 }
 
 /** One tall lane, which opens its line. `said` is the whole line in a sentence, for someone who cannot see it. */
-export function Lane({ name, value, drawing: d, said = d.said, go, empty }: { name: string; value: string; drawing: Drawing; said?: string; go?: Place; empty?: boolean }) {
-  const here = last(d), words = <><strong>{name}</strong><span>{value}</span><Hidden>. {said}</Hidden></>;
+export function Lane({ name, value, drawing: d, said = d.said, go, empty, named }: { name: string; value: string; drawing: Drawing; said?: string; go?: Place; empty?: boolean; /** The same name stands right above it: it is heard, and not written twice. */ named?: boolean }) {
+  const here = last(d), words = <><strong class={named ? 'hidden' : undefined}>{name}</strong><span>{value}</span><Hidden>. {said}</Hidden></>;
   return (
     <figure class={empty ? 'lane empty' : 'lane'}>
       <figcaption>{go ? <To place={go}>{words}</To> : words}</figcaption>

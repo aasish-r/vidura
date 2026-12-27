@@ -27,7 +27,7 @@ test('nothing is saved by looking: the picture says when it is ready, what moves
   assert.equal(v.line, "By the 20th it doesn't quite fit. The Meridian website would be ready on Thursday 21, one day late. For that, Pricing page moves to Thursday 21."); assert.equal(row(v, 'plan:pricing'), 'Tue 12 > Thu 21'); assert.equal(row(v, 'free'), '37 > 0');
   assert.deepEqual(v.ways.options.map((o) => o.label), ['As asked', 'By the 27th', 'Not now']); assert.deepEqual(v.chips.map((c) => c.label), ["Ready by the 20th, so Ravi's draft waits", 'Keep Pricing page on Tue 12']);
   assert.equal(v.days.rows.find((d) => d.id === D(12))!.spoken, 'Tuesday 12. Before: Pricing page 3 hours, 4 hours free. After: Meridian website 7 hours.'); for (const d of v.days.rows) for (const b of [d.before, d.after]) assert.ok(Math.abs(b.reduce((n, x) => n + x.share, 0) - 1) < 1e-9, d.id);
-  assert.doesNotMatch(v.line, /\d\.\d/); assert.doesNotMatch(JSON.stringify(v), /should|better|good|bad|score/i, 'no verdict');
+  assert.doesNotMatch(v.line, /\d\.\d/); assert.equal(/.{0,30}(?:should|better|good|bad|score).{0,30}/i.exec(JSON.stringify(v).replace(/[a-z0-9]{15,}/g, 'id'))?.[0], undefined, 'no verdict; an id made by dice may hold "bad", and is no word');
 });
 test('a promise that breaks stands first, in plain words, and only after somebody said that it may wait', async () => {
   const l = await life(), id = await opened(l); await l.tap(id, 'wait:draft'); let v = await l.see(id); assert.match(v.line, /^Ravi's draft would come on Thursday 21, seven days after you promised it\. The Meridian website would be ready on Wednesday 20\./); assert.equal(row(v, 'plan:draft'), 'Mon 11 > Thu 21'); assert.deepEqual(on(v), ['wait:draft']);

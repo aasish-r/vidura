@@ -1900,6 +1900,13 @@ const BREAKS = [
   ['what is put away climbs like a balance', 'packages/engine/src/answers/track.ts', 'draw(c, t, over, { points, span: 1, marks: dueOn(c, t, over.to) })', 'draw(c, t, over, { marks: dueOn(c, t, over.to) })', 'rules', 'a deposit ticked before its day'],
   ['a weight nobody asked about is spoken of', 'packages/engine/src/answers/track.ts', "t.via === 'said' && t.decimals === undefined && t.line!.unit !== 'cycle'", "t.line!.unit !== 'cycle'", 'track', 'about a weight nobody asked'],
   ['a deposit slopes in from the day before', 'packages/engine/src/answers/drawing.ts', '...(steps && moved ? [{ ...p, v: all[i - 1].v }] : [])', '', 'track', 'one straight step'],
+  ["what is to be paid is not on an empty lane", "packages/engine/src/answers/track.ts", "drawing: ahead }, ...(funds", "}, ...(funds", "track-first", "what is already to be paid"],
+  ["a weight under a goal has no lane on Body", "packages/engine/src/answers/track.ts", "lines.find(u.is)", "lines.find((t) => u.is(t) && !aimed.has(t))", "track-first", "a weight on record takes"],
+  ["an empty health record is missing", "packages/engine/src/answers/track.ts", "[{ id: 'health', name: P.healthRecord, note: P.yet, go: { to: 'health' } }]", "[]", "track-first", "keep their frame"],
+  ["Track opens on a page that only has its frame", "packages/engine/src/answers/track.ts", "t.rows.some((r) => !(r.id === 'entries' || r.id === 'have' || r.note === P.yet))", "t.rows.length", "track-first", "an empty frame is nothing of theirs"],
+  ["a cycle is counted", "packages/engine/src/deeds.ts", "if (!x.measure && CYCLE.test(", "if (false && CYCLE.test(", "track-first", "gives a lane and no counter"],
+  ["a first day that is told twice is two", "packages/engine/src/deeds.ts", "h.state === 'done' && h.when.day === day) ? undefined : t;", "false) ? undefined : t;", "track-first", "stands on it once"],
+  ["any word about a period is its first day", "packages/engine/src/deeds.ts", "DAY_ONE.test((x.gloss || x.what).trim())", "/period/i.test(x.what)", "track-first", "is no first day"],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   // The voice: what may leave, and what may be said
   ['a PIN is offered a place under Sealed', 'packages/engine/src/turns.ts', "['pan', 'card', 'lock'].includes(hit.kind)", "['pan', 'card', 'lock', 'code'].includes(hit.kind === 'code' ? 'code' : hit.kind)", 'turns', 'the code of a locker is locked'],

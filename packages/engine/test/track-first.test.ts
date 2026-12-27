@@ -13,7 +13,7 @@ const names = async (e: Host, p: 'money' | 'body') => (await page(e, p)).groups[
 test('with no records Money and Body keep their frame: every lane by its name, no figure and no point, and nothing that looks like a record (#184)', async () => {
   const e = empty(), m = await page(e, 'money'), b = await page(e, 'body');
   assert.deepEqual(await names(e, 'money'), [['Spending', 'nothing yet'], ['Put away', 'nothing yet']]); assert.deepEqual(m.rows.map((r) => [r.name, r.note, r.right]), [['Every entry', undefined, undefined], ['Have and owe', undefined, undefined]]);
-  assert.deepEqual(await names(e, 'body'), [['Weight', 'nothing yet'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']]); assert.deepEqual(b.rows.map((r) => [r.name, r.note]), [['Health record', 'nothing yet']]); assert.deepEqual(b.coming, []);
+  assert.deepEqual(await names(e, 'body'), [['Weight', 'nothing yet'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']]); assert.deepEqual(b.rows.map((r) => [r.name, r.note]), [['Health record', 'nothing yet']]); assert.deepEqual(b.coming, []); assert.ok(m.line && b.line);
   for (const k of [...m.groups, ...b.groups].flatMap((g) => g.cards)) { const d = k.drawing!; assert.deepEqual([d.lived, d.marks, d.path, d.target], [[], [], undefined, undefined], k.name); assert.equal(d.months.length, 6, k.name); assert.ok(d.now > 0 && d.now < 1); assert.equal(k.empty, true); assert.doesNotMatch(d.said!, /\d/); }
 });
 test('what is already to be paid stands on Spending before anything was spent, and its figure stays empty (#184)', async () => {
@@ -27,7 +27,7 @@ test('a loan has a lane only where there is a loan (#184)', async () => {
 });
 test('a weight on record takes the lane that was empty, and never a second one beside it (#184)', async () => {
   const e = empty(); put(e, line('w', 'My weight', 'g', 'level'), read('w', '2026-12-16', 64_000, 'g')); assert.deepEqual(await names(e, 'body'), [['My weight', '64 kg'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']]);
-  put(e, { id: 'g', role: 'goal', name: 'Lighter', by: 'me', via: 'said' }, line('w', 'My weight', 'g', 'level', { parent: 'g' })); assert.equal((await names(e, 'body')).length, 3, 'also where it serves a goal');
+  put(e, { id: 'g', role: 'goal', name: 'Lighter', by: 'me', via: 'said' }, line('w', 'My weight', 'g', 'level', { parent: 'g' })); assert.deepEqual(await names(e, 'body'), [['My weight', '64 kg'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']], 'also where it serves a goal');
 });
 test('one payment is a dot under Spending, and a second is added to it (#184)', async () => {
   const e = empty(); await e.say('Paid 600 for dinner'); const one = (await card(e, 'money', 'spending'))!; assert.equal(one.value, '₹600 in Dec'); assert.equal(one.drawing!.lived.flat().length, 1); assert.equal(one.empty, undefined);

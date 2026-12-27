@@ -1,5 +1,5 @@
 // What six invented people found with the real reader (#182): a detail that was dropped without a word (A1), and last night filed as tonight (A3).
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createEngine } from '../src/host.ts';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { leftOutOf, putBack } from '../../assistant/src/left-out.ts'; import { createEngine } from '../src/host.ts';
 
 type A = Record<string, string>; const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
 /** The very first sentence of somebody, or one after others. */
@@ -25,9 +25,9 @@ test('what is there, worked out or part of a longer number is not called left ou
     ['char sau ki dawai li medical se', [{ do: 'spend', what: 'dawai', amount: 'char sau', day: 'today' }]], ['sadhe char sau ki dawai li medical se', [{ do: 'spend', what: 'dawai', amount: 'sadhe char sau', day: 'today' }]], ['Omkar paid the wifi 799, split 3 ways', [{ do: 'borrow', what: 'wifi', who: 'Omkar', amount: '799/3', day: 'today' }]], ['Lunch at half past one', [{ do: 'event', what: 'Lunch', day: 'today', time: '13:30' }]],
   ] as [string, A[]][]) assert.doesNotMatch((await say(said, acts, undefined, BEFORE)).line, /left out|chhoot/, said);
 });
-test('a count goes back into its entry, and what is remembered is remembered whole', async () => {
+test('a count goes back into its entry, and an end without a beginning is named', async () => {
   for (const [said, what, amount] of [['Up six times in the night', 'Up in the night', ''], ['Up six times in the night', 'Up in the night', '1'], ['Me levanté 6 veces', 'Me levanté', '']] as const) { const { haps, line } = await say(said, [{ do: 'log', what, amount }]); assert.ok(haps.some((h) => h.text?.endsWith(', 6')), `${said}: ${haps.map((h) => h.text).join()}`); assert.doesNotMatch(line, /left out|dejado fuera/); }
-  const { e } = await say('I walk Tass at half past six every morning', [{ do: 'remember', what: 'I walk Tass every morning' }]); assert.ok(e.store.things('known').some((k) => /half past six/.test(k.name ?? k.text ?? '')));
+assert.match((await say('Sleeping till noon', [{ do: 'event', what: 'Sleeping', day: 'today', until: '12:00' }])).line, /I left out “till noon”/);
 });
 test('Last night is the evening before, in seven languages, and never among what is still to come', async () => {
   for (const [said, act] of [
@@ -39,4 +39,10 @@ test('what is still to be done about last night, sleep, and an hour after midnig
   const on = async (said: string, act: A) => (await say(said, [act])).haps.map((h) => h.when.day);
   assert.deepEqual(await on('Call Asha about last night', { do: 'event', what: 'Call Asha', day: 'today', time: '15:00' }), ['2026-12-28']); assert.deepEqual(await on('Wash the dishes from last night', { do: 'task', what: 'Wash the dishes', day: 'today' }), ['2026-12-28']); assert.deepEqual(await on('Finish what I began last night', { do: 'task', what: 'Finish what I began', day: 'today' }), ['2026-12-28']);
   assert.deepEqual(await on('anoche dormí 4 horas', { do: 'log', what: 'dormí', amount: '4 h', day: 'today' }), ['2026-12-28']); assert.deepEqual(await on('anoche trabajé hasta las 2', { do: 'log', what: 'trabajé', day: 'today', time: '02:00' }), ['2026-12-28']); assert.deepEqual(await on('kal raat Asha ke saath khana hai', { do: 'event', what: 'khana', who: 'Asha', day: 'tomorrow' }), ['2026-12-29']);
+});
+test('what was held back as a secret is neither quoted nor written by this, and what puts a figure right is not told of the old one', async () => {
+for (const said of ['Wattle!77 for the club site', 'the blue sofa zero zero zero dos', 'my locker is 4 7 1 1']) { const { line } = await say(said, [{ do: 'remember', what: 'x' }]); assert.doesNotMatch(line, /Wattle|zero zero|4 7 1 1|left out/, `${said}: ${line}`); }
+  assert.deepEqual(leftOutOf('for the club site it is ••• and 77', [{ do: 'remember', what: 'club site', when: {} }]), []); assert.deepEqual(leftOutOf('the number is 98765432', [{ do: 'remember', what: 'the number', when: {} }]), []);
+  for (const do_ of ['remember', 'note'] as const) assert.deepEqual(putBack('the locker is 77', [{ do: do_, what: 'the locker', when: {} }]), [{ do: do_, what: 'the locker', when: {} }], 'no words go into a record');
+  const { line } = await say('no, it was 250 and not 200', [{ do: 'correct', what: '', amount: '250' }], undefined, ['Paid 200 for the cab']); assert.doesNotMatch(line, /left out/);
 });

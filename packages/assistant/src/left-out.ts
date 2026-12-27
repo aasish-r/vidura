@@ -32,32 +32,35 @@ const textOf = (d: Deed): string => [d.what, d.gloss, d.who?.name, d.dose, d.not
 /** Every figure that stands anywhere in what was made, however deep: hours, days, sums, counts. */
 function figures(ds: Deed[]): Set<number> {
   const out = new Set<number>([ds.length]), put = (x: unknown): void => { if (typeof x === 'number') out.add(x); else if (typeof x === 'string') { for (const m of bare(x).matchAll(new RegExp(`${NUMBER}`, 'gu'))) { out.add(worthOf(m[0])); for (const y of m[0].split(/[:.,]/)) if (/\d/.test(y)) out.add(+y); } } else if (x && typeof x === 'object') for (const y of Object.values(x)) put(y); };
+  const all = ds.filter((d) => d.money); if (all.length > 1) out.add(all.reduce((n, d) => n + d.money!.minor / 10 ** decimals(d.money!.currency), 0) / 1000).add(all.reduce((n, d) => n + d.money!.minor / 10 ** decimals(d.money!.currency), 0));
   for (const d of ds) { const { id: _, turn: __, turns: ___, ...rest } = d; put(rest); if (d.money) { const n = d.money.minor / 10 ** decimals(d.money.currency); for (const by of [1, 1e3, 1e5, 1e6, 1e7]) out.add(n / by); } for (const m of [d.measure, d.work]) if (m?.n) for (const by of [1, 10, 60, 1000]) out.add(m.n / by); if (d.when.at) out.add((+d.when.at.slice(0, 2) + 11) % 12 + 1); if (d.when.untilAt) out.add((+d.when.untilAt.slice(0, 2) + 11) % 12 + 1); }
   return out;
 }
 /** Minutes and hours are kept as a length, or in an hour that was counted from now. */
 const SHORT = /^ (?:min|h(?:ou)?rs?|h |hour|ghant|hora|stunde|heure|or[ae] )/u, within = (d: Deed): boolean => !!d.work || !!d.ahead || d.measure?.unit === 'min' || !!d.when.untilAt || (!!d.when.at && d.do !== 'log' && d.do !== 'done');
 const timed = (d: Deed): boolean => !!(d.when.day || d.when.week || d.when.month || d.when.untilDay || d.when.untilAt || d.repeat || d.work || d.measure || d.ahead);
-/** What was said and stands nowhere, in the person's own words. */
+const MAKES = /^(?:task|event|log|track|goal|remember|note|spend|receive|lend|borrow)$/;
+/** What was said and stands nowhere, in the person's own words. `whole`: the sentence as it may be stored, never as it was typed. What puts something right names the old figure too, and is not looked at. */
 export function leftOutOf(whole: string, ds: Deed[]): string[] {
-  const said = whole.normalize('NFC'), s = [...said].map((c) => { const b = bare(c); return b.length === c.length ? b : c; }).join(''), all = piecesOf(s); if (!all.length || s.length !== said.length) return [];
-  const text = bare(ds.map(textOf).join(' | ')), has = figures(ds), hours = new Set(ds.flatMap((d) => [d.when.at, d.when.untilAt, d.pause?.at, d.stays, ...d.rests ?? []].filter((x) => x !== undefined) as string[])), out: string[] = [];
+  if (whole.includes('•') || !ds.some((d) => MAKES.test(d.do)) || ds.some((d) => /^(?:correct|move|drop|forget)$/.test(d.do))) return []; const said = whole.normalize('NFC'), s = [...said].map((c) => { const b = bare(c); return b.length === c.length ? b : c; }).join(''), all = piecesOf(s); if (!all.length || s.length !== said.length) return [];
+  const text = bare(ds.map(textOf).join(' | ')), has = figures(ds), hours = new Set(ds.flatMap((d) => [d.when.at, d.when.at ? d.when.untilAt : undefined, d.pause?.at, d.stays, ...d.rests ?? []].filter((x) => x !== undefined) as string[])), out: string[] = [];
   // "38 litre, 62 ke bhaav se" is a sum that both figures went into.
   const ns = all.flatMap((p) => (p.n ? [p.n] : [])), worked = (n: number): boolean => ns.some((m) => m !== n && [n * m, n / m, m / n, n + m].some((x) => x > 1 && [...has].some((y) => Math.abs(x - y) < 0.01)));
   for (const p of all) {
     const words = s.slice(p.from, p.to); if (text.includes(words.replace(/^(?:at|by|um|a las?|alle|vers|as) /, ''))) continue;
     if (p.kind === 'hour') { const may = hoursIn(clocked(said.slice(p.from, p.to))).flat(); if (may.some((h) => hours.has(h)) || (!may.length && hours.size)) continue; if (/noon|midday|mediodia|meio|mittag|mezzogiorno/.test(words) && hours.has('12:00')) continue; if (/midnight|medianoche|meia|mitternacht|minuit|mezzanotte/.test(words) && (hours.has('00:00') || hours.has('23:59'))) continue; }
-    else if (p.kind === 'share') { if (ds.some((d) => d.owes || d.part)) continue; }
+    else if (p.kind === 'share') { if (ds.some((d) => d.owes || d.part) || (ds.some((d) => d.do === 'receive' || d.do === 'spend') && ds.some((d) => d.do === 'lend' || d.do === 'borrow'))) continue; }
     else if (p.n === undefined || Number.isNaN(p.n) || has.has(p.n) || worked(p.n) || (p.kind === 'number' && (MORE.test(s.slice(p.to)) || BEFORE.test(s.slice(0, p.from)) || hours.has(words.replace('.', ':').padStart(5, '0')))) || (p.kind === 'number' && SPAN.test(s.slice(p.to)) && ds.some(SHORT.test(s.slice(p.to)) ? within : timed))) continue;
+    if (/\d{7}/.test(words)) continue;                                                                          // a long row of digits is never said back
     // "6 eggs" says more than "6".
-    const next = p.kind === 'number' ? /^ (?!(?:and|or|for|to|this|that|the|over|liye|mein|me|se|hai|the|tha|ho|in|on|at|of|is|was|by|with|aur|ko|ka|ke|ki|y|e|et|und|de|en|para|por|pour|fur)(?!\p{L}))\p{L}+/u.exec(s.slice(p.to))?.[0].length ?? 0 : 0; out.push(said.slice(p.from, p.to + next).trim());
+    const next = p.kind === 'number' ? /^ (?!(?:and|or|for|to|from|this|that|the|over|liye|mein|me|se|hai|the|tha|ho|in|on|at|of|is|was|by|with|aur|ko|ka|ke|ki|y|e|et|und|de|en|para|por|pour|fur)(?!\p{L}))\p{L}+/u.exec(s.slice(p.to))?.[0].length ?? 0 : 0; out.push(said.slice(p.from, p.to + next).trim());
   }
   return out;
 }
-/** What needs no question. A count that was said goes back into its entry, and a line about somebody's life that lost a detail is kept as it was said. Only where the sentence made one thing: else nobody can tell whose it is. */
+/** What needs no question: a count that was said goes back into its entry, and nothing but its number. No words go from the sentence into a record here: some of them may have been held back (mask.ts). Only where the sentence made one thing: else nobody can tell whose it is. */
 export function putBack(whole: string, ds: Deed[]): Deed[] {
   if (ds.length !== 1) return ds; const [d] = ds, left = leftOutOf(whole, ds); if (!left.length) return ds;
   const s = bare(whole.normalize('NFC')), counts = [...s.matchAll(COUNTED)], own = d.measure?.n !== undefined && d.measure.unit === 'count' && new RegExp(`${L}${d.measure.n}${E}`, 'u').test(s);
   if ((d.do === 'log' || d.do === 'track') && !d.dose && !d.money && counts.length === 1 && !own && left.length === 1 && bare(left[0]) === counts[0][0]) { const n = worthOf(counts[0][1]); return [{ ...d, do: 'log', measure: { text: String(n), n, unit: 'count' }, when: d.when }]; }
-  return (d.do === 'remember' || d.do === 'note') && !d.who && !d.id ? [{ ...d, what: whole.trim().replace(/[.!]+$/, '') }] : ds;
+  return ds;
 }

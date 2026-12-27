@@ -203,6 +203,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (!weighs && !h.me.noting && here?.tier !== 'command' && SPENT.test(text) && !nearOne(text, h.me)) { const x = await (await plainAsks())?.spentAsk(text, h, quiet); if (x) return { ...nothing(keep), state: 'done', ...x }; }
   // "2 coffees", and "How many coffees this week?": what is counted for them stands here, so nobody else is asked (#178). A question that is open is answered first.
   if (h.me.counts?.length && !weighs && !h.me.noting && !asked && !nearOne(text, h.me) && text.length < 100) { const m = await countSaid(), d = m?.mention(text, h.me.counts, h.me.today), n = d ? undefined : await m?.howMany(text, h, quiet); if (d) return m!.counted(d, h, v, keep); if (n) return { ...nothing(keep), state: 'done', ...n }; }
+  // "The trip fund has 10,000": the phone knows the fund, so nobody else is asked.
+  if (h.me.funds?.length && !weighs && !h.me.noting && !asked && /\d/.test(text) && text.length < 100 && !nearOne(text, h.me)) { const a = (await import('./fund-said.ts').catch(() => undefined))?.fundSaid(text, h.me.funds, h.me.currency); if (a) return carryOut({ acts: [a], unsure: 'none' }, text, h, new Mask(h.me), v, keep, []); }
   // "Last night I was up four times, no blood": where the whole sentence is about such nights, nobody else is asked.
   const nights = weighs || asked || nearOne(text, h.me) ? undefined : await nightsTold(text, h);
   if (nights?.x.told.length && !nights.x.other.length && !nights.x.unsure.length && !nights.x.more) return nights.m.filed(nights.x, h, v, keep, []);

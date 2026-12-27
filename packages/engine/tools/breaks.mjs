@@ -898,6 +898,8 @@ const BREAKS = [
   ["a wish: an hour alone is a task", "packages/assistant/src/wish-turn.ts", "if (p.pick === 'medicine' && !p.at &&", "if (false && !p.at &&", "wish", "the minute after"],
   ["a wish: once a week is asked after losing weight, too", "packages/assistant/src/wish.ts", "!p.asks && !p.had?.includes('slim')", "!p.asks", "wish", "never after a wish about losing weight"],
   ["the first reading of a line stands there twice", "packages/engine/src/answers/said.ts", "dose.has(r.id) || begun(r) ||", "dose.has(r.id) ||", "wish", "one thing is one row"],
+  ["what is in a fund is asked about as spending", "packages/assistant/src/fund-said.ts", "if (it.length !== 1 ||", "if (it.length !== 9 ||", "fund-said", "to a line that moves"],
+  ["what was paid for a trip goes into its fund", "packages/assistant/src/fund-said.ts", "if (put && /^(?:i )?(?:have |just )?(?:paid|transferred)/i.test(s) && !(g.kind && / (?:in|into|to) /i.test(s))) continue;", "", "fund-said", "never goes into it"],
   ["what is only watched stands among the goals", "packages/engine/src/answers/track.ts", "filter((t) => t.target && t.state !== 'dropped' && mineAlone(t) && !aimed.has(t) && !isLabLine(t))", "filter((t) => t.state !== 'dropped' && mineAlone(t) && !aimed.has(t) && !isLabLine(t))", "track-frame", "Goals holds goals"],
   ["a page of Track goes when nothing is on it", "packages/engine/src/answers/track.ts", "pages: PAGES,", "pages: filled,", "track-frame", "the four words"],
   ["an empty lane has a point that nobody told", "packages/engine/src/answers/drawing.ts", "return { lived: [], now: x(c.today)", "return { lived: [[{ x: x(c.today), y: 0.5, at: '', value: '' }]], now: x(c.today)", "track-frame", "with no records"],

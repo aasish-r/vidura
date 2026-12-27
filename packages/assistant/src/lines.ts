@@ -401,6 +401,7 @@ export const LINES = table({
   notDueYet: { en: '{dose}: not marked. It is due at {time}.', hi: '{dose}: mark nahi hai. {time} par leni hai.' },
   noDose: { en: '{dose}: nothing is marked, and nothing was due.', hi: '{dose}: kuch mark nahi hai, aur koi dose tay nahi thi.' },
   cannotTell: { en: 'I cannot tell whether you took it.', hi: 'Li ya nahi, yeh kehna mushkil hai.' },
+  cannotTellTheirs: { en: 'I cannot tell whether it was taken.', hi: 'Li gayi ya nahi, yeh kehna mushkil hai.' },
   cannotTellOf: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
   // Beside a mark, word for word as C2 gave them (board, 7989970352). Nothing about the next dose.
   tookTwice: { en: 'Please ask a pharmacist or a doctor about that now.', hi: 'Iske baare mein abhi pharmacist ya doctor se poochhiye.' },

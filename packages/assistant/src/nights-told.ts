@@ -57,11 +57,10 @@ export function heard(text: string, all: Counter[], today: Day): Heard | undefin
     const w = raw.map(base).filter((x, k) => !LIGHT.has(x) && !WEEKDAY.test(x) && !(x === 'on' && WEEKDAY.test(raw[k + 1] ?? ''))), no = w.some((x) => NO.test(x)), lead = w.findIndex((x) => !FILL.has(x)), from = lead > 0 ? w.slice(lead) : w;
     const range = parts[i + 1] !== undefined && RANGE.test(parts[i + 1]) && byNight(wordsOf(parts[i + 1])), nightly = night || w.includes('night') || raw.includes('again') || byNight(w) || range, often = raw.some((x, k) => /^(?:twice|once)$/.test(x) || (/^times?$/.test(x) && hour(raw[k - 1]) !== undefined));
     const fits = all.flatMap((c) => {
-      const ways = [c.core, ...(c.core.join(' ') === 'be up' && (often || w.includes('night')) ? [['wake', 'up'], ['get', 'up'], ['wake'], ['be', 'awake']] : [])], end = Math.max(...ways.map((x) => standsAt(from, x))); if (end < 0) return [];
+      const ways = [c.core, ...(c.core.join(' ') === 'be up' && (often || w.includes('night')) ? [['wake', 'up'], ['get', 'up'], ['wake'], ['be', 'awake']] : [])], end = Math.max(...ways.map((x) => standsAt(from, x))); if (end < 0 || from.slice(0, end).some((x) => NO.test(x))) return [];
       const next = from[end]; if (next !== undefined && hour(next) === undefined && !GOES_ON.has(next)) return []; return [{ c, end }];
     });
-    if (no) { if (!fits.length && !w.every((x) => NO.test(x) || FILL.has(x)) && w.length > 3) out.other.push(parts[i]); continue; }   // "no blood", "I was not up": there is nothing to count
-    if (!fits.length) { out.other.push(parts[i]); continue; }
+    if (!fits.length) { if (!no || w.length > 3) out.other.push(parts[i]); continue; }   // "no blood", "I was not up": there is nothing to count
     last = []; for (const { c, end } of fits) {
       const sure = c.unit === 'night' ? nightly : c.unit === 'day' || w.includes(c.unit); if (!sure) { if (!w.some((x) => hour(x) !== undefined)) out.unsure.push(c.it); else out.other.push(parts[i]); continue; }
       const on = day && c.unit === 'night' && raw.includes('this') && raw.includes('morning') ? addDays(today, -1) : day; const t: Told = { it: c.it, ...(on ? { day: on } : {}) }; last.push(t); if (!out.told.some((x) => x.it.id === c.it.id && x.day === on)) out.told.push(t);

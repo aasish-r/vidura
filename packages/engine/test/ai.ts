@@ -50,16 +50,18 @@ export function createEngine(o: Parameters<typeof real>[0], own = false): Host {
   const ask = o.relay as Relay | undefined; let raw = '', on = false, e!: Host;
   const relay: Relay = async (job, input, ...more) => {
     if (job !== 'act') return ask ? ask(job, input, ...more) : { ok: false, why: 'offline' };
-    const said = raw, i = input as Record<string, string | undefined>, now = i.now!.slice(4, 14) as Day, same = SAME[said.trim().toLowerCase()];
+    const i = input as Record<string, string | undefined>, said = raw || (i.said ?? ''), now = i.now!.slice(4, 14) as Day, same = SAME[said.trim().toLowerCase()];
     // What the test says for itself: as the one reader would, or as the one of before did.
     const itself = async () => { if (!ask) return undefined; const mine = await ask(job, input, ...more); if (mine.ok) return mine; const was = await ask('understand' as never, { now: i.now, currency: i.currency, people: i.people, before: i.before, said: i.said } as never, ...more) as { ok: boolean; out?: { acts?: Before[]; unsure?: string } }; return was.ok && was.out?.acts?.length ? { ok: true, out: { acts: asDone(was.out.acts, now, was.out.unsure), sure: true } } as never : mine; };
     if (own && !same) { const mine = await itself(); if (mine?.ok) return mine; }
     const told = same ?? LIST[key(now, said)]; if (!told) return await itself() ?? { ok: false, why: 'offline' };
-    const rows = [i.medicines, i.open, i.goals].flatMap((x) => (x ?? '').split('\n')), sign = (name: string): string | undefined => rows.find((r) => new RegExp(`^[MTG]\\d+ ${name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?:,|$)`).test(r))?.split(' ')[0];
+    const rows = [i.medicines, i.open, i.goals].flatMap((x) => (x ?? '').split('\n')), sign = (name: string): string | undefined => rows.find((r) => new RegExp(`^[MTG]\\d+ ${name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?:,|$)`).test(r))?.split(' ')[0] ?? /* "Amma's Metformin" goes out as "P1's Metformin" */ rows.find((r) => /^[MTG]\d+ P\d+'s /.test(r) && name.toLowerCase().endsWith(r.replace(/^\S+ P\d+'s /, '').split(',')[0].toLowerCase()))?.split(' ')[0];
     const acts = told.map(({ of, in: from, to, ...a }) => { const id = of ? sign(of) : a.do === 'med_taken' || a.do === 'med_missed' ? sign(a.name ?? '') : undefined; return { ...a, ...(id ? { id } : {}), ...(from === undefined ? {} : { day: addDays(now, from) }), ...(to === undefined ? {} : { until: addDays(now, to) }) }; });
     return { ok: true, out: { acts, sure: true } } as never;
   };
-  e = real({ ...o, relay } as never); const say = e.say.bind(e);
+  e = real({ ...o, relay } as never); const say = e.say.bind(e), run = e.run.bind(e);
+  // A button is no sentence: what goes on after a tap is read as it was sent.
+  e.run = async (c) => { raw = ''; return run(c); };
   e.say = async (text, ...more) => { raw = text; if (!on) { on = true; await e.run({ do: 'connect', source: 'model', on: true }); } const t = await say(text, ...more); return right(e, t as never) as never; };
   return e;
 }

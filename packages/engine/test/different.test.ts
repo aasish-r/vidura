@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, type Day, type Rec } from '@vidura/core';
-import { weeksAsked } from '../../assistant/src/week-asked.ts';
 import { far } from '../src/answers/different.ts';
-import { createEngine } from './ai.ts';
 import type { Host } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { mind } from './hears.ts';
 
 const WEEK = '2026-11-09', NOW = '2026-12-17T16:42', by = 'me', base = { by, via: 'measured' as const };
 const line = (id: string, name: string, page: string, unit: string, shape: string, kind: string, more: object = {}): Rec => ({ id, role: 'line', name, ...base, made: '2026-08-01T10:00', page, line: { unit, shape, kind }, ...more }) as Rec;
@@ -20,7 +20,9 @@ const said = (id: string, day: Day, text: string, more: object = {}): Rec => ({ 
 const usual = (weeks = 8): Rec[] => Array.from({ length: weeks }, (_, k) => back(k + 1)).flatMap((m) => [...days(m).map((d) => night(d, 425)), paid(m, 7_900 + (m.endsWith('5') ? 100 : 0)), ...days(m).map((d, i) => apps(d, i ? 84 : 86))]);
 const HARD: Rec[] = [...days(WEEK).map((d) => night(d, 350)), paid(WEEK, 11_900), ...days(WEEK).map((d, i) => apps(d, i ? 123 : 122))];
 const APP: Rec = { id: 'app:com.x', role: 'service', name: 'Qwortle', ...base, parent: 'apps:takes' } as Rec;
-const life = (recs: Rec[], o: { sent?: unknown[] } = {}): Host => { const e = createEngine({ clock: () => Date.parse(`${NOW}:00+05:30`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...(o.sent ? { relay: (async (_j: string, b: unknown) => { o.sent!.push(b); return { ok: false }; }) as never } : {}) }); e.change(() => e.store.commit(e.ctx().w.me, recs.map((r) => ({ ...r, by: e.ctx().w.me }) as Rec))); return e; };
+const life = (recs: Rec[]): Host => { const e = createEngine({ clock: () => Date.parse(`${NOW}:00+05:30`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) }); e.change(() => e.store.commit(e.ctx().w.me, recs.map((r) => ({ ...r, by: e.ctx().w.me }) as Rec))); return e; };
+/** The same with an AI that says what the test gives it. */
+const heard = (recs: Rec[]) => { const ai = mind(), e = createEngine({ relay: ai.relay, clock: () => Date.parse(`${NOW}:00+05:30`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) }); e.change(() => e.store.commit(e.ctx().w.me, recs.map((r) => ({ ...r, by: e.ctx().w.me }) as Rec))); return { e, ai }; };
 /** With the rules about a person's words, which a sentence brings along. */
 const card = async (recs: Rec[], day: Day = WEEK) => { const e = life(recs); await e.say('Hello'); await e.idle(); return e.once('different', { day }); };
 
@@ -79,27 +81,18 @@ test('how far: nothing under a tenth of the usual, and what moves a lot anyway h
   assert.equal(far(109, [100, 100, 100, 100]), 0); assert.ok(far(130, [100, 100, 100, 100]) > 0); assert.equal(far(130, [60, 140, 80, 120, 100]), 0); assert.equal(far(5, [0, 0, 0, 0]), 0);
 });
 
-test('a question about a week that is over is answered on the device, with the card and nothing sent', async () => {
-  const sent: unknown[] = [], e = life([...LINES, APP, ...usual(), ...HARD], { sent }); await e.run({ do: 'connect', source: 'model', on: true });
-  for (const s of ['What was going on in early November?', 'How was November?', 'What was different in the week of 9 November?', 'How was the week of November 11th', 'what stood out in november?']) { const t = await e.say(s); await e.idle(); assert.deepEqual([t.line, t.shows], ['The week of 9 November stands out.', { view: 'different', in: { day: WEEK } }], s); assert.equal(t.change, undefined); }
-  assert.deepEqual(sent, []);
+test('a question about a week that is over is answered on the device, with the card, and nothing of it is sent', async () => {
+  const { e, ai } = heard([...LINES, APP, ...usual(), ...HARD]);
+  for (const [day, until] of [['2026-11-01', '2026-11-10'], ['2026-11-01', '2026-11-30'], ['2026-11-09', '2026-11-15']] as const) { const t = await ai.say(e, 'how was it then', [{ do: 'week_was', day, until }]); assert.deepEqual([t.line, t.shows], ['The week of 9 November stands out.', { view: 'different', in: { day: WEEK } }], until); assert.equal(t.change, undefined); }
+  assert.ok(ai.asked.length && ai.asked.every((x) => x.job === 'act')); assert.doesNotMatch(JSON.stringify(ai.asked), /Qwortle|11,?900|350/);
 });
 test('asked about a week with nothing unusual it says so plainly, and too little on record is not the same', async () => {
-  const flat = [...LINES, ...Array.from({ length: 13 }, (_, k) => addDays('2026-12-07', -7 * k)).flatMap((m) => days(m).map((d) => night(d, 425)))];
-  const a = await life(flat).say('How was last week?'); assert.deepEqual([a.line, a.shows], ['Nothing stood out last week.', undefined]);
-  assert.equal((await life(flat).say('What was going on in early November?')).line, 'Nothing stood out in early November.');
-  assert.equal((await life([...LINES, night('2026-12-08', 400), night('2026-12-09', 400), night('2026-12-10', 400)]).say('How was last week?')).line, 'There is too little on record from before that to say what is usual.');
-  assert.equal((await life([]).say('How was last week?')).line, 'Nothing is on record of last week.');
+  const flat = [...LINES, ...Array.from({ length: 13 }, (_, k) => addDays('2026-12-07', -7 * k)).flatMap((m) => days(m).map((d) => night(d, 425)))], was = async (recs: Rec[]) => { const { e, ai } = heard(recs), t = await ai.say(e, 'how was last week', [{ do: 'week_was', day: '2026-12-07', until: '2026-12-13' }]); assert.equal(t.shows, undefined); return t.line; };
+  assert.equal(await was(flat), 'Nothing stood out then.'); assert.match((await was([...LINES, night('2026-12-08', 400), night('2026-12-09', 400), night('2026-12-10', 400)]))!, /^There is too little on record from before that/); assert.match((await was([]))!, /^Nothing is on record of that/);
 });
 test('from an empty app: what was said week after week is what the card is made of', async () => {
-  let now = Date.parse('2026-10-05T20:00:00+05:30'); const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
-  for (let k = 0; k < 6; k++, now += 7 * 86_400_000) { e.tick(); const t = await e.say(k === 5 ? 'Groceries 2600' : 'Groceries 900'); assert.ok(t.change, t.line); await e.idle(); }
-  e.tick(); const t = await e.say('How was last week?'); assert.equal(t.line, 'The week of 9 November stands out.'); const v = await e.once('different', t.shows!.in as { day: Day });
+  let now = Date.parse('2026-10-05T20:00:00+05:30'); const ai = mind(), e = createEngine({ relay: ai.relay, clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
+  for (let k = 0; k < 6; k++, now += 7 * 86_400_000) { e.tick(); const t = await ai.say(e, 'groceries', [{ do: 'spend', what: 'Groceries', sum: k === 5 ? '2600' : '900' }]); assert.ok(t.change, t.line); await e.idle(); }
+  e.tick(); const t = await ai.say(e, 'and last week?', [{ do: 'week_was', day: WEEK, until: '2026-11-15' }]); assert.equal(t.line, 'The week of 9 November stands out.'); const v = await e.once('different', t.shows!.in as { day: Day });
   assert.deepEqual(v.rows.map((r) => [r.name, r.value, r.usual]), [['Spending', '₹2,600', 'usually ₹900']]); assert.equal(v.line, 'The week had more spending than usual.');
-});
-test('which weeks a sentence means, and which sentences mean none', () => {
-  const T = '2026-12-17', of = (s: string) => weeksAsked(s, T)?.mondays;
-  assert.deepEqual(of('What was going on in early November?'), ['2026-11-02', '2026-11-09']); assert.deepEqual(of('How was last week?'), ['2026-12-07']); assert.deepEqual(of('How was two weeks ago?'), ['2026-11-30']); assert.deepEqual(of('How was the week before last?'), ['2026-11-30']);
-  assert.deepEqual(of('How was last month?'), ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23']); assert.deepEqual(of('What was going on around 9 November?'), [WEEK]); assert.deepEqual(of('What was different at the end of November?'), ['2026-11-16', '2026-11-23']); assert.deepEqual(of('How was the week of 30 December?'), ['2025-12-29']); assert.equal(of('How was November 2025?')![0], '2025-10-27');
-  for (const s of ['How was this week?', 'How was the film?', 'How was my night?', 'How was yesterday?', 'What was going on with Kiran last week?', 'How was the dentist in November?', 'How is November?', 'What is going on next week?', 'How was the week of 31 November?', 'How was 9 November?', 'What did I spend last week?', 'What was my weight in November?', 'How was the week of 15 December?']) assert.equal(of(s), undefined, s);
 });

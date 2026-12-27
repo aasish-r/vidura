@@ -62,10 +62,10 @@ test('the mark holds after a restart, and is gone when the newer Vidura takes it
   // The laptop of this test is no newer than this code, so what a newer one would send is written by hand.
   const { at: stamp } = laptop.commit('meera', [{ id: 'x', role: 'note', name: 'x', by: 'meera', via: 'said' }]); again.receive({ at: stamp, by: 'meera', ops: [{ id: 'goa', f: 'format', v: undefined }] }); assert.ok(again.find('goa')); assert.equal(again.newer('goa'), false); assert.deepEqual((again.find('goa') as unknown as { later: unknown }).later, { evening: '20:00' });
 });
-/** Her tablet's hour is asked, and a newer Vidura hangs its own buttons under the question. */
+/** A question that stands open, and a newer Vidura hangs its own buttons under it. */
 async function asked(...options: object[]) {
-  const phone = meera(), e = createEngine({ ...base, records: phone }); await e.say('Remind me to take my tablet at 6', undefined, undefined, 'q'); const h = phone.get('q') as Happening, reply = h.reply as { state: string; question: { options: object[] } }; assert.equal(reply.state, 'asking');
-  phone.commit('meera', [{ ...h, reply: { ...reply, question: { ...reply.question, options } } } as unknown as Rec]); const now = () => JSON.stringify([...phone.recs]); return { e, phone, now, state: () => ((phone.get('q') as Happening).reply as { state: string }).state };
+  const phone = meera(), e = createEngine({ ...base, records: phone }); phone.commit('meera', [{ id: 'q', act: 'said', text: 'The bank on Friday', by: 'meera', via: 'said', state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T16:00' }, reply: { state: 'asking', question: { text: 'Which one do you mean?', options } } } as unknown as Rec]);
+  const now = () => JSON.stringify([...phone.recs]); return { e, phone, now, state: () => ((phone.get('q') as Happening).reply as { state: string }).state };
 }
 test('a button that only a newer Vidura knows writes nothing, says so, and leaves the question open', async () => {
   for (const later of [{ opens: 'people' }, { opens: 'people', sure: true }, { pending: { need: 'wish', kind: 'garden' } }, { opens: 'people', deeds: [] }, { opens: 'people', stands: true }, { deeds: [{ do: 'invite', what: 'Kiran', when: {} }] }]) {

@@ -37,8 +37,8 @@ const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days' | 'anyDay'> => {
 const titled = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${what}, ${who.name}` : what);
 /** A figure of somebody else carries their name, on record and in the answer: "Weight 21 kg" would be read as one's own. */
 const theirs = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${who.name} ${/^\p{Lu}\p{Ll}/u.test(what) ? what[0].toLowerCase() + what.slice(1) : what}`.trim() : what);
-/** An hour without a day is the next time the clock shows it. */
-const next = (a: Done, h: Hands): Day | undefined => a.day ?? (a.time && !a.every ? (wall(h.me.today, a.time) > h.me.now ? h.me.today : addDays(h.me.today, 1)) : undefined);
+/** An hour without a day is the next time the clock shows it. "Tonight at half past twelve" is of today as it is lived, and of tomorrow by the calendar: taken by the letter it would be over already, and never ring. */
+const next = (a: Done, h: Hands): Day | undefined => (a.day === h.me.today && a.time && a.time < '04:00' && wall(a.day, a.time) < h.me.now ? addDays(a.day, 1) : a.day) ?? (a.time && !a.every ? (wall(h.me.today, a.time) > h.me.now ? h.me.today : addDays(h.me.today, 1)) : undefined);
 /** So many minutes after an hour of the clock. */
 const later = (at: Clock, n: number): Clock => { const m = (+at.slice(0, 2) * 60 + +at.slice(3) + n) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` as Clock; };
 const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}) });

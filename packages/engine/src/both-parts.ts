@@ -46,7 +46,8 @@ export function partsBack(c: Ctx, at: Stamp, kept: Op[]): Op[] {
  *  Nothing comes back when nobody can know any more, or not yet: its words were forgotten, or its answer is still on its way. */
 function named(c: Ctx, w: Write): string[] | undefined {
   if (w.o.f !== 'rule' || !w.c.from || w.c.say === EVENED || w.c.undoes) return []; const h = c.s.get(w.c.from) as Rec | undefined, rec = c.s.get(w.o.id) as Rec | undefined; if (h && (isThing(h) || h.act !== 'said')) return [];
-  const deeds = h && !isThing(h) ? replyOf(h)?.deeds : undefined; if (!deeds || !rec || !isThing(rec)) return undefined;
+  const r = h && !isThing(h) ? replyOf(h) : undefined, card = r?.carded?.find((x) => rec && isThing(rec) && x.of === rec.serves); if (card) return card.said ?? [];       // confirmed on a card, which keeps what it changed
+  const deeds = r?.deeds; if (!deeds || !rec || !isThing(rec)) return undefined;
   const same = (x?: string) => (x ?? '').toLowerCase() === rec.name.toLowerCase(), own = deeds.filter((d) => same(d.dose) || same(d.what)); return [...(own.some((d) => d.repeat || d.days) ? ['days'] : []), ...(own.some((d) => d.when.at) ? ['hour'] : [])];
 }
 

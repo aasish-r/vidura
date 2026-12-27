@@ -1,7 +1,6 @@
 // Two devices that had not met each changed another part of one record (issue 94). Afterwards both parts stand, on every device, and nobody is told anything that is not so.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
 import { canon, type Change, type Effect, isThing, openChange, packChange, type Rec, type Rule, type Stamp, Store } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
@@ -9,7 +8,8 @@ import { MemoryServer } from '@vidura/sync/memory';
 import * as fc from 'fast-check';
 import { bothParts, lostParts, partsBack } from '../src/both-parts.ts';
 import { run } from '../src/commands.ts';
-import { createEngine } from './ai.ts';
+import { createOwn } from './ai.ts';
+import { type Says, signed } from './hears.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { replyOf } from '../src/reply.ts';
@@ -106,41 +106,39 @@ test('by dice, a month later: what was put together, or taken back, does not cha
   }), { numRuns: Math.ceil(RUNS / 3) });
 });
 
-/** Two whole engines with a server between them. `act`: how a model reads what is said; without it, it is read on the device. */
+/** Two whole engines with a server between them. `act`: what the AI hands over for what is said. */
 async function pair() {
-  let reads: Act | undefined;
+  let reads: Says | undefined;
   const t = { time: Date.UTC(2026, 11, 17, 11, 12) }, server = new MemoryServer(() => t.time), m = meeting();
-  const relay: Relay = async (job) => (job === 'understand' && reads ? { ok: true, out: { acts: [reads], unsure: 'none' } } : { ok: false, why: 'offline' });
+  const relay: Relay = async (job, input) => (job === 'act' && reads ? { ok: true, out: { acts: signed([reads], input), sure: true } } : { ok: false, why: 'offline' });
   const make = async () => {
     const d = { cut: false } as { e: Host; cut: boolean; go(): Promise<void> }, kept = new Map<string, Uint8Array>(), seeds: Seeds = { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); } };
-    d.e = createEngine({ clock: () => { t.time += 1000; return t.time; }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay });
+    d.e = createOwn({ clock: () => { t.time += 1000; return t.time; }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay });
     const v = await d.e.vault({ seeds, host: 'app.example', clockwork: { now: () => t.time, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (d.cut) throw new Offline('cut'); }) });
     d.go = async () => { await v.go(); await d.e.idle(); await new Promise((yes) => { setTimeout(yes, 5); }); }; return { d, v };
   };
   const a = await make(), b = await make(); await a.v.account.begin(server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown();
   const secret = newLinkSecret(), [old, fresh] = await Promise.all([a.v.account.linkOther(secret), b.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]);
   const meet = async () => { a.d.cut = b.d.cut = false; for (let i = 0; i < 4; i++) for (const x of [a.d, b.d]) await x.go(); assert.equal(a.d.e.store.face(), b.d.e.store.face(), 'the same records on both'); };
-  /** Said, and every question answered with the way that says yes. */
-  const say = async (d: Host, text: string, act?: Act): Promise<string> => { reads = act; let r = await d.say(text); for (let i = 0; i < 3 && r.question; i++) { const o = r.question.options, key = (o.find((x) => /^yes/i.test(x.label)) ?? o[0]).key; assert.ok((await d.run({ do: 'choose', turn: r.id, key })).ok); r = await d.once('turn', { id: r.id }) as typeof r; } assert.equal(r.state, 'done', `${text}: ${r.line}`); return replyOf(d.store.get(r.id) as never)!.change!; };
+  /** Said, and the card of a medicine is answered with "Right". */
+  const say = async (d: Host, text: string, act: Says): Promise<string> => { reads = act; const r = await d.say(text); assert.equal(r.state, 'done', `${text}: ${r.line}`); return replyOf(d.store.get(r.id) as never)!.change!; };
   await a.d.e.run({ do: 'connect', source: 'model', on: true }); await meet(); return { a: a.d, b: b.d, meet, say, cut() { a.d.cut = b.d.cut = true; } };
 }
 const pill = (d: Host): Rule[] => d.store.things('rhythm').filter((r) => r.name === 'Metformin' && r.state !== 'dropped').map((r) => r.rule!);
 /** The hours at which it rings, for eight days from tomorrow. */
 const rings = (d: Host): string => d.store.between('2026-12-18', '2026-12-25').filter((h) => h.slot && h.state === 'planned' && h.effects.some((e) => e.unit === 'dose')).map((h) => `${h.when.day.slice(8)} ${h.when.start!.slice(11)}`).join(', ');
+type Word = [said: string, act: Says]; const of = 'Metformin';
+const FIRST: Word = ['Take Metformin every day at 8 pm', { do: 'med_set', name: 'Metformin', times: ['20:00'], every: 'day' }], MONDAYS: Word = ['Metformin only on Mondays and Thursdays, at 8 pm', { do: 'med_set', of, times: ['20:00'], every: 'week', on: [1, 4] }];
+const NINE: Word = ['Metformin at 9 pm from now on', { do: 'med_set', of, times: ['21:00'] }], DAILY: Word = ['Metformin every day at 9 pm', { do: 'med_set', of, times: ['21:00'], every: 'day' }], LAST: Word = ['Stop Metformin after Saturday', { do: 'med_stop', of, until: '2026-12-19' }];
 test('in sentences: the days of a medicine and its hour, its last day and its hour, on two devices that had not met', async () => {
-  const ROWS: [string, string, string][] = [
-    ['Take Metformin only on Mondays and Thursdays at 8 pm', 'Move Metformin to 9 pm', '21 21:00, 24 21:00'],
-    ['Stop Metformin after Saturday', 'Move Metformin to 9 pm every day', '18 21:00, 19 21:00'],
-    ['Move Metformin to 9 pm', 'Stop Metformin after Saturday', '18 21:00, 19 21:00'],
-  ];
+  const ROWS: [Word, Word, string][] = [[MONDAYS, NINE, '21 21:00, 24 21:00'], [LAST, DAILY, '18 21:00, 19 21:00'], [NINE, LAST, '18 21:00, 19 21:00']];
   for (const [first, then, want] of ROWS) for (const turn of [false, true]) {
-    const p = await pair(), [x, y] = turn ? [p.b, p.a] : [p.a, p.b]; await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); assert.equal(pill(p.b.e).length, 1); p.cut();
-    await p.say(x.e, first); await p.say(y.e, then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(rings(d.e), want, `${first} / ${then}`);
+    const p = await pair(), [x, y] = turn ? [p.b, p.a] : [p.a, p.b]; await p.say(p.a.e, ...FIRST); await p.meet(); assert.equal(pill(p.b.e).length, 1); p.cut();
+    await p.say(x.e, ...first); await p.say(y.e, ...then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(rings(d.e), want, `${first[0]} / ${then[0]}`);
   }
 });
 test('in sentences: who owes it on one device and how much on the other, and an Undo of the later one leaves the earlier', async () => {
-  const A = (d: Act['do'], m: Partial<Act>): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
-  const kiran = A('lend', { who: 'Kiran', amount: '500' }), arjun: [string, Act] = ['No, it was Arjun', A('correct', { who: 'Arjun' })], more: [string, Act] = ['No, 600', A('correct', { amount: '600' })];
+  const kiran: Says = { do: 'lend', who: 'Kiran', sum: '500' }, arjun: Word = ['No, it was Arjun', { do: 'correct', who: 'Arjun' }], more: Word = ['No, 600', { do: 'correct', sum: '600' }];
   const owes = (d: Host) => [...d.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! > 0).map((e) => `${d.store.find(d.store.find(e.thing)?.about)?.name} ${e.n! / 100}`)).join();
   for (const who of [true, false]) {
     const p = await pair(); await p.say(p.a.e, 'Lent Kiran 500', kiran); await p.meet(); assert.equal(owes(p.b.e), 'Kiran 500'); p.cut(); const [first, then] = who ? [arjun, more] : [more, arjun];
@@ -148,35 +146,35 @@ test('in sentences: who owes it on one device and how much on the other, and an 
     p.b.e.change(() => { const u = run(p.b.e.ctx(), { do: 'undo', change: at }); assert.ok(u.ok); assert.equal(u.line, undefined); assert.equal(owes(p.b.e), who ? 'Arjun 500' : 'Kiran 600', 'in the same breath'); }); await p.meet(); assert.equal(owes(p.a.e), who ? 'Arjun 500' : 'Kiran 600');
   }
 });
-const MONDAYS = 'Take Metformin only on Mondays and Thursdays at 8 pm', DAILY = 'Take Metformin every day at 9 pm', hours = (d: Host) => pill(d).map((r) => `${r.freq} ${r.at}`).join();
+const hours = (d: Host) => pill(d).map((r) => `${r.freq} ${r.at}`).join();
 test('in sentences: "every day" or an hour that was said last holds, also where it was so before', async () => {
-  for (const [first, then, want] of [[MONDAYS, DAILY, 'day 21:00'], ['Move Metformin to 9 pm', MONDAYS, 'week 20:00']]) {
-    const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, first); await p.say(p.b.e, then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(hours(d.e), want, then);
+  for (const [first, then, want] of [[MONDAYS, DAILY, 'day 21:00'], [NINE, MONDAYS, 'week 20:00']] as [Word, Word, string][]) {
+    const p = await pair(); await p.say(p.a.e, ...FIRST); await p.meet(); p.cut(); await p.say(p.a.e, ...first); await p.say(p.b.e, ...then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(hours(d.e), want, then[0]);
   }
 });
 test('in sentences: forgetting a sentence changes no medicine', async () => {
-  for (const which of [0, 1]) for (const [first, then, want] of [[MONDAYS, DAILY, 'day 21:00'], [MONDAYS, 'Move Metformin to 9 pm', 'week 21:00']]) {
-    const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, first); await p.say(p.b.e, then); await p.meet(); assert.equal(hours(p.a.e), want);
-    const said = [...p.b.e.store.haps()].find((h) => h.act === 'said' && h.text === [first, then][which])!; assert.ok((await p.b.e.run({ do: 'forget', id: said.id })).ok); await p.meet(); for (const d of [p.a, p.b]) assert.equal(hours(d.e), want, `${then}, and number ${which} forgotten`);
+  for (const which of [0, 1]) for (const [first, then, want] of [[MONDAYS, DAILY, 'day 21:00'], [MONDAYS, NINE, 'week 21:00']] as [Word, Word, string][]) {
+    const p = await pair(); await p.say(p.a.e, ...FIRST); await p.meet(); p.cut(); await p.say(p.a.e, ...first); await p.say(p.b.e, ...then); await p.meet(); assert.equal(hours(p.a.e), want);
+    const said = [...p.b.e.store.haps()].find((h) => h.act === 'said' && h.text === [first, then][which][0])!; assert.ok((await p.b.e.run({ do: 'forget', id: said.id })).ok); await p.meet(); for (const d of [p.a, p.b]) assert.equal(hours(d.e), want, `${then[0]}, and number ${which} forgotten`);
   }
 });
 test('in sentences: the earlier one is taken back first and then the later: nothing of either is left, and nothing untrue is said', async () => {
-  const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); const one = await p.say(p.a.e, 'Take Metformin only on Mondays and Thursdays at 8 pm'), two = await p.say(p.b.e, 'Move Metformin to 9 pm'); await p.meet();
+  const p = await pair(); await p.say(p.a.e, ...FIRST); await p.meet(); p.cut(); const one = await p.say(p.a.e, ...MONDAYS), two = await p.say(p.b.e, ...NINE); await p.meet();
   for (const [change, at] of [[one, '21:00'], [two, '20:00']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.deepEqual(pill(d.e).map((r) => [r.freq, r.at]), [['day', at]]); }
 });
 test('in sentences: the earlier word about a payment is taken back first, and nothing untrue is said', async () => {
-  const A = (m: Partial<Act>): Act => ({ do: 'correct', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), p = await pair(), owes = (d: Host) => [...d.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! > 0).map((e) => `${d.store.find(d.store.find(e.thing)?.about)?.name} ${e.n! / 100}`)).join();
-  await p.say(p.a.e, 'Lent Kiran 500', A({ do: 'lend', who: 'Kiran', amount: '500' })); await p.meet(); p.cut(); const one = await p.say(p.a.e, 'No, it was Arjun', A({ who: 'Arjun' })), two = await p.say(p.b.e, 'No, 600', A({ amount: '600' })); await p.meet();
+  const A = (m: Partial<Says>): Says => ({ do: 'correct', ...m }), p = await pair(), owes = (d: Host) => [...d.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! > 0).map((e) => `${d.store.find(d.store.find(e.thing)?.about)?.name} ${e.n! / 100}`)).join();
+  await p.say(p.a.e, 'Lent Kiran 500', A({ do: 'lend', who: 'Kiran', sum: '500' })); await p.meet(); p.cut(); const one = await p.say(p.a.e, 'No, it was Arjun', A({ who: 'Arjun' })), two = await p.say(p.b.e, 'No, 600', A({ sum: '600' })); await p.meet();
   for (const [change, want] of [[one, 'Kiran 600'], [two, 'Kiran 500']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.equal(owes(d.e), want); }
   // With the sum said once more, the first one is also written down as what the payment came from.
-  const q = await pair(); await q.say(q.a.e, 'Lent Kiran 500', A({ do: 'lend', who: 'Kiran', amount: '500' })); await q.meet(); q.cut(); const who = await q.say(q.a.e, 'No, I lent the 500 to Arjun', A({ who: 'Arjun', amount: '500' })), sum = await q.say(q.b.e, 'No, 600', A({ amount: '600' })); await q.meet();
+  const q = await pair(); await q.say(q.a.e, 'Lent Kiran 500', A({ do: 'lend', who: 'Kiran', sum: '500' })); await q.meet(); q.cut(); const who = await q.say(q.a.e, 'No, I lent the 500 to Arjun', A({ who: 'Arjun', sum: '500' })), sum = await q.say(q.b.e, 'No, 600', A({ sum: '600' })); await q.meet();
   for (const [change, want] of [[who, 'Kiran 600'], [sum, 'Kiran 500']]) { const u = await q.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await q.meet(); for (const d of [q.a, q.b]) assert.equal(owes(d.e), want); }
 });
 /** Money for a plan, by its day and its sum: the two parts that two devices put right apart from each other. */
-const site = async (p: Awaited<ReturnType<typeof pair>>) => { p.a.e.change(() => p.a.e.store.commit(p.a.e.ctx().w.me, [{ id: 'site', role: 'project', name: 'Website', by: p.a.e.ctx().w.me, via: 'said' }])); await p.meet(); await p.say(p.a.e, 'Spent 500 on the website', { ...WORD, do: 'spend', what: 'website', amount: '500' }); await p.meet(); };
-const WORD: Act = { do: 'correct', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, went = (d: Host) => d.store.touching('site').filter((h) => h.state === 'done').map((h) => `${h.when.day.slice(8)} ${h.effects.find((e) => e.kind === 'serves')!.n! / 100}`).join();
+const site = async (p: Awaited<ReturnType<typeof pair>>) => { p.a.e.change(() => p.a.e.store.commit(p.a.e.ctx().w.me, [{ id: 'site', role: 'project', name: 'Website', by: p.a.e.ctx().w.me, via: 'said' }])); await p.meet(); await p.say(p.a.e, 'Spent 500 on the website', { do: 'spend', what: 'Website', of: 'Website', sum: '500' }); await p.meet(); };
+const WORD: Says = { do: 'correct' }, went = (d: Host) => d.store.touching('site').filter((h) => h.state === 'done').map((h) => `${h.when.day.slice(8)} ${h.effects.find((e) => e.kind === 'serves')!.n! / 100}`).join();
 test('in sentences: its day on one device and how much on the other, and an Undo of the later one leaves the earlier', async () => {
-  const day: [string, Act] = ['No, it was yesterday', { ...WORD, day: 'yesterday' }], more: [string, Act] = ['No, 600', { ...WORD, amount: '600' }];
+  const day: Word = ['No, it was yesterday', { ...WORD, day: '2026-12-16' }], more: Word = ['No, 600', { ...WORD, sum: '600' }];
   for (const first of [true, false]) {
     const p = await pair(); await site(p); assert.equal(went(p.b.e), '17 500'); p.cut(); const [x, y] = first ? [day, more] : [more, day];
     await p.say(p.a.e, ...x); const at = await p.say(p.b.e, ...y); await p.meet(); for (const d of [p.a, p.b]) assert.equal(went(d.e), '16 600');
@@ -184,13 +182,13 @@ test('in sentences: its day on one device and how much on the other, and an Undo
   }
 });
 test('in sentences: after an Undo the part of the other device is there in the same breath, and not only when they meet again', async () => {
-  const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, 'Take Metformin only on Mondays and Thursdays at 8 pm'); const hour = await p.say(p.b.e, 'Move Metformin to 9 pm'); await p.meet(); assert.equal(rings(p.b.e), '21 21:00, 24 21:00');
+  const p = await pair(); await p.say(p.a.e, ...FIRST); await p.meet(); p.cut(); await p.say(p.a.e, ...MONDAYS); const hour = await p.say(p.b.e, ...NINE); await p.meet(); assert.equal(rings(p.b.e), '21 21:00, 24 21:00');
   p.b.e.change(() => { const u = run(p.b.e.ctx(), { do: 'undo', change: hour }); assert.ok(u.ok); assert.equal(rings(p.b.e), '21 20:00, 24 20:00', 'the days of the other device stand at once'); }); await p.meet(); assert.equal(rings(p.a.e), '21 20:00, 24 20:00');
 });
 test('in sentences: the earlier word about money for a plan is taken back first, and nothing untrue is said', async () => {
-  const p = await pair(); await site(p); p.cut(); const one = await p.say(p.a.e, 'No, it was yesterday', { ...WORD, day: 'yesterday' }), two = await p.say(p.b.e, 'No, 600', { ...WORD, amount: '600' }); await p.meet();
+  const p = await pair(); await site(p); p.cut(); const one = await p.say(p.a.e, 'No, it was yesterday', { ...WORD, day: '2026-12-16' }), two = await p.say(p.b.e, 'No, 600', { ...WORD, sum: '600' }); await p.meet();
   for (const [change, want] of [[one, '17 600'], [two, '17 500']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.equal(went(d.e), want); }
   // With the sum said once more, the first one is also written down as what the entry came from.
-  const q = await pair(); await site(q); q.cut(); const both = await q.say(q.a.e, 'No, it was 500 yesterday', { ...WORD, day: 'yesterday', amount: '500' }), sum = await q.say(q.b.e, 'No, 600', { ...WORD, amount: '600' }); await q.meet();
+  const q = await pair(); await site(q); q.cut(); const both = await q.say(q.a.e, 'No, it was 500 yesterday', { ...WORD, day: '2026-12-16', sum: '500' }), sum = await q.say(q.b.e, 'No, 600', { ...WORD, sum: '600' }); await q.meet();
   for (const [change, want] of [[both, '17 600'], [sum, '17 500']]) { const u = await q.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await q.meet(); for (const d of [q.a, q.b]) assert.equal(went(d.e), want); }
 });

@@ -10,8 +10,9 @@ import { Account, Offline, Outdated, Refused } from '@vidura/sync';
 import { MemoryServer, type Space } from '@vidura/sync/memory';
 
 type Row = { seq: number; dev: number; n: number; box: Uint8Array };
-import { createEngine } from './ai.ts';
-import type { Host, Joins } from '../src/host.ts';
+import { createEngine as bare, type Host, type Joins } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
+import { mind, type Says } from './hears.ts';
 import type { KeyBack, KeyStep, Status, Touched } from '../src/api.ts';
 import { STEPS } from '../src/keys.ts';
 import { deviceName } from '../src/told.ts';
@@ -30,15 +31,16 @@ class Finger {
 }
 const NOON = Date.UTC(2026, 11, 17, 11, 12);
 class Town {
-  time = NOON; server = new MemoryServer(() => this.time); sent: string[] = []; constructor() { this.server.tickets = () => ['one', 'two']; } asked: unknown[] = []; told: [string, string][] = []; answer: () => unknown = () => ({ out: { acts: [], unsure: 'none' } });
-  device(name: string, o: { files?: boolean; off?: number; web?: boolean; phone?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet>; wipe?: (line: string) => Promise<boolean>; own?: 'finger' | 'face' | 'computer' | 'google' } = {}) {
+  time = NOON; server = new MemoryServer(() => this.time); sent: string[] = []; constructor() { this.server.tickets = () => ['one', 'two']; } asked: unknown[] = []; told: [string, string][] = []; answer: () => unknown = () => ({ out: { acts: [], sure: true } }); ai = mind();
+  /** `bare`: what is said goes the way that it goes in the app, by the ticket and the post, and only after the yes. Else the acts come from `ai`. */
+  device(name: string, o: { bare?: true; files?: boolean; off?: number; web?: boolean; phone?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet>; wipe?: (line: string) => Promise<boolean>; own?: 'finger' | 'face' | 'computer' | 'google' } = {}) {
     const d: { cut: boolean; no?: string; lines: number } = { cut: false, lines: 0 }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet(o.web ?? true);
     const real = this.server.transport((_, b) => { this.sent.push(Buffer.from(b).toString('latin1')); if (d.cut) throw new Offline('cut'); });
     // `no`: a call that the server does not take, as one does that is older than the page.
     const transport: typeof real = { ...real, call: ((c, b, as) => (c === d.no ? Promise.resolve({ no: 'bad' }) : real.call(c, b, as))) as typeof real.call, ...(real.listen ? { listen: (...a: Parameters<NonNullable<typeof real.listen>>) => { d.lines++; return real.listen!(...a); } } : {}) };
     const joins: Joins & { transport: typeof transport } = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async (ms) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time + (o.off ?? 0), random: () => 0.5, after: () => 0, cancel: () => {} },
       post: async (body) => { if (d.cut) throw new Error('cut'); this.asked.push(body); return this.answer(); }, send: async (to, body) => { if (d.cut) throw new Error('cut'); this.told.push([to, body]); return { ok: true }; } };
-    const e = createEngine({ clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.files ? { files: true } : {}), papers: { thread: () => 'here' }, ...(o.wipe ? { wipe: o.wipe } : {}), ...(o.phone || o.own ? { place: () => ({ kind: o.phone ? 'phone' as const : 'web' as const, ...(o.own ? { own: o.own } : {}) }) } : {}) });
+    const e = (o.bare ? bare : createEngine)({ ...(o.bare ? {} : { relay: this.ai.relay }), clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.files ? { files: true } : {}), papers: { thread: () => 'here' }, ...(o.wipe ? { wipe: o.wipe } : {}), ...(o.phone || o.own ? { place: () => ({ kind: o.phone ? 'phone' as const : 'web' as const, ...(o.own ? { own: o.own } : {}) }) } : {}) });
     return { e, d, sql, seeds, joins };
   }
 }
@@ -51,7 +53,10 @@ const notes = async (x: Dev) => (await x.e.once('notes', {})).items.map((n) => n
 const paperKey = async (x: Dev): Promise<string> => { const { paper } = await ok(x, { step: 'paper' }); await ok(x, { step: 'wrote' }); return paper!; };
 const lockIt = async (x: Dev, f: Finger) => ok(x, { step: 'passkey', made: f.touch((await ok(x, { step: 'ask' })).ask!) }), touch = async (x: Dev, f: Finger) => ok(x, { step: 'finger', with: f.touch((await ok(x, { step: 'ask' })).ask!) });
 const touchPaper = async (x: Dev, paper: string) => ok(x, { step: 'finger', paper });
-async function begun(o: { files?: boolean; web?: boolean; own?: 'finger' | 'face' | 'computer' | 'google'; wipe?: (line: string) => Promise<boolean> } = {}) { const t = new Town(), a = t.device('Chrome on Linux', o); await write(a, 'Said before the invite'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); return { t, a, f: new Finger() }; }
+async function begun(o: { bare?: true; files?: boolean; web?: boolean; own?: 'finger' | 'face' | 'computer' | 'google'; wipe?: (line: string) => Promise<boolean> } = {}) { const t = new Town(), a = t.device('Chrome on Linux', o); await write(a, 'Said before the invite'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); return { t, a, f: new Finger() }; }
+
+/** Is it a part of the bill? It is asked, both ways stand ready behind a tap, and nothing of it is read again. */
+const DINNER: Says[] = [{ do: 'spend', what: 'Dinner', sum: '900' }, { do: 'lend', what: 'Dinner', sum: '300', who: 'Kiran' }], owes = (e: Host) => [...e.store.haps()].flatMap((h) => h.effects.filter((x) => x.kind === 'moves' && e.store.find(e.store.find(x.thing)?.about)?.name === 'Kiran').map((x) => x.n! / 100));
 
 test('an invite makes a place for what was said before it; without a connection it is kept, also over a restart, and used later', async () => {
   const t = new Town(), a = t.device('Chrome'), code = t.server.invite(); assert.deepEqual([(await status(a)).sync, (await status(a)).copy], ['none', 'These records are on this device only.']);
@@ -68,15 +73,15 @@ test('what was said before the vault had answered can be taken back afterwards, 
   // A page that was drawn before still has the number from before on its button.
   assert.ok((await a.e.run({ do: 'undo', change: said.change! })).ok); assert.equal(await there(), false);
 });
-test('the hour is tapped after the vault has answered, for a sentence from before it', async () => {
-  const t = new Town(), a = t.device('Chrome'), said = await a.e.say('Remind me to call the bank'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a);
-  const d = await a.e.run({ do: 'choose', turn: said.id, key: said.question!.options[0].key }); assert.ok(d.ok, d.line); assert.equal((await a.e.once('turn', { id: said.id })).question, undefined); assert.equal([...JSON.stringify(await a.e.once('tasks', { side: 'personal' })).matchAll(/Call the bank/g)].length, 1);
+test('a question is answered with a tap after the vault has answered, for a sentence from before it', async () => {
+  const t = new Town(), a = t.device('Chrome'), said = await t.ai.say(a.e, 'Dinner 900 and Kiran 300', DINNER); assert.equal(said.state, 'asking'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a);
+  const d = await a.e.run({ do: 'choose', turn: said.id, key: 'part' }); assert.ok(d.ok, d.line); assert.equal((await a.e.once('turn', { id: said.id })).question, undefined); assert.deepEqual(owes(a.e), [300]);
 });
 test('the vault answers in the middle of a tap: the answer counts what stands and not what it has just replaced, at whatever moment', async () => {
   const tap = async (at: number) => {
-    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), t = await e.say('Remind me to call the bank'); let done = false; const p = e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }).then((d) => { done = true; return d; });
+    const ai = mind(), e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: ai.relay }), t = await ai.say(e, 'Dinner 900 and Kiran 300', DINNER); let done = false; const p = e.run({ do: 'choose', turn: t.id, key: 'part' }).then((d) => { done = true; return d; });
     for (let i = 0; i < at; i++) await Promise.resolve(); const middle = !done; if (at >= 0 && middle) e.store.renumber('zzzzzz', e.store.retold()); assert.ok((await p).ok); const { counts } = (e.store.get(t.id) as unknown as { reply: { counts: string[] } }).reply;
-    assert.ok(counts.every((c) => e.store.log.has(c)), 'it counts what is there'); const { change } = await e.once('turn', { id: t.id }); assert.ok((await e.run({ do: 'undo', change: change! })).ok); assert.ok(!JSON.stringify(await e.once('tasks', { side: 'personal' })).includes('Call the bank')); e.stop(); return { middle, n: counts.length };
+    assert.ok(counts.every((c) => e.store.log.has(c)), 'it counts what is there'); const { change } = await e.once('turn', { id: t.id }); assert.ok((await e.run({ do: 'undo', change: change! })).ok); assert.deepEqual(owes(e), []); e.stop(); return { middle, n: counts.length };
   };
   const as = (await tap(-1)).n; let moments = 0; for (let at = 0; ; at++) { const { middle, n } = await tap(at); if (!middle) break; moments++; assert.equal(n, as, `moment ${at}`); } assert.ok(moments >= 4, `${moments} moments`);
 });
@@ -108,10 +113,10 @@ test('what was said a moment ago is said to be waiting, until the server has it'
   const { a } = await begun(); assert.match((await status(a)).copy!, /^Last locked copy/); await write(a, 'Just now'); const s = await status(a); assert.equal(s.sync, 'waiting'); assert.doesNotMatch(s.copy!, /^Last locked copy/); await round(a); assert.match((await status(a)).copy!, /^Last locked copy/); assert.equal((await status(a)).sync, 'synced');
 });
 test('a link with choices opens them for records that are here already, says so once, and another device hears it from the server', async () => {
-  const { t, a } = await begun(), costumes = 'Can I say yes to forty costumes?', closed = /I do not help with choices yet/; t.answer = () => ({ out: { acts: [{ do: 'choice', what: 'forty costumes', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } });
+  const { t, a } = await begun({ bare: true }), costumes = 'Can I say yes to forty costumes?', closed = /I do not help with choices yet/; t.answer = () => ({ out: { acts: [{ do: 'choice', what: 'forty costumes', kind: 'go' }], sure: true } });
   await a.e.run({ do: 'connect', source: 'model', on: true }); assert.match((await a.e.say(costumes)).line!, closed); assert.equal((await ok(a, { step: 'invite', code: t.server.invite() })).line, undefined); assert.match((await a.e.say(costumes)).line!, closed, 'an ordinary link');
   const code = t.server.invite(30, ['choices']); assert.match((await ok(a, { step: 'invite', code })).line!, /^You can ask me about choices now/); assert.doesNotMatch((await a.e.say(costumes)).line ?? '', closed); assert.equal((await ok(a, { step: 'invite', code })).line, undefined, 'nothing new the second time');
-  assert.equal(a.e.ctx().medicines, 'closed'); const f = new Finger(); await lockIt(a, f); await round(a); const b = t.device('Laptop'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); await b.e.idle(); assert.doesNotMatch((await b.e.say(costumes)).line ?? '', closed);
+  assert.equal(a.e.ctx().medicines, 'closed'); const f = new Finger(); await lockIt(a, f); await round(a); const b = t.device('Laptop', { bare: true }); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); await b.e.idle(); assert.doesNotMatch((await b.e.say(costumes)).line ?? '', closed);
 });
 test('the device that began the records never says that they are on their way: not with a key at Google, and not before the first copy', async () => {
   const t = new Town(), f = new Finger(), a = t.device('Chrome', { own: 'google' }), call = a.joins.transport.call.bind(a.joins.transport); a.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { if (name === 'pull') throw new Offline('late'); return call(name, body, token); }) as never;
@@ -233,33 +238,33 @@ test('a locked statement that was shared waits in the bell for the touch: it is 
   assert.ok(r.change, r.line); assert.match(r.line!, /entries/); assert.deepEqual(await card(), []);
 });
 test('a sentence the device cannot read goes to the relay only after the yes, with a ticket and nothing that says who asks', async () => {
-  const { t, a } = await begun(); const x = await a.e.say('zephyr quilt marmalade ponder'); assert.equal(t.asked.length, 0); assert.equal((await status(a)).model, 'ask'); assert.equal(x.state, 'kept');
+  const { t, a } = await begun({ bare: true }); const x = await a.e.say('zephyr quilt marmalade ponder'); assert.equal(t.asked.length, 0); assert.equal((await status(a)).model, 'ask'); assert.equal(x.state, 'kept');
   await a.e.run({ do: 'connect', source: 'model', on: true }); a.e.tick(); await a.e.idle(); assert.equal(t.asked.length, 1); const b = t.asked[0] as Record<string, unknown>; assert.deepEqual(Object.keys(b).sort(), ['input', 'job', 'ticket', 'version']);
   const me = Buffer.from((await ok(a, { step: 'ask' })).ask!.user!).toString('base64url'); assert.ok(!JSON.stringify(b).includes(me));
 });
 test('the way that comes with an invite passes the same gate, in any order of saying, yes, no, taking back, losing the connection and a restart', async () => {
   let seen = 0;
   for (let life = 1; life <= 12; life++) {
-    let s = life * 7919; const pick = (n: number): number => { s = (s * 48271) % 2147483647; return s % n; }, { t, a } = await begun(); let x = a, on: boolean | undefined; const had = new Map<string, number>(), given: string[] = [], WORDS = 'zephyr quilt marmalade ponder velvet gravel lantern orchid pebble thimble'.split(' '), tag = (i: number) => `zz${[life, i].map((n) => String.fromCharCode(97 + Math.floor(n / 26), 97 + (n % 26))).join('')}zz`; let answers = 0;    // in letters: a number that says nothing would be hidden on the way
+    let s = life * 7919; const pick = (n: number): number => { s = (s * 48271) % 2147483647; return s % n; }, { t, a } = await begun({ bare: true }); let x = a, on: boolean | undefined; const had = new Map<string, number>(), given: string[] = [], WORDS = 'zephyr quilt marmalade ponder velvet gravel lantern orchid pebble thimble'.split(' '), tag = (i: number) => `zz${[life, i].map((n) => String.fromCharCode(97 + Math.floor(n / 26), 97 + (n % 26))).join('')}zz`; let answers = 0;    // in letters: a number that says nothing would be hidden on the way
 
-    // A sentence is covered by the yes that stood when it was said, or by the first answer of all if that came after it and was a yes.
+    // It holds for the sentence itself and for those before it that go along with it. A sentence is covered by the yes that stood when it was said, or by the first answer of all if that came after it and was a yes.
     const model = async (yes: boolean) => { if (on === yes) return; assert.ok((await x.e.run({ do: 'connect', source: 'model', on: yes })).ok); on = yes; answers++; };
     for (let i = 0; i < 30; i++) {
       const before = t.asked.length, k = pick(10);
       if (k < 5) { const w = `${WORDS[pick(10)]} ${WORDS[pick(10)]} ${tag(i)} please`; had.set(tag(i), answers); given.push(w); await x.e.say(w); } else if (k === 5) await model(true); else if (k === 6) await model(false);
-      else if (k === 7) { x.d.cut = !x.d.cut; } else if (k === 8) { await x.e.wake(); x.e.tick(); } else { x.e.stop(); await x.e.idle(); x = t.device('Chrome on Linux', { sql: x.sql, seeds: x.seeds }); await x.e.wake(); }
+      else if (k === 7) { x.d.cut = !x.d.cut; } else if (k === 8) { await x.e.wake(); x.e.tick(); } else { x.e.stop(); await x.e.idle(); x = t.device('Chrome on Linux', { bare: true, sql: x.sql, seeds: x.seeds }); await x.e.wake(); }
       await x.e.idle();
-      for (const b of t.asked.slice(before)) { const which = /zz[a-z]{4}zz/.exec(JSON.stringify(b))?.[0]; if (!which) continue; seen++; const at = had.get(which)!; assert.equal(on, true, `life ${life}, step ${i}: ${which} went while the answer was not yes`); assert.ok(at === answers || (at === 0 && answers === 1), `life ${life}, step ${i}: ${which} is older than a no`); }
+      for (const b of t.asked.slice(before)) for (const [which] of JSON.stringify(b).matchAll(/zz[a-z]{4}zz/g)) { seen++; const at = had.get(which)!; assert.equal(on, true, `life ${life}, step ${i}: ${which} went while the answer was not yes`); assert.ok(at === answers || (at === 0 && answers === 1), `life ${life}, step ${i}: ${which} is older than a no`); }
     }
     x.e.stop();
   }
   assert.ok(seen > 20, `${seen} sentences reached the model`);
 });
 test('without a connection the words are kept, and read when it is back', async () => {
-  const { t, a } = await begun(); await a.e.run({ do: 'connect', source: 'model', on: true }); a.d.cut = true; const x = await a.e.say('zephyr quilt marmalade ponder'); assert.match(x.line!, /read them when I can ask the AI/); assert.equal((await status(a)).waiting, 1);
+  const { t, a } = await begun({ bare: true }); await a.e.run({ do: 'connect', source: 'model', on: true }); a.d.cut = true; const x = await a.e.say('zephyr quilt marmalade ponder'); assert.match(x.line!, /read them when I can ask the AI/); assert.equal((await status(a)).waiting, 1);
   a.d.cut = false; await a.e.wake(); await a.e.idle(); assert.equal(t.asked.length, 1); assert.equal((await status(a)).waiting, 0);
 });
-test('before there is a vault nobody is asked, and nothing is sent', async () => { const t = new Town(), a = t.device('Chrome'); await a.e.run({ do: 'connect', source: 'model', on: true }); await a.e.say('zephyr quilt marmalade'); assert.equal((await status(a)).model, undefined); assert.deepEqual([t.asked.length, t.sent.length], [0, 0]); });
+test('before there is a vault nobody is asked, and nothing is sent', async () => { const t = new Town(), a = t.device('Chrome', { bare: true }); await a.e.run({ do: 'connect', source: 'model', on: true }); await a.e.say('zephyr quilt marmalade'); assert.equal((await status(a)).model, undefined); assert.deepEqual([t.asked.length, t.sent.length], [0, 0]); });
 
 test('a server put back to an earlier day: the device stops copying and says so, and keeps new words', async () => {
   const { t, a } = await begun(); const space = [...t.server.spaces.values()][0] as Space, early = { head: space.head, log: [...space.log], seats: new Map(space.seats) }; await write(a, 'The next day'); await round(a); space.head = early.head; space.log.splice(0, space.log.length, ...early.log); space.seats = early.seats;
@@ -480,7 +485,7 @@ test('who sealed it and when, and the last copy, stand with an hour, so beside i
 test('at half past midnight, when the day has not turned yet, what has just happened is of today and never of tomorrow', async () => {
   const { t, a, b, paper } = await apart(); t.time = Date.parse('2027-01-14T19:00:00Z'); assert.ok((await sealPan(a, paper, ONE)).ok); assert.ok((await sealPan(b, paper, TWO)).ok); for (const x of [a, b]) { x.d.cut = false; await round(x); } await round(a, b, a);
   for (const x of [a, b]) { for (const r of (await panRow(x)).apart!) assert.match(r.note, /, today at 00:3\d$/); assert.ok(!/[Tt]omorrow/.test(JSON.stringify([await x.e.once('devices', {}), await x.e.once('sealed', {}), await status(x)]))); }
-  await a.e.say('Remind me to water the plants'); const [task] = [...a.e.store.things()].filter((x) => x.role === 'task'); assert.ok(task); await a.e.run({ do: 'tick', id: task.id, done: true }); assert.deepEqual((await a.e.once('task', { id: task.id }))!.facts?.filter((f) => f.label === 'Done').map((f) => f.value), ['Today']);
+  await t.ai.say(a.e, 'Remind me to water the plants', [{ do: 'task', what: 'Water the plants' }]); const [task] = [...a.e.store.things()].filter((x) => x.role === 'task'); assert.ok(task); await a.e.run({ do: 'tick', id: task.id, done: true }); assert.deepEqual((await a.e.once('task', { id: task.id }))!.facts?.filter((f) => f.label === 'Done').map((f) => f.value), ['Today']);
 });
 test('two devices that seal a number of the same kind while apart: both are kept on both, in either order, the page says where and when, the bell holds it without the number, and she chooses with the lock', async () => {
   for (const first of ['a', 'b'] as const) {
@@ -620,10 +625,10 @@ test('closing Vidura here says first that a sentence still waits for an answer o
   const no = await a.e.run({ do: 'leaveHere' }); assert.equal(no.ok, false); assert.match(no.line!, /^One sentence still waits here for your answer\./); assert.deepEqual(gone, []);
   const yes = await a.e.run({ do: 'leaveHere', without: true }); assert.match(yes.line!, /^Closed here/); assert.equal(gone.length, 1);
 });
-test('one question at a time: while Vidura asks for an hour the lock is not offered; it comes under the answer, or with the next sentence that has one', async () => {
+test('one question at a time: while Vidura asks something the lock is not offered; it comes under the answer, or with the next sentence that has one', async () => {
   for (const how of ['answered', 'left open'] as const) {
-    const { a } = await begun(), t = await a.e.say('Remind me to water the plants'); assert.equal(t.state, 'asking'); assert.ok(a.e.store.things('task').length, 'it is written down already'); assert.equal(await offer(a, { finger: true, home: true }), undefined, how);
-    if (how === 'answered') assert.ok((await a.e.run({ do: 'choose', turn: t.id, key: t.question!.options.at(-1)!.key })).ok); else await a.e.say('Buy milk'); assert.equal((await offer(a, { finger: true }))?.key, 'lock', how);
+    const { t: { ai }, a } = await begun(), t = await ai.say(a.e, 'Dinner 900 and Kiran 300', DINNER); assert.equal(t.state, 'asking'); assert.ok([...a.e.store.haps()].some((h) => h.text === 'Dinner'), 'the dinner is written down already'); assert.equal(await offer(a, { finger: true, home: true }), undefined, how);
+    if (how === 'answered') assert.ok((await a.e.run({ do: 'choose', turn: t.id, key: t.question!.options.at(-1)!.key })).ok); else await ai.say(a.e, 'Buy milk', [{ do: 'task', what: 'Buy milk' }]); assert.equal((await offer(a, { finger: true }))?.key, 'lock', how);
   }
 });
 test('while one lost device would take everything that is said under You, never "all the setup", and the offer comes back a week later, also after a no', async () => {

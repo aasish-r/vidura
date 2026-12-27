@@ -3,13 +3,15 @@ import { addDays, type Happening, type Id, instant, isDose, isThing, type Thing 
 import type { OnRoad } from '@vidura/assistant';
 import { hushed } from './hush.ts';
 import type { OnRecord } from './medicine-card.ts';
-import { replyOf } from './reply.ts';
+import { covered, replyOf } from './reply.ts';
 import { causedBy } from './twins.ts';
 import type { Ctx } from './views/types.ts';
 
 const FRESH = 30, DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-/** `last`: the sentences before this one, the newest last. `meds`: the medicines as their card knows them, so that both give them the same signs. */
-export function onRoad(c: Ctx, home: { currency: string; hours?: string }, last: Happening[], meds: OnRecord[]): OnRoad {
+/** `said`: the sentences before this one, the newest last. `meds`: the medicines as their card knows them, so that both give them the same signs. */
+export function onRoad(c: Ctx, home: { currency: string; hours?: string }, said: Happening[], meds: OnRecord[]): OnRoad {
+  // What a no came after does not go along with the next sentence either: the later yes was not about it.
+  const last = said.filter((h) => covered(c.s, h));
   const is: OnRoad['is'] = new Map(), things = [...c.s.things()].filter((t) => t.state !== 'done' && t.state !== 'dropped' && !t.sealed && !t.with && t.via !== 'read' && t.name), sign = (mark: string, all: { ids: Id[]; name: string; goal?: true }[]) => { for (const [i, x] of all.entries()) is.set(`${mark}${i + 1}`, x); };
   const people = things.filter((t) => t.role === 'person' && t.id !== c.w.me), goals = things.filter((t) => t.role === 'goal' || t.role === 'project'), fund = (g: Thing) => things.find((l) => l.parent === g.id && l.line?.kind === 'fund');
   // What they count or measure, so that "up five times in the night" finds its own line.

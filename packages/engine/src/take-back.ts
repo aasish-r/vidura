@@ -53,7 +53,9 @@ export function takeBack(c: Ctx, own: Id, yes?: string, held: string[] = []): Ba
     // Whoever only looked something up meant no change (#75). An "undo", and what it took back, is settled: the next one goes a step further. The change of an "undo" comes right after its words, before anything else is said.
     const said = since.map((h) => c.s.wrote(h.id, 'act')!).sort(), undos = [...c.s.history.fresh()].filter((y) => y.undoes).map((y) => y.at), settled = (h: Happening) => { const did = causedBy(c, h.id); if (did.length && did.every((y) => c.s.undone(y.at))) return true; const at = c.s.wrote(h.id, 'act')!, next = said.find((s) => s > at) ?? end; return undos.some((u) => u > at && u < next); };
     const between = held.some((at) => at >= wall.slice(0, 16)) || since.some((h) => !lookedUp(replyOf(h)) && !settled(h));
-    if (between || medicine || on < day) return { is: 'doubt', of, change: at, what, day: on, clock: wall.slice(11) };
+    // Right under "Shall I take that back?" there is nothing left to ask: it is the yes.
+    const asked = since.sort((a, b) => ((c.s.wrote(a.id, 'act') ?? '') < (c.s.wrote(b.id, 'act') ?? '') ? -1 : 1)).at(-1), r = asked && replyOf(asked), sure = r?.state === 'asking' && !!r.question?.options.some((o) => { const { undo } = o as { undo?: string }; return !!undo && c.s.numberOf(undo) === at; });
+    if (!sure && (between || medicine || on < day)) return { is: 'doubt', of, change: at, what, day: on, clock: wall.slice(11) };
   }
   const d = run(c, { do: 'undo', change: at }); if (!d.ok) return { is: 'nothing', of: [], ...(d.line ? { line: d.line } : {}) };
   return { is: 'done', of, ...(what ? { what } : {}), ...(d.line ? { line: d.line } : {}) };

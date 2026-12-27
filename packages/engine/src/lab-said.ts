@@ -2,9 +2,11 @@
 import { addDays, type Day, type Happening, type Id, type LabValue, type Rec, type Thing } from '@vidura/core';
 import { bodyTold } from '@vidura/assistant/felt';
 import { fillLabs, sayLab } from '@vidura/assistant/lab-words';
-import { type Answer, type Deed, ownerOf, resolveDay, say, type Voice, voiceFor } from '@vidura/assistant';
+import { MEASURED } from '@vidura/assistant/lab-names';
+import { type Answer, BODY, type Deed, ownerOf, resolveDay, say, type Voice, voiceFor } from '@vidura/assistant';
 import type { Lab } from './lab.ts';
 import { figureOf, plainRange } from './answers/lab.ts';
+import { hasLabs } from './answers/lab-here.ts';
 import { isLabLine, isValue } from './answers/lab-records.ts';
 import { spoken } from './format.ts';
 import type { Ctx } from './views/types.ts';
@@ -90,6 +92,13 @@ export async function toldOfLab(c: Ctx, text: string, id: () => Id): Promise<Sai
   const hap: Happening = { id: id(), act: 'reading', state: 'done', text: t.name, by: c.w.me, via: 'said', when: { day }, format: 2, lab, effects: [{ thing: line.id, kind: 'reads', n: to[0]!, unit: line.line!.unit }] };
   return { state: 'done', line: sayLab('labNoted', { thing: t.name, value: figureOf(c, hap as Happening & { lab: LabValue }), day: spoken(c.f, day, c.today) }, v), recs: [...(made ? [line] : []), hap] as (Thing | Happening)[] };
 }
-/** What a sentence tells of one's own body, asks of the values on record, or adds to them. `labs`: there are such values, or they may be written down. */
-export const ofBody = async (c: Ctx, text: string, o: { labs: boolean; writes: boolean; report(): Promise<Near | undefined>; id(): Id }): Promise<Said | undefined> => await toldOfBody(c, text, o.report, o.writes) ?? (o.labs ? await askedOfLab(c, text, o.writes) : undefined) ?? (o.writes ? await toldOfLab(c, text, o.id) : undefined);
+type Sums = NonNullable<Said['sums']>;
+/** What a sentence tells of one's own body, asks of the values on record, or adds to them, and what is written down of it. `writes`: a value that is told is kept. `of`: the sentence. `here`: it was not forgotten meanwhile. */
+export async function ofBody(c: Ctx, text: string, o: { writes: boolean; report(): Promise<Near | undefined>; id(): Id; of: Id; change: <T>(work: (c: Ctx) => T) => T; commit(deeds: Deed[]): Promise<{ change?: string }>; here(): boolean; sums(x: Sums): void }): Promise<Partial<Answer> | undefined> {
+  if (!BODY.test(text) && !MEASURED.test(text)) return undefined;
+  const got = await toldOfBody(c, text, o.report, o.writes) ?? (o.writes || hasLabs(c) ? await askedOfLab(c, text, o.writes) : undefined) ?? (o.writes ? await toldOfLab(c, text, o.id) : undefined); if (!got) return undefined;
+  const { sums, recs, deeds, ...answer } = got; if (sums) o.sums(sums); if (!o.here()) throw new Error('forgotten');
+  if (recs) { const ch = o.change((x) => x.s.commit(x.w.me, recs.map((r) => ({ ...r, from: [...r.from ?? [], { id: o.of, as: 'said' as const }] })), { from: o.of })); return { ...answer, ...(ch.ops.length ? { change: ch.at } : {}) }; }
+  const change = deeds && (await o.commit(deeds)).change; return deeds ? { ...answer, deeds, ...(change ? { change } : {}) } : answer;
+}
 export type { Lab };

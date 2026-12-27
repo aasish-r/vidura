@@ -34,7 +34,6 @@ import { aboutIt, everySaid, hourMarked, hourSaid, hoursIn, partSaid, noName, re
 import { doseIn, ended, endsIt, ERRAND, leftOut, meant, namedIn, namesOne, oddName, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { outward } from './outward.ts';
 import { type Declined, guard, leaning, neverSent, spared, tame, unknown } from './guard.ts';
-import { BODY } from './body-hint.ts';
 import { askBack, mayAskOfNothing } from './ask-back.ts';
 import { unwritten } from './loose.ts';
 import { doseTurn } from './dose-turn.ts';
@@ -69,8 +68,6 @@ export const secretKind = (v: Voice): string => abroad(KINDS, 'code', v.other) ?
 /** The gate before a medicine and the words for its days come when a medicine is spoken of, and what weighs a choice or tells from the records when one of the two is asked. No opening pays for them. */
 /** For somebody who has a medicine on record those rules are fetched with the others, before a sentence waits for them. */
 export const warm = (): Promise<void> => Promise.all([gate(), doseSaid(), daysSaid(), doseRules(), takenRules()]).then(() => {}, () => {});
-/** A reader's odd things about somebody's own body go (felt.ts). Those rules come when the words are of that kind; without them the reading stands as it is. */
-export const bodily = async (r: Reading, said: string): Promise<Reading> => (BODY.test(said) ? import('./felt.ts').then((m) => m.bodily(r, said), () => r) : r);
 /** The files that hardly any sentence does without, for one that is said while the records are still being read: they are fetched at once, and not one after the other when their turn comes. */
 export const comeWith = (): void => { void import('./wish-turn.ts').catch(() => undefined); };
 /** What is counted from now (from-now-turn.ts). When it does not come the hours are asked for as before. */
@@ -227,7 +224,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (!weighs && !h.me.last && !advice(text) && await ofNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
   const got = await understand(text, h, mask, sent);
   const near = h.me.near ? await nearRules() : undefined;
-  if ('reading' in got) { const w = heardCare(got) ? undefined : await beginsWith(text, got.reading, v, keep, true); if (w) return { ...w, sent }; const a = await carryOut(near ? near.ringing(await bodily(got.reading, text), h.me) : await bodily(got.reading, text), text, h, mask, v, keep, sent); return near ? near.certain(a, h.me) : a; }
+  if ('reading' in got) { const w = heardCare(got) ? undefined : await beginsWith(text, got.reading, v, keep, true); if (w) return { ...w, sent }; const a = await carryOut(near ? near.ringing(got.reading, h.me) : got.reading, text, h, mask, v, keep, sent); return near ? near.certain(a, h.me) : a; }
   // No model to ask, and nothing by that name has a day here. That is said, and a question is no note.
   if (missed && ['alone', 'no', 'offline', 'unasked'].includes(got.why)) return { ...nothing(keep), sent, state: 'done', ...missed };
   return onRecord(warned(await unread(text, weighs, here, got, h, mask, v, keep, sent), text, h), text, h, quiet);

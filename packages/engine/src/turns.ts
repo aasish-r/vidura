@@ -35,6 +35,7 @@ import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
 import { takeBack } from './take-back.ts';
 import { asPlanned, untold } from './untold.ts';
+import { hasLabs } from './answers/lab-here.ts';
 import type { Near } from './lab-said.ts';
 import { NotRead } from './not-read.ts';
 import { hushed, listed } from './hush.ts';
@@ -192,11 +193,8 @@ export function turnsOf(o: Told): Turns {
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
       async body(text) {
         // Fetched with the first sentence of that kind. Without them it goes the usual way.
-        const c = o.ctx(at), labs = !!o.labs || c.s.things('line').some((t) => t.decimals !== undefined); if (!BODY.test(text) && !(labs && (await import('@vidura/assistant/lab-names').catch(() => undefined))?.MEASURED.test(text))) return undefined;
-        const got = await (await import('./lab-said.ts').catch(() => undefined))?.ofBody(c, text, { labs, writes: !!o.labs, report: async () => o.report?.(), id: () => idsFrom(o.ctx(), id)('do') }); if (!got) return undefined;
-        const { sums, recs, deeds, ...answer } = got; if (sums) kept.sums = sums; if (!get(id)) throw new Error('forgotten');
-        if (recs) { const ch = o.change((x) => x.s.commit(x.w.me, recs.map((r) => ({ ...r, from: [...r.from ?? [], { id, as: 'said' as const }] })), { from: id })); return { ...answer, ...(ch.ops.length ? { change: ch.at } : {}) }; }
-        return deeds ? { ...answer, deeds, change: (await hands.commit(deeds)).change } : answer;
+        const c = o.ctx(at); if (!o.labs && !hasLabs(c) && !BODY.test(text)) return undefined;
+        return (await import('./lab-said.ts').catch(() => undefined))?.ofBody(c, text, { writes: !!o.labs, report: async () => o.report?.(), id: () => idsFrom(o.ctx(), id)('do'), of: id, change: o.change, commit: hands.commit, here: () => !!get(id), sums(x) { kept.sums = x; } });
       },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };

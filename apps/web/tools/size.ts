@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT = 90_000;
+const LIMIT = 90_500;   // Half a KB for the question that is asked once more, until everybody has answered it (#192).
 const dist = path.resolve(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
 const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;

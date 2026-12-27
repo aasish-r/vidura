@@ -390,7 +390,7 @@ export function createEngine(given: Options): Host {
   /** Is there a locked copy on the server? An invite that still waits for a connection has made none. */
   const hasVault = (): boolean => (vault ? !!vault.account.vault : hasSlot('vault'));
   /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
-  const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state !== 'open' ? 'no' : o.rules || agrees(t) ? 'yes' : 'ask'; };
+  const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? (o.rules || agrees(t) ? 'yes' : 'ask') : 'no'; };
   const gated: Relay = async (job, input, leaves) => { const m = model(); return m === 'yes' ? way!(job, input, leaves) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
   /** While a model reads, a sentence waits for something itself, and the pages are drawn. */
   const relay: Relay = async (job, input, leaves) => { if (model() !== 'yes') return gated(job, input, leaves); asking++; if (soon !== undefined) { clearTimeout(soon); soon = setTimeout(drawAll, 0); } try { return await gated(job, input, leaves); } finally { asking--; } };

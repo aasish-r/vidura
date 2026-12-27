@@ -1,8 +1,12 @@
 package day.vidura.look
 
 import android.app.Activity
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.app.usage.UsageStatsManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.PowerManager
@@ -34,6 +38,10 @@ object Look {
         val often = PeriodicWorkRequestBuilder<LookWorker>(minutes, TimeUnit.MINUTES).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("look", ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, often)
     }
+    /** The other way: an alarm that Android lets through while it sleeps, each one setting the next. */
+    fun alarm(ctx: Context, minutes: Long) = ctx.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + minutes * 60_000,
+        PendingIntent.getBroadcast(ctx, 1, Intent(ctx, Rings::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+    fun alarmed(ctx: Context, url: String, groups: Int) { kept(ctx).edit().putString("url", url).putInt("groups", groups).commit(); alarm(ctx, 30) }
     fun write(ctx: Context, what: String) = synchronized(this) { file(ctx).appendText("$what\n") }
 
     fun now(ctx: Context, from: String) {
@@ -69,14 +77,18 @@ class LookWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
     override suspend fun doWork(): Result { withContext(Dispatchers.IO) { Look.now(applicationContext, "work") }; return Result.success() }
 }
 
+class Rings : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) { Look.alarm(ctx, 30); val late = goAsync(); thread { try { Look.now(ctx, "alarm") } finally { late.finish() } } }
+}
+
 /** `am start -n <app>/day.vidura.look.Main --es url … --ei groups 5 --ei minutes 15`. Opened by hand it shows what was written down. */
 class Main : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); val say = TextView(this).apply { textSize = 12f; setPadding(40, 160, 40, 40) }; setContentView(say)
         val url = intent.getStringExtra("url")
         thread {
-            if (url != null) { Look.begin(this, url, intent.getIntExtra("groups", 5), intent.getIntExtra("minutes", 15).toLong()); for (i in 1..3) Look.now(this, "open"); if (intent.getBooleanExtra("boxes", false)) runCatching { Look.boxes(this) }.onFailure { Look.write(this, "boxes ${it.javaClass.simpleName} ${it.message}") }; Look.write(this, "ready") }
-            val all = Look.file(this).takeIf { it.exists() }?.readLines().orEmpty(); runOnUiThread { say.text = "${all.count { it.startsWith("look work") }} looks while closed\n\n" + all.takeLast(40).joinToString("\n") }
+            if (url != null) { if (intent.getBooleanExtra("alarm", false)) Look.alarmed(this, url, 5) else Look.begin(this, url, intent.getIntExtra("groups", 5), intent.getIntExtra("minutes", 15).toLong()); for (i in 1..3) Look.now(this, "open"); if (intent.getBooleanExtra("boxes", false)) runCatching { Look.boxes(this) }.onFailure { Look.write(this, "boxes ${it.javaClass.simpleName} ${it.message}") }; Look.write(this, "ready") }
+            val all = Look.file(this).takeIf { it.exists() }?.readLines().orEmpty(); runOnUiThread { say.text = "${all.count { it.startsWith("look work") || it.startsWith("look alarm") }} looks while closed\n\n" + all.takeLast(40).joinToString("\n") }
         }
     }
 }

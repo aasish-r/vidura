@@ -130,6 +130,8 @@ const OWN_DAYS = /^(?=.{3,120}$)(?:.*[?？]\s*$|(?:(?:hey|ok|okay|so|please|vidu
 const PLAIN = /\b(?:mov|shift|push|reschedul|postpon|cancel|call(?:ed)? off|scrap|is off|radd|list)/i, SPENT = /\b(?:what|how much)\b.*\b(?:spen[dt]|pa(?:id|y)\b)|\b(?:spending|spends|expenses)\b|\bkitn[aei]\b.*\b(?:kharch|spend)/i, plainAsks = () => import('./plain-asks.ts').catch(() => undefined);
 /** Words of a bill among many, of something half paid, of a shift that somebody else has, and of "the rest": what a reader makes of them is looked at again (misread.ts, #182). */
 const MISREAD = /divid|divis|split|rachad|repartid|partag|geteilt|baan?t|half|partly|partial|metade|mitad|moiti|hälfte|haelfte|halfte|halb |metà|a+dha|paid|bezahlt|(?<!\p{L})(?:my|mi|meu|mon|meinen?|mio) \p{L}|(?<!\p{L})(?:rest|resto|reste|remain\p{L}*|balance|baa?ki)(?!\p{L})/iu;
+/** Perhaps the word for an app of the phone (app-said.ts, #185). */
+const APPS = /(?<!\p{L})(?:my time|time|useful|work|job|studies|school|distract\w*|distraction|helps me|count(?:ing)?)(?!\p{L})/iu;
 /** Sentences that count-said.ts and first-said.ts may read (#178). */
 const COUNTS = /(?<!\p{L})(?:count|track|tally)(?!\p{L})|^(?:and|also|plus) /iu, FIRST = /\p{L}.*[,;] ?\S|^(?:please )?(?:text|message|email|whatsapp|write to|reply to|book|order) | my (?:\p{L}+ )?(?:shift|turn|slot|duty|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|^(?:.{0,16} )?(?:i|we) \p{L}+/iu, countSaid = () => import('./count-said.ts').catch(() => undefined);
 /** "Nights I'm up": what is counted is a night and not how often (nights-told.ts, #180). */
@@ -193,6 +195,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
     const m = await import('./asked-days.ts'), q = m.askedDays(text, h.me.today, h.me.now), l = q && await h.days(q), told = l && m.daysLine(q, l, h, v); if (told) return { ...nothing(keep), state: 'done', ...told };
     if (l) missed = m.notOnRecord(q, l, h, v);
   }
+  if (h.appIs && !weighs && !h.me.noting && !asked && APPS.test(text)) { const m = await import('./app-said.ts').catch(() => undefined), x = m?.appSaid(text, h); if (x) return { ...nothing(keep), state: 'done', change: await h.appIs({ ids: x.ids, as: x.as }), line: m!.appLine(x) }; }
   if (!weighs && !h.me.noting && here?.tier !== 'command' && SPENT.test(text) && !nearOne(text, h.me)) { const x = await (await plainAsks())?.spentAsk(text, h, quiet); if (x) return { ...nothing(keep), state: 'done', ...x }; }
   // "2 coffees", and "How many coffees this week?": what is counted for them stands here, so nobody else is asked (#178). A question that is open is answered first.
   if (h.me.counts?.length && !weighs && !h.me.noting && !asked && !nearOne(text, h.me) && text.length < 100) { const m = await countSaid(), d = m?.mention(text, h.me.counts, h.me.today), n = d ? undefined : await m?.howMany(text, h, quiet); if (d) return m!.counted(d, h, v, keep); if (n) return { ...nothing(keep), state: 'done', ...n }; }

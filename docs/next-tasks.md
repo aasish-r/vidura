@@ -17,9 +17,9 @@ For whoever goes on building without having been there. Every task is small enou
 ## The tasks
 
 **A. Only the AI reads (#192)**
-- [ ] A1. The switch: join `build/voice-one-road`, if `oneRoad` still stands in `packages/engine/src/host.ts` on `main`. The page tests that say "Buy milk" without a yes to the AI may be red, and are brought over afterwards. (M1)
-- [ ] A2. `build/road-mends`: names stay in titles, money that has not left the account stays in it. (M1, C4)
-- [ ] A3. `build/card-dice`: four mistakes of the medicine card. **Before anything of A goes online.** (H1, 1 and 2)
+- [x] A1. The switch: join `build/voice-one-road`, if `oneRoad` still stands in `packages/engine/src/host.ts` on `main`. The page tests that say "Buy milk" without a yes to the AI may be red, and are brought over afterwards. (M1)
+- [x] A2. `build/road-mends`: names stay in titles, money that has not left the account stays in it. (M1, C4)
+- [x] A3. `build/card-dice`: four mistakes of the medicine card. **Before anything of A goes online.** (H1, 1 and 2)
 - [ ] A4. A debt that is paid back is settled; a shared bill is one payment, also without the mark; a question about one part does not hold up the rest. (C4, 1 to 3)
 - [ ] A5. "Stop from the 4th" does not ring on the 4th. (H1, 3)
 - [ ] A6. Tests that only begin with a sentence come over to the new road. (Keeper, 1 and 2; H1, 5)

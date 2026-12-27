@@ -1,4 +1,5 @@
 // The lines about medicines and rings in five languages did not come (decision 157). The same is filed, it rings at the same hours, the same can be tapped, and every word is in their language still.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';

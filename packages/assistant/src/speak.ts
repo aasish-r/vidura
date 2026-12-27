@@ -15,7 +15,7 @@ import { gone, type Mask, STAND_IN, unended } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
 export { gap } from './moments.ts';
 import { smallSaid } from './numbers.ts';
-import { bareNames, codeOf, looksEnglish, named, readable, strays, unitsAs } from './tongues.ts';
+import { bareNames, codeOf, english, looksEnglish, named, readable, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
 import { grief, lines, TENDER, tender } from './tender.ts';
@@ -33,7 +33,7 @@ const one = (s: string, max: number) => s.replace(/\s*[\n\r\u2028\u2029]+\s*/g, 
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
 const LANG = (v: Voice) => (claimed(v.other) ? SPEAKS[v.other as Claimed] : v.lang === 'hi' ? 'Hinglish or English' : 'English');
 /** They wrote in Telugu or Marathi with Latin letters, and the phone took it for Hindi. Nobody is answered in Hindi unasked: the line is English then, and says so. */
-const heardAs = (v: Voice, tongue: string, said = ''): Voice => { const code = codeOf(tongue); if (v.lang === 'en' && !v.other && claimed(code) && !v.reads && !looksEnglish(said)) return { address: v.address, lang: 'en', other: code };
+const heardAs = (v: Voice, tongue: string, said = ''): Voice => { if (english.only) return v; const code = codeOf(tongue); if (v.lang === 'en' && !v.other && claimed(code) && !v.reads && !looksEnglish(said)) return { address: v.address, lang: 'en', other: code };
   // The phone took Spanish for Portuguese. The model read the whole sentence, and the phone counts small words that both have.
   if (v.other && claimed(code) && code !== v.other) return { ...v, other: code }; return v.lang === 'hi' && !v.other && code && !['hi', 'en', 'ur'].includes(code) && !claimed(code) ? { address: v.address, lang: 'en', reads: code } : v; };
 /** The language that code writes a value in: theirs in a line of the model's, and one of Vidura's two in a fixed line. */

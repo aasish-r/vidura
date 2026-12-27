@@ -1,4 +1,5 @@
 // The last rows of #141, each with the sentences as they were said: what is asked of a tablet when the words leave it open, and what an old button does.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';

@@ -1,4 +1,5 @@
 // Vidura asks, and somebody types the answer in place of tapping it (#131). Wednesday 23 December at 15:26. The danger on the other side: an open question must not swallow a new sentence.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';

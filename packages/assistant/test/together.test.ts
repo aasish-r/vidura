@@ -1,4 +1,5 @@
 // "Put my wife in the app" gets the honest answer, in every language that Vidura answers in, and no sentence that watches somebody does (#176).
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { guard } from '../src/guard.ts';

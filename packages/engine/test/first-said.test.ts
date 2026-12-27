@@ -1,4 +1,5 @@
 // First sentences of the six who were played (#178), without the AI service: what is to be counted, several things in one breath, and money that nobody can place. No model is asked, and nothing goes out.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isThing } from '@vidura/core';

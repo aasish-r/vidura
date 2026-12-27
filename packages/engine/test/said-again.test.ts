@@ -1,4 +1,5 @@
 // A payment that comes again and is said again (#96, proposal 045). Counted twice, a salary makes a purchase fit that does not. Held against the records of two months, and not against the line alone.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, again } from '@vidura/assistant';

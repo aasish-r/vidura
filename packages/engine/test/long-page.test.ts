@@ -1,4 +1,5 @@
 // What is pasted into the bar or said over and over is answered in the time of its length, whatever it is made of.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';

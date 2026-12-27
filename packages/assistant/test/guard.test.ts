@@ -1,4 +1,5 @@
 // What Vidura is not for (docs/guardrails.md). The large sets are in evals/guard. Here: the order, the lines, and a model that does the worst it can.
+import './many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Id } from '@vidura/core';

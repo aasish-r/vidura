@@ -1,5 +1,6 @@
 // What a sentence marks as taken, whatever a reader made of it (the LEAD's rule after the keeper's post 7988764732). A tablet that is not marked rings once more, and one that is marked wrongly is silent.
 // Said on Wednesday 23 December at ten, unless another hour stands there. The readings are given by hand. No native speaker has read these sentences.
+import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

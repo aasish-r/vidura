@@ -1,4 +1,5 @@
 // Two tablets that are wanted beside one that is stopped, and a tablet that begins on a day (#164, rows 5 and 6). None of them may be lost without a word.
+import '../../assistant/test/many-languages.ts';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createEngine } from '../src/host.ts';
 
 const START = Date.parse('2026-12-28T10:00:00+05:30');

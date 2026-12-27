@@ -129,7 +129,7 @@ function givingOf(c: Ctx, funds: Thing[]): { id: string; text: string; button?: 
 /** A file that is kept: when it came, what was said with it, and two things to do with it. */
 function filePage(c: Ctx, t: Thing): TrackViews['line']['out'] {
   const words = (t.from ?? []).flatMap((x) => { const h = c.s.get(x.id); return h && !isThing(h) && h.act === 'said' && h.text ? [h.text] : []; }), note = c.s.find(t.parent);
-  return { title: t.name, text: [t.made ? P.keptOn(c.f.day(livedOn(c.w, t.made), { long: true, from: c.today })) : '', ...words.map((w) => P.youSaidWith(w))].filter(Boolean).join(' '), list: [], ...(note && goTo(c, note) ? { parent: { name: note.name, go: goTo(c, note)! } } : {}), open: { id: t.id, name: P.openFile, type: t.file?.type ?? '', ...whereIs(c, t) }, forget: { id: t.id, ask: P.forgetFile } };
+  return { title: t.name, text: [t.made ? P.keptOn(c.f.day(livedOn(c.w, t.made), { long: true, from: c.today })) : '', ...words.map((w) => P.youSaidWith(w))].filter(Boolean).join(' '), list: [], ...(note && goTo(c, note) ? { parent: { name: note.name, go: goTo(c, note)! } } : {}), open: { id: t.id, name: P.openFile, called: t.name, type: t.file?.type ?? '', ...whereIs(c, t) }, forget: { id: t.id, ask: P.forgetFile } };
 }
 
 export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'haveOwe' | 'health'> = {

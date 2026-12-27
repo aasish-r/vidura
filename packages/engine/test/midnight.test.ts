@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { spoken } from '../src/format.ts';
+import { createFormat, spoken, spokenAt } from '../src/format.ts';
 import { createEngine } from '../src/host.ts';
 import { ALL } from './every-view.ts';
 
@@ -74,4 +74,11 @@ test('the tablet of half past midnight, said to be taken at 00:40, is that one a
   await l.say('Take Ecosprin every night at 00:30', act('task', { what: 'Ecosprin', time: '00:30', repeat: 'daily', day: '' })); l.set('2026-12-18T00:40');
   const line = e.store.things('line').find((t) => t.line?.unit === 'dose'); assert.ok(line, JSON.stringify(e.store.things().map((t) => t.name))); await l.say('I took my Ecosprin', act('log', { what: 'Ecosprin' }));
   assert.deepEqual([...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'done').map((h) => [h.slot, h.when.start]), [['2026-12-18', '2026-12-18T00:40']]);
+});
+
+test('beside an hour stands the day of the calendar: at 00:50 on a Sunday nothing says "Saturday, 00:50" (issue 175)', async () => {
+  const l = life('2026-12-27T00:50'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const t = await l.say('Remind me to water the plants', act('task', { what: 'water the plants' })), at = async () => (await e.once('turn', { id: t.id }))!.at;
+  assert.equal(e.ctx().today, '2026-12-26'); assert.equal(t.at, 'Sunday, 00:50'); assert.equal(await at(), 'Sunday, 00:50'); l.set('2026-12-27T12:00'); assert.equal(await at(), 'Sunday, 00:50'); l.set('2027-01-04T12:00'); assert.match(await at(), /^(Sun )?27 Dec(ember)?, 00:50$/);
+  // And in the lines about a copy or a calendar, which say it with a word.
+  const f = createFormat('en-IN'); for (const [then, now, word] of [['2026-12-27T00:50', '2026-12-27T00:52', 'today'], ['2026-12-27T00:50', '2026-12-27T12:00', 'today'], ['2026-12-26T23:50', '2026-12-27T00:50', 'yesterday'], ['2026-12-27T00:50', '2026-12-28T09:00', 'yesterday']]) assert.equal(spokenAt(f, then, now), word, `${then} at ${now}`);
 });

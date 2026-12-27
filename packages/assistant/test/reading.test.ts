@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { byDay } from '../src/last-day.ts';
+import { lastDayFor } from '../src/reader.ts';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { act, type Reading } from '../src/acts.ts';
@@ -75,9 +77,10 @@ test('what asks about money is weighed or looked up, and a bill paid with no amo
 });
 
 test('exact commands never fire on a sentence that only looks like one', () => {
-  let loose = 0; const open = ['Review: Q4 plan', 'Passport form', 'Call Amma', 'Guitar practice', 'Gym'];
-  for (const l of [...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt'), ...evals('assistant/traps-3.txt')]) { const r = read(l, { open, today }); if (r) { assert.equal(r.tier, 'pattern', l); loose++; } }
-  assert.ok(loose <= 1, `${loose} traps were read as a simple shape`);
+  // The few that are surely something to do, each with all that is read of it. Any other one of them that is read is a mistake.
+  const sure: Record<string, [string, string]> = { 'Remind me to buy 3 mangoes': ['buy 3 mangoes', ''], 'Call home next week': ['Call home', 'next-week'], 'Buy a cake in two weeks': ['Buy a cake', '2026-12-31'], 'Pay Kiran on the 5th': ['Pay Kiran', '2027-01-05'] };
+  const open = ['Review: Q4 plan', 'Passport form', 'Call Amma', 'Guitar practice', 'Gym'];
+  for (const l of [...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt'), ...evals('assistant/traps-3.txt')]) { const r = read(l, { open, today, last: byDay }); if (r) { assert.equal(r.tier, 'pattern', l); assert.deepEqual(r.acts.map((x) => [x.do, x.what, x.day, x.time, x.until, x.amount]), [['task', sure[l]?.[0], sure[l]?.[1], '', '', '']], l); } }
 });
 test('simple shapes are read without a model, and several of them only when each is sure', () => {
   const open = ['Review: Q4 plan', 'Passport form'], first = (s: string) => read(s, { open })?.acts[0];
@@ -169,4 +172,9 @@ test('"X of Y": what moved is X, and Y is the whole, whichever way the model too
   assert.equal(amountsIn('kal 500 mil gaye', 'INR')[0].minor, 50000); assert.equal(amountsIn('gané 500 mil pesos', 'ARS')[0].minor, 50000000); assert.equal(got('salary 42,000 mil gayi', '42,000'), 4200000);
   assert.equal(parseAmount('500 ribu', 'IDR')?.minor, 50000000); assert.equal(parseAmount('500 mila euro', 'EUR')?.minor, 50000000); assert.equal(amountsIn('kiran se 500 mila', 'INR')[0].minor, 50000); assert.equal(amountsIn('500 bin kahe diye', 'INR')[0].minor, 50000);
   assert.equal(got('claim came thru 84,300 of 1.1 lakh', '84,300'), 8430000); assert.equal(got('got 2,000, and 500 from asha', '2,000'), 200000);
+});
+test('whatever the rules for a last day would find has them fetched, and a sentence without a day does not wait for them', async () => {
+  const set = evals('last-day/set.jsonl').map((l) => (JSON.parse(l) as { text: string }).text), all = [...set, ...evals('assistant/traps.txt'), ...evals('assistant/traps-2.txt'), ...evals('assistant/traps-3.txt'), ...['Friday', 'freitag', 'viernes', 'in two weeks', 'agle hafte', '31 December', 'the 5th', 'month end', 'tmrw', 'parso', 'EOD'].map((d) => `Send the form ${d}`)];
+  let found = 0; for (const x of all) if (byDay(x, today)) { found++; assert.ok((await lastDayFor(x)).last, x); } assert.ok(found > 60, `${found}`);
+  for (const x of ['Lunch 640', 'Finish the report', 'Call Kiran'].filter((x) => !/\d/.test(x))) assert.equal((await lastDayFor(x)).last, undefined, x);
 });

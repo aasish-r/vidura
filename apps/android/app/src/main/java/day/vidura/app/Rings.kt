@@ -50,6 +50,9 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
     private val settled get() = answers.values.mapTo(HashSet()) { it.key }
 
     private fun waiting() = settled.let { done -> entries.filter { it.id !in shown && it.key !in done && awake(it) } }
+    /** What still waits to be shown, whether its hour has come or not. */
+    fun open(now: Long) = waiting().filter { now < it.until }
+    fun isSettled(r: Ring) = r.key in settled
     private fun awake(r: Ring) = r.after == null || answers.values.any { it.button != null && r.after == "${it.key}/${it.button}" && r.at > it.at }
 
     /** What has to be shown now. Late is better than never, until `until`. */
@@ -58,6 +61,8 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
     /** When to wake up next, for the exact rings or for the rest. */
     fun next(now: Long, exact: Boolean) = waiting().filter { it.exact == exact && it.at > now }.minOfOrNull { it.at }
 
+    /** Rings that may be shown before their hour, with the words for that. Each once, and only while it still waits: whoever shows them says so with `shown`, under the hour they had. A button that asks to be told again when the place is reached makes no sense then. */
+    fun early(calls: List<Early>, now: Long): List<Ring> = open(now).associateBy { it.id }.let { open -> calls.distinctBy { it.entry }.mapNotNull { c -> open[c.entry]?.let { r -> r.copy(title = c.title, body = c.body, buttons = r.buttons.filter { b -> entries.none { it.after == "${r.key}/${b.key}" } }) } } }
     fun shown(rings: List<Ring>) = copy(shown = shown + rings.map { it.id to Shown(it.at, it.key, it.go) })
 
     /** `fact` is the id under which the answer waits in the inbox. A button that only closes the notice answers nothing, so the next ring still comes. */

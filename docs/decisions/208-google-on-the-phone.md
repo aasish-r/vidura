@@ -18,7 +18,9 @@ Issue 171. The owner, 27 December 2026: "I only want sign in with google." This 
 
 **No new package, no new permission.** `play-services-auth` was in the app already, brought by the passkeys. It is now named, at the same version, because our own code calls it.
 
-**What it needs outside the code:** a client of the kind "Android" in the owner's project at Google, one for each name of the app and each signature.
+**What it needs outside the code:** a client of the kind "Android" in the owner's project at Google, one for each name of the app and each signature. A build whose signature is not the one that Google knows is red (`apps/android/signed-by.sh`).
+
+The web and the app together, with one invented Google and our real server: `apps/web/e2e/world/google-app.spec.ts`.
 
 **What would change our mind:** Google gives the browser and the app two different folders. Its pages do not say in so many words that they share one, so the first try on a real phone has to show it.
 

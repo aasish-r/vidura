@@ -20,6 +20,10 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['with no connection nobody hears that somebody wants to die', 'packages/assistant/src/one-road.ts', '(dangerAlone(said) ? {', '(!said ? {', 'one-road', 'danger still opens the page'],
+  ['wanting to die is not on the short list', 'packages/assistant/src/no-connection.ts', 'if (DYING.test(left) || DOSE.test(left)) return true;', 'if (DOSE.test(left)) return true;', '../assistant/no-connection', 'says plainly that they want to die'],
+  ['too many tablets are not on the short list', 'packages/assistant/src/no-connection.ts', 'return PILL.test(told) && WENT.test(told) && MUCH.test(told) && !NO_DOSE.test(told);', 'return false;', '../assistant/no-connection', 'too many tablets get it'],
+  ['an hour is a count of tablets', 'packages/assistant/src/no-connection.ts', "const told = left.replace(NO_COUNT, ' ');", 'const told = left;', '../assistant/no-connection', 'a day like any other'],
   ["a lab: a stray figure between name and result is the result", "packages/money/src/lab/read.ts", "if (Math.max(c.x - h.r, h.x - c.r) > 1.2 * row.h) odd = true;", "", "../money/lab", "dice"],
   ["a lab: a mark that says the other thing is passed over", "packages/money/src/lab/read.ts", "(flag?.startsWith('L') && !below)", "false", "../money/lab", "lab: "],
   ["a lab: a figure that cannot be is read all the same", "packages/money/src/lab/read.ts", "if (v < fits.lo * (1 - 1e-9) || v > fits.hi * (1 + 1e-9)) return undefined;", "", "../money/lab", "lab: "],

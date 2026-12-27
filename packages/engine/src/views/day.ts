@@ -28,6 +28,8 @@ export interface DayViews {
       blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go; dose?: true; daily?: true; theirs?: true; open?: true }[] }[];   // theirs: it stands in the person's calendar. open: an invitation nobody has answered. daily: it is there every day of this week at this hour, so it steps back
     noDay: { count: number; text: Text }; calendar?: CalendarLine;
   } };
+  /** What was different in a week that is over, each line beside its usual. Nothing stood out: no rows, and then no card is drawn. `waits`: the rules about a person's own words are not here yet. No `usual`: fewer than four of the eight weeks before have records. */
+  different: { in: { day: Day }; out: { line?: Line; rows: { id: Id; name: Text; value: Text; usual?: Text }[]; words: { id: Id; intro: Text; text: Text; go: Go }[]; foot?: Text; waits?: true } };
   /** How a day closed: its last row, and a short note. No parts and no words: no note. `next` is the day that opens under it. */
   night: { in: { day: Day }; out: { title: Text; last?: Row; parts: { key: 'changed' | 'line' | 'tomorrow'; label: Text; text: Text }[]; words?: { text: Text; go: Go }; next: Day } };
   /** Everything said on one day, word for word, with what each became. */

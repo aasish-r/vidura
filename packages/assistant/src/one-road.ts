@@ -101,7 +101,12 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine asks on its own card.
   const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
-  if (has('undo') && got.acts.length === 1) { const u = await h.undo(); return { ...b, state: 'done', line: u.is === 'doubt' ? say('whichMeant', {}, quiet) : ('line' in u ? u.line : undefined) ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.is === 'done' && u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)) }; }
+  if (has('undo') && got.acts.length === 1) {
+    const u = await h.undo(), line = (x: string): Answer => ({ ...b, state: 'done', line: x });
+    // Something else may be meant than the last thing on record. It is named, and goes with a tap.
+    if (u.is === 'doubt') return { ...b, state: 'asking', question: { text: say('undoThis', { thing: u.what, day: u.day === h.me.today ? h.f.clock(u.clock) : `${h.f.day(u.day, { from: h.me.today })}, ${h.f.clock(u.clock)}` }, quiet), options: [{ key: 'undo', label: say('takeItBack', {}, v), undo: u.change }, { key: 'leave', label: say('leaveIt', {}, v), stands: true }] } };
+    return u.is === 'forgotten' ? line(say('undoForgotten', {}, quiet)) : line(u.line ?? (u.is === 'nothing' ? say('nothingToUndo', {}, quiet) : u.what ? say('undoneThing', { thing: u.what }, quiet) : say('undone', {}, quiet)));
+  }
   const m = made(got, on, said, h, v), gone = has('forget');
   if (m.doubt) m.deeds.push({ do: 'words', what: keep, when: {} });
   // Beside the card of a medicine there is no room for a second question. A share is then a part of its bill, as nearly always, and it is said and can be undone.

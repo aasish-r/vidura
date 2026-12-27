@@ -4,13 +4,15 @@ import type { Turn } from '../src/api.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 
-/** An act, with the name of what it is about, `of`, where the model would give its sign. */
+/** An act, with the name of what it is about, `of`, where the model would give its sign. More of the line that went out tells two of one name apart: "BP tablet, for P1". */
 export type Says = Partial<Done> & { of?: string };
 export interface Reads { sure?: boolean; hard?: boolean; ask?: string; options?: string[] }
+/** The engine catches what a relay throws, so it is said here as well. */
+const noted = (x: string): Error => { console.error(x); return new Error(x); };
 /** The acts as they come back: each name stands under the sign that went out with the sentence. A name that did not go out stays without one, as the model would not know it either. */
 export function signed(acts: Says[], input: object): Says[] {
   const i = input as Record<string, string | undefined>, rows = [i.medicines, i.open, i.goals].flatMap((x) => (x ?? '').split('\n'));
-  return acts.map(({ of, ...a }) => { const id = of && rows.find((r) => r.slice(r.indexOf(' ') + 1).split(',')[0] === of)?.split(' ')[0]; if (of && !id) throw new Error(`"${of}" did not go along: ${rows.join(' / ')}`); return { ...a, ...(id ? { id } : {}) } as Says; });
+  return acts.map(({ of, ...a }) => { const id = of && rows.find((r) => `${r.slice(r.indexOf(' ') + 1)},`.startsWith(`${of},`))?.split(' ')[0]; if (of && !id) throw noted(`"${of}" did not go along: ${rows.join(' / ')}`); return { ...a, ...(id ? { id } : {}) } as Says; });
 }
 /** An AI that says what the test told it to say. `relay` goes to the engine; `rest` answers the other jobs. */
 export function mind(rest?: Relay) {

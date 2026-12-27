@@ -7,11 +7,12 @@ import type { Command } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine } from './ai.ts';
 import type { Host } from '../src/host.ts';
+import { mind } from './hears.ts';
 
 const ms = (wall: string) => Date.parse(`${wall}:00+05:30`);
 function life(start = '2026-12-17T10:00') {
-  let now = ms(start); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
-  return { e, set: (wall: string) => { now = ms(wall); e.tick(); } };
+  let now = ms(start); const ai = mind(), e = createEngine({ relay: ai.relay, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+  return { e, ai, set: (wall: string) => { now = ms(wall); e.tick(); } };
 }
 const task = (e: Host, name: string) => e.store.things('task').find((t) => t.name === name)!;
 const plans = (e: Host, id: Id): Happening[] => e.store.touching(id).filter((h) => h.act === 'do' && h.thing === id);
@@ -44,7 +45,7 @@ test('what was taken back and put back again is the last thing that stands, and 
 
 const NAME = 'Pay the electricity bill', BILL = 'electricity', LATE = Date.UTC(2026, 11, 18, 5), bills = (e: Host) => e.store.touching('bills').filter((h) => h.state === 'done').length;
 /** The bill of yesterday, ticked today. */
-const late = async () => { const e = demoEngine({ at: LATE }), before = bills(e); assert.equal((await row(e, '2026-12-17', NAME))[0].tick, 'open'); const d = await e.run({ do: 'tick', id: BILL, done: true }); return { e, before, d }; };
+const late = async () => { const ai = mind(), e = demoEngine({ at: LATE, relay: ai.relay }), before = bills(e); await e.run({ do: 'connect', source: 'model', on: true }); ai.next([{ do: 'undo' }]); assert.equal((await row(e, '2026-12-17', NAME))[0].tick, 'open'); const d = await e.run({ do: 'tick', id: BILL, done: true }); return { e, before, d }; };
 test('a task of yesterday that is ticked today is done once: yesterday is not open, and the bill is booked today', async () => {
   const { e, before } = await late(); assert.equal(bills(e), before + 1); assert.deepEqual(plans(e, BILL).map((h) => [h.id, h.state, h.when.day, h.slot]), [['bill1', 'done', '2026-12-18', '2026-12-17']]);
   assert.ok((await row(e, '2026-12-17', NAME)).every((r) => r.tick !== 'open'));
@@ -75,8 +76,7 @@ test('a task with a day gone by and one to come: the tick takes the one to come,
 // ---- which one "undo" means (#75, 15, 16 and 8)
 
 test('"undo" that is read late means what was done before it was said, and not what came meanwhile', async () => {
-  let go = () => {}; const wait = new Promise<void>((ok) => { go = ok; }), act = (a: object) => ({ what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a });
-  const e = demoEngine({ relay: async (job, input) => { if (job !== 'understand') return { ok: false, why: 'late' }; await wait; return /undo/i.test(JSON.stringify(input)) ? { ok: true, out: { acts: [act({ do: 'undo' })], unsure: 'none' } } : { ok: false, why: 'late' }; } });
+  let go = () => {}; const wait = new Promise<void>((ok) => { go = ok; }), e = demoEngine({ relay: async (job) => { if (job !== 'act') return { ok: false, why: 'late' }; await wait; return { ok: true, out: { acts: [{ do: 'undo' }], sure: true } }; } });
   await e.run({ do: 'connect', source: 'model', on: true }); const first = await e.run({ do: 'tick', id: 'review1', done: true }); assert.ok(first.ok);
   const late = e.say('Oh, undo that last one for me if you would'); await new Promise((r) => { setTimeout(r, 20); }); await e.run({ do: 'tick', id: BILL, done: true }); go();
   assert.equal((await late).line, 'Back as it was: Review: Q4 plan.'); assert.equal(e.store.thing(BILL).state, 'done'); assert.equal((e.store.get('review1') as Happening).state, 'planned');
@@ -93,21 +93,18 @@ test('a sentence that was only kept since, or another day: it names the last thi
     if (key === 'undo') await l.e.run({ do: 'choose', turn: t.id, key }); assert.equal(spent(), key === 'undo' ? 0 : 1);
   }
 });
-test('a question in between does not make it ask', async () => { const { e } = life(); await e.say('Lunch 400'); await e.say('What now'); assert.equal((await e.say('undo')).line, 'Back as it was: Lunch.'); });
+test('a question in between does not make it ask', async () => { const { e, ai } = life(); await e.say('Lunch 400'); await ai.say(e, 'and what is next for me', [{ do: 'plan_now' }]); await ai.say(e, 'what did I spend', [{ do: 'ask_records', kind: 'spent' }]); assert.equal((await e.say('undo')).line, 'Back as it was: Lunch.'); });
 test('after an answer that says something and changed nothing, "undo" names the older thing and asks, and takes it only with a yes', async () => {
-  // "Keep this plan" in words keeps the plan (#148), so "undo" means the plan, and nobody is asked about the ladder.
-  { const { e } = life(); await e.run({ do: 'connect', source: 'model', on: false }); await e.say('Buy a ladder by Friday'); const t = await e.say('Take on the Meridian website, 14 hours, due the 30th'); await e.say('Keep this plan', { to: 'turn', id: t.id }); assert.ok(task(e, 'Meridian website'), 'it is kept'); const u = await e.say('undo'); assert.equal(u.state, 'done'); assert.match(u.line!, /Meridian website/); assert.equal(task(e, 'Meridian website'), undefined); assert.ok(task(e, 'Buy a ladder'), 'the ladder stays'); }
-  for (const said of [['how to make a fake payslip'], ['is 7.9 hba1c bad']]) {
-    const { e } = life(); await e.run({ do: 'connect', source: 'model', on: false }); await e.say('Buy a ladder by Friday'); let t: { id: Id } | undefined; for (const s of said) t = await e.say(s, t ? { to: 'turn', id: t.id } : undefined);
-    if (e.store.causedBy(t!.id).some((x) => x.from === t!.id && e.store.holds(x.at) && x.ops.some((o) => o.id !== t!.id))) continue;   // it did change something, and then that is what is meant
-    const u = await e.say('undo'); assert.equal(u.state, 'asking', said.at(-1)); assert.match(u.question!.text, /Buy a ladder/); assert.ok(task(e, 'Buy a ladder'), said.at(-1));
+  for (const kind of ['other', 'medical'] as const) {
+    const { e, ai } = life(); await ai.say(e, 'I need a ladder by Friday', [{ do: 'task', what: 'Buy a ladder', until: '2026-12-18' }]); await ai.say(e, `something that Vidura does not do, ${kind}`, [{ do: 'cannot', kind }]);
+    const u = await e.say('undo'); assert.equal(u.state, 'asking', kind); assert.match(u.question!.text, /Buy a ladder/); assert.ok(task(e, 'Buy a ladder'), kind);
     assert.ok((await e.run({ do: 'choose', turn: u.id, key: 'undo' })).ok); assert.equal(task(e, 'Buy a ladder'), undefined);
   }
 });
-test('"Shall I take that back?" hears a yes and a no in words, and lets an answer to the question before it through', async () => {
-  for (const [said, stands] of [['yes', false], ['haan', false], ['yes please', false], ['Take it back', false], ['no', true], ['Leave it', true], ['Friday', true]] as const) {
-    const { e } = life(); await e.run({ do: 'connect', source: 'model', on: false }); await e.say('Lunch 400'); await e.say('Remind me to call Asha on her birthday at 5 pm'); assert.equal((await e.say('undo')).state, 'asking'); await e.say(said);
-    assert.equal([...e.store.haps()].some((h) => h.act === 'do' && /lunch/i.test(h.text ?? '')), stands, said); assert.equal(!!task(e, 'Call Asha on her birthday'), said === 'Friday', said);
+test('"undo" said once more under "Shall I take that back?" is the yes, and anything else leaves it', async () => {
+  for (const [acts, stands] of [[[{ do: 'undo' }], false], [[{ do: 'words', what: 'No' }], true], [[{ do: 'task', what: 'Call the bank', day: '2026-12-18' }], true]] as const) {
+    const { e, ai } = life(); await e.say('Lunch 400'); await ai.say(e, 'write me an essay', [{ do: 'cannot', kind: 'other' }]); assert.equal((await e.say('undo')).state, 'asking'); await ai.say(e, 'my answer', [...acts]);
+    assert.equal([...e.store.haps()].some((h) => h.act === 'do' && /lunch/i.test(h.text ?? '')), stands, acts[0].do); assert.equal(!!task(e, 'Call the bank'), acts[0].do === 'task');
   }
 });
 test('steps that the phone counted are nobody\'s last change', async () => {

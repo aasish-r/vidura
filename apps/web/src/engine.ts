@@ -36,7 +36,9 @@ export async function connect(start: () => Promise<Engine>) {
   if (demoAt === null) void heldBefore().then((yes) => { if (yes) been.value = true; });
   try {
     const e = await start();
-    e.status((s) => { failed.value = false; status.value = s; keepThem(s); }, () => { failed.value = true; });
+    // What was drawn before the records had come is no picture to come back to: it says that they are on their way (issue 182).
+    let whole = false;
+    e.status((s) => { failed.value = false; if (!whole && s.sync === 'synced') { whole = true; last.clear(); } status.value = s; keepThem(s); }, () => { failed.value = true; });
     started(e);
   } catch {
     failed.value = true;

@@ -31,6 +31,7 @@ import { CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts
 import { even, uneven } from './twins.ts';
 import { bothParts, lostParts } from './both-parts.ts';
 import { sameMarks } from './since-said.ts';
+import { REPEATS, repeatWaits, toldByBank } from './bank.ts';
 import { answerBoth, BOTH, bothSaid, gaveWay, saidOnBoth } from './both-said.ts';
 import type { Sql } from './sql.ts';
 import type * as Reading from './reading.ts';
@@ -259,6 +260,8 @@ export function createEngine(given: Options): Host {
    * The coach and the sealed guess (coaching.ts, #128): which line gets a step, and which renewal is asked about. Looked at in the quiet, once a minute and after an answer, and only when a record or
    * the day has changed. They are switched off (`COACH` in opens.ts). Switched on, they are open for whoever has help with choices open: one word of the vault, and no setting.
    */
+  /** For whoever has payments that the bank told of: fetched in the quiet, or with a paper. */
+  let bank: Ctx['bank']; const bankTold = async () => bank ??= await import('./bank-told.ts');
   let coach: Ctx['coach'], coached = ''; const alive = (): boolean => !over && !adrift, mayCoach = (): boolean => o.weighs?.() ?? (!o.joins || (COACH && isOpen('choices', said0())));
   const pace = async (): Promise<void> => {
     if (!alive() || life.store.log.waits) return; if (!mayCoach()) { coached = ''; if (coach) { coach = undefined; refresh(); } return; } const at = `${dayToday(ctx().w)} ${life.store.log.size}`; if (at === coached) return;
@@ -275,7 +278,7 @@ export function createEngine(given: Options): Host {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
     const c: Ctx = { s: store, w, f, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store), ...(leave ? { ring: leave } : {}), ...(where ? { where } : {}) }, ...(o.sql && indexed ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
     const { is, ends } = medicines(c.today); if (is !== 'open') { c.medicines = is; if (ends) c.ends = ends; }
-    if (coach) c.coach = coach;
+    if (coach) c.coach = coach; if (bank) c.bank = bank;
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
@@ -399,7 +402,7 @@ export function createEngine(given: Options): Host {
     const t = new Store(life.store.device, clock); t.restore({ recs: rs.flatMap((r) => life.store.recs.get(r.id) ?? []), regs: [], forgotten: [], seen: [] }); return tooLarge(t.commit(me, rs));
   };
   /** What takes a paper apart asks and files. Fetched when one is handed over, or when one still waits: no other opening pays for it. */
-  let papers: ReturnType<typeof papersOf> | undefined; const paperwork = async () => { if (!o.papers) return undefined; const { papersOf } = await import('./papers.ts'); papers ??= papersOf({ ...(o.labs ? { labs: o.labs } : {}), secrets, over: () => over, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, tooLong, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] }); return papers; };
+  let papers: ReturnType<typeof papersOf> | undefined; const paperwork = async () => { if (!o.papers) return undefined; const [{ papersOf }] = await Promise.all([import('./papers.ts'), bankTold()]); papers ??= papersOf({ ...(o.labs ? { labs: o.labs } : {}), secrets, over: () => over, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, tooLong, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] }); return papers; };
   const beside = besideOf({ clock: o.clock, ctx: () => ctx(), change: (work) => change(work) });
   const onShow = new Set<Id>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -467,6 +470,7 @@ export function createEngine(given: Options): Host {
       }
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
         if (cmd.key === BOTH) return change(() => answerBoth(ctx(), cmd.paper, cmd.option));
+        if (cmd.key === REPEATS) { const { answerRepeat } = await bankTold(); return change(() => answerRepeat(ctx(), cmd.paper, cmd.option)); }
         if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
         if (cmd.key === VERSIONS) return change(() => { const c = ctx(), rs = settled(c, cmd.paper, cmd.option); if (!rs.length) return { ok: false }; const ch = c.s.commit(me, rs); return { ok: true, change: ch.at }; });
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
@@ -597,7 +601,7 @@ export function createEngine(given: Options): Host {
   };
   /** So is a paper that was shared and not filed. */
   const wakeAll = () => { for (const p of papers?.wake() ?? []) busy(p); }, readShared = () => { if (papers) wakeAll(); else if (o.papers && o.sql && kept<Shared[]>(o.sql, 'shared')?.length) busy(paperwork().then(() => { if (!over) { wakeAll(); refresh(); } }, () => { /* it is asked for again at the next opening */ })); };
-  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(met);
+  ruled(); if (o.shown) void o.shown.then(() => { if (!over) tidy(); }); else tidy(); busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(() => { if (!over && !bank && repeatWaits(ctx())) busy(bankTold().then(() => { if (!over) refresh(); }).catch(() => { /* the next opening asks again */ })); }); later(met);
   const hasPlace = (): boolean => hasSlot('me');
   /** The keys are fetched after the first page is drawn, and nothing waits for them. */
   const wake = async (): Promise<void> => {
@@ -607,8 +611,8 @@ export function createEngine(given: Options): Host {
   };
   /** The other pages, and what looks things up, come in the quiet after the first day, so that whoever loses the connection a minute later can open them all the same. What did not come is asked for again when the app wakes, or when a page needs it. */
   const ahead = async (): Promise<void> => { if (over) return; await Promise.allSettled([mustCome('week') ? comes() : undefined, labsLack('track', ctx()) ? labsCome() : undefined, import('./look-up.ts')]); };
-  /** The files that a page needs and that are not here: its own, and those for the values of a lab where there are any. */
-  const lacks = (view: Parameters<typeof mustCome>[0]): Promise<unknown> | undefined => { const all = [...(mustCome(view) ? [comes(view)] : []), ...(labsLack(view, ctx()) ? [labsCome()] : [])]; return all.length ? Promise.all(all) : undefined; }; const labsIn = () => { if (!over) later(refresh); }; onLabs.add(labsIn);
+  /** The files that a page needs and that are not here: its own, those for the values of a lab where there are any, and for every entry the question about one that the bank told of. Without that last one it is drawn and asks nothing. */
+  const lacks = (view: Parameters<typeof mustCome>[0]): Promise<unknown> | undefined => { const all = [...(mustCome(view) ? [comes(view)] : []), ...(labsLack(view, ctx()) ? [labsCome()] : []), ...(view === 'entries' && !bank && toldByBank(ctx()) ? [bankTold().catch(() => undefined)] : [])]; return all.length ? Promise.all(all) : undefined; }; const labsIn = () => { if (!over) later(refresh); }; onLabs.add(labsIn);
   const host: Host = {
     async ready(breath) {
       // A sentence that is being read needs the thread more than this does.

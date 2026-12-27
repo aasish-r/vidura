@@ -108,7 +108,7 @@ export function withAmount(es: Effect[], n: number): Effect[] | undefined {
 const FIELDS: Record<string, (v: unknown, c: Ctx) => boolean> = {
   name: (v) => typeof v === 'string' && !!v.trim(), text: (v) => typeof v === 'string', minutes: (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 1440,
   due: (v) => v === null || (!!v && typeof v === 'object' && isDay((v as { day?: unknown }).day)), day: isDay, amount: (v) => Number.isInteger(v) && (v as number) > 0,
-  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && c.s.find(v)?.line?.kind === 'spend', givesWay: (v) => v === true,
+  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && (c.s.find(v)?.line?.kind === 'spend' || v === 'gift' || v === 'shopping'), givesWay: (v) => v === true,
 };
 /** This fund gives way from now on, and no other one in its currency. Empty: it is no fund that could, or it does already. */
 export function marked(c: Ctx, id: Id): Thing[] {
@@ -133,6 +133,9 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
   const { minutes, ...words } = plain as { minutes?: number; text?: string }; let effects = amount === undefined ? h.effects : withAmount(h.effects, amount); if (!effects) return undefined;
+  // What an entry was for, tapped. One of the bank's teaches the shop as well (#128). Any other is found again by its name, the next time (lastTime in packages/money).
+  if (into && c.bank && h.via === 'read' && Object.keys(set).length === 1) { const unit = spent(h)?.unit, next = unit ? c.bank.taught(c, h, unit, into) : []; return next.length ? next : undefined; }
+  if (into && !c.s.find(into)) return undefined;
   if (into) { const from = spent(h)?.into; if (!from) return undefined; effects = effects.map((e) => e.thing === from ? { ...e, thing: into } : e); }
   const at = h.when.start?.slice(11); return [{ ...h, ...words, effects, when: { ...h.when, ...(day ? { day, ...(at ? { start: wall(day, at) } : {}) } : {}), ...(minutes ? { minutes } : {}) } }];
 }

@@ -81,6 +81,7 @@ export const LINES = table({
   slept: { en: 'Noted. Slept {from} to {to}.', hi: 'Likh liya. Neend {from} se {to}.' },
   alsoKept: { en: 'The rest is kept.', hi: 'Baaki sab rakh liya.' },
   planSpent: { en: '{amount} for {plan}, {day}.', hi: '{plan} ke liye {amount}, {day}.' },
+  bankHasIt: { en: 'The bank has it already, with {amount}. It stands once.', hi: 'Bank ne yeh pehle hi bataya hai, {amount}. Yeh ek hi baar likha hai.' },
   whichPlan: { en: 'What was {amount} for?', hi: '{amount} kis ke liye tha?' },
   planSoFar: { en: '{sums} for {plan} so far.', hi: '{plan} ke liye ab tak {sums}.' },
   onlyTold: { en: 'I count only what you told me.', hi: 'Sirf wahi gina gaya jo aapne bataya.' },
@@ -437,7 +438,6 @@ export const LINES = table({
   dayBack: { en: 'One thing matters this week, {thing}, {when}. The rest can wait.' },
   dayBackOnly: { en: 'One thing has a date this week, {thing}, {when}.' },
   dayBackSome: { en: '{n} things have a date this week. The first is {thing}, {when}.' },
-  dayBad: { en: 'Kept. Tomorrow has nothing before {time}.' },
   sundayPlaceOne: { en: '{thing} has no day. Shall I place it{, address}?' },
   sundayPlace: { en: '{n} things have no day. Shall I place them{, address}?' },
 
@@ -446,7 +446,6 @@ export const LINES = table({
   firstMoney: { en: '{amount}, {kind}, today. I will say where the month went once there is a month.' },
   count: { en: '{n} since {day}.' },
   body: { en: '{value} on {day}. {before} in {month}.' },
-  moneyReturned: { en: 'The {thing} payment was returned today.' },
 
   // ---- The bell
 

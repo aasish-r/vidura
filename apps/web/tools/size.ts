@@ -64,6 +64,7 @@ const PARTS: Part[] = [
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [GATE] },
   { what: 'a tablet that is wanted beside a no', when: 'when a medicine is refused and nothing would ring', is: /^beside-a-no-/, most: 5_000, without: [GATE] },
   { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [GATE] },
+  { what: 'one tablet in the place of another', when: 'when a sentence with a word of change or a no names two', is: /^in-place-of-/, most: 12_000, without: [GATE, 'a medicine and an hour, taken apart', 'what stops a medicine'] },
   { what: 'what a wish needs', when: 'with the first sentence', is: /^wish-/, most: 50_000 },
   { what: "all of today's tablets", when: 'when that is the answer to the question', is: /^todays-/, most: 3_000, without: [GATE, DOSE] },
   { what: 'a sentence that waited', when: 'when it is read once more', is: /^again-/, most: 4_000, without: [GATE, DOSE] },

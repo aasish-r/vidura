@@ -54,7 +54,7 @@ test('it is made in pieces, a stop loses one of them, and what is saved, taken a
 });
 test('a record that only this version can read comes into the index, and a new device has nothing to make again', () => {
   const fresh = nodeSql(); load(fresh, () => 1, () => 'a'); assert.equal(current(fresh), true);
-  const sql = old(); sql.transaction([{ sql: "UPDATE kept SET v = '\"1.0\"' WHERE k = 'rules'" }, { sql: "INSERT OR REPLACE INTO kept VALUES ('rules', '\"1.0\"')" }, { sql: "DELETE FROM words WHERE rowid = (SELECT n FROM rec WHERE id = 'zk5')" }]); assert.equal(current(sql), false);
+  const sql = old(); sql.transaction([{ sql: `UPDATE kept SET v = '"${RULES}.0"' WHERE k = 'rules'` }, { sql: `INSERT OR REPLACE INTO kept VALUES ('rules', '"${RULES}.0"')` }, { sql: "DELETE FROM words WHERE rowid = (SELECT n FROM rec WHERE id = 'zk5')" }]); assert.equal(current(sql), false);
   const life = load(sql, () => 1, () => 'a'); for (const _ of remaking(sql, () => life.store)); assert.ok(indexed(sql, fold('Kiran')).includes('zk5')); assert.equal(current(sql), true);
 });
 test('a search over the name of a shop finds all of it while the index is not made', async () => {

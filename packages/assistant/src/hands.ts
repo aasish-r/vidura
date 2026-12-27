@@ -31,7 +31,7 @@ export interface Me extends Known {
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   noMedicines?: true;             // medicines are not open for this person: none is taken in, and none is marked (not-ready.ts)
   plans?: Named[];               // their goals and projects, and work that was taken on, that are not done. Never sent: code asks which one a sum was for
-  last?: Named & { /** The last sentence set up this one medicine, and no other. */ fresh?: true; text: string; once?: Id; in?: string; plan?: true };   // what the last sentence changed, and how it was confirmed. `in`: the currency of a payment, which a correction without one keeps. `plan`: it hangs on one. `once`: today's dose alone, where the medicine itself is as it was
+  last?: Named & { /** The last sentence set up this one medicine, and no other. */ fresh?: true; text: string; rings?: 'hour' | 'day'; once?: Id; in?: string; plan?: true };   // what the last sentence changed, and how it was confirmed. `in`: the currency of a payment, which a correction without one keeps. `plan`: it hangs on one. `once`: today's dose alone, where the medicine itself is as it was. `rings`: it has an hour before which one can be reminded, or only a day
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */
@@ -44,6 +44,8 @@ export interface Me extends Known {
   doseDay?: Day;                 // the day they meant with "did I take it", when they were asked
   inCare?: true;                 // the care page is showing
   looks?: true;                  // said on the page of an open look ahead, where it was asked what else is promised
+  whole?: true;                  // how long before was looked at already: the sentence is read as it stands
+  reminded?: number;             // they asked to be reminded so many minutes before, and those words were read already (ahead.ts)
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   unweighed?: true;              // help with choices is not open to this person: no model is asked about one, and nothing is held against anything
   chosen?: { name: string; tel: string };

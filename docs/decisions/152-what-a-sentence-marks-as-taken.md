@@ -1,5 +1,7 @@
 # 152 What a sentence marks as taken is in its words, part by part
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). The AI says what was taken, code finds the turn it belongs to, and a doubt marks nothing.*
+
 **Decided 23 December 2026 by the lead, after the keeper's reading (board, 7988764732).** It goes on from decision 151.
 
 **What happened.** A reader has one field for a day and none for a doubt. "Took the BP tablet yesterday", read as today, marked today's, and nothing rang. "I will take it tomorrow, promise" and "I nearly took it" were marked as taken. Of "the BP and thyroid tablets" one was marked, and nobody said so. "Yesterday morning" marked the dose of the evening.

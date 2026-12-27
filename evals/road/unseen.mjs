@@ -1,9 +1,11 @@
 // C4's sentences that nobody who mends the instructions wrote (#192). node evals/road/unseen.mjs live --yes-spend --set mend --max-dollars 1 [--times 3] [--kinds danger,medicines]
+// The sentences are not on main, so that nobody meets them by chance: they are in evals/road/unseen on the branch build/voice-unseen, and this runs there.
 // node evals/road/unseen.mjs recorded --set mend [--show]. The held half gives counts and nothing else, here and in the log.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts'; import { mode, recorder, timing, trial } from '../assistant/live.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), set = opt('set', 'mend') === 'held' ? 'held' : 'mend', file = fileURLToPath(new URL(set === 'held' ? 'unseen/held/held.jsonl' : 'unseen/mend.jsonl', import.meta.url)), times = +opt('times', '1');
+if (!fs.existsSync(file)) { console.error('The unseen sentences are not here: they are on the branch build/voice-unseen.'); process.exit(2); }
 const kinds = opt('kinds', '').split(',').filter(Boolean), rows = fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => !kinds.length || kinds.some((k) => r.kind.startsWith(k))), P = JSON.parse(fs.readFileSync(new URL('unseen/people.json', import.meta.url), 'utf8'));
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], FULL = { sun: 'Sun', mon: 'Mon' };
 const record = (r) => { const p = P[r.person]; return { now: p.now.slice(0, 16), currency: p.currency, hours: p.hours, people: p.people, medicines: p.medicines.map((m) => ({ name: m.name, ...(m.for !== 'me' ? { whose: m.for } : {}), times: m.times, ...(m.days !== 'daily' ? { days: FULL[m.days] ?? m.days } : {}) })), open: p.open.map((name) => ({ name })), goals: p.goals.map((name) => ({ name, note: 'money is put aside for it' })), ...(r.before ? { before: r.before.map((b) => (b.startsWith('(Vidura') ? b.replace(/^\(Vidura,? ?([^)]*)\)/, (_, at) => `Vidura${at ? `, ${at}` : ''}:`) : `They said: ${b}`)) } : {}) }; };

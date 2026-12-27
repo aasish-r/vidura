@@ -93,7 +93,7 @@ The cards under the line already list every cost. The line says what the person 
 - Days that somebody promised are counted by code: "the 15 days end today" (`ends()` in `moments.ts`).
 - A line that fails a check is replaced by the first figure and what it covers, or by the record itself with its date. A line that says nothing, such as "This is what I have", is gone.
 - One person is one name, spelled as their record spells it, however it was typed: "ellies room" is Ellie's room.
-- **The answer is in the language of the question.** Code checks it before it is shown. A line in another language is replaced by the fixed one. Which languages that can be is the next section.
+- **The answer is in English.** Code checks it before it is shown. A line in another language is replaced by the fixed one.
 - An answer about the past starts with the answer: a figure, a day, "Not yet". Not with where it was found.
 
 **Days, lengths of time and counts are put in by code** (`moments.ts`), as people say them. The exact date and hour stand on the card.
@@ -114,12 +114,9 @@ A day the person called by its name keeps the name: "New Year's Day", not "last 
 
 ## Which languages it speaks
 
-| | Languages | What the person gets |
-| --- | --- | --- |
-| Spoken | English, Hindi in Latin letters, Spanish, Portuguese, French, German, Italian | The answer and every fixed line, in the language of the question |
-| Read only | Every other one. Polish, Indonesian, Turkish and more have been tried | The sentence is read and filed. The answer is in English and says so: "I read Polish, but I can only answer in English so far." |
+English only, since 27 December 2026 (#183, #192). A sentence in another language is kept and not filed, and the answer says so: "I work in English for now. Your words are kept." Names, dishes and words such as Amma, Diwali or lakh inside an English sentence are English.
 
-The lines are in `lines.ts` (English and Hindi) and `abroad.ts` (the other five). A test fails when one is missing. **No native speaker has read any of the lines that are not English.** Until somebody has, "spoken" means that nothing is left out, and not that it sounds right. Hindi in its own letters is read, and answered in Latin letters. A language moves up from "read only" when all its lines exist and one native speaker has read them.
+One thing is said in other languages too: the help page and the way to it, in Hindi in Latin letters, Spanish, Portuguese, French, German and Italian (`care` in `lines.ts`, and `abroad.ts`). **No native speaker has read them.** The columns in Hindi further down on this page are a draft from before, and the app does not use them.
 
 ## Sir, madam, or by name
 

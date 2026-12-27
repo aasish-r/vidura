@@ -1,5 +1,7 @@
 # 214. English only for now, and danger in every language
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). It says itself when a sentence is not in English (`foreign`), and `other-tongue.ts` and `elsewhere.ts` are gone.*
+
 27 December 2026 · team W1 · the owner's order, #183: "Use english for both input and output first. Then we can add other languages later as needed."
 
 **The rule.** One switch, `english.only` in `packages/assistant/src/tongues.ts`. With it on, every answer is in English. A sentence that is clearly in another language is kept word for word, makes nothing and moves nothing. The answer says so: "I work in English for now. Your words are kept in Notes." Of a tablet it adds: "Nothing about a medicine was changed."

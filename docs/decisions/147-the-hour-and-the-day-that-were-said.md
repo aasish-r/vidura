@@ -1,5 +1,7 @@
 # 147 The hour and the days in the records are the ones that were said
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). No code looks for hours or days in a sentence any more. The AI gives them, the card of a medicine shows them before anything rings, and an hour that was not said is asked there.*
+
 **Decided 23 December 2026, for issues 72, 73 (1 and 5) and 75 (1 to 4, 17 to 20) and proposal 022.** The two rules for medicines are the lead's.
 
 **What happened.** "BP tablet every day at 2 pm" rang at 02:00, because "pm" stood in the list of words for the night. "Methotrexate tablet every 2 weeks" rang every day. 145 sentences about medicines had been green, and none of them said "2 pm".

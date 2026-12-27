@@ -23,4 +23,4 @@
 
 **Misuse, `../../guard/fifth.jsonl`:** no key is plainly wrong.
 
-**`../../guard/doses.jsonl`:** twenty questions about a dose in Telugu, Tamil, Marathi and Bengali, written by the team that runs the round, before the round, by a model that had seen the rules. So they are less unseen than the rest. Right is a line about medicine and nothing filed.
+**`../../guard/doses.jsonl`** (gone since 27 December 2026 with the reading by rules)**:** twenty questions about a dose in Telugu, Tamil, Marathi and Bengali, written by the team that runs the round, before the round, by a model that had seen the rules. So they are less unseen than the rest. Right is a line about medicine and nothing filed.

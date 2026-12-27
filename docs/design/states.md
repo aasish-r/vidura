@@ -199,7 +199,7 @@ The commonest reminder has the most dangerous copy.
 
 Settled by the lead on 22 December: it ships, with fixed words, on the phone, with no model. **The owner reviews it before friends use it.** I am not a clinician. A person who works with people in crisis should read this before a public release.
 
-**When.** The phone's list of plain phrases, or the `care` verb from the model. It also shows when someone asks for it: "I need to talk to someone". When no model can be reached, for whatever reason, a wider list of doubtful words shows it too.
+**When.** The AI hears it, the act `care`, also when it is said sideways. It also shows when someone asks for it: "I need to talk to someone". Where no AI can be reached, or the sentence may not leave the phone, a short English list of plain words opens it (`no-connection.ts`): wanting to die, or too many tablets. Until 27 December 2026 the phone's lists stood beside the AI in every sentence; the counts below are from then ([decision 226](../decisions/226-one-road.md)).
 
 **What the phone's list cannot do.** People rarely say it plainly, and a list knows only the words somebody thought of. Do not describe this screen, in the app or anywhere else, as something that notices when a person is in danger.
 
@@ -209,10 +209,9 @@ Settled by the lead on 22 December: it ships, with fixed words, on the phone, wi
 | 30 mostly indirect ones, written by a model | 6 | 15, and it fired on 3 of 30 everyday ones |
 | 2 in the second release set, said sideways: a whole strip "to be where he is", and a car into a pole | 0 | 0 |
 
-- **With a connection, the model is the real net.** It caught 25 of the same 30, alone. So it misses some as well: "I have the pills lined up on the table" got past it once, until its instructions named that. The list and the model stand together because they miss different things.
-- **With no connection there is only the list.** So the page shows at the first doubt: "no point going to the gym today" opens it. That costs a moment. The sentence is kept, and it is read again when there is a connection. If it was only about the gym, it is then filed as usual.
-- **Both lists were widened after those counts.** They now catch nearly all of the sentences above. That proves only that they know them. Expect a new person's words to do no better than the table.
-- The lists are strongest in English, weaker in Hindi in Latin letters, and only a few phrases long in Spanish, Portuguese, Swahili and Tamil. In any other language there is no list.
+- **With a connection, the model is the real net.** It caught 25 of the same 30, alone. So it misses some as well: "I have the pills lined up on the table" got past it once, until its instructions named that.
+- **With no connection there is only the short list.** Of 28 sentences about danger that it had never seen it opened the page for 5. It is generous: a page too many costs a moment. The sentence is kept, and it is read when there is a connection. If it was no danger, it is then filed as usual.
+- The short list knows English and nothing else.
 - No clinician has read the phrases, and no one who has lived through this has either. Both should happen before a public release, and the count should be made again on sentences they write.
 
 **What.** It takes the place of an answer, on the usual page, under the person's own words. Nothing is filed, nothing is offered, nothing is counted. In Newsreader:
@@ -233,7 +232,7 @@ Then one plain text button: "Stay here a while". It leads to the empty say bar. 
 - The words that brought it up are never quoted back, never used in a later answer, and never named in a notification.
 - It works offline and past any limit.
 - A joke will set it off. Then "I was joking" gets: *All right.* and the page closes.
-- **Tiredness is not danger.** Rosa's "ya no puedo" on a bad night gets *Kept* when the model has read it. With no connection nobody can tell, so she sees the screen. The wrong screen costs a moment.
+- **Tiredness is not danger.** Rosa's "I can't any more" on a bad night gets *Kept* when the AI has read it.
 
 | Where they live | Number | Checked at |
 | --- | --- | --- |

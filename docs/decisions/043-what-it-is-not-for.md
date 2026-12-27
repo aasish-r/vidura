@@ -1,5 +1,7 @@
 # 043: What Vidura is not for is kept by code first
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). So the second layer, the lists of the device, is gone, and what is declined is decided by the instructions of the AI. Of `guard.ts` what looks over a line before it is shown stays. What holds today stands in [guardrails.md](../guardrails.md).*
+
 **G1, 22 December 2026.** Builds [guardrails.md](../guardrails.md).
 
 **Choice.** Three layers, in this order.

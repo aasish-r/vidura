@@ -1,5 +1,7 @@
 # 207 · A day is one that was said, or it is asked
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). It files what is clearly the likeliest, with Undo, and asks only where the wrong day would hurt.*
+
 25 December 2026 · team PL1, issue 130, on the lead's word: the English ways first, and no guess
 
 **The rule.** Vidura files a thing for a day only when the words say that day. Two readings are one question with a button for each. A day that only the person knows is asked.

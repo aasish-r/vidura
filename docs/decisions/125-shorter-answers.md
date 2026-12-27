@@ -1,5 +1,7 @@
 # 125: The reader leaves out what was not said
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). The job `understand` that this is about is gone. The new one, `act`, leaves out what was not said from the start.*
+
 **M1, 22 December 2026. It ships since that day, by the lead,** after the unseen set. The words of the prompt are V4's. The bar is in [120](120-the-exam-for-a-cheaper-answer.md).
 
 **The idea.** Every act comes back with nine fields, and most of them are empty. In the short form the reader leaves out what was not said, and `unsure` when nothing is. The relay puts the empty fields back before it answers, so the agreement with the phone (`understand` 4) stays as it is and no app notices. Same model, same effort. The exact change is `short` in `evals/assistant/ways.mjs`: the schema, the six examples, two half sentences and one line at the end.

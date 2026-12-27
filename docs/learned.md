@@ -27,7 +27,7 @@ How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/le
 | `tools/team/faults`, asked for by `tools/team/push` | Plays all planted faults on what a branch has touched, everybody's | Asked for by the lead on 26 December. Played on the two joins of that night that had brought real faults: 6 of 695 unnoticed for the first, in 13 minutes, and for the second the very one behind which its fault stood. Both would have been refused | 26 Dec 2026, by L1 |
 | `tools/safe/clocks.ts`, in `npm run lines`, and `tools/safe/own-time.ts` | Names a test that judges by the clock on the wall and does not say what it waits for; and a way to measure that a coarse clock can carry | Round 15: on `main` 83e67c28 it names all 17 such lines in eleven files, the one of `leans.test.ts` that had just been mended among them. Four planted faults | 26 Dec 2026, by L1 |
 | `tools/safe/slashes.ts`, in `npm run lines` | Names code that stands behind a remark on the same line and never runs | Asked for by the lead (proposal 086). Round 15: in 1,029 files on `main` 9818388b it names the architect's two lines and nothing else. Two planted faults | 26 Dec 2026, by L1 |
-| `tools/safe/borrowed.ts`, in `same-sentences.mts` | Refuses to compare two versions when one has borrowed the other's packages | Round 15: 1dc6e481 beside today, 347 sentences: 6 differ with its own packages, 5 with borrowed ones. The one that was hidden is a question about a medicine that rang at two in the night. A planted fault | 26 Dec 2026, by L1 |
+| `tools/safe/borrowed.ts`, in `same-sentences.mts`. Both went on 27 December with the reading by rules (#192) | Refuses to compare two versions when one has borrowed the other's packages | Round 15: 1dc6e481 beside today, 347 sentences: 6 differ with its own packages, 5 with borrowed ones. The one that was hidden is a question about a medicine that rang at two in the night. A planted fault | 26 Dec 2026, by L1 |
 
 ## Thrown out
 
@@ -327,7 +327,7 @@ Asked for by the lead: the handbook on `main`, the standing roles as agents, a c
 | Two suites on one port turn each other red (22nd), a server left behind keeps the next one out (23rd) | mended: `tabs`, `apple` and `papers` take any free port. The walk's own ports stay fixed |
 | Two sessions mend the same thing, at least eight times | rule in `AGENTS.md` |
 | A branch is joined by its name and had moved | rule in `AGENTS.md` |
-| A change to the reader breaks sentences that no test holds. The script for it was there, and no page named it | rule in `AGENTS.md`: `tools/read-both.ts` |
+| A change to the reader breaks sentences that no test holds. The script for it was there, and no page named it | rule in `AGENTS.md`: `tools/read-both.ts`. Over since 27 December: only the AI reads (#192) |
 | The owner's sentence was one that nobody had thought of | rule in `AGENTS.md`: it becomes a test, word for word |
 | The owner could not follow the board | rule in `AGENTS.md`, page: `handbook/tickets.md` |
 | Work lay in 325 branches, issues stayed open, everybody waited for one word | rules by the lead in `AGENTS.md`; role `unblocker` looks after it |

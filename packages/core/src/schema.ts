@@ -91,6 +91,7 @@ export interface Thing extends Base {
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;
+    /** Vidura answered it by itself, after a yes to that. Answered by the person all the same: they took it back. */ auto?: true; /** Asked although Vidura need not. */ checked?: true;
     yesOf?: Id[] };              // everyone whose yes it needs. Each yes is a happening (act 'answer') by that person
 }
 

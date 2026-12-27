@@ -3,7 +3,6 @@
 // The leave is in no record, in no storage and in no message to our server. It stays in this file for as long as one reading takes.
 import { signal } from '@preact/signals';
 import type { Command, Done, Engine } from '@vidura/engine';
-import { LEAVE } from '@vidura/money/leave';
 import { arrived } from './arrival.ts';
 import { M } from './mail-copy.ts';
 import { client } from './mail-on.ts';
@@ -20,17 +19,17 @@ const fresh = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8
 
 /** Off to Google. `stop`: only to give the leave back, and Google shows no page for that. */
 export async function toGoogle(how: How): Promise<void> {
-  const state = fresh(); sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now() } satisfies Asked));
+  const { LEAVE } = await import('@vidura/money/gmail'), state = fresh(); sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now() } satisfies Asked));
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: client, redirect_uri: `${location.origin}/m`, response_type: 'token', scope: LEAVE, state, ...(how === 'stop' ? { prompt: 'none' } : {}) })}`);
 }
 
 /** What Google sent back, if this window asked for it a moment ago. A page that sends somebody here with an answer of its own finds no question that fits. A question is good for one answer. */
-function answer(): { how: How; leave?: string; line?: string } | undefined {
+async function answer(): Promise<{ how: How; leave?: string; line?: string } | undefined> {
   const said = arrived.mail; delete arrived.mail; if (said === undefined) return undefined;
   let asked: Asked | undefined; try { asked = JSON.parse(sessionStorage.getItem(ASKED) ?? 'null') as Asked ?? undefined; sessionStorage.removeItem(ASKED); } catch { /* then nobody asked */ }
   const g = new URLSearchParams(said), one = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''), age = asked ? Date.now() - asked.at : NaN;
   if (!client || !asked?.state || one('state') !== asked.state || !(age >= 0 && age <= OLD)) return { how: 'read', line: M.notAsked };
-  const { how } = asked; if (g.has('error') || !one('access_token')) return { how, line: g.get('error') === 'access_denied' ? M.refused : M.failed };
+  const { how } = asked, { LEAVE } = await import('@vidura/money/gmail'); if (g.has('error') || !one('access_token')) return { how, line: g.get('error') === 'access_denied' ? M.refused : M.failed };
   // The leave is the one that was asked for: no less, no more and no other. Less is a box that was not ticked.
   if (one('scope') !== LEAVE || one('token_type').toLowerCase() !== 'bearer') return { how, line: M.notGiven };
   return { how, leave: one('access_token') };
@@ -43,9 +42,9 @@ export function after(): void {
 }
 
 const plain: RequestInit = { credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };
-let back: ReturnType<typeof answer>;
+let back: Awaited<ReturnType<typeof answer>>;
 /** Google said no, or nobody had asked. Then this page has nothing to do, and is loaded afresh before the engine has begun. `first`: what the page was fetching already, which must not be cut off. */
-export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (!back || back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); await new Promise(() => {}); }
+export async function turnedAway(first: Promise<unknown>): Promise<void> { back = await answer(); if (!back || back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const a = back; back = undefined; if (!a?.leave) return; go({ to: 'reads' }, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;

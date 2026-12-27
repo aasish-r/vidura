@@ -4,7 +4,6 @@
     "./thread": "./src/thread.ts",
     "./unsorted": "./src/unsorted.ts",
     "./gmail": "./src/gmail.ts",
-    "./leave": "./src/leave.ts",
     "./pdf-thread": "./src/pdf-thread.ts",
     "./fixtures": "./test/make/index.ts" },
   "dependencies": { "@vidura/core": "*", "pdfjs-dist": "6.5.438" } }

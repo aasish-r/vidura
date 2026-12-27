@@ -77,6 +77,8 @@ export interface Vault {
   odd(): { id: string; at: number }[];
   /** The server has answered, and nothing is being asked now: what others wrote up to then is here. */
   heard(): boolean;
+  /** How many changes made here the server does not have yet. */
+  unsent(): number;
 }
 interface Around { /** The connection is back, or this device has just come in. */ up?(): void; sql?: Sql; clock(): number; life(): Life; refresh(): void; /** Write what the records took in, and these, in one transaction. */ land(more: Statement[]): void }
 
@@ -158,6 +160,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     async remind(what) { const r = await account.call('remind', what); return 'no' in r ? undefined : r.waits; }, async pushKey() { const r = await account.call('pushKey', {}); return 'no' in r ? undefined : r.key; }, async reach(url) { return !('no' in await account.call('endpoint', { url })); },
     files() { open(); return { sync: sync!, account }; },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
+    unsent: () => sync?.waiting ?? 0,
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); }, end() { over = true; hush(); loop?.stop(); },
     send: (changes) => (sync && changes.length ? send(changes) : []),

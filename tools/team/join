@@ -1,0 +1,24 @@
+#!/bin/sh
+# tools/team/join <test files>      takes in the newest main, looks at the merge, and pushes. When main has moved on meanwhile it begins again, three times.
+#
+# It plays: `npm run quick`, the tests you name (those nearest to your piece), and the planted faults that have to be green before a push. It stops at the first red and at every clash, and pushes nothing then.
+# It does not take the place of the whole run on your own branch. `main` moved on three times under each of two joins on 27 December, and each time the same five commands were typed again.
+set -u
+cd "$(git rev-parse --show-toplevel)" || exit 2
+[ $# -gt 0 ] || { echo "tools/team/join <test files>: name the tests nearest to your piece"; exit 2; }
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Changes that are in no commit. Nothing was done."; exit 2; }
+for try in 1 2 3; do
+  git fetch --quiet origin main || { echo "main could not be fetched."; exit 2; }
+  if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+    git merge --quiet --no-edit FETCH_HEAD || { git merge --abort; echo "A clash with main. The merge was taken back; put it together by hand and come back."; exit 3; }
+    echo "main $(git rev-parse --short FETCH_HEAD) is in"
+  fi
+  npm run --silent quick > /tmp/join-quick.$$ 2>&1 || { tail -30 /tmp/join-quick.$$; rm -f /tmp/join-quick.$$; echo "quick is red. Nothing was pushed."; exit 1; }
+  rm -f /tmp/join-quick.$$
+  node --test --test-reporter=dot "$@" || { echo "A test near your piece is red. Nothing was pushed."; exit 1; }
+  tools/team/faults || { echo "Planted faults are red. Nothing was pushed."; exit 1; }
+  tools/team/push; code=$?
+  [ $code -eq 3 ] || exit $code
+  echo "main moved on meanwhile: once more"
+done
+echo "main moved on three times. Nothing was pushed."; exit 3

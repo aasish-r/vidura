@@ -3,6 +3,7 @@ import type { OwnLock } from './own-lock.ts';
 import { canon, type Id } from '@vidura/core';
 import type { Command, Engine, Go, Status, Turn, ViewName } from './api.ts';
 import type { KeyStep } from './keys.ts';
+import type { GroupStep } from './views/groups.ts';
 import type { Bytes, Fact } from './phone.ts';
 
 /**
@@ -34,7 +35,7 @@ export type Ask =
   | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'stop'; n: number }
   | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
   | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
-  | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true | 'cancelled'; lock?: 'yes' | 'no' | 'none' }
+  | { k: 'groups'; n: number; s: GroupStep } | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true | 'cancelled'; lock?: 'yes' | 'no' | 'none' }
   | { k: 'sqlite'; module?: WebAssembly.Module } | { k: 'open'; with: Start } | { k: 'front'; at: number } | { k: 'away' };
 export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: number; turn: Turn } | { k: 'back'; n: number; out: unknown } | { k: 'fault'; n: number; what: string }
   /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
@@ -91,7 +92,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
   const move = (to: Port | undefined, untouched = false) => {
     port = to; heard = false; dead = undefined; ahead = undefined;
     // A command that was under way may have been written or not, so it is not sent twice. A sentence has an id, and the same id is one sentence.
-    for (const [k, w] of waits) if (!untouched && w.sent && (w.ask.k === 'run' || w.ask.k === 'keys' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
+    for (const [k, w] of waits) if (!untouched && w.sent && (w.ask.k === 'run' || w.ask.k === 'keys' || w.ask.k === 'groups' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
     if (!to) return;
     to.addEventListener('message', hear(to)); to.start?.();
     for (const { ask } of draws.values()) to.postMessage(ask);
@@ -118,6 +119,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
     once: (view, input) => ask((k) => ({ k: 'once', n: k, view, input })),
     run: (c) => ask((k) => ({ k: 'run', n: k, c })),
     keys: (s) => ask((k) => ({ k: 'keys', n: k, s })),
+    groups: (s) => ask((k) => ({ k: 'groups', n: k, s })),
     say: (text, here, onStep, id) => ask((k) => ({ k: 'say', n: k, text, ...(here ? { here } : {}), ...(id ? { id } : {}) }), onStep),
   };
 }
@@ -133,7 +135,7 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
   const locks = new Map<number, (s: 'yes' | 'no' | 'none') => void>();
   const seed = (which: 'vault' | 'sealed', keep?: Uint8Array) => new Promise<Uint8Array | null>((yes, no) => { const n = ++asked; seeds.set(n, { yes, no }); tell({ k: 'seed', n, which, ...(keep ? { keep } : {}) }); });
   const tell = (m: Tell) => port.postMessage(m); let shown: Status | undefined;
-  const refuse = (m: Ask) => { if (m.k === 'once' || m.k === 'run' || m.k === 'keys' || m.k === 'say' || m.k === 'take') tell({ k: 'fault', n: m.n, what: 'NotOpen' }); };
+  const refuse = (m: Ask) => { if (m.k === 'once' || m.k === 'run' || m.k === 'keys' || m.k === 'groups' || m.k === 'say' || m.k === 'take') tell({ k: 'fault', n: m.n, what: 'NotOpen' }); };
   const begin = (h: Held) => {
     const draw = (out: unknown) => { const key = canon(out); if (key !== h.last) { h.last = key; tell({ k: 'draw', n: h.ask.n, out }); } }, failed = () => { delete h.last; tell({ k: 'failed', n: h.ask.n }); };
     h.stop = h.ask.k === 'status' ? engine!.status(draw, failed) : h.ask.k === 'agenda' ? engine!.agenda(draw) : engine!.watch(h.ask.view, h.ask.input as never, draw, failed);
@@ -152,6 +154,7 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
     if (m.k === 'once') answer(m.n, engine.once(m.view, m.input as never));
     else if (m.k === 'run') answer(m.n, engine.run(m.c));
     else if (m.k === 'keys') answer(m.n, engine.keys(m.s));
+    else if (m.k === 'groups') answer(m.n, engine.groups(m.s));
     else if (m.k === 'take') { const files = new Map(m.files); answer(m.n, engine.take(m.facts, async (id) => files.get(id) ?? null)); }
     else answer(m.n, engine.say(m.text, m.here, (turn) => tell({ k: 'step', n: m.n, turn }), m.id));
   };

@@ -53,8 +53,8 @@ export interface Phone {
 export type Saved = 'saved' | 'closed' | 'full' | 'stopped' | 'failed' | 'half' | 'cannot';
 /** database: the key of the encrypted database. Left out where the engine keeps its own, as in a browser. */
 export interface Start { opened: Opened; facts: number; database?: Bytes }
-/** How the app came to be open. listen: from the tile, and the microphone is already on. `go` is the agenda's own word, handed back. */
-export type Opened = { by: 'person' } | { by: 'listen' } | { by: 'reminder'; entry: string; go?: string } | { by: 'share' } | { by: 'link'; url: string };
+/** How the app came to be open. listen: from the tile, and the microphone is already on. care: somebody wrote words during a focus that nobody should be left alone with. `go` is the agenda's own word, handed back. */
+export type Opened = { by: 'person' } | { by: 'listen' } | { by: 'reminder'; entry: string; go?: string } | { by: 'share' } | { by: 'care'; words: string } | { by: 'link'; url: string };
 export type Nudge = { is: 'opened'; opened: Opened } | { is: 'facts' };
 
 // ---- keys ----

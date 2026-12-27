@@ -3,7 +3,7 @@ import type { Clock, Day } from '@vidura/core';
 
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
   'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'help', 'cannot', 'foreign', 'care'] as const;
-export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'skip', 'move', 'buy', 'go'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
+export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'skip', 'move', 'buy', 'go'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
 /** `app`: what an app of the phone is to them. */
 const APP: readonly string[] = ['takes', 'useful', 'none'], CANNOT: readonly string[] = KINDS.slice(0, 11);
 /** One act, as the model writes it. Whatever was not said is left out. */
@@ -40,8 +40,14 @@ export function heard(out: unknown, ids: Set<string>): { got: Heard; bad: { act:
   return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
 }
 
-/** A task, an event or a move that may be about a medicine is a medicine, and goes onto the card: only `no` keeps it off. Said for one time, it is for that day alone. */
+/** What each ordinary act is when it carries the sign of a medicine. Nothing about one goes past its own form, whichever verb the model took. */
+const OF_ONE: Partial<Record<Done['do'], Done['do']>> = { task: 'med_set', event: 'med_set', move: 'med_set', correct: 'med_set', drop: 'med_stop', forget: 'med_stop', done: 'med_taken', log: 'med_doubt', remember: 'med_doubt', put_in: 'med_doubt', take_out: 'med_doubt' };
+/** A task or an event that may be about a medicine is a medicine, and goes onto the card: only `no` keeps it off. Said for one time, it is for that day alone. */
 export function asMedicine(a: Done): Done {
+  if (a.id?.[0] === 'M' && OF_ONE[a.do]) {
+    const as = OF_ONE[a.do]!, { time, end: _, ...rest } = a; if (as === 'med_stop' && a.day) return { ...rest, do: 'med_skip', until: a.until ?? a.day, ...(time ? { times: [time] } : {}) }; if (as !== 'med_set') return { ...a, do: as };
+    return { ...rest, do: 'med_set', ...(rest.times ? {} : time ? { times: [time] } : {}), ...(a.day && !a.every && !a.on?.length ? { until: a.until ?? a.day } : {}) };
+  }
   if (!a.medicine || a.medicine === 'no' || !/^(?:task|event)$/.test(a.do)) return a; const { do: _, what, time, who, name, whose, id: __, end: ___, ...rest } = a, of = whose ?? who, once = !a.every && !a.on?.length && a.day ? { until: a.until ?? a.day } : {};
   return { ...rest, do: 'med_set', name: name ?? what ?? '', ...(of ? { whose: of } : {}), ...(rest.times ? {} : time ? { times: [time] } : {}), ...once };
 }

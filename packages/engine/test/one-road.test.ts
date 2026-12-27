@@ -116,3 +116,15 @@ test('hours of work are work because the model says so, and then they stand in t
   for (const [kind, want] of [['work', { told: '6h', usual: '2h' }], [undefined, { told: '6h', usual: '8h' }]] as const) { const l = await life(); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [usual])); await l.say('six hours at the kiln on Friday', [{ do: 'log', what: 'At the kiln', day: '2026-12-25', n: 6, unit: 'h', ...(kind ? { kind } : {}) }]);
     const k = (await l.e.once('time', {})).week.kinds, of = (is: string) => k.find((x) => x.is === is)?.text; assert.deepEqual({ told: of('told'), usual: of('usual') }, want); assert.equal(l.haps().some((h) => h.job), !!kind); }
 });
+test('nothing with the sign of a medicine goes past its card, whichever verb the model took', async () => {
+  const set = async () => { const l = await life(), t = await l.say('telma 4 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] }); return l; };
+  for (const [act, how] of [[{ do: 'correct', time: '17:00' }, 'change'], [{ do: 'move', time: '17:00' }, 'change'], [{ do: 'task', what: 'Telma', time: '17:00', medicine: 'no' }, 'change'], [{ do: 'drop' }, 'end'], [{ do: 'drop', day: '2026-12-28' }, 'pause'], [{ do: 'forget' }, 'end']] as [Partial<Done>, string][]) {
+    const l = await set(), t = await l.say('telma', [{ ...act, id: 'M1' }]); assert.deepEqual([t.state, t.medicines?.rows[0].how, t.change], ['asking', how, undefined], JSON.stringify(act)); assert.ok(l.things().includes('Telma'), 'its name stands');
+  }
+  const l = await set(); l.wait(40); await l.say('telma done', [{ do: 'done', id: 'M1' }]); assert.equal(l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').length, 1);
+});
+test('which medicines somebody takes is told from the list, whole and with whose they are, and what is left is not made up', async () => {
+  const l = await life(), t = await l.say('two', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['21:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }, { key: 'm2' }] });
+  const all = (await l.say('which ones?', [{ do: 'ask_records', kind: 'medicines' }])).line ?? ''; assert.match(all, /Telma, 16:00, every day/); assert.match(all, /Amma: Ecosprin, 21:00/); const hers = (await l.say('and hers?', [{ do: 'ask_records', kind: 'medicines', who: 'P1' }])).line ?? ''; assert.match(hers, /Ecosprin/); assert.doesNotMatch(hers, /Telma/);
+  assert.match((await l.say('left?', [{ do: 'ask_records', kind: 'stock', id: 'M1' }])).line ?? '', /do not count how many are left/); assert.ok(!l.asked.some((x) => x.job === 'recall'));
+});

@@ -206,6 +206,7 @@ export const LINES = table({
   eachWeekFrom: { en: '{time}, every week from {day}', hi: 'Har hafte {time}, {day} se' },
   notAllChecked: { en: 'I could not check whether I took in all of it.', hi: 'Sab kuch samjha ya nahi, yeh jaanch nahi ho payi.' },
   doubtDose: { en: 'I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
+  noStock: { en: 'I do not count how many are left.' },
   whichMeant: { en: 'I am not sure which one you mean. Nothing has changed, and your words are kept.' },
   forgetThis: { en: 'Shall I forget “{thing}”?' },
   detailLeft: { en: 'I left out “{words}”. Your words are kept.' },

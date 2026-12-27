@@ -23,14 +23,15 @@ async function screen(): Promise<{ at?: string; end(): void }> {
   const at = await new Promise<string>((yes, no) => { x.once('error', no); x.stdio[3]!.once('data', (d) => { yes(`:${String(d).trim()}`); }); }); return { at, end() { x.kill(); } };
 }
 export interface Rig { c: BrowserContext; sw(): Promise<Worker>; page(at: string): Promise<Page>; ask(q: object): Promise<unknown>; is(state?: string): Promise<void>; clock(by: number): Promise<void>; rows(): Promise<Row[]>; open(): Promise<string | undefined>; home: Page; passed(): number }
-const SITES = '--host-resolver-rules=MAP *.example 127.0.0.1:';
+/** sharechat.com stands for a well-known site that is an app too. Nothing of it is asked for: it answers from here as well. */
+const sites = (port: number) => `--host-resolver-rules=${['*.example', 'sharechat.com'].map((x) => `MAP ${x} 127.0.0.1:${port}`).join(', ')}`;
 export const test = base.extend<{ look: Look; rig: Rig }>({
   look: ['light', { option: true, scope: 'worker' } as never],
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names from here
   rig: async ({}, use) => {
     const folder = mkdtempSync(path.join(tmpdir(), 'extension-')), web = http.createServer((q, r) => { if (q.url === '/to-pull') { r.writeHead(302, { location: 'http://pull.example/sent' }).end(); return; } r.writeHead(200, { 'content-type': 'text/html' }).end(q.url === '/film' ? FILM : '<title>secret title</title>x'); }); await new Promise<void>((y) => { web.listen(0, '127.0.0.1', y); });
     const ours = await site(DIST); await build(folder, ours.at);
-    const seen = await screen(), c = await chromium.launchPersistentContext('', { channel: 'chromium', headless: false, ...(seen.at ? { env: { ...process.env as Record<string, string>, DISPLAY: seen.at } } : {}), args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`, SITES + (web.address() as AddressInfo).port, '--autoplay-policy=no-user-gesture-required'] });
+    const seen = await screen(), c = await chromium.launchPersistentContext('', { channel: 'chromium', headless: false, ...(seen.at ? { env: { ...process.env as Record<string, string>, DISPLAY: seen.at } } : {}), args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`, sites((web.address() as AddressInfo).port), '--autoplay-policy=no-user-gesture-required'] });
     const sw = async () => c.serviceWorkers()[0] ?? await c.waitForEvent('serviceworker'); await sw(); const home = c.pages()[0]; await home.goto(`${ours.at}/fresh`); const began = Date.now(); let moved = 0;
     const all = async () => (await sw()).evaluate(() => chrome.storage.local.get(null));
     await use({

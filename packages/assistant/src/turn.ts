@@ -207,6 +207,8 @@ export async function answered(said: string, h: Hands): Promise<Answer> {
   if (!weighs && !h.me.noting && here?.tier !== 'command' && SPENT.test(text) && !nearOne(text, h.me)) { const x = await (await plainAsks())?.spentAsk(text, h, quiet); if (x) return { ...nothing(keep), state: 'done', ...x }; }
   // "2 coffees", and "How many coffees this week?": what is counted for them stands here, so nobody else is asked (#178). A question that is open is answered first.
   if (h.me.counts?.length && !weighs && !h.me.noting && !asked && !nearOne(text, h.me) && text.length < 100) { const m = await countSaid(), d = m?.mention(text, h.me.counts, h.me.today), n = d ? undefined : await m?.howMany(text, h, quiet); if (d) return m!.counted(d, h, v, keep); if (n) return { ...nothing(keep), state: 'done', ...n }; }
+  // "Focus on the deck till 11:30", "Stopped at 6" (#191, #144).
+  if (h.focus && !weighs && !h.me.noting && !asked && text.length < 120 && ((h.me.focus ? CLOCKED : FOCUSED).test(text) || (h.me.told && /^(?:no|nope|sorry|actually)(?!\p{L}).*\d|^how (?:long|much|many)/iu.test(text))) && !sealed(text).length) { const a = await (await import('./focus-said.ts').catch(() => undefined))?.focusTurn(text, h, nothing(keep)); if (a) return a; }
   // "The trip fund has 10,000": the phone knows the fund, so nobody else is asked.
   if (h.me.funds?.length && !weighs && !h.me.noting && !asked && /\d/.test(text) && text.length < 100 && !nearOne(text, h.me)) { const a = (await import('./fund-said.ts').catch(() => undefined))?.fundSaid(text, h.me.funds, h.me.currency); if (a) return carryOut({ acts: [a], unsure: 'none' }, text, h, new Mask(h.me), v, keep, []); }
   // "Last night I was up four times, no blood": where the whole sentence is about such nights, nobody else is asked.
@@ -423,6 +425,7 @@ async function settled(o: Option, said: string, h: Hands, before?: string): Prom
   if (o.doseDay) return answerIt([{ do: 'ask_records', what: 'medicine', when: { day: o.doseDay }, said }], said, { ...h, me: { ...h.me, doseDay: o.doseDay } }, new Mask(h.me), v, nothing(keep), true);
   if (o.care) return care(keep, h, v);
   if (o.tablet) return turn(said, { ...h, me: { ...h.me, tablet: o.tablet } });
+  if (o.focus && h.focus) return (await import('./focus-said.ts')).done(o.focus, h, nothing(keep));
   if (o.works && h.worksAt) { const m = await import('./work-hours.ts'); return { ...nothing(keep), state: 'done', change: await h.worksAt(o.works, o.most), line: m.hoursLine(o.works, h.f.clock, v) }; }
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.undo) return { ...nothing(keep), ...await takenBack(h, v, o.undo) };
@@ -664,6 +667,8 @@ const BARE = /^(?:(?:no|not|it|was|is|it's|its|that|that's|this|with|for|to|from
 /** Work and two hours: what else it says is looked at in work-hours.ts. */
 /** How long a day of work may become: "at most", "never more than", "if I have to", with a number. */
 const SAYS_MOST = /^(?=.*(?:\d|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)(?!\p{L}))).*(?<!\p{L})(?:at (?:the )?most|max(?:imum)?|(?:more|longer) than|up to|limit|if i|when i|if need|if it must|extra|zyada)(?!\p{L})/isu;
+/** A word of a focus or of time spent, and while one runs also of its end. The rules themselves are fetched. */
+const FOCUSED = /(?<!\p{L})(?:focus\p{L}*|deep work|start(?:ed|ing)|how (?:long|much time|many hours)|beg[aiu]n(?:ning)?|work(?:ed|ing)|spent|clock|timer|what am i)(?!\p{L})/iu, CLOCKED = new RegExp(`${FOCUSED.source}|(?<!\\p{L})(?:stop\\p{L}*|done|finished|more|another|been on)(?!\\p{L})`, 'iu');
 const SAYS_WORK = /^(?=.*(?<!\p{L})(?:work|working|office|job|duty|shift|kaam|my hours)(?!\p{L}))(?=.*(?:\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L})).*(?:\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L})))/isu;
 /** A word that may name a length or a last day. What it says is looked at in work-said.ts. */
 const WORKS = /\d\s?h(?!\p{L})|(?<!\p{L})(?:hours?|hrs?|ghan\p{L}*|hor\p{L}*|heur\p{L}*|stund\p{L}*|or[ae]|min\p{L}*|due|deadline|by|before|tak|para|antes|at[eé]|avant|pour|bis|entro|per|fällig)(?!\p{L})|घंट|तक|d['’]ici/iu;

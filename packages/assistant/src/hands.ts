@@ -26,6 +26,8 @@ export interface Me extends Known {
   counts?: (Named & { /** The last sentence began it. */ fresh?: true })[];              // what is being counted for them ("Coffees", "Nights I am up"). Never sent: code only asks whether a sentence mentions one
   own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
   funds?: Named[];               // what they save for ("Trip"), so that the phone itself reads how much is there. Never sent
+  /** Hours that the last sentence told, or the clock that it ended: "No, 2 hours" is about them. */ told?: { id: Id };
+  focus?: OnNow;               // what they are on now, if they said so. Never sent
   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
   open: Named[];                 // open tasks, events and rhythms
   /** Medicines of which nothing rings any more, stopped or over, and that did not come every day: how often they rang. Never leaves the phone. */
@@ -124,7 +126,15 @@ export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; thin
 export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { id: Id; name: string; me?: boolean }[]; items: SharedThing[] }
 /** The word for an app of the phone (#185). Two apps may have one name. */
 export interface AppSaid { ids: Id[]; as: 'takes' | 'useful' | 'none' }
+/** What is done with a focus, or a clock that runs (focus-said.ts, decision 222). The hours are walls: which moments they are, the engine knows. */
+export type FocusAct = { do: 'begin'; name: string; art?: 'the' | 'your'; thing?: Id; from: Wall; until?: Wall } | { do: 'end'; id: Id; at: Wall } | { do: 'until'; id: Id; until: Wall } | { do: 'spent'; name: string; art?: 'the' | 'your'; thing?: Id; day: Day; from?: Wall; minutes: number } | { do: 'rather'; id: Id; minutes: number };
+/** The one that nobody has ended. `asks`: it ran for so long without a word that Vidura asks about it. */
+export interface OnNow { id: Id; name: string; /** What stands before the name in a sentence. */ art?: 'the' | 'your'; from: Wall; until?: Wall; asks?: true }
 export interface Hands {
+  /** All that went into this task or project, or into the tasks under it, as far as it was told. */
+  spentOn?(id: Id): { minutes: number; times: number };
+  /** Undefined: it was over already, on another device or by a tap. `minutes`: how long it was. `before`: the one that this ended. */
+  focus?(x: FocusAct): Promise<{ change: string; minutes?: number; before?: { name: string; art?: 'the' | 'your'; minutes: number } } | undefined>;
   /** The apps that were seen on this phone. They stay on the device: no job may take them. */
   apps?(): { id: Id; name: string }[]; appIs?(x: AppSaid): Promise<string>;
   me: Me;
@@ -172,7 +182,7 @@ export interface Hands {
 /** `wished`: what this begins was wished for, and one question may follow it. `drops`: not now. Nothing is written, and nothing comes back to it. */
 /** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
 /** `which`: it says which thing is meant, and nothing yet of which of its days. What it was called in the sentence stands there, with what else is to be done.  `sure`: the button says itself what stops ringing and for how long, so nothing is asked again. */
-export interface Option { key: string; label: string; /** How often the medicine rang when this was asked. Is it another way by the time of the tap, it is asked anew (keeps-days.ts). */ was?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** With `works`: the longest day that was said with them. */ most?: number; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
+export interface Option { key: string; label: string; /** Which task or project a focus is for. */ focus?: FocusAct; /** How often the medicine rang when this was asked. Is it another way by the time of the tap, it is asked anew (keeps-days.ts). */ was?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** With `works`: the longest day that was said with them. */ most?: number; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */

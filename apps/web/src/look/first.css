@@ -71,3 +71,11 @@
   .ruled-day h1 { margin-top: 28px; font-size: 3.75rem; }
   .ruled-day .ways { margin-top: 36px; }
 }
+/* What they are on now, on top of today (#191). */
+.focus-card { display: grid; gap: 4px; margin-bottom: 12px; }
+.focus-card .kind { font: var(--type-label); font-weight: 600; color: var(--plan); }
+.focus-card h2 { font: var(--type-title); overflow-wrap: anywhere; }
+.focus-card .second { margin: 0; }
+.focus-card .bar { margin-top: 8px; }
+.focus-card .bar b { background: var(--plan); }
+.focus-card .pair, .focus-card .voice { margin-top: 8px; }

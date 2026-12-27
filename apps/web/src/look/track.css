@@ -292,3 +292,8 @@
 .lane-plus { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--plan); border-radius: 50%; background: var(--surface); color: var(--plan); }
 .goal-card.empty { min-height: 72px; align-content: center; }
 .lane:has(+ .lane-yours) .lane-now { right: calc(-100% - 8px); }
+/* The last two weeks of focus (#191). */
+.focus-weeks dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 8px 0 0; }
+.focus-weeks dl > div { display: grid; }
+.focus-weeks dd { margin: 0; font: var(--type-title); font-variant-numeric: tabular-nums; }
+.focus-weeks dt { order: 2; font: var(--type-second); color: var(--ink-2); }

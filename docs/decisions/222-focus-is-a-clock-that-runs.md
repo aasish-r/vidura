@@ -11,8 +11,16 @@
 - **One at a time.** The next one ends the one before, at that minute. Two devices that were apart come to the same, because it is worked out from the hours and not from who wrote last. No minute counts twice.
 - **What pulled is a reading,** one for one question, with an id made of the focus and the hour. The same answer from the phone's inbox and from an open page is one record. Not answered is unknown, and no reason.
 - **Their own words** stand in `pullWords`, so two devices never lose one of them. A reading has no `text`, and so it is in no list and no search, and no request to the AI is made from it.
+- **A sentence is read by the phone alone,** in English for now. "Focus on" may name anything, because somebody asks for it. "Started on", "worked on" and "spent" need a task or a project that is on record, since people say them of a medicine too. A sentence with a word of a medicine never begins or ends one, and "Done" does not either while a tablet waits.
+- **An end that has come is written down** by whichever device looks first, with the minutes that were said. "Still on it" is kept with its hour, and the question comes again three hours later.
 
-Held by: `packages/core/test/focus.test.ts` "it runs until the end that was said"; `packages/core/test/focus.test.ts` "without an end it runs three hours"; `packages/core/test/focus.test.ts` "one at a time"; `packages/core/test/focus.test.ts` "what pulled is one record for one question".
+- **The phone and Chrome get one form,** with every word ready and only the apps that take their time (`Focusing` in `packages/engine/src/phone.ts`). What comes back is a fact like any other. The time away ends nothing by itself.
+- **Words that nobody should be left alone with,** written at the question, are answered as anything they say: the page with the numbers stands in their day.
+
+- **It is offered at the hour of a task,** once for one stretch, in the day and nowhere else. What repeats, what a calendar brought and what is shorter than 25 minutes is not asked about.
+- **Two weeks on Time are figures first.** A sentence about a pattern needs two weeks, five answers and one reason that is more than half of them. "Not answered" is no reason and is not counted as one. What is tried stands on the card of a focus for a week.
+
+Held by: `packages/engine/test/focus-weeks.test.ts` "once for one stretch"; `packages/engine/test/focus-weeks.test.ts` "nothing before the first focus"; `packages/engine/test/focus-handed.test.ts` "what was forgotten does not come back"; `packages/engine/test/focus-handed.test.ts` "words that nobody should be left alone with"; `packages/engine/test/focus-said.test.ts` "what is no focus stays what it was"; `packages/engine/test/focus-said.test.ts` "a tablet that has just rung"; `packages/core/test/focus.test.ts` "it runs until the end that was said"; `packages/core/test/focus.test.ts` "without an end it runs three hours"; `packages/core/test/focus.test.ts` "one at a time"; `packages/core/test/focus.test.ts` "what pulled is one record for one question".
 
 ## Security
 

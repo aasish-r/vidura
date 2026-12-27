@@ -8,7 +8,7 @@ import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { onlyGoogle } from '../../google-on.ts';
 import { begun } from '../../invited.ts';
-import { GoogleButton } from '../keys/google.tsx';
+import { GoogleButton, InviteHere } from '../keys/google.tsx';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
 import { firstPage, STORY } from '../../first-page.ts';
@@ -91,7 +91,7 @@ export function OneButton() {
       {v && (
         <div class="first hello one-way">
           <Voice heading first>{v.line}</Voice>
-          <div class="ways"><GoogleButton /></div>
+          <div class="ways"><GoogleButton /><InviteHere /></div>
           {status.value?.old && goes.value && <p class="second">{COPY.keys.google.anew}</p>}
           <p class="notice">{COPY.keys.google.about} {status.value?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
         </div>

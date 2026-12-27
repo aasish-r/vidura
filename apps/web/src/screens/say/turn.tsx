@@ -131,7 +131,7 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
   const buttons = <><Pair>{q.options.filter((o) => !o.quiet).map((o, i) => <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
   // Two ways of the same weight: neither is the one we would like.
   if (t.doubt) return <div class="gutter-card stack"><p class="second">{q.text}</p><Pair>{q.options.map((o) => <Button key={o.key} small look="firm" disabled={lock.busy} onClick={() => void (o.key === 'go' ? choose(o.key)() : lock.open(choose(o.key)))}>{o.label}</Button>)}</Pair>{lock.gate}</div>;
-  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
+  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice heading={!t.line}>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
 

@@ -1,7 +1,7 @@
 /* The pages about groups. Comes with them. */
 .faces { flex: none; display: flex; align-items: center; min-width: 30px; }
 .faces:empty { display: none; }
-.faces i { box-sizing: border-box; width: 26px; height: 26px; margin-right: -4px; display: grid; place-items: center; border: 1px solid var(--edge-button); border-radius: 13px; background: var(--surface); color: var(--ink); font: var(--type-label-strong); font-style: normal; }
+.faces i { box-sizing: border-box; width: 1.625rem; height: 1.625rem; margin-right: -4px; display: grid; place-items: center; border: 1px solid var(--edge-button); border-radius: 50%; background: var(--surface); color: var(--ink); font: var(--type-label-strong); font-style: normal; }
 .faces span { padding-left: 8px; font: var(--type-label); color: var(--ink-2); }
 .group-row { min-height: 64px; }
 .group-row .row-in { min-height: 64px; }
@@ -27,6 +27,8 @@ section:has(> .rows > .group-row .faces i:nth-child(3)) .faces { min-width: 74px
 .from-group blockquote::before { content: '“'; }
 .from-group blockquote::after { content: '”'; }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.card-head h2 a { position: relative; display: inline-flex; align-items: center; min-width: 44px; min-height: 28px; }
+.card-head h2 a::after { content: ''; position: absolute; inset: auto -10px 0; height: max(44px, 100%); }
 .card-head > span { font: var(--type-label); color: var(--ink-2); }
 .shared-groups > section + section { margin-top: 14px; }
 /* Room between a card or a line and the buttons after it, as drawn. */

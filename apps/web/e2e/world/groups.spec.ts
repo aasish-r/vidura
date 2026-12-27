@@ -1,4 +1,5 @@
 // Groups (issue 169), walked by two people with an app of their own each and our own server between them: from the tap on "Make a group" to a thing that both see, and out again.
+import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
 
@@ -7,7 +8,13 @@ const world = async <T>(name: string, more = ''): Promise<T> => { const r = awai
 const at = (place = '') => `http://localhost:${ONE}/${place}`, goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }), says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
 const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); };
-const seen = async (page: Page, name: string) => { if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); } };
+/** Every page somebody meets on the way is also looked over: by the rules for people who hear it or go by keyboard, and for something cut off at the side, as it stands and with letters twice as large. */
+async function wellMade(page: Page, name: string) {
+  const all = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze(); expect.soft(all.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), name).toEqual([]);
+  const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); expect.soft(await over(), `${name}: cut off`).toBeLessThanOrEqual(0);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); expect.soft(await over(), `${name}, twice as large: cut off`).toBeLessThanOrEqual(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-large.png` }); await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+}
+const seen = async (page: Page, name: string) => { await wellMade(page, name); if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); } };
 const usual = { locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' as const, serviceWorkers: 'block' as const };
 /** Everything a page keeps where somebody could find it later: its address, its history, and what it has stored outside the locked records. */
 const left = (page: Page) => page.evaluate(() => JSON.stringify([location.href, history.state, { ...sessionStorage }, { ...localStorage }]));

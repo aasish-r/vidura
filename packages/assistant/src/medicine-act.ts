@@ -41,6 +41,6 @@ export function medicineAct(raw: unknown): MedicineAct | undefined {
 }
 
 /** What stands of one medicine: today on record, or on the card. */
-export interface Stands { name: string; dose: string; who: Id | ''; whoName: string; /** It never rings. */ needed?: true; times: Clock[]; on: number[]; every?: { n: number; unit: 'day' | 'week' | 'month' }; from: Day; until?: Day }
+export interface Stands { name: string; dose: string; who: Id | ''; whoName: string; /** It never rings. */ needed?: true; times: Clock[]; on: number[]; every?: { n: number; unit: 'day' | 'week' | 'month' }; from: Day; until?: Day; /** What takes over from a day on, on record already. */ next?: { from: Day; times: Clock[] } }
 /** One row of the card. `of`: the one on record that it changes. `before`: what stands there today. `lacks`: without it nothing can ring, so it cannot be confirmed yet. `pause`: the days that are left out. */
-export interface CardRow { key: string; how: 'set' | 'change' | 'end' | 'pause'; of?: Id; now: Stands; before?: Stands; pause?: { first: Day; last?: Day }; unsure: MedicineField[]; unplaced?: string; ask?: string; lacks: MedicineField[] }
+export interface CardRow { key: string; how: 'set' | 'change' | 'end' | 'pause'; of?: Id; now: Stands; before?: Stands; pause?: { first: Day; last?: Day; /** Only these hours of it. The others ring. */ at?: Clock[] }; unsure: MedicineField[]; unplaced?: string; ask?: string; lacks: MedicineField[] }

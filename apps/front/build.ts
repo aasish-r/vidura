@@ -21,8 +21,8 @@ export function site(vaultSettings: string, android: string, google = '{ "calend
   return s;
 }
 
-/** Addresses of their own that open the app. An invite is /i#CODE and a new device is /link#SECRET. */
-export const PLACES = ['/i', '/link'];
+/** Addresses of their own that open the app. An invite is /i#CODE, a new device is /link#SECRET, and a group is /with#LINK. */
+export const PLACES = ['/i', '/link', '/with'];
 
 /** The page learns the client ids from its own head, so that one setting switches a button and its address on together. `host`: the one address Google comes back to. */
 export function page(html: string, on: Partial<Pick<Site, 'calendar' | 'calendarFor' | 'way'>>, host: string): string {

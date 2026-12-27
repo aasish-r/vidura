@@ -47,6 +47,7 @@ Held by: `packages/engine/test/plain-asks.test.ts` "an appointment is moved", "a
 - **Several things with commas between them**: what is read is filed, and what is not is named and kept as a note. A piece that turns another round ("but", "not", "unless") or leans on it ("it", "that") stops all of them, and so does money with something unread behind it: "850 ki saree dekhi, li nahi" was never spent.
 - **"Kamau wedding 9 Jan, 60k, half paid"**: the day stands, the money is a note in the person's words and is counted nowhere.
 - **"Text the landlord", "Book the dentist", "Order pizza"** are things to remember, and the answer says that nothing was sent, booked or ordered. "Pay" stays out: a payment may be meant that was made.
+- **"Marco has my Saturday"** is something known about a shift that somebody else has, and no appointment. The same holds where a model read it as one (`misread.ts`, #182).
 - **"I planted twelve tulip bulbs"** is written down, and no longer called misunderstood.
 
 The names of what is counted are in nothing that a request is made from. English, and the plainest Hinglish; no native speaker has read these.

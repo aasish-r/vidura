@@ -66,6 +66,7 @@ export function parentOf(place: Place): Place {
   if (place.to === 'card' || place.to === 'fact' || (place.to === 'known' && place.about !== undefined)) return { to: 'known' };
   if (['known', 'sealed', 'reads', 'leaves', 'recovery', 'devices'].includes(place.to)) return { to: 'you' };
   if (place.to === 'device' || place.to === 'link') return { to: 'devices' };
+  if (place.to === 'groups') return { to: 'you' }; if (place.to === 'group' || place.to === 'join') return { to: 'groups' }; if (place.to === 'groupInvite' || place.to === 'groupOut') return { to: 'group', id: place.id };
   return { to: 'today' };
 }
 export const same = (a: Place, b: Place) => address(a) === address(b);

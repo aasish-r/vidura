@@ -11,7 +11,8 @@ import { clearsIn, type Dated, daysRead, draw, frame, held, long, oldBalance, sh
 import { labPages } from './lab-here.ts';
 import { isLabLine } from './lab-records.ts';
 import { standingText } from './standing.ts';
-import { weekTime } from './week-time.ts';
+import { timePage } from './time-page.ts';
+import { workParts } from './week-time.ts';
 import { ends, goTo, medicineRow, nextDay, spent, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
@@ -177,7 +178,7 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
   track(c, { page }) {
     const all = new Map(PAGES.map((p) => { const t = trackPage(c, p), mine = pinned(c, p); return [p, mine.length ? { ...t, groups: [...t.groups, { name: M.keptCards, cards: mine }] } : t]; }));
     // The four words always stand there. It opens where today's medicines are, or on the first page with something on it.
-    const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || (p === 'goals' && t.groups.length) || t.rows.some((r) => r.id === 'health' && r.note !== P.yetThere) || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
+    const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || (p === 'goals' && t.groups.length) || t.rows.some((r) => r.id === 'health' && r.note !== P.yetThere) || !!t.time?.took || !!t.time?.week.kinds.some((k) => k.is !== 'unknown' && k.is !== 'usual') || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
     return { ...all.get(at)!, page: at, pages: PAGES, frame: frame(c), asks: { weight: c.country === 'US' ? 'lb' : 'kg', money: signOf(c) } };
   },
 };
@@ -217,13 +218,8 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     const coming = comingBody(c, 90), first = line ?? (all.every((k) => k.empty) && !kept.length && !labs && !coming.length ? P.bodyFirst : undefined);
     return { ...empty, ...(first ? { line: first } : {}), ...(labs ? { labs } : {}), groups: [{ cards: all }], medicines: medicineCard(c), rows: record, coming };
   }
-  const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), week = last.seen ? last : weekTime(c, mon, c.today), name = last.seen ? 'Last week' : 'This week so far', span = last.seen ? P.lastWeek : P.soFar;
-  const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || goesBy(t.id, 'screen')))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });
-  const [a, b] = week.work, pair = a && b ? (a.share - b.share < 0.05 * a.share && a.text === b.text ? P.matched(...pairOf('Deep work', a, b), a.text, to(c.address)) : P.tookMore(a.label, a.text, b.label.toLowerCase(), b.text)) : undefined;
-  const worked = week.bars.find((x) => x.label === (c.s.find('worktime')?.name ?? P.parts.work))?.text, own = { to: 'track' as const, page: 'time' as const }, empty0 = week.seen ? {} : { empty: true as const };
-  // What nobody saw is drawn as unseen, all 168 hours of it if need be, and never as a zero.
-  const seen: Card[] = [{ id: 'week', name, value: c.f.count(week.hours, 'hour', 'hours'), bars: week.bars, go: own, ...empty0 }, week.work.length && worked ? { id: 'workhours', name: P.workHours(span), value: worked, bars: week.work, go: own } : { id: 'workhours', name: P.workHours(span), value: worked ?? P.yet, bars: [], go: own, empty: true as const }];
-  return { ...empty, ...(pair && last.seen ? { line: pair } : {}), groups: [{ cards: seen }, ...(lines.length ? [{ cards: lines }] : [])] };
+  // First the apps, then the week (#185). Deep work and what it was made of are for whoever follows it, and so is one total of the screen.
+  const mon = addDays(c.today, -7), upTo = addDays(c.today, -1), lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || (t.via === 'said' && !goesBy(t.id, 'worktime'))))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? P.goalIs(g.name) : undefined; return { ...k, ...(goesBy(k.id, 'screen') ? { name: P.screenTime } : {}), ...(note ? { note } : {}) }; });
+  const work = lines.some((k) => !goesBy(k.id, 'screen')) ? workParts(c, mon, upTo) : [], { line, time } = timePage(c);
+  return { ...empty, line, time, groups: [...(work.length ? [{ cards: [{ id: 'workhours', name: P.workHours(P.lastDays), value: '', bars: work, go: { to: 'track' as const, page: 'time' as const } }] }] : []), ...(lines.length ? [{ cards: lines }] : [])] };
 }
-/** The one she steers comes first in the sentence. */
-const pairOf = (first: string, a: { label: string }, b: { label: string }): [string, string] => a.label === first ? [a.label, b.label.toLowerCase()] : [b.label, a.label.toLowerCase()];

@@ -82,7 +82,7 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       // One total for all of it says nothing (#185). Only a line that somebody made of it goes on, and what one had before stays.
       if (line && line.state !== 'dropped' && (line.via === 'said' || line.target)) replace(c, 'screen:', day, day, [measured(`screen:${day}`, { day }, 'Screens', [{ thing: line.id, kind: 'reads', n: f.body.minutes, unit: 'min' }])]);
       if (f.body.apps.some((a) => !a.id || !a.at)) return;   // left behind by an older version, which did not know when
-      const { things, readings } = dayOfApps(c, day, f.body.apps, (id, when, effects) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects }));
+      const { things, readings } = dayOfApps(c, day, f.body.apps, (id, when, effects, spells) => ({ id, act: 'reading', by: c.w.me, via: 'measured', state: 'done', when, effects, ...(spells?.length ? { spells } : {}) }));
       if (things.length) c.s.commit(PHONE, things); replace(c, READING, day, day, readings);
     }
   }

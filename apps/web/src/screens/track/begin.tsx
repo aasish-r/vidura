@@ -11,7 +11,7 @@ import { go } from '../../router.ts';
 import { offer } from '../../say/say-bar.tsx';
 
 type At = Extract<Go, { to: 'track' }>;
-export type Kind = Exclude<NonNullable<At['add']>, 'new'>;
+export type Kind = Exclude<NonNullable<At['add']>, 'new' | 'apps'>;
 export const KINDS = ['weight', 'sleep', 'spending', 'savings', 'exercise', 'headaches'] as const satisfies readonly Kind[];
 
 /** What could be tracked, as buttons. A tap leads to one question. */

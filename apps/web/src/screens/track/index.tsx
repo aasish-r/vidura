@@ -5,7 +5,7 @@ import { COPY, NAMES, PAGES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { back } from '../../router.ts';
-import { AddLane, Bars, Chart, EmptyLane, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../parts/drawing.tsx';
+import { AddLane, Bars, Chart, EmptyLane, Lane, Lanes, LineSpark, Weeks } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
@@ -15,6 +15,7 @@ import { FileChip } from '../../parts/file.tsx';
 import { AskLater, BeginWith } from './begin.tsx';
 import { send } from '../../say/say.ts';
 import { offer } from '../../say/say-bar.tsx';
+import { Apps, TimeParts } from './time.tsx';
 
 type Track = Out<'track'>;
 type CardOf = Track['groups'][number]['cards'][number];
@@ -75,10 +76,11 @@ function Body({ v }: { v: Track }) {
 }
 
 function Time({ v }: { v: Track }) {
-  const all = v.groups.filter((g) => !g.name).flatMap((g) => g.cards), week = all.filter((k) => k.bars), lines = all.filter((k) => !k.bars);
+  const all = v.groups.filter((g) => !g.name).flatMap((g) => g.cards), work = all.filter((k) => k.bars), lines = all.filter((k) => !k.bars);
   return (
     <div class="cards">
-      {week.map((k, i) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{(i === 0 || k.empty) && <span class="second">{k.value}</span>}</div>{i === 0 ? <ShareBar shares={k.bars!} /> : <Bars bars={k.bars!} />}</section>)}
+      {v.time && <TimeParts t={v.time} />}
+      {work.map((k) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{k.value && <span class="second">{k.value}</span>}</div><Bars bars={k.bars!} /></section>)}
       {lines.map((k) => (
         <To key={k.id} place={k.go} class="card spark-card">
           <span><strong>{k.name}</strong><span class="second">{[k.value, k.note].filter(Boolean).join('. ')}</span></span>
@@ -92,6 +94,7 @@ function Time({ v }: { v: Track }) {
 const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
 export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
   const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
+  if (at.add === 'apps') return <Page ready={!!v}><BackBar />{v && <><Title>{COPY.whichApps}</Title><div class="cards">{v.time?.pick && <Apps pick={{ ...v.time.pick, first: undefined }} />}</div></>}</Page>;
   if (at.add) return <AskLater at={at} asks={v?.asks} />;
   const none = page === 'goals' && !!v && !v.groups.length;
   return (

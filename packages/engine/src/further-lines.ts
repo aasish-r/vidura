@@ -28,7 +28,7 @@ export const P = {
   bodyMoved: (all: { name: string; by: string; how: 'lower' | 'higher' | 'shorter' | 'longer' }[], month: string) => all.map((x, i) => (i ? `${x.name} is ${x.by} ${x.how}.` : `${x.name} is ${x.by} ${x.how} than in ${month}.`)).join(' '),
   countThisMonth: (n: number, one: string, many: string) => `${upper(inWords(n))} ${n === 1 ? one : many} this month.`,
   matched: (a: string, b: string, each: string, address: string) => `${a} matched ${b} last week${address}: ${each} each.`,
-  tookMore: (a: string, x: string, b: string, y: string) => `${a} took ${x} last week, and ${b} ${y}.`, whereWent: (month: string) => `Where ${month} went`, goalIs: (name: string) => `Goal: ${name}`, workHours: (when: string) => `Work hours, ${when}`, lastWeek: 'last week', soFar: 'this week so far', screenTime: 'Screen time', notSeen: 'Not seen',
+  tookMore: (a: string, x: string, b: string, y: string) => `${a} took ${x} last week, and ${b} ${y}.`, whereWent: (month: string) => `Where ${month} went`, goalIs: (name: string) => `Goal: ${name}`, workHours: (when: string) => `Work hours, ${when}`, lastDays: 'the last seven days', screenTime: 'Screen time', notSeen: 'Not seen',
   weekIs: (from: string, state: string) => `Week of ${from}: ${state}`, noted: 'noted', noneThen: 'none noted', notCounting: 'not counted yet', lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
   noDayFor: 'no day yet', whenNeeded: 'when needed', papersKept: 'Papers', healthRecord: 'Health record', eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // What a lab measured, written down by a later version. Only the lab's own range, named as the lab's.
@@ -37,6 +37,17 @@ export const P = {
     range: (r: string) => `the lab’s range: ${r}`, rangeIs: (r: string) => `The lab’s own range that day: ${r}.`, bandIs: (r: string) => `the lab’s range, ${r}`, printedRange: 'Beside each stands the lab’s own range.', dayOfReport: ', the day of the report', values: (n: number) => `${n} ${n === 1 ? 'value' : 'values'}`, open: 'Open the paper',
   },
   // a line and a goal
+  week: {
+    none: 'I know nothing of these seven days yet.', nothing: 'nothing known', unknown: 'Not known', kinds: { sleep: 'Sleep, seen', exercise: 'Exercise, seen', takes: 'Apps that take your time, seen', useful: 'Useful apps, seen', told: 'Told to me, or in your calendar', usual: 'Work, as you usually do' },
+    line: (seen: number, usual: number, more: boolean) => [seen ? `I saw or was told ${seen}h of your week.` : 'I saw and was told nothing of your week.', usual ? `${usual}h are your usual work.` : '', more ? 'I do not guess the rest.' : ''].filter(Boolean).join(' '),
+    asUsual: (day: string, a: string, b: string) => `${day}, ${a} to ${b}. Work, as usual?`, whatWas: (day: string, a: string, b: string) => `${day}, ${a} to ${b}. What was it?`, start: (day: string, a: string, b: string) => `On ${day} from ${a} to ${b} I was `, worked: 'Work', wrote: (day: string, a: string, b: string) => `Work on ${day}, ${a} to ${b}.`,
+  },
+  apps: {
+    first: 'These took the most time on your phone in the last few days. Which take time you would rather keep?', guess: 'I made a first guess. One tap changes it.', right: 'That is right',
+    took: (names: string, time: string) => `${names} took ${time}.`, inWork: (time: string) => `${time} of it fell into your working hours.`, none: 'Nothing took your time on your phone in these days.',
+    title: 'Took your time', when: 'When it happened', useful: 'Useful on the phone', notAbove: 'Not counted above.', noData: 'no data', days: (n: number) => n === 1 ? 'one day' : `${inWords(n)} days`, parts: { work: 'During work', late: 'After lights out', free: 'Free time' },
+    ask: 'On your phone I can see which apps take your time, and when.', onPhone: 'Which apps take your time can only be seen by the phone app.', wait: 'I have not seen a whole day of your phone yet.',
+  },
   parts: { work: 'Work', people: 'People', screens: 'Screens', exercise: 'Exercise', other: 'Other', deep: 'Deep work', meetings: 'Meetings' },
   noneYet: 'Nothing here yet.', yet: 'nothing yet', bodyFirst: 'Tell me what you would like to follow, and I draw it here.', itsLine: 'Its line', yetThere: 'Nothing yet', firstPoint: 'Nothing on it yet. The first figure you tell me is its first point.', noLineOf: 'No line yet. Say what you want to see move, and it is drawn here.', noTodo: 'What is left to do for it stands here.', noGiven: 'The money and the time that went into it stand here.', weight: 'Weight', sleep: 'Sleep', steps: 'Steps', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one', lately: (v: string) => `${v} on average, over the last four weeks.`,
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',

@@ -1,0 +1,91 @@
+// The page of Time (#185): the apps that take one's time, when that was, and the week with its gaps. Every figure and sentence is the engine's.
+import { useSignal } from '@preact/signals';
+import type { Out } from '@vidura/engine';
+import { COPY } from '../../copy.ts';
+import { run } from '../../engine.ts';
+import { announce } from '../../parts/announce.tsx';
+import { Bars } from '../../parts/drawing.tsx';
+import { Chevron } from '../../parts/icons.tsx';
+import { To } from '../../parts/link.tsx';
+import { Button, Pair, Undo, useRefused } from '../../parts/words.tsx';
+import { askPhone, rowState } from '../../phone.ts';
+import { offer } from '../../say/say-bar.tsx';
+
+type TimeOf = NonNullable<Out<'track'>['time']>;
+const T = {
+  words: { takes: 'Takes my time', useful: 'Useful', none: 'Do not count' }, week: 'Your week', gap: 'One gap, if you like', yes: 'Yes', else: 'Something else', tell: 'Tell you', leave: 'Leave it', again: 'Ask me about gaps', connect: 'Let me see it', hours: ['00', '06', '12', '18', '24'],
+} as const, WORDS = ['takes', 'useful', 'none'] as const;
+
+/** Each app with its three words. The one that stands is pressed. */
+export function Apps({ pick }: { pick: NonNullable<TimeOf['pick']> }) {
+  const refused = useRefused();
+  return (
+    <>
+      <section class="card pick">
+        <p class="second">{pick.note}</p>
+        <ul role="list">{pick.rows.map((a) => (
+          <li key={a.id}>
+            <div class="card-head"><h2>{a.name}</h2><span class="second">{a.time}</span></div>
+            <fieldset class="three"><legend class="hidden">{a.name}</legend>{WORDS.map((w) => <Button key={w} small look={a.as === w ? 'main' : 'plain'} aria-pressed={a.as === w} onClick={async () => { refused.told(await run({ do: 'appWord', id: a.id, as: w })); }}>{T.words[w]}</Button>)}</fieldset>
+          </li>
+        ))}</ul>
+      </section>
+      {refused.line}
+      {pick.first && <Button look="main" class="wide" onClick={async () => { refused.told(await run({ do: 'appsRight' })); }}>{pick.right}</Button>}
+    </>
+  );
+}
+function Took({ t }: { t: TimeOf }) {
+  return (
+    <>
+      {t.took && <section class="card time-card">
+        <div class="card-head"><h2>{t.took.title}</h2><span class="second">{t.took.value}</span></div>
+        <ul role="list" class="day-bars">{t.took.days.map((d) => <li key={d.text}><i class={d.missing ? 'missing' : undefined} style={{ height: `${d.missing ? 100 : Math.max(d.share * 100, 2)}%` }} aria-hidden="true" /><span aria-hidden="true">{d.name}</span><span class="hidden">{d.text}</span></li>)}</ul>
+        <Bars bars={t.took.apps} />
+        <To place={{ to: 'track', page: 'time', add: 'apps' }} class="card-way"><span>{COPY.whichApps}</span><Chevron /></To>
+      </section>}
+      {t.when && <section class="card time-card"><div class="card-head"><h2>{t.when.title}</h2></div><Bars bars={t.when.bars} /></section>}
+      {t.useful && <section class="card time-card"><div class="card-head"><h2>{t.useful.title}</h2><span class="second">{t.useful.value}</span></div><p class="second">{t.useful.note}</p></section>}
+    </>
+  );
+}
+/** Seven days with their hours. What is empty nobody knows. */
+const Week = ({ w, line }: { w: TimeOf['week']; line: boolean }) => (
+  <section class="card time-card week-card">
+    <div class="card-head"><h2>{T.week}</h2></div>
+    {line && <p class="second">{w.line}</p>}
+    <ul role="list" class="week-days">{w.days.map((d) => (
+      <li key={d.day}><span aria-hidden="true">{d.name}</span><span class="hidden">{d.said}</span><i class="day-strip" aria-hidden="true">{d.parts.map((p) => <b key={p.from} class={`is-${p.is}`} style={{ left: `${p.from * 100}%`, width: `${(p.to - p.from) * 100}%` }} />)}</i></li>
+    ))}</ul>
+    <div class="week-hours" aria-hidden="true">{T.hours.map((h) => <span key={h}>{h}</span>)}</div>
+    <ul role="list" class="week-kinds">{w.kinds.map((k) => <li key={k.is}><i class={`is-${k.is}`} aria-hidden="true" /><span>{k.label}</span><span class="right">{k.text}</span></li>)}</ul>
+  </section>
+);
+/** One question about hours nobody knows. It is no notice, and what came of it stands here with its Undo. */
+function Ask({ t }: { t: TimeOf }) {
+  const did = useSignal<{ line?: string; change?: string } | undefined>(undefined), refused = useRefused(), g = t.gap;
+  const say = async (how: 'yes' | 'leave' | 'else' | 'ask') => { const d = refused.told(await run({ do: 'gap', how, ...(g && how === 'yes' ? { day: g.day, from: g.from, to: g.to } : {}) })); if (d.ok && d.line) { did.value = { line: d.line, change: d.change }; announce(d.line); } return d.ok; };
+  if (did.value) return <section class="card gap-card"><p>{did.value.line}</p>{did.value.change && <Undo change={did.value.change} />}</section>;
+  return (
+    <>
+      {g && <section class="card gap-card">
+        <p class="second">{T.gap}</p><h2>{g.text}</h2>
+        <Pair>{g.usual && <Button small look="main" onClick={() => void say('yes')}>{T.yes}</Button>}<Button small onClick={() => { const words = g.start; void say('else').then((ok) => { if (ok) void offer(words); }); }}>{g.usual ? T.else : T.tell}</Button><Button small look="text" onClick={() => void say('leave')}>{T.leave}</Button></Pair>
+      </section>}
+      {t.quiet && <Button look="text" class="near" onClick={() => void say('ask')}>{T.again}</Button>}
+      {refused.line}
+    </>
+  );
+}
+export function TimeParts({ t }: { t: TimeOf }) {
+  const how = rowState('screen'), shut = !how || how.is === 'ask' || how.is === 'no', refused = useRefused();
+  const connect = async () => { const d = refused.told(await run({ do: 'connect', source: 'screen', on: true })); if (d.ok) await askPhone('screen'); };
+  return (
+    <>
+      {t.phone && <section class="card gap-card"><p>{t.phone.line}</p>{t.phone.ask && shut && <Pair><Button small look="main" onClick={() => void connect()}>{T.connect}</Button></Pair>}{refused.line}</section>}
+      {t.pick?.first ? <Apps pick={t.pick} /> : <Took t={t} />}
+      <Week w={t.week} line={!t.phone} />
+      <Ask t={t} />
+    </>
+  );
+}

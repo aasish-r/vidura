@@ -31,6 +31,10 @@ data class Near(
         for (e in rings.entries) if (e.after in asks && e.id !in rings.shown) open += e.id
         return circles.filter { c -> early.any { it.circle == c.id && it.entry in open } }
     }
+    /** The places of which nobody has said yet whether they are there. */
+    fun unknown(rings: Rings, now: Long): List<Circle> = needed(rings, now).filter { seen[it.id]?.inside == null }
+    /** The phone has just looked, and they are elsewhere. That counts at once, also when Google's service has said "inside" meanwhile: for a new circle it may answer from a position minutes old. */
+    fun isOut(of: List<Circle>) = copy(seen = seen + of.associate { it.id to Seen(false) })
     /** What no circle stands for any more is not known any more. */
     fun tidy(rings: Rings, now: Long): Near = needed(rings, now).mapTo(HashSet()) { it.id }.let { on ->
         copy(seen = seen.filterKeys(on::contains), handles = handles.filterKeys(on::contains), called = called.filterTo(HashSet()) { id -> rings.entries.any { it.id == id } })
@@ -100,6 +104,8 @@ data class Near(
         /** Inside for so long before it counts, so that passing by is not coming home. Outside for so long, so that a position that jumps is not leaving. */
         const val STAY = 2 * 60_000L
         const val AWAY = 5 * 60_000L
+        /** Out for sure, however wrong the position may be. At the edge nothing is said, and the circle finds out. */
+        fun isOut(away: Float, circle: Circle, wrongBy: Float) = away > circle.metres + wrongBy
 
         fun of(text: String): Near = JSONObject(text).let { o ->
             val seen = o.getJSONObject("seen"); val handles = o.getJSONObject("handles")

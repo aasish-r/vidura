@@ -20,6 +20,7 @@ put "$apks/app-debug.apk" && put "$apks/app-debug-androidTest.apk" || { echo "::
 # AGAIN="cuts <how many> [half]": the first minute, ended by the system at that many random moments, or only with half a sentence in the bar.
 case "${AGAIN:-}" in cuts*) read -r _ many only <<< "$AGAIN"; node "$here/cuts.mjs" "${many:-20}" "$((RANDOM * 32768 + RANDOM))" ${only:+"$only"} | tee "$pictures/checks.txt"; bad=${PIPESTATUS[0]}; adb logcat -d -v time '*:W' | grep -iE 'vidura|AndroidRuntime|FATAL' | tail -400 > "$pictures/log.txt"; exit "$bad";; esac
 # AGAIN="<name of a Kotlin test> <seconds>": only that one, forty times, each after a fresh install and that many seconds of rest, for one that fails at random.
+# What it does to the tests behind it: "OnTheEmulatorTest#<name>,day.vidura.app.PhoneSafeTest 0".
 if [ -n "${AGAIN:-}" ]; then
   read -r name rest <<< "$AGAIN"; case "$name" in *#*) ;; *) name="OnTheEmulatorTest#$name";; esac      # one of another class with its class before it: "GuardTest#..."
   for n in $(seq 40); do

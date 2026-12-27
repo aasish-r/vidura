@@ -36,3 +36,6 @@ test('a flood ends at two thousand events or eight pages, and says that it was c
   const flood = pages(...Array.from({ length: 20 }, (_, i) => ({ items: many(500, i * 500), nextPageToken: `n${i}` }))), f = await readGoogle(flood.ask, T, T); assert.ok('source' in f && f.source === 'calendar'); assert.equal(f.body.events.length, MOST); assert.equal(f.body.cut, true); assert.ok(flood.went.length <= 5);
   const empty = pages(...Array.from({ length: 20 }, (_, i) => ({ items: [], nextPageToken: `n${i}` }))), g = await readGoogle(empty.ask, T, T); assert.equal(empty.went.length, 8); assert.ok('source' in g && g.source === 'calendar' && g.body.cut);
 });
+test('the last four weeks are asked for with the next ninety days, in one stretch (#186)', async () => {
+  const went: string[] = [], f = await readGoogle(async (q) => { went.push(q); return { status: 200, body: { items: [] } }; }, T + 9 * 36e5, T); const q = new URLSearchParams(went[0]); assert.equal(Date.parse(q.get('timeMin')!), T - 28 * 864e5); assert.equal(Date.parse(q.get('timeMax')!), T + DAYS * 864e5); assert.ok('source' in f && f.source === 'calendar'); assert.deepEqual([f.body.from, f.body.to], [T - 28 * 864e5, T + DAYS * 864e5]);
+});

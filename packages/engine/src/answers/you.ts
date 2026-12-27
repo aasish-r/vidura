@@ -1,4 +1,5 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
+import { toldOfSites } from '../apps-read.ts';
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
 import { addDays, dayNo, dow, type Happening, type Id, isThing, spotOf, type Thing, upwards, goesBy, livedOn } from '@vidura/core';
@@ -49,6 +50,7 @@ function shown(c: Ctx, about: Id): Row[] {
 /** Google is the one way in here (issue 171): nothing speaks of another, and nothing asks for one. */
 export const byGoogle = (c: Ctx): boolean => c.place.own === 'google';
 export const youViews: Omit<Impl<YouViews>, 'reads'> = {
+  sites: (c, { ids }) => toldOfSites(c, ids),
   you(c) {
     const google = byGoogle(c), here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length + (handed(c).length ? 1 : 0);
     return {

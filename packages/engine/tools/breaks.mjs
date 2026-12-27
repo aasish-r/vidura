@@ -1636,7 +1636,7 @@ const BREAKS = [
   ['one entry is drawn as a line', 'packages/engine/src/answers/track.ts', 'drawing = entries < 3 ? undefined : spendingDrawing(c)', 'drawing = spendingDrawing(c)', 'track', 'the first money entry'],
   ['Track opens on an empty page', 'packages/engine/src/answers/track.ts', ": pages[0]) ?? 'goals';", ": undefined) ?? 'goals';", 'track', 'Track opens on the first page'],
   ['a medicine for when it is needed waits every day', 'packages/engine/src/answers/track.ts', 'const today = medicinesToday(c); if (!today.length) return [];', 'const today = medicinesToday(c);', 'track', 'Body: medicines of today'],
-  ['every unsorted payment asks at once', 'packages/engine/src/answers/line.ts', 'if (h.id === ask && options.length)', 'if (loose(h) && options.length)', 'track', 'one payment at a time'],
+  ['every unsorted payment asks at once', 'packages/engine/src/answers/line.ts', "if (h.id === q?.id) return { ...base, ...unsure, asks: q.asks };", "if (q && loose(h)) return { ...base, ...unsure, asks: q.asks };", 'track', 'one payment at a time'],
   ['days between two papers are not named', 'packages/engine/src/answers/covered.ts', 'if (p.from > at && !p.loose) out.push(', 'if (false) out.push(', 'papers', 'which days no statement covers'],
   ['days after the last paper are not named', 'packages/engine/src/answers/covered.ts', 'if (at <= until && !next?.loose) out.push(', 'if (false) out.push(', 'papers', 'which days no statement covers'],
   ['work hours of a past day look like a plan', 'packages/engine/src/answers/week.ts', '|| (hold && span(h.when, c.w.zone)![0] <= c.w.now)', '', 'track', 'work hours that have begun'],

@@ -34,8 +34,8 @@ const last = (d: Drawing) => d.lived.at(-1)?.at(-1);
 /** Payments that have a day, below now, on a guide that is not a path. */
 function Below({ d }: { d: Drawing }) {
   // One that falls on "now" itself would cover the line's own end. It is in the list that is read out.
-  const marks = d.path ? [] : d.marks.filter((m) => m.ahead && m.x > d.now + 0.03), y = last(d)?.y;
-  if (!marks.length || y === undefined) return null;
+  const marks = d.path ? [] : d.marks.filter((m) => m.ahead && m.x > d.now + 0.03), y = last(d)?.y ?? 0.5;   // a lane without a point still shows what is already to be paid
+  if (!marks.length) return null;
   return (
     <div class="below" aria-hidden="true">
       <i class="guide" style={{ left: `${pin(y)}%`, top: `${pin(d.now)}%`, bottom: 0 }} />

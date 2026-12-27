@@ -344,7 +344,7 @@ export const LINES = table({
   heardMoney: { en: '{amount}, {kind}. As heard, and I will check it later.', hi: '{amount}, {kind}. Jaisa suna, baad mein jaanch hogi.' },
   heard: { en: '{thing}. As heard, and I will check it later.', hi: '{thing}. Jaisa suna, baad mein jaanch hogi.' },
   heardSeveral: { en: '{n} things, as heard. I will check them later.', hi: '{n} cheezein, jaisa suna. Baad mein jaanch hogi.' },
-  offline: { en: 'Kept on this device. I will read it when there is a connection.', hi: 'Isi device par rakh liya. Connection aane par padha jayega.' },
+  offline: { en: 'I keep your words and read them when I can ask the AI.', hi: 'Isi device par rakh liya. Connection aane par padha jayega.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.', hi: 'Rakh liya. Der lag rahi thi, thodi der mein phir padha jayega.' },
   unasked: { en: 'I wrote that down under Notes. I do not understand it without help.', hi: 'Yeh Notes mein likh liya. Bina madad ke samajh nahi aaya.' },
   /** Nobody else reads it: they said no, or there is no way to a model. Where it is, and that nothing else came of it. Never "kept" and "read": two people did not know what had been kept, or where. */

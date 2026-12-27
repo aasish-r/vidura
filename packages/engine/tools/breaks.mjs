@@ -844,6 +844,8 @@ const BREAKS = [
   ['the one road: a medicine is changed past its card', 'packages/assistant/src/acting.ts', "move: 'med_set', correct: 'med_set',", "move: 'med_set',", 'one-road', 'goes past its card'],
   ['the one road: a share of a bill is a second payment', 'packages/assistant/src/one-road.ts', "bill.money = { ...bill.money, minor: bill.money.minor - part.minor };", "", 'one-road', 'a shared bill leaves the account once'],
   ['the one road: medicines are taken in where they are not open', 'packages/assistant/src/one-road.ts', "const shut = !!h.me.noMedicines &&", "const shut = false &&", 'one-road', 'where medicines are not open'],
+  ['the one road: a yes to less counts as a yes to more', 'packages/engine/src/host.ts', "o.rules || agrees(t) ? 'yes' : 'ask'", "'yes'", 'one-road', 'a yes from before more went'],
+  ['the one road: what waited is read by the old rules', 'packages/engine/src/turns.ts', "!o.rules ? wholly(h.id, once) :", "", 'one-road', 'what waited for a connection'],
   ['the one road: danger waits for a connection', 'packages/assistant/src/one-road.ts', "(danger(said) ? { ...care(keep, h, v), again: true } : ", "(false ? { ...care(keep, h, v), again: true } : ", 'one-road', 'danger still opens the page'],
   ['"Right" writes over what has changed since the card was drawn', 'packages/engine/src/turns.ts', 'if (stale(o.ctx(), r.medicines)) {', 'if (false) {', 'medicine-card', 'the card stands with its sentence'],
   ['a medicine without an hour is filed', 'packages/engine/src/medicine-card.ts', "if (!now.times.length) out.push('times');", '', 'medicine-card', 'without an hour, a name'],

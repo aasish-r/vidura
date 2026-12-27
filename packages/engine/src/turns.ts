@@ -5,7 +5,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, isMoney, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, type Wall, goesBy } from '@vidura/core';
-import { type Deed, again, type Answer, askFirst, blank, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, putIt, putOn, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
+import { type Deed, again, type Answer, askFirst, blank, BODY, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, putIt, putOn, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
@@ -13,6 +13,7 @@ import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { moment } from './answers/futures.ts';
 import { causes, doubtOf, pickIn, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, pieceMoves, stillSaid, toSave } from './commands.ts';
+import { toldByBank } from './bank.ts';
 import { file, legsFor } from './deeds.ts';
 import { isWork } from './work.ts';
 import { idsFrom } from './made-of.ts';
@@ -35,6 +36,8 @@ import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
 import { takeBack } from './take-back.ts';
 import { asPlanned, untold } from './untold.ts';
+import { hasLabs } from './answers/lab-here.ts';
+import type { Near } from './lab-said.ts';
 import { NotRead } from './not-read.ts';
 import { hushed, listed } from './hush.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
@@ -57,6 +60,10 @@ export interface Told {
   weighs?(): boolean;
   /** How the table of number words is fetched, when a test wants another way. */
   fetches?(): Promise<void>;
+  /** Whether a value that is told is written down: see `Options`. */
+  labs?: true;
+  /** The report that was handed over in the same breath, once it is read. */
+  report?(): Promise<Near | undefined>;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
   met(): void;
 }
@@ -151,13 +158,14 @@ export function turnsOf(o: Told): Turns {
       stands(id, until) { return standsNow(o.ctx(at), id, until); },
       pays(d) { return paysNow(o.ctx(at), id, d); },
       async commit(deeds, before) {
+        const bank = deeds.some((d) => d.do === 'spend' && d.money && !d.repeat) && toldByBank(o.ctx(at)) ? (o.ctx(at).bank ?? await import('./bank-told.ts')).explain : undefined;
         return o.change((c) => {
           const instead = before && c.s.numberOf(before);
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone
           const now = at ? o.ctx(at) : c;
           // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.
           let took = false; if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) took = replace(c, id, instead, deeds); else if (!ofAnother(c, instead, deeds)) c.s.undo(instead, c.w.me); }
-          const f = file(now, took ? [] : deeds, id, me.currency, here), since = instead ? began.get(id)?.since : undefined; if (since && !f.cannot) f.recs = withSince(now, since, f.recs); const by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), piece = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].when.day && deeds[0].id && !deeds[0].dose ? pieceMoves(c, deeds[0].id) : undefined, ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
+          const f = file(now, took ? [] : deeds, id, me.currency, here, bank), since = instead ? began.get(id)?.since : undefined; if (since && !f.cannot) f.recs = withSince(now, since, f.recs); const by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), piece = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].when.day && deeds[0].id && !deeds[0].dose ? pieceMoves(c, deeds[0].id) : undefined, ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           if (f.forget.length) {
             // What came back for the sentence that asked for it is about what is gone.
@@ -166,7 +174,7 @@ export function turnsOf(o: Told): Turns {
           }
           const rings = ringsNow(now, deeds);
           const at_ = piece && ch ? happening(c, piece.id)?.when.day : undefined;   // read back from the records
-          return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
+          return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
         });
       },
       async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes, o.doubts.all().map((x) => x.now)); if (b.is !== 'nothing') from(ids); return b; }); },
@@ -179,12 +187,18 @@ export function turnsOf(o: Told): Turns {
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       askedEnd: (ids) => saidBefore(o.ctx(at), id).some((x) => ((replyOf(x)?.question?.options ?? []) as Option[]).some((y) => y.key === 'over' && y.deeds?.some((d) => !!d.id && ids.includes(d.id)))),
-      async worksAt(w) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }); return m.goodWorks(w) ? o.change((c) => (m.sides(c), c).s.commit(c.w.me, m.workRecs(c, w), { from: id }).at) : ''; },
+      async limitsAt(most) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }), now = o.ctx(at), wrong = m.limitWrong(now, most); if (wrong === 'no') return { no: true }; if (wrong) { const works = m.shorter(now, most.day!); return { usual: m.usualDay(now), ...(works ? { works } : {}) }; } const recs = m.limitRecs(now, most); return { change: recs.length ? o.change((c) => c.s.commit(c.w.me, recs, { from: id }).at) : '' }; },
+      async worksAt(w, most) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }); return m.goodWorks(w) ? o.change((c) => (m.sides(c), c).s.commit(c.w.me, [...m.workRecs(c, w), ...(most ? m.limitRecs(c, { day: most }) : [])], { from: id }).at) : ''; },
       async ahead(asks, question) { const m = await aheadOf(), l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', here?.to === 'turn' ? here.id : undefined, question); if (l) kept.look = l; return !!l; },
       async due(until) { return (await choices()).dueBy(listed(o.ctx(at)), until); },
       never(q, how) { const c = listed(o.ctx(at)), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
       async days(q) { const { ownDays, idsIn } = await import('./own-days.ts').catch(() => { throw new NotRead('the days could not be looked up'); }); const c = listed(o.ctx(at)), l = ownDays(c, q, id); if (l.days.some((d) => d.rows.some((r) => !c.s.get(r.id)))) l.partly = true; from(idsIn(l)); return l; },
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
+      async body(text) {
+        // Fetched with the first sentence of that kind. Without them it goes the usual way.
+        const c = o.ctx(at); if (!o.labs && !hasLabs(c) && !BODY.test(text)) return undefined;
+        return (await import('./lab-said.ts').catch(() => undefined))?.ofBody(c, text, { writes: !!o.labs, report: async () => o.report?.(), id: () => idsFrom(o.ctx(), id)('do'), of: id, change: o.change, commit: hands.commit, here: () => !!get(id), sums(x) { kept.sums = x; } });
+      },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
     return { hands, kept, why, behind };
@@ -465,7 +479,7 @@ function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']>; /** The button whose words they typed (#131). */ tap?: NonNullable<Me['tap']> };
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished'] as const satisfies (keyof Option)[];
+const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops', 'works'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished', 'most'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true, wish: true };

@@ -11,6 +11,7 @@ export const FIVE: Record<string, Row> = {
   andMore: ['Y {n} más, todo guardado.', 'E mais {n}, tudo guardado.', 'Et {n} de plus, tout est noté.', 'Und {n} weitere, alles aufgehoben.', 'E altre {n}, tutto conservato.'],
   severalPlain: ['{n} cosas, todas guardadas.', '{n} coisas, todas guardadas.', '{n} choses, toutes notées.', '{n} Dinge, alle aufgehoben.', '{n} cose, tutte conservate.'],
   fileBeside: ['He guardado {thing} con esto, pero no he podido leer lo que contiene. Puedo leer extractos de banco y de tarjeta.', 'Guardei {thing} com isto, mas não consegui ler o que contém. Posso ler extratos de banco e de cartão.', "J'ai gardé {thing} avec, mais je n'ai pas pu lire ce qu'il contient. Je peux lire les relevés de banque et de carte.", 'Dazu ist {thing} aufgehoben, aber was darin steht, konnte ich nicht lesen. Ich kann Auszüge von Bank und Karte lesen.', 'Ho conservato {thing} insieme, ma non ho potuto leggere che cosa contiene. Posso leggere estratti di banca e di carta.'],
+ 
   hereItIs: ['Aquí está.', 'Aqui está.', 'Voici.', 'Hier ist es.', 'Ecco.'],
   noteKept: ['Guardado como nota.', 'Guardado como nota.', 'Gardé comme note.', 'Als Notiz aufgehoben.', 'Conservato come nota.'],
   both: ['Dos cosas, las dos guardadas{, address}.', 'Duas coisas, as duas guardadas{, address}.', 'Deux choses, toutes les deux notées{, address}.', 'Zwei Dinge, beide aufgehoben{, address}.', 'Due cose, tutte e due conservate{, address}.'],
@@ -30,6 +31,7 @@ export const FIVE: Record<string, Row> = {
   olderOne: ['Hay una frase anterior esperando. ¿La leo también?', 'Há uma frase anterior à espera. Leio também?', 'Une phrase plus ancienne attend. Je la lis aussi ?', 'Ein älterer Satz wartet noch. Soll ich ihn auch lesen?', "C'è una frase precedente in attesa. Leggo anche quella?"],
   olderMany: ['Hay {n} frases anteriores esperando. ¿Las leo también?', 'Há {n} frases anteriores à espera. Leio também?', '{n} phrases plus anciennes attendent. Je les lis aussi ?', '{n} ältere Sätze warten noch. Soll ich sie auch lesen?', 'Ci sono {n} frasi precedenti in attesa. Leggo anche quelle?'],
   planSpent: ['{amount} para {plan}, {day}.', '{amount} para {plan}, {day}.', '{amount} pour {plan}, {day}.', '{amount} für {plan}, {day}.', '{amount} per {plan}, {day}.'],
+  bankHasIt: ['El banco ya lo tiene, con {amount}. Está una sola vez.', 'O banco já tem isso, com {amount}. Está uma vez só.', 'La banque le connaît déjà, avec {amount}. Il est noté une seule fois.', 'Die Bank hat es schon, mit {amount}. Es steht nur einmal da.', 'La banca lo ha già, con {amount}. È segnato una volta sola.'],
   whichPlan: ['¿Para qué fue {amount}?', 'Para que foi {amount}?', 'Pour quoi était {amount} ?', 'Wofür war {amount}?', 'Per cosa era {amount}?'],
   planSoFar: ['{sums} para {plan} hasta ahora.', '{sums} para {plan} até agora.', "{sums} pour {plan} jusqu'ici.", '{sums} für {plan} bisher.', '{sums} per {plan} finora.'],
   onlyTold: ['Cuento solo lo que me has dicho.', 'Conto só o que você me disse.', "Je compte seulement ce que vous m'avez dit.", 'Ich zähle nur, was du mir gesagt hast.', 'Conto solo ciò che mi hai detto.'],

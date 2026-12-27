@@ -120,6 +120,8 @@ export const L = {
   // a choice, and a number that was caught
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
   partNow: (to: string, n: number, from: string, stays: (readonly [string, number])[]) => { const h = (x: number) => (x === 60 ? 'one hour' : x < 60 ? `${x} minutes` : `${Math.round(x / 15) / 4} hours`); return `${upper(to)} now holds the ${h(n)} of ${from}. ${upper(stays.map(([d, x], i) => `${h(x)} ${i ? '' : x === 60 ? 'stays ' : 'stay '}on ${d}`).join(', '))}.`; },
+  dayHas24: 'A day has 24 hours. Nothing was changed.', usualIsLonger: (n: number) => `Your usual day is ${Math.round(n / 15) / 4} hours long, so a longest day cannot be shorter. Say your hours anew if they are shorter now, like “I work Monday to Friday, 10 to 4”.`,
+  limits: { hoursOf: 'Hours', button: 'Change the limits', day: 'At most a day', extra: 'At most extra', set: 'Use these limits', hours: (n: number) => (n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`) },
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
@@ -236,8 +238,10 @@ export const L = {
       made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
       on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, after the days it had to wait`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With your device’s lock', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },
-    yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Your device’s lock', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
+    yourDevices: 'Your devices', aDevice: 'A device', passkey: 'Your device’s lock', google: 'Google account', paper: 'Key on paper', thisOne: 'This one', since: (when: string) => `Since ${when}`,
     lost: ['Once it is shut out, it can open nothing new. What is already on it may still be there, behind its own lock.', 'If that device’s lock opened Vidura, sign it out of your Google or Apple account as well.'],
+    /** Where Google is the one way in (issue 171), no line speaks of a lock, a fingerprint or a key on paper. */
+    byGoogle: { sealed: 'No model sees these.', lost: ['Once it is shut out, it gets nothing new. What is already on it may still be there.', 'Sign it out of your Google account as well, or it can come in again.'], added: 'Your Google account can open your records', closed: 'An older key was ended', with: 'With your Google account' },
     alone: 'This is the only device that can open your records. Keep a key on paper, and it is not.', privateWindow: 'This window keeps nothing after you close it, so your records cannot be opened or locked here. Use a usual window. Your invite is not used up.', noVault: 'You need an invite before there is anything to lock.',
     sealedNote: { here: 'Locked on this phone. No model sees these. {Lock} shows one.', passkey: 'Locked. No model sees these. {Lock} shows one.', paper: 'Locked. No model sees these. Your key on paper shows one.', none: 'This browser has no lock for these yet. {Lock} or a key on paper gives it one.' },
     notThisKind: { card: 'Only the last four digits. I keep no full card number.', pan: 'A PAN is five letters, four digits and a letter.', born: 'I need the whole date.', mobile: 'A mobile number has ten digits or more.' } as Record<string, string>,

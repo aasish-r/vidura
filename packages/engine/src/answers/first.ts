@@ -51,7 +51,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
   const clause = (r: Rec): string | undefined => {
-    if (!isThing(r)) { if (r.effects.some((e) => e.kind === 'serves' && isMoney(e.unit))) return undefined;   // the usual answer names the plan it was for
+    if (!isThing(r)) { if (r.via === 'read' || r.effects.some((e) => e.kind === 'serves' && isMoney(e.unit))) return undefined;   // the usual answer names the plan it was for, and what the bank had told already
       const paid = spent(r); if (paid && c.s.find(paid.into)?.line?.kind === 'spend') return paid.into === UNSORTED && r.when.day.slice(0, 7) !== c.today.slice(0, 7) ? undefined /* of another month: the usual answer names its day */ : W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
     if (r.rule) {
       if (c.s.find(r.serves)?.line?.kind === 'fund') return undefined;   // what goes into a fund has no place in the day. The usual answer says how much, how often and from when
@@ -119,7 +119,8 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
     if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };
   }
   // Decision 070: at the first thing kept in a browser, which may clear what it holds, and at the third on a phone. Only once there is a locked copy for a way in to open.
-  if (c.place.vault && !copied(c) && (!phone || over(c, 2))) {
+  if (c.place.own === 'google') { /* with Google as the one way in no other is offered (issue 171) */ }
+  else if (c.place.vault && !copied(c) && (!phone || over(c, 2))) {
     if (device.finger && !c.place.ways?.some((w) => w.stays)) { if (open(c, 'lock')) return { key: 'lock', line: say('askLock', lockWords(c.place.own), plain), button: L.offer.lock }; }
     else if (open(c, 'keep')) return { key: 'keep', line: say(device.home ? 'askKeep' : 'askPaper', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   } else if (device.home && !copied(c) && open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };

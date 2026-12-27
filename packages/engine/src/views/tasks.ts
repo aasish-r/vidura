@@ -1,9 +1,11 @@
 import type { Asks, FutureCard, Go, Line, Row, Text } from '../api.ts';
+import type { LimitsForm } from './day.ts';
 
 export interface TaskViews {
   tasks: { in: { side: 'work' | 'personal' }; out: { counts: { work: number; personal: number }; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[] } };
   task: { in: { id: string }; out: {
     title: Text; dose?: true; testing?: Line; done: boolean; notes: { text: Text; tone?: 'attention' }[]; line?: Line;
+    limits?: LimitsForm;                                                          // on the page of the hours of work: how long a day may become. Send `limits`
     facts: { label: Text; value: Text; field?: string; raw?: unknown }[];         // field: may be edited with `edit`
     source?: { text: Text; go?: Go }; thread: { who: Text; when: Text; text: Text }[];
     buttons: { key: 'done' | 'early' | 'not-today' | 'place' | 'reopen'; label: Text; of?: string }[];   // of: that very dose, so that a press never means another one than the button named
@@ -15,7 +17,7 @@ export interface TaskViews {
     /** Who can open the records changed: one row for each who came or went, for two weeks. */
     told?: { rows: Row[]; foot: Text };
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
-    questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text;
+    questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text; note?: Text;            // note: why it is asked, although it need not be, or again
       asks?: Asks;                                                 // a paper that waits: `title` says which, `asks` what is not known. No futures. Answered with the command `paper`
-      decided?: { change: string; guess?: { text: Text; right?: boolean[]; note?: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
+      decided?: { change: string; by?: Text; guess?: { text: Text; right?: boolean[]; note?: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
 }

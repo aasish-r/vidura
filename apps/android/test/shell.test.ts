@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { page as withIds } from '../../front/build.ts';
 import { page, policy } from '../build.ts';
 
 const root = join(import.meta.dirname, '..'), read = (f: string) => readFileSync(join(root, f), 'utf8');
@@ -56,4 +58,17 @@ test('a place is asked for only when somebody spoke of one, no other app can say
 
 test('no part of the build watches the person who uses it', () => {
   assert.doesNotMatch(read('app/build.gradle.kts') + read('build.gradle.kts'), /firebase|crashlytics|sentry|analytics|bugsnag/i);
+});
+
+test('the way in with Google is switched on by the same one setting as on the web, and brings no address of Google into the app’s rules (#171)', () => {
+  const build = read('build.ts'), { way } = JSON.parse(read('../front/google.json')) as { way: string }, html = read('../web/index.html');
+  assert.match(build, /google\.json/); assert.ok(withIds(html, { way }, 'vidura.example').includes(`<meta name="google-way" content="${way}" data-at="https://vidura.example" />`));
+  assert.doesNotMatch(policy('vidura.example'), /google/, 'the page never speaks to Google by itself: the phone does');
+  const kotlin = read('app/src/main/java/day/vidura/app/Google.kt'); assert.doesNotMatch(kotlin, /Log\.|json\("(?:leave|token)"|accessToken"/, 'and the leave does not cross to the page');
+});
+
+test('a build with another signature than the one Google knows, or with none, is red and makes no new one by itself (#171)', () => {
+  const flow = read('../../.github/workflows/android.yml'), sign = flow.slice(flow.indexOf('\n  sign:'), flow.indexOf('\n  release:'));
+  assert.match(sign, /if: inputs\.new_key\n\s+run: \|\n[^\n]*\n\s+keytool -genkeypair/); assert.equal(sign.split('-genkeypair').length, 2, 'only where somebody asked for it'); assert.ok(sign.indexOf('signed-by.sh') > 0 && sign.indexOf('signed-by.sh') < sign.indexOf('sign.sh ~'), 'looked at before anything is signed');
+  assert.match(read('signed-by.txt').split('\n')[1], /^([0-9A-F]{2}:){19}[0-9A-F]{2}$/); assert.equal(spawnSync(join(root, 'signed-by.sh'), ['/nowhere'], { encoding: 'utf8' }).status, 1);
 });

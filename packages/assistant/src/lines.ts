@@ -81,6 +81,7 @@ export const LINES = table({
   slept: { en: 'Noted. Slept {from} to {to}.', hi: 'Likh liya. Neend {from} se {to}.' },
   alsoKept: { en: 'The rest is kept.', hi: 'Baaki sab rakh liya.' },
   planSpent: { en: '{amount} for {plan}, {day}.', hi: '{plan} ke liye {amount}, {day}.' },
+  bankHasIt: { en: 'The bank has it already, with {amount}. It stands once.', hi: 'Bank ne yeh pehle hi bataya hai, {amount}. Yeh ek hi baar likha hai.' },
   whichPlan: { en: 'What was {amount} for?', hi: '{amount} kis ke liye tha?' },
   planSoFar: { en: '{sums} for {plan} so far.', hi: '{plan} ke liye ab tak {sums}.' },
   onlyTold: { en: 'I count only what you told me.', hi: 'Sirf wahi gina gaya jo aapne bataya.' },
@@ -104,6 +105,11 @@ export const LINES = table({
   toPay: { en: 'To pay {day}', hi: '{day} dene hain' },
   partNow: { en: '{when} now holds the {n} of {day}.', hi: '{day} ke {n} ab {when} ko hain.' },
   partStays: { en: 'The rest stays: {list}.', hi: 'Baaki wahi hai: {list}.' },
+  mostDay: { en: 'Noted: at most {n} a day{, address}.', hi: 'Theek hai: din mein zyada se zyada {n}{, address}.' },
+  mostExtra: { en: 'Noted: at most {n} on top of a day{, address}.', hi: 'Theek hai: din ke upar zyada se zyada {n}{, address}.' },
+  mostNo: { en: 'A day has 24 hours. I left it as it was.', hi: 'Din mein 24 ghante hote hain. Maine kuch nahi badla.' },
+  mostUsual: { en: 'Your usual day is {usual} long, and at most {n} is shorter. Which is meant?', hi: 'Aapka aam din {usual} ka hai, aur {n} usse kam hain. Kaun sa sahi hai?' },
+  mostShorter: { en: 'My days are {n} now', hi: 'Ab din {n} ka hai' }, mostLeave: { en: 'My days stay {usual}', hi: 'Din {usual} ka hi rahega' },
   noDayNow: { en: '{thing} has no day now.', hi: '{thing} ka ab koi din nahi.' },
   done: { en: '{thing}, done.', hi: '{thing}, ho gaya.' },
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
@@ -409,7 +415,6 @@ export const LINES = table({
   saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
   saidOpen: { en: 'You said at {time}: “{words}” My question about it is still open.', hi: 'Aapne {time} par kaha tha: “{words}” Uske baare mein sawaal abhi khula hai.' },
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
-
   onlyEnglish: { en: 'I read {language}, but I can only answer in English so far.' },
   /** When nobody can be sure which language it is: a wrong name is worse than none. */
   /** The answer itself is in Hindi, so the note may not say English. */
@@ -433,7 +438,6 @@ export const LINES = table({
   dayBack: { en: 'One thing matters this week, {thing}, {when}. The rest can wait.' },
   dayBackOnly: { en: 'One thing has a date this week, {thing}, {when}.' },
   dayBackSome: { en: '{n} things have a date this week. The first is {thing}, {when}.' },
-  dayBad: { en: 'Kept. Tomorrow has nothing before {time}.' },
   sundayPlaceOne: { en: '{thing} has no day. Shall I place it{, address}?' },
   sundayPlace: { en: '{n} things have no day. Shall I place them{, address}?' },
 
@@ -442,7 +446,6 @@ export const LINES = table({
   firstMoney: { en: '{amount}, {kind}, today. I will say where the month went once there is a month.' },
   count: { en: '{n} since {day}.' },
   body: { en: '{value} on {day}. {before} in {month}.' },
-  moneyReturned: { en: 'The {thing} payment was returned today.' },
 
   // ---- The bell
 

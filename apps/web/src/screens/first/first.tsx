@@ -4,6 +4,11 @@ import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { Page } from '../../parts/frame.tsx';
 import { Button, FootNote, Voice } from '../../parts/words.tsx';
+import { useSignal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
+import { onlyGoogle } from '../../google-on.ts';
+import { begun } from '../../invited.ts';
+import { GoogleButton } from '../keys/google.tsx';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
 import { firstPage, STORY } from '../../first-page.ts';
@@ -32,7 +37,7 @@ function Ruled({ v }: { v: Out<'hello'> }) {
         {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
       </section>
       <p class="promise">{status.value?.forgets ? COPY.forgets : COPY.story.locked} {COPY.story.asks} <a href={PRIVACY}>{COPY.privacy}</a></p>
-      {opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
+      {!onlyGoogle && opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
     </div>
   );
 }
@@ -44,7 +49,7 @@ function Hello() {
       {v && (
         <div class="first hello">
           {/* First of all, to the eye and to a screen reader: whoever comes back has read the rest before. */}
-          {opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
+          {!onlyGoogle && opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
           <Voice heading first>{v.line}</Voice>
           <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>
           <section class="ways" aria-labelledby="ways">
@@ -76,4 +81,22 @@ function FirstSay() {
   );
 }
 
+/** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it. */
+export function OneButton() {
+  const v = useView('hello', {}), goes = useSignal(false);
+  // Records that this device began under Google itself are none from before: only their key is still to be put there.
+  useEffect(() => { void begun().then((x) => { goes.value = !x; }); }, []);
+  return (
+    <Page ready={!!v}>
+      {v && (
+        <div class="first hello one-way">
+          <Voice heading first>{v.line}</Voice>
+          <div class="ways"><GoogleButton /></div>
+          {status.value?.old && goes.value && <p class="second">{COPY.keys.google.anew}</p>}
+          <p class="notice">{COPY.keys.google.about} {status.value?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
+        </div>
+      )}
+    </Page>
+  );
+}
 export const FirstMinute = () => (status.value?.start === 'hello' ? <Hello /> : <FirstSay />);

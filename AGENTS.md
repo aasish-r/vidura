@@ -24,6 +24,7 @@ The owner wants a flat team with high agency (27 December 2026). Measured that d
 
 - **You own your piece from the idea to `main`.** You decide how, you join it yourself, and you mend what it breaks. No keeper and no lead stands between you and `main`.
 - **Your own tests are green? Join. Never wait for GitHub** (the owner, 27 December 2026). GitHub's runs on `main` look afterwards, and whoever broke something mends it first. Only going online waits for them.
+- **A small change goes straight to `main`** (the owner, 27 December 2026): no branch, no pull request, no whole round. Types and lint, and the tests beside what you touched. Heavy runs belong on a cloud machine, never on the owner's laptop.
 - **Join small and early, switched off if it is not ready.** At least once a day. Nobody holds `main` for a version: a version is a commit of `main` that is green.
 - **Need something from another team? Write to that team by name,** or mend it yourself and tell them. Do not go through the lead.
 - **In doubt, choose what can be undone, do it, and say so in one line.** Silence means yes. Whoever disagrees says why, or takes it back.

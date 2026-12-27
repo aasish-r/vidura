@@ -47,6 +47,14 @@ const BREAKS = [
   ['another language is listened for in the place of a missing one', 'Speech.kt', '}.distinct()', '}.distinct().ifEmpty { has.take(1) }'],
   ['a link of another host opens the app', 'Guard.kt', ' && l.host == BuildConfig.HOST', ''],
   ['a link to any place opens the app', 'Guard.kt', ' && l.path in setOf("/i", "/link")', ''],
+  ['a detour takes the leave to another address', 'Drawer.kt', 'c.instanceFollowRedirects = false', 'c.instanceFollowRedirects = true'],
+  ['a strange answer from Google is an empty folder', 'Drawer.kt', 'page.optJSONArray("files") ?: throw Refused("failed")', 'page.optJSONArray("files") ?: JSONArray()'],
+  ['a list without an end counts as a whole one', 'Drawer.kt', "        throw Refused(\"failed\")\n    }\n\n    fun read", "        return ids\n    }\n\n    fun read"],
+  ['an id leads to another place', 'Drawer.kt', 'if (Regex("[A-Za-z0-9_-]{1,200}").matches(s)) s else throw Refused("failed")', 's'],
+  ['the file of another is taken for ours', 'Drawer.kt', "name = '$NAME' and trashed", "name = 'other.json' and trashed"],
+  ['a leave that is over is an empty folder', 'Drawer.kt', '401, 403 -> throw Refused("leave")', '401, 403 -> "{\\"files\\":[]}"'],
+  ['no connection is told as a refusal', 'Drawer.kt', 'is IOException -> "offline"', 'is IOException -> "leave"'],
+  ['a huge answer is taken in', 'Drawer.kt', 'if (all.size() > MOST) throw Refused("failed")', ''],
   ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
 ];
 // --lines: only whether each line to break is still there. No file is changed and nothing is built (npm run lines).

@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import type { FunctionComponent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
@@ -19,10 +19,13 @@ import { SayBar } from './say/say-bar.tsx';
 import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
-import { FirstMinute } from './screens/first/first.tsx';
+import { FirstMinute, OneButton } from './screens/first/first.tsx';
 import { InvitePage } from './screens/first/invite.tsx';
 import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
+import { onlyGoogle, SHUT } from './google-on.ts';
+import { now } from './google-way.ts';
+import { GoogleButton, GooglePage } from './screens/keys/google.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
 import { RecoveryScreen } from './screens/keys/recovery.tsx';
 import { SealedScreen } from './screens/keys/sealed.tsx';
@@ -104,7 +107,7 @@ function CannotOpen({ why }: { why: keyof typeof COPY.trouble }) {
   <main class="cannot">
     <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
     {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <TryAgain />}
-    {away(why) && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
+    {away(why) && (onlyGoogle ? <GoogleButton /> : <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>)}
     {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />}
     {lock.gate}
   </main>
@@ -120,15 +123,19 @@ const Emptied = ({ line }: { line: string }) => (
   </main>
 );
 
+if (onlyGoogle) effect(() => { if (SHUT.includes(place.value.to)) go({ to: 'today' }, { replace: true }); });
 export function App() {
   const at = place.value, first = beginning.value, asks = askingInvite.value && !!invited.value && at.to !== 'enter' && at.to !== 'link', open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first && !asks;
   const trouble = status.value?.trouble;
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
+  if (now.value) return <GooglePage n={now.value} />;
   // Records that a browser cleared, or that will not open, come back through the pages for coming in, so those open even now.
   const coming = away(trouble) && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   if (!known.value && at.to !== 'enter' && at.to !== 'link') return <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main>;
+  // The one button and nothing beside it, not even the bar.
+  if (onlyGoogle && (status.value?.old || (first && status.value?.sync === 'none'))) return <><div class="phone beginning"><main><CannotShow /><Safe><OneButton /></Safe></main></div><Announcer /></>;
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
   // Under a finger the page is dim behind the open examples, and nothing there can be read or pressed. By keyboard it is neither: Tab goes on to it, and the examples close.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.

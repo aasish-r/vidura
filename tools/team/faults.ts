@@ -35,21 +35,30 @@ const book = (root: string): string => path.resolve(root, out(root, 'git', 'rev-
 export function read(root: string): Line[] { try { const all: unknown = JSON.parse(readFileSync(book(root), 'utf8')); return Array.isArray(all) ? all as Line[] : []; } catch { return []; } }
 const write = (root: string, l: Line): void => { writeFileSync(book(root), JSON.stringify([...read(root).slice(-400), l], null, 1)); };
 
-/** How many of each list stand on what has changed. A list that cannot say is an error, and not none. */
+/** How many of a list stand on what has changed since `from`. A list that cannot say is an error, and not none. */
+function count(root: string, list: List, from: string, all: boolean): number {
+  const said = out(root, 'node', list.script, ...(list.place ? [list.place] : []), '--since', from, ...(all ? [] : ['--careful']), '--count')?.split('\n').at(-1) ?? ''; if (!/^\d+$/.test(said)) throw new Error(`${list.script} does not say how many planted faults stand on what has changed`); return +said;
+}
 function near(root: string, main: string, all: boolean): { list: List; n: number }[] {
-  return LISTS.map((list) => { const said = out(root, 'node', list.script, ...(list.place ? [list.place] : []), '--since', main, ...(all ? [] : ['--careful']), '--count')?.split('\n').at(-1) ?? ''; if (!/^\d+$/.test(said)) throw new Error(`${list.script} does not say how many planted faults stand on what has changed`); return { list, n: +said }; }).filter((x) => x.n > 0);
+  return LISTS.map((list) => ({ list, n: count(root, list, main, all) })).filter((x) => x.n > 0);
 }
-/** Did GitHub play the whole list on this commit, and was it green? No answer is no. */
-export function onGitHub(repo: string, file: string, commit: string): boolean {
-  if (!file) return false; const said = out('.', 'gh', 'api', `repos/${repo}/actions/workflows/${file}/runs?head_sha=${commit}&per_page=30`);
-  try { return (JSON.parse(said ?? '{}') as { workflow_runs?: { head_sha: string; conclusion: string; display_title: string }[] }).workflow_runs?.some((r) => r.head_sha === commit && r.conclusion === 'success' && !/, only /.test(r.display_title)) ?? false; } catch { return false; }
+/** The commits on which GitHub played the whole list lately, green, the newest first. No answer is none. */
+function greenRuns(repo: string, file: string, ask: string): string[] {
+  if (!file) return []; const said = out('.', 'gh', 'api', `repos/${repo}/actions/workflows/${file}/runs?${ask}`);
+  try { return ((JSON.parse(said ?? '{}') as { workflow_runs?: { head_sha: string; conclusion: string; display_title: string }[] }).workflow_runs ?? []).filter((r) => r.conclusion === 'success' && !/, only /.test(r.display_title)).map((r) => r.head_sha); } catch { return []; }
 }
+/** Did GitHub play the whole list on this commit, and was it green? */
+export const onGitHub = (repo: string, file: string, commit: string): boolean => greenRuns(repo, file, `head_sha=${commit}&per_page=30`).includes(commit);
 export interface Missing { list: List; n: number; red: boolean }
 /** What has still to be shown for this commit before it may go into `main`. */
 export function missing(root: string, repo: string, commit: string, main: string, all = false): Missing[] {
   const c = changed(root, main); if (!c) throw new Error('It is not known what this branch has changed'); if (!touchesApp(c.files)) return [];
   const lines = read(root), older = (a: string, b: string) => spawnSync('git', ['merge-base', '--is-ancestor', a, b], { cwd: root }).status === 0;
-  return near(root, main, all).filter(({ list }) => !green(lines, list.name, commit, main, older, all) && !onGitHub(repo, list.run, commit)).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
+  // Green a few commits ago is green still when nothing has come near a planted fault of that list since (PL1, 27 December: `main` moved every few minutes, and the same 308 were played again and again).
+  const still = (list: List): boolean => lines.some((l) => l.green && l.list === list.name && !(all && l.careful) && l.commit !== commit && older(l.commit, commit) && older(l.base, main) && count(root, list, l.commit, all) === 0)
+    // The list of the Android app is played at GitHub only, and takes half an hour: `main` has moved on by then (PL1). GitHub plays all of a list, so it does not matter which `main` that was.
+    || [...new Set(greenRuns(repo, list.run, 'status=success&per_page=60'))].filter((c) => c !== commit && older(c, commit)).slice(0, 5).some((c) => count(root, list, c, all) === 0);
+  return near(root, main, all).filter(({ list }) => !green(lines, list.name, commit, main, older, all) && !still(list) && !onGitHub(repo, list.run, commit)).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
 }
 export const repoOf = (root: string): string | undefined => process.env.BOARD ?? /[:/]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(out(root, 'git', 'remote', 'get-url', 'origin') ?? '')?.[1];
 

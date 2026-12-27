@@ -4,7 +4,7 @@
 
 Held by: `packages/engine/test/own-days.test.ts` "the questions of the set", "a model that read the question words no answer", "hours are called free only", "more than twelve", "everything that the page of a day shows", "what is no question about their days"
 
-**The choice.** A question about one's own days is read on the device (`packages/assistant/src/own-days.ts`), by its whole sentence or not at all. The rows come from where the page of the day has them (`packages/engine/src/own-days.ts`), so an answer cannot leave out what the page shows. The words are ours, in the seven languages of our lines. No model is asked, and where a model read the question, it does not word the answer.
+**The choice.** A question about one's own days is read on the device (`packages/assistant/src/asked-days.ts`), by its whole sentence or not at all. The rows come from where the page of the day has them (`packages/engine/src/own-days.ts`), so an answer cannot leave out what the page shows. The words are ours, in the seven languages of our lines. No model is asked, and where a model read the question, it does not word the answer.
 
 - **More than twelve things** are counted: "And two more." What has its last day is never among the counted ones.
 - **Free hours are said only where it is on record when somebody sleeps or works.** With hours of work alone, they are the free ones of those hours. Without either: "Nothing is planned after 17:00."

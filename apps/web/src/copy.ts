@@ -99,7 +99,7 @@ export const COPY = {
   every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', comingUp: 'Coming up', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
   rowsWait: (n: number) => `${n === 1 ? 'One result waits' : `${n} results wait`} for your look.`, lookOver: 'Look them over',
   putRight: 'put right by you', thisIsRight: 'This is right', leaveOut: 'Leave it out', takeIn: 'Take it in again', whatIRead: 'What I read', labs: 'What labs measured', openNow: 'Opening it.',
-  handed: 'Handed over', handOver: 'Hand over a statement or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`,
+  handed: 'Handed over', handOver: 'Hand over a statement, a lab report or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`,
   onlyPapers: 'I can take a PDF or a picture.', tooBig: 'A file can be 25 MB at most, and not empty.', notHanded: 'I could not take that file. Nothing was changed.',
   again: 'Try again', call: (number: string) => `Call ${number}`,
   trouble: {

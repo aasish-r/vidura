@@ -267,8 +267,8 @@ const BREAKS = [
   ['a window that keeps nothing says that its records are locked', 'src/screens/first/first.tsx', 'status.value?.forgets ? COPY.forgets : COPY.story.locked', 'COPY.story.locked', 'in a window that keeps nothing the first page'],
   ['for adults stands under every answer', 'src/screens/you/makers.tsx', 'mine && at.value === turn ?', 'mine && at.value ?', 'without an invite: for adults'],
   ['for adults stands beside a hard moment', 'src/screens/say/turn.tsx', "{!care && !t.near && !t.apart && t.state", '{t.state', 'without an invite: for adults'],
-  ['an invite is used up before the yes', 'src/invited.ts', "void keep('invite', code); }", "void keep('invite', code); void use(code); }", 'an invite is not used before the yes'],
-  ['"Not now" throws the invite away', 'src/invited.ts', "void keep('invite', code); }", '}', 'an invite is not used before the yes'],
+  ['an invite is used up before the yes', 'src/invited.ts', "askingInvite.value = true; void keep('invite', code); }", "askingInvite.value = true; void keep('invite', code); void use(code); }", 'an invite is not used before the yes'],
+  ['"Not now" throws the invite away', 'src/invited.ts', "askingInvite.value = true; void keep('invite', code); }", "askingInvite.value = true; }", 'an invite is not used before the yes'],
   ['the page of an invite stands over the answer to a hard sentence', 'src/invited.ts', 'at = now; askingInvite.value = false;', 'at = now;', 'a sentence said while an invite waits'],
   ['the engine waits for the page, because two files have one name', 'vite.config.ts', "!!f.facadeModuleId?.endsWith('/src/early.ts')", "f.isEntry && f.name === 'early' && !f.facadeModuleId?.endsWith('/src/early.ts')", 'the engine is on its way while the page'],
 

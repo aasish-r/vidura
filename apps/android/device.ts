@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { site } from '../front/build.ts';
-import { accountPdf, month } from '@vidura/money/fixtures';
+import { accountPdf, BIG, month } from '@vidura/money/fixtures';
 import { NO_SERVER } from '../web/e2e/opens.ts';
 import { inFront, toRing } from './in-front.ts';
 import { type Held, ourServer } from './our-server.ts';
@@ -398,6 +398,18 @@ if (!byHand) await check('A picture from another device opens on this phone, a p
     await fine(s.other.run({ do: 'forget', id: s.other.store.things('note').find((n) => n.name === 'ladder')!.id })); await page("location.hash = '#/notes'"); await until('the note is gone here too', 60, async () => { await meet(); await looked(); return page<boolean>("!document.querySelector('.note-row a')"); });
     await fine(told({ k: 'run', c: { do: 'forget', id: there()!.id } })); await until('nothing is left at the server', 60, async () => { await meet(); return !there() && await s.ask<number>('files') === 0; }); return undefined;
   } catch (e) { await picture(`cloud-${at.replaceAll(' ', '-')}`); throw new Error(`${at}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }      // this phone belongs to nobody again
+});
+// An invented report. The LEAD's condition for switching this on (27 December): the whole way, from another app to an answer, and back out again.
+await check('A lab report shared from another app is read, asked about in the bell, kept after a yes, shown under Body, told when asked, and gone when it is forgotten', async () => {
+  await start(); await example(); share('vidura-try-lab.pdf', BIG.pdf); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-lab.pdf');
+  const text = (of: string) => page<string>(`[...document.querySelectorAll('${of}')].map((x) => x.innerText).join(' | ')`), press = (name: string) => page(`[...document.querySelectorAll('.question button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(name)}))?.click()`), labs = async () => (await told<{ labs?: { cards: { name: string; value: string }[]; row?: { id: string; right: string } } }>({ k: 'once', view: 'track', input: { page: 'body' } })).labs;
+  await page("location.hash = '#/bell'"); await until('the question in the bell', 30, async () => /This report is made out to Meera Sample|I have read 24 results/.test(await text('.question'))); must(!await labs(), 'values count before anybody said so');
+  stop(); await start(); await page("location.hash = '#/bell'"); await until('the question, after the app was stopped', 30, async () => /Meera Sample|24 results/.test(await text('.question')));
+  if ((await text('.question')).includes('Whose is it?')) await press('Mine'); await until('the 24 rows', 30, async () => (await text('.question')).includes('I have read 24 results')); const asked = await text('.question'); must(/haemoglobin 11\.2 g\/dL/i.test(asked) && asked.includes('What they mean is for your doctor.'), asked.slice(0, 400)); await picture('09-lab-rows');
+  await press('Keep these 24'); const kept = await until('the values under Body', 30, labs); must(kept.row?.right === '24 values' && kept.cards.some((x) => x.name === 'Haemoglobin' && x.value === '11.2 g/dL'), JSON.stringify(kept).slice(0, 400));
+  await page("location.hash = '#/track/body'"); await until('the card on the page', 20, async () => /Lab report, (?:19 December|December 19)/.test(await text('.labs-card'))); await wait(500); await picture('10-lab-body');
+  const t = await told<Turn & { line?: string }>({ k: 'say', text: 'What was my haemoglobin?' }); must(/11\.2 g\/dL/.test(t.line ?? '') && !/\b(?:low|high|normal|anaemi)/i.test(t.line ?? ''), `asked for the value it says: ${t.line}`);
+  await told({ k: 'run', c: { do: 'forget', id: kept.row!.id } }); await until('all of it gone with the paper', 15, async () => !await labs()); return undefined;
 });
 
 // ---- hearing: what the phone says of itself ----

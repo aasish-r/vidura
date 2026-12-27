@@ -48,7 +48,7 @@ test('a place is asked for only when somebody spoke of one, no other app can say
   assert.match(manifest, /<receiver android:name="\.PlaceReceiver" android:exported="false" \/>/);
   assert.deepEqual(code.filter(([, k]) => /ACCESS_\w+_LOCATION|LocationManager|LocationServices/.test(k)).map(([f]) => f), ['Places.kt'], 'one file knows where the phone is');
   // Asked by the page alone, after its reason was read. Nothing asks while the app starts or in the background.
-  assert.deepEqual([...places.matchAll(/requestPermissionForAlias/g)].length, 2); assert.doesNotMatch(places, /override fun load/);
+  assert.deepEqual([...places.matchAll(/requestPermissionForAlias\("\w+", call, "(\w+)"\)/g)].map((m) => new RegExp(`@PermissionCallback\\s+fun ${m[1]}\\(`).test(places)), [true, true], 'Capacitor finds the one that hears the answer'); assert.doesNotMatch(places, /override fun load/);
   // The core is never told that a place rang: each change of the records carries its minute (decision 171).
   assert.doesNotMatch(places + read('app/src/main/java/day/vidura/app/Near.kt'), /\bLog\.|println|printStackTrace|Inbox\./);
   const kept = places.match(/const val \w+ = "[^"]*"/g)!.join(); assert.doesNotMatch(kept, /lat|lon/i);

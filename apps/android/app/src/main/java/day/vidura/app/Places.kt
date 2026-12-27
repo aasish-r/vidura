@@ -22,6 +22,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
@@ -98,7 +99,11 @@ object Places {
         return watcher.addGeofences(GeofencingRequest.Builder().setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT).addGeofences(add.map { c ->
             Geofence.Builder().setRequestId(next.handles.getValue(c.id)).setCircularRegion(c.lat / DEGREE, c.lon / DEGREE, c.metres.toFloat()).setExpirationDuration(until - now)
                 .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT).setNotificationResponsiveness(SOON).build()
-        }).build(), told(ctx))
+        }).build(), told(ctx)).addOnCompleteListener { done ->
+            // Refused, as when somebody has switched Google's location accuracy off. Then no circle stands, and it is tried again the next time anything wakes us.
+            if (!done.isSuccessful) lost(ctx)
+            if (BuildConfig.DEBUG) Kept.of(ctx).edit().putString("circles", (done.exception as? ApiException)?.statusCode?.toString() ?: if (done.isSuccessful) "set" else "failed").apply()   // for device.ts: a number of Google's and nothing beside it
+        }
     }
 
     /** Where Google's service answers. It has to be able to write into it what happened, so this one may be changed, and it names our own receiver, which no other app can reach. */
@@ -156,7 +161,9 @@ class PlacesPlugin : Plugin() {
     }
     @PermissionCallback
     fun here(call: PluginCall) = if (granted(Manifest.permission.ACCESS_FINE_LOCATION) && !granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) always(call) else leave(call)
-    private fun always(call: PluginCall) { asked(Manifest.permission.ACCESS_BACKGROUND_LOCATION); requestPermissionForAlias("always", call, "leave") }
+    private fun always(call: PluginCall) { asked(Manifest.permission.ACCESS_BACKGROUND_LOCATION); requestPermissionForAlias("always", call, "allDay") }
+    @PermissionCallback
+    fun allDay(call: PluginCall) = leave(call)
 
     /** One position, for "I am there now". Asked of the phone and of nobody else, and not kept here. Nothing when it takes too long or is not sure enough to draw a circle around. */
     @PluginMethod

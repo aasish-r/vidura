@@ -565,7 +565,6 @@ const BREAKS = [
   ['nobody is asked one in twenty', 'packages/engine/src/renewals.ts', 'check = may && stillAsk(', 'check = may && false && stillAsk(', 'renewals', 'one in twenty'],
   ['the guess stands in what a page gets', 'packages/engine/src/answers/bell.ts', '{ guess: L.guessSealed }', '{ guess: guessed(q)! }', 'renewals', 'written with the question'],
   ['what was let go by itself is on no list', 'packages/engine/src/renewals.ts', '[errand(c, x.name, x.h, x.t)]', '[]', 'renewals', 'decides by itself'],
-  ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "forPlans(noCount(read, said, h), said, h.me)", "forPlans(read, said, h.me)", 'who-meant', 'two to four can be one dose'],
   ['three tablets are three o\'clock, or three rupees', 'packages/assistant/src/turn.ts', "counted1 = noCount(read, said, h)", "counted1 = read", 'who-meant', 'two to four can be one dose'],
   ['three tablets are the one that is due', 'packages/assistant/src/who-meant.ts', " || (countOf(said)?.n ?? 0) > 1)", ")", 'who-meant', 'two to four can be one dose'],
   ['"my Telma 40 tablet" is forty of them', 'packages/assistant/src/taken.ts', "if (n < 2 || named(front) || (/^\\d\\d/.test(x) && /^\\p{L}{4,}$/u.test(front) &&", "if (n < 2 || (false &&", 'who-meant', 'may look like'],

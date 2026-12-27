@@ -358,7 +358,7 @@ async function settled(o: Option, said: string, h: Hands, before?: string): Prom
   if (o.wished) { const { wished, ...rest } = o; return thenMore(wished, await settle(rest, said, h, before), v, h.me.today); }
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
   // "Shall it ring for you, and no longer for Amma?", and the yes comes after something else was set (#147). Has only the first day gone by, it is asked anew with the next one.
-  if (o.key === 'whose' && o.deeds?.length) { const late = await (await whoseNow())?.late(o.deeds, h, v, await stands()); if (late !== true) return { ...nothing(keep), ...late, state: late?.state ?? 'kept' }; }
+  if (o.key === 'whose' && o.deeds?.length) { const late = await (await whoseNow())?.late(o.deeds, h, v, await stands()); if (late !== true) return { ...nothing(keep), state: 'kept', line: say('notChanged', {}, { ...v, address: '' }), ...late }; }
   if (o.key === 'right' && o.deeds?.length) {
     // The question may have rung at the very hour of the first dose. A yes five minutes later keeps today's, and it is due. A yes on a later day begins then, and one after the last day files nothing and says so.
     const tz = h.me.now.slice(0, 10), over = (d: Deed) => (d.when.untilDay ?? (d.repeat ? '9' : d.when.day ?? '9')) < h.me.today; if (o.deeds.every(over)) return { ...nothing(keep), state: 'done', line: say('daysOver', { thing: cap(o.deeds[0].dose || o.deeds[0].what) }, plainVoice(v)) };

@@ -104,7 +104,9 @@ function deedsOf(c: Ctx, row: CardRow): Deed[] {
   if (row.how === 'end') return rec ? [{ do: 'drop', what: name, dose: name, id: rec.of[0].id, when: {}, ...(now.until && now.until >= c.today && now.until !== row.before?.until ? { pause: { first: addDays(now.until, 1) } } : {}) }] : [];
   const { put, gone } = pairs(rec?.of ?? [], now.times), base = { do: 'task' as const, what: name, dose: name, ...often(now) }, who = !rec && now.whoName ? { who: { name: now.whoName, ...(now.who ? { id: now.who } : {}) } } : {};
   // An hour that is over today begins with its next day. Is a first day said, it stands.
-  const when = (at: Clock) => ({ at, ...(now.from > c.today || (rec && wall(c.today, at) > c.now) ? { day: now.from > c.today ? now.from : c.today } : {}), ...(now.until ? { untilDay: now.until } : {}) });
+  // Every second week from the 23rd, and "Right" is tapped on the 29th: it is counted from the day on the card, and the next one is the 6th.
+  const counted = (at: Clock): Day | undefined => (!rec && now.every && now.from < c.today ? days(ruleOf(now, at), now.from, addDays(c.today, 400)).find((d) => wall(d, at) > c.now) : undefined);
+  const when = (at: Clock) => { const day = counted(at) ?? (now.from > c.today ? now.from : rec && wall(c.today, at) > c.now ? c.today : undefined); return { at, ...(day ? { day } : {}), ...(now.until ? { untilDay: now.until } : {}) }; };
   return [...put.map(([t, at]): Deed => ({ ...base, ...who, when: when(at), ...(t ? { replaces: t.id } : {}) })), ...gone.map((t): Deed => ({ do: 'drop', what: name, dose: name, id: t.id, replaces: t.id, when: {} }))];
 }
 /** Read back before anything is written: every hour of every day that stands on the card is there afterwards. Two rows can take each other's days away, and then a tablet would be silent that somebody has just confirmed. */

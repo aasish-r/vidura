@@ -375,14 +375,16 @@ export function turnsOf(o: Told): Turns {
   }
   /** The card of a medicine. Only a touch comes here. What the page sends are fields; which record a row belongs to stands on the card that was drawn. */
   async function medicines(id: Id, set: Put[] | null): Promise<Done> {
-    const h = get(id), r = replyOf(h); if (!h || !r?.medicines || r.state !== 'asking') return { ok: false }; const { fileCard, redrawn, setOn, stale } = await cardsOf();
-    if (!set) { const { medicines: _, question: __, ...rest } = r; write(id, { ...rest, state: 'done', line: L.nothingChanged }); return { ok: true, line: L.nothingChanged }; }
+    const h = get(id), r = replyOf(h); if (!h || !r?.medicines || r.state !== 'asking') return { ok: false };
+    // It was brought up on the screen (open-hour.ts): the answer takes it off there.
+    const rang = r.question?.rings ? { hour: true as const } : {}, { fileCard, redrawn, setOn, stale } = await cardsOf();
+    if (!set) { const { medicines: _, question: __, ...rest } = r; write(id, { ...rest, ...rang, state: 'done', line: L.nothingChanged }); return { ok: true, line: L.nothingChanged }; }
     // What stood there when the card was drawn is not what stands there now: another device, or another sentence. It is drawn again, and nothing is written.
     if (stale(o.ctx(), r.medicines)) { write(id, { ...r, medicines: redrawn(o.ctx(), r.medicines) }); return { ok: false, line: L.changedSince }; }
     const c = o.ctx(), rows = r.medicines.flatMap((row) => { const p = set.find((x) => x.key === row.key); return !p || p.off ? [] : [setOn(c, row, p)]; }); if (!rows.length) return medicines(id, null);
     if (rows.some((x) => x.lacks.length)) { write(id, { ...r, medicines: r.medicines.map((x) => rows.find((y) => y.key === x.key) ?? x) }); return { ok: false, line: L.stillMissing }; }
-    let already = false; const change = o.change((x) => { const recs = fileCard(x, rows, id, currencyOf(x.s, o.locale, o.zone)); already = recs?.length === 0; const ch = recs && x.s.commit(x.w.me, recs, { from: id }); return ch?.ops.length ? ch.at : undefined; }); if (already) { const { medicines: _, question: __, ...rest } = r; write(id, { ...rest, state: 'done', line: L.standsAlready }); return { ok: true, line: L.standsAlready }; } if (!change) return { ok: false, line: L.notTwice };
-    const { medicines: _, question: __, ...rest } = r, line = L.medicinesStand(rows.length); write(id, { ...rest, state: 'done', line, change: r.change ?? change, counts: [...r.counts ?? [], change] }); return { ok: true, change, line };
+    let already = false; const change = o.change((x) => { const recs = fileCard(x, rows, id, currencyOf(x.s, o.locale, o.zone)); already = recs?.length === 0; const ch = recs && x.s.commit(x.w.me, recs, { from: id }); return ch?.ops.length ? ch.at : undefined; }); if (already) { const { medicines: _, question: __, ...rest } = r; write(id, { ...rest, ...rang, state: 'done', line: L.standsAlready }); return { ok: true, line: L.standsAlready }; } if (!change) return { ok: false, line: L.notTwice };
+    const { medicines: _, question: __, ...rest } = r, line = L.medicinesStand(rows.length); write(id, { ...rest, ...rang, state: 'done', line, change: r.change ?? change, counts: [...r.counts ?? [], change] }); return { ok: true, change, line };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
   async function pickWay(id: Id, key: string): Promise<Done> {

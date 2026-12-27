@@ -9,6 +9,7 @@ import type { Ctx, Impl } from '../views/types.ts';
 import { weekOf } from './day.ts';
 import { isLabLine } from './lab-records.ts';
 import { spent } from './rows.ts';
+import { daysFrom } from './week-days.ts';
 import { onlyWords, saidOn } from './said.ts';
 
 type Out = DayViews['different']['out'];
@@ -79,6 +80,7 @@ export const standsOut = (c: Ctx, mon: Day): string => D.standsOut(title(c, mon)
 export const differentViews: Pick<Impl<DayViews>, 'different'> = {
   different(c, { day }) {
     const [mon, sun] = weekOf(day), none: Out = { rows: [], words: [] }; if (sun >= c.today) return none;
+    none.days = daysFrom(c, mon).map((d) => ({ ...d, name: `${d.name} ${+d.day.slice(8)}`, go: { to: 'day' as const, day: d.day } }));
     const found = weigh(c, mon), out = found.filter((x) => x.far > 0).slice(0, ROWS); if (!out.length) return none;
     // Until the rules about a person's words are here, nobody knows whether something heavy stands on these days.
     if (!c.telling) return { ...none, waits: true };
@@ -86,7 +88,7 @@ export const differentViews: Pick<Impl<DayViews>, 'different'> = {
     // Beside what stood out: a line with too few weeks before it, and one that has nothing of this week.
     const rest = found.filter((x) => !x.far && (x.usual === undefined || x.v === undefined)).sort((a, b) => Number(b.v !== undefined) - Number(a.v !== undefined));
     return {
-      rows: [...out, ...rest].slice(0, ROWS).map((x) => ({ id: x.k.id, name: x.k.name, value: x.v === undefined ? D.noData : x.k.text(x.v), ...(x.usual === undefined ? {} : { usual: D.usually(x.k.text(Math.round(x.usual))) }) })), words: wordsOf(c, mon),
+      ...none, rows: [...out, ...rest].slice(0, ROWS).map((x) => ({ id: x.k.id, name: x.k.name, value: x.v === undefined ? D.noData : x.k.text(x.v), ...(x.usual === undefined ? {} : { usual: D.usually(x.k.text(Math.round(x.usual))) }) })), words: wordsOf(c, mon),
       ...(hard ? {} : { line: D.fell(out.slice(0, 3).map((x) => x.k.words(x.more))), ...(out.length > 1 ? { foot: D.together } : {}) }),
     };
   },

@@ -9,13 +9,14 @@ import { Bars } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
+import { SevenDays } from '../../parts/seven-days.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { askPhone, rowState } from '../../phone.ts';
 import { offer } from '../../say/say-bar.tsx';
 
 type TimeOf = Out<'time'>;
 const T = {
-  words: { takes: 'Takes my time', useful: 'Useful', none: 'Do not count' }, week: 'Your week', gap: 'One gap, if you like', yes: 'Yes', else: 'Something else', tell: 'Tell you', leave: 'Leave it', again: 'Ask me about gaps', connect: 'Let me see it', hours: ['00', '06', '12', '18', '24'],
+  words: { takes: 'Takes my time', useful: 'Useful', none: 'Do not count' }, week: 'Your week', gap: 'One gap, if you like', yes: 'Yes', else: 'Something else', tell: 'Tell you', leave: 'Leave it', again: 'Ask me about gaps', connect: 'Let me see it',
 } as const, WORDS = ['takes', 'useful', 'none'] as const;
 
 /** Each app with its three words. The one that stands is pressed. */
@@ -56,10 +57,7 @@ const Week = ({ w, line }: { w: TimeOf['week']; line: boolean }) => (
   <section class="card time-card seven-card">
     <div class="card-head"><h2>{T.week}</h2></div>
     {line && <p class="second">{w.line}</p>}
-    <ul role="list" class="seven-days">{w.days.map((d) => (
-      <li key={d.day}><span aria-hidden="true">{d.name}</span><span class="hidden">{d.said}</span><i class="seven-strip" aria-hidden="true">{d.parts.map((p) => <b key={p.from} class={`is-${p.is}`} style={{ left: `${p.from * 100}%`, width: `${(p.to - p.from) * 100}%` }} />)}</i></li>
-    ))}</ul>
-    <div class="seven-hours" aria-hidden="true">{T.hours.map((h) => <span key={h}>{h}</span>)}</div>
+    <SevenDays days={w.days} />
     <ul role="list" class="seven-kinds">{w.kinds.map((k) => <li key={k.is}><i class={`is-${k.is}`} aria-hidden="true" /><span>{k.label}</span><span class="right">{k.text}</span></li>)}</ul>
   </section>
 );

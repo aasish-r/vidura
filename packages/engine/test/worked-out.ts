@@ -46,3 +46,5 @@ export const AS_IT_IS: Record<string, unknown[]> = {
 };
 /** Format 2 (docs/decisions/162) changed none of the three: only what is set aside, and so the number. */
 AS_IT_IS['1.2'] = AS_IT_IS['1.1'];
+/** Rule 2 (#141): ஃப of Tamil is an f and റ്റ of Malayalam a t. None of these thirty has one, so the list is the same; tablet-lines.test.ts holds the two. */
+AS_IT_IS['2.2'] = AS_IT_IS['1.2'];

@@ -221,3 +221,9 @@ async function whichDose(parts: string[], whole: string, h: Hands): Promise<Answ
   const n = options.length; if (n > 1 && new Set(options.map((o) => o.deeds[0].dose)).size === n && each.filter((x) => hoursSaid(x).length).length === n && !each.some((x) => hoursSaid(x).length && ANY_NO.test(x))) options.unshift({ key: 'both', label: `${say(n > 2 ? 'allOfThem' : 'bothOf', {}, v)}: ${options.map((o) => o.label).join('; ')}`, deeds: options.flatMap((o) => o.deeds) }); const p: Extract<Pending, { need: 'time' }> = { deed: { do: 'task', what: whole, dose: whole, when: {} }, need: 'time', rings: [] };
   return { ...nothing(blank(whole)), state: 'asking', question: { text: say('ringsWhich', {}, plainVoice(v)), options: [...options, ...none(p, v)], rings: [], aside: whole } };
 }
+/** "Is this your Vitamin D, or a new one?" Both names in full, and nothing is filed for either until then. */
+export function thisOrNew(d: Deed, deeds: Deed[], like: string[], every: boolean, v: Voice): NonNullable<Answer['question']> {
+  const name = cap(d.dose ?? d.what), as = (n: string): Deed[] => deeds.map((x) => ({ ...x, dose: n, what: n })), time = every ? { time: { every: true as const } } : {};
+  return { text: like.length === 1 ? say('thisOrNew', { thing: like[0] }, plainVoice(v)) : say('oneOrNew', {}, plainVoice(v)), rings: [...new Set(deeds.flatMap((x) => (x.when.at ? [x.when.at] : [])))],
+    options: [...like.map((n, i) => ({ key: `s${i + 1}`, label: n, deeds: as(n), ...time })), { key: 'new', label: say('aNewOne', { thing: name }, v), deeds, ...time }, { key: 'none', label: say('noReminder', {}, v), stands: true }] };
+}

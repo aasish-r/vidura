@@ -1,5 +1,5 @@
 #!/bin/sh
-# tools/team/join [--for <word of the hold>]     takes main in, checks what a clean merge needs, plays the careful planted faults, and pushes. When main has moved on meanwhile it begins again, five times at most.
+# tools/team/join     takes main in, checks what a clean merge needs, plays the careful planted faults, and pushes. When main has moved on meanwhile it begins again, five times at most.
 # On 27 December main moved every few minutes. Whoever checked by hand for two minutes after each merge came too late three times in a row, and those who did not check came in.
 # Your own tests come before this, once: `npm run check` and those of what you touched. Two merges that clash are settled by hand, and then this goes on.
 cd "$(git rev-parse --show-toplevel)" || exit 2
@@ -14,7 +14,7 @@ for round in 1 2 3 4 5; do
   npm run --silent types & types=$!; npm run --silent lines > /dev/null; lines=$?; wait $types || lines=1
   [ $lines = 0 ] || { echo "On this merge types or lists are red: npm run types, npm run lines. Nothing was pushed."; exit 5; }
   tools/team/faults || exit 4
-  tools/team/push "$@"; code=$?
+  tools/team/push; code=$?
   [ $code = 3 ] || exit $code
 done
-echo "main moved five times in a row. Take it for a moment: HOLD main until <hour>, <your name>"; exit 3
+echo "main moved five times in a row. Nothing was pushed. Start it again."; exit 3

@@ -52,7 +52,20 @@ The lead and the security reviewer agree to both open points, on these condition
 3. **What comes back carries that id alone,** to a receiver no other app can call, and stands in no log.
 4. **It is said before Android's question:** "To notice this while Vidura is closed, your phone has to allow your location all the time. Google's location service on it is given a circle around the place. I keep where the place is, never where you have been." No claim about what Google does with it.
 5. **"One id is shown once" rests on the phone's own list.** The id holds the hour, so a new hour is a new ring, also after the place has rung. A ring that came early is remembered by its hour and not by the minute it rang: the list forgets after three days, and Friday's may ring on Monday.
-6. `play-services-location` is a new package. Its size in the finished app is measured and written here before it joins.
+6. `play-services-location` is a new package. Its size in the finished app is measured and written here before it joins. **Measured on 27 December: 43 KB** (5,130 KB before, 5,173 KB now). It brings no permission of its own. Three of Google's libraries that were in the app already come in newer versions with it (`shipped.txt`).
+
+## The phone's half, 27 December 2026
+
+- `Near.kt` decides which ring is called early, and knows nothing of Android. The made-up phone of the engine's tests and the Kotlin play the same 240 days (`near.json`) and have to ring the same.
+- `Places.kt` holds the circles, `Bell.kt` shows a ring early under the id and the hour it had. The hour is set first, and nothing about a place can stop it.
+- **A place is looked up only after the full leave.** With a no, or only "while using the app", no position is asked for at all.
+- **One position, for "I am there now", comes from the phone itself** and not from Google's package. If it is off by more than 100 metres, or takes longer than 20 seconds, it is not taken, and the page says so.
+- **A circle ends by itself** when the last ring that needs it could no longer be shown, also if Vidura is never opened again.
+- **Google's service may refuse a circle:** in the first minutes after a restart, and for as long as its location accuracy is switched off. It is tried again every five minutes, and who was out is still out.
+- **Measured on an emulator, Android 17:** whoever was there already was told 36 seconds after the circle stood. A phone that lies still is looked at every five minutes, so coming home takes two minutes on purpose and up to five more.
+- **A ring by the place has no "Still when I am back".** They are back.
+- **Switched off** until it was walked with a real phone: `PLACES` in `apps/web/src/phone.ts`. Until then the page tells the core nothing of places, and nobody is asked.
+- **Not built yet:** the home Wi-Fi (point 7 above). Until then a dinner in the same house rings by the hour. The core understands the sign already, and the phone does not send it.
 
 ## Weighed
 
@@ -70,4 +83,4 @@ It tells a building and not a room. A dinner in the same house rings by the hour
 
 Google Play turning the permission down; a circle that is late by more than a quarter of an hour on the owner's phone; or a page of Google's that says circles are kept on their side.
 
-Held by: `packages/engine/test/near.test.ts` "the hour is on the phone the moment it is said"; `packages/engine/test/near.test.ts` "a thousand made-up days"; `packages/engine/test/near.test.ts` "the place belongs to one phone, and the hour rings on every one"; `packages/engine/test/near.test.ts` "from when on it counts moves with the hour"; `packages/engine/test/near.test.ts` "at the moment of arriving nothing is written"; `packages/engine/test/near.test.ts` "no coordinate and no name of a network"; `packages/engine/test/near.test.ts` "a medicine never waits for a place"; `packages/assistant/test/by-place.test.ts` "look-alikes are no reminder by a place"
+Held by: `packages/engine/test/near-cases.test.ts` "the days that the Kotlin plays"; `packages/engine/test/near.test.ts` "the hour is on the phone the moment it is said"; `packages/engine/test/near.test.ts` "a thousand made-up days"; `packages/engine/test/near.test.ts` "the place belongs to one phone, and the hour rings on every one"; `packages/engine/test/near.test.ts` "from when on it counts moves with the hour"; `packages/engine/test/near.test.ts` "at the moment of arriving nothing is written"; `packages/engine/test/near.test.ts` "no coordinate and no name of a network"; `packages/engine/test/near.test.ts` "a medicine never waits for a place"; `packages/assistant/test/by-place.test.ts` "look-alikes are no reminder by a place"

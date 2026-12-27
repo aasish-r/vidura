@@ -2,7 +2,7 @@
 import { addDays, isDose, isThing, type Rec, type Thing, type Wall } from '@vidura/core';
 import { say, type Voice, voiceFor } from '@vidura/assistant/lines';
 import { NAMED_DAYS } from '@vidura/assistant/says-when';
-import { DAYS, ringsAt } from './agenda.ts';
+import { DAYS, leadOf, ringsAt } from './agenda.ts';
 import { upper } from './format.ts';
 import { rings } from './open-hour.ts';
 import type { Ctx } from './views/types.ts';
@@ -27,7 +27,14 @@ export function remindsLine(c: Ctx, all: Rec[], v: Voice): string | undefined {
   const [r, ...more] = all.filter((x) => isThing(x) && x.role === 'task'), at = r && !isDose(c.s, r) && !more.length && promises(c) ? nextRing(c, r) : undefined; if (!at || !isThing(r)) return undefined; const day = at.slice(0, 10) === c.today ? '' : c.f.day(at.slice(0, 10), { from: c.today });
   return `${upper(r.name)}. ${say('remindsAt', { when: [day, c.f.clock(at)].filter(Boolean).join(', ') }, v)}`;
 }
-const ASKS = [['ringsNot', 'whenFor'], ['ringsNotFor', 'isItFor'], ['ringsWhich', 'whichFor'], ['remindWhat', 'whatFor']] as const, GAP = '\u0000';
+/** Behind the answer to "remind me an hour before": when that is. Where nothing can ring, `silence` has the word. */
+export function reminderLine(c: Ctx, all: Rec[], v: Voice): string {
+  if (silence(c)) return ''; const r = all.find((x) => x.ahead !== undefined || (!isThing(x) && leadOf(c, x) !== undefined)); if (!r) return '';
+  const h = isThing(r) ? undefined : r, at = nextRing(c, r); if (!at) return h && h.state === 'planned' && (h.when.start ?? `${h.when.day}T24`) > c.now ? say('aheadGone', {}, v) : '';
+  const clock = c.f.clock(at), far = h ? at.slice(0, 10) !== h.when.day : (r.ahead ?? 0) >= 1440, day = far ? c.f.day(at.slice(0, 10), { from: c.today }) : '', plain = v.lang === 'en' && !v.other;
+  const sure = promises(c) && at.slice(0, 10) < addDays(c.today, DAYS); return say(sure ? 'remindsAt' : 'reminderIs', { when: plain && sure ? (day ? `${/^\p{Ll}/u.test(day) ? '' : 'on '}${day} at ${clock}` : `at ${clock}`) : [day, clock].filter(Boolean).join(', ') }, v);
+}
+const ASKS = [['ringsNot', 'whenFor'], ['ringsNotFor', 'isItFor'], ['ringsWhich', 'whichFor'], ['remindWhat', 'whatFor'], ['howLong', 'howLongHere']] as const, GAP = '\u0000';
 /** A question of Vidura's as it is asked here. "This does not ring yet. When shall I remind you?" is a promise. Where nothing can ring the question says so, and only the hour is asked for. */
 export function askedHere(c: Ctx, said: string, text: string): string {
   const hush = silence(c); if (!hush) return text; const v = voiceFor('', said);

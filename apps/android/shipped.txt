@@ -84,11 +84,12 @@ com.google.android.gms:play-services-auth 21.1.1
 com.google.android.gms:play-services-auth-api-phone 18.0.2
 com.google.android.gms:play-services-auth-base 18.0.10
 com.google.android.gms:play-services-auth-blockstore 16.4.0
-com.google.android.gms:play-services-base 18.5.0
-com.google.android.gms:play-services-basement 18.5.0
+com.google.android.gms:play-services-base 18.9.0
+com.google.android.gms:play-services-basement 18.9.0
 com.google.android.gms:play-services-fido 21.0.0
 com.google.android.gms:play-services-identity-credentials 16.0.0-alpha08
-com.google.android.gms:play-services-tasks 18.2.0
+com.google.android.gms:play-services-location 21.4.0
+com.google.android.gms:play-services-tasks 18.4.0
 com.google.android.libraries.identity.googleid:googleid 1.1.0
 com.google.code.findbugs:jsr305 3.0.2
 com.google.errorprone:error_prone_annotations 2.18.0

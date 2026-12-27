@@ -21,7 +21,7 @@ import type { Apart } from './gate.ts';
 import type { Own } from './own-words.ts';
 import type { Read } from './reader.ts';
 import { ownerOf } from './alike.ts';
-import { firstNames, ofOwner, owned } from './whose.ts';
+import { apostrophes, firstNames, ofOwner, owned } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { JOINED } from './shapes.ts';
 import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachDays, eachStep, filed, gate, keptDays, namesOf, nearRules, NO_HOURS, none, nothing, since, stillToday, stops, tablet, TABLETS, timesOf, withoutHour } from './turn.ts';
@@ -33,13 +33,14 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
   // An hour is looked for behind these words: "don" is two in Marathi.
   const of = wantsNone(text) ? plain(text).replace(REFUSED, '') : ''; if (of && !namedIn(text, meds).length && !hoursSaid(of).length && !daySaid(of)) { const a = await stopAlone(`Stop reminding me${of}`, h); if (a) return { ...a, keep: blank(text) }; }
   const { takenApart, withoutAsking } = await gate(), said = text; if (saysLength(text)) text = await (await nearRules())?.soonDose(text, me) ?? text; const bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
-  let own = false; const each = /[,;.] | (?:and|aur) /i.test(bare) ? (await import('./own-words.ts')).dosesEach(bare, (x) => {
+  let own = false; const words = /[,;.] | (?:and|aur) /i.test(bare) ? await import('./own-words.ts') : undefined, { daysOnly } = words ? await import('./one-take.ts') : { daysOnly: () => false }, each = words?.dosesEach(bare, (x, k) => {
     const p = takenApart(x, me.today, meds, namesOf(me)), d = p.refused === 'none' ? dosesAlone(p.rest, meds, namesOf(me)) ?? dosesAlone(`remind me ${p.rest}`, meds, namesOf(me)) : undefined;
     // "Every 8 hours", one date, and what nobody understood have no room here, so they are asked and never cut. Each has to say an hour of its own, or "three times a day": one without would get the hour of the one beside it.
-    if (p.step || p.often || p.once || d?.length !== 1) return undefined; const times = timesADay(p.rest), [{ act: { what, time }, hours }] = d, several = hours.length > 1 && hours.every((x) => x.length === 1); if (times ? hours.length : !time && !several) return undefined; const more = !!(p.last || times || several); if (more && p.over) return undefined;
-    own ||= more; return { what, time, ...(p.days ? { days: p.days } : {}), ...(more ? { own: true as const } : {}) };
-  }) : undefined;
-  if (each && (!own || await (await import('./one-take.ts')).free(owned(text, firstNames(me)), each, each, h, (await import('./own-words.ts')).wordsEach(owned(text, firstNames(me)), each)))) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
+    if (p.step || p.often || p.once || d?.length !== 1) return undefined; const times = timesADay(p.rest), [{ act: { what, time }, hours }] = d, several = hours.length > 1 && hours.every((x) => x.length === 1); const late = k === 1 && !times && !hours.length && daysOnly(x, what); if (!late && (times ? hours.length : !time && !several)) return undefined; const more = !!(p.last || times || several || late); if (more && p.over) return undefined;
+    // "Telma H" is another medicine than Telma, and an H behind a name is no hour.
+    own ||= more; const h2 = new RegExp(`(?<!\\p{L})${what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} H(?![\\p{L}\\p{N}])`, 'u').test(x) ? `${what} H` : what; return { what: h2, time, ...(p.days ? { days: p.days } : {}), ...(more ? { own: true as const } : {}) };
+  });
+  if (each && (!own || await (await import('./one-take.ts')).free(owned(text, firstNames(me)), each, each, h, words!.wordsEach(owned(text, firstNames(me)), each)))) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
   // "Heute Abend" is taken out as a day, and it is a part of one as well.
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || (g.once && partSaid(bare)) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.
@@ -75,9 +76,15 @@ async function stopAlone(text: string, h: Hands): Promise<Answer | undefined> {
 }
 /** An end that stands is said beside "as before". */
 const ends = (of: NonNullable<Me['medicines']>, h: Hands, v: Voice): string => { const last = of.map((m) => h.stands?.(m.id)?.last).find((x) => x); return last ? ` ${ringsSay([{ dose: of[0].name, last }], h, v)}` : ''; };
+/** "Skip her night tablet", and its name was not said: whoever is named, theirs. Where only "her" or "his" stands, everybody's but mine (#167, L). */
+function theirs(said: string, meds: NonNullable<Me['medicines']>): NonNullable<Me['medicines']> {
+  const others = meds.filter((m) => ownerOf(m.name) !== undefined), who = ownerOf(said); if (!saysMedicine(said)) return [];
+  return who === undefined ? (HERS.test(said) ? others : []) : others.filter((m) => ownerOf(m.name) === who);
+}
+const HERS = /(?<!\p{L})(?:her|his|their|uski|unki|iski|उसकी|उनकी)(?!\p{L}|\p{M})/iu;
 /** After a no that nobody could carry out. Is it about a medicine that rings, then that is said, and never "Nothing rings for this". */
 function asBefore(said: string, h: Hands): string {
-  const v = plainVoice(voiceFor(h.me.address, said)), meds = (h.me.medicines ?? []).filter((m) => m.at), named = namedIn(said, meds), own = meds.filter((m) => ownerOf(m.name) === undefined), of = named.length || !nobodyNamed(said) ? named : own.length ? own : meds, names = [...new Set(of.map((x) => fold(x.name)))];
+  const v = plainVoice(voiceFor(h.me.address, said)), meds = (h.me.medicines ?? []).filter((m) => m.at), named = namedIn(said, meds), own = meds.filter((m) => ownerOf(m.name) === undefined), hers = named.length ? [] : theirs(apostrophes(said, firstNames(h.me)), meds), of = named.length ? named : hers.length ? hers : nobodyNamed(said) ? (own.length ? own : meds) : [], names = [...new Set(of.map((x) => fold(x.name)))];
   if (!names.length || (named.length && names.length > 1)) return say('nothingRings', {}, v);
   // "I changed nothing." stands once, however many ring.
   return names.map((n, i) => { const one = of.filter((x) => fold(x.name) === n), line = say('ringsOn', { thing: one[0].name, times: [...new Set(one.map((x) => h.f.clock(`${h.me.today}T${x.at!}`)))].sort().join(', ') }, v) + ends(one, h, v); return i ? line.replace(/^[^.]+\. (?=.)/u, '') : line; }).join(' ');

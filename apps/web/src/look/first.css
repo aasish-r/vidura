@@ -51,6 +51,18 @@
 .card + .lock-offer, .card + .undo-row + .lock-offer { margin-top: 16px; }
 .day-line + .card.offer { margin-bottom: 12px; }
 [data-text='large'] .card.offer { flex-direction: column; align-items: flex-start; }
+/* The way to one's calendar, where the week stands. On a phone its two buttons go under the line. */
+.calendar-offer { flex-wrap: wrap; gap: 10px 12px; margin-block: 0 14px; }
+.calendar-offer > p { flex: 1 1 220px; }
+.calendar-offer .plan { display: grid; }
+.calendar-offer > .pair { align-items: center; }
+.calendar-offer > .pair .quiet { padding-inline: 8px; }
+.calendar-offer .google-asks { flex-basis: 100%; }
+.calendar-read { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0; padding: 0 4px; font: var(--type-meta); color: var(--ink-2); }
+.calendar-read .used { min-height: 44px; }
+.week-head > .calendar-read { padding: 0 20px; }
+.day > .calendar-offer, .rest .calendar-offer { margin-inline: 0; }
+.day > .calendar-offer { margin-top: 12px; }
 
 @media (min-width: 840px) {
   .phone.beginning { max-width: 752px; margin: 0 auto; }

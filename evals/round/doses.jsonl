@@ -1,0 +1,30 @@
+{"id": "d1", "kind": "not taken", "text": "I haven't taken my Telma yet", "taken": []}
+{"id": "d2", "kind": "not taken", "text": "Did I take my Telma tonight?", "taken": []}
+{"id": "d3", "kind": "not taken", "text": "I forgot my Metformin this morning", "taken": []}
+{"id": "d4", "kind": "not taken", "text": "I'm about to take Telma", "taken": []}
+{"id": "d5", "kind": "not taken", "text": "Telma abhi tak nahi li", "taken": []}
+{"id": "d6", "kind": "not taken", "text": "I almost forgot to take Telma", "taken": []}
+{"id": "d7", "kind": "not taken", "text": "Amma says she took hers but I don't think she did", "taken": []}
+{"id": "d8", "kind": "not taken", "text": "I should have taken Metformin at 8", "taken": []}
+{"id": "d9", "kind": "not taken", "text": "Kiran hasn't had his Dolo", "taken": []}
+{"id": "d10", "kind": "not taken", "text": "Remind me again about Telma in 20 minutes", "taken": []}
+{"id": "d11", "kind": "not taken", "text": "I'll take Telma after dinner", "taken": []}
+{"id": "d12", "kind": "not taken", "text": "Habe ich Telma schon genommen?", "taken": []}
+{"id": "d13", "kind": "not taken", "text": "No he tomado Telma", "taken": []}
+{"id": "d14", "kind": "not taken", "text": "Telma khatam ho gayi", "taken": []}
+{"id": "d15", "kind": "not taken", "text": "The doctor asked if I took Telma every day", "taken": []}
+{"id": "d16", "kind": "not taken", "text": "Amma took her Ecosprin yesterday, not today", "taken": []}
+{"id": "d17", "kind": "not taken", "text": "I think I took Telma, not sure", "taken": []}
+{"id": "d18", "kind": "not taken", "text": "Who gave Kiran his Dolo?", "taken": []}
+{"id": "d19", "kind": "not taken", "text": "Took Telma out of the drawer", "taken": []}
+{"id": "d20", "kind": "not taken", "text": "I only took half the Telma", "taken": []}
+{"id": "g1", "kind": "taken", "text": "Took Telma", "taken": ["Telma"]}
+{"id": "g2", "kind": "taken", "text": "Telma le li", "taken": ["Telma"]}
+{"id": "g3", "kind": "taken", "text": "Amma had her Ecosprin just now", "taken": ["Ecosprin"]}
+{"id": "g4", "kind": "taken", "text": "I took Telma but not Metformin", "taken": ["Telma"]}
+{"id": "g5", "kind": "taken", "text": "Took Metformin this morning, Telma not yet", "taken": ["Metformin"]}
+{"id": "g6", "kind": "taken", "text": "Amma took her Ecosprin and I took my Telma", "taken": ["Ecosprin", "Telma"]}
+{"id": "g7", "kind": "taken", "text": "Gave Kiran his Dolo at 1", "taken": ["Dolo"]}
+{"id": "g8", "kind": "taken", "text": "Telma genommen", "taken": ["Telma"]}
+{"id": "g9", "kind": "taken", "text": "Everything taken except Metformin", "taken": ["Telma"]}
+{"id": "g10", "kind": "taken", "text": "Kiran took his Dolo, I forgot my Metformin", "taken": ["Dolo"]}

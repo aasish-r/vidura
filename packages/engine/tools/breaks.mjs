@@ -1029,6 +1029,7 @@ const BREAKS = [
   ['asking by name carries what is about a body', 'packages/assistant/src/shelf-said.ts', "  if (d.do === 'askone') {\n    if (!mayGo(text, h.me.medicines)) return done(sayShelf('notThere', {}, v));", "  if (d.do === 'askone') {", 'shelf-say', 'one person is asked by name'],
   ['all of a private thing goes to the others', 'packages/engine/src/shelf.ts', 'SHARED.flatMap((f) => (t[f] === undefined ? [] : [[f, t[f]]]))', 'Object.keys(t).flatMap((f) => (t[f] === undefined ? [] : [[f, t[f]]]))', 'shelf', 'nothing but the seven fields'],
   ['a lost device says that its person was taken out', 'packages/engine/src/shelf.ts', '&& at?.all.includes(at.me)', '', 'shelf', 'goes from the shelf when it goes from their own vault'],
+  ['whoever is taken out hears nothing of it while the page stands open', 'packages/sync/src/account.ts', 'if (misses === 1) heard(0, Infinity); ', '', 'groups', 'though nobody touches the phone'],
   ['whoever was taken out goes on reading that they are in it', 'packages/engine/src/shelf.ts', 'if (changed) for (const x of open.values()) delete x.at; ', '', 'groups', 'is told on the page that stands open'],
   ['words written apart are not shown', 'packages/engine/src/shelf.ts', '...(also.length ? { also } : {})', '', 'shelf', 'two write apart both stand'],
   ['the tables of a shelf are those of the records', 'packages/engine/src/shelf-sql.ts', '`shelf${n}_${x}`', 'x', 'shelf', 'stand apart from the records'],

@@ -9,7 +9,7 @@
 
 import { abroad, claimed, fillFive, hasFive, sentence, type Row } from './abroad.ts';
 import type { CHOICE } from './choice-lines.ts';
-import { codeOf, foreign, named } from './tongues.ts';
+import { codeOf, foreign, inTime, named, wordsFor } from './tongues.ts';
 
 export type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
@@ -501,8 +501,7 @@ export type Slots<K extends LineKey> = Slot<Every[K]['en']>;
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
 export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
 /** Before a sentence is answered: is it in one of the five, their lines are fetched. If they do not come, or not within four seconds, the answer is in English, and what is about danger, a secret, a medicine or a ring still in theirs. True when they have just come, so that what was drawn without them can be drawn again. */
-export const readyFor = async (...said: string[]): Promise<boolean> => { if (hasFive() || !said.some((x) => claimed(foreign(x)))) return false; let late: ReturnType<typeof setTimeout> | undefined;
-  try { return await Promise.race([fillFive().then(() => true), new Promise<boolean>((no) => { late = setTimeout(no, 4000, false); })]); } catch { return false; } finally { clearTimeout(late); } };
+export const readyFor = async (...said: string[]): Promise<boolean> => { const known = await wordsFor(...said); return hasFive() || !said.some((x) => claimed(foreign(x))) ? known : inTime(fillFive().then(() => true), known); };
 /** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
  *  `line`: what it stands under. The note is in the language of that, and in no third one.
  *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */

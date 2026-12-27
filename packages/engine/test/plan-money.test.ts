@@ -6,7 +6,7 @@ import type { Act } from '@vidura/assistant';
 import { forPlans, sumFor } from '../../assistant/src/for-plan.ts';
 import type { Me } from '../../assistant/src/hands.ts';
 import { lastDay } from '../../assistant/src/told.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 async function life(...plans: string[]) {

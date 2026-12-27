@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import { demoEngine } from '../src/demo.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { keep } from '../src/saved.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 import { stands } from './stands.ts';

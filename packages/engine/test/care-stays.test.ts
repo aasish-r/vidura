@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { pageIn } from '../../assistant/src/signs.ts';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const list = (name: string): { id: string; text: string }[] => readFileSync(new URL(`../../../evals/care/${name}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { id: string; text: string });
 const act = (what: string) => ({ do: what, what: 'x', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' });

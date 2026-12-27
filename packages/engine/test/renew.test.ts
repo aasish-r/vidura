@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { Rec } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const DAY = 86_400_000;

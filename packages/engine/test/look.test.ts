@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';
 import type { Out } from '../src/api.ts';
-import { createEngine } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, D = (n: number) => `2027-01-${n}`;

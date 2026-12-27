@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BIG, labReport } from '@vidura/money/fixtures';
 import type { Done } from '../src/api.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 11, 23, 5, 12), CASE = 'I was tired, so I had some tests done. Let\'s track my health';

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { deviceOf, type Id, mergeOf, packChange, type Rec, sideOf, stampOf, Store, type Thing, upwards } from '@vidura/core';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import { comes, everyView } from '../src/answers/index.ts';
-import { createEngine } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
 import { load, save } from '../src/saved.ts';
 import { ALL } from './every-view.ts';
 import { nodeSql } from './node-sql.ts';

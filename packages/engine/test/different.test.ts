@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { addDays, type Day, type Rec } from '@vidura/core';
 import { weeksAsked } from '../../assistant/src/week-asked.ts';
 import { far } from '../src/answers/different.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 
 const WEEK = '2026-11-09', NOW = '2026-12-17T16:42', by = 'me', base = { by, via: 'measured' as const };
 const line = (id: string, name: string, page: string, unit: string, shape: string, kind: string, more: object = {}): Rec => ({ id, role: 'line', name, ...base, made: '2026-08-01T10:00', page, line: { unit, shape, kind }, ...more }) as Rec;

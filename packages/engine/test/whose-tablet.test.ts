@@ -3,7 +3,8 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import type { Entry } from '../src/phone.ts';
 import { agenda, medicine, rings } from './medicines.ts';
 

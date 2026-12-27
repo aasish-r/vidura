@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act } from '@vidura/assistant';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30');
 async function person(reads?: unknown[]) {

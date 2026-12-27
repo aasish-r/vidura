@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { onlyThen } from '../../assistant/src/other-hour.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const at = (day: string, t: string) => Date.parse(`${day}T${t}:00+05:30`), DAY = '2026-12-28', clock = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(0, 16);

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { replyOf } from '../src/reply.ts';
 
 const START = Date.parse('2026-12-23T14:00:00+05:30'), NTH = +(process.env.WALKS ?? 40);

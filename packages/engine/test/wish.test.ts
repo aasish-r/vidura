@@ -8,7 +8,8 @@ import type { Act } from '@vidura/assistant';
 import { wishOf } from '@vidura/assistant/wish';
 import { wishAtTheEnd } from '@vidura/assistant/wish-end';
 import type { Turn } from '../src/api.ts';
-import { createEngine, type Host, type Options } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
+import type { Host, Options } from '../src/host.ts';
 import { relayOver } from '../src/relay.ts';
 import type { Relay } from '../src/relay.ts';
 

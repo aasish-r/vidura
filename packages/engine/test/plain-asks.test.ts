@@ -3,7 +3,7 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const at = (w: string) => Date.parse(`${w}:00+05:30`), MON = '2027-01-04';
 const WEEK = ['Lunch with Kiran on Wednesday at 12:30', 'Dentist on Thursday at 5 pm', 'Call with Asha on Wednesday at 11 am', 'Call with the bank on Friday at 3 pm'];

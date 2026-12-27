@@ -1,7 +1,7 @@
 // What a sentence puts right, how often it says something comes, and what it asks to forget (#160). Each sentence as it was said.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const A = (d: string, m: object = {}) => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 async function life(...plans: string[]) {

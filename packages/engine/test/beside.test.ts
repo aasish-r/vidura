@@ -6,7 +6,8 @@ import type { Thing } from '@vidura/core';
 import { writePdf } from '@vidura/money/fixtures';
 import type { Done } from '../src/api.ts';
 import { BREATH } from '../src/beside.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const time = { now: Date.UTC(2026, 11, 23, 5, 12) };

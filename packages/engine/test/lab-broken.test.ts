@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { BIG, labReport } from '@vidura/money/fixtures';
 import { own } from '../../../tools/safe/own-time.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 11, 23, 5, 12), FILE = Buffer.from(BIG.pdf), bytes = (s: string): Uint8Array => new Uint8Array(Buffer.from(s, 'latin1')), cut = (part: number): Uint8Array => new Uint8Array(FILE.subarray(0, Math.floor(FILE.length * part)));

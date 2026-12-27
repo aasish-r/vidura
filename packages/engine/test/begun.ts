@@ -2,7 +2,7 @@
 import { IST } from '@vidura/core/demo';
 import type { Out } from '../src/api.ts';
 import type { Agenda } from '../src/phone.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };

@@ -6,7 +6,7 @@ import { FILE_TEXT, Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Files } from '../src/files.ts';
 import { fileName, PART, SAID } from '../src/files-far.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { L } from '../src/lines.ts';
 import { meeting } from './meeting.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';

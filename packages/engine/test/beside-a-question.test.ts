@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import type { Rec } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { medicine } from './medicines.ts';
 
 const A = (d: Act['do'], what = ''): Act => ({ do: d, what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }) as Act, Q = 'Did I take the BP tablet?', BP = () => medicine('BP tablet', '09:00');

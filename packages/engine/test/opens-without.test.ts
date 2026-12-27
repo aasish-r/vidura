@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { isDose } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 registerHooks({ resolve: (what, c, next) => { if (what.endsWith('/not-ready.ts')) throw new Error('it did not come'); return next(what, c); } });
 test('when the rules for it do not come, no medicine is filed, by no road; danger is heard, and the rest goes on', async () => {

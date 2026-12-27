@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import type { Turn } from '../src/api.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { yes } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30'), two = (n: number) => String(n).padStart(2, '0');

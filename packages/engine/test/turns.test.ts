@@ -6,7 +6,8 @@ import { balance, canon, type Happening, isThing, type Store, wrong } from '@vid
 import { IST, NOW } from '@vidura/core/demo';
 import type { Turn } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
-import { createEngine, type Host, type Options } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
+import type { Host, Options } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { replyOf } from '../src/reply.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';

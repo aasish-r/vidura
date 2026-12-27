@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
 import { demoEngine } from '../src/demo.ts';
 import { missing } from '../src/answers/drawing.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 
 const put = (e: Host, ...r: Rec[]) => { e.change(() => e.store.commit(e.ctx().w.me, r)); };
 const empty = () => createEngine({ clock: () => Date.parse('2026-12-17T11:12:00Z'), random: (n) => Uint8Array.from({ length: n }, () => Math.floor(Math.random() * 256)), zone: 'Asia/Kolkata', locale: 'en-IN' });

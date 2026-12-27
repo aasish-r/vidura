@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 function life() {
   let t = Date.parse('2026-12-22T10:00:00+05:30'); const e = createEngine({ clock: () => (t += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });

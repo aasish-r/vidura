@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { balance, type Happening, type Rec, type Thing } from '@vidura/core';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
 const D = '2026-12-10', MADE = '2026-12-10T09:00', PDF = new TextEncoder().encode('%PDF-1.4 invented'), INR = 'INR';

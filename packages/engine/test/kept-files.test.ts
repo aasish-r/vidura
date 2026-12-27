@@ -1,7 +1,8 @@
 // A file that no reader takes, a picture or a letter: it is kept as it came, found, opened and forgotten, and it has a page of its own. Statements are read in papers.test.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 /** A picture, as far as anybody here looks. */

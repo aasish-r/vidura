@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { pillsApart } from '../../assistant/src/pills-apart.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, START = Date.parse('2026-12-28T10:00:00+05:30');

@@ -3,7 +3,7 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 test('who has not paid is whoever still owes, in the language of the question, and nobody else', async () => {

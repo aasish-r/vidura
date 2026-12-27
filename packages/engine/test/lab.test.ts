@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import type { Happening, Store } from '@vidura/core';
 import { BIG, LABS, labReport } from '@vidura/money/fixtures';
 import type { Done } from '../src/api.ts';
-import { createEngine, type Host, type Options } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host, Options } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const time = { now: Date.UTC(2026, 11, 23, 5, 12) };

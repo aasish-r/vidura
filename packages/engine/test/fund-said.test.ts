@@ -1,7 +1,7 @@
 // How much is in a fund, said without a model (#184). Before, "The trip fund has 10,000" was asked whether it had been spent, and a goal that somebody had just made could never move.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 /** Tuesday 22 December, with a goal: 60,000 for a trip by March. */
 async function life(model = false, told = ['Save 60000 for a trip by March']) {

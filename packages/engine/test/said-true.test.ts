@@ -1,7 +1,7 @@
 // An answer is made from what stands in the records after it was filed, never from what the sentence seemed to say (#75, numbers 22, 24, 25, 26 and 28).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
 /** Monday 28 December 2026, ten in the morning. The reading of a sentence is given by hand, in place of a model. */

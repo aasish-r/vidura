@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { balance } from '@vidura/core';
 import { accountPdf } from '@vidura/money/fixtures';
-import { createEngine } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), RS = 100;
 

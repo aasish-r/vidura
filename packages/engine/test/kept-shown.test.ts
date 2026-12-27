@@ -1,7 +1,7 @@
 // "Kept." and nothing else: four of six invented people did not know what had been kept, or where (#182 D). The words are a row under the answer, and it leads to them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 async function life(acts: { do: string; what?: string }[] = []) {
   let now = Date.parse('2026-12-23T10:00:00+05:30');

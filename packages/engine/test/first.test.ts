@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Store } from '@vidura/core';
-import { createEngine, type Options } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Options } from '../src/host.ts';
 import type { Go } from '../src/api.ts';
 import { EXAMPLES } from '../src/lines.ts';
 import { nodeSql } from './node-sql.ts';

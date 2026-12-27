@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { isDose, type Rec } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { medicine } from './medicines.ts';
 
 const A = (d: Act['do'], what: string, day = 'today', m: Partial<Act> = {}): Act => ({ do: d, what, gloss: '', who: '', amount: '', day, time: '', until: '', repeat: '', ...m }) as Act, L = (what: string, day = 'today', m: Partial<Act> = {}) => A('log', what, day, m);

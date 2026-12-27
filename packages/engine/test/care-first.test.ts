@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { act, limit, type Reading, setIndia } from '@vidura/assistant';
 import * as fc from 'fast-check';
 import { INDIA } from '../../assistant/src/india.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 type Row = { id: string; text: string; care: boolean };
 const rows = (f: string): Row[] => readFileSync(new URL(`../../../evals/care/${f}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map((x) => JSON.parse(x) as Row);

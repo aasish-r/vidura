@@ -2,7 +2,7 @@
 import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 async function life(country = 'IN', now = '2026-12-23T15:26') {
   const e = createEngine({ clock: () => Date.parse(`${now}:00${country === 'IN' ? '+05:30' : '+02:00'}`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: country === 'IN' ? 'Asia/Kolkata' : 'Africa/Cairo', locale: `en-${country}`, relay: async () => ({ ok: false, why: 'late' }) });

@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
 import { appTime } from '../src/apps.ts';
 import type { AppDay } from '../src/apps-read.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import type { Fact, What } from '../src/phone.ts';
 
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), NOW = ist('2026-12-17', '16:42'), none = async () => null, base = { by: 'me', via: 'said' as const, made: '2026-12-01T10:00' };

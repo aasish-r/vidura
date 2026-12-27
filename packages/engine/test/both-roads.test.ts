@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Deed } from '@vidura/assistant';
 import * as fc from 'fast-check';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import type { Reply } from '../src/reply.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30');

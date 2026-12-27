@@ -3,7 +3,7 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, YOGA = { do: 'event', what: 'yoga', day: 'mon', time: '19:00', repeat: 'weekly' };
 /** Wednesday 23 December 2026, ten in the morning in India. `acts`: what a model has read, by hand. */

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Day } from '@vidura/core';
 import { strip } from '../src/answers/rows.ts';
 import { file } from '../src/deeds.ts';
-import { createEngine } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
 import type { Fact } from '../src/phone.ts';
 
 const T = (s: string) => Date.parse(`${s}:00+05:30`), blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };

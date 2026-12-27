@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Done } from '../../assistant/src/acting.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 async function life() {
   let next: () => unknown = () => null, open = '', now = Date.parse('2026-12-22T10:00:00+05:30'); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job, input) => { if (job !== 'act') return { ok: false, why: 'late' }; open = (input as { open?: string }).open ?? ''; return { ok: true, out: next() }; } });

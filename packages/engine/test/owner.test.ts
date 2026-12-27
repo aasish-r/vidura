@@ -1,7 +1,7 @@
 // A medicine whose owner stands only in its name, as records before 23 December had it, keeps its owner (#192). Invented people.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { onRecord } from '../src/medicine-card.ts';
 import { owners } from '../src/owner.ts';
 

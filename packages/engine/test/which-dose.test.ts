@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Happening } from '@vidura/core';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 
 /** `at('18T08:00')` sets the clock, in December 2026 in India. It begins on the 17th at ten in the morning. */
 function person() {

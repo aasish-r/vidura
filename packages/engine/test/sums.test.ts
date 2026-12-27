@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import * as fc from 'fast-check';
-import { createEngine } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), fix = (amount: string, m: Partial<Act> = {}) => A('correct', { amount, ...m });
 async function life() {

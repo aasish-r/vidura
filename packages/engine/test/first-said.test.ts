@@ -3,7 +3,7 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isThing } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const at = (w: string) => Date.parse(`${w}:00+05:30`);
 /** Wednesday 6 January, so that yesterday belongs to the same week. */

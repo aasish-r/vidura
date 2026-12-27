@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Deed } from '@vidura/assistant';
 import { addDays, dayNo, dow } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import type { Reply } from '../src/reply.ts';
 import { yes } from './medicines.ts';
 

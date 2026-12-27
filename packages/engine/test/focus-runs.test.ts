@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec, Wall } from '@vidura/core';
 import { agendaOf } from '../src/agenda.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { act, begin, stop } from './on-now.ts';
 
 /** Tuesday 22 December, ten in the morning, on an empty app. */

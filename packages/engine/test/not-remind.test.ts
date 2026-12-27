@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const at = (s: string) => Date.parse(`${s}:00+05:30`), SET = ['Remind me to call Kiran at 6 pm'];

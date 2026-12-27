@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fillIndia } from '@vidura/assistant';
 import { soonIn } from '../../assistant/src/soon.ts';
-import { createEngine, type Options } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Options } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
 
 const START = Date.parse('2026-12-23T15:26:00+05:30');

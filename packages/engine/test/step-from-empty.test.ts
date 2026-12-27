@@ -1,7 +1,7 @@
 // Who writes the records that the coach and the sealed guess read? The person, by saying things: both walks begin on an empty app (#128, decision 210).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, at = (d: string, h: string) => Date.parse(`${d}T${h}:00+05:30`);

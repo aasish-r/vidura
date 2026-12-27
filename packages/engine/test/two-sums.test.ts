@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { read } from '@vidura/assistant';
 import { isThing } from '@vidura/core';
 import * as fc from 'fast-check';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 /** Somebody who has said no to a model, with Kiran and Asha on record. */
 async function alone() {

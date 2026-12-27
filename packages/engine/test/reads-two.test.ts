@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FORMAT, type Rec, Store } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 11, 23, 5, 12), by = { by: 'me', via: 'read' as const, from: [{ id: 'file:1', as: 'lab' as const }] };

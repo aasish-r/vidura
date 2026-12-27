@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 
 const at = (d: string, h: string) => Date.parse(`${d}T${h}:00+05:30`), BY = { by: 'me', via: 'said' as const, made: '2026-01-01T09:00' }, KIND = 'renewal · streaming · <2000';

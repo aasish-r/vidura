@@ -6,7 +6,8 @@ import { meera } from '@vidura/core/demo';
 import { gmailReader, readBox } from '@vidura/money';
 import { accountPdf, mail, ME, playGmail } from '@vidura/money/fixtures';
 import type { Relay } from '../src/relay.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 11, 17, 11, 12);

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LINES } from '@vidura/assistant/lines';
 import { UNSAID } from '../../assistant/src/lines-unsaid.ts';
-import { createEngine, type Options } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Options } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
 
 /** "I will ring", "I will remind you", in each language we answer in. */

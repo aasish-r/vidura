@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { addDays, type Day, isDose } from '@vidura/core';
 import * as fc from 'fast-check';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { medicine } from './medicines.ts';
 
 const DAY = '2026-12-23' as Day, ms = (at: string, day: string = DAY) => Date.parse(`${day}T${at}:00+05:30`), act = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: 'Metformin', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });

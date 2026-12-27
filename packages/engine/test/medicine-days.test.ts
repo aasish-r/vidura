@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { rhythmIn } from '../../assistant/src/days-said.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { yes } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30'), DAYS = Array.from({ length: 22 }, (_, i) => new Date(Date.UTC(2026, 11, 22 + i)).toISOString().slice(0, 10)), wd = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay();

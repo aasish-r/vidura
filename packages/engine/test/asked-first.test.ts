@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { isDose } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { agenda, medicine } from './medicines.ts';
 
 const ms = (day: string, at: string) => Date.parse(`2026-12-${day}T${at}:00+05:30`), A = (m: Partial<Act>): Act => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), ist = (at: number) => new Date(at + 19_800_000).toISOString().slice(8, 16);

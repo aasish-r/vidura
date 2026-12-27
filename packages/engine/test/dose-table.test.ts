@@ -4,7 +4,7 @@
 import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const at = (s: string) => Date.parse(`2026-12-${s}:00+05:30`), HINDI = /[ऀ-ॿ]/;
 const MED: Record<string, string[]> = { bp: ['BP tablet', 'बीपी की गोली'], thyroid: ['thyroid tablet', 'थायरॉइड की गोली'], metformin: ['Metformin'], vitd: ['Vitamin D'], b12: ['Vitamin B12 tablet'], syrup: ['cough syrup'], papa: ["Papa's BP tablet", 'पापा की बीपी की गोली'], insulin: ['insulin'] };

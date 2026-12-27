@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import type { Happening } from '@vidura/core';
 import type { Act } from '@vidura/assistant';
 import { type Account, accountPdf, type Tx } from '@vidura/money/fixtures';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });

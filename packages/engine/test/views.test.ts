@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { canon } from '@vidura/core';
 import { comes, everyView } from '../src/answers/index.ts';
 import { demoEngine } from '../src/demo.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { ALL } from './every-view.ts';
 
 await comes('time');   // a file of its own, like the look ahead

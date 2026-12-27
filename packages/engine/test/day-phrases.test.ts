@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { firstThing, phraseIn } from '../../assistant/src/day-phrases.ts';
 import { guard } from '../../assistant/src/guard.ts';
 import { sealed } from '../../assistant/src/sealed.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { agenda } from './medicines.ts';
 
 type Told = { do?: string; what: string; time?: string; day?: string };

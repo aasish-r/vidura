@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { addDays, type Day } from '@vidura/core';
 import * as fc from 'fast-check';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const at = (wall: string) => Date.parse(`${wall}:00+05:30`), MON = '2026-12-28', B = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
 const WEEK = ['Dentist on Friday at 5 pm', 'Write the report, 3 hours, by Friday', 'Call Amma tomorrow at 6 pm'], WORK = 'I work Monday to Friday, 10 to 6';

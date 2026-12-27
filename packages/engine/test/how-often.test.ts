@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { addDays, dayNo } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { rings, yes } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-23T10:40:00+05:30'), D: Partial<Act> = { do: 'task', repeat: 'daily', time: '09:00' };

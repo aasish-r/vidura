@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import { faultIn, faultOf, isMistake, type Mistake, withMistake } from '../src/fault.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { kept } from '../src/saved.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
 import { forgetAll } from './twice.ts';

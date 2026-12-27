@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { type MedicineAct, medicineAct } from '@vidura/assistant';
 import { addDays, type Day, dow } from '@vidura/core';
 import { moved } from '../src/commands.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { calledOf, fileCard, forNow, onRecord, rowsFor } from '../src/medicine-card.ts';
 
 const D = '2026-12-28' as Day, LAST = 40, HOURS = ['06:30', '08:00', '09:00', '13:00', '14:30', '20:00', '21:00', '22:30'], SEED = +(process.env.SEED ?? 192), LIVES = +(process.env.LIVES ?? 150);

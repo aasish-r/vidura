@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { english } from '@vidura/assistant';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { replyOf } from '../src/reply.ts';
 import { sentOf } from '../src/went.ts';
 

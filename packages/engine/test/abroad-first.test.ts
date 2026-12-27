@@ -1,7 +1,7 @@
 // The first minute of somebody who does not live in India (#138): their money, their dates, and examples as somebody there would say them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const at = (locale: string, zone: string, now = Date.UTC(2026, 11, 17, 15, 30)) => createEngine({ medicines: false, clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, locale });
 const everything = async (e: ReturnType<typeof at>): Promise<string[]> => { const all = [await e.once('begin', {}), await e.once('entries', {}), await e.once('health', {}), await e.once('couldSay', { here: { to: 'entries' } }), await e.once('track', { page: 'money' } as never)]; const t = await e.say('What can you do?'); return JSON.stringify([all, t.could]).match(/"(?:[^"\\]|\\.)*"/g)!.map((x) => JSON.parse(x) as string); };

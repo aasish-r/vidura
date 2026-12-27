@@ -2,7 +2,7 @@
 import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 type Said = [string, Record<string, string>];
 /** Monday 28 December 2026, noon in India. The reading of each sentence is given by hand, as a model would give it. */

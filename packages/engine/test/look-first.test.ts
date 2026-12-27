@@ -6,7 +6,7 @@ import { addDays, canon, isThing, type Reg, Store, timeOf } from '@vidura/core';
 import { IST, meera, NOW as EVENING } from '@vidura/core/demo';
 import type { Query } from '@vidura/assistant';
 import type { In, ViewName } from '../src/api.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { look } from '../src/look-up.ts';
 import { firstLook, readFirst } from '../src/look-first.ts';
 import { load, prepare, reading, type Rows, save } from '../src/saved.ts';

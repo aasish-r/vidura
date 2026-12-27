@@ -5,7 +5,8 @@ import type { Happening, Id } from '@vidura/core';
 import { nameOf } from '../src/answers/rows.ts';
 import type { Command } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 
 const ms = (wall: string) => Date.parse(`${wall}:00+05:30`);
 function life(start = '2026-12-17T10:00') {

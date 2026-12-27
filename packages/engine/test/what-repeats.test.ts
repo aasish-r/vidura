@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { oneDay } from '../../assistant/src/days-said.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 function life(acts?: Partial<Act>[], now = '2026-12-22T09:40') {
   let first = true; const e = createEngine({ clock: () => Date.parse(`${now}:00+05:30`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => acts && job === 'understand' ? { ok: true, out: { acts: (first ? [{ do: 'note' as const, what: 'a first line' }] : acts).map((m) => m as Partial<Act>).map((m) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);

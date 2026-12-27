@@ -10,7 +10,8 @@ import { AGAIN, message, PLACES, QUESTIONS, type Question, STAYS, type Message }
 import type { Offer } from '../src/api.ts';
 import { truths } from '../src/counting.ts';
 import { demoEngine } from '../src/demo.ts';
-import { createEngine, type Host, type Options } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host, Options } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
 const DAY = 86_400_000, START = Date.parse('2026-12-16T13:00:00+05:30');

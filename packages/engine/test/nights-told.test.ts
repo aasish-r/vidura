@@ -1,7 +1,7 @@
 // Somebody ill counts the nights they are up, and shows the number to a doctor (#180). The readings are what the real model made of such sentences on 27 December, given here as they were. No model is asked in this file.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 type A = Record<string, string>;
 const BLANK = { do: 'log', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, SET = "I want to count the nights I'm up and any blood, nothing else.";

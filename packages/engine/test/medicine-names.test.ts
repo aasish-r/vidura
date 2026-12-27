@@ -7,7 +7,7 @@ import type { Act } from '@vidura/assistant';
 import { isDose, type Store } from '@vidura/core';
 import { likeness } from '../../assistant/src/alike.ts';
 import { overdose } from '../../assistant/src/medicine.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { medicine } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-22T21:00:00+05:30');

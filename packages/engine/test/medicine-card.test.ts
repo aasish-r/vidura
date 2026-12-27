@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type MedicineAct, medicineAct } from '@vidura/assistant';
 import { addDays } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { asksRight, fileCard, onRecord, rowsFor, setOn } from '../src/medicine-card.ts';
 import { agenda } from './medicines.ts';
 

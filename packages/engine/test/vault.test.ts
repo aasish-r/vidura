@@ -6,7 +6,8 @@ import { mergeOf, packChange, Store } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds, tagOf } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { nodeSql, onDisk, whole, type NodeSql } from './node-sql.ts';
 import { forgetAll } from './twice.ts';
 

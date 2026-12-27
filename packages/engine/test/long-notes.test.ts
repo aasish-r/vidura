@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { own } from '../../../tools/safe/own-time.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import type { Fact } from '../src/phone.ts';
 import { lifts, warns } from '../src/warning.ts';
 import { nodeSql } from './node-sql.ts';

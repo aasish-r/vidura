@@ -2,7 +2,7 @@
 import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { agenda } from './medicines.ts';
 
 async function said(words: string, now = '2026-12-17T10:00') {

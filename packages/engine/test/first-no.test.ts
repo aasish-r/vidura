@@ -3,7 +3,8 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Status } from '../src/api.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 
 /** `at`: the hour in Bengaluru. The model writes down what reaches it, and nothing may. */
 function person(at: string) {

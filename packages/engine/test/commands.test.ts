@@ -4,7 +4,8 @@ import { isThing, wrong, type Happening, type Thing } from '@vidura/core';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import type { Command, Go } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 import { forgetAll } from './twice.ts';
 

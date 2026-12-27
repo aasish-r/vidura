@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { createFormat, spoken, spokenAt } from '../src/format.ts';
-import { createEngine } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
 import { ALL } from './every-view.ts';
 
 const ZONE = 'Asia/Kolkata', at = (w: string): number => Date.parse(`${w}:00+05:30`);

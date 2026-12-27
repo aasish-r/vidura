@@ -7,7 +7,8 @@ import { rand } from '@vidura/crypto';
 import { Account, decode, encode, MemoryStore, tagOf } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Status } from '../src/api.ts';
-import { createEngine, type Host, type Joins } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host, Joins } from '../src/host.ts';
 import { own } from '../../../tools/safe/own-time.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
 

@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
 import { agenda, medicine } from './medicines.ts';
 

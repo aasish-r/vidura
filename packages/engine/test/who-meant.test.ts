@@ -10,7 +10,7 @@ import { plainVoice } from '../../assistant/src/confirm.ts';
 import { voiceFor } from '../../assistant/src/lines.ts';
 import { which } from '../../assistant/src/which.ts';
 import { meantIn, whoMeant } from '../../assistant/src/who-meant.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { medicine } from './medicines.ts';
 
 const DAY = '2026-12-23', ms = (at: string, day = DAY) => Date.parse(`${day}T${at}:00+05:30`), act = (d: Act['do'], what: string, m: Partial<Act> = {}): Act => ({ do: d, what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });

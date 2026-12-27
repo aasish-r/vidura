@@ -2,7 +2,7 @@
 import { couldBeTask } from '@vidura/assistant/could-be';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { everyMinute, toNextMinute } from '../src/minute.ts';
 
 const life = (from: string) => { let now = Date.parse(`${from}:00+05:30`); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }); return { e, to: (t: string) => { now = Date.parse(`${t}:00+05:30`); } }; };

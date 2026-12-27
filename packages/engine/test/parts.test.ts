@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, VERBS } from '@vidura/assistant';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { ALL } from './every-view.ts';
 
 const NOW = Date.parse('2026-12-17T11:12:00Z');

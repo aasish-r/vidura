@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import type { Agenda } from '../src/phone.ts';
 
 const START = '2026-12-23T14:00', at = (wall: string) => Date.parse(`${wall}:00+05:30`), wall = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(0, 16);

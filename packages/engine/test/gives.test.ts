@@ -6,7 +6,8 @@ import type { Act } from '@vidura/assistant';
 import type { Happening, Rec, Thing } from '@vidura/core';
 import { IST, NOW } from '@vidura/core/demo';
 import type { Turn } from '../src/api.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 /** What a model makes of a sentence. Its numbers are hidden from it on the way, so this one is told what was said. */

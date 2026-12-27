@@ -1,7 +1,7 @@
 // The owner's own example (#142, #143): work is taken on in a sentence, and money said for it stands with it. Nothing is put on record by hand here.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 async function empty() {
   let now = Date.parse('2026-12-28T09:00:00+05:30');

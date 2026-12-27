@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import * as fc from 'fast-check';
-import { createEngine, type Host } from '../src/host.ts';
+import { createOwn as createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { isDose } from '@vidura/core';
 import { everyDaySaid } from '../../assistant/src/keeps-days.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { rings, yes } from './medicines.ts';
 
 // 22 December 2026 is a Tuesday.

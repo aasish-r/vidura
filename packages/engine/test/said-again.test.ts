@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, again } from '@vidura/assistant';
 import { Engine as Phone } from '../../assistant/test/phone.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 // 22 December 2026 is a Tuesday.
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fold, FORMAT, type Rec, type Thing } from '@vidura/core';
 import { IST, meera, NOW } from '@vidura/core/demo';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { current, dayOf, kept, load, remaking, RULES, save, searchable } from '../src/saved.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
 import { AS_IT_IS, RECORDS } from './worked-out.ts';

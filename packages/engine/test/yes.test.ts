@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { type Act, say } from '@vidura/assistant';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import type { Status } from '../src/api.ts';
-import { createEngine, type Host, type Options } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host, Options } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });

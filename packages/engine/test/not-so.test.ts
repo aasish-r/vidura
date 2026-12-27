@@ -1,7 +1,7 @@
 // "Oh no wait, I didn't", right after "taken", and "Did Amma get her Telma?": read by the phone alone (#167, F and N). The sentences are the blind reader's of 26 December or near to them; invented people.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const ms = (a: string, d = '2026-12-28') => Date.parse(`${d}T${a}:00+05:30`), D = '2026-12-28';
 async function life() {

@@ -1,7 +1,7 @@
 // What the phone and Chrome get of a focus, and what they hand back (#191): asked only while one runs, once for one question, in their own words, and never a word of it to the AI.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { begin, stop } from './on-now.ts';
 import type { Agenda, Fact } from '../src/phone.ts';
 

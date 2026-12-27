@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { paidDay } from '../../assistant/src/paid-day.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const ZONES = { IN: ['+05:30', 'Asia/Kolkata'], US: ['-05:00', 'America/New_York'], GB: ['+00:00', 'Europe/London'] } as const;
 async function life(country: keyof typeof ZONES, model: boolean, today = '2026-12-27') {

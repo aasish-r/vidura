@@ -2,7 +2,7 @@
 import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const A = (d: string, m: object = {}) => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), pill = (what: string, m: object = {}) => A('task', { what, time: '20:00', repeat: 'daily', ...m });
 async function life(model = true) {

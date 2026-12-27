@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { agenda } from './medicines.ts';
 
 const act = (x: Partial<Act>) => ({ do: 'log', what: 'it', gloss: '', who: 'Amma', amount: '', day: 'today', time: '', until: '', repeat: '', ...x });

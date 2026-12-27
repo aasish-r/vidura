@@ -4,7 +4,7 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { yes } from './medicines.ts';
 
 const START = Date.parse('2026-12-17T14:00:00+05:30');

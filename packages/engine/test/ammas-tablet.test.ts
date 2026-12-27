@@ -6,7 +6,7 @@ import { fold } from '@vidura/core';
 import { ownerOf } from '../../assistant/src/alike.ts';
 import { apostrophes } from '../../assistant/src/whose.ts';
 import { meantIn } from '../../assistant/src/who-meant.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { rings } from './medicines.ts';
 
 const B = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, at = (w: string) => Date.parse(`${w}:00+05:30`), what = 'Metformin';

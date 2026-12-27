@@ -7,7 +7,7 @@ import type { Act } from '@vidura/assistant';
 import { setIndia } from '@vidura/assistant';
 import { isDose, type Rec } from '@vidura/core';
 import { INDIA } from '../../assistant/src/india.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { medicine } from './medicines.ts';
 
 const DAY = '2026-12-22', ms = (at: string, day = DAY) => Date.parse(`${day}T${at}:00+05:30`), ALL = 'I have taken all my BP tablets';

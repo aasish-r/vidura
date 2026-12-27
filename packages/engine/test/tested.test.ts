@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { Happening } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import type { Relay } from '../src/relay.ts';
 
 const EN = 'Vidura is still being tested. Do not rely on it alone for medicines yet.';

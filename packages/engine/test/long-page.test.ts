@@ -2,7 +2,7 @@
 import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { own } from '../../../tools/safe/own-time.ts';
 import { begun } from './begun.ts';
 

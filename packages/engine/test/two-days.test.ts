@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 type Some = Partial<Act> & Pick<Act, 'do' | 'what'>;
 async function read(said: string, ...acts: Some[]) {

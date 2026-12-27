@@ -3,7 +3,7 @@ import '../../assistant/test/many-languages.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Day } from '@vidura/core';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 /** Thursday 17 December 2026, ten in the morning in India. `acts`: what a model would have read, by hand. Without them the device reads alone. */
 async function person() {

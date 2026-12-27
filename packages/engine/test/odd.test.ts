@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Id, type Rec, Store } from '@vidura/core';
 import { IST, meera, NOW } from '@vidura/core/demo';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 import { load, save } from '../src/saved.ts';
 import { ALL } from './every-view.ts';
 import { nodeSql } from './node-sql.ts';

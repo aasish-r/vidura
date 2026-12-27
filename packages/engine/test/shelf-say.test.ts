@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MemoryServer } from '../../sync/src/memory.ts';
-import { createEngine, type Host } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host } from '../src/host.ts';
 import { NotShared } from '../src/shelf.ts';
 import { ON } from '../src/shelves-on.ts';
 import { BASE, family, groups, items, type Person, Town } from './shelf-town.ts';

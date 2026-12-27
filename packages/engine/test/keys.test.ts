@@ -10,7 +10,8 @@ import { Account, Offline, Outdated, Refused } from '@vidura/sync';
 import { MemoryServer, type Space } from '@vidura/sync/memory';
 
 type Row = { seq: number; dev: number; n: number; box: Uint8Array };
-import { createEngine, type Host, type Joins } from '../src/host.ts';
+import { createEngine } from './ai.ts';
+import type { Host, Joins } from '../src/host.ts';
 import type { KeyBack, KeyStep, Status, Touched } from '../src/api.ts';
 import { STEPS } from '../src/keys.ts';
 import { deviceName } from '../src/told.ts';

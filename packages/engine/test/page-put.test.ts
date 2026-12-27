@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 const SESSION = 'Session about my suicidal thoughts with the therapist on Friday at 5 pm';
 async function life(reads = false) {

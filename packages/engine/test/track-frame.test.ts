@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { demoEngine } from '../src/demo.ts';
-import { createEngine } from '../src/host.ts';
+import { createEngine } from './ai.ts';
 
 /** Wednesday 16 December, in the morning. */
 async function told(...all: string[]) {

@@ -50,7 +50,7 @@ const TWINS = new Set(['no', 'me', 'a', 'as', 'do', 'so', 'to', 'on', 'in', 'an'
 /** Small words that English or Hindi sentences have as well: "remind me", "no", "le lo". Alone they fetch nothing. */
 const NEAR = words('le ho de di lo du ya come');
 /** A few that stand in many a sentence with no other word of the list above. They only fetch. */
-const HINT = words('agora ahora jetzt pagar comprar euro euros quedan restano');
+const HINT = words('agora ahora jetzt pagar comprar euro euros');
 /** Could this be one of the five? A letter with a mark, or one small word of theirs. */
 const looksLike = (text: string): boolean => /[à-öø-ÿœ¿¡]/iu.test(text) || (text.toLowerCase().match(/[\p{L}'’]+/gu) ?? []).some((x) => !TWINS.has(x) && !NEAR.has(x) && !ENGLISH.has(x) && !HINDI.has(x) && (HINT.has(x) || MARKS.some(([code, set]) => SPOKEN.has(code) && set.has(x))));
 /** What is fetched before an answer: four seconds and no longer, and when it does not come, `without`. */

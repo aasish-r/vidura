@@ -8,7 +8,7 @@ import { type Came, type Folder, type How, withGoogle } from './google-flow.ts';
 import { b64 } from './google-key.ts';
 import { ASKED, CAME, way } from './google-on.ts';
 import { begins, begun, inviteCode, inviteDone } from './invited.ts';
-import { cameBack, shell, step } from './lock.ts';
+import { cameBack, comes, shell, step } from './lock.ts';
 import { phone } from './phone.ts';
 
 const LEAVE = 'https://www.googleapis.com/auth/drive.appdata', DRIVE = 'https://www.googleapis.com', OLD = 600_000, LONGEST = 300_000, G = COPY.keys.google;
@@ -52,10 +52,10 @@ function folder(leave: string): Folder {
 export type Now = { is: 'busy' } | { is: 'say'; line: string; /** Another account may do it: the same way once more. */ other?: How };
 export const now = signal<Now | undefined>(undefined);
 /** The end of it: the app is loaded afresh and can no longer speak to Google. What came of it is said then. */
-function afresh(x: Came, to: string, how?: How): void { try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line, ...(x.other && how ? { other: how } : {}) })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
+function afresh(x: Came, to: string, how?: How): void { try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line, ...(x.comes ? { comes: true } : {}), ...(x.other && how ? { other: how } : {}) })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
 /** Said once, by the page after that one. */
 export function saidThen(): void {
-  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown; other?: How }; if (typeof x.line !== 'string' || !x.line) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) cameBack.value = x.line; else now.value = { is: 'say', line: x.line, ...(x.other ? { other: x.other } : {}) }; } catch { /* nothing was kept */ }
+  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown; other?: How; comes?: true }; if (typeof x.line !== 'string' || !x.line) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) { cameBack.value = x.line; comes.value = !!x.comes; } else now.value = { is: 'say', line: x.line, ...(x.other ? { other: x.other } : {}) }; } catch { /* nothing was kept */ }
 }
 
 let back: ReturnType<typeof answer> | undefined;

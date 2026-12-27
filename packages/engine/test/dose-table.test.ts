@@ -14,7 +14,7 @@ const UNSURE = /I am not sure which|Pakka nahi|I know of no|mere record mein nah
 test('for every medicine on record and every one that is asked for, the answer holds the rules', async () => {
   const bad: string[] = []; let asked = 0, read = 0;
   await Promise.all(Object.entries(MED).flatMap(([own, names]) => names.flatMap((name) => [true, false].map(async (marked) => {
-    let now = at('21T12:00'); const e = createEngine({ clock: () => (now += 5), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => { throw new Error('nobody reads'); } }); await e.run({ do: 'connect', source: 'model', on: false });
+    let now = at('21T12:00'); const e = createEngine({ rules: true, clock: () => (now += 5), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async () => { throw new Error('nobody reads'); } }); await e.run({ do: 'connect', source: 'model', on: false });
     const set = await e.say(HINDI.test(name) ? `${name} रोज़ सुबह 8 बजे` : `${name} every day at 8 am`), yes = set.question?.options.find((o) => o.key === 'right' || o.key === 'yes'); if (yes) await e.run({ do: 'choose', turn: set.id, key: yes.key }); assert.equal(e.store.things('rhythm').length, 1, `${name} is on record`);
     now = at('22T08:10'); e.tick(); if (marked) await e.run({ do: 'tick', id: e.store.between('2026-12-22', '2026-12-22').find((h) => h.act === 'do' && h.slot)!.id, done: true });
     for (const [other, ways] of Object.entries(MED)) for (const a of ways) for (const form of HINDI.test(a) ? HI : EN) {

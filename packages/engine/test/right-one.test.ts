@@ -8,7 +8,7 @@ type Said = [string, Record<string, string>];
 /** Monday 28 December 2026, noon in India. The reading of each sentence is given by hand, as a model would give it. */
 async function person() {
   let clock = Date.parse('2026-12-28T12:00:00+05:30'), acts: object[] = []; const blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
-  const e = createEngine({ clock: () => clock, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  const e = createEngine({ rules: true, clock: () => clock, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
   const say = async ([words, ...of]: [string, ...Record<string, string>[]]) => { acts = of.map((act) => ({ ...blank, ...act })); return e.say(words); }, days = (name = 'Yoga') => e.ctx().s.between('2026-12-28', '2027-02-10').filter((h) => h.act === 'do' && h.state === 'planned' && (h.text ?? e.store.find(h.thing)?.name) === name).map((h) => h.when.day.slice(5));
   return { e, say, days, at: (t: string) => { clock = Date.parse(`${t}:00+05:30`); } };
 }

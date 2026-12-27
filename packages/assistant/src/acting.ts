@@ -3,7 +3,7 @@ import type { Clock, Day } from '@vidura/core';
 
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
   'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'help', 'cannot', 'foreign', 'care'] as const;
-export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'skip', 'move', 'buy', 'go'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
+export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'skip', 'move', 'buy', 'go'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
 /** `app`: what an app of the phone is to them. */
 const APP: readonly string[] = ['takes', 'useful', 'none'], CANNOT: readonly string[] = KINDS.slice(0, 11);
 /** One act, as the model writes it. Whatever was not said is left out. */
@@ -21,7 +21,8 @@ export interface Heard { acts: Done[]; sure: boolean; hard?: true; ask?: { text:
 const DAY = /^\d{4}-\d{2}-\d{2}$/, HOUR = /^(?:[01]\d|2[0-3]):[0-5]\d$/, SUM = /^[\d.+\-*/() ]{1,60}$/;
 const isDay = (x: unknown): x is Day => typeof x === 'string' && DAY.test(x) && !Number.isNaN(Date.parse(`${x}T00:00:00Z`)) && new Date(`${x}T00:00:00Z`).toISOString().slice(0, 10) === x, isHour = (x: unknown): x is Clock => typeof x === 'string' && HOUR.test(x);
 /** "2*350", "840/2", "(1200+300)/3": digits, four signs and brackets, worked out here. Nothing else gets through, and nothing is evaluated as code. */
-export function worked(sum: string): number | undefined {
+export function worked(raw: string): number | undefined {
+  const sum = raw.replace(/(?<=\d),(?=\d)/g, '');   // a long sum that went under a sign comes back as it was typed
   if (!SUM.test(sum)) return undefined; const t = sum.match(/\d+(?:\.\d+)?|[+\-*/()]/g) ?? []; let i = 0;
   const one = (): number => { const x = t[i++]; if (x === '(') { const v = all(); if (t[i++] !== ')') throw new Error('bracket'); return v; } if (x === '-') return -one(); const v = Number(x); if (x === undefined || Number.isNaN(v)) throw new Error('number'); return v; };
   const part = (): number => { let v = one(); while (t[i] === '*' || t[i] === '/') { const op = t[i++], w = one(); v = op === '*' ? v * w : v / w; } return v; }, all = (): number => { let v = part(); while (t[i] === '+' || t[i] === '-') { const op = t[i++], w = part(); v = op === '+' ? v + w : v - w; } return v; };
@@ -42,13 +43,14 @@ export function heard(out: unknown, ids: Set<string>): { got: Heard; bad: { act:
   return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
 }
 
-/** A task, an event or a move that may be about a medicine is a medicine, and goes onto the card: only `no` keeps it off. Said for one time, it is for that day alone. */
+/** What each ordinary act is when it carries the sign of a medicine. Nothing about one goes past its own form, whichever verb the model took. */
+const OF_ONE: Partial<Record<Done['do'], Done['do']>> = { task: 'med_set', event: 'med_set', move: 'med_set', correct: 'med_set', drop: 'med_stop', forget: 'med_stop', done: 'med_taken', log: 'med_doubt', remember: 'med_doubt', put_in: 'med_doubt', take_out: 'med_doubt' };
+/** A task or an event that may be about a medicine is a medicine, and goes onto the card: only `no` keeps it off. Said for one time, it is for that day alone. */
 export function asMedicine(a: Done): Done {
-  // What points at a medicine on record is about that medicine, whichever verb it came with: nothing of it is changed, moved or ended past the card, and "done" is a dose that was taken.
-  if (/^M\d+$/.test(a.id ?? '') && /^(?:move|correct|drop|done)$/.test(a.do)) {
-    const { do: verb, time, ...rest } = a, times = rest.times ?? (time ? [time] : undefined), at = times ? { times } : {}; if (verb === 'done') return { ...a, do: 'med_taken' };
-    if (verb === 'drop') return a.day ?? a.until ? { ...rest, ...at, do: 'med_skip', day: a.day, until: a.until ?? a.day } as Done : { ...rest, ...at, do: 'med_stop' };
-    return { ...rest, ...at, do: 'med_set', ...(times?.length === 1 ? { one: true as const } : {}), ...(verb === 'move' && a.day && !a.until && !a.every && !a.on?.length ? { until: a.day } : {}), ...(times || a.name || a.dose || a.until || a.every || a.on?.length ? {} : { medicine: 'unsure' as const }) };
+  if (a.id?.[0] === 'M' && OF_ONE[a.do]) {
+    const as = OF_ONE[a.do]!, { time, end: _, ...rest } = a, times = rest.times ?? (time ? [time] : undefined), at = times ? { times } : {}; if (as === 'med_stop' && (a.day ?? a.until)) return { ...rest, ...at, do: 'med_skip', until: a.until ?? a.day }; if (as === 'med_stop') return { ...rest, ...at, do: as }; if (as !== 'med_set') return { ...a, do: as };
+    // One hour that is named is the one that becomes another. Is nothing named that could change, the line opens by itself.
+    return { ...rest, ...at, do: 'med_set', ...(times?.length === 1 ? { one: true as const } : {}), ...(a.day && !a.every && !a.on?.length ? { until: a.until ?? a.day } : {}), ...(times || a.name || a.dose || a.until || a.every || a.on?.length ? {} : { medicine: 'unsure' as const }) };
   }
   if (!a.medicine || a.medicine === 'no' || !/^(?:task|event)$/.test(a.do)) return a; const { do: _, what, time, who, name, whose, id: __, end: ___, ...rest } = a, of = whose ?? who, once = !a.every && !a.on?.length && a.day ? { until: a.until ?? a.day } : {};
   return { ...rest, do: 'med_set', name: name ?? what ?? '', ...(of ? { whose: of } : {}), ...(rest.times ? {} : time ? { times: [time] } : {}), ...once };

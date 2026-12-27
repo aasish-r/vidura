@@ -7,7 +7,7 @@ import { createEngine, type Host } from '../src/host.ts';
 import type { Fact } from '../src/phone.ts';
 
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), NOW = ist('2026-12-17', '16:42'), D = '2026-12-16', none = async () => null;
-const life = (relay?: (job: string, body: unknown) => Promise<unknown>): Host => createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'web' }), ...(relay ? { relay: relay as never } : {}) });
+const life = (relay?: (job: string, body: unknown) => Promise<unknown>): Host => createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'web' }), ...(relay ? { relay: relay as never } : {}) });
 const at = (a: string, b: string): [number, number] => [ist(D, a), ist(D, b)];
 const sites = (computer: string, ...of: [string, ...[number, number][]][]): Fact => ({ id: `sites:${computer}:${D}@1`, at: NOW, source: 'screen', kind: 'sites', body: { computer, day: D, apps: appsOf(of.map(([site, ...at]) => ({ site, at }))) } });
 const phone: Fact = { id: 'p1', at: NOW, source: 'screen', kind: 'day', body: { day: D, minutes: 20, whole: true, apps: [{ id: 'com.google.android.youtube', name: 'YouTube', kind: 'video', minutes: 20, at: [at('21:00', '21:20')] }] } };

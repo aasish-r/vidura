@@ -8,7 +8,7 @@ import { createEngine, type Host } from '../src/host.ts';
 import { yes } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30'), two = (n: number) => String(n).padStart(2, '0');
-const person = (relay?: unknown) => createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(relay ? { relay: relay as never } : {}) });
+const person = (relay?: unknown) => createEngine({ rules: true, clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(relay ? { relay: relay as never } : {}) });
 /** One medicine as people say it: how much stands before or behind its name, and its hour is exact, or can be two. `may`: the hours it can ring at. */
 const NAMES = ['insulin', 'Metformin', 'thyroid tablet', 'BP tablet', 'syrup'], UNITS = ['units', 'unit', 'IU', 'mg', 'mcg', 'ml', 'drops', 'puffs'], WHEN = ['am', 'pm', 'before breakfast', 'after dinner', '', 'at night', 'in the morning'];
 const one = fc.record({ name: fc.constantFrom(...NAMES), n: fc.integer({ min: 1, max: 60 }), unit: fc.constantFrom(...UNITS), place: fc.constantFrom('behind', 'before', 'tablets', 'none'), h: fc.integer({ min: 1, max: 12 }), when: fc.constantFrom(...WHEN) }).map(({ name, n, unit, place, h, when }) => ({

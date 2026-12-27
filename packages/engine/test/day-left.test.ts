@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';
 
 async function life(country = 'IN', now = '2026-12-23T15:26') {
-  const e = createEngine({ clock: () => Date.parse(`${now}:00${country === 'IN' ? '+05:30' : '+02:00'}`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: country === 'IN' ? 'Asia/Kolkata' : 'Africa/Cairo', locale: `en-${country}`, relay: async () => ({ ok: false, why: 'late' }) });
+  const e = createEngine({ rules: true, clock: () => Date.parse(`${now}:00${country === 'IN' ? '+05:30' : '+02:00'}`), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: country === 'IN' ? 'Asia/Kolkata' : 'Africa/Cairo', locale: `en-${country}`, relay: async () => ({ ok: false, why: 'late' }) });
   await e.run({ do: 'connect', source: 'model', on: false });
   const at = () => [...e.store.recs.values()].flatMap((x) => ('when' in x && 'thing' in x && x.thing && x.state === 'planned' ? [x.when.start ?? x.when.day ?? ''] : [])).sort();
   const names = () => e.store.things('task').map((x) => x.name), pick = async (turn: string, label: string) => { const t = await e.once('turn', { id: turn }), o = t.question!.options.find((x) => x.label === label); assert.ok(o, `${label}: ${t.question!.options.map((x) => x.label).join()}`); await e.run({ do: 'choose', turn, key: o.key }); };
@@ -64,7 +64,7 @@ test('on the day itself, and at the end of a week or a month, there is always a 
 /** The same net under a model that wrote an hour and no day (#104). `m`: what it made of the sentence. */
 async function read(said: string, m: { what: string; time: string; day?: string }): Promise<{ state: string; at: string[]; line: string }> {
   let first = true; const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
-  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: [first ? act({ do: 'note', what: 'a first line' }) : act(m)], unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ rules: true, clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: [first ? act({ do: 'note', what: 'a first line' }) : act(m)], unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   await e.run({ do: 'connect', source: 'model', on: true }); await e.say('Note: a first line'); first = false; const t = await e.say(said), end = await e.once('turn', { id: t.id });
   return { state: end.state, line: end.line ?? end.question?.text ?? '', at: [...e.store.recs.values()].flatMap((x) => ('when' in x && 'thing' in x && x.thing && x.state === 'planned' ? [x.when.start ?? x.when.day ?? ''] : [])) };
 }

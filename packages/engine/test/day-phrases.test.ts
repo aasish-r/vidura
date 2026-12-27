@@ -12,7 +12,7 @@ type Told = { do?: string; what: string; time?: string; day?: string };
 const ZONES = { IN: ['+05:30', 'Asia/Kolkata'], US: ['-05:00', 'America/New_York'], GB: ['+00:00', 'Europe/London'] } as const;
 async function life(country: keyof typeof ZONES = 'IN', model = false) {
   let next: Told[] = []; const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x }), [off, zone] = ZONES[country];
-  const e = createEngine({ clock: () => Date.parse(`2026-12-23T15:26:00${off}`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: `en-${country}`, place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (model && job === 'understand' ? { ok: true, out: { acts: next.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  const e = createEngine({ rules: true, clock: () => Date.parse(`2026-12-23T15:26:00${off}`), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: `en-${country}`, place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (model && job === 'understand' ? { ok: true, out: { acts: next.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
   await e.run({ do: 'connect', source: 'model', on: model }); if (model) { next = [{ do: 'note', what: 'a first line' }]; await e.say('Note: a first line'); }
   const at = () => [...e.store.haps()].flatMap((x) => (x.state === 'planned' ? [x.when.start ?? x.when.day ?? ''] : [])).filter(Boolean).sort();
   const say = async (said: string, ...m: Told[]) => { next = m; const t = await e.say(said); return e.once('turn', { id: t.id }); };

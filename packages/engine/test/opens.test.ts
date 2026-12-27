@@ -17,7 +17,7 @@ const NOON = Date.UTC(2026, 11, 17, 6, 30), LATER = /I am not ready for medicine
 type Act = Record<string, unknown>;
 const plainAct = (a: Act): Act => ({ do: 'note', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a });
 function life(medicines: boolean | undefined, o: Partial<Options> & { acts?: () => Act[] } = {}): Host & { at: { now: number } } {
-  const { acts, ...rest } = o, at = { now: NOON }, e = createEngine({ clock: () => (at.now += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', ...(medicines === undefined ? {} : { medicines }), ...(acts ? { relay: async () => ({ ok: true as const, out: { acts: acts().map(plainAct), unsure: 'none' } }) } : {}), ...rest });
+  const { acts, ...rest } = o, at = { now: NOON }, e = createEngine({ rules: true, clock: () => (at.now += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', ...(medicines === undefined ? {} : { medicines }), ...(acts ? { relay: async () => ({ ok: true as const, out: { acts: acts().map(plainAct), unsure: 'none' } }) } : {}), ...rest });
   return Object.assign(e, { at });
 }
 const doses = (e: Host): Rec[] => [...e.store.recs.values()].filter((r) => !r.gone && isDose(e.store, r));
@@ -118,7 +118,7 @@ class Town {
     const kept = new Map<string, Uint8Array>(), d = { cut: false }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? { load: async (w: string) => (kept.get(w) ?? null) as never, save: async (w: string, s: Uint8Array) => { kept.set(w, s); }, drop: async (w: string) => { kept.delete(w); } } as Joins['seeds'], real = this.server.transport(() => { if (d.cut) throw new Error('cut'); });
     const transport: typeof real = { ...real, call: ((c, b, as) => (o.old && c === 'opens' ? Promise.reject(new Error('404')) : real.call(c, b, as))) as typeof real.call };
     const joins = { base: 'https://app.example', host: 'app.example', name: 'Chrome', seeds, transport, wait: async (ms: number) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, post: async () => { throw new Error('none'); }, send: async () => ({ ok: true }) } as unknown as Joins;
-    return { e: createEngine({ clock: () => (this.time += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.relay ? { relay: o.relay } : {}) }), d, sql, seeds };
+    return { e: createEngine({ rules: true, clock: () => (this.time += 1000), random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.relay ? { relay: o.relay } : {}) }), d, sql, seeds };
   }
 }
 const awake = async (t: Town, e: Host) => { t.time += 120_000; await e.wake(); await new Promise((r) => { setTimeout(r, 20); }); };

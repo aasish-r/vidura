@@ -8,7 +8,7 @@ import { createEngine, type Host, type Options } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const time = { now: Date.UTC(2026, 11, 23, 5, 12) };
-const engine = (more: Partial<Options> = {}): Host => createEngine({ sql: nodeSql(), clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, labs: true, ...more });
+const engine = (more: Partial<Options> = {}): Host => createEngine({ rules: true, sql: nodeSql(), clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, labs: true, ...more });
 const named = async (more?: Partial<Options>) => { const e = engine(more); await e.run({ do: 'address', as: 'Meera' }); return e; };
 const hand = (e: Host, bytes: Uint8Array, name = 'report.pdf'): Promise<Done> => e.run({ do: 'file', name, type: 'application/pdf', bytes }), pick = (e: Host, d: Done, option: string, key = d.asks!.key) => e.run({ do: 'paper', paper: d.asks!.paper, key, option });
 const values = (s: Store) => [...s.haps()].filter((h) => h.lab), labLines = (s: Store) => [...s.things('line')].filter((t) => t.decimals !== undefined);

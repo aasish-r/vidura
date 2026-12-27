@@ -18,7 +18,7 @@ const MEANS: Record<string, [(day: string) => boolean, RegExp]> = { 'not on Sund
 const DAYS = Array.from({ length: 20 }, (_, i) => addDays('2026-12-24', i));
 const small = new Set('i it the a an on at of to as so and or but my me is not'.split(' ')), words = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
 async function said(text: string) {
-  const e = createEngine({ clock: () => NOW, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => { throw new Error('something went to a model'); } } as never);
+  const e = createEngine({ rules: true, clock: () => NOW, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async () => { throw new Error('something went to a model'); } } as never);
   await e.run({ do: 'connect', source: 'model', on: false }); const first = await e.say(text); if (first.question?.options.some((o) => o.key === 'right')) assert.equal(e.store.things('rhythm').length, 0, `${text}: filed before the yes`); const t = await yes(e, first), h = e.store.recs.get(t.id) as unknown as { reply: Reply }, doses = [...e.store.things('rhythm')].filter((x) => x.rule?.at), rings = await new Promise<boolean>((yes) => { const stop = e.agenda((a) => { yes(a.entries.some((x) => !x.after && /^(?:hour|dose)@/.test(x.about ?? ''))); queueMicrotask(() => stop()); }); });
   return { t, options: h.reply.question?.options ?? [], doses, rings };
 }

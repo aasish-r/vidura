@@ -32,6 +32,8 @@ async function google(context: BrowserContext, more: Partial<Played> = {}, there
 }
 const row = (page: Page) => page.locator('li.list-row').filter({ hasText: /^Calendar/ }), WAIT = { timeout: 20_000 };
 async function open(page: Page) { await page.goto('/#/reads'); await expect(row(page)).toBeVisible({ timeout: 15_000 }); }
+/** Nothing offers it, also after a moment: the row stands there before its button can come, so whoever looks at once sees no button in either case. */
+async function notOffered(page: Page) { await expect(row(page)).toBeVisible(WAIT); await page.evaluate(() => new Promise((yes) => { setTimeout(yes, 1500); })); await expect(row(page).getByRole('button', { name: 'Connect' })).toHaveCount(0); }
 async function connect(page: Page) { await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); }
 const held = (page: Page) => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href, history.state]));
 const speaks = (page: Page, to: string) => page.evaluate((u) => fetch(u).then(() => 'spoke', () => 'refused'), to);
@@ -82,15 +84,15 @@ test('while it reads it says so and offers nothing, and what is said waits for t
   await page.waitForTimeout(300); expect(await page.evaluate(() => sessionStorage.getItem('google-came') ?? '')).toContain('for the next page'); on(); await expect(row(page)).toContainText('Nothing stands in your calendar', WAIT);
 });
 test('switched off, or at another address than the one Google comes back to, nothing is offered and /calendar reads nothing', async ({ page, context }) => {
-  for (const there of [null, 'https://vidura.day']) { await context.unrouteAll(); const { went } = await google(context, {}, there); await open(page); await expect(row(page).getByRole('button', { name: 'Connect' })).toHaveCount(0); await page.evaluate(() => sessionStorage.setItem('google-asked', JSON.stringify({ how: 'read', state: 's', at: Date.now() })));
+  for (const there of [null, 'https://vidura.day']) { await context.unrouteAll(); const { went } = await google(context, {}, there); await open(page); await notOffered(page); await page.evaluate(() => sessionStorage.setItem('google-asked', JSON.stringify({ how: 'read', state: 's', at: Date.now() })));
     await page.goto('/privacy'); await page.goto(`/calendar#access_token=${TOKEN}&token_type=Bearer&scope=${encodeURIComponent(SCOPE)}&state=s`); await expect(row(page)).toBeVisible(WAIT); expect(page.url()).not.toContain(TOKEN); expect(went.read).toEqual([]); expect(went.asked).toEqual([]); }
 });
 test('while it is tried it is offered only in a browser that was opened for it, and the page that says so has no wider right left', async ({ page, context }) => {
-  const { went } = await google(context, {}, SITE, 'try'); await open(page); await expect(row(page).getByRole('button', { name: 'Connect' })).toHaveCount(0);
+  const { went } = await google(context, {}, SITE, 'try'); await open(page); await notOffered(page);
   await page.goto('/privacy'); await page.goto('/calendar#try'); await expect(row(page)).toContainText('You can try your Google calendar in this browser now.', WAIT); expect(new URL(page.url()).pathname).toBe('/'); expect(await speaks(page, 'https://www.googleapis.com/calendar/v3/calendars/primary/events')).toBe('refused'); expect(went.asked).toEqual([]);
   await connect(page); await expect(row(page)).toContainText('One event from your calendar.', WAIT); await page.goto('/privacy'); await open(page); await expect(row(page).getByRole('button', { name: 'Read again' })).toBeVisible();
 });
-test('without a client id the address for a try changes nothing', async ({ page, context }) => { await google(context, {}, null); await page.goto('/calendar#try'); await expect(row(page)).toBeVisible(WAIT); await expect(row(page).getByRole('button', { name: 'Connect' })).toHaveCount(0); expect(await page.evaluate(() => localStorage.getItem('google-try'))).toBeNull(); });
+test('without a client id the address for a try changes nothing', async ({ page, context }) => { await google(context, {}, null); await page.goto('/calendar#try'); await notOffered(page); expect(await page.evaluate(() => localStorage.getItem('google-try'))).toBeNull(); });
 test.describe('with the worker that keeps the files', () => {
   test.use({ serviceWorkers: 'allow' });
   test('it leaves the address alone that Google comes back to: no answer, and nothing of it is kept', async ({ page, browserName }) => {

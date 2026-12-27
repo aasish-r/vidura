@@ -195,6 +195,13 @@ test('the answer to a step stands where the question was, and can be undone', as
   await expect(step.getByText('The one step in play')).toHaveCount(0);
 });
 
+test('where there is nothing yet, no figure is shown, and an example only fills the say bar', async ({ page, look }) => {
+  small(look);
+  for (const to of ['entries', 'health']) {
+    await page.goto(`/?${to}#/${to}`); const examples = page.getByRole('list', { name: 'You could say' }).getByRole('button'); await expect(examples.first()).toBeVisible(); await expect(page.locator('.examples :is(.row, .rows)')).toHaveCount(0); expect(await page.getByRole('main').innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/);
+    const words = await examples.first().innerText(); await examples.first().click(); await expect(bar(page)).toHaveValue(words); await expect(page).toHaveURL(new RegExp(`#/${to}$`)); await bar(page).fill('');
+  }
+});
 test('from the first day every page of Track has its frame, and nothing in it can be taken for a record (#184, #182)', async ({ page, look }) => {
   small(look); await page.goto('/#/track'); const main = page.getByRole('main'), words = page.locator('.sub-words').getByRole('link');
   await expect(words).toHaveText(['Goals', 'Money', 'Body', 'Time']); await expect(page.getByRole('heading', { name: /^No goal yet\./ })).toBeVisible(); await expect(page.locator('.lane.blank')).toHaveCount(2); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();

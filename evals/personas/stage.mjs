@@ -243,7 +243,7 @@ async function pagesOf(days, more, keep) {
   return { pages, said };
 }
 /** Which sentences stand there, by the address that the page gives each. */
-const standing = async () => { if (!await isIn()) return []; const was = new URL(page.url()).hash || '#/', all = []; for (const d of new Set(sent.map((s) => s.day))) { await pageAt(`#/words/${d}`); all.push(...(await page.locator(ROWS).evaluateAll((e) => e.map((x) => x.getAttribute('href'))).catch(() => [])).map(idOf)); } await pageAt(was); return all; };
+const standing = async () => { await page.getByRole('navigation', { name: 'Places' }).waitFor({ timeout: 15_000 }).catch(() => {}); if (!await isIn()) return []; const was = new URL(page.url()).hash || '#/', all = []; for (const d of new Set(sent.map((s) => s.day))) { await pageAt(`#/words/${d}`); all.push(...(await page.locator(ROWS).evaluateAll((e) => e.map((x) => x.getAttribute('href'))).catch(() => [])).map(idOf)); } await pageAt(was); return all; };
 
 // ---- the other one ----
 
@@ -380,7 +380,7 @@ async function forget() {
     await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); const typed = page.getByLabel(/our key on paper$/);
     for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (/^https:\/\/accounts\./.test(page.url())) await pick.click(); else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
     await gone.waitFor({ timeout: 1000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
-  } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); return e; }
+  } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); console.log(`What stood there when it was not gone:\n${(await reader()).slice(0, 2500)}`); return e; }
 }
 /** Whoever never opened a picture has only listened, and says nothing about what is seen. The disk keeps when a file was last read. */
 const looked = () => diary.filter((d) => d.picture && statSync(path.join(room, 'pictures', d.picture), { throwIfNoEntry: false })?.atimeMs > 0).length;

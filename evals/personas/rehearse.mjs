@@ -74,7 +74,7 @@ assert.equal(undecided([{ ...done[0], pile: "THE OWNER'S", against: '' }]).lengt
 const nobody = await serve();
 const open = (name, ...more) => new Promise((yes, no) => {
   const p = spawn('node', [path.join(here, 'stage.mjs'), 'open', name, '--model', nobody.at, '--pretended', ...more], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, LATE: 'yes' } }); let t = '';
-  p.stdout.on('data', (d) => { t += d; const m = /room of the agent:\n(\S+)/.exec(t); if (m) yes({ p, room: m[1] }); }); p.on('exit', () => no(new Error(t)));
+  p.stdout.on('data', (d) => { t += d; if (/not gone/.test(String(d))) console.log(String(d)); const m = /room of the agent:\n(\S+)/.exec(t); if (m) yes({ p, room: m[1] }); }); p.on('exit', () => no(new Error(t)));
 });
 const run = (cmd, a, cwd) => new Promise((yes) => { execFile(cmd, a, { cwd, encoding: 'utf8', maxBuffer: 1 << 24 }, (e, out, err) => yes({ ok: !e, text: out + err })); });
 const [kabir, ingrid] = await Promise.all([open('kabir'), open('ingrid', '--laptop', '--before')]), rooms = [kabir, ingrid];

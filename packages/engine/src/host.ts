@@ -438,7 +438,7 @@ export function createEngine(given: Options): Host {
         }
         const was = forgets, id = newId();
         // Asked for as a whole: what is said while the reader is fetched belongs to this file too.
-        return beside.file(paperwork().catch(() => undefined).then((paper) => was !== forgets ? { ok: false } : paper ? paper.hand({ bytes: cmd.bytes, type: cmd.type, name: cmd.name }) : change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at, line: L.paper.kept(cmd.name, 'file'), kept: id }; }, () => stored(id, cmd.bytes))));
+        return beside.file(paperwork().catch(() => undefined).then((paper) => was !== forgets ? { ok: false } : paper ? paper.hand({ bytes: cmd.bytes, type: cmd.type, name: cmd.name }) : change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at, line: L.paper.keptUnread(cmd.name), kept: id }; }, () => stored(id, cmd.bytes))));
       }
       case 'open': { const t = life.store.find(cmd.id), bytes = t?.role === 'file' ? bytesOf(cmd.id) : undefined; return t && bytes ? { ok: true, file: { name: /\.\w{2,4}$/.test(t.name) ? t.name : `${t.name}${t.file?.type === 'application/pdf' ? '.pdf' : ''}`, type: t.file?.type ?? '', bytes } } : { ok: false, line: L.noBytes }; }
       case 'read': {

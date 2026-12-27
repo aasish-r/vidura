@@ -18,7 +18,7 @@ function life(o: { past?: string; open?: boolean; names?: string[]; stop?: strin
 
 test('three days before it renews it is asked, as two futures with what each means, once, and no model hears of it', async () => {
   const l = life(); await l.go('2026-12-14'); assert.equal((await l.bell()).questions.length, 0, 'four days before is too early'); await l.go('2026-12-15'); await l.tick(); const { questions } = await l.bell(); assert.equal(questions.length, 1); const [q] = questions;
-  assert.match(q.title, /^Hotstar renews on Fri(?:day)? 18(?: Dec)?, 1499$/); assert.deepEqual(q.futures.map((f) => [f.label, f.costs.map((x) => x.text), f.next]), [['Renew', [], 'Nothing to do. It renews itself.'], ['Let it lapse', ['Hotstar'], 'You cancel it yourself before then.']]);
+  assert.match(q.title, /^Hotstar renews on Fri(?:day)? 18(?: Dec)?, 1499$/); assert.deepEqual(q.futures.map((f) => [f.label, f.costs.map((x) => x.text), f.next]), [['Renew', [], 'Nothing to do. It renews itself.'], ['Let it lapse', ['Hotstar, 1499'], 'You cancel it yourself before then.']]);
   assert.equal(q.guess, undefined, 'with no answers before it there is nothing to guess from'); assert.equal(l.calls(), 0); assert.equal(l.plan(), 'planned');
 });
 test('only what is plainly a subscription of their own is asked about', async () => {

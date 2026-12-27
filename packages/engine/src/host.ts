@@ -263,7 +263,7 @@ export function createEngine(given: Options): Host {
     const s = life.store; if (!coach?.line && !s.things('line').some((t) => t.target) && !s.things('rhythm').some((t) => t.rule?.freq === 'month' || t.by === 'vidura')) { coached = at; return; }
     const m = await import('./coaching.ts').catch(() => undefined); if (!m || !alive()) return; coached = at;
     // A disk that refuses costs nobody anything here: it is looked at again with the next change.
-    try { if (m.renewing(ctx())) change(() => { m.askRenewals(ctx()); }); const line = m.offered(ctx()), next = line ? { line } : {}; if (canon(next) !== canon(coach ?? null)) { const seen = !!coach?.line || !!line || life.store.things('rhythm').some((t) => t.by === 'vidura' && t.state === 'open'); coach = next; if (seen) refresh(); } } catch (e) { mistake(e); }
+    try { if (m.renewing(ctx())) change(() => { m.askRenewals(ctx()); }); const line = m.offered(ctx()), had = coach?.line; if (!coach || canon(line ?? null) !== canon(had ?? null)) { const seen = !!had || !!line || life.store.things('question').some((q) => q.state === 'open' || q.question?.auto) || life.store.things('rhythm').some((t) => t.by === 'vidura' && t.state === 'open'); coach = { ...m.pages, ...(line ? { line } : {}) }; if (seen) refresh(); } } catch (e) { mistake(e); }
   };
   /** Not at the opening: whoever has just opened it may be speaking already, and with years of records this look costs a moment. It waits some seconds, and then until nobody is speaking. A clock that ticks before that does not bring it forward in the app; in a test, where nobody calls `ready`, it does. */
   const PACE = 8000; let paced = true;
@@ -469,9 +469,9 @@ export function createEngine(given: Options): Host {
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       // The answer may be the care page. It is shown where it was asked for, and nobody comes back to it.
       // A step of the coach: its own words are looked at first, and that is fetched with it. The evening's question has no sentence behind it.
-      case 'answer': if (!cmd.id.startsWith('step:') && cmd.key !== 'smaller') { const done = change(() => run(ctx(), cmd)); busy(pace()); return done; }
-      { if (!mayCoach()) return { ok: false }; const m = await import('./coaching.ts').catch(() => { throw new NotRead('the coach did not come'); }), step = life.store.find(cmd.id), done = change(() => (cmd.key === 'smaller' ? step?.by === 'vidura' && step.state === 'open' ? m.smaller(ctx(), step) : { ok: false } : m.answerOffer(ctx(), cmd.id, cmd.key))); busy(pace()); return done; }
-      case 'choose': if ((cmd.key === 'kept' || cmd.key === 'missed') && life.store.find(cmd.turn)?.by === 'vidura') return change(() => run(ctx(), { do: 'answer', id: cmd.turn, key: cmd.key }));
+      case 'answer': if (!cmd.id.startsWith('step:') && !/^(?:smaller|kept|missed)$/.test(cmd.key)) { const done = change(() => run(ctx(), cmd)); busy(pace()); return done; }
+      { if (!mayCoach()) return { ok: false }; const m = await import('./coaching.ts').catch(() => { throw new NotRead('the coach did not come'); }), step = life.store.find(cmd.id), done = change(() => (step && (cmd.key === 'kept' || cmd.key === 'missed') ? m.stepDay(ctx(), step, cmd.key === 'kept') : cmd.key === 'smaller' ? step?.by === 'vidura' && step.state === 'open' ? m.smaller(ctx(), step) : { ok: false } : m.answerOffer(ctx(), cmd.id, cmd.key))); busy(pace()); return done; }
+      case 'choose': if ((cmd.key === 'kept' || cmd.key === 'missed') && life.store.find(cmd.turn)?.by === 'vidura') return perform({ do: 'answer', id: cmd.turn, key: cmd.key });
         if (cmd.turn === READ) return change(() => { const c = ctx(); if (!c.ends || c.ends.read) return { ok: false }; const ch = life.store.commit(me, [readIt(life.store, c.today, me, c.now)]), { ends } = ctx(); return { ok: true, change: ch.at, line: L.medicines.ended(f.day(ends!.day, { long: true })) }; });
       { onShow.add(cmd.turn); const done = await (await read()).turns.choose(cmd.turn, cmd.key, undefined, cmd.when, open); if (!hushed(life.store.get(cmd.turn))) onShow.delete(cmd.turn);   // an ordinary answer
         return done; }

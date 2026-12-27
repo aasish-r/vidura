@@ -2,7 +2,8 @@
 // Everything is worked out here from what is on record. No model is asked, and Vidura cancels nothing: it changes its own records, and says what the person has to do elsewhere.
 import { addDays, type Day, dayNo, digitsOf, type Happening, isMoney, type Thing } from '@vidura/core';
 import { type Asked, family, fromHabit, kindOf, lost, mayOffer, stillAsk } from '@vidura/assistant/habit';
-import { answersOf, guessed, SUM, waysOf } from './answers/bell.ts';
+import { guessed, waysOf } from './answers/bell.ts';
+import { answersOf } from './coach-view.ts';
 import { toSave } from './commands.ts';
 import { paysOf } from './pays.ts';
 import type { Ctx } from './views/types.ts';
@@ -18,7 +19,7 @@ const ABOUT: [string, RegExp][] = [
 /** Rare sums are always asked about, whatever was agreed. */
 const BAND: Record<string, number> = { INR: 2000, JPY: 3000, KRW: 30_000 }, OTHERS = 25, BEFORE = 3;
 /** "Hotstar, 1499": the name without its sum, and the sum in whole units if there is one. */
-const parts = (c: Ctx, t: Thing): { name: string; n?: number; sum?: string; unit: string } => {
+const SUM = /,\s*([^\d\s,]{0,4}\s?(\d[\d,]*(?:\.\d+)?)(?:\s?[A-Z]{3})?)\s*$/u, parts = (c: Ctx, t: Thing): { name: string; n?: number; sum?: string; unit: string } => {
   const p = paysOf(c, t), m = SUM.exec(t.name), unit = p?.unit ?? c.s.things('line').find((x) => x.line?.kind === 'account' && isMoney(x.line.unit))?.line?.unit ?? (c.country === 'IN' ? 'INR' : ''), n = m ? +m[2].replaceAll(',', '') : undefined;
   return { name: m ? t.name.slice(0, m.index) : t.name, unit, ...(p ? { n: p.n / 10 ** digitsOf(p.unit), sum: c.f.money(p.n, p.unit) } : n ? { n, sum: m![1].trim() } : {}) };
 };

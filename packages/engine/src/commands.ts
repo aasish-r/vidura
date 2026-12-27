@@ -2,7 +2,7 @@
 import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
-import { guessed, kindText, record, stepDayId, waysOf, waysToPlace } from './answers/bell.ts';
+import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
@@ -270,14 +270,12 @@ export function toSave(c: Ctx, f: Future, o: { task?: Thing; from?: Id } = {}): 
     return { ...h, id: c.id(), ...(o.from ? { from: [{ id: o.from, as: 'said' as const }] } : {}) };
   });
 }
-/** One evening's answer about the coach's step. The day has the same id on every device, and saying it again changes it. */
-function stepDay(c: Ctx, step: Thing, kept: boolean): Done { return step.state !== 'open' || c.today < step.rule!.from ? nothing : { ...save(c, [{ id: stepDayId(step, c.today), act: 'do', by: c.w.me, via: 'said', thing: step.id, slot: c.today, when: { day: c.today }, state: kept ? 'done' : 'skipped', effects: [] }]), line: L.stepNoted }; }
 function answered(c: Ctx, id: Id, key: string): Done {
   const q = c.s.find(id);
   // The offer to stop asking. Its answer is a line on the card, where it can be read and taken off again.
   if (id.startsWith('ask:')) {
     const kind = id.slice(4); if ((q && q.text !== 'lost') || (key !== 'stop' && key !== 'keep') || !record(c, kind).length) return nothing;
-    return save(c, [{ id, role: 'known', ...(q ? { text: '' } : {}), name: L.stopped(kindText(c, kind)), about: c.w.me, by: c.w.me, via: 'said', made: c.now, ...(key === 'stop' ? { always: true as const } : { state: 'dropped' as const, closed: c.now }) }]);
+    return save(c, [{ id, role: 'known', ...(q ? { text: '' } : {}), name: L.stopped(c.coach?.kind(c, kind) ?? kindText(c, kind)), about: c.w.me, by: c.w.me, via: 'said', made: c.now, ...(key === 'stop' ? { always: true as const } : { state: 'dropped' as const, closed: c.now }) }]);
   }
   if (q?.role === 'question') {
     const way = q.state === 'open' ? waysOf(c, q).find((w) => w.key === key) : undefined; if (!way) return nothing;
@@ -286,12 +284,14 @@ function answered(c: Ctx, id: Id, key: string): Done {
   // Two devices wrote different words for one note. One of them stands, or both do, and either way the other is knowingly replaced.
   const other = q?.role === 'note' ? c.s.versions(id, 'text')[0]?.v : undefined;
   if (typeof other === 'string') { if (key !== 'this' && key !== 'both') return nothing; return { ok: true, change: c.s.settle(c.w.me, id, 'text', key === 'this' ? other : `${q!.text ?? ''}\n\n${other}`).at }; }
-  if (q?.role === 'rhythm' && q.by === 'vidura') return key === 'stop' ? { ...save(c, [{ ...q, state: 'dropped', closed: c.now, rule: { ...q.rule!, until: c.today } }]), line: L.stepStops } : key === 'keep' ? { ok: true, line: L.stepStays } : key === 'kept' || key === 'missed' ? stepDay(c, q, key === 'kept') : nothing;
+  if (q?.role === 'rhythm' && q.by === 'vidura') return key === 'stop' ? { ...save(c, [{ ...q, state: 'dropped', closed: c.now, rule: { ...q.rule!, until: c.today } }]), line: L.stepStops } : key === 'keep' ? { ok: true, line: L.stepStays } : nothing;
   // Left for now: the same field that "from March" fills, so no plan takes it up before that day.
   const later = /^leave:(\d{4}-\d\d-\d\d)$/.exec(key)?.[1];
   if (q?.role === 'task' && later) return later > c.today ? { ...save(c, [{ ...q, needs: { ...q.needs, notBefore: wall(later, '00:00') } }]), line: L.leftForNow } : nothing;
   const way = q && waysToPlace(c, q, key); return way ? save(c, toSave(c, way, { task: q })) : nothing;
 }
+/** renewal<2000: the kind of a question, said in words. */
+const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = c.s.things().find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
 /** A note is called by its first line, cut at a word. */
 export const title = (text: string): string => { const line = text.split('\n')[0].trim(); if (line.length <= 60) return line; const cut = line.slice(0, 60); return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`; };
 /** "Note: tiles from Kajaria" is called "Tiles from Kajaria": a large letter makes no other line of it. */

@@ -11,6 +11,7 @@ import type { Ctx } from './views/types.ts';
 
 export { askRenewals, renewing } from './renewals.ts';
 export { offered } from './step-offer.ts';
+export { pages, stepDay } from './coach-view.ts';
 /** Takes a step on for a line, or puts the coach to rest. `take:<name>`: one of those that were offered. `own:<words>`: their own. The one in play gives way. */
 export function answerOffer(c: Ctx, id: Id, key: string): Done {
   const t = c.s.find(id.slice(offerId('').length)); if (!t?.target || !t.line) return { ok: false };

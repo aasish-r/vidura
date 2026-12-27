@@ -6,6 +6,8 @@ Held by: `packages/engine/test/coach-step.test.ts` "gets an offer", "does not ha
 
 **The choice, for both.** Everything is worked out on the device from what is on record. No model is asked and nothing new leaves the device. They are open for whoever has help with choices open, by the vault's word `choices` ([190](190-one-switch-in-the-vault.md)). That is the owner first. **Both are switched off until then:** `COACH` in `packages/engine/src/opens.ts` is `false`, and only tests and the example (`?demo=step`) have them.
 
+**Where it stands.** The pages get everything about the two as `c.coach` (`coach-view.ts`), from a file that is fetched only for whoever has them open. So neither the first day nor Track carries any of it.
+
 **Not at the opening.** They look at the records eight seconds after an opening and when nobody is speaking. Right after it, the look cost the next sentence about a tenth, measured in turn with 50,000 records.
 
 ## The step

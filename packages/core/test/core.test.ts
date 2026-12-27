@@ -6,7 +6,8 @@ import { Store, type Change } from '../src/store.ts';
 import { T, H, pay, meera, at, IST } from '../src/meera.ts';
 import { greedy, search, starts, type Item, type Task } from '../src/plan.ts';
 import { history, path, strokes } from '../src/lines.ts';
-import { chooseLine, ideas, judge, sizeOf, type StepDay } from '../src/coach.ts';
+import { chooseLine, ideas, sizeOf } from '../src/coach-next.ts';
+import { judge, type StepDay } from '../src/coach.ts';
 import { sound, wrong, type Happening, type Thing } from '../src/schema.ts';
 
 const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York', 'Australia/Lord_Howe', 'Asia/Kathmandu', 'Pacific/Apia'];

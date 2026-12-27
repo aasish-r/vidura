@@ -11,7 +11,8 @@ import { clearsIn, type Dated, daysRead, draw, frame, held, long, oldBalance, sc
 import { labPages } from './lab-here.ts';
 import { isLabLine } from './lab-records.ts';
 import { standingText } from './standing.ts';
-import { paperSpan, pastSpan } from '../past.ts';
+import { mailSpan, paperSpan, pastSpan } from '../past.ts';
+import { reads } from './reads.ts';
 import { ends, goTo, medicineRow, nextDay, spent, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
@@ -214,8 +215,9 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, drawing = entries ? spendingDrawing(c) : undefined, ahead = frame(c, undefined, sixMonths(c.today), dueSpend(c, sixMonths(c.today).to));
     const all: Card[] = [entries ? { id: 'spending', name: M.spending, value: text ?? M.noneIn(c.f.month(c.today)), bars, go: { to: 'entries' as const, line: 'spending' }, drawing: drawing ?? ahead } : { ...none(c, 'spending', M.spending, 'money'), drawing: ahead }, ...(funds.some((t) => t.state !== 'dropped') ? [] : forGoals.length ? [{ id: 'putaway', name: M.putAway, value: M.withGoals(forGoals.join(', ')), drawing: frame(c), empty: true as const, go: { to: 'track' as const, page: 'goals' as const } }] : [none(c, 'savings', M.putAway, 'money')]), ...lines];
     const rows: Row[] = [{ id: 'entries', name: M.everyEntry, go: { to: 'entries' as const } }, { id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }];
-    const papers = paperSpan(c), coming = comingMoney(c), first = line ?? (all.every((k) => k.empty) && !coming.length ? M.first : undefined);
-    return { ...empty, ...(first ? { line: first } : {}), groups: [{ cards: all }], rows, coming, ...(papers ? { past: { of: 'statement' as const, line: M.past.from(papers.n, papers.from, papers.to), out: P.past.out } } : !entries && c.s.find('offer:statement')?.state !== 'done' ? { past: { of: 'statement' as const, ask: { title: M.past.bring, text: M.past.text, yes: M.past.yes, no: P.past.no } } } : {}) };
+    const papers = paperSpan(c), mails = mailSpan(c), can = c.mail?.(reads(c, 'mail')), older = !!mails && !!can?.older && c.s.find('offer:mail')?.state !== 'done', coming = comingMoney(c), first = line ?? (all.every((k) => k.empty) && !coming.length ? M.first : undefined);
+    return { ...empty, ...(first ? { line: first } : {}), groups: [{ cards: all }], rows, coming, ...(papers ? { past: { of: 'statement' as const, line: M.past.from(papers.n, papers.from, papers.to), out: P.past.out } } : !entries && c.s.find('offer:statement')?.state !== 'done' ? { past: { of: 'statement' as const, ask: { title: M.past.bring, text: M.past.text, yes: M.past.yes, no: P.past.no, ...(can && !reads(c, 'mail') ? { mail: M.past.mail } : {}) } } } : {}),
+      ...(mails ? { mailed: { of: 'mail' as const, line: M.past.mailed(mails.from, mails.to), out: P.past.out, ...(older ? { ask: { title: M.past.bring, text: M.past.older, yes: M.past.year, no: P.past.no } } : {}) } } : {}) };
   }
   if (page === 'body') {
     const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), usual = USUAL.map((u) => ({ u, t: lines.find(u.is) })), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');

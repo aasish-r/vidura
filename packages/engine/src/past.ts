@@ -21,6 +21,10 @@ export const byPaper = (s: Source): boolean => (s.as === 'statement' || s.as ===
 export function paperSpan(c: Ctx): { n: number; from: string; to: string } | undefined {
   const all = [...c.s.haps()].filter((h) => h.act === 'do' && h.from?.some(byPaper)), days = all.map((h) => h.when.day).sort(); return days[0] ? { n: new Set(all.flatMap((h) => h.from!.filter(byPaper).map((s) => s.id))).size, from: shortDate(c, days[0]), to: shortDate(c, days.at(-1)!) } : undefined;
 }
+/** From when to when payments stand here that a bank's mail told of. */
+export function mailSpan(c: Ctx): { from: string; to: string } | undefined {
+  const days = [...c.s.haps()].filter((h) => h.act === 'do' && h.state === 'done' && h.from?.some((s) => s.id.startsWith('mail:'))).map((h) => h.when.day).sort(); return days[0] ? { from: shortDate(c, days[0]), to: shortDate(c, days.at(-1)!) } : undefined;
+}
 type Next = Rec | { id: Id; gone: true };
 export function takenOut(c: Ctx, of: PastOf): Next[] {
   const all = brought(c, of), next: Next[] = [], left = new Set<Id>(), lines = new Set(all.flatMap((h) => h.effects.map((e) => e.thing)));

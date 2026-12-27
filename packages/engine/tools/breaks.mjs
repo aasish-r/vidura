@@ -1794,6 +1794,7 @@ const BREAKS = [
   ['everything is said to be here before it came', 'packages/engine/src/keys.ts', 'return v.copied() !== undefined ? all :', 'return all ? all :', 'keys', 'the records have not come'],
   ['what has not come is called nothing', 'packages/engine/src/answers/you.ts', 'c.place.coming || c.place.behind ? L.keys.sealedNotHere', 'false ? L.keys.sealedNotHere', 'keys', 'the records have not come'],
   ['while the server is asked, the old answer stands', 'packages/engine/src/vault.ts', "heard: () => loop?.status.state === 'synced' ||", "heard: () => loop?.status.state === 'working' || loop?.status.state === 'synced' ||", 'keys', 'the records have not come'],
+  ['the device that began the records waits for them', 'packages/engine/src/host.ts', ' && !vault.account.onlyHere ? last', ' ? last', 'keys', 'that began the records never says'],
   ['a device whose records are on their way is greeted as new', 'packages/engine/src/host.ts', 'c.place.coming || !store.haps()', '!store.haps()', 'keys', 'the records have not come'],
   ['a round goes on after everything was forgotten', 'packages/engine/src/vault.ts', 'end() { over = true; hush();', 'end() { hush();', 'keys', 'a round that still waits for the server'],
   ['two steps at once each make their own keeper of keys', 'packages/engine/src/host.ts', 'keys ??= keysOf({', 'keys = keysOf({', 'keys', 'two things at once'],

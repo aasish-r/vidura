@@ -106,6 +106,10 @@ test('the page asks for two things at once when it opens: the link begun in one 
 test('what was said a moment ago is said to be waiting, until the server has it', async () => {
   const { a } = await begun(); assert.match((await status(a)).copy!, /^Last locked copy/); await write(a, 'Just now'); const s = await status(a); assert.equal(s.sync, 'waiting'); assert.doesNotMatch(s.copy!, /^Last locked copy/); await round(a); assert.match((await status(a)).copy!, /^Last locked copy/); assert.equal((await status(a)).sync, 'synced');
 });
+test('the device that began the records never says that they are on their way: not with a key at Google, and not before the first copy', async () => {
+  const t = new Town(), f = new Finger(), a = t.device('Chrome', { own: 'google' }), call = a.joins.transport.call.bind(a.joins.transport); a.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { if (name === 'pull') throw new Offline('late'); return call(name, body, token); }) as never;
+  await step(a, { step: 'invite', code: t.server.invite() }); await ok(a, { step: 'passkey', made: f.touch((await ok(a, { step: 'ask' })).ask!), google: true }); const s = await status(a); assert.deepEqual([s.first, s.start, s.sync], [true, 'hello', 'offline']); assert.doesNotMatch((await a.e.once('day', { day: '2026-12-17' })).empty ?? '', /on their way/); assert.equal((await a.e.once('sealed', {})).none, 'Nothing is sealed yet.');
+});
 test('in, but the records have not come: nothing here says that there is nothing, until they are here', async () => {
   const { t, a, f } = await begun(), { paper } = await ok(a, { step: 'paper' }); await touchPaper(a, paper!); assert.ok((await a.e.run({ do: 'seal', kind: 'pan', value: 'ABCPE1234F' })).ok); await round(a);
   const b = t.device('Firefox'), call = b.joins.transport.call.bind(b.joins.transport); let held = true; b.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { if (held && name === 'pull') throw new Offline('late'); return call(name, body, token); }) as never;

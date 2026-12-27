@@ -9,7 +9,7 @@ export interface Folder { all(): Promise<{ id: string; words: string }[]>; put(w
 /** go: open the records here, or begin them. open: this device needs its lock once more. out: shut out that device, with a new key for everybody else. */
 export type How = { how: 'go' } | { how: 'open' } | { how: 'out'; id: string };
 /** `other`: it may be the wrong account, so another one is offered. */
-export interface Came { ok: boolean; line: string; other?: true }
+export interface Came { ok: boolean; line: string; other?: true; /** In, and the records are still to come. */ comes?: true }
 /** What this device itself holds: the code it was opened with, and whether it began records under Google already. */
 export interface Here { code(): Promise<string | undefined>; done(): void; begins(yes: boolean): Promise<void>; begun(): Promise<boolean> }
 const nothing = (keys: Key[]): Came => ({ ok: false, line: keys.length ? G.over : 'Capacitor' in globalThis ? G.noRecordsApp : G.noRecords, other: true });
@@ -35,7 +35,7 @@ export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Pro
   }
   if (!vault) {
     // The newest first. One that opens nothing any more is passed over: its records were forgotten. A server that does not answer is no such thing.
-    for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'enter', with: t })); if (d.ok) { await hold(k); here.done(); return d.whole ? { ok: true, line: G.back } : said(d); } if (!d.nothing) return said(d); }
+    for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'enter', with: t })); if (d.ok) { await hold(k); here.done(); return d.whole ? { ok: true, line: G.back } : { ...said(d), comes: true }; } if (!d.nothing) return said(d); }
     const code = await here.code(); if (!code) return nothing(keys);
     await here.begins(true); const d = await step({ step: 'invite', code }); if (!d.ok) { if (d.used) { here.done(); return { ok: false, line: G.used }; } return said(d); }
     vault = (await step({ step: 'ask' })).ask?.user; if (!vault) return { ok: false, line: d.line ?? COPY.keys.failed }; here.done();                // no connection: the invite is kept, and used later

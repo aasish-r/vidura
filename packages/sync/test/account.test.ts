@@ -242,7 +242,8 @@ test('files: sent in parts, opened whole, gone when dropped, even if the network
   t.dead = (c) => c === 'filePut' && t.wire.filter((x) => x.call === 'filePut').length === 2; await assert.rejects(phone.sync.sendFile(id, body), Offline); t.dead = null;
   assert.equal(await laptop.sync.getFile(id), null, 'half a file is no file'); await phone.sync.sendFile(id, body); assert.ok(equal((await laptop.sync.getFile(id))!, body));
   const f = [...t.space.files.values()][0], one = f.boxes.get(0)!; f.boxes.set(0, f.boxes.get(1)!); await assert.rejects(laptop.sync.getFile(id), Fault); f.boxes.set(0, one);
-  t.dead = () => true; phone.sync.dropFile(id); await assert.rejects(phone.sync.round(), Offline); t.dead = null; await phone.sync.round(); assert.equal(t.space.files.size, 0);
+  // What is to go is remembered by the app, with the change that forgets it: files.test.ts of the engine, "also when the app is closed in that moment".
+  t.dead = () => true; const drop = () => phone.account.call('fileDrop', { files: [id] }); await assert.rejects(drop(), Offline); t.dead = null; await drop(); assert.equal(t.space.files.size, 0);
 });
 
 test('a key on paper opens a new device, whatever notes others leave at the door', async () => {

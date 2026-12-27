@@ -1,5 +1,6 @@
 // The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
+import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
 import type { Desk, MailBody } from './phone.ts';
 import type { Clock, Day, Id } from '@vidura/core';
@@ -43,6 +44,8 @@ export interface Row {
   time?: { from: Clock; to?: Clock };
   lead?: Text;                                                   // a day in front, where a clock would stand: 2 May
   dose?: true;                                                   // it says something about a medicine, so its words are drawn as plainly as any on the page
+  opens?: string;                                                // a file, and what kind: a tap opens it (`open`), and `where` says where its bytes lie
+  where?: FileState;
   strong?: true;                                                 // the one that matters most. One a day at most
 }
 

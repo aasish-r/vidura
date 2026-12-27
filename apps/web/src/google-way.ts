@@ -21,7 +21,7 @@ export function toGoogle(how: How, here?: true): void {
 }
 /** What Google sent back, if this window asked for it a moment ago. An answer that somebody else made up, with a folder of their own, finds no question that fits. A question is good for one answer. */
 function answer(): { asked?: Asked; leave?: string; line?: string } {
-  const g = new URLSearchParams(arrived.google ?? ''), one = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''); delete arrived.google;
+  const g = new URLSearchParams(arrived.way ?? ''), one = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''); delete arrived.way;
   let asked: Asked | undefined; try { asked = JSON.parse(sessionStorage.getItem(ASKED) ?? 'null') as Asked ?? undefined; sessionStorage.removeItem(ASKED); } catch { /* then nobody asked */ }
   const age = asked ? Date.now() - asked.at : NaN; if (!way || !asked?.state || one('state') !== asked.state || !(age >= 0 && age <= OLD)) return { line: G.notAsked };
   if (g.has('error')) return { asked, line: g.get('error') === 'access_denied' ? G.no : G.noAnswer };

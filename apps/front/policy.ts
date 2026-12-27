@@ -5,12 +5,11 @@ export const POLICY = [
   "worker-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "require-trusted-types-for 'script'", 'trusted-types vidura',
 ].join('; ');
 
-/** At /g alone, where the page comes back from Google with the leave to see the calendar: it may also ask for the events, at that one address, and give the leave back (docs/decisions/200). */
-const CALENDAR = 'https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke';
-/** For the way in with a Google account (issue 171): the files of the person's own Drive, of which the leave reaches only this app's hidden folder. */
-const WAY = 'https://www.googleapis.com/drive/v3/files https://www.googleapis.com/drive/v3/files/ https://www.googleapis.com/upload/drive/v3/files';
-/** Only what is switched on is opened. */
-export const atGoogle = (on: { calendar?: boolean; way?: boolean }): string => POLICY.replace("connect-src 'self'", ["connect-src 'self'", ...(on.calendar ? [CALENDAR] : []), ...(on.way ? [WAY] : [])].join(' '));
+const also = (addresses: string): string => POLICY.replace("connect-src 'self'", `connect-src 'self' ${addresses}`);
+/** At /calendar alone, where the page comes back from Google with the leave to see the calendar: it may also ask for the events, at that one address, and give the leave back (docs/decisions/200). */
+export const AT_CALENDAR = also('https://www.googleapis.com/calendar/v3/calendars/primary/events https://oauth2.googleapis.com/revoke');
+/** At /g alone, for the way in with a Google account (issue 171): the files of the person's own Drive, of which the leave reaches only this app's hidden folder. */
+export const AT_WAY = also('https://www.googleapis.com/drive/v3/files https://www.googleapis.com/drive/v3/files/ https://www.googleapis.com/upload/drive/v3/files');
 
 /** On every file. */
 export const HEADERS: Record<string, string> = {

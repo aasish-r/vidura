@@ -8,13 +8,15 @@ import { type Came, type Folder, type How, withGoogle } from './google-flow.ts';
 import { b64 } from './google-key.ts';
 import { ASKED, CAME, way } from './google-on.ts';
 import { inviteCode, inviteDone } from './invited.ts';
-import { cameBack, step } from './lock.ts';
+import { cameBack, shell, step } from './lock.ts';
+import { phone } from './phone.ts';
 
 const LEAVE = 'https://www.googleapis.com/auth/drive.appdata', DRIVE = 'https://www.googleapis.com', OLD = 600_000, LONGEST = 300_000, G = COPY.keys.google;
 interface Asked { how: How; state: string; at: number; here?: true; from: string }
 
 /** Off to Google. `here`: these records are the ones from now on. */
 export function toGoogle(how: How, here?: true): void {
+  if (shell) { void overSheet({ how, state: '', at: 0, from: location.hash, ...(here ? { here } : {}) }); return; }
   const state = b64(crypto.getRandomValues(new Uint8Array(32)));
   sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now(), from: location.hash, ...(here ? { here } : {}) } satisfies Asked));      // without it no answer would be believed, so where nothing can be kept nobody is sent away
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: way, redirect_uri: `${location.origin}/g`, response_type: 'token', scope: LEAVE, state, prompt: 'select_account' })}`);
@@ -60,11 +62,19 @@ let back: ReturnType<typeof answer> | undefined;
 /** `first`: what the page was fetching already. A load that is cut off is a mistake nobody caught, in Safari. */
 export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (back.leave) { now.value = { is: 'busy' }; return; } await first.catch(() => {}); afresh({ ok: false, line: back.line! }, back.asked?.from ?? ''); await new Promise(() => {}); }
 export async function fromGoogle(engine: Promise<unknown>): Promise<void> {
-  const { asked } = back ?? {}; let leave = back?.leave; back = undefined; if (!asked || !leave) return;
+  const { asked, leave } = back ?? {}; back = undefined; if (asked && leave) await through(asked, folder(leave), engine);
+}
+/** In the phone's own app: Google's sheet asks, and the phone does what is to be done in the folder. The page never sees the leave (decision 208). */
+async function overSheet(asked: Asked): Promise<void> {
+  if (now.value?.is === 'busy') return; now.value = { is: 'busy' }; const g = (await phone).google, no = (line: string) => { afresh({ ok: false, line }, asked.from); };
+  const got = g ? await g.ask().catch(() => ({ is: 'cannot' as const, code: undefined })) : { is: 'cannot' as const, code: undefined }; if (!g || got.is !== 'yes') { no(got.is === 'no' ? G.no : got.is === 'offline' ? G.noAnswer : G.cannot(got.code)); return; }
+  await through(asked, { all: async () => { const out: { id: string; words: string }[] = []; for (const id of (await g.list()).reverse()) out.push({ id, words: await g.read(id) }); return out; }, put: (words) => g.write(words), drop: (id) => g.remove(id) }, Promise.resolve());
+}
+async function through(asked: Asked, f: Folder, engine: Promise<unknown>): Promise<void> {
   // Whatever becomes of it, this page keeps neither its wider right nor the leave.
-  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = (x: Came) => { leave = undefined; clearTimeout(late); afresh(x, to); }, late = setTimeout(() => { end({ ok: false, line: G.late }); }, LONGEST);
+  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = (x: Came) => { clearTimeout(late); afresh(x, to); }, late = setTimeout(() => { end({ ok: false, line: G.late }); }, LONGEST);
   try {
-    await engine; const f = folder(leave), run = (here: boolean) => withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone }, here);
+    await engine; const run = (here: boolean) => withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone }, here);
     const got = await run(!!asked.here); if (got.other) { now.value = { is: 'other', line: got.line }; return; } if (!got.again) { end(got); return; }
     // Records from before Google have a lock already, and it is asked for this once.
     let next = got.again; now.value = { is: 'lock', go: async () => { const d = await next(); if (d.again) { next = d.again; return { ok: false, need: 'finger' }; } end(d); return { ok: true }; } };

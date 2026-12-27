@@ -513,8 +513,9 @@ class Filing {
     const { c } = this, w = x.when, day = this.lived(x), of = this.another(x), about = typeof of === 'string' ? { about: of } : {}, line = !of && !x.measure && DAY_ONE.test((x.gloss || x.what).trim()) ? this.cycle(day) : this.lineFor(x, of), n = x.measure?.n ?? (line?.line?.unit === 'min' ? this.minutes(w) : line && !x.measure ? 1 : undefined), effects: Effect[] = line && n !== undefined ? [{ thing: line.id, kind: 'reads', n, unit: line.line!.unit }] : [];
     const long = this.minutes(w) ?? (x.measure?.unit === 'min' ? x.measure.n : undefined);
     if (goesBy(line?.id, 'sleep') && n !== undefined) {                              // a night belongs to the day it ends on, and one night has one record
-      const start = w.at ? wall(w.at >= '12:00' ? addDays(day, -1) : day, w.at) : undefined, old = c.s.touching('sleep').find((h) => h.when.day === day && h.state === 'done');
-      this.put({ ...(old ?? this.hap({ text: 'Slept', when: { day } })), effects, when: { day, ...(start ? { start } : {}), minutes: n } }); return;
+      // Said with the evening on which it began, "yesterday at eleven", it is the night after that evening, and the one before keeps what it has.
+      const began = !!w.day && w.day < c.today && !!w.at && !!w.untilAt && w.at >= '12:00' && w.untilAt < w.at, night = began ? addDays(day, 1) : day, start = w.at ? wall(w.at >= '12:00' ? addDays(night, -1) : night, w.at) : undefined, old = c.s.touching('sleep').find((h) => h.when.day === night && h.state === 'done');
+      this.put({ ...(old ?? this.hap({ text: 'Slept', when: { day: night } })), effects, when: { day: night, ...(start ? { start } : {}), minutes: n } }); return;
     }
     if (x.dose !== undefined && this.dose(x)) return;
     // Something planned for that day that was done: it is that one, with its reading, and not a second one beside it.

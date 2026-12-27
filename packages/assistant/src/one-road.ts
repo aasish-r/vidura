@@ -22,7 +22,7 @@ interface Made { deeds: Deed[]; cards: MedicineAct[]; queries: Query[]; medicine
 const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days'> => {
   const n = a.each ?? 1; if (!a.every && !a.on?.length && n === 1) return {};
   if (a.every === 'month' || a.every === 'year') return { repeat: 'monthly', days: { months: n * (a.every === 'year' ? 12 : 1), ...(a.on?.length === 1 ? { monthDay: a.on[0] } : {}) } };
-  if (a.every === 'week' || a.on?.length) { const on = (a.on ?? []).filter((d) => d < 7); return { repeat: 'weekly', days: { ...(on.length ? { on } : {}), ...(n > 1 ? { weeks: n } : {}) } }; }
+  if (a.every === 'week' || a.on?.length) { const on = (a.on ?? []).filter((d) => d < 7); return { repeat: 'weekly', ...(on.length || n > 1 ? { days: { ...(on.length ? { on } : {}), ...(n > 1 ? { weeks: n } : {}) } } : {}) }; }   // without a day of the week it is the one of its first day, and never every day
   return { repeat: 'daily', ...(n > 1 ? { days: { every: n } } : {}) };
 };
 /** Nobody whom the model names beside a title is lost from it. */
@@ -108,6 +108,8 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   if (m.cards.length) m.deeds.push(...m.open.splice(0).map((x) => x.part));
   // Medicines are not open for this person: nothing of one is taken in or marked, the words are a note, and they are told to keep the alarm they have.
   const shut = !!h.me.noMedicines && (m.cards.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.cards = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true, quiet)); }
+  const twice = m.deeds.some((d) => d.repeat && d.money) ? await againPaid(m, h, v) : undefined; if (twice?.kept) m.lines.push(twice.kept); if (twice?.question) { if (m.cards.length) m.lines.push(twice.question.text); else asks.unshift(twice.question); }
+  if (!m.cards.length) asks.push(...whichOne(m, [...on.is].flatMap(([k, x]) => (k[0] === 'P' ? [{ id: x.ids[0], name: x.name }] : []))));
   // What is wrong in its form is said, and never bent into shape.
   const aside = [...m.lines, m.doubt ? say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet))].filter(Boolean);
   let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
@@ -132,6 +134,16 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   return a.line ? a : { ...a, line: say('kept', {}, quiet) };
 }
+/** Money between them and somebody whose name two people have: it is on nobody's account until they say whose, and it is never said to be. */
+function whichOne(m: { deeds: Deed[] }, people: { id: string; name: string }[]): Asks[] {
+  const all = m.deeds.flatMap((d) => { const n = d.who && !d.who.id && !d.who.self && (d.do === 'lend' || d.do === 'borrow' || d.back === 'yes') ? fold(d.who.name) : '', of = n ? people.filter((p) => fold(p.name) === n || fold(p.name).startsWith(`${n} `)) : []; return of.length > 1 && !of.some((p) => fold(p.name) === n) ? [{ d, of: of.slice(0, 4) }] : []; });
+  m.deeds = m.deeds.filter((d) => !all.some((x) => x.d === d)); return all.map(({ d, of }) => ({ text: `Which ${d.who!.name}?`, options: of.map((p, i): Option => ({ key: `w${i + 1}`, label: p.name, deeds: [{ ...d, who: p }] })) }));
+}
+/** A payment that comes again and is on record already is not filed once more: two salaries make a purchase fit that does not (#96). The same one is only said back, and another sum is asked. What else was said is filed meanwhile. */
+async function againPaid(m: { deeds: Deed[] }, h: Hands, v: Voice): Promise<{ kept?: string; question?: Asks }> {
+  const x = (await import('./said-again.ts')).saidAgain(m.deeds, h, v); if ('deeds' in x) { m.deeds = x.deeds; return {}; }
+  m.deeds = x.rest; return 'kept' in x ? { kept: x.kept } : { question: x.question };
+}
 /** "Make it a task", under a sentence that no AI will read: the words stand on the list as they are. Nobody reads a day or an hour out of them. */
 export async function asItStands(said: string, h: Hands): Promise<Answer> { const v: Voice = { address: h.me.address, lang: 'en' }; return written([{ do: 'task', what: keepable(said, h.me.cleared), when: {} }], h, v, nothing(keepable(said, h.me.cleared))); }
 /** A button was tapped. It does what stands on it and nothing is read again. */
@@ -144,15 +156,20 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   if (o.deeds?.length) {
     // Where medicines are not open to somebody, a button of an earlier day sets none either.
     if (h.me.noMedicines && o.deeds.some((d) => d.dose !== undefined)) return { ...base, state: 'done', line: (await import('./not-ready.ts')).notReadyLine(true, quiet) };
-    return written(o.deeds, h, v, base, o.instead ? before : undefined);
+    // What a button puts in the place of a payment may be stopped, paid or of another sum by now.
+    const now = { deeds: o.deeds }, x = o.deeds.some((d) => d.repeat && d.money) ? await againPaid(now, h, v) : {}; if (x.question) return { ...base, state: 'asking', question: x.question }; if (x.kept) return { ...base, state: 'done', line: x.kept };
+    return written(now.deeds, h, v, base, o.instead ? before : undefined);
   }
   // A question of a version before this one, that would have gone on asking by rules that are gone. Nothing is guessed, and that is said.
   return { ...base, line: say('sayOnceMore', {}, quiet) };
 }
-/** One change with one Undo, and the line that says what it was. */
+/** One change with one Undo, and the line that says what it was. What is forgotten leaves no change behind it, and it is gone all the same. */
 async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?: string): Promise<Answer> {
-  const done = await h.commit(deeds, instead), quiet = plainVoice(v); if (!done.change && deeds.every((d) => d.do === 'words')) return { ...base, state: 'done', deeds, line: say('kept', {}, quiet) }; if (done.cannot || !done.change) return { ...base, line: say(done.same ? 'standsSo' : 'notChanged', {}, quiet) };
-  const a: Answer = { ...base, state: 'done', deeds, change: done.change }; if (deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week')) return { ...a, opens: 'planned', line: done.placed ? say('placed', { n: `${done.placed}` }, v) : say('nothingToPlace', {}, v) };
+  const done = await h.commit(deeds, instead), quiet = plainVoice(v); const planned = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week');
+  // What did not fit is said with what did.
+  if (planned && !done.cannot) return { ...base, state: 'done', deeds, ...(done.change ? { change: done.change, opens: 'planned' as const } : {}), line: done.left ? say('placedNotAll', { n: `${done.placed ?? 0}`, left: `${done.left}` }, v) : done.placed ? say('placed', { n: `${done.placed}` }, v) : say('nothingToPlace', {}, v) };
+  if (!done.change && deeds.every((d) => d.do === 'words')) return { ...base, state: 'done', deeds, line: say('kept', {}, quiet) }; if (done.cannot || (!done.change && !deeds.every((d) => d.do === 'forget'))) return { ...base, line: say(done.same ? 'standsSo' : 'notChanged', {}, quiet) };
+  const a: Answer = { ...base, state: 'done', deeds, ...(done.change ? { change: done.change } : {}) };
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];
   return { ...a, line: [confirm(deeds, h, v, done.untold), done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, quiet) : ''].filter(Boolean).join(' ') };

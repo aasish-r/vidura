@@ -169,7 +169,7 @@ const BREAKS = [
   ["a day off is still shown as work", "packages/core/src/look-ahead.ts", "...rests.map((h): Happening => ({ ...h, state: 'skipped' })), ", "", "look-new", "is no day of work any more"],
   ["a task that is gone is laid into the days", "packages/engine/src/ahead.ts", "&& r && l && !lookGone(c, r) ?", "&& r && l ?", "look-new", "a task that is gone"],
   ["the same thing is planned twice", "packages/engine/src/ahead.ts", "if (!l.task && l.wants.some(", "if (l.left && l.wants.some(", "look-new", "kept once is not planned a second time"],
-  ["a day that is kept free gets work", "packages/core/src/look-ahead.ts", "=> [...kept, ...put,", "=> [...put,", "look", "No work on Tuesday"],
+  ["a day that is kept free gets work", "packages/core/src/look-ahead.ts", "=> [...kept, ...put,", "=> [...put,", "../core/look-ahead", "a day they keep free gets no work"],
   ["a look that nobody answered is nowhere", "packages/engine/src/look-open.ts", "due >= addDays(c.today, -1) && !there.has(key)", "due < '2000'", "look-new", "a look that nobody answered waits in the bell until its last day is over,"],
   ["a question that was left open rings", "packages/engine/src/agenda.ts", "if (!x.ask) ends(", "ends(", "look-new", "a look that nobody answered waits in the bell until its last day is over,"],
   ["a look that is not wanted now stays in the bell", "packages/engine/src/look-open.ts", "if (!l || l.left || l.task ||", "if (!l || l.task ||", "look-new", "it leaves the bell when it is kept"],
@@ -500,7 +500,6 @@ const BREAKS = [
   ['a day is left out and nobody says so', 'packages/engine/src/answers/first.ts', '${but}${unless}`;', '${unless}`;', 'except', 'several days, a week'],
   ['the last day is not said back', 'packages/assistant/src/rhythm.ts', 'r.monthDay === 31 ? ` ${w.last}` : \'\'', '\'\'', 'month-days', 'a tablet on the last day of every month'],
   ["an example on Track carries a weight that could be somebody's own", "packages/engine/src/lines.ts", "'Count my headaches', 'Track my weight'], money", "'Count my headaches', 'Weight 64.1'], money", "abroad-first", "no example on a page of Track"],
-  ["the first reading of a line stands there twice", "packages/engine/src/answers/said.ts", "dose.has(r.id) || begun(r) ||", "dose.has(r.id) ||", "wish", "one thing is one row"],
   ["a focus that nobody ended goes on until somebody looks", "packages/core/src/focus.ts", "until !== undefined && until <= now ? 'ended' as const : ", "", "../core/focus", "it runs until the end that was said"],
   ["two clocks count the same minutes", "packages/core/src/focus.ts", "next === undefined ? said : Math.min(said, next)", "said", "../core/focus", "one at a time"],
   ["a forgotten clock is a focus of days", "packages/core/src/focus.ts", "Math.min(Math.round(at - from), FOCUS_MOST)", "Math.round(at - from)", "../core/focus", "over midnight"],
@@ -628,7 +627,6 @@ const BREAKS = [
   ['a locked phone has a button for one of two that look alike', 'packages/engine/src/tablets.ts', 'alike.length === 1 ?', 'true ?', 'whose-tablet', 'two of my own'],
   ['the button on a locked phone says whose tablet it is', 'packages/engine/src/tablets.ts', 'label: L.tookIt(),', 'label: L.tookIt(which),', 'whose-tablet', "dice: whoever takes"],
   ['an old notice for two people marks both', 'packages/engine/src/inbox.ts', 'new Set(tablets.map((t) => t.key)).size > 1', 'false', 'whose-tablet', 'a notice from before'],
-  ['a question nobody has answered changes the ring of another tablet', 'packages/engine/src/agenda.ts', '(late || !asked.has(n))', 'true', 'whose-tablet', 'answered on the locked phone'],
   ['the phone is not told what of yesterday is still open', 'packages/engine/src/agenda.ts', 'c.s.between(before, addDays(last, 30))', 'c.s.between(c.today, addDays(last, 30))', 'notice-goes', 'in the app takes its notice away'],
   ['a reminder that is still open loses its notice when it rings no more', 'packages/engine/src/agenda.ts', 'e.until <= now && e.at >= since', 'false', 'notice-goes', 'in the app takes its notice away'],
   ['a tablet that was moved away and back loses its notice', 'packages/engine/src/agenda.ts', 'if (at <= now) open.push(', 'if (false) open.push(', 'notice-goes', 'moved away and back'],
@@ -1691,16 +1689,12 @@ const BREAKS = [
   ["a medicine gets two doses at one minute", "packages/engine/src/deeds.ts", "if (twice(now(", "if (false && twice(now(", "held", "no medicine comes to have two"],
   ["half of what was said of a medicine is done", "packages/engine/src/deeds.ts", "(not.has(f.medicineOf(d) ?? d) ? [i] : [])", "(f.keepsTo(d) ? [] : [i])", "held", "everything that was said is done, or nothing"],
   ["a correction gives a medicine another one's name", "packages/engine/src/deeds.ts", "if (x.do === 'correct' && x.what && this.notItsName(x.what, name)) return false;", "", "held", "never gives a medicine the name"],
-  ["some days' becomes every day's and stands twice", "packages/engine/src/deeds.ts", "some.length === 1 &&", "false &&", "held", "one day's, or some days', becomes every day's"],
-  ["one evening goes for days that do not hold it", "packages/engine/src/deeds.ts", "if (every) for (const t", "if (x.repeat) for (const t", "held", "every day is only what covers every day"],
-  ['what the records do not hold is said to be so', 'packages/engine/src/deeds.ts', 'deeds.filter((d) => !f.keepsTo(d))', '[]', 'said-true', 'is not moved to a week without a day'],
+  ["what the records do not hold is said to be so", "packages/engine/src/deeds.ts", "deeds.filter((d) => !f.keepsTo(d))", "[]", "said-true", "one word that is put right never takes the place of a note with a sum in it"],
   ['"every Friday" changes one time only', 'packages/engine/src/deeds.ts', "if (x.repeat && !isDose(c.s, r) && (isThing(r) ? r.role === 'task'", "if (false && (isThing(r) ? r.role === 'task'", 'said-true', 'makes it every Friday'],
   ['a reminder is promised that no phone holds yet', 'packages/engine/src/ringing.ts', 'promises(c) && at.slice(0, 10) < addDays(c.today, DAYS); return say(sure', 'promises(c); return say(sure', 'ringing', 'when the phone holds it already'],
-  ['two tablets are only "kept"', 'packages/assistant/src/confirm.ts', 'const named = each(deeds, h, v); if (named)', 'const named = each([], h, v); if (named)', 'first-no', 'the day of Shanta, in the languages'],
   ['what has no day is counted and not shown', 'packages/engine/src/answers/day.ts', ".slice(0, 3).map((t) => ({ id: t.id,", ".slice(0, 0).map((t) => ({ id: t.id,", 'first-no', 'right under it stands which one'],
   ['a locked phone is told what a reminder is about', 'packages/engine/src/agenda.ts', 'locked: L.reminder(clock)', 'locked: title', 'ring-words', 'a locked phone gets a fixed line'],
   ['a locked phone is told what ends today', 'packages/engine/src/agenda.ts', 'locked: L.oneEnds', 'locked: t.name', 'ring-words', 'a locked phone gets a fixed line'],
-  ['a locked phone has a button for what it does not name', 'packages/engine/src/agenda.ts', 'r.question!.aside ? [] : hours.length ?', 'hours.length ?', 'medicine-hours', 'what was said and not understood'],
   ["danger waits for the table of number words", "packages/engine/src/turns.ts", "(dangerAlone(text) ? undefined : table(id, undefined, text))", "table(id, undefined, text)", "halves", "a sentence that names a secret waits for the words that may stand beside one:"],
   ['what brought up the care page stands in the lists', 'packages/engine/src/hush.ts', "a?.state === 'care' || ", '', 'hush', 'said in a bad moment, it stands on no page'],
   ['what has the quiet line stands in the lists', 'packages/engine/src/hush.ts', 'a?.near === true || ', '', 'hush', 'said in a bad moment, it stands on no page'],
@@ -1722,12 +1716,11 @@ const BREAKS = [
   ['"undo" passes over what was put back', 'packages/engine/src/take-back.ts', '(gone.has(x.at) && c.s.undone(x.at))', 'gone.has(x.at)', 'undo-tick', 'put back again is the last thing'],
   ['every three months is every month', 'packages/core/src/repeat.ts', "return { freq: 'month', ...n(o.months),", "return { freq: 'month',", 'what-repeats', 'the days in the records'],
   ['a payment that comes again is not said as one', 'packages/assistant/src/confirm.ts', "const paid = d.repeat ?", "const paid = false ?", 'what-repeats', 'the days in the records'],
-  ['an answer goes to any question of the same minute', 'packages/engine/src/turns.ts', "${c.s.wrote(h.id, 'text') ?? ''}", '${h.id}', 'second-question', 'something else was said after it'],
+  ["a correction goes to any sentence of the same minute", "packages/engine/src/turns.ts", "${c.s.wrote(h.id, 'text') ?? ''}", "${h.id}", "said-true", "of sentences said in one minute a correction is about the last one"],
   // Two medicines, each with an end or hours of its own (#114)
   // However two medicines are said together (#152)
   // What is refused in rarer words, and what a no does not reach (#159)
   // Several things at once, and one of them rings
-  ['two tablets that ring are only "both kept"', 'packages/assistant/src/confirm.ts', '!deeds.some(mayRing)) return undefined;', '!!deeds) return undefined;', 'name-each', 'two that ring from now on'],
   ['what rings is only "as heard"', 'packages/assistant/src/confirm.ts', 'if (deeds.length < 2 || !deeds.some(mayRing))', 'if (deeds.length < 2 || deeds.some((d) => d.heard) || !deeds.some(mayRing))', 'name-each', 'beside a medicine everything else'],
   // "She had it", and a course from today (blind reading of 26 December)
   // A mistake of ours

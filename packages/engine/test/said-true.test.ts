@@ -36,3 +36,11 @@ test('a measure, a payment that comes again and a debt are each forgotten once t
   }
   const p = await life(), c = await p.say({ do: 'med_set', name: 'Metformin', times: ['20:00'] }); await p.e.run({ do: 'medicines', turn: c.id, rows: [{ key: 'm1' }] }); const t = await p.say({ do: 'forget', what: 'Metformin' }); if (t.question) await p.e.run({ do: 'choose', turn: t.id, key: t.question.options[0].key }); assert.equal(p.things('rhythm').length, 1);
 });
+test('one word that is put right never takes the place of a note with a sum in it: the sum stands nowhere else', async () => {
+  const l = await life(), NOTE = 'The gardener gets 1200 for each visit'; await l.say({ do: 'note', what: NOTE }); const notes = () => l.things('note').map((t) => t.text ?? t.name);
+  const t = await l.say({ do: 'correct', what: 'the plumber' }); assert.equal(t.state, 'kept', t.line); assert.match(notes().join(), /1200/);
+});
+test('of sentences said in one minute a correction is about the last one, and about no other', async () => {
+  const l = await life(); for (let i = 1; i < 7; i++) { await l.say({ do: 'task', what: `Letter ${i}` }); await l.say({ do: 'correct', what: `Parcel ${i}` }); }
+  assert.deepEqual(l.things('task').map((t) => t.name).sort(), [1, 2, 3, 4, 5, 6].map((i) => `Parcel ${i}`));
+});

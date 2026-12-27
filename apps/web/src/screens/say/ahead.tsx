@@ -7,11 +7,12 @@ import { useEffect, useRef } from 'preact/hooks';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { COPY } from '../../copy.ts';
+import { Limits } from '../../parts/limits.tsx';
 import { Button, Segmented, Undo, useRefused, Voice } from '../../parts/words.tsx';
 
 type AheadOut = Out<'ahead'>;
 type Bar = AheadOut['days']['rows'][number]['before'][number];
-const Bars = ({ bars }: { bars: Bar[] }) => <span class="look-bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}${b.text && b.share * 150 < b.text.length * 13 + 12 ? ' tight' : ''}`} style={{ flexGrow: b.share }}>{b.text && <b>{b.text}</b>}</i>)}</span>;
+const Bars = ({ bars }: { bars: Bar[] }) => <span class="look-bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}${b.more ? ' more' : ''}${b.text && b.share * 150 < b.text.length * 13 + 12 ? ' tight' : ''}`} style={{ flexGrow: b.share }}>{b.text && <b>{b.text}</b>}</i>)}</span>;
 
 /** How long it takes: one tap opens a small field, and the days are worked out anew at once. */
 function Hours({ h, send }: { h: NonNullable<AheadOut['hours']>; send: (key: string) => Promise<boolean> }) {
@@ -56,6 +57,10 @@ export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; 
     <div class="look-ahead" lang={v.lang}>
       <p class="look-head"><strong>{v.title}</strong><span>{v.status}</span></p>
       <Voice heading={own}>{v.line}</Voice>
+      {/* Beside what moves, and with the same weight: the way in which nothing does. A fact, and no push. */}
+      {v.longer && !v.kept && (v.longer.key
+        ? <button type="button" class="look-longer" aria-pressed={!!v.longer.on} onClick={() => void send(v.longer!.key!)}>{v.longer.text}</button>
+        : <div class="look-longer"><p>{v.longer.text}</p>{v.longer.limits && <Limits f={v.longer.limits} />}</div>)}
       {v.asks && !v.kept && <Asks a={v.asks} send={send} />}
       {v.works && !v.kept && <div class="look-asks told"><p>{v.works.text}</p><Undo key={v.works.change} change={v.works.change} look="text" /></div>}
       {!v.kept && <Segmented name={v.ways.name} options={v.ways.options} value={v.ways.value} onPick={(k) => void send(k)} />}

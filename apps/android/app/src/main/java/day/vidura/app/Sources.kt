@@ -7,6 +7,7 @@ import android.app.usage.UsageStatsManager
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
@@ -125,10 +126,10 @@ object Sources {
     private fun screen(ctx: Context, from: Long, to: Long): JSONObject {
         val found = ctx.getSystemService(UsageStatsManager::class.java).queryEvents(from, to); val e = UsageEvents.Event(); val rows = JSONArray(); val apps = LinkedHashSet<String>()
         while (found.getNextEvent(e)) if (e.eventType in WANTED) { rows.put(JSONObject().put("at", e.timeStamp).put("app", e.packageName.orEmpty()).put("kind", e.eventType)); e.packageName?.let(apps::add) }
-        val pm = ctx.packageManager; val names = JSONObject()
-        for (a in apps) runCatching { names.put(a, pm.getApplicationLabel(pm.getApplicationInfo(a, 0)).toString()) }
+        val pm = ctx.packageManager; val names = JSONObject(); val kinds = JSONObject()
+        for (a in apps) runCatching { val i = pm.getApplicationInfo(a, 0); names.put(a, pm.getApplicationLabel(i).toString()); if (i.category != ApplicationInfo.CATEGORY_UNDEFINED) kinds.put(a, i.category) }
         val home = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }
-        return JSONObject().put("home", JSONArray(home)).put("names", names).put("events", rows)
+        return JSONObject().put("home", JSONArray(home)).put("names", names).put("kinds", kinds).put("events", rows)
     }
     private val WANTED = setOf(UsageEvents.Event.ACTIVITY_RESUMED, UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED, UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.DEVICE_SHUTDOWN)
 

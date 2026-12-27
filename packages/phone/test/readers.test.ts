@@ -51,8 +51,8 @@ test('cycle days are the days written down, once each', () => {
 
 test('screen time: one app at a time, the home screen and a dark screen count for nothing', () => {
   const e = (min: number, app: string, kind: number) => ({ at: T + min * M, app, kind });
-  const b = body(raw({ screen: { home: ['home'], names: { a: 'Maps' }, events: [e(-60, 'home', 1), e(0, 'a', 1), e(10, 'b', 1), e(10, 'a', 2), e(25, 'b', 2), e(25, 'home', 1), e(40, 'a', 1), e(45, '', 16), e(100, 'a', 23)] } }), 'screen');
-  assert.deepEqual(b, { day: '2026-12-17', minutes: 30, whole: false, apps: [{ name: 'Maps', minutes: 15 }, { name: 'b', minutes: 15 }] });
+  const b = body(raw({ screen: { home: ['home'], names: { a: 'Maps' }, kinds: { a: 6, b: -1 }, events: [e(-60, 'home', 1), e(0, 'a', 1), e(10, 'b', 1), e(10, 'a', 2), e(25, 'b', 2), e(25, 'home', 1), e(40, 'a', 1), e(45, '', 16), e(100, 'a', 23)] } }), 'screen');
+  assert.deepEqual(b, { day: '2026-12-17', minutes: 30, whole: false, apps: [{ id: 'a', name: 'Maps', kind: 'maps', minutes: 15, at: [[T, T + 10 * M], [T + 40 * M, T + 45 * M]] }, { id: 'b', name: 'b', minutes: 15, at: [[T + 10 * M, T + 25 * M]] }] });
 });
 
 test('a day the phone only half remembers is not called whole, and one it has forgotten is not a zero', () => {

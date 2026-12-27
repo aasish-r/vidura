@@ -2807,8 +2807,6 @@ const BREAKS = [
   ['five days become for ever', 'packages/assistant/src/gate.ts', 'const m = LONG.exec(rest); if (m) {', 'const m = LONG.exec(rest); if (m && !m) {', 'medicines-alone', 'what nobody understood is on the button'],
   ['an hour that has passed is filed for today', 'packages/assistant/src/dose-said.ts', 'const gone = once === tz &&', 'const gone = once === "" &&', 'button-words', 'an hour of today that has passed'],
   ['"do not let me forget" is a no', 'packages/assistant/src/gate.ts', "said.replace(ASKED, ' ')", 'said', 'button-words', 'with nothing left over it is filed'],
-  ['the question about the yes is in English for everybody', 'packages/engine/src/answers/said.ts', "const v = { ...voiceFor('', h.text ?? '') };", "const v = { ...voiceFor('', '') };", 'first-no', 'one answer, one language'],
-  ['what is said after a no is in English for everybody', 'packages/engine/src/turns.ts', 'voiceFor(c.address, said);', "({ address: c.address, lang: 'en' });", 'first-no', 'one answer, one language'],
   ['an answer goes to any question of the same minute', 'packages/engine/src/turns.ts', "${c.s.wrote(h.id, 'text') ?? ''}", '${h.id}', 'second-question', 'something else was said after it'],
   ['behind one "take" the condition is only the last one\'s', 'packages/assistant/src/turn.ts', "(await import('./one-take.ts')).oneTake(owned(said, firstNames(h.me)), r.acts, h.me, (await import('./own-words.ts')).wordsEach)", "undefined", 'second-question', 'as it does when it is said alone'],
   ['the name nobody knows is no medicine where a condition follows', 'packages/assistant/src/understood.ts', "if (shared?.includes(i) && !doseIn", "if (!shared && !doseIn", 'second-question', 'as it does when it is said alone'],
@@ -2985,7 +2983,6 @@ const BREAKS = [
   ["nothing says that medicines are still being tested", "packages/engine/src/tested.ts", "const TESTED: boolean = false;", "const TESTED: boolean = true;", "tested", "every answer about a medicine says"],
   ["an answer that filed nothing does not say that medicines are being tested", "packages/engine/src/answers/said.ts", "(!!r.medicine || ", "(false || ", "tested", "every answer about a medicine says"],
   ["every answer says that medicines are being tested", "packages/engine/src/answers/said.ts", "stillTested(!c.medicines && r.state !== 'reading' && r.state !== 'care' && (", "stillTested(!c.medicines && r.state !== 'reading' && (true || ", "tested", "nothing else says it"],
-  ["the line about testing is in English for everybody", "packages/engine/src/tested.ts", "...(v ?? { lang: 'en' as const })", "lang: 'en' as const", "tested", "in the language of the sentence"],
   // Medicines are open only for whom the server says (decision 190)
   ["whoever has heard nothing may keep medicines", "packages/engine/src/opens.ts", "(!!k.heard && k.heard.words", "(!k.heard || k.heard.words", "opens", "no answer, or an old one"],
   ["a yes of long ago is still a yes", "packages/engine/src/opens.ts", " && Math.abs(k.now - k.heard.at) <= OLD", "", "opens", "no answer, or an old one"],

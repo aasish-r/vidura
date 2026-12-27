@@ -100,8 +100,8 @@ object Places {
             Geofence.Builder().setRequestId(next.handles.getValue(c.id)).setCircularRegion(c.lat / DEGREE, c.lon / DEGREE, c.metres.toFloat()).setExpirationDuration(until - now)
                 .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT).setNotificationResponsiveness(SOON).build()
         }).build(), told(ctx)).addOnCompleteListener { done ->
-            // Refused, as when somebody has switched Google's location accuracy off. Then no circle stands, and it is tried again the next time anything wakes us.
-            if (!done.isSuccessful) lost(ctx)
+            // Refused: Google's service says so while it starts, and for as long as its location accuracy is switched off. Then no circle stands, and it is tried again in a quarter of an hour, or earlier when anything else wakes us.
+            if (!done.isSuccessful) { lost(ctx); arm(ctx, System.currentTimeMillis() + AGAIN) }
             if (BuildConfig.DEBUG) Kept.of(ctx).edit().putString("circles", (done.exception as? ApiException)?.statusCode?.toString() ?: if (done.isSuccessful) "set" else "failed").apply()   // for device.ts: a number of Google's and nothing beside it
         }
     }
@@ -115,6 +115,7 @@ object Places {
 
     const val DEGREE = 100_000.0
     private const val SOON = 30_000
+    private const val AGAIN = 15 * 60_000L
     const val CROSSED = "day.vidura.app.CROSSED"
     const val LOOK = "day.vidura.app.LOOK"
 }

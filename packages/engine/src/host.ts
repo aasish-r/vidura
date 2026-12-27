@@ -8,7 +8,7 @@ import { comes, mustCome, viewOf } from './answers/index.ts';
 import { labsCome, labsLack, onLabs } from './answers/lab-here.ts';
 import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from './api.ts';
 import { run } from './commands.ts';
-import { createFormat, type Format, spoken } from './format.ts';
+import { createFormat, type Format, spoken, spokenAt } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { COACH, endOf, type Ends, type Heard, isOpen, marksOne, type Medicines, medicinesAre, newMedicine, READ, readIt } from './opens.ts';
 import { own as called } from './own-lock.ts';
@@ -291,7 +291,7 @@ export function createEngine(given: Options): Host {
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
     c.wrote = (at) => {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
-      return { where: where ?? L.keys.aDevice, when: `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}` };
+      return { where: where ?? L.keys.aDevice, when: `${spokenAt(f, w, wallAt(c.w.now, o.zone))} at ${f.clock(w)}` };
     };
     c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers) c.papers = () => papers?.open(c) ?? []; return c;
   };
@@ -353,7 +353,7 @@ export function createEngine(given: Options): Host {
         // One that nothing opens is not chosen over one that opens. Where none does, either may stay, so that there is room again for a new one.
         if (!got[i] && got.some(Boolean)) return false; settle(kind, key); return true;
       },
-      upTo() { const at = Math.max(0, ...[...life.store.seen].filter(([d]) => d !== life.store.device).map(([, s]) => timeOf(s))); if (!at) return ''; const w = wallAt(Math.floor(at / 60_000_000), o.zone), c = bare(); return `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}`; },
+      upTo() { const at = Math.max(0, ...[...life.store.seen].filter(([d]) => d !== life.store.device).map(([, s]) => timeOf(s))); if (!at) return ''; const w = wallAt(Math.floor(at / 60_000_000), o.zone), c = bare(); return `${spokenAt(f, w, wallAt(c.w.now, o.zone))} at ${f.clock(w)}`; },
     });
     return keys;
   };

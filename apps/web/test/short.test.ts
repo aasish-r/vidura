@@ -22,4 +22,4 @@ test('a shortened file holds the same texts and rules as before', async () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test('a text with one of our signs in it is left as it is', () => { assert.equal(pack(`${LONG}${SIGNS[3]}`), undefined); assert.equal(pack(`${LONG}${SIGNS.at(-1)}`), undefined); });
-test('no source of ours uses one of the signs', () => { for (const f of ['care', 'medicine-words', 'guard', 'numbers', 'one-road', 'answered']) { const s = readFileSync(new URL(`../../../packages/assistant/src/${f}.ts`, import.meta.url), 'utf8'); assert.ok(!SIGNS.some((c) => s.includes(c)), f); } });
+test('no source of ours uses one of the signs', () => { for (const f of ['care', 'medicine-words', 'guard', 'secrets', 'one-road', 'answered']) { const s = readFileSync(new URL(`../../../packages/assistant/src/${f}.ts`, import.meta.url), 'utf8'); assert.ok(!SIGNS.some((c) => s.includes(c)), f); } });

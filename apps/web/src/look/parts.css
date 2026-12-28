@@ -94,7 +94,7 @@
 .day-row:has(.note) .row-in { padding-block: 6px; }                /* two lines are as tall as the row, and would touch the next */
 .day-row .tick { color: var(--ink-2); }
 .row.marks, .repeats .row { display: flex; align-items: center; gap: 12px; }
-.row.marks .row-in, .repeats .row-in { flex: 1; width: auto; min-width: 0; min-height: 44px; }
+.row.marks .row-in, .repeats .row-in { flex: 1; width: auto; min-width: 0; }
 .repeats .row .name { font: var(--type-body); color: var(--ink); }
 .repeats > .button { margin-top: 4px; }
 .mark { flex: none; display: grid; justify-items: end; }
@@ -142,7 +142,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .strip-row .icon, .list-row .icon { color: var(--ink-2); }
 
 .list-row { min-height: 48px; }
-.list-row .row-in { padding-block: 10px; min-height: 44px; }
+.list-row .row-in { padding-block: 10px; }
 /* Devices that came in on one day: one line, and the list opens under it, a little in. */
 .came-in details { width: 100%; }
 .came-in summary { list-style: none; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }

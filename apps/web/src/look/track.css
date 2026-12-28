@@ -106,7 +106,7 @@
 .row-card > .label + .second { padding-block: 6px 12px; }
 .row-card > .label { padding-top: 10px; }
 .row-card .list-row { min-height: 48px; }
-.row-card > .label + .rows > li:first-child { margin-top: -6px; }
+.row-card > .label + .rows > li:first-child { margin-top: -4px; }                /* the label lies over what is above that, and 44 px of the row stay for a finger */
 .lines-card { padding: 10px 14px 12px; }
 .lines-card .lanes { --lane-tall: 300px; padding: 0; }
 .lines-card .lane-scale { width: 30px; }

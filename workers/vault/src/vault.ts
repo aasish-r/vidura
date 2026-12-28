@@ -10,7 +10,7 @@ import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, type Made, 
 import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
-import { sendPush } from './webpush.ts';
+import { sendPush, type Sent, wakePhone } from './webpush.ts';
 
 type Bytes = Uint8Array;
 type Signedin = Exclude<Call, 'begin' | 'challenge' | 'session' | 'find' | 'linkPut' | 'linkGet' | 'pushKey'>;
@@ -212,6 +212,21 @@ export class Vault extends DurableObject<Env> {
       return { waits: this.rows<{ id: number }>('SELECT id FROM remind WHERE id >= ? AND id < ? ORDER BY id', from, from + REMIND).map((r) => r.id - from) };
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
+    leave: (m) => {
+      if (![...this.ring(0)!.joined].some(([id, dev]) => dev === m.dev && this.ring(0)!.members.get(id)?.kind === 'device')) throw new Refused('unknown');
+      if ('body' in m) {
+        this.spend('writes', 1);
+        this.sql.exec("INSERT INTO list(dev, n, mark, body, got) VALUES(?, 1, ?, ?, x'') ON CONFLICT(dev) DO UPDATE SET n = n + 1, mark = excluded.mark, body = excluded.body", m.dev, buf(m.mark), buf(m.body));
+        this.ctx.waitUntil(this.nudge(m.dev, m.soon));
+      }
+      const l = this.rows<{ mark: ArrayBuffer; got: ArrayBuffer }>('SELECT mark, got FROM list WHERE dev = ?', m.dev)[0];
+      return { mark: new Uint8Array(l?.mark ?? 0), got: new Uint8Array(l?.got ?? 0) };
+    },
+    left: ({ after, got }, { dev }) => {
+      const l = this.rows<{ n: number; got: ArrayBuffer }>('SELECT n, got FROM list WHERE dev = ?', dev)[0]; if (!l) return { n: 0 };
+      if (got.length && !equal(new Uint8Array(l.got), got)) { this.spend('writes', 1); this.sql.exec('UPDATE list SET got = ? WHERE dev = ?', buf(got), dev); }
+      return l.n === after ? { n: l.n } : { n: l.n, body: new Uint8Array(this.rows<{ body: ArrayBuffer }>('SELECT body FROM list WHERE dev = ?', dev)[0].body) };
+    },
     opens: async ({ code }) => {
       const kept = this.ctx.storage.kv.get<string[]>('opens'), had = kept ?? [], open = (own: string[]): string[] => [...new Set([...own, ...forAll(this.env)])]; if (!code) return { opens: open(had), decided: !!kept };
       this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
@@ -291,7 +306,7 @@ export class Vault extends DurableObject<Env> {
       for (const id of took.went) {
         const dev = kept.vault.joined.get(id)!;
         this.sql.exec('DELETE FROM session WHERE member = ?', id); this.silence(dev);
-        this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push IS NOT NULL', dev);
+        this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push IS NOT NULL', dev); this.sql.exec('DELETE FROM list WHERE dev = ?', dev);
       }
     });
     for (const [ws, member] of this.lines()) if (took.went.includes(member)) ws.close(4001, 'signed out');
@@ -392,6 +407,12 @@ export class Vault extends DurableObject<Env> {
 
   // --- Reminders for browsers, and files that were never finished -----------------------------------------------------------------------------------------
 
+  /** Tells a phone that something lies here for it. One that Google does not reach looks by itself, so nothing is kept to be sent again. */
+  private async nudge(dev: number, soon: boolean): Promise<void> {
+    const where = () => this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', dev)[0]?.push, url = this.made && where(); if (!url) return; const now = Date.now(); let how: Sent = await wakePhone(this.env, url, soon, now);
+    for (const seconds of NOT_YET) { if (how !== 'gone' && how !== 'later') break; await new Promise((go) => { setTimeout(go, seconds * 1000); }); if (!this.made || where() !== url) return; how = await wakePhone(this.env, url, soon, Date.now()); }
+    log({ event: how, route: 'leave', code: 0, ms: Date.now() - now, version: 1 }); if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url);
+  }
   private silence(dev: number): void { this.sql.exec('DELETE FROM remind WHERE id >= ? AND id < ?', dev * REMIND, (dev + 1) * REMIND); }
   private async wake(notBefore = 0): Promise<void> {
     const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind')[0].at, half = this.files.due(), set = await this.ctx.storage.getAlarm();

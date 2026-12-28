@@ -24,7 +24,7 @@ const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
     push: { items: [{ n: 1, box: b }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: b }, foldEnd: { snap: 1 },
     ring: { which: 'vault', after: -1 }, ringAdd: { vault: [change], sealed: [] }, linkOpen: { name }, paperPut: { id: 'x', name, note: rand(72) },
     filePut: { file: name, i: 0, parts: 1, box: b }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
-    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, opens: { code: '' }, shelf: {}, erase: { sure: true },
+    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, leave: { dev: 0 }, left: { after: 0, got: new Uint8Array(0) }, opens: { code: '' }, shelf: {}, erase: { sure: true },
   };
 };
 const all = (l: Life) => Object.entries(bodies(l)) as [Call, Record<string, unknown>][];
@@ -163,6 +163,14 @@ describe('reminders', () => {
     vi.setSystemTime(at * 1000); await ring(l);
     expect([f.mock.calls.length, await waiting(l)]).toEqual([3, 0]);
     expect(await call('remind', { set: [{ id: 8, at: at + 300, body }], drop: [] }, l.phone.token)).toEqual({ waits: [8] });
+  });
+  test('a phone is woken with nothing in the message, at once or when it wakes by itself, and one that its maker does not know any more is asked no longer', async () => {
+    const l = await newLife(), { dev, token: t } = l.phone; await call('endpoint', { url }, t); const laptop = (await letIn(l, 'paper'), await letIn(l, 'device')).token, mark = rand(8), leave = (soon: boolean) => call('leave', { dev, mark, body, soon }, laptop);
+    const f = pushService(201), headers = (n: number) => { const [to, how] = f.mock.calls[n], h = new Headers(how.headers); return { to, how: how.method, body: how.body, urgency: h.get('urgency'), ttl: h.get('ttl'), topic: h.get('topic'), locked: h.get('content-encoding') }; };
+    await leave(true); await vi.waitFor(() => { expect(f).toHaveBeenCalledTimes(1); }); expect(headers(0)).toEqual({ to: url, how: 'POST', body: undefined, urgency: 'high', ttl: '2419200', topic: 'look', locked: null });
+    await leave(false); await vi.waitFor(() => { expect(f).toHaveBeenCalledTimes(2); }); expect(headers(1).urgency).toBe('normal'); await call('leave', { dev }, laptop); expect(f).toHaveBeenCalledTimes(2);
+    const gone = pushService(410); vi.stubGlobal('setTimeout', (go: () => void) => { queueMicrotask(go); return 0; }); await leave(true); await vi.waitFor(async () => { expect(await inside(t, (_, s) => s.storage.sql.exec('SELECT push FROM device WHERE dev = ?', dev).one().push)).toBeNull(); }); expect(gone).toHaveBeenCalledTimes(5);
+    await leave(true); expect(gone).toHaveBeenCalledTimes(5); expect((await call('left', { after: 0, got: new Uint8Array(0) }, t)).n).toBe(4);      // it looks by itself, and finds it
   });
   test('that are dropped while a place is asked again do not ring', async () => {
     const l = await ready(), f = pushService(410); vi.stubGlobal('setTimeout', (go: () => void) => { void inside(l.phone.token, (_, s) => { s.storage.sql.exec('DELETE FROM remind'); }).then(go); return 0; });

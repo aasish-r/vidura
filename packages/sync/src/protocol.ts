@@ -31,6 +31,7 @@ export const LIMITS = {
   /** What several people share is a vault of its own (docs/decisions/212). A person makes eight, and each month one more may be made. It is small, and more devices come into it in a day. */
   shelves: 8, shelf: 10_000_000, shelfHoldersADay: 24,
   reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
+  list: 262_144,                  // all that a closed phone is to ring, in one locked piece
 } as const;
 /** Requests in a minute. `address`: before signing in, from one address (on IPv6, one network). `link`: the same, for looking into a mailbox, which two devices
  *  in one home do every other second. `session`: for one signed-in session, so that nobody else's requests use up its minute. */
@@ -120,6 +121,12 @@ export interface Calls {
   /** Drop every reminder waiting for another device. A phone that joins says this for each browser, so that a tablet never rings twice.
    *  A browser puts back what is still its to ring when it is next opened and has caught up. `dev` as in Ring.joined. */
   silence: { in: { dev: number }; out: Ok };
+  /** All that is to ring on a phone whose app is closed, for the phone with this number: one piece, locked to that phone, in place of the last one. Any other device leaves it once it has read what the rest wrote (docs/decisions/229).
+   *  `mark` is a number of the devices' own, made from what the piece says. `soon`: the phone is woken for it, and otherwise it is told when it wakes by itself. Without a piece it is only asked. The answer says what lies there, and what the phone last gave as a
+   *  sign that it had opened one (`got`, empty when it never did). 'unknown' when no such device is in. */
+  leave: { in: { dev: number } | { dev: number; mark: Bytes; body: Bytes; soon: boolean }; out: { mark: Bytes; got: Bytes } };
+  /** The phone's own half: is there a newer piece than the one with this number? `got`: the sign from inside the last one it opened. It changes nothing but that sign, and one that is made up is seen for what it is by every device, so a token is enough. */
+  left: { in: { after: number; got: Bytes }; out: { n: number; body?: Bytes } };
   /** What the owner of the service has opened for this vault, such as medicines in an early version. `decided`: false for a vault that is older than this call and has had no code since. That is no "no". `code`: one that was given for it, used up here by a vault that exists already; empty: only asked.
    *  'code': it opens nothing, or somebody else has used it. An invite that opens nothing is not used up by this. */
   opens: { in: { code: string }; out: { opens: string[]; decided: boolean } };
@@ -137,13 +144,13 @@ export type Out<K extends Call> = Calls[K]['out'];
 
 /** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
  *  changes the ring and erases. */
-export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'opens', 'shelf']);
+export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'leave', 'left', 'opens', 'shelf']);
 /** The word beside an invite, and then beside the vault that it made, which says that several people share it. The owner cannot give it: OPENS does not have it. */
 export const SHELF = 'shelf';
 /** Every word there is for `opens`. The app knows no other, and the server makes none. */
 export const OPENS = ['medicines', 'choices'] as const;
 /** What a token alone may do: read what is locked. */
-export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet']);
+export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet', 'left']);
 /** Calls that work without a session. Everything else needs one. */
 export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet', 'pushKey']);
 
@@ -181,6 +188,7 @@ const SHAPES: Record<Call, Check> = {
   linkOpen: obj({ name: id16 }), paperPut: obj({ id: str(40), name: id16, note }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
   opens: obj({ code: (v) => typeof v === 'string' && v.length <= 40 }), erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), shelf: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
+  leave: ((ask, put) => (v) => ask(v) || put(v))(obj({ dev: num }), obj({ dev: num, mark: bytes(8), body: bytes(1, LIMITS.list), soon: (v) => typeof v === 'boolean' })), left: obj({ after: num, got: (v) => bytes(0)(v) || bytes(16)(v) }),
   endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
   remind: ((what) => { const own = obj(what), other = obj({ ...what, dev: num }); return (v) => own(v) || other(v); })({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };

@@ -6,7 +6,7 @@ import org.json.JSONObject
 /** One entry of the agenda, exactly as the core wrote it. See `Entry` in packages/phone/src/index.ts. */
 data class Ring(
     val id: String, val at: Long, val until: Long, val exact: Boolean, val about: String?,
-    val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?, val after: String? = null, val soft: Boolean = false,
+    val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?, val after: String? = null, val soft: Boolean = false, val own: Boolean = false,
 ) {
     /** `open`: what it says on an open phone, where it may name whose tablet it is. `label` is for everybody to see. */
     data class Button(val key: String, val label: String, val whileLocked: Boolean, val closes: Boolean = false, val open: String? = null)
@@ -25,12 +25,12 @@ data class Ring(
     val loud get() = exact && !soft
 
     fun json(): JSONObject = JSONObject().put("id", id).put("at", at).put("until", until).put("exact", exact).put("about", about).put("title", title).put("body", body)
-        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes).put("open", it.open) })).put("go", go).put("after", after).put("soft", soft)
+        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes).put("open", it.open) })).put("go", go).put("after", after).put("soft", soft).put("own", own)
 
     companion object {
         fun of(o: JSONObject) = Ring(
             o.getString("id"), o.getLong("at"), o.getLong("until"), o.getBoolean("exact"), o.text("about"), o.getString("title"), o.text("body"), o.getString("locked"),
-            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes"), it.text("open")) }, o.text("go"), o.text("after"), o.optBoolean("soft"),
+            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes"), it.text("open")) }, o.text("go"), o.text("after"), o.optBoolean("soft"), o.optBoolean("own"),
         )
     }
 }
@@ -46,7 +46,7 @@ data class Answer(val key: String, val filed: Boolean, val button: String? = nul
  * It knows nothing about medicines. It knows only that an answer to a ring ends every other ring with the same `about`, and that some rings
  * are silent until a certain button was pressed (`after`). Those come from its next minute on, also while the app stays closed.
  */
-data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, Shown> = emptyMap(), val answers: Map<String, Answer> = emptyMap()) {
+data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, Shown> = emptyMap(), val answers: Map<String, Answer> = emptyMap(), /** The newest change of each device that these entries know of. */ val seen: Map<String, String> = emptyMap()) {
     private val settled get() = answers.values.mapTo(HashSet()) { it.key }
 
     private fun waiting() = settled.let { done -> entries.filter { it.id !in shown && it.key !in done && awake(it) } }
@@ -84,14 +84,20 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
     }
 
     /** The core's new agenda. An answer it has not filed yet still holds, or a tablet that was taken would ring again. */
-    fun replaced(by: List<Ring>, now: Long) = Rings(
-        by, shown.filterValues { it.at > now - KEEP }, answers.filterValues { !it.filed },
+    fun replaced(by: List<Ring>, now: Long, seen: Map<String, String> = emptyMap()) = Rings(
+        by, shown.filterValues { it.at > now - KEEP }, answers.filterValues { !it.filed }, seen,
     )
+
+    /** What becomes of a list beside the one that is here (docs/decisions/229). TAKE: it knows all that this one does. HERE: this one knows all that stands in it. NEITHER: each has read something that the other has not. */
+    enum class Next { TAKE, HERE, NEITHER }
+    fun beside(theirs: Map<String, String>): Next = when { knows(theirs, seen) -> Next.TAKE; knows(seen, theirs) -> Next.HERE; else -> Next.NEITHER }
+    /** What only this device knows of stays, whoever wrote the rest. */
+    fun withOwn(by: List<Ring>) = by.filter { !it.own } + entries.filter { it.own }
 
     fun json(): String = JSONObject()
         .put("entries", JSONArray(entries.map { it.json() }))
         .put("shown", JSONObject(shown.mapValues { (_, s) -> JSONObject().put("at", s.at).put("key", s.key).put("go", s.go) }))
-        .put("answers", JSONObject(answers.mapValues { (_, a) -> JSONObject().put("key", a.key).put("filed", a.filed).put("button", a.button).put("at", a.at) })).toString()
+        .put("answers", JSONObject(answers.mapValues { (_, a) -> JSONObject().put("key", a.key).put("filed", a.filed).put("button", a.button).put("at", a.at) })).put("seen", JSONObject(seen)).toString()
 
     companion object {
         private const val KEEP = 3 * 86_400_000L
@@ -101,14 +107,18 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
                 entries(o.getJSONArray("entries")),
                 o.getJSONObject("shown").map { Shown(it.getLong("at"), it.getString("key"), it.text("go")) },
                 o.getJSONObject("answers").map { Answer(it.getString("key"), it.getBoolean("filed"), it.text("button"), it.optLong("at")) },
+                o.optJSONObject("seen")?.texts().orEmpty(),
             )
         }
         fun entries(a: JSONArray) = a.objects().map(Ring::of)
+        /** Every change that `less` names is in `more` too. A device's stamps grow, and in the order of their letters. */
+        private fun knows(more: Map<String, String>, less: Map<String, String>) = less.all { (device, at) -> (more[device] ?: "") >= at }
     }
 }
 
 /** A text that may be missing. Android's own `optString` turns a missing one into the word "null". */
 fun JSONObject.text(name: String): String? = if (isNull(name)) null else getString(name)
 fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+fun JSONObject.texts(): Map<String, String> = keys().asSequence().associateWith { getString(it) }
 fun JSONArray.strings() = List(length()) { getString(it) }
 private fun <T> JSONObject.map(read: (JSONObject) -> T): Map<String, T> = keys().asSequence().associateWith { read(getJSONObject(it)) }

@@ -29,6 +29,7 @@ class PhoneSafeTest : Screens() {
             "day.vidura.app.WhyHealth" to "android.permission.START_VIEW_PERMISSION_USAGE",                     // the same, for Android itself
             "day.vidura.app.SayTile" to "android.permission.BIND_QUICK_SETTINGS_TILE",                          // the tile, for Android itself
             "androidx.health.platform.client.impl.sdkservice.HealthDataSdkService" to null,                     // Google's, before Android 14: it answers the Health Connect app and refuses every other
+            "day.vidura.app.WakeReceiver" to "com.google.android.c2dm.permission.SEND",                          // Google's service says "look" (decision 229)
             // From Google's libraries, each behind a right that no ordinary app can have.
             "androidx.work.impl.background.systemjob.SystemJobService" to "android.permission.BIND_JOB_SERVICE",
             "androidx.work.impl.diagnostics.DiagnosticsReceiver" to "android.permission.DUMP",
@@ -41,7 +42,7 @@ class PhoneSafeTest : Screens() {
         val asked = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().map { it.removePrefix("android.permission.") }.toSet()
         val forTests = setOf("WRITE_CALENDAR", "health.WRITE_SLEEP", "health.WRITE_STEPS", "health.WRITE_WEIGHT", "health.WRITE_MENSTRUATION", "health.WRITE_EXERCISE")   // the debug app's own
         val fromLibraries = setOf("USE_FINGERPRINT", "WAKE_LOCK", "ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "${ctx.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
-        val ours = setOf("INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "USE_BIOMETRIC", "RECORD_AUDIO", "READ_CALENDAR", "PACKAGE_USAGE_STATS",
+        val ours = setOf("com.google.android.c2dm.permission.RECEIVE", "INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "USE_BIOMETRIC", "RECORD_AUDIO", "READ_CALENDAR", "PACKAGE_USAGE_STATS",
             "health.READ_SLEEP", "health.READ_STEPS", "health.READ_WEIGHT", "health.READ_MENSTRUATION", "health.READ_EXERCISE", "health.READ_HEALTH_DATA_IN_BACKGROUND",
             "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
             "FOREGROUND_SERVICE_SPECIAL_USE", "SYSTEM_ALERT_WINDOW")   // during a focus that somebody started (issue 191). The line above: for "when I get home", asked when somebody says it (decision 171)

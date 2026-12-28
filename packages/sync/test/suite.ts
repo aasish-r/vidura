@@ -65,7 +65,7 @@ const push = 'https://fcm.googleapis.com/fcm/send/x';
 const bodies = (l: Life): { [K in Call]?: In<K> } => { const name = rand(16), box = l.box(l.phone, 50, 1).box; return {
   push: { items: [{ n: 1, box }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box }, foldEnd: { snap: 1 }, ring: { which: 'vault', after: -1 },
   ringAdd: { vault: [], sealed: [] }, linkOpen: { name }, paperPut: { id: l.phone.me, name, note: rand(72) }, filePut: { file: name, i: 0, parts: 1, box }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
-  tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, opens: { code: '' }, erase: { sure: true },
+  tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, leave: { dev: 0 }, left: { after: 0, got: new Uint8Array(0) as Bytes }, opens: { code: '' }, erase: { sure: true },
 }; };
 
 export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
@@ -106,11 +106,11 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
       await by('for another session', (c, b) => again.prove(c, b)); await by('with rubbish', () => 'x');
     }
     w.is([(await l.call('pull', { after: 0, max: 0 }, token)).rows?.length, (await l.call('fileGet', { file, i: 0 }, token)).parts, (await l.call('ring', { which: 'vault', after: -1 }, token)).changes?.length], [1, 1, 2]);
-    w.is([...READS].sort(), ['fileGet', 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature'); w.is(all.length + OPEN.size, 26, 'every call was asked');
+    w.is([...READS].sort(), ['fileGet', 'left', 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature. `left` is what a locked phone asks, whose key to sign with sleeps: all that it writes is a sign that means nothing unless it stood inside the list (229)'); w.is(all.length + OPEN.size, 28, 'every call was asked');
   }],
   ['a passkey and a paper key read, change the ring and forget, and do not write or spend', async (w) => {
     const l = await begun(w), key = await l.letIn('passkey');
-    for (const name of ['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'opens'] as const) w.is(await l.call(name, bodies(l)[name] as never, key.as), { no: 'bad' }, name);
+    for (const name of ['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'leave', 'left', 'opens'] as const) w.is(await l.call(name, bodies(l)[name] as never, key.as), { no: 'bad' }, name);
     w.is((await l.call('pull', { after: 0, max: 0 }, key.as)).ring, 1); const op = await add(l.ring, key.h, key.me, l.key, memberEntry(l.ring.ring, await holder(), 'device')); w.is(await l.add([op], [], key.as), {});
     w.is(await l.call('erase', { sure: true }, key.as), {});
   }],
@@ -343,6 +343,15 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     // Another device of the same person leaves an hour there, takes one away, and hears what waits. Not where nothing is to ring.
     w.is(await l.call('endpoint', { url: push }), {}); await l.letIn('passkey'); const tablet = await l.letIn('device'), of = (set: In<'remind'>['set'], drop: number[], dev = l.phone.dev) => l.call('remind', { dev, set, drop }, tablet.as);
     await ask(many(2, 5)); w.is(await ids(of(many(1, 9), [5])), [6, 9]); w.is(await ids(of([], [])), [6, 9]); w.is(await ask([]), 2); w.is(await of([], [], tablet.dev), { no: 'unknown' }); w.is(await of([], [], 4_000_000_000), { no: 'unknown' });
+  }],
+  ['a list for a closed phone: any other device leaves it in place of the last one, the phone alone gets it, and its sign is heard by the others', async (w) => {
+    const l = await begun(w), none = new Uint8Array(0) as Bytes, mark = rand(8), body = rand(500), got = rand(16); await l.letIn('passkey'); const tablet = await l.letIn('device'), { dev } = l.phone, laptop = tablet.as;
+    w.is(await l.call('left', { after: 0, got: none }), { n: 0 }); w.is(await l.call('leave', { dev }, laptop), { mark: none, got: none }, 'nothing lies there'); w.is(await l.call('leave', { dev, mark, body, soon: true }, laptop), { mark, got: none });
+    w.is(await l.call('left', { after: 0, got: none }), { n: 1, body }); w.is(await l.call('left', { after: 1, got }), { n: 1 }, 'it has that one'); w.is(await l.call('leave', { dev }, laptop), { mark, got });
+    w.is(await l.call('left', { after: 0, got: none }, laptop), { n: 0 }, 'nobody else is handed it'); w.is(await l.call('left', { after: 1, got: none }), { n: 1 }); w.is(await l.call('leave', { dev }, laptop), { mark, got }, 'to look is not to take the sign back');
+    const next = rand(8), other = rand(700); w.is(await l.call('leave', { dev, mark: next, body: other, soon: false }, laptop), { mark: next, got }); w.is(await l.call('left', { after: 1, got }), { n: 2, body: other });
+    for (const no of [4_000_000_000, 1]) w.is(await l.call('leave', { dev: no, mark, body, soon: true }, laptop), { no: 'unknown' }, 'no such device, and a passkey rings nowhere'); w.is(await l.call('leave', { dev, mark, body: new Uint8Array(LIMITS.list + 1) as Bytes, soon: true }, laptop), { no: 'bad' });
+    const { dev: theirs } = tablet; w.is(await l.call('leave', { dev: theirs, mark, body, soon: true }), { mark, got: none }); await l.takeOut([tablet.me]); w.is(await l.call('leave', { dev: theirs }), { no: 'unknown' });
   }],
   [`${LIMITS.writesADay} other rows a day, and what is there already costs none`, async (w) => {
     const l = await begun(w), at = 2_200_000_200 - 2_200_000_200 % 300; w.is(await l.call('endpoint', { url: push }), {}); const ask = (k: number) => l.call('remind', { set: Array.from({ length: 200 }, (_, id) => ({ id, at: at + 300 * k, body: new Uint8Array([7]) as Bytes })), drop: [] });

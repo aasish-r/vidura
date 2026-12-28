@@ -48,16 +48,22 @@ object Look {
         try { z.setInput(b); while (!z.finished()) { val n = z.inflate(part); if (n == 0 && (z.needsInput() || z.needsDictionary())) return null; out.write(part, 0, n); if (out.size() > most) return null }; return out.toByteArray() } catch (_: java.util.zip.DataFormatException) { return null } finally { z.end() }
     }
 
+    /** Our server. The app for tests can be told of another one, on the computer that it is connected to, and only by whoever may write into its folder: it is not in the app that people get. */
+    fun ours(ctx: android.content.Context): String = if (!BuildConfig.DEBUG) OURS else java.io.File(ctx.filesDir, "server").takeIf { it.exists() }?.readText()?.trim() ?: OURS
+
     /** Whoever answers for a group: our server, or in a test somebody invented. */
     fun interface Asks { fun pull(token: String, after: Long): Map<*, *> }
     class Ask(private val at: String, private val wait: Int = 20_000) : Asks {
-        override fun pull(token: String, after: Long): Map<*, *> {
-            val c = URL("$at/v1/pull").openConnection() as HttpURLConnection
+        override fun pull(token: String, after: Long): Map<*, *> = ask("pull", token, Cbor.pull(after, MOST.toLong()))
+        /** What another device left for this phone after that number (229). `got`: the sign that it opened the last one. */
+        fun left(token: String, after: Long, got: ByteArray?): Map<*, *> = ask("left", token, Cbor.left(after, got ?: ByteArray(0)))
+        private fun ask(call: String, token: String, body: ByteArray): Map<*, *> {
+            val c = URL("$at/v1/$call").openConnection() as HttpURLConnection
             try {
                 c.requestMethod = "POST"; c.connectTimeout = wait; c.readTimeout = wait; c.useCaches = false; c.doOutput = true
                 c.instanceFollowRedirects = false   // the token goes to our own address and to no other
                 c.setRequestProperty("Content-Type", "application/cbor"); c.setRequestProperty("Authorization", "Bearer $token")
-                c.outputStream.use { it.write(Cbor.pull(after, MOST.toLong())) }
+                c.outputStream.use { it.write(body) }
                 if (c.responseCode == 401) throw Shut()
                 if (c.responseCode != 200) throw IOException()
                 val all = ByteArrayOutputStream(); val part = ByteArray(8192)
@@ -72,6 +78,7 @@ object Look {
 object Cbor {
     class Bad : IOException()
     fun pull(after: Long, max: Long): ByteArray = ByteArrayOutputStream().apply { head(5, 2); text("after"); head(0, after); text("max"); head(0, max) }.toByteArray()
+    fun left(after: Long, got: ByteArray): ByteArray = ByteArrayOutputStream().apply { head(5, 2); text("after"); head(0, after); text("got"); head(2, got.size.toLong()); write(got) }.toByteArray()
     private fun ByteArrayOutputStream.text(s: String) { head(3, s.length.toLong()); write(s.toByteArray()) }
     private fun ByteArrayOutputStream.head(kind: Int, n: Long) {
         val (low, size) = when { n < 24 -> n.toInt() to 0; n < 0x100 -> 24 to 1; n < 0x10000 -> 25 to 2; n < 0x100000000 -> 26 to 4; else -> 27 to 8 }

@@ -11,6 +11,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONObject
+import kotlin.concurrent.thread
 
 @CapacitorPlugin(name = "Reminders", permissions = [Permission(alias = "ring", strings = [Manifest.permission.POST_NOTIFICATIONS])])
 class RemindersPlugin : Plugin() {
@@ -36,6 +37,12 @@ class RemindersPlugin : Plugin() {
         val agenda = JSONObject(call.getString("agenda")!!); Bell.set(context, agenda)
         runCatching { Places.set(context, agenda.optJSONObject("places")) }; null   // the hours are set, whatever comes of the places
     }
+
+    /** Where Google reaches this phone for the server with this key, and what locks a list for it. Without an address it is not woken, and looks by itself. */
+    @PluginMethod
+    fun reach(call: PluginCall) { thread { call.answer { val own = Elsewhere.pair(context); json("url" to Woken.place(context, call.getString("key")!!), "key" to own.key.base64(), "auth" to own.auth.base64()) } } }
+    @PluginMethod
+    fun look(call: PluginCall) = call.answer { Elsewhere.look(context, call.getString("token")); null }
 }
 
 // Android does not tell "never asked" from "said no for good". So we remember that we asked.

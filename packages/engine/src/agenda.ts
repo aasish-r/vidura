@@ -101,7 +101,7 @@ export function agendaOf(c: Ctx): Agenda {
   // "Is there a secret in this?" holds the whole sentence back, and an hour or a tablet may stand in it. So the question rings, once, and says nothing of the sentence. This device alone has it.
   for (const d of c.doubts?.() ?? []) {
     const w = [...(d.by ? [d.by] : []), ...NO_HOUR.map((x) => wall(d.day, x)), wall(addDays(d.day, 1), NO_HOUR[0])].filter((x) => x > d.now).sort()[0], about = `doubt@${d.id}`;
-    entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: w === d.by, about, title: L.oneAnswer, locked: L.oneAnswer, buttons: [], go: go({ to: 'turn', id: d.id }) });
+    entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: w === d.by, about, title: L.oneAnswer, locked: L.oneAnswer, buttons: [], go: go({ to: 'turn', id: d.id }), own: true });
   }
 
   // What the person gave an hour to. Yesterday's too: it rings no more, and its notice may still be there.

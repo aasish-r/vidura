@@ -1,4 +1,4 @@
-// Sending one sealed reminder to one browser. The device has already locked the words to that browser's own push key
+// Sending one sealed reminder to one browser, or an empty message to a phone. The device has already locked the words to that browser's own push key
 // (RFC 8291), so what passes through here is a time, an address at a push service, and bytes nobody here can read.
 import { b64, unb64 } from '@vidura/crypto/server';
 import type { Env } from './env.ts';
@@ -19,10 +19,12 @@ async function authorisation(env: Env, audience: string, now: number): Promise<s
 }
 
 export type Sent = 'sent' | 'gone' | 'no' | 'later';
-export async function sendPush(env: Env, endpoint: string, body: ArrayBuffer, now: number): Promise<Sent> {
+export const sendPush = (env: Env, endpoint: string, body: ArrayBuffer, now: number): Promise<Sent> => post(env, endpoint, body, { 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '3600', urgency: 'high' }, now);
+/** "Wake up and look", to a phone whose app is closed. It carries nothing. Its maker keeps it for a phone without a connection, and only the last one. `soon`: also a phone that sleeps is woken for it. */
+export const wakePhone = (env: Env, endpoint: string, soon: boolean, now: number): Promise<Sent> => post(env, endpoint, undefined, { ttl: String(28 * 86_400), urgency: soon ? 'high' : 'normal', topic: 'look' }, now);
+async function post(env: Env, endpoint: string, body: ArrayBuffer | undefined, how: Record<string, string>, now: number): Promise<Sent> {
   try {
-    const r = await fetch(endpoint, { method: 'POST', body, redirect: 'manual', signal: AbortSignal.timeout(10_000),
-      headers: { authorization: await authorisation(env, new URL(endpoint).origin, now), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '3600', urgency: 'high' } });
+    const r = await fetch(endpoint, { method: 'POST', ...(body ? { body } : {}), redirect: 'manual', signal: AbortSignal.timeout(10_000), headers: { authorization: await authorisation(env, new URL(endpoint).origin, now), ...how } });
     await r.body?.cancel();
     // 404 and 410: the person took the permission back, or removed the browser. Another 4xx will not get better by asking again.
     return r.ok ? 'sent' : r.status === 404 || r.status === 410 ? 'gone' : r.status === 429 || r.status >= 500 ? 'later' : 'no';

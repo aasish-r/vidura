@@ -145,7 +145,8 @@ describe('who may open it', () => {
     expect((await call('push', { items: [box(l, laptop)] }, laptop.token)).head).toBe(1);
     await call('endpoint', { url: 'https://fcm.googleapis.com/fcm/send/x' }, laptop.token);
     await call('remind', { set: [{ id: 1, at: 1_900_000_200, body: rand(100) }], drop: [] }, laptop.token);
-    expect(await takeOut(l, [laptop.me])).toEqual({});
+    await call('leave', { dev: laptop.dev, mark: rand(8), body: rand(50), soon: false }, l.phone.token); expect(await inside(l.phone.token, (_, s) => s.storage.sql.exec('SELECT count(*) AS c FROM list').one().c)).toBe(1);
+    expect(await takeOut(l, [laptop.me])).toEqual({}); expect(await inside(l.phone.token, (_, s) => s.storage.sql.exec('SELECT count(*) AS c FROM list').one().c)).toBe(0);
     expect(await call('pull', { after: 0, max: 1 }, laptop.token)).toEqual({ status: 401 });
     expect(await session(l.vault, laptop.h)).toEqual({ no: 'unknown' });
     expect((await line.closed).code).toBe(4001);
@@ -331,7 +332,7 @@ describe('meeting without being signed in', () => {
     const l = await newLife(), t = l.phone.token, [name, waits, fresh] = [rand(16), rand(16), rand(16)], note = rand(72), finds = async (n: Uint8Array) => (await call('find', { name: n })).no ?? 'found', { me: id } = await letIn(l, 'paper', true, (paper) => call('paperPut', { id: paper, name, note }, t)), web = await letIn(l, 'device');
     await call('paperPut', { id: 'waits', name: waits, note: rand(72) }, t);
     // As it lay on the disk: without the column, two steps done. Then it wakes under new code.
-    const step = await inside(t, (v, s) => { s.storage.sql.exec('ALTER TABLE paper DROP COLUMN who'); s.storage.sql.exec('DROP TABLE month'); s.storage.kv.put('step', 2); (v as unknown as { upgrade(from: number): void }).upgrade(2); return [s.storage.kv.get('step'), s.storage.sql.exec('SELECT count(*) AS c FROM paper WHERE who IS NULL').one().c]; }); expect(step).toEqual([STEPS.length, 2]);
+    const step = await inside(t, (v, s) => { s.storage.sql.exec('ALTER TABLE paper DROP COLUMN who'); s.storage.sql.exec('DROP TABLE month'); s.storage.sql.exec('DROP TABLE list'); s.storage.kv.put('step', 2); (v as unknown as { upgrade(from: number): void }).upgrade(2); return [s.storage.kv.get('step'), s.storage.sql.exec('SELECT count(*) AS c FROM paper WHERE who IS NULL').one().c]; }); expect(step).toEqual([STEPS.length, 2]);
     expect(await finds(name)).toBe('found'); expect(await call('paperPut', { id, name, note }, t)).toEqual({}); expect(await call('paperPut', { id, name: rand(16), note }, web.token)).toEqual({ no: 'taken' });
     expect(await call('paperPut', { id: 'new', name: fresh, note }, t)).toEqual({}); expect([await finds(name), await finds(waits), await finds(fresh)]).toEqual(['found', 'unknown', 'found']); expect(await takeOut(l, [id])).toEqual({}); expect(await finds(name)).toBe('unknown');
   });

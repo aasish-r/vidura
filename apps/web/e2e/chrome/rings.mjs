@@ -53,7 +53,9 @@ const press = (name) => new Promise((yes, no) => { const p = spawn('/usr/bin/pyt
 const at = (door, place = '') => `http://localhost:${door}/${place}`, button = (page, name) => page.getByRole('button', { name }), goes = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
 async function say(page, words) {
   await goes(page, '#/'); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }), done = page.locator('main').getByRole('button', { name: /^(Undo|Right)$/ });
-  await yes.or(done).first().waitFor({ timeout: 60_000 }); if (await yes.isVisible()) { await yes.click(); await done.first().waitFor({ timeout: 60_000 }); } return page.locator('main').innerText();
+  await yes.or(done).first().waitFor({ timeout: 60_000 }); if (await yes.isVisible()) { await yes.click(); await done.first().waitFor({ timeout: 60_000 }); }
+  // A medicine is on a card first, and rings only after its Right.
+  const right = page.locator('main').getByRole('button', { name: 'Right', exact: true }); if (await right.count()) { await right.first().click(); await until('the card to be taken', async () => !await right.count(), 30_000); } return page.locator('main').innerText();
 }
 const copied = async (page) => { await goes(page, '#/devices'); await until('the locked copy', async () => /^Last locked copy: /.test(await page.locator('.title p').textContent().catch(() => '') ?? ''), 60_000); };
 
@@ -94,15 +96,16 @@ const WALKS = {
     const first = await new Chrome('one', 9333).open(); open.push(first); const page = await first.page(); await allowed(first, page);
     await goes(page, '#/recovery'); await button(page, 'Show my key').click(); const paper = await page.locator('[data-paper]').textContent({ timeout: 30_000 }); await button(page, 'I have written it down').click(); await copied(page);
     const second = await new Chrome('two', 9334).open(); open.push(second); const other = await second.page(); await other.goto(at(TWO, '#/enter')); const field = other.getByLabel(/our key on paper$/), way = button(other, 'Use my key on paper'); await field.or(way).first().waitFor({ timeout: 30_000 }); if (await way.isVisible()) await way.click(); await field.fill(paper); await button(other, 'Open').click(); await other.locator('main').getByText(/^Back\. Everything is here/).first().waitFor({ timeout: 60_000 });
-    const [t1, t2, t3, t4, t5] = hours(5, 4 * MIN), pill = (name, t) => say(page, `Remind me to take ${name} at ${clock(t)} every day`);
-    const told = await pill('Telma', t1); await so('the answer about a medicine does not say that this page cannot ring', async () => { if (/cannot ring|phone app/.test(told)) throw new Error(told); });
-    await pill('Ecosprin', t2); await pill('Metformin', t2); await pill('Thyronorm', t3); await pill('Pantocid', t4); await copied(page); await blankOnly(first); tell('the first Chrome shows an empty page now');
-    const does = async (words) => { const got = await say(other, words); tell(words, '->', got.replace(/\s+/g, ' ').slice(0, 300)); }; await does('Took Ecosprin'); await does(`Move Metformin to ${clock(t5)} today`); await does('Stop Thyronorm'); await copied(other);
+    const [t1, t2, t3, t4] = hours(4, 4 * MIN), pill = (name, t) => say(page, `Remind me to take ${name} at ${clock(t)} every day`);
+    const told = await pill('Telma', t1); tell(told.replace(/\s+/g, ' ').slice(0, 400)); await so('the answer about a medicine does not say that this page cannot ring', async () => { if (/cannot ring|phone app/.test(told)) throw new Error(told); });
+    await pill('Pantocid', t2); await pill('Ecosprin', t3); await pill('Metformin', t3); await pill('Thyronorm', t3); await copied(page); await blankOnly(first); tell('the first Chrome shows an empty page now');
+    const does = async (words) => { const got = (await say(other, words)).replace(/\s+/g, ' ').slice(0, 400); tell(words, '->', got); if (/No day yet/.test(got)) throw new Error('It was written down as something to do, so nothing after this would mean anything.'); };
+    await does('Took Ecosprin'); await does(`Move Metformin to ${clock(t4)} today`); await does('Stop Thyronorm'); await copied(other);
     await so(`a medicine rings at ${clock(t1)}`, () => came(`Medicine, ${clock(t1)}`, t1)); await does('Took Telma'); await copied(other);
-    await so(`taken before its hour on the other device, and moved there: nothing at ${clock(t2)}`, () => never(`Medicine, ${clock(t2)}`, t2 + 90_000)); await so(`stopped on the other device: nothing at ${clock(t3)}`, () => never(`Medicine, ${clock(t3)}`, t3 + 90_000));
-    await so(`marked by nobody: it rings at ${clock(t4)}`, () => came(`Medicine, ${clock(t4)}`, t4)); await so(`moved on the other device: it rings at its new hour, ${clock(t5)}`, () => came(`Medicine, ${clock(t5)}`, t5));
-    await so(`marked on the other device after its first ring: no second one half an hour later`, async () => { await wait(Math.max(0, t1 + 30 * MIN + 90_000 - Date.now())); const n = rings(`Medicine, ${clock(t1)}`).length; if (n !== 1) throw new Error(`it rang ${n} times`); });
-    await so(`marked by nobody: the second one comes half an hour after ${clock(t4)}`, async () => { const x = await until('it', () => rings(`Medicine, ${clock(t4)}`)[1], Math.max(0, t4 + 30 * MIN - Date.now()) + 90_000); return `${Math.round((x.when - t4 - 30 * MIN) / 1000)} s after its time, ${x.replaces ? 'in the place of the first' : 'as a new one'}`; });
+    await so(`marked by nobody: it rings at ${clock(t2)}`, () => came(`Medicine, ${clock(t2)}`, t2));
+    await so(`one taken before its hour on the other device, one moved there and one stopped there: nothing at ${clock(t3)}`, () => never(`Medicine, ${clock(t3)}`, t3 + 90_000)); await so(`moved on the other device: it rings at its new hour, ${clock(t4)}`, () => came(`Medicine, ${clock(t4)}`, t4));
+    await so('marked on the other device after its first ring: no second one half an hour later', async () => { await wait(Math.max(0, t1 + 30 * MIN + 90_000 - Date.now())); const n = rings(`Medicine, ${clock(t1)}`).length; if (n !== 1) throw new Error(`it rang ${n} times`); });
+    await so(`marked by nobody: the second one comes half an hour after ${clock(t2)}`, async () => { const x = await until('it', () => rings(`Medicine, ${clock(t2)}`)[1], Math.max(0, t2 + 30 * MIN - Date.now()) + 90_000); return `${Math.round((x.when - t2 - 30 * MIN) / 1000)} s after its time, ${x.replaces ? 'in the place of the first' : 'as a new one'}`; });
   },
   /** Asked by name in a group, while Vidura is open in a tab that nobody looks at. */
   async groups() {

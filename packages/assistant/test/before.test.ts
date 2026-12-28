@@ -1,14 +1,12 @@
 // What this device does with a sentence before the AI gets it (src/before.ts), whether a medicine is named (src/medicine-words.ts) and the page for somebody in danger (src/care.ts). None of it understands the sentence.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Deed } from '../src/acts.ts';
-import { alsoAt, askFirst, carePage, firstHour } from '../src/before.ts';
+import { askFirst, firstHour } from '../src/before.ts';
 import { careScreen } from '../src/care.ts';
-import { LINES } from '../src/lines.ts';
 import { namedIn, saysMedicine, whoseIs } from '../src/medicine-words.ts';
 import { blank, sealed } from '../src/secrets.ts';
 import { LINES as NUMBERS } from '../src/whom.ts';
-import { Engine, me } from './phone.ts';
+import { me } from './phone.ts';
 
 test('a certain secret is no question, a doubtful one is asked about, and everything else goes on', () => {
   assert.equal(askFirst('my card is 4111 1111 1111 1111', me), undefined, 'it is blanked, and nobody is asked'); assert.equal(blank('my card is 4111 1111 1111 1111'), 'my card is •••'); assert.equal(sealed('my card is 4111 1111 1111 1111')[0].kind, 'card');
@@ -26,11 +24,6 @@ test('the first hour of today that is said and has not come yet, and nothing tha
   const now = '2026-12-17T16:40'; for (const [s, at] of [['call the bank at 5 pm', '17:00'], ['at 18:30 or at 5:15 pm', '17:15'], ['at 9 am or 9 pm', '21:00'], ['12 am, then 11:45 p.m.', '23:45'], ['gym at 7pm', '19:00']] as const) assert.equal(firstHour(s, now), `2026-12-17T${at}`, s);
   for (const s of ['call the bank at 5', 'at 9 am', 'lunch 400', 'room 1830', 'bill of 17:3', '12.45 pm lakh', 'from 1:90', '4 pmo']) assert.equal(firstHour(s, now), undefined, s);
 });
-test('the hour of an answer goes to the other day of the month as well, and to nothing else', () => {
-  const rent = (day: string, more: Partial<Deed> = {}): Deed => ({ do: 'task', what: 'Rent', repeat: 'monthly', when: { day } as Deed['when'], ...more }), beside = [rent('2026-12-30'), rent('2026-12-30', { what: 'Milk' }), rent('2026-12-30', { when: { day: '2026-12-30', at: '07:00' } })];
-  assert.deepEqual(alsoAt({ need: 'time', deed: rent('2026-12-15'), beside } as unknown as Parameters<typeof alsoAt>[0], '09:00').map((d) => d.when.at), ['09:00', undefined, '07:00']); assert.deepEqual(alsoAt({ need: 'time', deed: rent('2026-12-15') } as unknown as Parameters<typeof alsoAt>[0], '09:00'), []);
-});
-
 test('a medicine is named by a word for one, and never by a part of another word', () => {
   for (const s of ['two tablets', 'my Medicines', 'an antibiotic', 'eye drops', 'eyedrops', 'insulin at 8', 'paracetamol?']) assert.equal(saysMedicine(s), true, s); for (const s of ['tabletop', 'a dosette', 'the pillar', 'medal', 'drops of rain', '']) assert.equal(saysMedicine(s), false, s);
 });
@@ -42,8 +35,4 @@ test('a medicine on record is named by its whole name, however it is written, an
 test('the page for somebody in danger: their country\'s numbers, the one they chose, and nothing that was guessed', () => {
   for (const [country, n] of Object.entries(NUMBERS)) { const s = careScreen(country), tel = n.harm ?? n.danger; if (tel) assert.ok(s.danger.includes(tel), country); assert.ok(s.calls.length, country); for (const c of s.calls) assert.match(c.tel, /^[+\d][\d ]*$/, `${country}: ${c.tel}`); }
   const chosen = { name: 'Kiran', tel: '+91 00000 00000' }; assert.deepEqual(careScreen('IN', chosen).calls.at(-1), chosen); assert.ok(careScreen('XX', chosen).calls.some((c) => c.tel === chosen.tel)); assert.match(careScreen('XX').danger, /your local emergency number/);
-});
-test('opened by a tap it files nothing, sends nothing, and keeps the words without what is secret in them', () => {
-  const e = new Engine(), a = carePage('I cannot go on, my card is 4111 1111 1111 1111', e.hands()); assert.equal(a.state, 'care'); assert.equal(a.line, LINES.care.en); assert.equal(a.keep, 'I cannot go on, my card is •••'); assert.deepEqual([a.deeds, a.sent, e.sent, e.changes, a.question], [[], [], [], [], undefined]); assert.equal(a.care?.calls[0].tel, '14416');
-  assert.equal(sealed(a.keep).length, 0);
 });

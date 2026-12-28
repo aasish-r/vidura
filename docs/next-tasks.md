@@ -48,14 +48,15 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] E5. Old branches are packed into `kept/for-later`, with an index in its README, and the owner deletes them. A branch that is left over and not wholly in `main` is packed there too.
 - [x] E6. Five payments of one sum, one of them said by hand, a statement on one device and their mails on both, all while apart: after they meet, one of the five is missing. Found by dice in `packages/money/test/equal-payments.test.ts` (seed 1792819549), so that test is red now and then. The payment that was said keeps only one device's papers when both had added some.
 - [x] E7. A dose told without its hour, then the devices meet, then both tell the same one of 08:40 apart: only one of the two doses is left. Found by dice in `packages/engine/test/one-dose.test.ts` (steps: 0 `took it`, meet, 1 tells 08:40, 0 tells 08:40), so that test is red now and then. (#190)
-- [ ] E8. A damaged report makes the reader of PDFs throw something that nobody catches ("Bad (uncompressed) XRef entry: 11R"), so the dice in `packages/engine/test/lab-broken.test.ts` are red once in well over a thousand cases. No value that is shown was wrong. Seen once on 27 December, and not in 1,200 cases after it.
+- [x] E8. A damaged report made the reader of PDFs drop a failure that nobody was waiting for, so the dice in `packages/engine/test/lab-broken.test.ts` were red now and then. In the app it happens in the reader's own thread and changes nothing: the file is kept, and what is shown is right. The tests know it now, with four such files.
 
 **F. Left by the switch to the AI (#192)**
 - [x] F1. "I never work more than 8 hours a day" is kept as a limit of the day, beside the hours of the same sentence or by itself. The real AI has not been tried with it yet.
 - [x] F2. A sum of the AI that stands nowhere in the sentence, while a figure of the sentence went nowhere, is asked and not written (`packages/assistant/src/figures.ts`). A slip where the sentence names its figure twice, or holds several that were left over, is not seen.
 - [x] F3. Of a sentence longer than 1,200 characters the answer names the last words that were read, and asks for the rest by itself.
 - [ ] F4. One recorded answer of the AI is stale (nr15 in `evals/assistant`), so one evaluation set judges nothing. A new recording costs money: the owner says yes first.
-- [ ] F5. Code that nothing reaches any more: the hour that is asked for (`Asks` on the day, `NoRing`), `option.care`, the patterns `inCash` and `theirDose`, `since-said`.
+- [x] F5. Code that nothing reached is out: the question for the hour of a medicine with its day and time (`pick-time.tsx`), the buttons that only the old reading made, `since-said.ts`, `theirDose`. The questions on the day and `NoRing` stay: the card of a medicine that waits uses them.
+- [ ] F7. `inCash` in `deeds.ts` still reads "in cash" from the sentence by a pattern, and is used. The AI should say it in a field of its own: a new version of `act`, to be recorded together with F4.
 - [x] F6. A question of the AI about a reminder rings once; a sum to save for something without a last day stands on record, and gets its day when it is said; a value of a lab that is told stands on its line.
 
 **Waits for the owner:** everything on a real phone, going online.

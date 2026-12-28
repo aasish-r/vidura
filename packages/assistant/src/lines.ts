@@ -139,28 +139,13 @@ export const LINES = table({
   cutAt: { en: 'This was long, and I read it only as far as “{words}”. Tell me the rest by itself.' },
   whichSum: { en: 'Is it {one} or {two}? Nothing is written down yet.' },
   notUnderstood: { en: 'I did not understand “{words}”.' },
-  ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?' },
-  ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?' },
   remindsAt: { en: 'I will remind you {when}.' },
-  dayGone: { en: 'That day has passed.' },
-  hourGone: { en: '{time} has passed today.' },
-  ringsNot: { en: 'This does not ring yet. When shall I remind you?' },
-  /** How long before was not understood. {time} is a length: 30 min. */
-  howLong: { en: 'How long before shall I remind you?' }, howLongHere: { en: 'How long before should it be?' },
   /** Asked to be reminded before something. The first only where the phone has said that it may ring. */
   reminderIs: { en: 'The reminder is for {when}.' },
   aheadGone: { en: 'That is too soon for a reminder before it.' },
-  /** The same four questions where nothing can ring: that first, and then they ask for the hour and promise nothing. */
-  pageSilent: { en: 'This page cannot ring.' },
-  phoneSilent: { en: 'Notifications are off, so nothing rings.' },
-  whenFor: { en: 'When is it for?' },
-  isItFor: { en: 'Is that hour for “{thing}”?' },
-  whatFor: { en: 'What is that hour for?' },
-  whichFor: { en: 'Which one is that hour for?' },
   /** Behind the answer to something with an hour, where nothing can ring. */
   cannotRing: { en: 'This page cannot ring, so I cannot call you then.' },
   ringsOff: { en: 'Notifications are off, so I cannot call you then.' },
-  remindWhat: { en: 'What shall I remind you of then?' },
   turned: { en: 'Kept on this device. Our server turned me away. That is ours to mend, and I will try again.' },
   busy: { en: 'Kept on this device. The reader is busy. I will try again by myself.' },
   shut: { en: 'Kept on this device. I could not reach the server that reads, and I try again.' },

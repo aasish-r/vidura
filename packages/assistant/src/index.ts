@@ -1,6 +1,6 @@
 export * from './acts.ts';
 export { parseAmount } from './amounts.ts';
-export { alsoAt, askFirst, carePage, firstHour } from './before.ts';
+export { askFirst, firstHour } from './before.ts';
 export { dangerAlone } from './no-connection.ts';
 export { grief, tender } from './tender.ts';
 export { low, quotable } from './low.ts';

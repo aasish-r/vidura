@@ -60,7 +60,7 @@ const BREAKS = [
   ['nobody sees where a file lies', 'src/parts/file.tsx', '{(busy.value || of.where) &&', '{busy.value &&', 'says that it is on this device only'],
   ['a ring that cannot be read shows nothing, and the browser takes its leave back', 'src/sw.ts', "n.title || 'Vidura'", 'n.title!', 'a ring is shown as it was written'],
   ['a tap on a ring opens any address that stands in it', 'src/sw.ts', '&& to.startsWith(home.href) ? to', '? to', 'a ring is shown as it was written'],
-  ['a button that cannot be followed here says nothing in the answer', 'src/screens/say/turn.tsx', 'choose={decide} />}{refused.line}</div>', 'choose={decide} />}</div>', 'only a newer Vidura knows'],
+  ['a button that cannot be followed here says nothing in the answer', 'src/screens/say/turn.tsx', '{buttons}{refused.line}</div>', '{buttons}</div>', 'only a newer Vidura knows'],
   ['a sent sentence is not put away', 'src/say/say.ts', '...(typed ? { typed } : {}) }, away = keep(waitingAs(s), s)', '...(typed ? { typed } : {}) }, away = Promise.resolve()', 'sent as the app closes'],
   ['nobody says that the connection is the reason', 'src/say/say.ts', 'line: none ? COPY.noConnection : COPY.notReadYet', 'line: COPY.notReadYet', 'the page says that this is why'],
   ['a sentence waits for ever though the connection is back', 'src/say/say.ts', 'toRead = none ? s : undefined; if', 'toRead = undefined; if', 'the page says that this is why'],

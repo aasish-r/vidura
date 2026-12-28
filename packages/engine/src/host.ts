@@ -34,7 +34,6 @@ import { countryOf, currencyOf } from './place.ts';
 import { agrees, CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts';
 import { even, uneven } from './twins.ts';
 import { bothParts, lostParts } from './both-parts.ts';
-import { sameMarks } from './since-said.ts';
 import { owners } from './owner.ts';
 import { REPEATS, repeatWaits, toldByBank } from './bank.ts';
 import { answerBoth, BOTH, bothSaid, gaveWay, saidOnBoth } from './both-said.ts';
@@ -510,7 +509,7 @@ export function createEngine(given: Options): Host {
       case 'medicines': return (await read()).turns.medicines(cmd.turn, cmd.rows);
       case 'choose': if ((cmd.key === 'kept' || cmd.key === 'missed') && life.store.find(cmd.turn)?.by === 'vidura') return perform({ do: 'answer', id: cmd.turn, key: cmd.key });
         if (cmd.turn === READ) return change(() => { const c = ctx(); if (!c.ends || c.ends.read) return { ok: false }; const ch = life.store.commit(me, [readIt(life.store, c.today, me, c.now)]), { ends } = ctx(); return { ok: true, change: ch.at, line: L.medicines.ended(f.day(ends!.day, { long: true })) }; });
-      { onShow.add(cmd.turn); const done = await (await read()).turns.choose(cmd.turn, cmd.key, undefined, cmd.when, open); if (!hushed(life.store.get(cmd.turn))) onShow.delete(cmd.turn);   // an ordinary answer
+      { onShow.add(cmd.turn); const done = await (await read()).turns.choose(cmd.turn, cmd.key, undefined, open); if (!hushed(life.store.get(cmd.turn))) onShow.delete(cmd.turn);   // an ordinary answer
         return done; }
       case 'forgetEverything': {
         // Asked once more in a place of its own, and only then for the lock. A yes that nobody was asked for, or an old one, does not count.
@@ -624,7 +623,7 @@ export function createEngine(given: Options): Host {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
-    const c = bare(); if (sameMarks(c)) try { change(() => { sameMarks(c)?.(); }); } catch (e) { mistake(e); }
+    const c = bare(); 
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
     if (saidOnBoth(c)) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }
   };

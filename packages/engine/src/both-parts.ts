@@ -3,7 +3,7 @@
 // Each part is what was said last about it and not taken back. It says what should stand and not what to turn back, so two devices may do it at once, and once more changes nothing.
 import { canon, type Change, deviceOf, type Effect, EVENED, History, type Id, isThing, type Op, type Rec, type Rule, type Stamp, isUndone, overUndos } from '@vidura/core';
 import { replyOf } from './reply.ts';
-import { stillOf, timeIn } from './twins.ts';
+import { timeIn } from './twins.ts';
 import type { Ctx } from './views/types.ts';
 
 type Parts = Record<string, string>;
@@ -54,8 +54,7 @@ function named(c: Ctx, w: Write): string[] | undefined {
 /** Its own sentence was answered again, and what this wrote was taken off the records for that ("Only today", tapped on the laptop, of what the phone had filed for every day). The evening out of that sentence says so (`agree`), and the last one counts. */
 function replaced(c: Ctx, ws: Write[], w: Write): boolean {
   const mine = (at?: Stamp) => !!at && timeIn(at) === timeIn(w.at), last = w.c.from ? ws.findLast((x) => x.c.say === EVENED && x.c.from === w.c.from && (mine(x.o.src) || mine(x.o.wasSrc))) : undefined; if (last && !mine(last.o.src)) return true;
-  // Where somebody had written that field since, no evening out names it, and the answer itself says what it took back (#86, row 58).
-  const h = w.c.from ? c.s.get(w.c.from) as Rec | undefined : undefined, r = h && !isThing(h) ? replyOf(h) : undefined, among = (all?: Stamp[]) => !!all?.some((x) => mine(x)); return !!r && (!stillOf(r.less)(w.c, w.o.id) || (among(r.asked) && !among(r.counts)));
+  const h = w.c.from ? c.s.get(w.c.from) as Rec | undefined : undefined, r = h && !isThing(h) ? replyOf(h) : undefined, among = (all?: Stamp[]) => !!all?.some((x) => mine(x)); return !!r && among(r.asked) && !among(r.counts);
 }
 
 /** `gone`: a change that is just being taken back. `whole`: nothing of it was said anew since. */

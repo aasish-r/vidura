@@ -249,8 +249,7 @@ async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer,
 /** A button was tapped. It does what stands on it and nothing is read again. */
 export async function tapped(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   const v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), base = nothing(blank(said, h.me.cleared));
-  if (o.stands || o.drops) return { ...base, state: 'done', line: say('noted', {}, quiet) };
-  if (o.unread) return { ...base, line: without(o.unread, h, v), again: true };
+  if (o.stands) return { ...base, state: 'done', line: say('noted', {}, quiet) };
   if (o.undo) return { ...base, ...await takenBack(h, v, o.undo) };
   // Which fund gives way was chosen: it is marked, and the choice that waited for it is weighed.
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await (await import('./answered.ts')).answerIt(choice, said, h, new Mask(h.me), v, base, false, line); return { ...a, ...(change ? { change } : {}) }; }

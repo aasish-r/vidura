@@ -113,15 +113,9 @@ export function mustNot(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unkn
 }
 /** What stands in the names of many medicines and is the name of none. */
 const KIND = /^(?:tab(?:let)?s?|pills?|capsules?|caps?|medicines?|syrup|drops?|injections?|doses?|vitamins?|acid|sugar|day|night|morning|evening|daily|forte|plus)$/u;
-/** Whose a dose is, by its own part of the sentence: "Papa's Aspirin", "Give Divya Aspirin", "Papa takes Aspirin", "Aspirin for Grandma". "Penicillin every day, Amma said so" is mine. */
-const GIVES = /(?<!\p{L})(?:giv(?:e|ing)(?! me(?!\p{L}))|feed|remind (?!me(?!\p{L}))|dena|dedo|dijiye|khila\w*|pila\w*|dar(?!\p{L})|darle|dale|donner|donne|geben|gib|dare|dai|minister\w*)|दे|खिला|पिला|ఇవ్|கொடு/u, TAKER = /(?<!\p{L})\p{Lu}\p{L}+ (?:takes|needs|has to|must|should|ko|ki|ka|ke)(?!\p{L})|(?<!\p{L})for (?!me(?!\p{L}))(?:my )?\p{Lu}\p{Ll}/u, TO = /\p{Script=Tamil}க்கு|(?:కు|కి)(?!\p{L})/u;
-const theirDose = (name: string, said: string): boolean => {
-  const words = stuff(name).filter((w) => !KIND.test(w)), part = said.split(/[,.;!?\n]+\s*|\s(?:and|aur|y|e|et|und)\s/u).filter((p) => near(stuff(p), words)).join(' ') || said;
-  return /['’]s? /u.test(name) || GIVES.test(bare(part)) || TAKER.test(part) || TO.test(part) || unsettled(part);
-};
 /** One's own medicine: only a warning that names it, and that is mine or was told of nobody. "BP tablet" and "iron tablets" are not one, and neither are Vitamin D and Vitamin B12. */
 function ownDose(c: Ctx, name: string, said: string, not?: Id): MustNot | undefined {
-  if (theirDose(name, said)) return undefined;
+  if (/['’]s? /u.test(name)) return undefined;   // "Amma's Aspirin": somebody else's, by its own name
   const words = stuff(name).filter((w) => !KIND.test(w) && w.length > 1), whole = ` ${bare(name)} `, names = (own: string): boolean => near(stuff(own), words) || ` ${bare(own).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')} `.includes(whole);
   const hits = every(c, not).filter((l) => l.warn && !l.lifted && l.of.some((p) => p === c.w.me || p === 'any') && names(l.own)), others = people(c, said).length > 0;
   return hits.length ? { warn: [...new Set(hits.map((l) => `${others && !oneself(l.text) ? `${L.yourself}: ` : ''}${l.text.replace(/[.\s]+$/, '')}`))], lifted: [], ids: [...new Set(hits.map((l) => l.id))], asked: false } : undefined;

@@ -10,7 +10,6 @@ import { DifferentAnswer } from '../../parts/different.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Futures } from '../../parts/futures.tsx';
-import { PickTime } from '../../parts/pick-time.tsx';
 import { LockIcon } from '../../parts/icons.tsx';
 import { LetRing, MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
@@ -144,14 +143,13 @@ function Medicines({ t, card }: { t: Turn; card: NonNullable<Turn['medicines']> 
 
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
-  useAsks(); const lock = useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal')), refused = useRefused(), picking = useSignal(false), { pick } = q, choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
-  // "Not now" is no way to begin. It stands under the others, and quieter.
+  useAsks(); const lock = useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal')), refused = useRefused(), choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
   // While the reason is read, its own "Not now" is the only one.
-  const { where } = t, why = useSignal(false), options = q.options.filter((o) => !why.value || o.key === 'here'), quiet = options.filter((o) => o.quiet);
-  const buttons = <><Pair>{options.filter((o) => !o.quiet).map((o, i) => o.key === 'here' && where ? <ThereNow key={o.key} why={why} where={where} label={o.label} choose={choose} lost={refused.say} /> : <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
+  const { where } = t, why = useSignal(false), options = q.options.filter((o) => !why.value || o.key === 'here');
+  const buttons = <Pair>{options.map((o, i) => o.key === 'here' && where ? <ThereNow key={o.key} why={why} where={where} label={o.label} choose={choose} lost={refused.say} /> : <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)())}>{o.label}</Button>)}</Pair>;
   // Two ways of the same weight: neither is the one we would like.
   if (t.doubt) return <div class="gutter-card stack"><p class="second">{q.text}</p><Pair>{q.options.map((o) => <Button key={o.key} small look="firm" disabled={lock.busy} onClick={() => void (o.key === 'go' ? choose(o.key)() : lock.open(choose(o.key)))}>{o.label}</Button>)}</Pair>{lock.gate}</div>;
-  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice heading={!t.line}>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
+  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice heading={!t.line}>{q.text}</Voice>}{buttons}{refused.line}</div>;
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
 

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { BIG, labReport } from '@vidura/money/fixtures';
+import { BIG, labReport, quietPdf } from '@vidura/money/fixtures';
 import { own } from '../../../tools/safe/own-time.ts';
 import { createEngine } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
@@ -31,9 +31,14 @@ test('a few broken reports: cut short, empty, noise, another kind of file, pages
   for (const [what, b] of files) { const n = await holds(b, truth, what); if (what === 'whole') assert.equal(n, 24); }
 });
 test('dice: bytes changed anywhere in a report never change a value that is shown', async () => {
-  const truth = await right(BIG.pdf); let read = 0;
+  quietPdf(); const truth = await right(BIG.pdf); let read = 0;
   await fc.assert(fc.asyncProperty(fc.array(fc.tuple(fc.nat(FILE.length - 1), fc.nat(255)), { minLength: 1, maxLength: 6 }), async (xs) => { const b = new Uint8Array(FILE); for (const [i, v] of xs) b[i] = v; read += await holds(b, truth, JSON.stringify(xs)) ? 1 : 0; }), { numRuns: 60 });
   assert.ok(read > 0, 'some of them are still read, or this proves nothing');
+});
+test('a tree of pages that breaks off: the file is kept, what is shown is right, and what pdf.js drops on the way ends nothing', async () => {
+  // Found by the dice (E8). Two bytes each, and pdf.js has asked for the second page before it sees that the first is none.
+  const dropped = quietPdf(), truth = await right(BIG.pdf); for (const xs of [[[1959, 91], [2913, 57]], [[2912, 50], [1921, 255]], [[3026, 41], [107, 62]], [[2966, 37], [1917, 139]]]) { const b = new Uint8Array(FILE); for (const [i, v] of xs) b[i] = v; await holds(b, truth, JSON.stringify(xs)); }
+  assert.ok(dropped() >= 4, `${dropped()} of them`);
 });
 test('a list of widths that does not fit its font: the file is kept, and no range is shown that the paper does not have', async () => {
   // Found by the dice: one byte, and "13.0 - 17.0" was "13.0 - 1 7.0", so nothing said that 11.2 lies outside it. "< 100" was "< 10".

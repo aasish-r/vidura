@@ -2,10 +2,10 @@
 // Every answer says which changes it knew of (`Reply.counts`). When the devices have met, one answer stands, the later one, whole. What another device had made of the
 // same sentence, and this answer did not know of, is taken off the records again: a tablet rings only at the hours of the answer that stands.
 // Money is not taken off without a word: a sum that only the other answer had is asked about.
-import { addDays, canon, type Change, type Day, deviceOf, doseName, type Effect, EVENED, type Happening, type Id, isDose, isThing, occ, type Rec, sameDose, type Rule, type Stamp, type Thing } from '@vidura/core';
+import { addDays, canon, type Change, deviceOf, type Effect, EVENED, type Happening, type Id, isThing, type Rec, type Rule, type Stamp, type Thing } from '@vidura/core';
 import type { Deed, Option } from '@vidura/assistant';
 import { say, type Voice, voiceFor } from '@vidura/assistant/lines';
-import { type Less, type Reply, replyOf, WAITS_DAYS } from './reply.ts';
+import { type Reply, replyOf, WAITS_DAYS } from './reply.ts';
 import { hushed } from './hush.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -16,23 +16,6 @@ export const causedBy = (c: Ctx, id: Id): Change[] => c.s.causedBy(id).filter((x
 /** An answer that made something, or that leaves nothing to do. One that only asks, waits or is being read gives way to it, whichever is later. */
 const over = (r: Reply): boolean => !!r.change || r.state === 'done' || r.state === 'care' || r.state === 'stopped' || !!r.chosen;
 
-/** "Only today", and "No" to "Is it a medicine?", are said of one medicine of the sentence, and of nothing else in it. Its name, or nothing where the answer stands for the whole sentence. */
-export function aboutOne(deeds: Deed[], had: Deed[]): string | undefined {
-  const [d] = deeds; if (!d || deeds.some((x) => x.do !== 'task' && x.do !== 'event')) return undefined; if (d.dose) return deeds.length === 1 && d.when.day && !d.repeat ? d.dose : undefined;
-  const plain = (x: Deed) => canon({ ...x, dose: undefined, heard: undefined }), names = new Set(deeds.map((y) => had.find((x) => !!x.dose && plain(x) === plain(y))?.dose)); return names.size === 1 ? [...names][0] : undefined;
-}
-/** All that this sentence had made of that medicine, by change, also where it took more than one answer (#86, row 46). What else those changes hold is not named, and stays theirs: the milk, a payment, a dose that was taken.
- *  `took`: the dose of that day was marked since, so there is none left to be set. */
-export function madeOf(c: Ctx, id: Id, name: string, day: Day | undefined): { less: Less[]; took: boolean } {
-  const ours = (x: Id): boolean => { const r = c.s.asWritten(x); return !!r && isThing(r) && r.role === 'rhythm' && isDose(c.s, r) && (sameDose(doseName(c.s, r), name) || sameDose(r.name, name)); };
-  const all = causedBy(c, id), ids = [...new Set(all.flatMap((x) => x.ops.map((o) => o.id)))], at = (x: Id): Rec | undefined => c.s.asWritten(x), took = !!day && ids.some((x) => { const h = ours(x) ? c.s.get(occ(x, day)) : undefined; return !!h && !isThing(h) && h.state === 'done' && !ids.includes(h.id); });
-  const dose = (r: Rec | undefined): r is Happening => !!r && !isThing(r) && !!r.thing && ours(r.thing), marked = took || ids.some((x) => { const r = at(x); return dose(r) && r.state !== 'planned'; });
-  // Its own line on the Body page goes with it, unless a dose that was taken stands on it.
-  const goes = new Set(ids.filter((x) => { const r = at(x); return ours(x) || (dose(r) && r.state === 'planned') || (!!r && isThing(r) && r.line?.unit === 'dose' && sameDose(r.name, name) && !marked); }));
-  return { took, less: all.flatMap((x) => { const of = [...new Set(x.ops.map((o) => o.id))].filter((i) => goes.has(i)); return of.length ? [{ at: x.at, ids: of }] : []; }) };
-}
-/** Does this change still stand for that record, in the answer that took some of it back? */
-export const stillOf = (less: Less[] | undefined) => (x: Change, id: Id): boolean => !less?.some((l) => timeIn(l.at) === timeIn(x.at) && l.ids.includes(id));
 
 interface Sum { n: number; unit: string; do: Deed['do']; what: string; day?: string }
 /** The payments in these changes, by what each of them wrote. */
@@ -78,11 +61,7 @@ export function putBack(c: Ctx, at: Stamp, back: Change[]): void {
     }
     /** Somebody did it again after that answer was taken back: skipped, taken back, and skipped with new words. The day has one record, and what lies in it from the first time is theirs now by the second. It is not cleared away with the first. */
     const again = (i: Id): boolean => { const g = c.s.isOff(i) ? undefined : c.s.regs.get(i)?.gone, by = g ? c.s.history.get(g.src) : undefined; return !!by && by.from !== id && !by.undoes && by.say !== EVENED && !c.s.undone(by.at); };
-    const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less), stands = (x: Change, i: Id) => again(i) || (known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i)); c.s.agree(id, stands, 'vidura');
-    // After a month nobody can see any more what the sentence wrote, and `agree` does nothing. But the answer names what it had taken off, and what was just lifted out goes again, or two would ring (row 68).
-    const all = causedBy(c, id); if (c.s.undone(r.change) || !all.some((x) => x.old)) continue;
-    const went = new Set((r.less ?? []).flatMap((l) => l.ids)), lifted = new Set(back.flatMap((x) => x.ops.flatMap((o) => (o.f === 'gone' && !o.v && went.has(o.id) && !c.s.isOff(o.id) && !all.some((y) => stands(y, o.id) && y.ops.some((z) => z.id === o.id && z.f !== 'gone')) ? [o.id] : []))));
-    if (lifted.size) c.s.commit('vidura', [...lifted].map((i) => ({ id: i, gone: true as const })), { say: EVENED });
+    const known = new Set(r.counts.map(timeIn)), stands = (x: Change, i: Id) => again(i) || (known.has(timeIn(x.at)) && !c.s.undone(x.at)); c.s.agree(id, stands, 'vidura');
   }
 }
 /** Before an Undo is taken back: where only this file wrote over what that Undo had put there, it counts as untouched, or the days somebody had set would be lost for good and every day would ring (#86). */
@@ -103,7 +82,7 @@ export function asItWas(c: Ctx, at: Stamp, was: Map<Id, Rule>): void {
     if (before.at !== then.at && now.rule.at === then.at) c.s.restate('vidura', o.id, 'rule', { ...now.rule, at: before.at }, o.wasSrc!);
   }
 }
-/** "No, it is no medicine" is taken back, and what it had written down stays, because somebody has changed it since. Then what that had replaced stays away, or both would ring (#86). A day that was ticked stays ticked: `sameMarks`. */
+/** "No, it is no medicine" is taken back, and what it had written down stays, because somebody has changed it since. Then what that had replaced stays away, or both would ring (#86). */
 export function stillReplaced(c: Ctx, at: Stamp): void {
   const x = c.s.history.get(at); if (!x || x.undoes) return; const of = (id: Id) => id.split('@')[0], days = ({ from: _, minutes: __, ...r }: Rule) => canon(r);
   const made = x.ops.filter((o) => o.f === 'rule' && o.v && c.s.get(o.id) && x.ops.some((r) => r.id === o.id && r.f === 'role' && r.v === 'rhythm' && r.was === undefined)), rules = new Set(made.map((o) => days(o.v as Rule))); if (!made.length) return;
@@ -172,7 +151,7 @@ function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): v
   // And where their answer had itself taken off what stood before it, their Undo gave that back: the medicine was never taken back, and it was silent (#86).
   const gave = (x: Change) => x.ops.some((o) => o.f === 'gone' && !!o.v && all.some((y) => y !== x && y.ops.some((z) => z.id === o.id && z.f === 'role' && z.v === 'rhythm' && z.was === undefined)));
   const devices = new Set(others.map((x) => deviceOf(x.at))), gone = [...devices].some((d) => { const own = others.filter((x) => deviceOf(x.at) === d); return own.some((x) => back(x) && !later.has(timeIn(x.at))) && own.every((x) => back(x) || !c.s.holds(x.at)) && !own.some((x) => back(x) && (rest(x) || gave(x))); });
-  const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)), still = stillOf(r.less); c.s.agree(h.id, (x, id) => (ats.has(x.at) && still(x, id)) || (!gone && !c.s.undone(x.at) && givenBack(c, h.id, id)), 'vidura');
+  const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)); c.s.agree(h.id, (x, id) => ats.has(x.at) || (!gone && !c.s.undone(x.at) && givenBack(c, h.id, id)), 'vidura');
   const fresh = others.filter((x) => !r.asked?.some((k) => timeIn(k) === timeIn(x.at)) && !c.s.undone(x.at)); if (gone || r.chosen === 'no' || !fresh.length || (mine.length && !stand.length)) return;
   const here = sums(stand), there = sums(fresh), more = beyond(there, here); if (!more.length) return;
   const v: Voice = { address: '', lang: voiceFor('', h.text ?? '').lang }, told = (xs: Sum[]) => xs.map((x) => c.f.money(x.n, x.unit)).join(' + '), deeds = answerWith(c, h.id, fresh.at(-1)!.at)?.deeds?.filter((d) => d.money) ?? [];

@@ -1,6 +1,6 @@
 // May Vidura say that it will ring? Only where the phone has said yes. Where nothing can ring, the answer itself says so, because a small line under it was not read (#65).
 import { addDays, isDose, isThing, type Rec, type Thing, type Wall } from '@vidura/core';
-import { say, type Voice, voiceFor } from '@vidura/assistant/lines';
+import { say, type Voice, } from '@vidura/assistant/lines';
 import { NAMED_DAYS } from '@vidura/assistant/says-when';
 import { DAYS, leadOf, ringsAt } from './agenda.ts';
 import { upper } from './format.ts';
@@ -33,13 +33,6 @@ export function reminderLine(c: Ctx, all: Rec[], v: Voice): string {
   const h = isThing(r) ? undefined : r, at = nextRing(c, r); if (!at) return h && h.state === 'planned' && (h.when.start ?? `${h.when.day}T24`) > c.now ? say('aheadGone', {}, v) : '';
   const clock = c.f.clock(at), far = h ? at.slice(0, 10) !== h.when.day : (r.ahead ?? 0) >= 1440, day = far ? c.f.day(at.slice(0, 10), { from: c.today }) : '', plain = v.lang === 'en' && !v.other;
   const sure = promises(c) && at.slice(0, 10) < addDays(c.today, DAYS); return say(sure ? 'remindsAt' : 'reminderIs', { when: plain && sure ? (day ? `${/^\p{Ll}/u.test(day) ? '' : 'on '}${day} at ${clock}` : `at ${clock}`) : [day, clock].filter(Boolean).join(', ') }, v);
-}
-const ASKS = [['ringsNot', 'whenFor'], ['ringsNotFor', 'isItFor'], ['ringsWhich', 'whichFor'], ['remindWhat', 'whatFor'], ['howLong', 'howLongHere']] as const, GAP = '\u0000';
-/** A question of Vidura's as it is asked here. "This does not ring yet. When shall I remind you?" is a promise. Where nothing can ring the question says so, and only the hour is asked for. */
-export function askedHere(c: Ctx, said: string, text: string): string {
-  const hush = silence(c); if (!hush) return text; const v = voiceFor('', said);
-  for (const [ring, plain] of ASKS) { const [a, b] = say(ring, { thing: GAP }, v).split(GAP), i = text.indexOf(a), end = b === undefined ? i + a.length : text.indexOf(b, i + a.length); if (i >= 0 && end >= 0) return `${text.slice(0, i)}${say(hush === 'no' ? 'phoneSilent' : 'pageSilent', {}, v)} ` + say(plain, { thing: text.slice(i + a.length, end) }, v) + text.slice(b === undefined ? end : end + b.length); }
-  return text;
 }
 /** What may stand beside the name of a thing for its ring to be all that was said: a day, one hour, and the asking itself. */
 const BESIDE = new Set('remind me to of about please pls vidura hey ok okay can could you will the at on by this today tomorrow tonight in morning afternoon evening night noon midnight am pm a m p o clock half past quarter every each day daily monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec st nd rd th one two three four five six seven eight nine ten eleven twelve'.split(' '));

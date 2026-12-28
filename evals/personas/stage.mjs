@@ -284,7 +284,7 @@ let other;
 const theirs = (p, name) => p.getByRole('button', { name, exact: true });
 async function tells(words) {
   const p = other.d.page, bar = p.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await p.evaluate(() => { location.hash = '#/'; }); await bar.fill(words, { timeout: 20_000 }); await p.keyboard.press('Enter'); await wait(1500);
-  const may = theirs(p, 'Yes, you may'); if (await may.isVisible()) await may.click(); await p.locator('.turn .voice, .gutter-card .voice').first().waitFor({ timeout: 40_000 }).catch(() => {}); await wait(1500);
+  const may = theirs(p, 'Yes, you may'); if (await may.isVisible()) await may.click(); await p.locator('.turn .voice, .gutter-card .voice').first().waitFor({ timeout: 40_000 }).catch(() => {}); await wait(1500); console.log(`The other one said "${words}": ${(await p.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300)}`);
 }
 async function otherComes(link) {
   const w = WITH[name]; if (!other) {
@@ -297,7 +297,7 @@ async function otherComes(link) {
 }
 /** What he does by himself on a later day. */
 async function otherDoes() { if (!other?.in) return; const p = other.d.page; await p.goto(`${other.d.site}/`).catch(() => {}); await wait(2500); for (const t of other.did++ ? [] : other.w.later) await tells(t).catch((e) => console.log(`The other one could not say it: ${e.message.split('\n')[0]}`));
-  await p.evaluate(() => { location.hash = '#/tasks/shared'; }); await wait(1500); const box = p.getByRole('checkbox', { name: /^Done: / }).first(); if (await box.isVisible()) await box.click(); await wait(1500); await p.screenshot({ path: path.join(out, 'evenings', `other-${other.did}-simulated.png`) }).catch(() => {}); }
+  await p.evaluate(() => { location.hash = '#/tasks/shared'; }); await wait(1500); const box = p.getByRole('checkbox', { name: /^Done: / }).first(); if (await box.isVisible()) await box.click(); await wait(1500); console.log(`The other one, day ${other.did}, ends at: ${(await p.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)}`); await p.screenshot({ path: path.join(out, 'evenings', `other-${other.did}-simulated.png`) }).catch(() => {}); }
 
 // ---- the second device ----
 

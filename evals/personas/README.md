@@ -119,7 +119,7 @@ With Google the same account brings everything back in two taps, and nobody need
 
 ## What this stage cannot show
 
-- **Nothing rings.** A web page that is closed has no alarm here. The machine's side says what an Android phone would have been told to ring, and not that it rang. Reminders, the lock screen and the tile need the Android app.
+- **A notification is played, up to the last step.** Vidura's own question under the answer, the place it asks of the browser, the hours that wait in the vault and their locked words are the real ones. The browser's question is told to the person, who answers it (`allow yes`, `allow no`). The vault's alarm cannot be moved to another day, so the stage takes what waits there at its hour, opens it with that browser's key and says what came up. `open` taps the last one. Google's service is not in it, and no phone that is asleep: for that there are the walks in a real Chrome (`only=chrome` in `web.yml`). An iPhone gets none. The lock screen and the tile need the Android app.
 - **The keyboard is told and not drawn.** Without that a tap into a field looked as if nothing had happened, and the first simulated Kabir gave up over it. That was a fault of the stage and not of Vidura.
 - No keyboard covers half the screen, and no real microphone hears a wrong word. `type` stands for both.
 - The fingerprint always works, once they say yes. Shanta's works one time in three.

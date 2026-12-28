@@ -98,8 +98,8 @@ async function answered(first: Version, second: Version) {
   return { a, b, round };
 }
 test('two versions that even out an answer differently come to rest: neither corrects the other again and again (proposal 050)', async () => {
-  // One that does not know `less` and has no brake. The brake of ours is enough.
-  const other = await version('here', [['packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)'], ['packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;']]);
+  // One that never gives a record back that somebody had taken off, and has no brake. The brake of ours is enough.
+  const other = await version('here', [['packages/engine/src/twins.ts', 'c.s.agree(h.id, (x, id) => ats.has(x.at) || (!gone &&', 'c.s.agree(h.id, (x, id) => ats.has(x.at) || (gone &&'], ['packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;']]);
   for (const [first, second] of [[other, ours], [ours, other]]) {
     const { a, b, round } = await answered(first, second);
     await round(6); const wrote = [a, b].map((x) => x.e.store.log.size); await round(6); assert.deepEqual([a, b].map((x) => x.e.store.log.size), wrote, 'nobody writes any more');

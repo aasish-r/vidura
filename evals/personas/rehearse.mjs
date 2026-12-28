@@ -78,7 +78,7 @@ const open = (name, ...more) => new Promise((yes, no) => {
 });
 const run = (cmd, a, cwd) => new Promise((yes) => { execFile(cmd, a, { cwd, encoding: 'utf8', maxBuffer: 1 << 24 }, (e, out, err) => yes({ ok: !e, text: out + err })); });
 const [kabir, ingrid] = await Promise.all([open('kabir'), open('ingrid', '--laptop', '--before')]), rooms = [kabir, ingrid];
-const seen_ = new Map(), hand = ({ room }) => { const h = async (...a) => { const r = await run('./phone', a, room); if (!/Nothing you can hear has changed/.test(r.text)) seen_.set(h, r.text); return r; }; return h; };
+const seen_ = new Map(), hand = ({ room }) => { const h = async (...a) => { const r = await run('./phone', a, room); if (r.ok && !/Nothing you can hear has changed/.test(r.text)) seen_.set(h, r.text); return r; }; return h; };
 /** Looks again until it stands there, at most half a minute: this machine may be busy with something else. */
 const until = async (h, r, ...what) => { for (let i = 0; i < 15 && !what.every((w) => w.test(r.text)); i++) r = await h('wait', '2'); for (const w of what) { if (!w.test(r.text)) console.log(`Waiting for ${w}. What stood there:\n${seen_.get(h)}`); assert.match(r.text, w); } return r; };
 let results = [];
@@ -95,7 +95,7 @@ try {
   // The machine's side sees the sum, and a ring that falls due while the phone is put away. The person hears nothing of it.
   await k('tap', 'Tell Vidura, or ask'); await k('type', 'Remind me to water the plants every day at 07:30'); await until(k, await k('press', 'Enter'), /Water the plants/, /Undo/);   // medicines are closed for a new vault, as online (decision 190)
   // Notifications: Vidura asks under the answer, the browser asks once more, one rings to show how it looks, and the next one comes at its hour with nothing in it that others may not read.
-  assert.ok(!(await k('allow', 'yes')).ok, 'nothing asks yet'); r = await until(k, await k('look'), /button "Allow"/); r = await k('tap', 'Allow'); assert.ok(r.ok, r.text); await until(k, r, /Your browser asks/); r = await k('allow', 'yes'); assert.ok(r.ok, r.text); await until(k, r, /I have just rung once/); await k('wait', '5');
+  assert.ok(!(await k('allow', 'yes')).ok, 'nothing asks yet'); if (!/button "Allow"/.test(seen_.get(k))) r = await until(k, await k('look'), /button "Allow"/); r = await k('tap', 'Allow'); assert.ok(r.ok, r.text); await until(k, r, /Your browser asks/); r = await k('allow', 'yes'); assert.ok(r.ok, r.text); await until(k, r, /I have just rung once/); await k('wait', '5');
   r = await k('later', '9h'); assert.match(r.text, /At 07:30 a notification came up on your phone, from Vidura: "[^"]+07:30"/); assert.doesNotMatch(/from Vidura: "[^"]*"/.exec(r.text)[0], /plants/i); assert.match(r.text, /Wednesday.*13 January.*08:4\d/, 'their clock'); r = await until(k, r, /Wednesday 13 January/);   // and the day that the app shows
   const saw = JSON.parse((await k('evening!', '{"keep":"day-1"}')).text), night = evening('kabir', saw); assert.equal(saw.sent.length, 2, JSON.stringify(saw.sent)); assert.ok(saw.sent[0].heard.length, 'what it said to it'); assert.deepEqual(saw.rang.map((x) => x.local.slice(11)), ['07:30'], 'it would have rung'); assert.ok(saw.agenda.filter((x) => x.local.endsWith('07:30')).length > 1); assert.equal(saw.notified.length, 2, JSON.stringify(saw.notified)); assert.equal(saw.notified[1].came, '2027-01-13 07:30');
   assert.ok((await k('open')).ok); await until(k, await k('look'), /Water the plants/); assert.ok((await k('tap', 'Day')).ok);

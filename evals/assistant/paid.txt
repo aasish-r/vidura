@@ -1,2 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-../personas/play.mjs --who sneha,shanta --days 2 --minutes 40 --max-tokens 90000
+../personas/play.mjs --who sneha,shanta --days 2 --minutes 45 --max-tokens 90000

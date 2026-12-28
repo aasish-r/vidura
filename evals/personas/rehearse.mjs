@@ -78,9 +78,9 @@ const open = (name, ...more) => new Promise((yes, no) => {
 });
 const run = (cmd, a, cwd) => new Promise((yes) => { execFile(cmd, a, { cwd, encoding: 'utf8', maxBuffer: 1 << 24 }, (e, out, err) => yes({ ok: !e, text: out + err })); });
 const [kabir, ingrid] = await Promise.all([open('kabir'), open('ingrid', '--laptop', '--before')]), rooms = [kabir, ingrid];
-const hand = ({ room }) => async (...a) => run('./phone', a, room);
+const seen_ = new Map(), hand = ({ room }) => { const h = async (...a) => { const r = await run('./phone', a, room); if (!/Nothing you can hear has changed/.test(r.text)) seen_.set(h, r.text); return r; }; return h; };
 /** Looks again until it stands there, at most half a minute: this machine may be busy with something else. */
-const until = async (h, r, ...what) => { for (let i = 0; i < 15 && !what.every((w) => w.test(r.text)); i++) r = await h('wait', '2'); for (const w of what) assert.match(r.text, w); return r; };
+const until = async (h, r, ...what) => { for (let i = 0; i < 15 && !what.every((w) => w.test(r.text)); i++) r = await h('wait', '2'); for (const w of what) { if (!w.test(r.text)) console.log(`Waiting for ${w}. What stood there:\n${seen_.get(h)}`); assert.match(r.text, w); } return r; };
 let results = [];
 try {
   assert.deepEqual(readdirSync(kabir.room).sort(), ['how.md', 'me.md', 'package.json', 'phone', 'pictures'], 'nothing of ours lies in the room');

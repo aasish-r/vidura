@@ -2,7 +2,6 @@
 
 /** The jobs that may hold a secret, and which. A new line here is a decision, so say in the commit why the job needs it. */
 export const SECRETS: Record<string, string[]> = {
-  'deploy.yml/room': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'deploy.yml/deploy': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'],
   'deploy.yml/live': ['OWNER_KEY'],
   'look.yml/look': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
@@ -11,9 +10,9 @@ export const SECRETS: Record<string, string[]> = {
   'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY', 'GEMINI_API_KEY'],
 };
 /** The GitHub environment that holds the secrets of each job, and says from which branch they may be taken. What stands in the workflow itself says nothing: a branch can change it. */
-export const PLACES: Record<string, string> = { 'deploy.yml/room': 'reading', 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'deploy.yml/live': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
-/** The jobs that ask for more than to read the code, and for what. `seen` reads which runs were green and nothing else. `keep` and `tidy` run nothing but git, `scan` hands in what a scan found. */
-export const RIGHTS: Record<string, string> = { 'seen.yml/look': '{ actions: read }', ...Object.fromEntries(['check', 'web', 'engine', 'android', 'sync', 'evals'].map((f) => [`${f}.yml/seen`, '{ contents: read, actions: read }'])), 'shots.yml/keep': '{ contents: write }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
+export const PLACES: Record<string, string> = { 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'deploy.yml/live': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
+/** The jobs that ask for more than to read the code, and for what. `seen` reads which runs were green and nothing else. `keep`, `tidy` and `bring` run nothing but git and gh, `scan` hands in what a scan found. */
+export const RIGHTS: Record<string, string> = { 'seen.yml/look': '{ actions: read }', ...Object.fromEntries(['check', 'web', 'engine', 'android', 'sync', 'evals'].map((f) => [`${f}.yml/seen`, '{ contents: read, actions: read }'])), 'shots.yml/keep': '{ contents: write }', 'bring.yml/bring': '{ contents: write, actions: read }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
 /** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
 const PROGRAMS = ['playwright', 'vite', 'wrangler'];
 /** Beside a secret no build and no test runs: they bring in many packages, and each could read what the job holds. */

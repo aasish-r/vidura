@@ -50,7 +50,9 @@ class Cloud implements Hands {
     if (all.startsWith('pages deploy')) this.#put('front', this.version); else if (all.startsWith('deploy --config')) this.#put(which, /VERSION:(\w+)/.exec(all)![1]); else throw new Error(`nobody taught me ${all}`);
     return '';
   }
-  async api(at: string): ReturnType<Hands['api']> { if (at === 'tokens/verify') return { success: true, result: this.token }; if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
+  async api(at: string): ReturnType<Hands['api']> { if (at.endsWith('tokens/verify')) return at === this.knows ? { success: true, result: this.token } : { success: false }; if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
+  /** Who knows the token: the account, or the profile of whoever made it. */
+  knows = 'tokens/verify';
   /** Other addresses than the settings', for the vault. */
   hosts?: Record<string, string>;
   /** What stands at an address instead of our project. */
@@ -109,6 +111,8 @@ test('once a day: what can change by itself is looked at without a build, and a 
   const ends = (days: number) => (c: Cloud) => { c.token = { status: 'active', expires_on: new Date(Date.now() + (days + 0.5) * 86_400_000).toISOString() }; };
   assert.match(await at(() => {}), /good for 90 more days[\s\S]*secrets are there[\s\S]*no preview[\s\S]*none has anything in it/); assert.match(await at((c) => { c.token = { status: 'active' }; }), /has no end/);
   assert.match(await at(ends(14)), /good for 14 more days/); assert.match(await at(ends(13)), /STOPPED .*ends in 13 days/); assert.match(await at(ends(13), look), /good for 13 more days\. Make a new one soon/); assert.match(await at((c) => { c.token = { status: 'expired' }; }, look), /STOPPED .*not good any more/);
+  const own = (then: (c: Cloud) => void = () => {}) => (c: Cloud) => { c.knows = '/user/tokens/verify'; then(c); };
+  assert.match(await at(own(), look), /good for 90 more days/, 'a token of a profile'); assert.match(await at(own(ends(13))), /STOPPED .*ends in 13 days/); assert.match(await at(own((c) => { c.token = { status: 'disabled' }; }), look), /STOPPED .*not good any more/); assert.match(await at((c) => { c.knows = ''; }, look), /STOPPED .*not good any more/, 'nobody knows it');
   assert.doesNotMatch(await at((c) => { c.made = false; }), /bucket|STOPPED/, 'the token that only reads has no right to the bucket, so the daily look asks nothing about it'); assert.match(await at((c) => { c.made = false; }, look), /STOPPED .*bucket/);
   for (const [spoil, says] of [[(c: Cloud) => { c.secrets.relay = []; }, /STOPPED Not set/], [(c: Cloud) => { c.previews = [{}]; }, /STOPPED .*preview/], [(c: Cloud) => { c.filled = 1; }, /STOPPED 1 vault/]] as const) assert.match(await at(spoil), says);
 });

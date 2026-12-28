@@ -90,6 +90,8 @@ node evals/personas/table.mjs page evals/personas/out/points.json     # after de
 - **Sameer gets no picture** and cannot tap a place. What he cannot do by name, he cannot do.
 - **Three have a link that opens medicines** (`code`): Shanta, Leela and Devika. All others meet the closed door, as everybody does whose link does not carry the word.
 
+`bring.yml` puts what is written, and the pictures that somebody names, on a branch `pictures/testers-…`, for machines that cannot fetch the files of a run.
+
 `personas.yml` rehearses all of it on GitHub with nobody at the other end, for nothing.
 
 ## The second device

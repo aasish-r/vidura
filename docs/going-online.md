@@ -15,8 +15,7 @@ One page for the owner, for the first opening and for every version after it. Th
 
 | | It looks at | It stops when |
 | --- | --- | --- |
-| Before | today's use of the free plan, over all projects of the account | half of a limit is gone |
-| | the built page | a file is missing, it was built from another commit, its rules are gone, or a file is too large for Pages |
+| Before | the built page | a file is missing, it was built from another commit, its rules are gone, or a file is too large for Pages |
 | | the names of the secrets in both Workers | one is not set |
 | | the bucket for files, if one is used | it is not bound, not there, or open to the outside |
 | | the size of both Workers, and their limit for processor time | one has more than 3 MB, or no limit |

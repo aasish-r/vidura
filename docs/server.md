@@ -139,7 +139,7 @@ Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is 
 
 ## Deploying
 
-Only from `main`, with the **Deploy** workflow. [going-online.md](going-online.md) is the page to it. It runs all checks and builds in a job without a secret, and looks in another whether the free plan has room. Then a script ([`online.ts`](../workers/online.ts)), beside which only wrangler runs, looks at everything first and puts the vault, the relay and the page online, with a question to the real address after each. Last, a job that holds only the owner's key walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)). `look` does only what comes before and changes nothing. Which job may hold which secret is written down in [`tools/safe/workflows.ts`](../tools/safe/workflows.ts), and `npm run check` fails when a workflow does something else.
+Only from `main`, with the **Deploy** workflow. [going-online.md](going-online.md) is the page to it. It runs all checks and builds in a job without a secret. Then a script ([`online.ts`](../workers/online.ts)), beside which only wrangler runs, looks at everything first and puts the vault, the relay and the page online, with a question to the real address after each. Last, a job that holds only the owner's key walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)). `look` does only what comes before and changes nothing. Which job may hold which secret is written down in [`tools/safe/workflows.ts`](../tools/safe/workflows.ts), and `npm run check` fails when a workflow does something else.
 
 **Never make a preview deployment of the Pages project.** A preview lives at `something.vidura-app.pages.dev`, below the real address, and a page there can use a real person's passkey. [`move.mjs`](../apps/front/test/move.mjs) shows it in Chromium. Keep the project unconnected to Git, because the connection makes previews by itself. If one exists, delete it at once: `npx wrangler pages deployment delete <id> --project-name vidura-app`.
 
@@ -148,7 +148,7 @@ A real deployment has an address of its own there too, and keeps it. So the work
 The workflow needs a GitHub environment named `production`, limited to `main`, with these secrets:
 
 - `CLOUDFLARE_ACCOUNT_ID`
-- `CLOUDFLARE_API_TOKEN`: an account token with **Workers Scripts: Edit** and **Cloudflare Pages: Edit**, for this one account, and nothing else. With `FILES = "r2"` also **Workers R2 Storage: Edit**. A token cannot be limited to one Worker, so it could also change the account's other projects.
+- `CLOUDFLARE_API_TOKEN`: an account token with **Workers Scripts: Edit** and **Cloudflare Pages: Edit**, for this one account, and nothing else. With `FILES = "r2"` also **Workers R2 Storage: Edit**. A token cannot be limited to one Worker, so it could also change the account's other projects. A token made in somebody's own profile, with the same rights and for this one account, works too.
 - `OWNER_KEY`, for the live check
 
 The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read**, **Cloudflare Pages: Read** and **Workers Scripts: Read** and nothing else: no right to R2, also with a bucket. Both are secrets of a GitHub environment named `reading`, limited to `main` and without a reviewer, and not of the repository. Make the environment before the token is put in. The workflow **Look** uses it once a day, and **Deploy** too, to look whether there is room.
@@ -178,7 +178,7 @@ To read the sums, for the owner's page: `COUNT_KEY=... node workers/sums.ts http
 
 ## Limits of the free plan
 
-The account is on the paid plan since 23 December 2026, so nothing stops at these numbers any more. They are kept as our own warning: **Usage** and **Deploy** still look at half of them. What ends a request now is "Processor time", below.
+The account is on the paid plan since 23 December 2026, so nothing stops at these numbers any more. They are kept as our own warning: **Usage** still looks at half of them. What ends a request now is "Processor time", below.
 
 They are counted for the whole Cloudflare account, which has other projects. A day is a UTC day.
 

@@ -130,7 +130,7 @@ async function play(name) {
         } else r = await phone(...COMMAND[a.does](a.words));
         // A sentence is on its way when something was typed and then sent.
         if (r.ok && a.does === 'type') typed = true; else if (r.ok && typed && ((a.does === 'press' && /^enter/i.test(a.words)) || (a.does === 'tap' && /^send$/i.test(a.words)))) { said++; typed = false; }
-        const shown = page(r); moment.image = shown[0].source?.data; moment.picture = pictureOf(r); moment.aloud = [...r.text.matchAll(/^Said aloud: (.*)$/gm)].map((m) => m[1]); messages.push({ role: 'user', content: shown });
+        const shown = page(r); moment.image = shown[0].source?.data; moment.picture = pictureOf(r); moment.page = r.text.replace(/\nPicture: \S+/, '').slice(0, 5000); moment.aloud = [...r.text.matchAll(/^Said aloud: (.*)$/gm)].map((m) => m[1]); messages.push({ role: 'user', content: shown });
       }
       await looks(day, day === some || end !== 'The days were over.');
       if (stopped) break;

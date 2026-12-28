@@ -1,0 +1,28 @@
+name: Bring results of the invented people
+# The teams' machines may not fetch files of a run from where GitHub keeps them. So this puts what is asked for on a branch of its own, `pictures/testers-…` (the owner, 28 December 2026).
+# It runs git and gh, and no code of ours. What it brings is about invented people only.
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: 'The number of the run', required: true }
+      to: { description: 'The branch, pictures/testers-…', required: true }
+      pictures: { description: 'Which pictures: names with * in them, with spaces between. Empty: only what is written', default: '' }
+permissions: { contents: read }
+concurrency: bring
+jobs:
+  bring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: write, actions: read }
+    steps:
+      - env: { GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}', RUN: '${{ inputs.run }}', TO: '${{ inputs.to }}', WANTED: '${{ inputs.pictures }}' }
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ && "$TO" =~ ^pictures/testers-[a-z0-9-]+$ ]] || { echo "Not a run, or not such a branch."; exit 2; }
+          gh run download "$RUN" -R "$R" -D "$RUNNER_TEMP/all"
+          gh auth setup-git; git init -q kept; cd kept; git remote add origin "https://github.com/$R.git"
+          if git fetch -q --depth 1 origin "refs/heads/$TO"; then git checkout -q FETCH_HEAD; else git checkout -q --orphan new; fi
+          cd "$RUNNER_TEMP/all"; set -f
+          find . -type f \( -name '*.json' -o -name '*.jsonl' -o -name '*.md' \) -print0 | while IFS= read -r -d '' f; do mkdir -p "$OLDPWD/$RUN/$(dirname "$f")"; cp "$f" "$OLDPWD/$RUN/$f"; done
+          for w in $WANTED; do find . -type f -name '*.png' -path "*$w*" -print0; done | sort -zu | while IFS= read -r -d '' f; do mkdir -p "$OLDPWD/$RUN/$(dirname "$f")"; cp "$f" "$OLDPWD/$RUN/$f"; done
+          cd "$OLDPWD"; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git diff --cached --quiet || git commit -q -m "Invented people, simulated: from run $RUN [skip ci]"; git push -q origin "HEAD:refs/heads/$TO"

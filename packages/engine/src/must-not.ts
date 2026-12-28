@@ -182,8 +182,6 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
     const rest = every(c, not, could, loosely).filter((l) => fits(l, false) && !(all && !mayWarn(l) && l.of[0] === 'any')).sort((a, b) => Number(mayWarn(b)) - Number(mayWarn(a)) || order(a, b)), bites = (l: Line): boolean => near(stuff(l.own, names.join(' ')), asked);
     // Weighing, or a question about one food: only what may be a warning stands in its way. For oneself nearly every sentence has an "I" in it, so it has to be about the body, or about that very thing.
     const likely = rest.some((l) => l.id !== not && (names.length > 0 || he ? (grave(l.own) && (food || person || as === 'unread')) || (mayWarn(l) && bites(l)) : me && mayWarn(l) && bites(l)));
-    // A taxi, a bike or a job: where nothing seen may be a warning, nobody speaks of allergies.
-    if (plain && !about && !likely) return undefined;
     // A question that names no warning leads here, and stands below only where nothing else does.
     const asking = (l: Line): boolean => l.text.trim().endsWith('?') && !mayWarn(l), lines = rest.some((l) => !asking(l)) ? rest.filter((l) => !asking(l)) : rest;
     const seen = about ? lines : as ? lines.filter((l) => names.length > 0 || he || bodily(l.own) || mayWarn(l) || bites(l)) : lines; if (as === 'unread' ? !likely : !about && (!as ? !likely : !seen.length)) return undefined;

@@ -1503,7 +1503,7 @@ const BREAKS = [
   ["the first thing on the list says nothing of the allergy", "packages/engine/src/answers/said.ts", "|You told me: “|This", "|This", "must-not", "where it rings as well, the warning stands beside the hour"],
   ['a warning is lost when somebody else and other words are put right at once', 'packages/engine/src/deeds.ts', 'if (this.mixes(x)) return false;', '', 'must-not', 'no warning is lost over it'],
   ['a rent gets the name of an allergy', 'packages/engine/src/deeds.ts', 'return warns(x.what!) || [r,', 'return [r,', 'must-not', 'no warning is lost over it'],
-  ['a job brings up allergies that nobody saw', 'packages/engine/src/must-not.ts', 'if (plain && !about && !likely) return undefined;', '', 'must-not', 'nobody speaks of allergies'],
+  ['a job brings up allergies that nobody saw', 'packages/assistant/src/answered.ts', '!choice.eats ? undefined : all', '!choice.eats && false ? undefined : all', 'must-not', 'nobody speaks of allergies'],
   ['a taxi with somebody is not weighed', 'packages/engine/src/must-not.ts', "|| as === 'task') && !plain &&", "|| as === 'task') &&", 'must-not', 'nobody speaks of allergies'],
   ['a word that may be a dish brings up my allergy before the weighing', 'packages/engine/src/must-not.ts', '(names.length > 0 || he || tastes(text)) ? \'said\'', '(names.length > 0 || he || !!text) ? \'said\'', 'must-not', 'has no word of what is asked'],
   ['a warning beside the question is not told where it is weighed', 'packages/assistant/src/answered.ts', 'const first = never?.beside === \'said\' ?', 'const first = never?.beside === \'idle\' && !never ?', 'must-not', 'has no word of what is asked'],

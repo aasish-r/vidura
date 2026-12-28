@@ -7,11 +7,11 @@ export interface ABrowser { url: string; key: Uint8Array; auth: Uint8Array; /** 
 
 export async function aBrowser(serverKey: Uint8Array): Promise<ABrowser> {
   const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']) as CryptoKeyPair, key = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)), auth = rand(16);
-  const line = new WebSocket(LINE, 'push-notification'), channelID = crypto.randomUUID(), heard: Record<string, unknown>[] = []; let wake = () => {};
+  const line = new WebSocket(LINE), channelID = crypto.randomUUID(), heard: Record<string, unknown>[] = []; let wake = () => {};
   line.onmessage = ({ data }) => { heard.push(JSON.parse(String(data)) as Record<string, unknown>); wake(); };
   const send = (x: object) => { line.send(JSON.stringify(x)); };
   const hear = async (is: string, ms: number) => { for (const end = Date.now() + ms; ;) { const i = heard.findIndex((x) => x.messageType === is); if (i >= 0) return heard.splice(i, 1)[0]; if (Date.now() > end) throw new Error(`Mozilla's service said no "${is}" in ${ms / 1000} s`); await new Promise<void>((go) => { wake = go; setTimeout(go, 500); }); } };
-  await new Promise<void>((yes, no) => { line.onopen = () => { yes(); }; line.onerror = () => { no(new Error("no line to Mozilla's service")); }; });
+  await new Promise<void>((yes, no) => { line.onopen = () => { yes(); }; line.onerror = (e) => { no(new Error(`no line to Mozilla's service: ${(e as ErrorEvent).message}`)); }; });
   send({ messageType: 'hello', uaid: '', channelIDs: [], use_webpush: true }); await hear('hello', 15_000);
   send({ messageType: 'register', channelID, key: b64(serverKey) }); const { status, pushEndpoint: url } = await hear('register', 15_000); if (status !== 200 || typeof url !== 'string') throw new Error(`Mozilla's service gave no place: ${String(status)}`);
   const bits = async (secret: Uint8Array, salt: Uint8Array, info: Uint8Array, n: number) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: info as BufferSource }, await crypto.subtle.importKey('raw', secret as BufferSource, 'HKDF', false, ['deriveBits']), n * 8));

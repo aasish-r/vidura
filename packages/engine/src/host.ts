@@ -333,8 +333,10 @@ export function createEngine(given: Options): Host {
   };
   /** The keys are for a closed phone. A page in a browser looks at nothing by itself, so it gets none. */
   const toPage = (all: Watched[]): Watched[] => (o.place?.().kind === 'phone' ? all : all.map((g) => ({ ...g, space: '', token: '', key: '' })));
-  /** This phone says for which medicines it rings, so that no browser rings for the same tablet. Said again when they change, which is seldom. */
-  const saysRings = (): void => {
+  /** This phone says for which medicines it rings, so that no browser rings for the same tablet. Said again when they change, which is seldom.
+   *  It writes, so it comes after whatever is being written now: the pages are drawn in the middle of that, and a second change inside the first took the first one's place on the disk. A medicine was not kept, and its card said that nothing was changed. */
+  const saysRings = (): void => { queueMicrotask(() => { try { sayRings(); } catch { /* the disk is full: with the next change */ } }); };
+  const sayRings = (): void => {
     if (over || adrift || !leave || !vault?.heard() || o.place?.().kind !== 'phone') return; const mine = vault.account.holders.find((h) => h.me && h.app); if (!mine) return; const id = `holder:${mine.id}`; if (!life.store.find(id)) nameThem();
     const t = life.store.find(id) as (Thing & { rings?: 'no' | string[] }) | undefined; if (!t) return; const c = bare(), rings = leave === 'yes' ? liveOnes(life.store, c.today).map(doseKey).sort() : 'no' as const; if (canon(rings) !== canon(t.rings ?? null)) change(() => life.store.commit(me, [{ ...t, rings } as Thing]));
   };

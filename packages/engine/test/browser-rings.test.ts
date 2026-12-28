@@ -6,6 +6,7 @@ import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import { createEngine } from './ai.ts';
 import { meeting } from './meeting.ts';
+import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), ist = (s: string) => Date.parse(`${s}:00+05:30`), CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const, utf8 = (s: string) => new TextEncoder().encode(s);
 /** A browser cannot keep a key behind a finger, and its place in the vault says so: by that a phone's app is known. */
@@ -24,10 +25,10 @@ const open: { stop(): void }[] = []; after(() => { for (const e of open) e.stop(
 async function town(kinds: ('web' | 'phone')[] = ['web', 'web'], zones = ['Asia/Kolkata', 'Asia/Kolkata']) {
   const t = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => t.now), m = meeting();
   const make = async (kind: 'web' | 'phone', zone: string) => {
-    const d = { acts: undefined as Act[] | undefined, cut: false, calls: [] as string[] }, seeds = wallet(kind === 'web'), transport = server.transport((call, _, after) => { m.heard(call, after); if (!after) d.calls.push(call); if (d.cut) throw new Offline('cut'); });
+    const d = { acts: undefined as Act[] | undefined, cut: false, calls: [] as string[] }, sql = kind === 'phone' ? nodeSql() : undefined, seeds = wallet(kind === 'web'), transport = server.transport((call, _, after) => { m.heard(call, after); if (!after) d.calls.push(call); if (d.cut) throw new Offline('cut'); });
     const clockwork = { now: () => t.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait = m.waits();
-    const e = createEngine({ medicines: true, clock: () => ++t.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: 'en-IN', place: () => ({ kind }), relay: async (job: string) => (job === 'understand' && d.acts ? { ok: true, out: { acts: d.acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never, joins: { base: 'https://app.example', host: 'app.example', name: kind, seeds, transport, clockwork, wait, post: (async () => { throw new Offline('none'); }) as never, send: async () => ({}) } });
-    open.push(e); const v = await e.vault({ seeds, host: 'app.example', transport, clockwork, wait }); return { d, e, v, say: async (s: string, ...acts: Act[]) => { d.acts = acts.length ? acts : undefined; const x = await e.say(s); await e.idle(); return x; } };
+    const e = createEngine({ medicines: true, clock: () => ++t.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: 'en-IN', place: () => ({ kind }), ...(sql ? { sql } : {}), relay: async (job: string) => (job === 'understand' && d.acts ? { ok: true, out: { acts: d.acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never, joins: { base: 'https://app.example', host: 'app.example', name: kind, seeds, transport, clockwork, wait, post: (async () => { throw new Offline('none'); }) as never, send: async () => ({}) } });
+    open.push(e); const v = await e.vault({ seeds, host: 'app.example', transport, clockwork, wait }); return { d, e, v, sql, say: async (s: string, ...acts: Act[]) => { d.acts = acts.length ? acts : undefined; const x = await e.say(s); await e.idle(); return x; } };
   };
   const a = await make(kinds[0], zones[0]), b = await make(kinds[1], zones[1]); await a.v.account.begin(server.invite()); await a.v.go(); const paper = await a.v.account.newPaper(); await a.v.account.wroteDown();
 assert.ok(await b.v.account.enterWithPaper(paper)); type Dev = typeof a;
@@ -108,6 +109,14 @@ test('beside the app on a phone the tablet rings there and not in the browser, o
   b.d.cut = true; await a.say('BP tablet at 9 am every day'); await go(a); assert.deepEqual(await first(), ['12-18T09:00']); b.d.cut = false; await go(b, a); assert.deepEqual(await first(), []);
   // Nothing has come from that phone for as long as a phone rings by itself.
   b.d.cut = true; t.now += 22 * 864e5; a.e.tick(); await go(a); assert.equal((await first()).length, 1);
+});
+// Seen on an emulator on 28 December 2026: the phone wrote down that it rings while the medicine itself was still being written. The card said "I could not write that down", and the medicine was not on the disk.
+test('a medicine that is told on the phone is written whole, and then the phone says that it rings for it', async () => {
+  const { a, go, quiet } = await town(['phone', 'web']); await a.e.run({ do: 'ringing', ring: 'yes' }); await go(a);
+  for (const [n, x] of [PILL, 'BP tablet at 9 am every day'].entries()) {
+    const t = await a.say(x); assert.equal(t.state, 'done', t.line); await quiet(); const all = [...a.e.store.things('rhythm')], mine = a.e.store.find(`holder:${a.v.account.holders.find((h) => h.me)!.id}`) as { rings?: string[] } | undefined;
+    assert.equal(all.length, n + 1); assert.deepEqual(mine?.rings, all.map((r) => `${r.id}@${r.rule!.at}`).sort()); assert.equal(onDisk(a.sql!), whole(a.e.store), 'the disk holds what is shown');
+  }
 });
 test('the hour is that of the place where the browser is, whichever device writes it', async () => {
   const { a, b, go, waits } = await town(['web', 'phone'], ['Asia/Kolkata', 'Europe/London']), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const { id } = a.e.store.things('task')[0]; a.d.cut = true;

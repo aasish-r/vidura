@@ -247,6 +247,7 @@ const BREAKS = [
   ['a tablet that was left out is taken for one that was taken', 'packages/engine/src/taken-apart.ts', "x.effects.length || x.text?.endsWith(', left out') ? '' : fold(x.text?.trim() ?? '')", "x.effects.length ? '' : fold((x.text ?? '').replace(/, left out$/, '').trim())", 'one-dose', 'only the second heard that it was taken'],
   ['the hour is that of the device that writes it', 'packages/engine/src/browser-rings.ts', 'zone: r.zone }; return', '}; return', 'browser-rings', 'the place where the browser is'],
   ['nobody hears that a browser has stopped ringing', 'packages/engine/src/host.ts', 'stopped ? { notice: L.ringStopped }', '(false as boolean) ? { notice: L.ringStopped }', 'browser-rings', 'the bell says so'],
+  ['a phone writes for what it rings in the middle of another change', 'packages/engine/src/host.ts', 'queueMicrotask(() => { try { sayRings(); }', '(sayRings(), () => { try { sayRings(); }', 'browser-rings', 'is written whole'],
   ['a browser that may ring does not try it at once', 'packages/engine/src/host.ts', 'if (old?.rings?.key !== key) await l.once(mine, rings);', '', 'browser-rings', 'while the browser is closed'],
   ['what a later version wrote with a point is shown without it', 'packages/engine/src/format.ts', 'if (o.decimals !== undefined) return', 'if (false) return', 'reads-two', 'a later version wrote'],
   ['what a later version wrote is set aside', 'packages/core/src/schema.ts', 'export const FORMAT = 2;', 'export const FORMAT = 1;', 'reads-two', 'a later version wrote'],

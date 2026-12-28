@@ -34,7 +34,7 @@ Every answer names the commit that gave it, in the header `x-vidura-version`. To
 
 ## From what is online now
 
-**Online now:** `6e023bd9277efb2af0dc9c8d8c27c1e33090388e` (Track as drawn from the first day, Time, the past brought in, what was different in a week, the calendar on the week, English only, the extension for Chrome, 27 December 2026). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
+**Online now:** `31e9cd7e3b28793c68cd04e8fa519f47e20420f6` (only the AI reads what is said, focus, groups, files in the cloud, reminders in a closed browser, the mail of banks, the hours of a project, 28 December 2026). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
 
 What stands there since 21 December 2026 was put there by hand before anybody could come in. **No vault made by it can be carried over:** the first tables and the form of a change to a ring were still being worked on. So the script counts the vaults that hold anything.
 

@@ -44,8 +44,9 @@ const engines: Host[] = [];
 if (OUT) process.on('exit', () => { for (const e of engines) try { for (const h of e.store.haps()) { const r = h.act === 'said' && h.text ? replyOf(h) : undefined; if (!r?.deeds?.length) continue; const today = h.when.day, all = r.deeds.map((d) => toldOf(d, today, (id) => { const x = e.store.get(id); return x && 'role' in x ? x.name : x ? e.store.find(x.thing)?.name ?? x.text : undefined; })); if (all.every(Boolean)) appendFileSync(OUT, `${JSON.stringify([key(today, h.text!), all])}\n`); } } catch { /* an engine that has stopped */ } });
 
 /** As the engine's own, and what it hears is understood. The card of a medicine is tapped "Right" when nothing is missing on it. `own`: what the test hands over for a sentence comes before the list. */
-export const createOwn = (o: Parameters<typeof real>[0]): Host => createEngine(o, true);
-export function createEngine(o: Parameters<typeof real>[0], own = false): Host {
+/** `make`: the engine of another version, which hears in the same way. */
+export const createOwn = (o: Parameters<typeof real>[0], make: typeof real = real): Host => createEngine(o, true, make);
+export function createEngine(o: Parameters<typeof real>[0], own = false, make: typeof real = real): Host {
   if (OUT) { const e = real(o); engines.push(e); return e; }
   const ask = o.relay as Relay | undefined; let raw = '', on = false, e!: Host;
   const relay: Relay = async (job, input, ...more) => {
@@ -59,7 +60,7 @@ export function createEngine(o: Parameters<typeof real>[0], own = false): Host {
     const acts = told.map(({ of, in: from, to, ...a }) => { const id = of ? sign(of) : a.do === 'med_taken' || a.do === 'med_missed' ? sign(a.name ?? '') : undefined; return { ...a, ...(id ? { id } : {}), ...(from === undefined ? {} : { day: addDays(now, from) }), ...(to === undefined ? {} : { until: addDays(now, to) }) }; });
     return { ok: true, out: { acts, sure: true } } as never;
   };
-  e = real({ ...o, relay } as never); const say = e.say.bind(e), run = e.run.bind(e);
+  e = make({ ...o, relay } as never); const say = e.say.bind(e), run = e.run.bind(e);
   // A button is no sentence: what goes on after a tap is read as it was sent.
   e.run = async (c) => { raw = ''; return run(c); };
   e.say = async (text, ...more) => { raw = text; if (!on) { on = true; await e.run({ do: 'connect', source: 'model', on: true }); } const t = await say(text, ...more); return right(e, t as never) as never; };

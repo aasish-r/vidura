@@ -15,6 +15,7 @@ import { dangerAlone } from './no-connection.ts';
 import { given } from './road.ts';
 import { blank, sealed } from './secrets.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
+import { actsOf, ofAButton, type Typed } from './typed.ts';
 
 /** The button on the page about them (further-lines.ts). */
 export const ALL_GONE = 'Forget everything';
@@ -134,8 +135,8 @@ async function tamed(on: OnRoad): Promise<OnRoad> {
   if (!on.on.people.some((p) => ODD.test(p.name))) return on; const { tame } = await import('./guard.ts');
   return { ...on, on: { ...on.on, people: on.on.people.map((p) => (ODD.test(p.name) ? { ...p, name: tame(p.name), also: [p.name, ...p.also ?? []] } : p)) }, is: new Map([...on.is].map(([k, x]) => [k, k[0] === 'P' && ODD.test(x.name) ? { ...x, name: tame(x.name) } : x])) };
 }
-/** `answers`: what they tapped or said in reply to a question of ours, about `said`. */
-export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] }): Promise<Answer> {
+/** `answers`: what they tapped or said in reply to a question of ours, about `said`. `typed`: what stood in the fields of a form. */
+export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] }, typed?: Typed): Promise<Answer> {
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = blank(said, h.me.cleared), base = nothing(keep); if (!said) return base;
   // The one button that ends everything sends its own name, letter for letter. It opens that page also where no AI can be reached, and nothing goes by being said.
   if (said === ALL_GONE) return { ...base, state: 'done', opens: 'forgetEverything' };
@@ -148,12 +149,13 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   // A note is a note as it stands, and no model reads it. Danger in it opens the page all the same.
   if (h.me.noting) return dangerAlone(said) ? care(keep, h, v) : written([{ do: 'note', what: said, when: {} }], h, quiet, base);
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
-  const read = await h.road?.(); if (!read) return { ...base, line: say('failed', {}, quiet) }; const on = await tamed(read);
+  // Where the records cannot be looked up, somebody in danger still has the page.
+  let read: OnRoad | undefined; try { read = await h.road?.(); } catch (e) { if (dangerAlone(said)) return care(keep, h, v); throw e; } if (!read) return { ...base, line: say('failed', {}, quiet) }; const on = await tamed(read);
   const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown } = given({ ...on.on, ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
   // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), rows = (field: string, mark: string): Took[] => [...on.is].flatMap(([k, x]) => (k[0] === mark && ids.has(k) ? [{ field, row: +k.slice(1) - 1, of: x.ids }] : []));
   const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier }))];
-  const r = await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
+  const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
   if (!r.ok) return late(r.why);
   // Danger that the AI heard is believed, also when the rest of its answer is of no form.
   const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent }; const x = heard(shown(r.out), ids); if (!x) return late('broken');
@@ -163,6 +165,8 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
   const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
   // What lies further back, or is a medicine with something said since, is named with its hour, and nothing is taken back before the tap.
   if (has('undo') && got.acts.length === 1) return { ...b, ...await takenBack(h, v) };
+  // "It takes 10 hours", on the page of a look: that is the thing they look at, and nothing that is on record.
+  if (h.onLook && got.acts.length === 1) { const a = got.acts[0], n = a.do === 'correct' && !a.id && a.n !== undefined && a.sum === undefined ? parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()) : undefined; if (n?.unit === 'min') return { ...b, state: 'done', takes: n.n }; }
   // A value of a lab stands on the line of its reports, in their unit, and the table of what a lab measures is asked on this device.
   if (h.lab && got.acts.length && got.acts.every((x) => x.do === 'log' && x.what && x.n !== undefined && !x.whose && !x.who)) { const l = await h.lab(got.acts.map((x) => ({ what: x.what!, n: x.n!, ...(x.unit ? { unit: x.unit } : {}), day: x.day ?? h.me.today }))); if (l) return { ...b, state: 'done', ...l }; }
   // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.

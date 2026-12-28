@@ -14,7 +14,7 @@ test('what is written on Notes is a note, and it can be changed and forgotten', 
   await page.goto('/?demo#/notes');
   await expect(page.getByRole('link', { name: 'Goa: places Asha mentioned', exact: false })).toBeVisible();
   await tell(page, 'Paint the balcony door green');
-  await expect(page.locator('.turn .voice')).toHaveText('Kept as a note.');
+  await expect(page.locator('.turn .voice')).toHaveText('Noted.');
   await page.goBack();
   await expect(page.getByRole('link', { name: 'Paint the balcony door green', exact: false })).toBeVisible();
   await page.getByRole('link', { name: 'Amma\'s rasam', exact: false }).click();
@@ -132,10 +132,6 @@ test('a way out that breaks off says so, and can be pressed again', async ({ pag
   await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible(); // The engine is a new one and was not asked the first time, so it asks again before anything goes.
   await yes.click(); await expect(page.locator('.leaving .second')).toHaveText(/Shall I\?$/); await yes.click(); await expect(page.getByText(/^Gone from this device now/).first()).toBeVisible();
 });
-test('whoever asks for everything as a file hears that it is not possible yet, and no button stands under it', async ({ page }) => {
-  await page.goto('/?demo'); await tell(page, 'Give me everything'); await expect(page.locator('.turn .voice')).toHaveText('I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.'); await expect(page.locator('.leaving')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Save/ })).toHaveCount(0);
-  await page.goto('/?demo#/you'); await expect(page.getByRole('main').getByText('Forget everything')).toBeVisible(); await expect(page.getByRole('main').getByText('Give me everything')).toHaveCount(0);
-});
 usual('"Forget everything" says that all is gone when it is gone, and not before', async ({ page }) => {
   await page.goto('/#/tasks');
   await tell(page, 'Buy a ladder by Friday');
@@ -192,7 +188,9 @@ usual('"Forget everything" in one window: every other one lets go, says the same
   for (const p of others) await p.close(); await page.reload(); await expect(page.locator('.beginning')).toBeVisible(); await expect(bar(page)).toHaveValue('');
 });
 
-usual('records that no key opens are left alone: the page says so, and offers the locked copy or to forget them, which asks first', async ({ page }) => {
+// Nobody has said yes to anything here, or the yes would be a record of its own.
+const alone = usual.extend<object>({}); alone.use({ ear: 'nobody' });
+alone('records that no key opens are left alone: the page says so, and offers the locked copy or to forget them, which asks first', async ({ page }) => {
   await page.goto('/#/tasks'); await tell(page, 'Buy a ladder by Friday'); await expect(page.locator('.turn .voice')).toBeVisible();
   await page.goto('/privacy');
   await page.evaluate(() => new Promise<void>((yes, no) => { const o = indexedDB.open('vidura'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('beside', 'readwrite'); t.objectStore('beside').delete('key'); t.oncomplete = () => { o.result.close(); yes(); }; }; }));

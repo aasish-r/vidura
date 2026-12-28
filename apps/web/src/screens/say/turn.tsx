@@ -221,12 +221,9 @@ export function Answer({ t }: { t: Turn }) {
         {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && !(t.shows?.view === 'ahead' && t.shows.in.turn === t.id) && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
-      {t.near && <div class="gutter"><Button look="text" class="near" onClick={() => void run({ do: 'choose', turn: t.id, key: 'care' })}>{t.near}</Button></div>}
       {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
-      {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} quiet={!!t.near} /></div>}
-      {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. On the page of a look the picture says how to say it. */}
-      {t.alone?.try && !t.near && !beside && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
+      {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} {!onlyGoogle && <To place={{ to: 'enter' }}>{t.alone.have}</To>}</FootNote>}
       {t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
@@ -249,7 +246,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
-      {!care && !t.near && !t.apart && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong /></>}
+      {!care && !t.apart && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong /></>}
     </>
   );
 }

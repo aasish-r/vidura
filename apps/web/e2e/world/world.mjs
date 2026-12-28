@@ -51,7 +51,9 @@ async function model(req) {
   const what = JSON.stringify(asked.messages), choice = /costumes/.test(what), words = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim().replace(/^remind me to /i, '') ?? '', title = choice ? 'forty costumes' : /[Zz]ephyr/.test(what) ? 'Oil the gate' : words ? words[0].toUpperCase() + words.slice(1) : 'Something';
   // What is said to a group has its answer from the same list as in the engine's tests.
   const acts = ACTS[/\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '']?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
-  return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify({ acts, sure: true }) }] });
+  // One that has to be asked about, until it is answered.
+  const asks = /\\nsaid: Meet Asha at 6/.test(what) ? { acts: [], sure: false, ask: 'In the morning, or in the evening?', options: ['In the morning', 'In the evening'] } : { acts, sure: true };
+  return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify(asks) }] });
 }
 
 /** Every box passes here, inside the vault, on its way to the disk. It is written down, so that a test can find that very box there. `leak`: words that a faulty device sent along unlocked.

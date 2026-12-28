@@ -8,7 +8,8 @@ import { playShell } from '../wire.ts';
 const BASE = Number(process.env.WORLD ?? 4170), WEB = `http://localhost:${BASE + 11}`, APP = `http://localhost:${BASE + 12}`, SLOW = { timeout: 20_000 }, CLIENT = '1-a.apps.googleusercontent.com', DRIVE = 'https://www.googleapis.com';
 const world = async <T>(name: string, more = ''): Promise<T> => (await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`)).json() as Promise<T>;
 const go = (page: Page) => page.getByRole('button', { name: 'Continue with Google', exact: true }), bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
-const say = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); };
+/** Only the AI reads what is said (#192), so whoever is asked for a yes gives it. */
+const say = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await page.waitForTimeout(300); if (await yes.isVisible()) { await yes.click(); await expect(yes).toBeHidden(SLOW); } };
 const meta = (html: string, at: string) => html.replace('<meta name="google-way" content="" />', `<meta name="google-way" content="${CLIENT}" data-at="${at}" />`);
 type Files = Map<string, string>;
 

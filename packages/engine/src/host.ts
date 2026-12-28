@@ -24,6 +24,7 @@ import { TooLong, current, keep, kept, type Life, load, renewed, type Rows, save
 import type { Eight, KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant/lines';
+import type { Typed } from '@vidura/assistant/typed';
 import { type Doubts, doubtsOf } from './doubt.ts';
 import { noted, wished } from './answers/first.ts';
 import { NotRead } from './not-read.ts';
@@ -690,13 +691,13 @@ export function createEngine(given: Options): Host {
       return vault;
     },
     async run(cmd: Command): Promise<Done> { used++; const open = cmd.do === 'seal' || (cmd.do === 'forgetEverything' && cmd.again) || (cmd.do === 'choose' && cmd.key === 'show') ? vault?.account.take() : undefined; try { if (cmd.do === 'undo' && cmd.change.startsWith('shelf:')) return (await theGroups()).run(cmd); return await perform(cmd, open); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { drawn(); } },        // one touch is for one thing, also when that came to nothing
-    async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
+    async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId(), typed?: Typed): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
       // A page of a bad moment that was left is shown to nobody, so nothing is said on it any more, although its address may stand there for a moment (#122).
       const left = here?.to === 'turn' && !onShow.has(here.id) && hushed(life.store.get(here.id));
       // Said before the groups are open: it waits for them, or "our list" would be nobody's.
-      const p = read().then(async (r) => { if (!groups?.now() && shares()) await sharedToo().catch(() => {}); return r; }).then(({ turns }) => turns.say(text, left ? undefined : here, onStep, id)).then(async (t) => { if (t.apart) onShow.add(t.id); return await beside.said(t) ? answer(ctx(), 'turn', { id }) as Turn : t; }); said.add(p); talking++; used++; try { return await p; } finally { said.delete(p); talking--; drawn(); rested(); }
+      const p = read().then(async (r) => { if (!groups?.now() && shares()) await sharedToo().catch(() => {}); return r; }).then(({ turns }) => turns.say(text, left ? undefined : here, onStep, id, typed)).then(async (t) => { if (t.apart) onShow.add(t.id); return await beside.said(t) ? answer(ctx(), 'turn', { id }) as Turn : t; }); said.add(p); talking++; used++; try { return await p; } finally { said.delete(p); talking--; drawn(); rested(); }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

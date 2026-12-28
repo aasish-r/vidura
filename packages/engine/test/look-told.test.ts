@@ -61,3 +61,7 @@ test('by dice: whatever was told, records and picture agree, and "undo" leads ba
     for (let i = 0; i < 24 && (l.tasks().length || lunches(l)); i++) { const u = await l.tell('undo'); if (u.state === 'asking') await l.e.run({ do: 'choose', turn: u.id, key: 'undo' }); } assert.equal(lunches(l), 0, log.join(' / ')); assert.deepEqual(l.tasks(), [], log.join(' / ')); assert.equal(pic(await l.see()), pic(first), log.join(' / '));
   } assert.ok(undone > 10);
 });
+test('"It takes 10 hours", said on the page before anything else was told there, is the length of what is looked at, and a remark of our own button ends the question', async () => {
+  const l = await open(); await l.tell('Buy milk', { do: 'task', what: 'Buy milk' }); const m = await open(), was = await m.see(), t = await m.tell('It takes 10 hours', { do: 'correct', n: 10, unit: 'h' }); assert.equal(t.line, 'That is in the picture now.'); assert.equal((await m.see()).hours!.value, '10'); assert.equal(was.hours!.value, '14'); assert.deepEqual(m.tasks(), [], 'nothing is on record for it'); l.e.stop();
+  assert.ok((await m.see()).chips.some((x) => x.key === 'sure' && x.label === 'Nothing else')); const n = await m.tell('Nothing else', { do: 'cannot', kind: 'other' }); assert.equal(n.shows?.view, 'ahead'); assert.equal(n.line, undefined); const v = await m.see(); assert.match(v.line, FITS); assert.ok(!v.chips.some((x) => x.key === 'sure')); assert.doesNotMatch(v.line, /What else/); m.e.stop();
+});

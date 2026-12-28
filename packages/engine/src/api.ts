@@ -1,6 +1,9 @@
 // The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
 import type { CardRow } from '@vidura/assistant';
+import type { Typed } from '@vidura/assistant/typed';
+
+export type { Typed } from '@vidura/assistant/typed';
 import type { Put } from './medicine-card.ts';
 import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
@@ -96,8 +99,6 @@ export interface Turn {
   fits?: Text;
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
-  /** Beside "Kept": the way to the care page. Send `choose` with the key `care`. */
-  near?: Text;
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
   apart?: true;
   care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; can?: Text; /** The last line of the page: the appointment in the sentence, filed after a tap (`choose` with the key `put`). */ put?: Text; /** It was filed: it stands under the page, with its Undo. */ filed?: true };   // state `care`: who to call. Fixed words, never from a model
@@ -107,8 +108,8 @@ export interface Turn {
   unread?: 'unasked' | 'held';    // kept, and not read. unasked: with `Status.model` at `ask`, the question whether words may go to a model stands under it. held: they said no, or there is no way to a model yet. Then `choose` with the key `task` makes it a task
   /** `unread` is `unasked`: the question before any words go to a model, wholly in the language of the sentence. `yes` and `no` answer it with `connect`. */
   mayGo?: { ask: Line; what: Line; gets: Line; who: Line; more: Text; without: Line; yes: Text; no: Text };
-  /** `unread` is `held`: what still helps. `task`: the button for `choose` with the key `task`, where the words may be something to do. `try`: one sentence that this device does read. A tap puts it in the bar. Not there where their own sentence has a number: it would look like a wrong answer to it. */
-  alone?: { task?: Text; works: Text; try?: Text; invite: Text; have: Text };
+  /** `unread` is `held`: what still helps. `task`: the button for `choose` with the key `task`, where the words may be something to do. */
+  alone?: { task?: Text; invite: Text; have: Text };
   /** No button for `task` under it: it asked about a tablet. */
   noTask?: true;
   first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went
@@ -221,7 +222,8 @@ export interface Engine extends Desk {
   /** Who comes into a group and who goes. As `keys`: a link and digits are for the eyes once. */
   groups(s: GroupStep): Promise<GroupBack>;
   /** `here`: the screen it was said on, so "move it to Friday" knows what "it" is.
-   *  `id`: made by the screen and used as the turn's id. The same id twice is one sentence, so a screen may send again after a crash. */
-  say(text: string, here?: Go, onStep?: (t: Turn) => void, id?: Id): Promise<Turn>;
+   *  `id`: made by the screen and used as the turn's id. The same id twice is one sentence, so a screen may send again after a crash.
+   *  `typed`: what stood in the fields of a form. It is filed as that, on this device, also after a no to the AI. */
+  say(text: string, here?: Go, onStep?: (t: Turn) => void, id?: Id, typed?: Typed): Promise<Turn>;
   status(draw: (s: Status) => void, failed?: () => void): () => void;
 }

@@ -31,8 +31,6 @@ export interface Reply {
   look?: Look;                   // a look ahead: what was asked for, how it was changed, and once it is kept the picture as it was (ahead.ts)
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
-  /** Nobody could read it, and a heavy word stands in it. */
-  near?: true;
   /** A correction said what stands there already, and this is it: the next correction is about it too. */
   same?: Id;
   /** It once brought up the care page. Whatever became of it later, it stands in no list (hush.ts). */

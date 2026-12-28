@@ -2,6 +2,7 @@
 import { addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday, tonight } from '../format.ts';
+import { ofAButton } from '@vidura/assistant/typed';
 import { EXAMPLES, L } from '../lines.ts';
 import { inTens } from '../place.ts';
 import type { Ctx } from '../views/types.ts';
@@ -149,9 +150,8 @@ export function strip(c: Ctx, day: string): Strip {
 }
 /** An example as somebody says it where this person is: nobody in London pays 600 for a dinner. */
 export const asHere = (c: Ctx, x: string): string => (inTens(c.country) ? x.replace('22,000', '2,200').replace(/(?<![\d,])([46])00(?![\d,])/, '$10') : x);
-/** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself: a list, because to ask the rules would mean to load them before the first day. */
-export function suggest(c: Ctx, given: string[], alone: string[] = []): string[] {
-  const all = c.medicines ? given.filter((x) => x !== EXAMPLES.dose) : given;
-  const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named.map((x) => asHere(c, x));
-  return [...new Set([...named.filter((x) => EXAMPLES.here.includes(x)), ...alone])].map((x) => asHere(c, x));
+/** Vidura suggests only what it can do. After a no to the AI, and where there is no way to one, that is what our own buttons say as well. */
+export function suggest(c: Ctx, given: string[]): string[] {
+  const reads = c.model === 'yes' || c.model === 'ask', name = c.s.find(c.w.me)?.name ?? '';
+  return given.filter((x) => (reads || !!ofAButton(x)) && !(c.medicines && x === EXAMPLES.dose) && (name || x !== EXAMPLES.you[1])).map((x) => asHere(c, x));
 }

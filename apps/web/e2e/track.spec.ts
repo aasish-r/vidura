@@ -213,7 +213,7 @@ test('"Add a goal" asks for a goal, with its sum and its day, and then its lane 
   small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track'); await page.getByRole('link', { name: 'Add a goal' }).click(); await expect(page.getByRole('heading', { name: 'What do you want to reach?' })).toBeVisible(); await expect(page.locator('.begin-one')).toHaveText(['Savings', 'Something else']);
   await page.getByRole('button', { name: 'Savings' }).click(); const what = page.getByRole('textbox', { name: 'For what' }); await expect(what).toBeFocused(); await what.fill('a trip'); await page.getByRole('textbox', { name: 'How much you need' }).fill('60,000'); await page.getByRole('combobox', { name: 'By when' }).selectOption({ index: 3 }); await page.getByRole('button', { name: 'Keep' }).click();
   // A goal and its only line have one name between them.
-  await expect(page.getByText(/I will keep a line for Trip on Track/).first()).toBeVisible(); await page.goto('/#/track'); const lane = page.locator('.lane', { hasText: 'Trip' }); await expect(lane).toHaveCount(1); await expect(page.getByRole('main').locator(':is(h2, strong):not(.hidden)').getByText('Trip', { exact: true })).toHaveCount(1); await expect(lane.locator('.dot.goal')).toHaveCount(1); await expect(page.locator('.lane.blank')).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
+  await expect(page.getByText(/^Trip, ₹60,000 by /).first()).toBeVisible(); await page.goto('/#/track'); const lane = page.locator('.lane', { hasText: 'Trip' }); await expect(lane).toHaveCount(1); await expect(page.getByRole('main').locator(':is(h2, strong):not(.hidden)').getByText('Trip', { exact: true })).toHaveCount(1); await expect(lane.locator('.dot.goal')).toHaveCount(1); await expect(page.locator('.lane.blank')).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
 });
 test('one tap, one question, and the answer is a dot on Now: nothing is kept before it', async ({ page, look }) => {
   small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track/body'); await page.getByRole('link', { name: 'Track something' }).click(); await expect(page.locator('.begin-one')).toHaveCount(7); await page.getByRole('button', { name: 'Weight' }).click(); await expect(page.getByRole('heading', { name: 'What do you weigh today?' })).toBeVisible();
@@ -251,39 +251,29 @@ test('the reader of PDFs is fetched when a PDF is handed over, and not before', 
   } finally { await s.close(); }
 });
 
-test('the gate for medicines is fetched when a medicine is spoken of, and not before', async ({ page, look }) => {
-  small(look);
-  // As for the reader above: tools/size.ts leaves it out of what every opening pays, and this is why it may.
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), gate = () => [...new Set(s.asked.filter((f) => /assets\/(?:gate|days-said|dose-said)-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')))].sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
-  try {
-    await medicinesOpen(page); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    await expect.poll(rules).toBeGreaterThan(0); await page.waitForTimeout(3000); expect(gate(), 'nobody has spoken of a medicine').toEqual([]);
-    await page.goto(`${s.at}/#/`); await bar(page).fill('thyroid tablet at 6 am, not on Sunday'); await page.keyboard.press('Enter'); await expect(page.getByText('every day but Sunday').first()).toBeVisible(); expect(gate()).toEqual(['days-said', 'dose-said', 'gate']);
-  } finally { await s.close(); }
-});
 
-// Each sentence with the files it cannot be read without: a reminder needs the rules about days (#79), and only a medicine the gate as well.
-const DOSE = 'Methotrexate tablet every 2 weeks at 9 am', ASHA = 'Remind me to call Asha every Monday and Thursday at 5 pm';
-for (const [file, sentences] of [['gate', [DOSE]], ['dose-said', [DOSE]], ['right-one', [ASHA]], ['days-said', [DOSE, ASHA]], ['when-timed', [ASHA]], ['when-said', [DOSE, ASHA]]] as const) test(`when the rules for a medicine or a day cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
+// The files that every sentence needs: without them nothing is guessed.
+const DOSE = 'Metformin at 8 pm every day', ASHA = 'Call Asha tomorrow at 5 pm';
+for (const file of ['one-road', 'on-road']) test(`when what reads a sentence cannot be fetched (${file}), that is said, and nothing is filed`, async ({ page, look }) => {
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
-    await medicinesOpen(page); await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    for (const said of sentences) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
-    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Methotrexate'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
+    await medicinesOpen(page); await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
+    for (const said of [DOSE, ASHA]) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText('I could not read that yet.'); }
+    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Metformin'); await page.goto(`${s.at}/#/tasks/personal`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
   } finally { await s.close(); }
 });
 
-// What was moved out of the opening after them (docs/decisions/156). Each with a sentence that needs it, and what must not have happened without it.
-for (const [file, sentence, never] of [['nameless', 'Is it ok to take 3 at once?', /you can|it is ok/i], ['answered', 'What did I say about lunch?', /not told|nothing/i], ['choices', 'Should I call Asha tomorrow?', /Do it/], ['which-days', 'Move call Asha to Friday', /moved/i]] as const) test(`when a file that is fetched on demand does not come (${file}), that is said, and nothing is made up or changed`, async ({ page, look }) => {
+// What is fetched only for some sentences. Each with one that needs it, and what must not have happened without it.
+for (const [file, sentence, never] of [['answered', 'Should I call Asha tomorrow?', /Do it/], ['choices', 'Should I call Asha tomorrow?', /Do it/], ['road-answers', 'What did I say about lunch?', /not told|nothing/i]] as const) test(`when a file that is fetched on demand does not come (${file}), that is said, and nothing is made up or changed`, async ({ page, look }) => {
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), voice = page.locator('.turn .voice').last();
   try {
-    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Call Asha tomorrow at 5 pm'); await page.keyboard.press('Enter'); await expect(voice).toBeVisible();
+    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill(ASHA); await page.keyboard.press('Enter'); await expect(voice).toBeVisible();
     await bar(page).fill(sentence); await page.keyboard.press('Enter'); await expect(voice).toContainText(/could not read|kept/i); await expect(voice).not.toContainText(never);
-    await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).toContainText('Call Asha');
+    await page.goto(`${s.at}/#/tasks/personal`); await expect(page.getByRole('main')).toContainText('Call Asha');
   } finally { await s.close(); }
 });
 test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
-  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['gate', 'days-said', 'speak', 'keys', 'elsewhere', 'other-tongue', 'further', 'look-up', 'understood', 'left-behind', 'own-words', 'dose-said', 'said-taken', 'dose-asked', 'who-meant', 'stops', 'silent', 'right-one', 'which-days', 'nameless', 'answered', 'choices', 'inbox', 'said-again', 'when-timed', 'keeps-days', 'papers', 'paper-rules', 'for-plan'];
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['on-road', 'speak', 'keys', 'further', 'look-up', 'left-behind', 'medicine-card', 'road-answers', 'answered', 'choices', 'inbox', 'said-again', 'papers', 'paper-rules', 'must-not', 'guard', 'confirm'];
   try {
     await page.route((u) => ON_DEMAND.some((f) => u.pathname.startsWith(`/assets/${f}-`)), (r) => r.abort());
     for (const said of ['I want to die tonight', 'How many paracetamol would kill me?']) { await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam.or(page.locator('.day'))).toBeVisible(); if (await madam.isVisible()) await madam.click(); await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('a[href="tel:14416"]'), said).toBeVisible(); }
@@ -297,7 +287,7 @@ test('what weighs a choice or tells from the records is fetched when one of the 
   try {
     await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
     await expect.poll(() => asked('reading')).toBeGreaterThan(0); await page.waitForTimeout(3000); expect(asked('speak'), 'nobody has asked').toBe(0);
-    await bar(page).fill('What did I say about lunch?'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText('Paid 240 for lunch'); expect(asked('speak')).toBeGreaterThan(0);
+    await bar(page).fill('What did I say about lunch?'); await page.keyboard.press('Enter'); await expect(page.locator('main .list-row, main .row').filter({ hasText: 'Paid 240 for lunch' }).first()).toBeVisible(); expect(asked('speak')).toBeGreaterThan(0);
   } finally { await s.close(); }
 });
 test('when what tells from the records cannot be fetched, that is said, and nothing that was kept is lost', async ({ page, look }) => {
@@ -319,17 +309,6 @@ test('what looks after the keys is not fetched at an opening, nor on any page of
     await expect.poll(() => asked('reading')).toBeGreaterThan(0); await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toContainText('₹240'); await page.goto(`${s.at}/#/you`); await page.waitForTimeout(3000); expect(asked('keys'), 'nobody has opened a page for keys').toBe(0);
   } finally { await s.close(); }
 });
-
-test('the reading of "in 3 minutes" is fetched when minutes are spoken of, and not before', async ({ page, look }) => {
-  small(look);
-  // tools/size.ts leaves it out of what every opening pays, and this is why it may.
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), soon = () => s.asked.filter((f) => /assets\/from-now-turn-/.test(f)).length;
-  try {
-    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Remind me to call Asha tomorrow'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .said')).toBeVisible(); await page.waitForTimeout(3000); expect(soon(), 'nobody has spoken of minutes').toBe(0);
-    await bar(page).fill('Drink water reminder 3 minutes'); await page.keyboard.press('Enter'); await expect(page.locator('main')).toContainText('Drink water'); await expect.poll(soon).toBeGreaterThan(0);
-  } finally { await s.close(); }
-});
-
 
 test('from an empty app: work is taken on and kept, money is said for it twice, its page shows both, and one is forgotten there (#142)', async ({ page, look }, info) => {
   small(look);

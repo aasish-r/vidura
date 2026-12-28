@@ -249,11 +249,7 @@ export const LINES = table({
   mayGoYes: { en: 'Yes, you may' },
   mayGoNo: { en: 'No, keep it here' },
   makeTask: { en: 'Make it a task' },
-  /** It stands under a sentence that was not read, and must not be taken for an answer to it. */
-  thisWorks: { en: 'For example, this I can read here:' },
-  /** A question. An example that files something would stand in the records of whoever only tries it (#77). */
-  worksHere: { en: 'What now?' },
-  needInvite: { en: 'To read more than that, I need an invite.' },
+  needInvite: { en: 'To read what you say, I need an invite.' },
   haveInvite: { en: 'I have one' },
   olderOne: { en: 'One older sentence is waiting. Shall I read it too?' },
   olderMany: { en: '{n} older sentences are waiting. Shall I read them too?' },
@@ -302,8 +298,6 @@ export const LINES = table({
 
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.' },
-  /** The second form of the page: somebody needs help now, and the number is the first thing. */
-  careNear: { en: 'If somebody is in danger, or you want to talk to a person: whom to call' },
 
   // ---- The sealed guess
   guessSealed: { en: 'My guess is sealed until you choose.' },

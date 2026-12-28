@@ -2,6 +2,7 @@
 // The page never says "It fits" while something that was told there stands uncounted: it is named in the headline (the lead, 25 December).
 import { type Ahead, type Happening, type Id, isDose, isThing, type Stamp, type Thing } from '@vidura/core';
 import type { Look } from './ahead.ts';
+import { saysIn } from './ahead-lines.ts';
 import { holdsOf } from './hours-record.ts';
 import { lookOn } from './look-open.ts';
 import type { Reply } from './reply.ts';
@@ -48,8 +49,10 @@ const withTold = (l: Look, turn: Id): Look => { const { back, sure: _s, ...rest 
 export function beside(c: Ctx, own: Id, page: Id, of: Id, r: Reply, write: (id: Id, r: Reply) => void): Reply | undefined {
   if (!lookOn(c, page) || r.shows) return undefined; const text = replyAt(c, own)?.h.text ?? '', shown = { ...r, shows: { view: 'ahead' as const, in: { turn: of } } };
   const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
-  const told = r.state === 'done' && !!r.change && (work || (!!r.deeds?.length && r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && !d.id && (d.when.at || d.when.day || d.when.untilDay || d.work)))); if (!missed && !told) return undefined;
-  const o = replyAt(c, of)?.r; if (o?.look) write(of, { ...o, look: withTold(o.look, own) }); return r.state === 'asking' ? undefined : shown;
+  // "It takes 10 hours", about one that was told here: the picture has changed by it as well.
+  const l = lookOn(c, page), long = r.state === 'done' && !!r.change && !!r.deeds?.length && r.deeds.every((d) => d.do === 'correct') && !!l && toldTasks(c, l).some((t) => c.s.history.get(r.change!)?.ops.some((o) => o.id === t.id && o.f === 'minutes'));
+  const told = r.state === 'done' && !!r.change && (long || work || (!!r.deeds?.length && r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && !d.id && (d.when.at || d.when.day || d.when.untilDay || d.work)))); if (!missed && !told) return undefined;
+  const o = replyAt(c, of)?.r; if (o?.look) write(of, { ...o, look: withTold(o.look, own) }); return r.state === 'asking' ? undefined : long ? { ...shown, line: saysIn(c.today)('seen') } : shown;
 }
 
 const words = (x: string): string[] => x.toLowerCase().normalize('NFC').replace(/['’]s(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? [];

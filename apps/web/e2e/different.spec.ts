@@ -53,7 +53,7 @@ test('asked about it, the same card comes and opens its week', async ({ page, lo
   expect(await card(page).locator('tbody').innerText()).toBe(rows); expect(new URL(page.url()).hash).toBe(look === 'laptop' ? `#/day/${WEEK}` : `#/week/${WEEK}`);
 });
 test('asked about a week with nothing unusual, it says that nothing stood out, and shows no card', async ({ page }) => {
-  await page.goto('/?demo'); await say(page, 'What was different two weeks ago?'); await expect(page.locator('.turn .voice')).toHaveText('Nothing stood out two weeks ago.'); await expect(card(page)).toHaveCount(0); await expect(page.getByRole('link', { name: 'Open that week' })).toHaveCount(0);
+  await page.goto('/?demo'); await say(page, 'What was different two weeks ago?'); await expect(page.locator('.turn .voice')).toHaveText('Nothing stood out then.'); await expect(card(page)).toHaveCount(0); await expect(page.getByRole('link', { name: 'Open that week' })).toHaveCount(0);
 });
 test('nothing of it stands on Track', async ({ page }) => { for (const at of ['track', 'track/time', 'track/body', 'track/money']) { await page.goto(`/?demo#/${at}`); await expect(page.locator('main h1, main h2').first()).toBeVisible(); await expect(page.getByText('What was different')).toHaveCount(0); } });
 /** For whoever wants to look: SHOTS=folder. As tall as the page, so that the bar lies over nothing. */

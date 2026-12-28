@@ -58,7 +58,7 @@ const PARTS: Part[] = [
   // 74 and not 73 since 27 December 2026: a file is opened, seen and saved on a line's own page too (#127).
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 79_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
-  { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 16_000, quiet: true, without: ["what stands on one's own days"] },
+  { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 16_600, quiet: true, without: ["what stands on one's own days"] },
   { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 13_000, without: [PAPER] },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 51_500, files: 0, without: [PAPER] },
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 14_500 },

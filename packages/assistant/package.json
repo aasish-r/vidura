@@ -1,4 +1,4 @@
 { "name": "@vidura/assistant", "version": "0.0.0", "private": true, "type": "module", "sideEffects": false,
   "exports": { ".": "./src/index.ts", "./jobs": "./src/jobs.ts", "./relay": "./src/relay.ts", "./lines": "./src/lines.ts", "./care": "./src/care.ts",
-    "./phrase": "./src/phrase.ts", "./remind": "./src/remind.ts", "./could-be": "./src/could-be.ts", "./habit": "./src/habit.ts", "./counting": "./src/counting.ts", "./owing": "./src/owing.ts", "./says-when": "./src/says-when.ts", "./whom": "./src/whom.ts", "./work-hours": "./src/work-hours.ts", "./shelf-said": "./src/shelf-said.ts", "./one-road": "./src/one-road.ts", "./acting": "./src/acting.ts" },
+    "./phrase": "./src/phrase.ts", "./remind": "./src/remind.ts", "./could-be": "./src/could-be.ts", "./habit": "./src/habit.ts", "./counting": "./src/counting.ts", "./owing": "./src/owing.ts", "./says-when": "./src/says-when.ts", "./whom": "./src/whom.ts", "./work-hours": "./src/work-hours.ts", "./shelf-said": "./src/shelf-said.ts", "./one-road": "./src/one-road.ts", "./acting": "./src/acting.ts", "./typed": "./src/typed.ts" },
   "dependencies": { "@vidura/core": "*" } }

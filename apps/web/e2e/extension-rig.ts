@@ -9,6 +9,7 @@ import { type BrowserContext, chromium, expect, type Page, test as base, type Wo
 import { build } from '../../extension/build.ts';
 import { ID } from '../../extension/id.ts';
 import type { Look } from './playwright.config.ts';
+import { withEar } from './errors.ts';
 import { site } from './site.ts';
 
 const HOME = 'http://localhost', DIST = path.resolve(import.meta.dirname, '../dist'), WHO = 'a-name-made-by-chance';
@@ -32,7 +33,7 @@ export const test = base.extend<{ look: Look; rig: Rig }>({
     const folder = mkdtempSync(path.join(tmpdir(), 'extension-')), web = http.createServer((q, r) => { if (q.url === '/to-pull') { r.writeHead(302, { location: 'http://pull.example/sent' }).end(); return; } r.writeHead(200, { 'content-type': 'text/html' }).end(q.url === '/film' ? FILM : '<title>secret title</title>x'); }); await new Promise<void>((y) => { web.listen(0, '127.0.0.1', y); });
     const ours = await site(DIST); await build(folder, ours.at);
     const seen = await screen(), c = await chromium.launchPersistentContext('', { channel: 'chromium', headless: false, ...(seen.at ? { env: { ...process.env as Record<string, string>, DISPLAY: seen.at } } : {}), args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`, sites((web.address() as AddressInfo).port), '--autoplay-policy=no-user-gesture-required'] });
-    const sw = async () => c.serviceWorkers()[0] ?? await c.waitForEvent('serviceworker'); await sw(); const home = c.pages()[0]; await home.goto(`${ours.at}/fresh`); const began = Date.now(); let moved = 0;
+    const sw = async () => c.serviceWorkers()[0] ?? await c.waitForEvent('serviceworker'); await sw(); await withEar(c, 'yes'); const home = c.pages()[0]; await home.goto(`${ours.at}/fresh`); const began = Date.now(); let moved = 0;
     const all = async () => (await sw()).evaluate(() => chrome.storage.local.get(null));
     await use({
       c, sw, home, passed: () => Date.now() - began + moved,

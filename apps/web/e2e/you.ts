@@ -31,7 +31,6 @@ export const YOU: Shot[] = [
   { name: 'WentWrong', moment: 'counted', at: '#/you', act: async (p) => { await p.getByRole('button', { name: 'Tell us what went wrong' }).click(); await p.locator('textarea[name=words]').fill('It put the bank on Friday, and Kiran said Thursday'); await p.getByRole('button', { name: 'Show me what goes' }).click(); await p.getByRole('button', { name: 'Send it' }).scrollIntoViewIfNeeded(); } },
   { name: 'TellMakers', moment: 'counted', at: '#/leaves', act: async (p) => { await p.getByRole('textbox', { name: /^You see everything before it goes/ }).fill('Kiran and I want one shopping list. Call me on 98450 12345'); await p.getByRole('button', { name: 'Show me what goes' }).click(); await p.getByRole('button', { name: 'Send it' }).scrollIntoViewIfNeeded(); } },
   { name: 'Can', act: (p) => say(p, 'What can you do?') },
-  { name: 'Everything', act: (p) => say(p, 'Give me everything') },
   { name: 'Forget', act: (p) => say(p, 'Forget everything') },
   { name: 'NewNotes', own: true, at: '#/notes' },
   { name: 'NewYou', own: true, at: '#/you' },

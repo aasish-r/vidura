@@ -59,7 +59,7 @@ const NO_ENTRY = /^(?:never ?mind|nothing|yes|no(?:pe|thing)?|nah|nahi+n?|haa?n?
 /** "Kept." and nothing else: what was kept, and where? The words themselves are the row then, as with every other entry, and lead to where they stand (#182 D).
  *  Not beside a heavy word, where less is said, and not for "never mind", which is no entry. */
 function inNotes(c: Ctx, h: Happening, r: Reply, v: Voice): Row[] | undefined {
-  if ((r.state !== 'done' && r.state !== 'kept') || r.near || r.waits || r.shows || !h.text || h.by !== c.w.me || !onlyWords(c, h)) return undefined;
+  if ((r.state !== 'done' && r.state !== 'kept') || r.waits || r.shows || !h.text || h.by !== c.w.me || !onlyWords(c, h)) return undefined;
   const bare = (x: string) => x.replace(/[^\p{L}\p{M}]+/gu, ' ').trim(), line = bare(r.line ?? ''); if (line !== bare(say('kept', {}, v)) && line !== bare(say('kept', {}, { ...v, address: '' }))) return undefined;
   return NO_ENTRY.test(h.text.trim()) ? undefined : [{ id: h.id, name: h.text, right: L.where.notes, go: { to: 'said', id: h.id } }];
 }
@@ -75,7 +75,7 @@ export function doubtOf(c: Ctx, id: Id): Turn | undefined {
   return { ...asks, said: d.marks.map((m) => m.text).join(''), doubt: { marks: d.marks }, question: { text: say('doubtWaits', {}, v), options: [{ key: 'go', label: say('noGoOn', {}, v) }, { key: 'seal', label: say(d.seals ? 'yesSeal' : 'yesLeaveOut', {}, v) }] } };
 }
 const hasHour = (r: Rec): boolean => isThing(r) ? !!r.rule?.at : r.state === 'planned' && !!r.when.start;
-const MAY_GO = { ask: 'mayGo', what: 'mayGoWhat', gets: 'mayGoGets', who: 'mayGoWho', more: 'mayGoMore', without: 'mayGoWithout', yes: 'mayGoYes', no: 'mayGoNo' } as const, ALONE = { task: 'makeTask', works: 'thisWorks', try: 'worksHere', invite: 'needInvite', have: 'haveInvite' } as const;
+const MAY_GO = { ask: 'mayGo', what: 'mayGoWhat', gets: 'mayGoGets', who: 'mayGoWho', more: 'mayGoMore', without: 'mayGoWithout', yes: 'mayGoYes', no: 'mayGoNo' } as const, ALONE = { task: 'makeTask', invite: 'needInvite', have: 'haveInvite' } as const;
 /** All of it in the language the sentence was said in, or all of it in English: the same rule as for its line. */
 const words = <K extends string>(h: Happening, keys: Record<K, string>): Record<K, string> => { const v = { ...voiceFor('', h.text ?? '') }; return Object.fromEntries(Object.entries(keys).map(([k, line]) => [k, say(line as 'mayGo', {}, v)])) as Record<K, string>; };
 /** Did this answer set up the first medicine there is? One more hour of the same is none, and neither is one after another that was stopped since. */
@@ -106,11 +106,11 @@ export function turnOf(c: Ctx, h: Happening): Turn {
     ...(r.medicines && r.state === 'asking' ? { medicines: { rows: r.medicines, today: c.today, people: [...c.s.things('person')].filter((p) => p.id !== c.w.me && !!p.name).map((p) => ({ id: p.id, name: p.name })) } } : {}),
     ...((p) => (p ? { where: { place: p, why: L.whyPlace } } : {}))(r.state === 'asking' && !r.chosen && c.place.kind === 'phone' && r.question?.options.some((o) => o.key === 'here') ? c.s.witnessedBy(h.id).flatMap((x) => (isThing(x) || !x.byPlace ? [] : [x.byPlace.place]))[0] : undefined),
     ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: could(c) } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && (!back || r.look || r.shows.view === 'ahead') && !lookGone(c, r) ? { shows: r.shows } : {}), ...(r.fit && !r.look && !back && r.state === 'done' && madeBy(c, h.id).some((x) => isThing(x) && x.role === 'task' && x.state === 'open' && !!x.due && !!x.minutes && !c.s.touching(x.id).some((y) => y.thing === x.id && y.state === 'planned' && !!y.when.start)) ? { fits: say('seeFit', {}, own) } : {}),
-    ...((x) => (x?.length ? { from: x } : {}))(r.from && c.groups?.from(r.from)), ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(hushed(h) ? { apart: true as const } : {}), ...(r.near && r.state === 'kept' ? { near: say('careNear', {}, voiceFor('')) } : {}), ...(rings(c) && r.question?.rings && !told && !r.chosen && r.state === 'asking' ? { mayRing: true as const } : {}), ...(mute === 'no' || (told && silence(c) === 'no' && r.state === 'asking') ? { ringsOff: true as const } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits, ...(r.state === 'kept' ? r.waits === 'unasked' ? { mayGo: words(h, MAY_GO) } : { alone: spared(words(h, ALONE), h.text ?? ''), ...(r.asksDose ? { noTask: true as const } : {}) } : {}) } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
+    ...((x) => (x?.length ? { from: x } : {}))(r.from && c.groups?.from(r.from)), ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(hushed(h) ? { apart: true as const } : {}), ...(rings(c) && r.question?.rings && !told && !r.chosen && r.state === 'asking' ? { mayRing: true as const } : {}), ...(mute === 'no' || (told && silence(c) === 'no' && r.state === 'asking') ? { ringsOff: true as const } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits, ...(r.state === 'kept' ? r.waits === 'unasked' ? { mayGo: words(h, MAY_GO) } : { alone: spared(words(h, ALONE), h.text ?? ''), ...(r.asksDose ? { noTask: true as const } : {}) } : {}) } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
   };
 }
-/** "Lunch 400" under "340 for lunch" is taken for a wrong answer. So no example stands under a sentence with a number in it. */
-const spared = ({ try: example, task, ...rest }: Record<keyof typeof ALONE, string>, said: string) => ({ ...rest, ...(couldBeTask(said) ? { task } : {}), ...(/\p{N}/u.test(said) ? {} : { try: example }) });
+/** Only what may be something to do has the button that makes it a task. */
+const spared = ({ task, ...rest }: Record<keyof typeof ALONE, string>, said: string) => ({ ...rest, ...(couldBeTask(said) ? { task } : {}) });
 /** What one could say. */
 function could(c: Ctx): { title: string; say: string[] }[] {
   return EXAMPLES.can.map((g) => ({ ...g, say: suggest(c, g.say) })).filter((g) => g.say.length);
@@ -138,7 +138,7 @@ export function foundRow(c: Ctx, r: Rec): Row {
 /** What a person could say now. In the first weeks only what can be answered: a choice needs a yes to the model and a week with something in it. */
 function ours(c: Ctx, hour: string): string[] {
   const evening = hour >= '19:00', full = c.s.between(c.today, addDays(c.today, 6)).filter((h) => h.act === 'do' && h.state === 'planned').length >= 6;
-  return suggest(c, evening ? EXAMPLES.evening : EXAMPLES.day, evening ? EXAMPLES.alone.evening : []).map((x) => /^Should/.test(x) && full && young(c) ? L.first.fridayOff : x);
+  return suggest(c, evening && (c.model === 'yes' || c.model === 'ask') ? EXAMPLES.evening : EXAMPLES.day).map((x) => /^Should/.test(x) && full && young(c) ? L.first.fridayOff : x);
 }
 const young = (c: Ctx): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day < addDays(c.today, -14)) return false; return true; };
 
@@ -150,16 +150,16 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
   },
   turn(c, { id }) { const h = c.s.get(id), d = h ? undefined : doubtOf(c, id); if (d) return d; return h && !isThing(h) ? turnOf(c, h) : { id, said: '', at: '', state: 'kept', became: [] }; },
   couldSay(c, { here }) {
-    const hour = c.now.slice(11), notes = suggest(c, EXAMPLES.notes, EXAMPLES.alone.notes), first = !!c.s.haps().next().done, on = (go: Go | undefined): { hint: string; could: string[] } => {
+    const hour = c.now.slice(11), notes = suggest(c, EXAMPLES.notes), first = !!c.s.haps().next().done, on = (go: Go | undefined): { hint: string; could: string[] } => {
       switch (go?.to) {
         case 'turn': { const r = replyOf(c.s.get(go.id) as Happening | undefined), of = r?.shows?.view === 'ahead' ? replyOf(c.s.get(r.shows.in.turn) as Happening | undefined) : undefined; return of?.look && !of.look.left && (!of.change || c.s.undone(of.change!)) ? { hint: L.hint[of.look.sure || of.look.way === 'no' ? 'look' : knowsNothing(c, of.look) ? 'promised' : of.look.told?.length ? 'moreTold' : 'look'], could: [] } : on(undefined); }
         case 'note': return { hint: L.hint.addNote, could: notes };
         case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: notes };
-        case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks, EXAMPLES.alone.tasks) };
-        case 'track': return { hint: go.add === 'new' || go.add === 'goal' || (!go.add && !(['line', 'goal'] as const).some((r) => c.s.things(r).some((t) => t.state !== 'dropped'))) ? L.hint.track : L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals'], EXAMPLES.alone[go.page ?? 'goals']) };
-        case 'entries': case 'haveOwe': return { hint: asHere(c, EXAMPLES.money[0]), could: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) };
-        case 'health': return { hint: L.hint.any, could: suggest(c, EXAMPLES.body, EXAMPLES.alone.body) };
-        case 'week': return { hint: c.model === 'yes' ? L.hint.week : EXAMPLES.alone.week[0], could: suggest(c, EXAMPLES.week, EXAMPLES.alone.week) };
+        case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks) };
+        case 'track': return { hint: go.add === 'new' || go.add === 'goal' || (!go.add && !(['line', 'goal'] as const).some((r) => c.s.things(r).some((t) => t.state !== 'dropped'))) ? L.hint.track : L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals']) };
+        case 'entries': case 'haveOwe': return { hint: asHere(c, EXAMPLES.money[0]), could: suggest(c, EXAMPLES.money) };
+        case 'health': return { hint: L.hint.any, could: suggest(c, EXAMPLES.body) };
+        case 'week': return { hint: c.model === 'yes' || c.model === 'ask' ? L.hint.week : L.hint.any, could: suggest(c, EXAMPLES.week) };
         case 'known': case 'card': case 'fact': case 'you': return { hint: L.hint.any, could: suggest(c, EXAMPLES.you) };
         default: return first ? c.s.find('address') ? { hint: L.hint.begin, could: [] } : { hint: L.hint.any, could: [] } : { hint: L.hint.any, could: ours(c, hour) };
       }

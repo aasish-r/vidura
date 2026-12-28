@@ -31,9 +31,10 @@ export type Ear = 'yes' | 'asks' | 'nobody';
 export const withEar = (context: BrowserContext, ear: Ear): Promise<unknown> => (ear === 'nobody' ? Promise.resolve() : context.addInitScript((how) => {
   const W = globalThis.Worker; globalThis.Worker = class extends W { constructor(at: string | URL, o?: WorkerOptions) { super(at, o?.name === 'engine' ? { ...o, name: how === 'asks' ? 'engine ear?' : 'engine ear' } : o); } };
 }, ear));
-export const test = base.extend<{ uncaught: undefined; ear: Ear }>({
+export const test = base.extend<{ uncaught: undefined; heard: undefined; ear: Ear }>({
   ear: ['yes', { option: true }],
-  uncaught: [async ({ context, browserName, ear }, use) => { await withEar(context, ear); const wrong = listen(context); if (browserName === 'webkit') opensAgain(context); await use(undefined); expect(wrong, 'no error that nobody caught').toEqual([]); }, { auto: true }],
+  heard: [async ({ context, ear }, use) => { await withEar(context, ear); await use(undefined); }, { auto: true }],
+  uncaught: [async ({ context, browserName }, use) => { const wrong = listen(context); if (browserName === 'webkit') opensAgain(context); await use(undefined); expect(wrong, 'no error that nobody caught').toEqual([]); }, { auto: true }],
 });
 /** Leaves the app for a page without any script, so that the next address is opened from nothing. Not through `about:blank`: from there WebKit changes its process because of our
  *  Cross-Origin-Opener-Policy, and on a busy machine it then loses the answer to the first request and waits for ever (8 of 100 openings in a row of twelve, none without that header, none this way). */

@@ -1,7 +1,7 @@
 // The one question about what was tapped on Track (#184). It is fetched when somebody asks for it.
-// What was typed becomes the person's own sentence, "Weight 72 kg". The device reads it alone, and it has an answer, an Undo and a place in the history like every other. Nothing is kept before it.
+// What was typed becomes the person's own sentence, "Weight 72 kg", with its fields beside it. So nobody has to read it, the AI included, and it has an answer, an Undo and a place in the history like every other. Nothing is kept before it.
 import { useSignal } from '@preact/signals';
-import type { Go, Out } from '@vidura/engine';
+import type { Go, Out, Typed } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Button, Field, Voice } from '../../parts/words.tsx';
@@ -50,12 +50,16 @@ export const few = (typed: string): string | undefined => { const s = typed.trim
 
 function Question({ of, at, asks }: { of: Kind; at: At; asks: Out<'track'>['asks'] }) {
   const n = useSignal(''), what = useSignal(''), by = useSignal(''), wrong = useSignal<{ n?: string; what?: string }>({});
-  const say = (words: string) => send(words, at, false, true);
+  const say = (words: string, typed: Typed) => send(words, at, false, true, typed);
   const needs = (such: string, x?: string) => { const sum = figure(n.value), word = x === undefined ? '' : few(what.value); wrong.value = { ...(x !== undefined && !word ? { what: B.word.replace('{x}', x) } : {}), ...(sum ? {} : { n: B.figure.replace('{n}', such) }) }; return sum && word !== undefined ? { sum, word } : undefined; };
   const keep = (e: Event) => {
     e.preventDefault(); const money = of === 'spending' ? needs('400', 'lunch') : of === 'savings' ? needs('60000', 'trip') : needs(of === 'weight' ? (asks.weight === 'lb' ? '160' : '72') : '7'); if (!money) return;
     if (of === 'sleep' && Number(money.sum) > 24) { wrong.value = { n: B.figure.replace('{n}', '7') }; return; }
-    say(of === 'weight' ? `Weight ${money.sum} ${asks.weight}` : of === 'sleep' ? `Slept ${money.sum} hours` : of === 'spending' ? `Paid ${money.sum} for ${money.word}` : `Save ${money.sum} for ${money.word}${by.value && ` by ${by.value}`}`);
+    const { sum, word } = money, n = Number(sum), month = asks.months.indexOf(by.value) + 1;
+    if (of === 'weight') say(`Weight ${sum} ${asks.weight}`, { is: 'weight', n, unit: asks.weight });
+    else if (of === 'sleep') say(`Slept ${sum} hours`, { is: 'sleep', n, unit: 'hours' });
+    else if (of === 'spending') say(`Paid ${sum} for ${word}`, { is: 'spending', what: word, sum });
+    else say(`Save ${sum} for ${word}${by.value && ` by ${by.value}`}`, { is: 'savings', what: word, sum, ...(month ? { by: month } : {}) });
   };
   const sum = (label: string, unit: string, before = false) => <div class={before ? 'begin-sum before' : 'begin-sum'}><Field label={label} {...(of === 'weight' || of === 'sleep' ? { 'data-lead': true } : {})} name="figure" value={n.value} {...(wrong.value.n ? { wrong: wrong.value.n } : {})} inputMode="decimal" autocomplete="off" onInput={(e) => { n.value = e.currentTarget.value; }} /><span class="unit" aria-hidden="true">{unit}</span></div>;
   const { ask, why } = B[of], word = (label: string) => <Field label={label} data-lead name="what" value={what.value} {...(wrong.value.what ? { wrong: wrong.value.what } : {})} autocomplete="off" maxLength={40} onInput={(e) => { what.value = e.currentTarget.value; }} />;
@@ -64,8 +68,8 @@ function Question({ of, at, asks }: { of: Kind; at: At; asks: Out<'track'>['asks
       {/* Where something is typed the field is where one arrives, and it is heard with the question. Elsewhere it is the question itself. */}
       {of === 'exercise' || of === 'headaches' ? <Voice heading>{ask}</Voice> : <h1 class="voice" id="asked">{ask}</h1>}
       <p class="second">{why} {B.until}</p>
-      {of === 'exercise' ? <ul role="list" class="begin-with">{B.exercise.ways.map((x) => <li key={x}><Button onClick={() => say(`Count my ${x.toLowerCase()}`)}>{x}</Button></li>)}</ul>
-        : of === 'headaches' ? <ul role="list" class="begin-with">{(['today', 'yesterday', 'before'] as const).map((x) => <li key={x}><Button onClick={() => say(x === 'before' ? 'Count my headaches' : `Count my headaches, the last one ${x}`)}>{B.headaches[x]}</Button></li>)}</ul>
+      {of === 'exercise' ? <ul role="list" class="begin-with">{B.exercise.ways.map((x) => <li key={x}><Button onClick={() => say(`Count my ${x.toLowerCase()}`, { is: 'count', what: x })}>{x}</Button></li>)}</ul>
+        : of === 'headaches' ? <ul role="list" class="begin-with">{(['today', 'yesterday', 'before'] as const).map((x) => <li key={x}><Button onClick={() => say(x === 'before' ? 'Count my headaches' : `Count my headaches, the last one ${x}`, { is: 'count', what: B.of.headaches, ...(x === 'before' ? {} : { last: x }) })}>{B.headaches[x]}</Button></li>)}</ul>
         : <form class="begin-form" aria-labelledby="asked" onSubmit={keep} noValidate>
             {of === 'spending' ? <>{word(B.spending.what)}{sum(B.spending.sum, asks.money, true)}</> : of === 'savings' ? <>{word(B.savings.what)}{sum(B.savings.sum, asks.money, true)}<label class="field"><span>{B.savings.by}</span><select name="by" value={by.value} onChange={(e) => { by.value = e.currentTarget.value; }}><option value="">{B.savings.open}</option>{asks.months.map((m) => <option key={m} value={m}>{m}</option>)}</select></label></> : sum(of === 'weight' ? `${B.of.weight}, ${asks.weight}` : `${B.of.sleep}, ${B.sleep.hours}`, of === 'weight' ? asks.weight : B.sleep.hours)}
             <Button type="submit" look="main">{B.keep}</Button>

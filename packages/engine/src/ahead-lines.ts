@@ -67,7 +67,7 @@ const T = {
   freeDay: 'Nothing on {d}', sayHours: 'Say how long it takes, like “It takes 10 hours”.', sayWork: 'Say it like “I work Monday to Friday, 10 to 6”.',
   goneHours: 'Your hours of work are taken back.',
   already: 'That is in your plan already.',
-  blank: 'I know of nothing else in these days yet. What else have you promised?',
+  blank: 'I know of nothing else in these days yet. What else have you promised?', noMore: 'Nothing else',
   notTaken: 'I did not count {x}.',
   howLong: 'How long does it take?',
   howLongIs: 'How long does {x} take?',
@@ -95,9 +95,6 @@ const T = {
   stay1: 'Keep {x} on {d}', drop: 'Leave out {x}',
   offer: 'With {d}', home: 'Outside work hours',
   kept: 'Kept. Your plan has changed.', nothing: 'Nothing was added.',
-  puzzled: 'I did not understand that, so the picture stays as it is. “It takes 10 hours” I would understand.',
-  elsewhere: '{x} stands on {d}. Here I can leave it there or let it move, and the picture stays as it is.',
-  fixedStays: '{x} is fixed, so it stays where it is anyway.',
   seen: 'That is in the picture now.',
 };
 export type Key = keyof typeof T;

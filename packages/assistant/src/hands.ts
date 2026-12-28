@@ -100,6 +100,8 @@ export interface FocusSaid { do: 'begin' | 'end' | 'more' | 'spent'; name?: stri
 /** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. */
 export interface Standing { names: string[]; repeats: boolean; first?: Day; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
 export interface Hands {
+  /** It is said on the page of a look ahead at one new thing, and nothing else was told there yet. */
+  onLook?: true;
   /** What the one reader is given from the records, and what each sign stands for (#192). Only where that road is on. */
   road?(): Promise<OnRoad>;
   /** The apps that were seen on this phone. They stay on the device: no job may take them. */
@@ -157,7 +159,7 @@ export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetE
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
-  near?: true;                   // kept and not read, and a word of dying stands in it: the way to the care page is shown beside it
+  takes?: number;                // so many minutes is what the thing takes that they look at (`Hands.onLook`)
   abroad?: true;                 // said in another language while Vidura works in English: the line is whole, and nothing is put beside it (#183)
   same?: Id;                     // a correction that said what stands there already: what it was about
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';

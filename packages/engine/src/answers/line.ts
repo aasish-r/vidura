@@ -23,6 +23,9 @@ import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest
 import { entryPage, paidFor, paidOn } from './paid.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 
+/** Sentences for a page that has nothing yet, or no list at all. */
+const couldSay = (c: Ctx, all: string[]): { examples?: string[] } => { const examples = suggest(c, all); return examples.length ? { examples } : {}; };
+
 // ---- a line
 
 /** On how many days there is something. For a line that adds up, `standing` counts this month only. */
@@ -195,7 +198,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     return {
       title: t ? lineName(c, t) : M.everyEntry, ...(goalId ? {} : { month: label(now) }), ...(said ? { line: said } : {}), groups: days.map((d) => ({ title: goalId || d.slice(0, 7) !== now ? c.f.day(d, { long: true, from: c.today }) : `${weekday(d)} ${+d.slice(8)}`, rows: hs.filter((h) => h.when.day === d).map(row) })),
       months: all.slice(0, 24).map((m) => ({ key: m, label: label(m) })), ...(before ? { before } : {}), ...(after ? { after } : {}), ...(open ? { uncovered: open } : {}),
-      ...(all.length < 2 && !n && !goalId ? { examples: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) } : {}), foot: [n ? '' : goalId ? M.nothingServes : M.noEntries, s.other.size && !own && !goalId ? M.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', M.counted(mailed)].filter(Boolean).join(' '),
+      ...(all.length < 2 && !n && !goalId ? couldSay(c, EXAMPLES.money) : {}), foot: [n ? '' : goalId ? M.nothingServes : M.noEntries, s.other.size && !own && !goalId ? M.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', M.counted(mailed)].filter(Boolean).join(' '),
     };
   },
 
@@ -219,7 +222,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
       ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
       medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const when = said(t) ?? t.text, n = c.medicines === 'still' && when ? `${when}. ${L.medicines.noRing}` : when; return { id: t.id, name: t.name, dose: true as const, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [labPages(c)?.paperNote(c, t) ?? (t.made && long(c, livedOn(c.w, t.made))), kind(t)].filter(Boolean).join(', '), ...(labPages(c)?.paperNote(c, t) ? { go: { to: 'line' as const, id: t.id } } : {}) })),
-      coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, examples: suggest(c, EXAMPLES.body, EXAMPLES.alone.body) }),
+      coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, ...couldSay(c, EXAMPLES.body) }),
     };
   },
 };

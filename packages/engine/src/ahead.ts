@@ -124,6 +124,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   const w = l.wants[0], timed = l.wants.length === 1 && !w.at && !no, g = timed && w.guessed ? tookBefore(c.s, w.name) : undefined, held = no ? [] : a.held.filter((h) => !h.home).map((h) => use(h.id, h.name)), apart = no ? [] : a.held.filter((h) => h.home).map((h) => use(h.id, h.name)), none = no ? [] : a.uncounted.filter((n) => !open.some((x) => x.text === n)).slice(0, 3);
   for (const n of none) { const t = [...c.s.things('task')].find((x) => x.name === n); if (t) names.add(t.id); }
   const chips: AheadOut['chips'] = [], chip = (key: string, label: string, on: boolean) => { if (!chips.some((x) => x.key === key)) chips.push({ key, label, on }); };
+  if (blank && !a.fresh.some((f) => f.unknown)) chip('sure', say('noMore'), false);
   if (l.way === 'asked' && !unknown) {
     // Something at an hour of its own: the nearest hour at which nothing has to give way.
     const hour = l.wants.length === 1 && w.at?.length === 1 && !w.off ? w.at[0] : undefined, near = hour && (a.clash.length || l.first) ? l.first ? hour.start : nearest(c, l, hour) : undefined; if (near) { const y = heard(w).replace(/[“”]/g, ''); chip(`at:${near}`, near.slice(0, 10) === (l.first ?? hour!.start).slice(0, 10) ? say('giveAt', { x: cap(y), a: clock(near) }) : say('giveOn', { x: cap(y), d: say.day(near.slice(0, 10) as Day, true), a: clock(near) }), !!l.first); }
@@ -235,6 +236,12 @@ export function choose(o: Pen, id: Id, key: string): Done {
   }
   const next = tapped(l, key); if (!next) return { ok: false, ...(key.startsWith('hours') ? { line: say('hoursBad') } : {}) };
   const { line: _, ...plain } = r; o.write(id, { ...plain, look: inOrder(c, id, l, next) }); return { ok: true };
+}
+
+/** What was said on the page of a look is about the look itself: how long the new thing takes, or the answer to what else there is, in the words of its own button. Then it is as if it had been tapped. */
+export function toldOfIt(o: Pen, of: Id, text: string, minutes: number | undefined, r: Reply): Reply | undefined {
+  const x = lookAt(o.ctx(), of), none = !!x && text.trim().replace(/[.!]$/, '').toLowerCase() === x.say('noMore').toLowerCase(); if (!x || !(minutes || none)) return undefined;
+  const d = choose(o, of, none ? 'sure' : `hours:${minutes! / 60}`), { line: _, ...rest } = r; return { ...rest, state: 'done', shows: { view: 'ahead', in: { turn: of } }, ...(none && d.ok ? {} : { line: x.say(d.ok ? 'seen' : 'hoursBad') }) };
 }
 
 export { beside } from './look-told.ts';

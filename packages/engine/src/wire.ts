@@ -2,6 +2,7 @@
 import type { OwnLock } from './own-lock.ts';
 import { canon, type Id } from '@vidura/core';
 import type { Command, Engine, Go, Status, Turn, ViewName } from './api.ts';
+import type { Typed } from '@vidura/assistant/typed';
 import type { KeyStep } from './keys.ts';
 import type { GroupStep } from './views/groups.ts';
 import type { Bytes, Fact } from './phone.ts';
@@ -35,7 +36,7 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   sqlite?: true }
 export type Ask =
   | { k: 'watch'; n: number; view: ViewName; input: unknown } | { k: 'status'; n: number } | { k: 'agenda'; n: number } | { k: 'news'; n: number } | { k: 'stop'; n: number }
-  | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id }
+  | { k: 'once'; n: number; view: ViewName; input: unknown } | { k: 'run'; n: number; c: Command } | { k: 'say'; n: number; text: string; here?: Go; id?: Id; typed?: Typed }
   | { k: 'take'; n: number; facts: Fact[]; files: [string, Bytes | null][] }
   | { k: 'groups'; n: number; s: GroupStep } | { k: 'keys'; n: number; s: KeyStep } | { k: 'seed'; n: number; seed: Uint8Array | null; failed?: true | 'cancelled'; lock?: 'yes' | 'no' | 'none' }
   | { k: 'sqlite'; module?: WebAssembly.Module } | { k: 'open'; with: Start } | { k: 'front'; at: number } | { k: 'away' };
@@ -123,7 +124,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
     run: (c) => ask((k) => ({ k: 'run', n: k, c })),
     keys: (s) => ask((k) => ({ k: 'keys', n: k, s })),
     groups: (s) => ask((k) => ({ k: 'groups', n: k, s })),
-    say: (text, here, onStep, id) => ask((k) => ({ k: 'say', n: k, text, ...(here ? { here } : {}), ...(id ? { id } : {}) }), onStep),
+    say: (text, here, onStep, id, typed) => ask((k) => ({ k: 'say', n: k, text, ...(here ? { here } : {}), ...(id ? { id } : {}), ...(typed ? { typed } : {}) }), onStep),
   };
 }
 
@@ -159,7 +160,7 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
     else if (m.k === 'keys') answer(m.n, engine.keys(m.s));
     else if (m.k === 'groups') answer(m.n, engine.groups(m.s));
     else if (m.k === 'take') { const files = new Map(m.files); answer(m.n, engine.take(m.facts, async (id) => files.get(id) ?? null)); }
-    else answer(m.n, engine.say(m.text, m.here, (turn) => tell({ k: 'step', n: m.n, turn }), m.id));
+    else answer(m.n, engine.say(m.text, m.here, (turn) => tell({ k: 'step', n: m.n, turn }), m.id, m.typed));
   };
   port.addEventListener('message', (e) => { hear(e.data as Ask); }); port.start?.();
   return {

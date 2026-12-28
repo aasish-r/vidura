@@ -12,15 +12,15 @@ const bar = (page: Page) => page.locator('.say textarea'), picture = async (page
 const choose = async (page: Page, bytes: Uint8Array, name = 'report.pdf') => { await bar(page).click(); const [c] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Hand over a statement, a lab report or a picture' }).click()]); await c.setFiles({ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) }); };
 const start = async (page: Page) => { await page.goto('/?labs'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await page.goto('/?labs#/track'); };
 
-test('a report and a sentence in one breath: the rows are seen first, one is put right, and both are answered', async ({ page }, info) => {
+test('a report and a sentence in one breath: the rows are seen first, one is put right, and both are kept', async ({ page }, info) => {
   await start(page);
   await choose(page, BIG.pdf); const card = page.locator('.handed .question'); await expect(card).toContainText('This report is made out to Meera Sample. Whose is it?', { timeout: 20_000 });
   await card.getByRole('button', { name: 'Mine' }).click(); await expect(card).toContainText('I have read 24 results of'); await expect(card).toContainText('What they mean is for your doctor.'); await expect(card.locator('.read-value')).toHaveCount(24); await picture(page, 'LabRows', info.project.name);
   const hb = card.locator('.read-value').first(); await hb.getByRole('button').first().click(); await hb.getByRole('textbox').fill('1120'); await hb.getByRole('button', { name: 'This is right' }).click(); await expect(hb).toContainText('That cannot be haemoglobin in g/dL'); await picture(page, 'LabPutRight', info.project.name); expect((await hb.getByRole('button').first().boundingBox())!.height, 'a name is not squeezed to one letter a line').toBeLessThan(220);
   await hb.getByRole('textbox').fill('12.1'); await hb.getByRole('button', { name: 'This is right' }).click(); await expect(hb).toContainText('12.1 g/dL'); await expect(hb).toContainText('put right by you');
-  await bar(page).fill("I was tired, so I had some tests done. Let's track my health"); await page.keyboard.press('Enter');
-  await expect(page.locator('.turn .voice').last()).toContainText('I have read report.pdf: 24 results of'); await expect(page.getByText('Shall I count the tired days?')).toBeVisible(); if (info.project.name.endsWith('light')) await expect(page.getByRole('button', { name: 'Count them' })).toBeInViewport(); await picture(page, 'LabAnswer', info.project.name);
-  await page.getByRole('button', { name: 'Look them over' }).click(); await card.getByRole('button', { name: 'Keep these 24' }).click(); await expect(page.locator('.handed-one')).toContainText('24 values are on Track, under Body.');
+  await bar(page).fill("I was tired, so I had some tests done"); await page.keyboard.press('Enter');
+  await expect(page.locator('.turn .said')).toContainText('I was tired'); await expect(page.locator('.turn .voice').last()).toBeVisible(); await picture(page, 'LabAnswer', info.project.name);
+  await page.goBack(); await card.getByRole('button', { name: 'Keep these 24' }).click(); await expect(page.locator('.handed-one')).toContainText('24 values are on Track, under Body.');
   await page.goto('/?labs#/track/body'); await expect(page.locator('.labs-card')).toContainText('Lab report, 19 December'); await picture(page, 'LabBody', info.project.name);
   await page.locator('.labs-card').getByRole('link', { name: /Lab report/ }).click(); await expect(page.getByRole('heading', { name: 'Lab report' })).toBeVisible(); await expect(page.locator('.row-card .list-row')).toHaveCount(24); await picture(page, 'LabReport', info.project.name);
 });

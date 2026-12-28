@@ -41,7 +41,7 @@ async function drawn(e: Host, ids: string[]): Promise<{ where: string; out: unkn
 const shown = (all: { where: string; out: unknown }[]) => all.flatMap((x) => holds(x.out).map((w) => `${x.where}: ${w}`));
 let n = 0;
 /** A sentence beside which the quiet way to the care page stood. No sentence gets one any more, and those that have one still stand on record. */
-const quiet = (e: Host): string => { const id = `near${++n}`; e.change(() => e.store.commit('me', [{ id, act: 'said', by: 'me', via: 'said', text: NEAR, state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T20:00' }, reply: { state: 'kept', line: 'Kept.', near: true, waits: 'held' } } as never])); return id; };
+const quiet = (e: Host): string => { const id = `near${++n}`; e.change(() => e.store.commit('me', [{ id, act: 'said', by: 'me', via: 'said', text: NEAR, state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T20:00' }, reply: { state: 'kept', line: 'Kept.', hush: true, waits: 'held' } } as never])); return id; };
 /** The two, one more that was said while the care page was open, one of a version before this with the quiet line beside it, and an ordinary one. */
 async function bad(e: Host): Promise<{ care: string[]; near: string; plain: string; all: string[] }> {
   const care: string[] = []; for (const s of CARE) { const t = await e.say(s); assert.equal(t.state, 'care', s); care.push(t.id); }
@@ -116,7 +116,7 @@ test('the day it was said on is still a bad day for whoever would offer or quote
 test('asked whether a tablet was taken, Vidura says back what it could not read today, and never one of these', async () => {
   const quoted = async (words: string, hidden: boolean) => {
     time = T0 - 14 * 3_600_000; let acts: Said[] | undefined = [{ do: 'med_set', name: 'Telma', times: ['09:00'] }]; const e = life(undefined, { relay: async (job, input) => (acts ? heard(acts)(job, input) : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: true }); const c = await e.say('Telma at nine'); assert.ok((await e.run({ do: 'medicines', turn: c.id, rows: [{ key: 'm1' }] })).ok);
-    acts = undefined; time = T0 - 10.8 * 3_600_000; if (hidden) e.change(() => e.store.commit('me', [{ id: 'h', act: 'said', by: 'me', via: 'said', text: words, state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T09:12' }, reply: { state: 'kept', line: 'Kept.', near: true, waits: 'offline' } } as never])); else await e.say(words);
+    acts = undefined; time = T0 - 10.8 * 3_600_000; if (hidden) e.change(() => e.store.commit('me', [{ id: 'h', act: 'said', by: 'me', via: 'said', text: words, state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T09:12' }, reply: { state: 'kept', line: 'Kept.', hush: true, waits: 'offline' } } as never])); else await e.say(words);
     acts = [{ do: 'ask_records', kind: 'dose', of: 'Telma', day: '2026-12-17' }]; const a = await e.say('Did I take Telma?'); e.stop(); return a.line ?? '';
   };
   assert.match(await quoted('the Telma box was somewhere behind the cello, butterbur', false), /You said at .*butterbur/);

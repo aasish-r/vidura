@@ -1,6 +1,6 @@
 // A sentence, from the first letter to the answer. The rule: it is on the screen at once, and it is never lost.
 import { signal } from '@preact/signals';
-import type { Go, Turn } from '@vidura/engine';
+import type { Go, Turn, Typed } from '@vidura/engine';
 import { act, engine, run, status } from '../engine.ts';
 import { COPY } from '../copy.ts';
 import { keep, leftBehind, readAll } from '../keep.ts';
@@ -11,7 +11,7 @@ import { allBack, DRAFT, draft, type Half, hearing, heardOut, putBack, sent, set
 import { beginning, greeted } from './first.ts';
 
 /** On its way to the engine. `id` is also the turn's id, so sending again after a crash files it once. */
-interface Sent { id: string; text: string; at: number; here?: Go }
+interface Sent { id: string; text: string; at: number; here?: Go; /** What stood in the fields of a form. */ typed?: Typed }
 
 /** Answers of this visit, by turn. Older ones come from the engine's `turn` view. */
 export const answers = signal<ReadonlyMap<string, Turn>>(new Map());
@@ -46,7 +46,7 @@ async function deliver(s: Sent, made = act()) {
   const e = await engine;
   // Whatever Ctrl+Z takes back is what the person did last. An answer that is only looked at again did nothing.
   const live = (t: Turn) => { show(t); if (t.change && t.state === 'done') made(t.change); };
-  const t = await e.say(s.text, s.here, live, s.id), at = place.value;
+  const t = await e.say(s.text, s.here, live, s.id, s.typed), at = place.value;
   live(t);
   // "What do you know about me?" is answered by a page. Nobody is taken there who has gone on to something else.
   if (opens(t.go) && at.to === 'turn' && at.id === t.id) go(t.go, { replace: true, stay: bar.held() });
@@ -76,11 +76,11 @@ function leave(s: Sent, away: Promise<void>) {
   deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
 }
 
-/** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. `instead`: the answer takes the place of this page. */
-export function send(text: string, here = asGo(place.value), stay = false, instead = place.value.to === 'turn') {
+/** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. `instead`: the answer takes the place of this page. `typed`: a form that says what it is. */
+export function send(text: string, here = asGo(place.value), stay = false, instead = place.value.to === 'turn', typed?: Typed) {
   const said = text.trim();
   if (!said) return;
-  const s: Sent = { id: crypto.randomUUID(), text: said, at: Date.now(), here }, away = keep(waitingAs(s), s);
+  const s: Sent = { id: crypto.randomUUID(), text: said, at: Date.now(), here, ...(typed ? { typed } : {}) }, away = keep(waitingAs(s), s);
   if (draft.value.trim() === said) sent(away);
   show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });
   go({ to: 'turn', id: s.id }, { replace: instead, stay });   // an answer takes the place of the answer it follows

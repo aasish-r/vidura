@@ -26,23 +26,23 @@ test('the app opens again, and with no connection', async ({ page, context, brow
   test.skip(browserName !== 'chromium', 'WebKit in Playwright cannot go offline with a service worker');
   await context.setOffline(true);
   await page.goto('/#/tasks/personal'); await page.reload(); await expect(ladder(page)).toBeVisible();
-  // The rules for reading a sentence are a file of their own, fetched after the first day. It is among the files that were kept.
-  await tell(page, 'Buy a broom by Friday'); await page.goto('/#/tasks/personal'); await expect(page.getByText('Buy a broom', { exact: true })).toBeVisible();
-  // So are the number words of India, which nobody has needed yet: the first such sentence of a life is said in the air.
-  await page.goto('/#/'); await tell(page, 'otp एकवीस पंचवीस सत्तर'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(page.locator('main').getByText('एकवीस')).toHaveCount(0);
+  // No AI can be asked now. The words are kept, and that is said; what never leaves is still told apart here.
+  await tell(page, 'Buy a broom by Friday'); await expect(page.locator('.turn .voice')).toHaveText('I keep your words and read them when I can ask the AI.'); await page.goto('/#/'); await tell(page, 'my card is 4111 1111 1111 1111'); await expect(page.getByText('4111')).toHaveCount(0);
   for (const name of ['/privacy', '/privacy.html']) { await page.goto(name); await expect(page.getByRole('heading', { name: 'What we cannot promise' })).toBeVisible(); }
   // An invite can be opened in a train. The app keeps it until there is a connection.
   await page.goto('/i#ABCDEFGHJK'); await page.getByRole('button', { name: 'I am 18 or over. Use my invite' }).click(); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
+  // The line is back, and what was said meanwhile is read by itself.
+  await context.setOffline(false); await page.goto('/#/tasks/personal'); await expect(page.getByText('Buy a broom', { exact: true })).toBeVisible({ timeout: 30_000 });
 });
 
-test('opened yesterday, and today with no connection: a sum said before anything else is there is read and answered', async ({ context, browserName }) => {
+test('opened yesterday, and today with no connection: what is said before anything else is there is kept with its day, and nothing is fetched for it', async ({ context, browserName }) => {
   test.skip(browserName !== 'chromium', 'WebKit in Playwright cannot go offline with a service worker');
   const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
     // The engine of the first visit lives a day earlier. What is kept for later is the file as it is.
     s.before(/assets\/worker-/, 'const real = Date.now.bind(Date); Date.now = () => real() - 86_400_000;\n'); const first = await context.newPage(); const loaded = first.waitForResponse(/assets\/worker-/); await first.goto(`${s.at}/`); await loaded; s.mend();
     await first.getByRole('button', { name: 'Madam', exact: true }).click(); await tell(first, 'Paid 340 at the canteen'); await first.evaluate(() => navigator.serviceWorker.ready); await first.close();
     await context.setOffline(true); const asked = s.asked.length, page = await context.newPage(); await page.goto(`${s.at}/`); await bar(page).fill('Paid 20 for tea'); await page.keyboard.press('Enter');
-    await expect(page.locator('.turn .voice').first()).toContainText('20'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(bar(page)).toHaveValue('');
+    await expect(page.locator('.turn .voice').first()).toHaveText('I keep your words and read them when I can ask the AI.'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(bar(page)).toHaveValue('');
     const on = async (day: string) => { await page.goto(`${s.at}/#/words/${day}`); return page.locator('main'); }, day = (n: number) => new Date(Date.now() + 19_800_000 - n * 86_400_000 - 4 * 3_600_000).toISOString().slice(0, 10);
     await expect(await on(day(0))).toContainText('Paid 20 for tea'); await expect(page.locator('main')).not.toContainText('canteen'); await expect(await on(day(1))).toContainText('Paid 340 at the canteen'); expect(s.asked.slice(asked).filter((f) => f !== '/sw.js'), 'nothing was fetched, but for the browser\'s own look for a newer version, which no test can hold back').toEqual([]);
   } finally { await context.setOffline(false); await s.close(); }
@@ -57,7 +57,7 @@ test('nothing for a later day is fetched while the first screen waits for its re
   const kept = await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(new URL(r.url).pathname); return all; });
   expect(kept).toContain('/'); expect(kept.some((f) => f.includes('pdf-thread')), 'a statement can be read with no connection').toBe(true);
   expect(kept.filter((f) => /example/.test(f))).toEqual([]); expect(kept.filter((f) => /assets\/reading-/.test(f)).length, 'the rules are there with no connection, and once').toBe(1);
-  for (const name of ['gate', 'days-said', 'dose-said', 'said-taken', 'right-one', 'which-days', 'nameless', 'answered', 'choices', 'papers', 'for-plan']) expect(kept.filter((f) => f.includes(`assets/${name}-`)).length, `what is fetched on demand is there with no connection: ${name}`).toBeGreaterThan(0);
+  for (const name of ['one-road', 'on-road', 'medicine-card', 'road-answers', 'look-up', 'answered', 'choices', 'papers']) expect(kept.filter((f) => f.includes(`assets/${name}-`)).length, `what is fetched on demand is there with no connection: ${name}`).toBeGreaterThan(0);
 });
 
 test('the two fonts of the first words are asked for by the page itself, once', async ({ page }) => {

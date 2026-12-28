@@ -12,7 +12,7 @@ The records, both kinds of rings, the marks and two devices that meet all keep t
 
 1. **Another day or hour, and no word that the one in the list changes, is a second thing.** What has no day or no hour yet still gets it, a word that changes something still changes it, and the very same again is no second one.
 2. **Where a move, a done or a drop fits two and nothing says which, the reader asks,** with the hours as buttons. The device cannot do this: whether "the one at 5" was said, only the reader knows.
-3. **The answer names the hour that is gone** ("Before, it was today at 17:00."), and beside a second one that the first stays. So a wrong reading is seen at once, and Undo puts the old hour back.
+3. **The answer names the hour that is gone** ("Before, it was today at 17:00."), but not where it already says that somebody else has not been told, and beside a second one that the first stays. So a wrong reading is seen at once, and Undo puts the old hour back.
 
 ## Weighed
 

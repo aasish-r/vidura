@@ -48,7 +48,7 @@ async function model(req) {
   const asked = await req.json(); heard.push(JSON.stringify(asked));
   if (mode === 'hangs') await new Promise((r) => { setTimeout(r, 20_000); });
   if (mode === 'busy') return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'later' } }, { status: 529 });
-  const what = JSON.stringify(asked.messages), choice = /costumes/.test(what), words = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim().replace(/^remind me to /i, '') ?? '', title = choice ? 'forty costumes' : /[Zz]ephyr/.test(what) ? 'Oil the gate' : words ? words[0].toUpperCase() + words.slice(1) : 'Something';
+  const what = JSON.stringify(asked.messages), choice = /costumes/.test(what), words = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim().replace(/^remind me to /i, '') ?? '', title = choice ? 'forty costumes' : /^zephyr/i.test(words) ? 'Oil the gate' : words ? words[0].toUpperCase() + words.slice(1) : 'Something';
   // What is said to a group has its answer from the same list as in the engine's tests.
   const day = /\d{4}-\d\d-\d\d/.exec(/now: [^\\]*/.exec(what)?.[0] ?? '')?.[0], next = day && new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10), raw = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '';
   const OWN = { 'Remind me to call the bank tomorrow at 6 pm': [{ do: 'task', what: 'Call the bank', day: next, time: '18:00' }], 'Remind me to take my BP tablet at 8 every night': [{ do: 'med_set', name: 'BP tablet', times: ['20:00'], every: 'day', medicine: 'yes' }], 'Forget everything': [{ do: 'forget' }] };

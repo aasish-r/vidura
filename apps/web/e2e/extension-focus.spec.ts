@@ -10,7 +10,7 @@ const ASK = new RegExp(`^chrome-extension://${ID}/ask.html`);
 test('our page stands before the site, goes on for five minutes to the very address, and back leads to where they were', async ({ rig }, info) => {
   const p = await begin(rig); await p.goto('http://pull.example/list?page=2#here').catch(() => {}); await expect(p).toHaveURL(ASK); await expect(p.getByRole('heading')).toHaveText('What pulled you here?'); await expect(p.locator('#about')).toHaveText('Meridian deck, 52 minutes to go');
   await p.setViewportSize({ width: 760, height: 476 }); await p.screenshot({ path: `pictures/${info.project.name}/FocusAskWeb.png` }); await p.emulateMedia({ colorScheme: 'dark' }); await p.screenshot({ path: `pictures/${info.project.name}/FocusAskWebDark.png` });
-  await p.getByRole('button', { name: 'Back to the deck' }).click(); await expect(p).toHaveURL('http://calm.example/');
+  await p.getByRole('button', { name: 'Back to the deck' }).click(); await expect(p).toHaveURL('http://calm.example/'); await p.waitForLoadState();
   await p.goto('http://pull.example/list?page=2#here').catch(() => {}); await expect(p).toHaveURL(ASK); await p.getByRole('button', { name: 'I got stuck' }).click(); await p.getByRole('textbox').fill('Waiting for Neha 🙃'); await p.getByRole('button', { name: 'Open Pull for 5 min' }).click(); await expect(p).toHaveURL('http://pull.example/list?page=2#here');
   await p.goto('http://calm.example/'); await p.goto('http://pull.example/other'); await wait(500); await expect(p, 'within the five minutes').toHaveURL('http://pull.example/other');
   await p.goto('http://chess.example/').catch(() => {}); await expect(p, 'another one is asked about').toHaveURL(ASK); await p.goto('http://calm.example/');

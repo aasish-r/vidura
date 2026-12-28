@@ -53,7 +53,8 @@ async function first(w, p, sentences = 1) {
 }
 /** The lock, from wherever somebody is offered it. `led`: Vidura itself offered it; otherwise they had to look for it. */
 async function lock(w, p) {
-  const led = await b(p, /^Lock it$/).isVisible().catch(() => false);
+  // The offer comes once the invite has been used, a moment after the answer.
+  const led = await b(p, /^Lock it$/).waitFor({ timeout: 5000 }).then(() => true, () => false);
   if (!led) {
     await w.tap(p, b(p, 'Day'), () => p.getByRole('link', { name: 'You and Vidura' }).waitFor()); await w.tap(p, p.getByRole('link', { name: 'You and Vidura' }), () => p.getByRole('link', { name: /^Your devices/ }).waitFor());
     await w.tap(p, p.getByRole('link', { name: /^Your devices/ }), () => b(p, /^Lock it$/).waitFor({ timeout: 30_000 }));

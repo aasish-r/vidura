@@ -56,6 +56,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [ ] F3. A sentence longer than 1,200 characters is cut before the AI gets it, and nobody is told.
 - [ ] F4. One recorded answer of the AI is stale (nr15 in `evals/assistant`), so one evaluation set judges nothing. A new recording costs money: the owner says yes first.
 - [ ] F5. Code that nothing reaches any more: the hour that is asked for (`Asks` on the day, `NoRing`), `option.care`, the patterns `inCash` and `theirDose`, `since-said`.
+- [ ] F6. Three things that tests are waiting for (`todo` in the engine's tests): "Right" tapped some minutes after the first hour of a course loses the dose of that day; a question of the AI about a reminder never rings; a sum to save for something without a last day is not on record until the day is said. A value of a lab that is told is kept as words when no report has that line.
 
 **Waits for the owner:** everything on a real phone, going online.
 

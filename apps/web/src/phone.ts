@@ -75,7 +75,9 @@ export async function allowRinging(): Promise<'yes' | 'no' | 'failed'> {
 /** Each time the page opens: is this browser still reached? A leave that was taken back is said, and one that only lost its way finds it again by itself. */
 async function stillRings(e: Engine): Promise<void> {
   const { reminders: r } = await phone; if (!r.reached || !r.reach || may === undefined || may === 'cannot') return; if (may !== 'yes') { await reached(e, null); return; }
-  const at = await r.reached() ?? await e.run({ do: 'ringHere' }).then((k) => (k.key ? r.reach!(new Uint8Array(k.key)) : null)); // Its maker gives it no place any more: then nothing comes here, and nothing may say that it does.
+  // With the server's key of today: a place that was made for another one stands there still, and nothing comes to it.
+  const { key } = await e.run({ do: 'ringHere' }), at = key ? await r.reach(new Uint8Array(key)) : await r.reached();
+  // Its maker gives it no place any more: then nothing comes here, and nothing may say that it does.
   await reached(e, at);
 }
 

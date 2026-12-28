@@ -52,10 +52,10 @@ function found(c: Ctx, q: DaysAbout, what: string): PlanRow[] {
   }
   for (const h of seen) if (!h.thing && (h.state === 'planned' || h.state === 'done') && !h.effects.some((e) => e.kind === 'moves') && fits(dayRow(c, h).name)) out.push({ ...row(c, h), ...(h.when.minutes && h.when.start ? { minutes: h.when.minutes } : {}) });
   // What is still to come goes first. What is over is told only where nothing is.
-  const ahead = out.filter((r) => !r.done && !r.over), past = out.filter((r) => r.over).slice(-1), done = out.filter((r) => r.done).slice(-1); return together(inOrder(q.named && out.some((r) => r.day && days(r.day)) ? out.filter((r) => r.day && days(r.day)) : q.ask === 'finished' ? [...ahead, ...(ahead.length ? [] : done.length ? done : past)] : ahead.length ? ahead : past));
+  const ahead = out.filter((r) => !r.done && !r.over), past = out.filter((r) => r.over).slice(-1), done = out.filter((r) => r.done).slice(-1); return together(c, inOrder(q.named && out.some((r) => r.day && days(r.day)) ? out.filter((r) => r.day && days(r.day)) : q.ask === 'finished' ? [...ahead, ...(ahead.length ? [] : done.length ? done : past)] : ahead.length ? ahead : past));
 }
-/** A trip that stands on each of its days is one trip. */
-function together(rs: PlanRow[]): PlanRow[] { const out: PlanRow[] = []; for (const r of rs) { const was = out.at(-1); if (was && !r.at && !was.at && !r.each && !r.last && r.day && was.name === r.name && addDays(was.end ?? was.day!, 1) === r.day) was.end = r.day; else out.push({ ...r }); } return out; }
+/** A trip that stands on each of its days is one trip. Two tasks of one name on two days are two. */
+function together(c: Ctx, rs: PlanRow[]): PlanRow[] { const out: PlanRow[] = []; for (const r of rs) { const was = out.at(-1); if (was && !r.at && !was.at && !r.each && !r.last && r.day && was.name === r.name && !c.s.find(r.id) && !c.s.find(was.id) && addDays(was.end ?? was.day!, 1) === r.day) was.end = r.day; else out.push({ ...r }); } return out; }
 const inOrder = (rs: PlanRow[]): PlanRow[] => rs.sort((a, b) => `${a.day ?? '9'}${a.at ?? ''}`.localeCompare(`${b.day ?? '9'}${b.at ?? ''}`));
 const isDoseThing = (c: Ctx, t: Thing): boolean => !!t.serves && c.s.find(t.serves)?.line?.unit === 'dose';
 /** A thing with the next day on which it stands, or with the last one where that is gone and nobody marked it. */

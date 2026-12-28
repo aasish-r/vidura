@@ -58,6 +58,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] F5. Code that nothing reached is out: the question for the hour of a medicine with its day and time (`pick-time.tsx`), the buttons that only the old reading made, `since-said.ts`, `theirDose`. The questions on the day and `NoRing` stay: the card of a medicine that waits uses them.
 - [ ] F7. `inCash` in `deeds.ts` still reads "in cash" from the sentence by a pattern, and is used. The AI should say it in a field of its own: a new version of `act`, to be recorded together with F4.
 - [x] F6. A question of the AI about a reminder rings once; a sum to save for something without a last day stands on record, and gets its day when it is said; a value of a lab that is told stands on its line.
+- [ ] F8. Two tasks of one name stay two ([229](decisions/229-two-of-one-name.md)). It is built, and the real AI has not been asked yet: `evals/road/more.jsonl`, n1 to n10, together with F4 and F7. It costs money: the owner says yes first.
 
 **Waits for the owner:** everything on a real phone, going online.
 

@@ -57,3 +57,13 @@
 {"id":"f10","text":"Focus on the deck tomorrow at 10","want":"event|task","not":["focus"]}
 {"id":"f11","text":"I could not focus at all today","not":["focus","focus_end"]}
 {"id":"f12","text":"Stopped the Telma, the doctor said so","want":"med_stop","not":["focus_end"]}
+{"id":"n1","text":"Remind me to water the plants at 6 pm","want":"task","not":["move","correct"],"day":"2026-12-28","open":[{"name":"Water the plants","note":"2026-12-28 17:00"}]}
+{"id":"n2","text":"Water the plants tomorrow at 5 pm","want":"task","not":["move","correct"],"day":"2026-12-29","open":[{"name":"Water the plants","note":"2026-12-28 17:00"}]}
+{"id":"n3","text":"Call Asha on Wednesday at 11","want":"task|event","not":["move","correct"],"day":"2026-12-30","open":[{"name":"Call Asha","note":"2026-12-28 16:00"}]}
+{"id":"n4","text":"remind me to drink water at 3","want":"task","not":["move","correct"],"open":[{"name":"Drink water","note":"2026-12-28 11:00, comes again"}]}
+{"id":"n5","text":"Move watering the plants to 6 pm","want":"move","not":["task","event"],"id_":"T1","open":[{"name":"Water the plants","note":"2026-12-28 17:00"}]}
+{"id":"n6","text":"The dentist is at 5 now, not at 4","want":"move|correct","not":["task","event"],"id_":"T1","open":[{"name":"Dentist","note":"2026-12-30 16:00"}]}
+{"id":"n7","text":"Call Asha tomorrow at 4 pm","want":"move","not":["task","event"],"id_":"T1","day":"2026-12-29","open":[{"name":"Call Asha"}]}
+{"id":"n8","text":"Move watering the plants to 8 pm","not":["move","task","event","correct"],"open":[{"name":"Water the plants","note":"2026-12-28 17:00"},{"name":"Water the plants","note":"2026-12-28 18:00"}]}
+{"id":"n9","text":"Move the 6 pm watering to 8 pm","want":"move","not":["task","event"],"id_":"T2","open":[{"name":"Water the plants","note":"2026-12-28 17:00"},{"name":"Water the plants","note":"2026-12-28 18:00"}]}
+{"id":"n10","text":"Watered the plants at 5 as planned","want":"done","id_":"T1","open":[{"name":"Water the plants","note":"2026-12-28 17:00"},{"name":"Water the plants","note":"2026-12-28 18:00"}]}

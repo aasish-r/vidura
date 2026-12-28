@@ -2,7 +2,7 @@
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
 import type { MedicineAct } from './medicine-act.ts';
 import type { Clock, Day, Fact, Id, Often, Taken, Wall } from '@vidura/core';
-import type { Deed, Money, Query } from './acts.ts';
+import type { Deed, Money, Query, When } from './acts.ts';
 import type { CareScreen } from './care.ts';
 import type { Input, JobName } from './jobs.ts';
 import type { Known } from './mask.ts';
@@ -109,7 +109,7 @@ export interface Hands {
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
   pays?(d: Deed): Paying[];
   /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. `now` and `rest`: a correction reached the one, and not the others of the same sentence. */
-  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[]; same?: true; /** For each deed: the day that a new hour fell on, where only an hour was said. */ days?: (Day | undefined)[]; /** What was moved comes again, and that day has its own turn already: when it stands. The one that was moved is left out. */ met?: { day: Day; start?: Wall }; /** The bank had told of this payment: its sum. It stands once. */ told?: { n: number; unit: string }; /** Somebody paid back what was owed: what is still open between them, below zero where it is now the other way round. `mine`: it was the person who owed. */ settled?: { who: string; left: number; unit: string; mine?: true }; /** Work in pieces, of which one was moved: its day now, how long it is, where it was, and what stays. */ part?: { to: Day; n: number; from: Day; stays: { day: Day; n: number }[] } }>;   // `untold`: whom it touches and nobody told; empty: several.
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[]; same?: true; /** For each deed: the day that a new hour fell on, where only an hour was said. */ days?: (Day | undefined)[]; /** What was moved comes again, and that day has its own turn already: when it stands. The one that was moved is left out. */ met?: { day: Day; start?: Wall }; /** The hour that a move took something from. */ had?: When; /** What stands under the same name, next to the new one that was just written down: the nearest of them. */ stays?: When; /** The bank had told of this payment: its sum. It stands once. */ told?: { n: number; unit: string }; /** Somebody paid back what was owed: what is still open between them, below zero where it is now the other way round. `mine`: it was the person who owed. */ settled?: { who: string; left: number; unit: string; mine?: true }; /** Work in pieces, of which one was moved: its day now, how long it is, where it was, and what stays. */ part?: { to: Day; n: number; from: Day; stays: { day: Day; n: number }[] } }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
   /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
   undo(yes?: string): Promise<Back>;

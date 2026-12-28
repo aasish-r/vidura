@@ -68,6 +68,10 @@ export const LINES = table({
   partOf: { en: 'Is {who}’s {amount} a part of the {all} for {what}?' },
   partOfBare: { en: 'Is the {amount} a part of the {all} for {what}?' },
   moved: { en: '{thing} is now {when}{, address}.' },
+  /** Behind it, so that nobody loses an hour without seeing it. */
+  wasAt: { en: 'Before, it was {when}.' },
+  /** Two things may have one name. Said when the second one is written down. */
+  staysToo: { en: 'The one {when} stays as well.' },
   thingBy: { en: '{thing}, by {when}.' },
   notChanged: { en: 'Your words are kept. I could not change that.' },
   toPay: { en: 'To pay {day}' },

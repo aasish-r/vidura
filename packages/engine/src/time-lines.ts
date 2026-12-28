@@ -16,6 +16,5 @@ export const T = {
     sites: { ask: 'In this browser I can count which sites take your time, and when.', on: 'I count the sites in this browser now. A day stands here once I have seen the whole of it.' },
   },
   parts: { work: 'Work', other: 'Other', meetings: 'Meetings' },
-  past: (from: string, to: string) => from === to ? `From your phone, ${from}` : `From your phone, ${from} to ${to}`, out: 'Take out',
   workHours: 'Work hours, the last seven days',
 };

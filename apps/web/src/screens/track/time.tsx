@@ -11,7 +11,6 @@ import { CalendarOffer } from '../../parts/calendar-line.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { SevenDays } from '../../parts/seven-days.tsx';
-import { Past } from '../../parts/past.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { allowScreen, counts, rowState } from '../../phone.ts';
 import { offer } from '../../say/say-bar.tsx';
@@ -102,7 +101,6 @@ function TimeParts({ t }: { t: TimeOf }) {
       <Week w={t.week} line={!t.phone} />
       <Ask t={t} />
       {t.calendar && <CalendarOffer v={t.calendar} />}
-      <Past p={t.past} />
       {t.work && <section class="card time-card"><div class="card-head"><h2>{t.work.title}</h2></div><Bars bars={t.work.bars} /></section>}
     </>
   );

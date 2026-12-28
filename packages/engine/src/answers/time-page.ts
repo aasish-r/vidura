@@ -7,7 +7,6 @@ import { T } from '../time-lines.ts';
 import { upper, weekday } from '../format.ts';
 import { focusWeeks } from '../focus-weeks.ts';
 import { calendarLine, reads } from './reads.ts';
-import { pastSpan } from '../past.ts';
 import { gapNow, gapsAsked, LEAVES, SEVEN, weekDays } from './week-days.ts';
 import { workParts } from './week-time.ts';
 
@@ -23,8 +22,7 @@ function timePage(c: Ctx, sites?: 'on' | 'ask'): TimePage {
   const days = Array.from({ length: SEVEN }, (_, i) => addDays(from, i)).map((d) => ({ d, n: all.read.includes(d) ? appTime(c, d, d).takes.minutes : undefined })), most = Math.max(1, ...days.map((x) => x.n ?? 0)), top = all.takes.apps, long = Math.max(1, ...top.map((a) => a.minutes));
   const parts = PARTS.filter((p) => all.takes.parts[p] !== undefined), biggest = Math.max(1, ...parts.map((p) => all.takes.parts[p]!)), inWork = all.takes.parts.work ?? 0;
   const line = first && pick.length ? T.apps.first(T.apps.on[all.on]) : top.length ? [T.apps.took(top.slice(0, 2).map((a) => a.name).join(' and '), time(top.slice(0, 2).reduce((n, a) => n + a.minutes, 0))), inWork >= 15 ? T.apps.inWork(upper(time(inWork))) : ''].filter(Boolean).join(' ') : T.apps.none(T.apps.on[all.on]);
-  const span = pastSpan(c, 'screen');
-  return { ...base, line, ...(span ? { past: { of: 'screen' as const, line: T.past(span.from, span.to), out: T.out } } : {}),
+  return { ...base, line,
     ...(pick.length ? { pick: { ...(first ? { first: true as const } : {}), note: first ? T.apps.guess : T.apps.holds, rows: pick, right: T.apps.right } } : {}),
     took: { title: T.apps.title, value: `${time(all.takes.minutes)}, ${T.apps.days(all.read.length)}`, days: days.map(({ d, n }) => ({ name: weekday(d).slice(0, 1), share: (n ?? 0) / most, text: `${weekday(d)}: ${n === undefined ? T.apps.noData : time(n)}`, ...(n === undefined ? { missing: true as const } : {}) })), apps: top.slice(0, 5).map((a) => ({ label: a.name, share: a.minutes / long, text: time(a.minutes) })) },
     ...(top.length ? { when: { title: T.apps.when, bars: parts.map((p) => ({ label: T.apps.parts[p], share: all.takes.parts[p]! / biggest, text: time(all.takes.parts[p]!), ...(p === 'free' ? { free: true as const } : {}) })) } } : {}),

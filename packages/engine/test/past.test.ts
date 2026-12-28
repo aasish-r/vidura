@@ -37,11 +37,6 @@ test('what they said or changed stays when the rest is taken out, with its line'
   assert.deepEqual(e.store.touching('weight').map((h) => h.id), ['mine']); assert.deepEqual(e.store.touching('sleep').map((h) => h.effects[0].n), [300]); assert.deepEqual([...e.store.things('line')].map((t) => t.id).sort(), ['sleep', 'weight']);
 });
 test('connected again after it was taken out, it comes again', async () => { const e = life(); await bring(e); await e.run({ do: 'takeOut', of: 'health' }); await bring(e); assert.equal(e.store.touching('weight').length, 5); assert.ok((await body(e)).past!.line); });
-test('the apps of a phone go the same way, and a word that was said for one stays', async () => {
-  const e = life(), app = (id: string, name: string) => ({ id, name, kind: 'social', minutes: 30, at: [[ist('2026-12-16', '20:00'), ist('2026-12-16', '20:30')]] as [number, number][] }); await e.run({ do: 'connect', source: 'screen', on: true }); await e.take([fact({ source: 'screen', kind: 'day', body: { day: '2026-12-16', minutes: 60, whole: true, apps: [app('a', 'Aone'), app('b', 'Btwo')] } })], none);
-  await e.run({ do: 'appWord', id: 'app:b', as: 'useful' }); assert.equal((await e.once('time', {})).past!.line, 'From your phone, 16 Dec'); await e.run({ do: 'takeOut', of: 'screen' });
-  assert.deepEqual([...e.store.haps()].filter((h) => h.id.startsWith('apps:')), []); assert.deepEqual([...e.store.things('service')].filter((t) => t.id.startsWith('app:')).map((t) => t.id), ['app:b']);
-});
 test('Money without an entry offers to read a statement, until there is one entry or they said no', async () => {
   const e = life('web'), money = async (x: Host) => (await x.once('track', { page: 'money' })).past; assert.deepEqual([(await money(e))!.of, (await money(e))!.ask!.title], ['statement', 'Bring in the past months?']); await e.say('Paid 600 for dinner'); assert.equal(await money(e), undefined);
   const o = life(); await o.run({ do: 'offered', key: 'statement', how: 'no' }); assert.equal(await money(o), undefined);

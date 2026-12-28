@@ -26,8 +26,14 @@ export function opensAgain(context: BrowserContext, after = 8000): void {
   };
   context.pages().forEach(watch); context.on('page', watch);
 }
-export const test = base.extend<{ uncaught: undefined }>({
-  uncaught: [async ({ context, browserName }, use) => { const wrong = listen(context); if (browserName === 'webkit') opensAgain(context); await use(undefined); expect(wrong, 'no error that nobody caught').toEqual([]); }, { auto: true }],
+/** Who stands in for the AI on the pages of a test (stand-in.ts). `yes`: the person let it long ago. `asks`: they are still asked. `nobody`: there is no way to one, as on a device with no account, and in the tests with a whole service, which bring their own. */
+export type Ear = 'yes' | 'asks' | 'nobody';
+export const withEar = (context: BrowserContext, ear: Ear): Promise<unknown> => (ear === 'nobody' ? Promise.resolve() : context.addInitScript((how) => {
+  const W = globalThis.Worker; globalThis.Worker = class extends W { constructor(at: string | URL, o?: WorkerOptions) { super(at, o?.name === 'engine' ? { ...o, name: how === 'asks' ? 'engine ear?' : 'engine ear' } : o); } };
+}, ear));
+export const test = base.extend<{ uncaught: undefined; ear: Ear }>({
+  ear: ['yes', { option: true }],
+  uncaught: [async ({ context, browserName, ear }, use) => { await withEar(context, ear); const wrong = listen(context); if (browserName === 'webkit') opensAgain(context); await use(undefined); expect(wrong, 'no error that nobody caught').toEqual([]); }, { auto: true }],
 });
 /** Leaves the app for a page without any script, so that the next address is opened from nothing. Not through `about:blank`: from there WebKit changes its process because of our
  *  Cross-Origin-Opener-Policy, and on a busy machine it then loses the answer to the first request and waits for ever (8 of 100 openings in a row of twelve, none without that header, none this way). */

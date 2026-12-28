@@ -1,10 +1,10 @@
 // A tablet is said, and the next morning it is marked with a finger, on the Day page and in the app as it is built. Only the clock is played: every script begins with one that can be set.
-import { createEngine } from '@vidura/engine/host';
 import { playedClock } from './clock.ts';
 import { medicinesOpen } from './opens.ts';
 import { expect, type Locator, type Page, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { grow } from './screens.ts';
+import { ownEngine, told } from './own.ts';
 import { stands } from './track.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
@@ -14,15 +14,17 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const clock = async (page: Page, at: string) => { await medicinesOpen(page); return playedClock(page, at); };
 const tell = async (page: Page, words: string, answer: string | RegExp) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('main')).toContainText(answer); };
+/** A medicine rings only when its card was seen and touched. */
+const set = async (page: Page, words: string, answer: RegExp) => { await tell(page, words, 'Is this right?'); await page.locator('main').getByRole('button', { name: 'Right', exact: true }).click(); await expect(page.locator('.medicine-card')).toHaveCount(0); await expect(page.locator('main')).toContainText(answer); };
 const day = async (page: Page, of: string) => { await page.evaluate((of) => { location.hash = `#/day/${of}`; }, of); };
 const roomy = async (x: Locator) => { const b = (await x.boundingBox())!; expect(Math.round(b.height)).toBeGreaterThanOrEqual(44); expect(Math.round(b.width)).toBeGreaterThanOrEqual(44); };
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
 test('a tablet that was said is marked the next morning on the Day page, with one tap, and Undo stands in its place', async ({ page, browserName, look }, info) => {
   if (look === 'large' || look === 'zoomed') await grow(page, look);
-  const picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), set = await clock(page, '2026-12-17T10:00');
-  await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Thyronorm at 6 am every day', /06:00/); await tell(page, 'Water the plants every day at 7 am', /07:00/); await tell(page, 'Metformin at 8 pm every day', /20:00/);
-  await set('2026-12-18T09:40'); if (browserName === 'chromium') await page.reload();                 // the WebKit of the tests keeps nothing over a reload
+  const picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), at = await clock(page, '2026-12-17T10:00');
+  await page.goto('/'); await button(page, 'Madam').click(); await set(page, 'Thyronorm at 6 am every day', /06:00/); await tell(page, 'Water the plants every day at 7 am', /07:00/); await set(page, 'Metformin at 8 pm every day', /20:00/);
+  await at('2026-12-18T09:40'); if (browserName === 'chromium') await page.reload();                 // the WebKit of the tests keeps nothing over a reload
   await day(page, '2026-12-17'); await day(page, '2026-12-18');
   const row = page.locator('.day-row').filter({ hasText: 'Thyronorm' }), taken = button(page, 'Taken: Thyronorm, 06:00');
   await expect(row).toContainText('not marked'); await expect(taken).toHaveText('Taken: Thyronorm, 06:00'); await roomy(taken); expect(await taken.evaluate((x) => !x.closest('a'))).toBe(true);
@@ -42,20 +44,20 @@ test('a tablet that was said is marked the next morning on the Day page, with on
   await day(page, '2026-12-18'); await page.locator('.day-row').filter({ hasText: 'Water the plants' }).getByRole('link').click(); await expect(button(page, 'Stop this')).toBeVisible(); await fits(page); await picture('Repeats');
   await button(page, 'Stop this').click(); await expect(page.locator('main')).toContainText('Stopped. It will not ring again.'); await expect(button(page, 'Move')).toHaveCount(0); await picture('Stopped'); await its('Undo').click(); await expect(button(page, 'Stop this')).toBeVisible();
   // And a day later it is open again, and yesterday's stays as it was left.
-  await set('2026-12-19T06:05'); await day(page, '2026-12-19'); await expect(taken.first()).toBeVisible(); await day(page, '2026-12-18'); await expect(button(page, 'Taken: Metformin, 20:00').first()).toBeVisible();
+  await at('2026-12-19T06:05'); await day(page, '2026-12-19'); await expect(taken.first()).toBeVisible(); await day(page, '2026-12-18'); await expect(button(page, 'Taken: Metformin, 20:00').first()).toBeVisible();
 });
 
 for (const [at, name, words, early] of [['17T18:00', 'DoseNext', 'Next at 20:00', 1], ['17T20:05', 'DoseDue', 'Taken: 20:00', 0], ['18T00:40', 'DoseLate', 'Taken: yesterday 20:00', 0]] as const) test(`the page that a ring leads to, ${name}: the button names its hour, and before the hour the next one stands there`, async ({ page, look }, info) => {
   if (look === 'large' || look === 'zoomed') await grow(page, look);
-  let now = Date.parse('2026-12-17T10:00:00+05:30'); const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
-  await e.say('Metformin at 8 pm every day'); const { id } = e.store.things('rhythm')[0]; now = Date.parse(`2026-12-${at}:00+05:30`); await stands(page, 'task', await e.once('task', { id })); await page.goto(`/?demo#/task/${id}`);
+  let now = Date.parse('2026-12-17T10:00:00+05:30'); const e = ownEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
+  await told(e, 'Metformin at 8 pm every day'); const { id } = e.store.things('rhythm')[0]; now = Date.parse(`2026-12-${at}:00+05:30`); await stands(page, 'task', await e.once('task', { id })); await page.goto(`/?demo#/task/${id}`);
   await expect(page.locator('main')).toContainText(words); await expect(button(page, 'Taken: 20:00')).toHaveCount(name === 'DoseDue' ? 1 : 0); await expect(button(page, 'I took it already')).toHaveCount(early); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }); e.stop();
 });
 
 test('a tablet is taken before its hour: said on its own page and on the page of the ring, with the way back', async ({ page, look }, info) => {
   if (look === 'large' || look === 'zoomed') await grow(page, look);
-  const set = await clock(page, '2026-12-17T10:00'), main = page.locator('main'), its = (name: string | RegExp) => main.getByRole('button', { name, exact: true }); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Metformin at 8 pm every day', /20:00/);
-  await page.getByRole('link', { name: /Metformin/ }).first().click(); await set('2026-12-17T19:25'); await day(page, '2026-12-17'); await page.locator('.day-row').filter({ hasText: 'Metformin' }).first().getByRole('link').click();
+  const at = await clock(page, '2026-12-17T10:00'), main = page.locator('main'), its = (name: string | RegExp) => main.getByRole('button', { name, exact: true }); await page.goto('/'); await button(page, 'Madam').click(); await set(page, 'Metformin at 8 pm every day', /20:00/);
+  await page.getByRole('link', { name: /Metformin/ }).first().click(); await at('2026-12-17T19:25'); await day(page, '2026-12-17'); await page.locator('.day-row').filter({ hasText: 'Metformin' }).first().getByRole('link').click();
   await expect(its(/^Taken/)).toHaveCount(0); const early = its('I took it already: Metformin, 20:00'); await roomy(early); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/DoseEarly.png` }); await early.click();
   await expect(main).toContainText('The one of 20:00, taken at 19:2'); await expect(main).toContainText('taken 19:2'); await expect(its('Undo: Metformin')).toBeFocused(); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/DoseEarlyTaken.png` });
   await its('Undo: Metformin').click(); await expect(its('I took it already: Metformin, 20:00')).toBeVisible();
@@ -79,10 +81,10 @@ const contrasts = (of: Locator) => of.evaluateAll((all) => {
 
 test('two tablets that wait: each button shows which one and which hour, Undo comes under the finger, and every word about them is 7 to 1', async ({ page, look }, info) => {
   if (look === 'large' || look === 'zoomed') await grow(page, look);
-  const picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), set = await clock(page, '2026-12-17T05:00'), rows = page.locator('.day-row'), row = (name: string) => rows.filter({ hasText: name }).first();
+  const picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), at = await clock(page, '2026-12-17T05:00'), rows = page.locator('.day-row'), row = (name: string) => rows.filter({ hasText: name }).first();
   const plain = async (of: Locator, where: string, least = 1) => { const all = await contrasts(of); expect(all.length, where).toBeGreaterThanOrEqual(least); expect(all.filter(([, n]) => n < 7), where).toEqual([]); return all.map(([w]) => w).join(' | '); };
-  await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Thyronorm at 6 am every day', /06:00/); await plain(page.locator('main .about-dose'), 'the first answer', 2); await tell(page, 'Water the plants every day at 7 am', /07:00/); await tell(page, 'BP tablet at 9 am every day', /09:00/); await plain(page.locator('main .about-dose'), 'the answer', 2);
-  await set('2026-12-17T09:40'); await day(page, '2026-12-16'); await day(page, '2026-12-17');
+  await page.goto('/'); await button(page, 'Madam').click(); await set(page, 'Thyronorm at 6 am every day', /06:00/); await plain(page.locator('main .about-dose'), 'the first answer', 2); await tell(page, 'Water the plants every day at 7 am', /07:00/); await set(page, 'BP tablet at 9 am every day', /09:00/); await plain(page.locator('main .about-dose'), 'the answer', 2);
+  await at('2026-12-17T09:40'); await day(page, '2026-12-16'); await day(page, '2026-12-17');
   const both = page.getByRole('button', { name: /^Taken/ }); await expect(both).toHaveText(['Taken: Thyronorm, 06:00', 'Taken: BP tablet, 09:00']); await picture('DoseTwo'); await fits(page);
   const above = (of: Locator) => of.evaluate((x) => x.getBoundingClientRect().bottom <= x.ownerDocument.querySelector('[data-now]')!.getBoundingClientRect().top + 1); for (const n of ['Thyronorm', 'BP tablet']) expect(await above(row(n)), `${n} has had its hour, so it stands above now`).toBe(true);
   for (const b of await both.all()) { await roomy(b); expect(await b.evaluate((x) => x.scrollWidth <= x.clientWidth + 1), 'no word of it is cut').toBe(true); }
@@ -92,20 +94,20 @@ test('two tablets that wait: each button shows which one and which hour, Undo co
   const [grey, now] = await row('Water the plants').locator('.time').evaluate((e) => { const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--ink-2)'; const was = getComputedStyle(probe).color; probe.remove(); return [was, getComputedStyle(e).color]; }); expect(now).toBe(grey);
 
   const first = both.first(); await first.evaluate((b) => { b.scrollIntoView({ block: 'center' }); });   // whoever taps it sees all of it
-  const at = (await first.boundingBox())!, x = at.x + at.width / 2, y = at.y + at.height / 2; await first.click(); await expect(row('Thyronorm')).toContainText('taken 09:4'); await expect(row('BP tablet')).toContainText('not marked');
+  const spot = (await first.boundingBox())!, x = spot.x + spot.width / 2, y = spot.y + spot.height / 2; await first.click(); await expect(row('Thyronorm')).toContainText('taken 09:4'); await expect(row('BP tablet')).toContainText('not marked');
   const undo = button(page, 'Undo: Thyronorm'), there = (await undo.boundingBox())!; await picture('DoseTwoTaken'); expect(there.x <= x && x <= there.x + there.width && there.y <= y && y <= there.y + there.height, `the finger is still on it: ${x}, ${y} in ${JSON.stringify(there)}`).toBe(true); await fits(page);
   await plain(page.locator('.day-row.about-dose'), 'one that is marked', 8); if (look === 'laptop') { await expect(page.locator('.block.done.about-dose')).toHaveCount(1); await plain(page.locator('.block.about-dose'), 'the timetable, with one that is marked', 6); }
   await row('Thyronorm').getByRole('link').click(); await expect(button(page, 'Stop this: Every day at 06:00')).toBeVisible(); await plain(page.locator('main .page-in > :not(.back-bar)'), 'its own page', 6); await fits(page); await picture('DoseTwoPage');
 });
 test('the page turns with the minute of the clock: a tablet of 20:00 can be marked at 20:00, whenever the page was opened', async ({ page, look }) => {
-  test.skip(look !== 'light', 'the clock has no look'); await clock(page, '2026-12-17T19:59:45'); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Metformin at 8 pm every day', /20:00/); await day(page, '2026-12-17');
+  test.skip(look !== 'light', 'the clock has no look'); await clock(page, '2026-12-17T19:59:45'); await page.goto('/'); await button(page, 'Madam').click(); await set(page, 'Metformin at 8 pm every day', /20:00/); await day(page, '2026-12-17');
   const now = page.locator('.now .time'), taken = button(page, 'Taken: Metformin, 20:00'); await expect(now).toHaveText('19:59'); await expect(taken).toHaveCount(0); await expect(now).toHaveText('20:00', { timeout: 18_000 }); await expect(taken).toBeVisible({ timeout: 1000 });
 });
 
 test('that medicines are still being tested stands under the answer and on the page of the medicine, small and at 7 to 1, and not on the day', async ({ page, look }, info) => {
   if (look === 'large' || look === 'zoomed') await grow(page, look);
   const line = page.locator('main .still-tested'), picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), readable = async () => { const all = await contrasts(line); expect(all.length).toBe(1); expect(all[0][1]).toBeGreaterThanOrEqual(7); await fits(page); };
-  await clock(page, '2026-12-17T10:00'); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Metformin at 8 pm every day', /20:00/); await expect(line).toHaveText('Vidura is still being tested. Do not rely on it alone for medicines yet. Please keep your usual alarm as well.'); await readable(); await picture('TestedFirst');
+  await clock(page, '2026-12-17T10:00'); await page.goto('/'); await button(page, 'Madam').click(); await set(page, 'Metformin at 8 pm every day', /20:00/); await expect(line).toHaveText('Vidura is still being tested. Do not rely on it alone for medicines yet. Please keep your usual alarm as well.'); await readable(); await picture('TestedFirst');
   await tell(page, 'Did I take the Metformin?', 'Did I take the Metformin?'); await expect(line).toHaveText('Vidura is still being tested. Do not rely on it alone for medicines yet.'); await readable(); await picture('TestedAsked');
   await day(page, '2026-12-17'); await expect(line).toHaveCount(0); await page.locator('.day-row').filter({ hasText: 'Metformin' }).first().getByRole('link').click(); await expect(line).toBeVisible(); await readable(); await picture('TestedPage');
   await tell(page, 'Buy milk', 'Buy milk'); await expect(page.locator('main .turn')).toContainText('Buy milk'); await expect(line).toHaveCount(0);
@@ -119,8 +121,8 @@ test('where the server has opened no medicines: one calm line under the sentence
 for (const [view, name, says, only] of [['day', 'EndsDay', 'I go on ringing until you tap here', 'phone'], ['bell', 'EndsBell', 'I go on ringing until you tap here'], ['line', 'StillLine', 'It does not ring here'], ['health', 'StillBody', 'It does not ring here'], ['bell', 'StillBell', 'Your medicines do not ring here any more']] as [string, string, string, string?][]) test(`a medicine from before, where medicines are not open, ${name}: what will happen is said before it does, and after it the medicine stands there to read`, async ({ page, look }, info) => {
   test.skip(only === 'phone' && look === 'laptop', 'the week stands there, and the bell has the same button');
   if (look === 'large' || look === 'zoomed') await grow(page, look); const still = name.startsWith('Still');
-  let now = Date.parse('2026-12-16T10:00:00+05:30'); const o = { clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }, before = createEngine(o); await before.say('Metformin at 8 pm every day'); await before.say('Water the plants every day at 7 pm');
-  const e = createEngine({ ...o, medicines: false }); e.change(() => e.store.join(before.store.snapshot())); const id = e.store.things('line').find((t) => t.name === 'Metformin')!.id; if (still) await e.run({ do: 'choose', turn: 'stops:medicines', key: 'read' }); now += 864e5; e.tick();
+  let now = Date.parse('2026-12-16T10:00:00+05:30'); const o = { clock: () => now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }, before = ownEngine(o); await told(before, 'Metformin at 8 pm every day'); await told(before, 'Water the plants every day at 7 pm');
+  const e = ownEngine({ ...o, medicines: false }); e.change(() => e.store.join(before.store.snapshot())); const id = e.store.things('line').find((t) => t.name === 'Metformin')!.id; if (still) await e.run({ do: 'choose', turn: 'stops:medicines', key: 'read' }); now += 864e5; e.tick();
   await stands(page, view, await e.once(view as 'line', (view === 'day' ? { day: '2026-12-17' } : view === 'line' ? { id } : {}) as { id: string })); await page.goto('/?demo=2026-12-17T10:00'); await page.evaluate((at) => { location.hash = at; }, { day: '#/day/2026-12-17', line: `#/line/${id}`, health: '#/health', bell: '#/bell' }[view]!);
   await expect(page.locator('main')).toContainText(says); if (name.startsWith('Ends')) await roomy(button(page, 'I have read it')); if (still) await expect(button(page, /^Taken/)).toHaveCount(0); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/${name}.png` });
 });

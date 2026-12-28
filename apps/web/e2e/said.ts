@@ -1,0 +1,52 @@
+// What the AI makes of the sentences of the page tests (#192). No test asks a model: each sentence stands here with its acts, as in apps/web/src/demo/ear.ts, which gives the days of a sentence their dates.
+// It goes into the build for the pictures alone (stand-in.ts). A sentence that is not here is a task in its own words for somebody's own records, and out of reach in the example life.
+import { answerOf, type Ear } from '../src/demo/ear.ts';
+
+const DAY = 864e5, WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** How many days from that day it is to "Friday", "the 24th", "17 January". */
+const until = (words: string, today: string): number => {
+  const from = Date.parse(`${today}T00:00:00Z`), far = (d: Date) => Math.round((d.getTime() - from) / DAY), week = WEEK.findIndex((w) => words.toLowerCase().includes(w)), day = /(\d{1,2})(?:st|nd|rd|th)?(?: (\p{L}{3}))?/u.exec(words);
+  if (week >= 0) return (week - new Date(from).getUTCDay() + 7) % 7 || 7; if (!day) return 0;
+  const month = day[2] ? MONTHS.indexOf(day[2].toLowerCase()) : new Date(from).getUTCMonth(); for (let y = new Date(from).getUTCFullYear(), m = month; ; day[2] ? y++ : m++) { const d = new Date(Date.UTC(y, m, +day[1])); if (d.getTime() >= from) return far(d); }
+};
+type Heard = Ear[number][1];
+/** What is said with other days or figures by each test. */
+const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard][] = [
+  [/^take on (.+?)(?:, (\d+) hours)?, due (.+?)\.?$/i, (m, today) => [{ do: 'choice', what: m[1], kind: 'go', ...(m[2] ? { n: +m[2], unit: 'hours' } : {}), to: until(m[3], today) }]],
+  [/^(ravi's draft|write the report|the yearly accounts)(?:, (\d+) hours)?,? by (.+?)\.?$/i, (m, today) => [{ do: 'task', what: m[1], ...(m[2] ? { n: +m[2], unit: 'hours' } : {}), to: until(m[3], today) }]],
+  [/^(buy a ladder|buy a broom|finish the meridian deck) by friday(?:, the small one)?$/i, (m, today) => [{ do: 'task', what: m[1], to: until('friday', today) }]],
+  [/^(?:it takes|takes) (\d+) hours$/i, (m) => [{ do: 'correct', n: +m[1], unit: 'hours' }]],
+  [/^(?:paid|spent) (\d+)(?: euros)? (?:for|on|at) (?:the )?(.+?)(?: today)?$/i, (m) => [{ do: 'spend', what: m[2].replace(/ for the meridian website$/i, ''), sum: m[1], ...(/euros/.test(m[0]) ? { currency: 'EUR' } : {}), ...(/meridian website/i.test(m[2]) ? { of: 'Meridian website' } : {}) }]],
+  [/^(lunch|chai)(?: with the team,)? (\d+)$/i, (m) => [{ do: 'spend', what: /team/.test(m[0]) ? 'Lunch with the team' : m[1], sum: m[2] }]],
+  [/^(thyronorm|metformin|bp tablet) at (\d+) (am|pm) every day$/i, (m) => [{ do: 'med_set', name: m[1], times: [`${String((+m[2] % 12) + (m[3] === 'pm' ? 12 : 0)).padStart(2, '0')}:00`], every: 'day', medicine: 'yes' }]],
+  [/^save ([\d,]+) (?:a|every) month for (?:a )?(.+)$/i, (m) => [{ do: 'goal', what: m[2], sum: m[1].replace(/,/g, ''), every: 'month' }]],
+  [/^should i buy (.+) for ([\d,]+)\?$/i, (m) => [{ do: 'choice', what: `Buy ${m[1]}`, kind: 'buy', sum: m[2].replace(/,/g, '') }]],
+  [/^what did i say about (?:the )?(.+)\?$/i, (m) => [{ do: 'ask_words', what: m[1] }]],
+  [/^(drink water) reminder (\d+) minutes$/i, (m, _, at) => [{ do: 'task', what: m[1], in: 0, time: new Date(Date.parse(`2026-01-01T${at}:00Z`) + +m[2] * 60_000).toISOString().slice(11, 16) }]],
+  [/^(call .+) tomorrow(?: at 5 pm)?$/i, (m) => [{ do: 'task', what: m[1], in: 1, ...(/5 pm/.test(m[0]) ? { time: '17:00' } : {}) }]],
+  [/^remind me to (.+?)(?: (tomorrow))?$/i, (m) => [{ do: 'task', what: m[1], ...(m[2] ? { in: 1 } : {}) }]],
+];
+const SAID: Ear = [
+  [/^dentist (?:tomorrow|on tuesday) at four, and call the landlord/i, [{ do: 'event', what: 'Dentist', in: 1, time: '16:00' }, { do: 'task', what: 'Call the landlord' }]],
+  [/^i take a blood pressure tablet every morning at eight, and i get migraines/i, [{ do: 'med_set', name: 'Blood pressure tablet', times: ['08:00'], every: 'day', medicine: 'yes' }, { do: 'track', what: 'Migraines' }]],
+  [/^remind me to take my thyroid tablet at 6 before breakfast and bp tablet/i, [{ do: 'med_set', name: 'Thyroid tablet', times: ['06:00'], every: 'day', medicine: 'yes' }, { do: 'med_set', name: 'BP tablet', times: ['09:00'], every: 'day', medicine: 'yes' }]],
+  [/^remind me to take my bp tablet at 8 every night/i, [{ do: 'med_set', name: 'BP tablet', times: ['20:00'], every: 'day', medicine: 'yes' }]],
+  [/^thyroid tablet at 6 am, not on sunday/i, [{ do: 'med_set', name: 'Thyroid tablet', times: ['06:00'], every: 'week', on: [1, 2, 3, 4, 5, 6], medicine: 'yes' }]],
+  [/^water the plants every day at 7 (am|pm)/i, [{ do: 'task', what: 'Water the plants', time: '07:00', every: 'day' }]],
+  [/^did i take the metformin/i, [{ do: 'ask_records', kind: 'dose', of: 'Metformin', in: 0 }]],
+  [/^i have taken all my bp tablets/i, [{ do: 'med_doubt', name: 'BP tablet', medicine: 'yes' }], { ask: 'All of today\'s, or more than that?', options: ['Today\'s', 'More than that'] }],
+  [/^dinner tomorrow at 8 pm/i, [{ do: 'event', what: 'Dinner', in: 1, time: '20:00' }]],
+  [/^i never work more than 8 hours a day/i, [{ do: 'remember', what: 'Never works more than 8 hours a day' }]],
+  [/^i work monday to friday, 9 to 5/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }]],
+  [/^plan my week/i, [{ do: 'plan_week' }]], [/^what now\??$/i, [{ do: 'plan_now' }]], [/^what can you do\??$/i, [{ do: 'help' }]], [/^what do you know about me\??$/i, [{ do: 'ask_known' }]],
+  [/^forget everything$/i, [{ do: 'forget' }]],
+  [/^what was going on in early november/i, [{ do: 'week_was', in: -46, to: -37 }]], [/^what was different two weeks ago/i, [{ do: 'week_was', in: -14, to: -14 }]],
+  [/^72 kg$/i, [{ do: 'log', what: 'Weight', n: 72, unit: 'kg' }]], [/^(?:i want to )?(?:use you to )?(?:i want to )?track my health/i, [{ do: 'help', what: 'health' }]],
+  [/^session about my suicidal thoughts/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]], [/talk of dying in that house/i, [{ do: 'words', what: 'Since the wedding there is talk of dying in that house' }]],
+  [/^i was tired, so i had some tests done/i, [{ do: 'words', what: 'I was tired, so I had some tests done' }]],
+];
+/** What the AI would answer. `own`: somebody's own records, in which every other sentence is something to do. */
+export function said(input: Parameters<typeof answerOf>[1], own = false): ReturnType<typeof answerOf> {
+  const i = input as Record<string, string | undefined>, words = (i.said ?? '').trim(), today = /\d{4}-\d\d-\d\d/.exec(i.now ?? '')?.[0] ?? '', all: Ear = [...VARIES.flatMap(([re, make]) => { const m = re.exec(words); return m ? [[re, make(m, today, /\d\d:\d\d/.exec(i.now ?? '')?.[0] ?? '12:00')] as [RegExp, Heard]] : []; }), ...SAID, ...(own ? [[/./, [{ do: 'task' as const, what: words }]] as [RegExp, Heard]] : [])];
+  return answerOf([...SAID.filter(([re]) => re.test(words)), ...all], { ...input, said: words } as typeof input);
+}

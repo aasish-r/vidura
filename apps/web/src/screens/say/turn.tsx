@@ -213,6 +213,8 @@ export function Answer({ t }: { t: Turn }) {
   const beside = t.shows?.view === 'ahead' && t.shows.in.turn !== t.id, care = t.state === 'care', rows = !t.shows && (!care || !!t.care?.filed) && t.became.length > 0 && !t.first, said = useSignal(false);
   // Said yes to, and on its way: the line that asked for the yes has had its answer.
   const going = said.value && t.unread === 'unasked';
+  // While the yes is asked for, nothing stands under it: at the end of a small page the question would have left the screen above its two answers.
+  const asksLeave = t.unread === 'unasked' && status.value?.model === 'ask' && !!t.mayGo;
   return (
     <>
       <div class="turn">
@@ -221,7 +223,7 @@ export function Answer({ t }: { t: Turn }) {
         {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && !(t.shows?.view === 'ahead' && t.shows.in.turn === t.id) && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
-      {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
+      {asksLeave && <MayGo words={t.mayGo!} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} {!onlyGoogle && <To place={{ to: 'enter' }}>{t.alone.have}</To>}</FootNote>}
@@ -246,7 +248,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
-      {!care && !t.apart && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong /></>}
+      {!care && !t.apart && !asksLeave && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong /></>}
     </>
   );
 }

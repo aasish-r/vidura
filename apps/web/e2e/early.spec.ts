@@ -66,7 +66,7 @@ const madam = async (page: Page, at: string) => { await page.goto(at); const b =
 // One about something sealed does, and world.spec.ts walks through it.
 test('a question that has nothing to do with a lock fetches no cryptography', async ({ page }) => {
   const s = await site(path.resolve(import.meta.dirname, '../dist')), locks = () => s.asked.filter((f) => /assets\/(?:vault|keys|kem|ed25519)-/.test(f)); try {
-    await madam(page, s.at); await bar(page).fill('Remind me to buy soap'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').first()).toBeVisible(); await page.waitForTimeout(700); expect(locks()).toEqual([]);
+    await madam(page, s.at); await bar(page).fill('Meet Asha at 6'); await page.keyboard.press('Enter'); await expect(page.locator('main').getByRole('button', { name: 'In the evening' })).toBeVisible(); await page.waitForTimeout(700); expect(locks()).toEqual([]);
   } finally { await s.close(); }
 });
 

@@ -81,7 +81,7 @@ export async function stepLife(): Promise<Host> {
 }
 /** `?demo=ask`: a quiet afternoon in somebody's second week, when Vidura asks whether this device may answer. `?demo=counted`: weeks after a yes. Nothing is sent anywhere: a demo has no server. */
 export async function countedLife(which: 'ask' | 'counted'): Promise<Host> {
-  let now = at('2026-12-17T13:00'), n = 0; const relay: Relay = async (job, input) => (job === 'act' ? answerOf([...HERS_SAID, [/./, [{ do: 'cannot', what: 'Share it', kind: 'message' }]]], input)! : { ok: false, why: 'resting' });
+  let now = at('2026-12-17T13:00'), n = 0; const relay: Relay = async (job, input) => (job === 'act' ? answerOf([...HERS_SAID, [/end my life/i, [{ do: 'care' }]], [/./, [{ do: 'cannot', what: 'Share it', kind: 'message' }]]], input)! : { ok: false, why: 'resting' });
   const life = createEngine({ clock: () => now, random: (k) => Uint8Array.from({ length: k }, () => (n = (n * 73 + 41) % 251)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => HERS, send: async () => ({ ok: true }), relay }); await life.run({ do: 'connect', source: 'model', on: true });
   life.store.commit('me', [{ id: 'kiran', role: 'person', name: 'Kiran', by: 'me', via: 'said' }]); await life.say('Paid 600 for dinner'); now += 8 * 864e5;
   if (which === 'counted') { await life.run({ do: 'connect', source: 'counts', on: true }); for (let d = 0; d < 60; d++) { now += 864e5; life.tick(); await life.idle(); } }

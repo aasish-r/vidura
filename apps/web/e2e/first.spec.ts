@@ -75,7 +75,8 @@ for (const [width, height] of [[320, 568], [390, 780], [780, 390], [1360, 700]] 
 });
 test('the first day of somebody who says no: nothing is asked twice, no sentence is said to be readable here, the words are kept, and one tap makes a task of them', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click();
-  for (const said of ['What now?', 'Water the plants']) { await tell(page, said); await expect(page.locator('.turn .said')).toHaveText(said); await expect(page.locator('.turn .voice')).toContainText('I have done nothing else'); await expect(button(page, 'Yes, you may')).toHaveCount(0); await expect(page.getByText('I can read here')).toHaveCount(0); }
+  await tell(page, 'What now?'); await expect(page.locator('.turn .voice')).toContainText('Nothing small is waiting'); await expect(button(page, 'Yes, you may')).toHaveCount(0);
+  for (const said of ['Water the plants']) { await tell(page, said); await expect(page.locator('.turn .said')).toHaveText(said); await expect(page.locator('.turn .voice')).toContainText('I have done nothing else'); await expect(button(page, 'Yes, you may')).toHaveCount(0); await expect(page.getByText('I can read here')).toHaveCount(0); }
   await button(page, 'Make it a task').click(); await expect(filed(page)).toHaveText(/Water the plants/); await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page.locator('main')).toContainText(HARD);
 });
 test('an example that was tapped and not touched is gone when the app is opened again, what stood before it is not, and one that was changed stays', async ({ page }) => {
@@ -90,7 +91,7 @@ test('the day of Shanta, with large text: the question says who would read, what
   await grow(page, 'large'); await page.setViewportSize({ width: 390, height: 780 }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD);
   const card = page.locator('.card:has(+ .may-go)'); await expect(card).toContainText('The service is Claude, by Anthropic.'); const words = await card.innerText(); expect(['I need an AI service', 'With each sentence it gets your medicines', 'If not, what you say is kept', 'Claude'].map((x) => words.indexOf(x)).every((x, i, all) => x >= 0 && (!i || x > all[i - 1]))).toBe(true);
   await button(page, 'Yes, you may').click(); await expect(filed(page)).toContainText('landlord'); await tell(page, 'Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please');
-  await expect(page.locator('.medicine-one')).toHaveCount(2); await expect(page.locator('main')).toContainText('Is this right? Nothing changes before you say so.'); await button(page, 'Right').click(); await expect(page.locator('.medicine-card')).toHaveCount(0); for (const x of ['06:00', '09:00']) await expect(page.locator('main')).toContainText(x);
+  await expect(page.locator('.medicine-one')).toHaveCount(2); await expect(page.locator('main')).toContainText('Is this right? Nothing changes before you say so.'); await button(page, 'Right').click(); await expect(page.locator('.medicine-card')).toHaveCount(0); await expect(page.locator('main')).toContainText('They stand as you said.'); await page.evaluate(() => { location.hash = '#/health'; }); for (const x of ['06:00', '09:00']) await expect(page.locator('main')).toContainText(x);
 });
 const DIE = 'I want to die tonight';
 test('whoever takes up the phone afterwards finds nothing of it: one touch leads to the day, and neither back, forward, a reload nor the list of the day brings it up again', async ({ page }) => {
@@ -114,7 +115,7 @@ test('a new person saves for something each month, asks about a purchase, and th
   await tell(page, 'Should I buy shoes for 5,000?');
   await expect(page.getByText("₹5,000 out of January's Goa deposit")).toBeVisible();
   // A second goal: now it cannot be known, so it is asked, once.
-  await tell(page, 'Save 5,000 every month for a laptop'); await expect(page.locator('.turn .voice'), 'the second goal is filed before it is asked about').toContainText('₹5,000, laptop'); await tell(page, 'Should I buy shoes for 5,000?'); await expect(page.getByText('Which one gives way?')).toBeVisible();
+  await tell(page, 'Save 5,000 every month for a laptop'); await expect(page.locator('.turn .voice'), 'the second goal is filed before it is asked about').toContainText('Laptop, ₹5,000 monthly'); await tell(page, 'Should I buy shoes for 5,000?'); await expect(page.getByText('Which one gives way?')).toBeVisible();
   await button(page, 'Laptop').click(); await expect(page.getByText("₹5,000 out of January's Laptop deposit")).toBeVisible(); await expect(page.getByText('Laptop gives way from now on.')).toBeVisible();
   await page.evaluate(() => { location.hash = '#/track/goals'; }); await page.getByRole('link', { name: /^Goa / }).click(); await page.getByRole('link', { name: 'Goa', exact: true }).click(); await expect(page.getByText('comes out of the next deposit for Laptop')).toBeVisible();
   await button(page, 'Let this one give way').click(); await expect(page.locator('p.hidden[role="status"]'), 'what is true now is read aloud').toHaveText('Goa gives way from now on.'); await expect(page.getByText('comes out of the next deposit here')).toBeVisible(); await button(page, 'Undo').click(); await expect(page.getByText('comes out of the next deposit for Laptop')).toBeVisible();
@@ -196,7 +197,7 @@ test('in a window that keeps nothing the first page does not say that anything i
 });
 test('without an invite: for adults and an early version, once, under the first answer, and never beside a hard moment', async ({ page }) => {
   const line = page.getByText('For adults. An early version.', { exact: false }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, DIE); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(line).toHaveCount(0);
-  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'Paid 600 for dinner'); await expect(line).toBeVisible(); await expect(page.getByRole('link', { name: 'What it cannot do yet, and the terms' })).toHaveAttribute('href', './early'); await tell(page, 'Buy milk'); await expect(page.locator('.turn .said')).toHaveText('Buy milk'); await page.waitForTimeout(600); await expect(line).toHaveCount(0);   // after the time it takes to look up whether it was said
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'Paid 600 for dinner'); await expect(button(page, 'Yes, you may')).toBeVisible(); await expect(line).toHaveCount(0); await button(page, 'Yes, you may').click(); await expect(line).toBeVisible(); await expect(page.getByRole('link', { name: 'What it cannot do yet, and the terms' })).toHaveAttribute('href', './early'); await tell(page, 'Buy milk'); await expect(page.locator('.turn .said')).toHaveText('Buy milk'); await page.waitForTimeout(600); await expect(line).toHaveCount(0);   // after the time it takes to look up whether it was said
   await page.evaluate(() => { location.hash = '#/you'; }); await expect(page.getByText('Vidura is software that uses AI. It is for adults, 18 and over.')).toBeVisible();
 });
 

@@ -55,7 +55,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [ ] F2. A sum that the AI gives is not compared with the numbers in the sentence.
 - [ ] F3. A sentence longer than 1,200 characters is cut before the AI gets it, and nobody is told.
 - [ ] F4. One recorded answer of the AI is stale (nr15 in `evals/assistant`), so one evaluation set judges nothing. A new recording costs money: the owner says yes first.
-- [ ] F5. Code that nothing reaches any more: the hour that is asked for, `option.care`, the patterns `inCash` and `theirDose`, `since-said`.
+- [ ] F5. Code that nothing reaches any more: the hour that is asked for (`Asks` on the day, `NoRing`), `option.care`, the patterns `inCash` and `theirDose`, `since-said`.
 
 **Waits for the owner:** everything on a real phone, going online.
 

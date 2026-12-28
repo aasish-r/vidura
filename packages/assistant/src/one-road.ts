@@ -209,6 +209,8 @@ export async function oneRoad(raw: string, h: Hands, answers?: { asked: string; 
     const change = a.change ?? f.change; return { ...a, state: 'done', line: [a.line, f.line].filter(Boolean).join(' '), ...(change ? { change } : {}) };
   }
   const own = await settings(got.acts, h, v); if (own) return { ...a, ...own, state: 'done', line: [a.line, own.line].filter(Boolean).join(' '), ...(a.change ?? own.change ? { change: a.change ?? own.change } : {}) };
+  // Asked for everything and not for one thing: that is a page, and no search with nothing in it.
+  const known = has('ask_known'); if (known && got.acts.length === 1 && !known.what && !known.name && !known.who && !known.id) return { ...a, state: 'done', opens: 'known' };
   if (m.queries.length) { const choice = m.queries.filter((q) => q.do === 'choice'); const w = m.pill && choice[0] ? h.never?.(choice[0]) : undefined; if (m.pill && choice.length && !w?.warn.length && !w?.lifted.length && !w?.likely) return { ...a, state: 'done', line: say(LINE.medical, {}, plainVoice(v)) };   // whether to take, stop or change a medicine is weighed by a pharmacist, and only what they must not have is said here
     return choice.length ? (await import('./answered.ts')).answerIt(choice[0], keep, h, new Mask(h.me), v, a, false, /* an investment is not picked, and what it would cost is shown all the same */ got.acts.some((x) => x.do === 'cannot' && x.kind === 'invest') ? say('invest', {}, quiet) : undefined) : told(a, await (await import('./road-answers.ts')).answersTo(m.queries, answers ? `${keep} (${answers.with})` : keep, m.medicine, on.on.medicines, h, v, a)); }
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };

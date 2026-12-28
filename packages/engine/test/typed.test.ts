@@ -28,6 +28,7 @@ test('a month is counted on over the end of a year, to its last day', async () =
 test('after a no the sentences of our own buttons do what they say, and any other one is kept unread', async () => {
   const { e, asked, ready } = person(false); await ready;
   for (const x of ['What can you do?', 'What now?', 'Plan my week.', 'What do you know about me?']) { const t = await e.say(x); assert.equal(t.unread, undefined, x); assert.notEqual(t.state, 'kept', x); }
+  assert.deepEqual((await e.say('What do you know about me?')).go, { to: 'known' });
   const t = await e.say('Buy milk'); assert.equal(t.unread, 'held'); assert.deepEqual(asked, []); e.stop();
 });
 test('only what can be done is suggested: after a no that is what our buttons say, and before it was asked everything', async () => {

@@ -65,3 +65,8 @@ test('"It takes 10 hours", said on the page before anything else was told there,
   const l = await open(); await l.tell('Buy milk', { do: 'task', what: 'Buy milk' }); const m = await open(), was = await m.see(), t = await m.tell('It takes 10 hours', { do: 'correct', n: 10, unit: 'h' }); assert.equal(t.line, 'That is in the picture now.'); assert.equal((await m.see()).hours!.value, '10'); assert.equal(was.hours!.value, '14'); assert.deepEqual(m.tasks(), [], 'nothing is on record for it'); l.e.stop();
   assert.ok((await m.see()).chips.some((x) => x.key === 'sure' && x.label === 'Nothing else')); const n = await m.tell('Nothing else', { do: 'cannot', kind: 'other' }); assert.equal(n.shows?.view, 'ahead'); assert.equal(n.line, undefined); const v = await m.see(); assert.match(v.line, FITS); assert.ok(!v.chips.some((x) => x.key === 'sure')); assert.doesNotMatch(v.line, /What else/); m.e.stop();
 });
+test('"undo", said beside the picture of something that was told there, takes it back and leaves the picture standing', async () => {
+  const l = await open(), t = await l.tell('a logo for Divya', LOGO); assert.equal(t.shows?.view, 'ahead'); const u = await l.tell('undo', { do: 'undo' }); assert.match(u.line ?? '', /Logo for Divya/); assert.equal(u.shows?.view, 'ahead'); assert.deepEqual(l.tasks(), []); l.e.stop();
+  // What was done before it is no part of the picture: then the answer is only said.
+  const m = await open(), v = await m.tell('undo', { do: 'undo' }); assert.equal(v.shows, undefined); m.e.stop();
+});

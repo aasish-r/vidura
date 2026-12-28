@@ -48,6 +48,8 @@ const withTold = (l: Look, turn: Id): Look => { const { back, sure: _s, ...rest 
 /** Something was told on the page of an open look: the answer has the picture under it, also where it was not understood, and then the picture says so. */
 export function beside(c: Ctx, own: Id, page: Id, of: Id, r: Reply, write: (id: Id, r: Reply) => void): Reply | undefined {
   if (!lookOn(c, page) || r.shows) return undefined; const text = replyAt(c, own)?.h.text ?? '', shown = { ...r, shows: { view: 'ahead' as const, in: { turn: of } } };
+  // "Undo", said there of something that was told there: the picture is drawn without it, and stays.
+  if (r.state === 'done' && !r.change) { const mine = new Set(lookOn(c, page)?.told), all = [...c.s.history.fresh()], since = c.s.wrote(own, 'act') ?? '~', took = all.find((x) => x.undoes && x.at > since); if (took && mine.has(all.find((x) => x.at === took.undoes)?.from ?? '')) return shown; }
   const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
   // "It takes 10 hours", about one that was told here: the picture has changed by it as well.
   const l = lookOn(c, page), long = r.state === 'done' && !!r.change && !!r.deeds?.length && r.deeds.every((d) => d.do === 'correct') && !!l && toldTasks(c, l).some((t) => c.s.history.get(r.change!)?.ops.some((o) => o.id === t.id && o.f === 'minutes'));

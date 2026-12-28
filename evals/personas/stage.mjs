@@ -460,4 +460,5 @@ const server = http.createServer((q, r) => { let t = ''; q.on('data', (d) => { t
 }); });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { void close().then((c) => { console.log(c.text ?? c); process.exit(1); }); });
 await page.goto(`${site}/i#${invite}`).catch((e) => { console.log(`The page did not open: ${e.message.split('\n')[0].replaceAll(invite, '…')}`); process.exit(1); }); await wait(1000);
+if (who.helped && google) { const by = (n) => page.getByRole('button', { name: n, exact: true }); await by('Continue with Google').click({ timeout: 30_000 }); await by(called).click({ timeout: 30_000 }); await by(who.called ?? 'Madam').click({ timeout: 40_000 }); await wait(1500); hand.told.length = 0; }
 server.listen(address, () => { console.log(`${name} is on the stage, ${shows(now(), who.zone)} on their clock. The room of the agent:\n${room}`); });

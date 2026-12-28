@@ -152,9 +152,21 @@ describe('reminders', () => {
     const l = await ready(); pushService(new Error('no network'));
     vi.setSystemTime(at * 1000); await ring(l);
     expect(await waiting(l)).toBe(1);
-    pushService(410); await ring(l);
-    expect(await waiting(l)).toBe(0);
+    vi.stubGlobal('setTimeout', (go: () => void) => { queueMicrotask(go); return 0; });
+    const f = pushService(410); await ring(l);
+    expect([f.mock.calls.length, await waiting(l)]).toEqual([5, 0]);
     expect(await call('remind', { set: [{ id: 8, at, body }], drop: [] }, l.phone.token)).toEqual({ no: 'unknown' });
+  });
+  // Seen with Google's own service on 28 December 2026: a place that was made a second ago is "unsubscribed or expired", and a moment later it takes everything.
+  test('come to a place that is so new that its maker does not know it yet, and the place stays', async () => {
+    const l = await ready(), codes = [410, 404, 201], f = vi.fn(async () => new Response(null, { status: codes.shift()! })); vi.stubGlobal('fetch', f); vi.stubGlobal('setTimeout', (go: () => void) => { queueMicrotask(go); return 0; });
+    vi.setSystemTime(at * 1000); await ring(l);
+    expect([f.mock.calls.length, await waiting(l)]).toEqual([3, 0]);
+    expect(await call('remind', { set: [{ id: 8, at: at + 300, body }], drop: [] }, l.phone.token)).toEqual({ waits: [8] });
+  });
+  test('that are dropped while a place is asked again do not ring', async () => {
+    const l = await ready(), f = pushService(410); vi.stubGlobal('setTimeout', (go: () => void) => { void inside(l.phone.token, (_, s) => { s.storage.sql.exec('DELETE FROM remind'); }).then(go); return 0; });
+    vi.setSystemTime(at * 1000); await ring(l); expect(f).toHaveBeenCalledTimes(1);
   });
   test('can be replaced, dropped and turned off; a device touches only its own', async () => {
     const l = await ready(), t = l.phone.token; await letIn(l, 'paper');

@@ -26,6 +26,8 @@ const BREAKS = [
   ['a note on its way is nobody\'s', VAULT, '&& isLeft(now, p, me)', '&& !now.members.has(p.id)', 'a note at the door stays'],
   ['the note of a paper key stays when the key goes', VAULT, "await this.tidy((p) => took.went.includes(p.id) || (took.went.includes(p.who ?? '') && !took.vault.members.has(p.id)));", '', 'whoever is taken out'],
   ['a note that was on its way outlives the vault', VAULT, 'if (!this.made) { await door.drop([name]); throw new Status(401); }', '', 'on its way when everything was forgotten'],
+  ['a place that its maker does not know yet is given up', VAULT, "if (how !== 'gone') break;", 'break;', 'so new that its maker does not know it yet'],
+  ['what was dropped meanwhile rings all the same', VAULT, "how = still ? await", 'how = url ? await', 'dropped while a place is asked again'],
   ['the same reminders are written again', VAULT, 'return !old || old.at !== r.at ||', 'return true || !old || old.at !== r.at ||', 'sent again cost nothing'],
   ['a lost device stays in until tomorrow when the day is used up', VAULT, "if (took.counted.changes) {", "this.spend('writes', 1); if (took.counted.changes) {", 'rows are used up'],
   ['changes to a ring cost nothing of the day', VAULT, "this.spend('writes', took.counted.changes);", '', 'rows are used up'],

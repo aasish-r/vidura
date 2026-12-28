@@ -34,9 +34,10 @@ const readings = (c: Ctx, t: Thing): number => new Set(c.s.touching(t.id).filter
 const onDay = (c: Ctx, value: string, day: Day): string => { const d = spoken(c.f, day, c.today); return `${value}${/^(?:today|yesterday)$/.test(d) ? '' : ' on'} ${d}.`; };
 function lineText(c: Ctx, t: Thing): string {
   if (t.line!.unit === 'cycle') return upper(cycleText(c, t) ?? P.noneYet);
-  const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? P.marked(value) : P.noneMarked; if (!at || !value) return [t.target ? L.aiming(c.f.amount(t.target.value, u, { decimals: t.decimals }), long(c, t.target.by)) : '', t.line!.kind === 'fund' ? P.howMuchThere : P.firstPoint].filter(Boolean).join(' ');
+  const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? P.marked(value) : P.noneMarked; if (!at || !value) return [t.target ? L.aiming(c.f.amount(t.target.value, u, { decimals: t.decimals }), long(c, t.target.by)) : t.wanted !== undefined ? `${P.noDayYet(c.f.amount(t.wanted, u, { decimals: t.decimals }))}.` : '', t.line!.kind === 'fund' ? P.howMuchThere : P.firstPoint].filter(Boolean).join(' ');
   // One or two readings are no average of anything.
   if (!held(t) && !t.target && at.is === 'mean' && readings(c, t) < 3) return `${upper(value)}.`; if (at.is === 'total' && !at.n) return `${upper(P.noneNoted(`in ${c.f.month(c.today, { long: true })}`))}.`;
+  if (!t.target && t.wanted !== undefined && at.is === 'balance') return `${value} of ${P.noDayYet(c.f.amount(t.wanted, u, { decimals: t.decimals }))}.`;
   if (!t.target) return at.is === 'last' ? onDay(c, value, at.day) : at.is === 'balance' ? `${value}, ${ofDay(c, at)}.` : at.is === 'mean' ? P.lately(value) : `${upper(value)}.`;
   const p = path(c.s, t, c.today), aim = c.f.amount(t.target.value, u, { decimals: t.decimals }), by = long(c, t.target.by);
   if (at.v >= t.target.value && (held(t) || t.target.value > (startOf(c.s, t, c.today)?.v ?? Infinity))) return P.reached(value, aim);

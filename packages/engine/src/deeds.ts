@@ -557,14 +557,16 @@ class Filing {
   private goal(x: Deed): void {
     const w = x.when, each = x.repeat && x.money, by = (each ? undefined : w.day) ?? w.untilDay ?? (this.limits({ ...w, ...(each ? { day: undefined } : {}) }).due?.day), name = upper(x.what), things = [...this.d.things()];
     if (each) { this.deposit(x, name, by); return; }
+    // "By March", said of one that has its sum and had no day yet: now the two are its aim.
+    if (by && !x.money && !x.measure) { const g = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name), l = g && things.find((t) => t.role === 'line' && t.parent === g.id && t.state !== 'dropped' && t.wanted !== undefined); if (g && l) { const { wanted, ...rest } = l; this.put({ ...rest, target: { value: wanted!, by, since: this.c.today } }); this.put({ ...g, due: { day: by } }); return; } }
     // A monthly sum came first and made the goal and its fund. This is how much it is to hold, and by when.
     const open = x.money && this.fundOf(name, x.money.currency), of = open && !open.target ? this.d.thing(open.parent ?? '') : undefined;
-    if (open && of) { this.put({ ...open, ...(by ? { target: { value: x.money!.minor, by, since: this.c.today } } : {}) }); if (by && !of.due) this.put({ ...of, due: { day: by } }); return; }
+    if (open && of) { const { wanted: _, ...fund } = open, till = by ?? of.due?.day; this.put({ ...fund, ...(till ? { target: { value: x.money!.minor, by: till, since: this.c.today } } : { wanted: x.money!.minor }) }); if (by && !of.due) this.put({ ...of, due: { day: by } }); return; }
     // Named a moment ago without a figure: this is the figure, and not a second goal.
     const bare = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name && !things.some((l) => l.role === 'line' && l.parent === t.id)), g = bare ?? this.thing('goal', name, { parent: this.side('personal'), ...(by ? { due: { day: by } } : {}) }); if (!bare) this.put(g);
     const value = x.money?.minor ?? x.measure?.n; if (value === undefined) return;
     const m = x.money ? { line: { unit: x.money.currency, shape: 'level' as const, kind: 'fund' as const }, page: 'money' as const } : { line: this.measure(x).line, page: this.measure(x).page };
-    const till = by ?? g.due?.day; this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(till ? { target: { value, by: till, since: this.c.today } } : {}) }));
+    const till = by ?? g.due?.day; this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(till ? { target: { value, by: till, since: this.c.today } } : { wanted: value }) }));
   }
 
   /** Their own fund of that name, under a goal of that name or by itself: "Goa" and "the Goa fund" are one. */

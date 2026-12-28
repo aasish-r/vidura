@@ -71,8 +71,11 @@ test('a goal without a figure is kept, and the figure that follows belongs to it
   const { e, say } = person(WED), t = await say('I want to save for a trip by March', [{ do: 'goal', what: 'Trip', until: '2027-03-31' }]); assert.equal(t.state, 'done'); const u = await say('60000', [{ do: 'correct', of: 'Trip', sum: '60000' }]); assert.match(u.line!, /60,000/);
   assert.equal(e.store.things('goal').length, 1); const [line] = e.store.things('line').filter((l) => l.parent === e.store.things('goal')[0].id); assert.deepEqual([line.target?.value, line.target?.by], [6_000_000, '2027-03-31']);
 });
-test('a sum to save for something without a last day stands on record', { todo: 'the goal and its fund are made, the sum is said back with "By when?", and it stands on no record' }, async () => {
-  const { e, say } = person(WED); await say('Save 60,000 for a trip', [{ do: 'goal', what: 'Trip', sum: '60000' }]); assert.match(JSON.stringify(e.store.things('line')), /6000000/);
+test('a sum to save for something without a last day stands on record and on Track, and the day that follows makes it an aim', async () => {
+  const { e, say } = person(WED), fund = () => e.store.things('line').filter((l) => l.line?.kind === 'fund'), t = await say('Save 60,000 for a trip', [{ do: 'goal', what: 'Trip', sum: '60000' }]); assert.match(t.line!, /60,000\. By when\?/);
+  assert.deepEqual(fund().map((l) => [l.name, l.wanted, l.target]), [['Trip', 6_000_000, undefined]]); assert.match(JSON.stringify(await e.once('track', { page: 'goals' })), /₹60,000, no day yet/); assert.match(JSON.stringify(await e.once('line', { id: fund()[0].id })), /₹60,000, no day yet/);
+  await say('70,000 after all', [{ do: 'goal', of: 'Trip', sum: '70000' }]); assert.deepEqual(fund().map((l) => l.wanted), [7_000_000]);
+  for (const act of ['goal', 'correct'] as const) { const u = await say('By March', [{ do: act, of: 'Trip', until: '2027-03-31' }]); assert.deepEqual(fund().map((l) => [l.wanted, l.target?.value, l.target?.by]), [[undefined, 7_000_000, '2027-03-31']], act); assert.deepEqual(e.store.things('goal').map((g) => [g.name, g.due?.day]), [['Trip', '2027-03-31']]); if (act === 'goal') { await e.run({ do: 'undo', change: u.change! }); assert.deepEqual(fund().map((l) => [l.wanted, l.target]), [[7_000_000, undefined]]); } }
 });
 test('a tablet has its own answer, and is never said to be missed before it was asked for', async () => {
   const { e, to, say } = person(WED), ask = () => say('Did I take my tablet?', [{ do: 'ask_records', kind: 'dose', of: 'tablet', day: '2026-12-17' }]); await e.say('Remind me to take my tablet every morning at eight'); assert.deepEqual((await e.once('day', { day: '2026-12-16' })).above, [], 'this morning was before she asked');

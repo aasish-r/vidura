@@ -19,9 +19,10 @@ const hourOf = (p: Pending | undefined): Dose | undefined => (p?.need === 'time'
 export const aboutHour = (id: string): string => `hour@${id}`;
 
 /** Nothing is filed yet: somebody asked to be reminded, and what is asked back is not the hour but the day, or how often: that question is brought up as well, or nothing would ever ring (079, #149).
+ *  A question of the AI holds no deeds, only the answers that it reads itself, so it waits for the usual hour.
  *  Where an hour was said that comes before it would be, it is a quarter of an hour before that one, so that there is still time to answer. */
 export function broughtUp(q: Asks, said: string, now: Wall): Asks {
-  const all = q.options.flatMap((o) => (o as Option).deeds ?? []), p = (q as { pending?: Pending }).pending, own = p && 'deed' in p ? [p.deed] : [], some = [...all, ...own].filter((d) => (d.do === 'task' || d.do === 'event') && !d.dose); if (q.rings || !some.length || !reminds(said)) return q;
+  const all = q.options.flatMap((o) => (o as Option).deeds ?? []), p = (q as { pending?: Pending }).pending, own = p && 'deed' in p ? [p.deed] : [], some = [...all, ...own].filter((d) => (d.do === 'task' || d.do === 'event') && !d.dose); const ours = q.options.some((o) => (o as Option).says); if (q.rings || !(some.length || ours) || !reminds(said)) return q;
   const today = now.slice(0, 10) as Day, usual = NO_HOUR.map((at) => wall(today, at)).find((w) => w > now) ?? wall(addDays(today, 1), NO_HOUR[0]), first = all.flatMap((d) => (d.when.at && (d.when.day ?? today) === today ? [wall(today, d.when.at)] : [])).filter((w) => w > now).sort()[0]; if (!first || first > usual) return { ...q, rings: [] };
   const m = +first.slice(11, 13) * 60 + +first.slice(14, 16) - 15, before = m > 0 ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : first.slice(11, 16); return { ...q, rings: [wall(today, before) > now ? before : first.slice(11, 16)] };
 }

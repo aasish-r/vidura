@@ -136,6 +136,8 @@ export interface Hands {
   focus?(all: FocusSaid[]): Promise<{ change?: string; line: string; other?: Id }>;
   /** When they work, as they said it: a record of its own, one change with one Undo. */
   worksAt?(rule: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<string>;
+  /** The longest day of work that they allow themselves, in minutes. A line that says why, where it cannot be. */
+  atMost?(minutes: number): Promise<{ change?: string; line: string }>;
   ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[] }[], question?: true): Promise<boolean>;
   /** What is promised for a day up to this one, the nearest first. */
   due?(until: Day): Promise<{ name: string; day: Day }[]>;

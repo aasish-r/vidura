@@ -80,6 +80,7 @@ export interface Thing extends Base {
   decimals?: number;             // how many digits of this line's figures stand behind the point: the values of a lab. A field of its own, because an older version writes `line` whole (docs/decisions/162)
   ends?: string[];               // account or card: the last digits its papers print, so that a statement finds it. Never more than four each, never sent to a model
   target?: Target;
+  wanted?: number;               // fund or line: how much it is to hold, while nobody has said by when. With its day it becomes `target`
   takesSpare?: true;             // unplanned spending comes out of this fund's next deposit
   page?: 'goals' | 'money' | 'body' | 'time';
   ask?: Ask;                     // card: the question it answers afresh each time
@@ -205,7 +206,7 @@ const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Che
   };
 };
 const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { format: num, from: list(like({ id: str })), made: wall, with: str, about: str };
-const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
+const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, wanted: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
   needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
   line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
 const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, spells: list(like({ thing: str, at: str, minutes: num })), moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}), focus: like({}, { block: str, away: num, still: wall, art: str }), pull: like({ focus: str, app: str }, { why: str, went: str }), pullWords: str, lab: like({ test: str, name: str }, { word: str, unit: str, range: str, lo: num, hi: num, decimals: num }) });

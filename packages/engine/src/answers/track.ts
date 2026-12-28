@@ -25,10 +25,11 @@ export const lineName = (c: Ctx, t: Thing): string => { const who = t.line?.kind
 export function lineCard(c: Ctx, t: Thing, over = sixMonths(c.today)): Card | undefined {
   if (t.line!.unit === 'cycle') return cycleCard(c, t, over);
   if (t.line!.unit === 'count' && t.line!.shape === 'sum') return countCard(c, t);
-  const at = standing(c.s, t, c.today), value = standingText(c, t); if (!at || !value) return t.line!.kind === 'fund' ? { id: t.id, name: t.name, value: P.notSaid, note: P.howMuchThere, ...(t.target ? { aim: P.byDay(c.f.amount(t.target.value, t.line!.unit, { decimals: t.decimals }), long(c, t.target.by)) } : {}), drawing: frame(c, t), empty: true, go: { to: 'line', id: t.id } } : undefined;   // a fund is there before anybody says what it holds
+  const at = standing(c.s, t, c.today), value = standingText(c, t); if (!at || !value) return t.line!.kind === 'fund' ? { id: t.id, name: t.name, value: P.notSaid, note: P.howMuchThere, ...(t.target ? { aim: P.byDay(c.f.amount(t.target.value, t.line!.unit, { decimals: t.decimals }), long(c, t.target.by)) } : t.wanted !== undefined ? { aim: P.noDayYet(c.f.amount(t.wanted, t.line!.unit, { decimals: t.decimals })) } : {}), drawing: frame(c, t), empty: true, go: { to: 'line', id: t.id } } : undefined;   // a fund is there before anybody says what it holds
   const base: Card = { id: t.id, name: lineName(c, t), value, go: { to: 'line', id: t.id } }, holds = at.is === 'balance', u = t.line!.unit, monthly = holds ? monthlyInto(c, t) : undefined;
   const old = oldBalance(c, t), note = [monthly ? `${c.f.money(monthly, u)} a month` : '', old].filter(Boolean).join(', '); if (note) base.note = note;
   if (t.target) { base.aim = P.byDay(`${c.f.amount(t.target.value, u, { decimals: t.decimals })}${at.is === 'mean' ? ' a day' : ''}`, long(c, t.target.by)); if (holds) base.of = P.ofAll(c.f.amount(t.target.value, u, { decimals: t.decimals })); }
+  else if (t.wanted !== undefined) { const all = c.f.amount(t.wanted, u, { decimals: t.decimals }); base.aim = P.noDayYet(all); if (holds) base.of = P.ofAll(all); }
   // One reading is a dot, and its day stands beside it.
   if (!holds && at.n === 1) { const day = c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day <= c.today).map((h) => h.when.day).sort().at(-1); if (day) base.note = c.f.day(day, { from: c.today }); }
   const clears = t.line!.kind === 'loan' ? clearsIn(c, t, at.v) : undefined;

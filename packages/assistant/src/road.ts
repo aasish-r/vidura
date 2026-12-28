@@ -11,16 +11,17 @@ const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], line = (s: string)
 /** Of a long page only the beginning goes, so no more of it is looked through. It ends between two words, or half a number would be none. */
 const beginning = (words: string): string => { const s = line(words); return s.length > 4000 ? s.slice(0, s.lastIndexOf(' ', 4000) + 1 || 4000) : s; };
 /** The ids stand for the place in each list, so that the app can find the record again. */
-export function given(open: OnRecord, words: string, hide = false): { input: Input<'act'>; ids: Set<string>; shown<T>(x: T): T } {
+export function given(open: OnRecord, words: string, hide = false): { input: Input<'act'>; ids: Set<string>; shown<T>(x: T): T; /** The last words that go along, where the rest found no room. */ cut?: string } {
   const { r, said, shown } = hide ? hidden(open, beginning(words)) : { r: open, said: words, shown: <T>(x: T): T => x };
   const today = r.now.slice(0, 10) as Day, ids = new Set<string>(), list = <T>(all: T[], mark: string, most: number, say: (x: T) => string, max: number): string => { let out = ''; for (const [i, x] of all.slice(0, most).entries()) { const row = `${mark}${i + 1} ${line(say(x)).slice(0, 160)}`; if (out.length + row.length + 1 > max) break; out += `${out ? '\n' : ''}${row}`; ids.add(`${mark}${i + 1}`); } return out; };
   const days = Array.from({ length: 24 }, (_, i) => addDays(today, i - 9)).map((d) => `${weekday(d)} ${d}${d === today ? ' (today)' : ''}`).join(', ');
   const people = list(r.people, 'P', 40, (p) => `${p.name}${p.is ? `, ${p.is}` : ''}${p.also?.length ? `, also called ${p.also.join(' or ')}` : ''}`, 1150).replaceAll('\n', '; ');
-  return { ids, shown, input: {
+  const whole = line(said), room = 1200, goes = whole.length > room ? whole.slice(0, whole.lastIndexOf(' ', room) + 1 || room).trim() : whole;
+  return { ids, shown, ...(goes.length < whole.length ? { cut: shown(goes.split(' ').slice(-4).join(' ')) } : {}), input: {
     now: `${weekday(today)} ${today}, ${r.now.slice(11, 16)}`, days, currency: r.currency, ...(r.hours ? { hours: line(r.hours).slice(0, 80) } : {}), ...(people ? { people } : {}),
     medicines: list(r.medicines, 'M', 20, (m) => `${m.name}, ${m.whose ? `for ${m.whose}` : 'their own'}, ${m.times.length ? `${m.times.join(' and ')}, ` : ''}${m.days ?? 'every day'}${m.until ? ` until ${m.until}` : ''}${m.next ? `, then ${m.next}` : ''}${m.today ? `; today: ${m.today}` : ''}`, 1600) || 'none',
     open: list(r.open, 'T', 40, (t) => `${t.name}${t.note ? `, ${t.note}` : ''}`, 2400), goals: list(r.goals, 'G', 20, (g) => `${g.name}${g.note ? `, ${g.note}` : ''}`, 800),
-    before: (r.before ?? []).map((x) => line(x).slice(0, 260)).slice(-3).join('\n'), said: line(said).slice(0, 1200),
+    before: (r.before ?? []).map((x) => line(x).slice(0, 260)).slice(-3).join('\n'), said: goes,
   } };
 }
 /** The people on record under their signs, wherever they are named. Letter for letter, as they stand on the list, and nothing is understood by it: a slip in a name is not found, and goes as it was typed. */

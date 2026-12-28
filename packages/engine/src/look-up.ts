@@ -154,6 +154,7 @@ function lineSums(c: Ctx, t: Thing, o: Over, sums: Sum[], missing: string[]): vo
   const u = t.line!.unit, held = ['account', 'loan', 'fund'].includes(t.line!.kind ?? ''), kind = isMoney(u) ? 'an amount' as const : u === 'min' ? 'a length of time' as const : u === 'count' ? 'a count' as const : 'a reading' as const;
   const now = standingText(c, t); if (now && (!o.given || held)) sums.push({ value: now, kind, covers: `${t.name}, ${asItStands(c, t)}`, of: [t.id] });
   if (t.target) sums.push({ value: `${c.f.amount(t.target.value, u, { decimals: t.decimals })} by ${spoken(c.f, t.target.by, c.today)}`, kind: 'a reading', covers: `the target of ${t.name}`, of: [t.id] });
+  else if (t.wanted !== undefined) sums.push({ value: c.f.amount(t.wanted, u, { decimals: t.decimals }), kind: 'an amount', covers: `the target of ${t.name}, with no day said for it`, of: [t.id] });
   if (held || !o.given) return;
   const ps = history(c.s, t, 'day', o.a, o.b), vs = ps.filter((p) => p.v !== null).map((p) => p.v!); if (o.b > c.today || o.a > c.today) return;
   if (vs.length) {

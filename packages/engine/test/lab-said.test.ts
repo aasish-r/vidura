@@ -43,7 +43,6 @@ test('a line that was asked for is on Track before anything stands on it, and on
   const { e, say } = await ready(), by = e.ctx().w.me; await say('Track my tired days', { do: 'track', what: 'Tired days' }); e.change(() => e.store.commit(by, [{ id: 'w2', role: 'line', name: 'Lifted', by, via: 'guessed', page: 'body', line: { unit: 'kg', shape: 'level' } }] as never));
   const cards = (await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).map((c) => c.name); assert.ok(cards.includes('Tired days'), cards.join()); assert.ok(!cards.includes('Lifted'), cards.join());
 });
-// The table of what a lab measures is asked by `lab-said.ts`, from the sentence, and nothing on this road calls it: the figure is written down as words and stands on no line.
-test('a value that is told stands on the line of the report, in its unit', { todo: 'a value of a lab that is told is kept as words and not as a figure on its line' }, async () => {
+test('a value that is told stands on the line of the report, in its unit', async () => {
   const { e, say } = await ready(); await keep(e); const t = await say('haemoglobin 11.4', { do: 'log', what: 'Haemoglobin', n: 11.4, unit: 'g/dL' }), v = async () => (await e.once('line', { id: 'lab:hb' })).values!.map((x) => x.right); assert.deepEqual((await v()).sort(), ['11.2 g/dL', '11.4 g/dL']); await e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await v(), ['11.2 g/dL']);
 });

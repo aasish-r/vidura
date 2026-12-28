@@ -65,7 +65,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
     }
     const long = (t: Thing) => `${asTask(t.name)}${t.minutes && !t.guessed?.includes('minutes') ? `, ${c.f.minutes(t.minutes)}` : ''}`;                      // the hours that were said, and never a guess
     if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(long(r), near(r.due.day)) : W.noDay(long(r)); }
-    if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
+    if (r.role === 'goal') return [...c.s.things('line')].some((x) => x.parent === r.id && x.wanted !== undefined) ? undefined /* the usual answer names the sum and asks for the day */ : W.goal(inSentence(r.name, 'the'));
     if (r.role === 'line') return r.line?.unit === 'count' && r.line.shape === 'sum' ? W.tally(small(r.name)) : r.page === 'body' || r.page === 'time' ? W.line(small(r.name)) : undefined;
     return r.role === 'note' ? W.note : undefined;
   };

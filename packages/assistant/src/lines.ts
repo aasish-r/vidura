@@ -136,6 +136,8 @@ export const LINES = table({
   noStock: { en: 'I do not count how many are left.' },
   whichMeant: { en: 'I am not sure which one you mean. Nothing has changed, and your words are kept.' },
   forgetThis: { en: 'Shall I forget “{thing}”?' },
+  cutAt: { en: 'This was long, and I read it only as far as “{words}”. Tell me the rest by itself.' },
+  whichSum: { en: 'Is it {one} or {two}? Nothing is written down yet.' },
   notUnderstood: { en: 'I did not understand “{words}”.' },
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?' },

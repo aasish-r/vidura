@@ -351,7 +351,7 @@ test('a page that may ring: asked under the answer, it rings once at once, and t
     const it = { pushManager }; navigator.serviceWorker.getRegistration = async () => it as never; Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => it });
   });
   const page = await context.newPage(); await begun(page); await goes(page, '#/'); await say(page, 'Remind me to call the bank tomorrow at 6 pm'); const ask = page.locator('.offer', { hasText: 'I need this browser’s leave' }).or(page.locator('.offer', { hasText: "I need this browser's leave" })); await expect(ask).toBeVisible(SLOW); await expect(ask).toContainText('never the words');
-  await expect(page.locator('main')).not.toContainText('cannot ring'); await button(page, 'Allow').click(); await expect(says(page, /I have just rung once/)).toBeVisible(SLOW);
+  await expect(page.locator('main')).not.toContainText('cannot ring'); await button(page, 'Allow').click(); await expect(says(page, /I am ringing once now/)).toBeVisible(SLOW);
   await expect.poll(() => world<{ to: string; long: number; how: string }[]>('pushed'), SLOW).toEqual([{ to: 'https://fcm.googleapis.com/fcm/send/world', long: 1127, how: 'aes128gcm' }]); await onlyLocked('call the bank', 'A reminder');
 });
 

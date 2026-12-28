@@ -56,6 +56,11 @@ test('what has just had its hour, and the ring to try it, may be on their way st
   t.now = ist('2026-12-18T17:01'); await go(b); await change(b, 'call Meera'); assert.deepEqual((await waits(s)).map((r) => r.at), ['12-18T17:00', '12-18T18:00', '12-19T21:00']);
   await b.e.run({ do: 'tick', id: b.e.store.things('task').find((x) => /rent/i.test(x.name))!.id, done: true }); await go(b); assert.deepEqual((await waits(s)).map((r) => r.at), ['12-18T18:00', '12-19T21:00'], 'done: it is not to ring');
 });
+test('it rings at its own minute, also one that is a minute or two away, and what a version from before left of this browser is gone', async () => {
+  const { t, a, go, space, waits } = await town(), s = await subscription(), mine = a.v.account.holders.find((h) => h.me)!.id; a.e.store.commit('meera', [{ id: `bell:${mine}`, role: 'service', name: 'bell', by: 'meera', via: 'said', made: '2026-12-17T09:00' } as never]); await allowed(a, s); assert.equal(a.e.store.find(`bell:${mine}`), undefined);
+  for (const [i, at] of ['10:01', '10:02', '10:04', '10:07'].entries()) await a.say(`Remind me ${i}`, A('task', { what: `thing ${i}`, day: 'today', time: at })); await go(a);
+  assert.deepEqual((await waits(s)).map((r) => [r.at, r.title]), [['12-17T10:01', 'A reminder, 10:01'], ['12-17T10:02', 'A reminder, 10:02'], ['12-17T10:04', 'A reminder, 10:04'], ['12-17T10:07', 'A reminder, 10:07']]); assert.ok(t.now < ist('2026-12-17T10:01')); assert.ok(space.reminders.get(0)!.size === 5, 'and the ring to try it');
+});
 test('one that has not heard of a move a moment ago takes it in first, and does not leave the old hour again', async () => {
   const { a, b, go, quiet, space, waits } = await town(), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await a.say('Pay the rent tomorrow at 5 pm', A('task', { what: 'pay the rent', day: 'tomorrow', time: '17:00' })); await go(a, b);
   // The laptop has slept: nothing told it of what came, and it still says that it has everything.

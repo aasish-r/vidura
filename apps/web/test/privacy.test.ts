@@ -18,7 +18,7 @@ test('and each part of a line to the people who make Vidura', () => {
   const TOLD: Record<keyof Words, RegExp> = { words: /You see the words first/, kind: /whether it is a wish/, on: /the Android app, an iPhone or a browser/ };
   for (const [what, words] of Object.entries(TOLD)) assert.match(line, words, what);
 });
-test('and what our server and a browser’s maker learn of a ring', () => { for (const words of [/the hours that are waiting, to five minutes, and that browser’s address at its maker/, /only that browser opens them/, /It sees when something rings, and not what/, /can hint at a habit/]) assert.match(page.replace(/\s+/g, ' '), words); });
+test('and what our server and a browser’s maker learn of a ring', () => { for (const words of [/the hours that are waiting, and that browser’s address at its maker/, /only that browser opens them/, /It sees when something rings, and not what/, /can hint at a habit/]) assert.match(page.replace(/\s+/g, ' '), words); });
 test('the page says where a file lies, and it is so: with the switch on, also what our server learns of it, and neither its name nor its contents (decisions 087, 191)', () => {
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), here = /A file you hand over, such as a bank statement, stays on the device you gave it to/, there = [/how many files you keep there, how large they are, roughly, and when they came\. It cannot see their names or what is in them/, /it is then locked there and kept on our server/, /Without an invite it stays on that one device/];
   if (FILES_GO) { for (const words of there) assert.match(all, words); assert.doesNotMatch(all, here); } else { assert.match(all, here); for (const words of there) assert.doesNotMatch(all, words); }

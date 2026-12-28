@@ -6,7 +6,7 @@ on:
     inputs:
       sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }
       only: { description: 'One part and not all machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks, chrome], default: all }
-      walk: { description: 'With chrome: one of its walks, because the longest takes an hour', type: choice, options: [all, tasks, medicines, groups], default: all }
+      walk: { description: 'With chrome: one of its walks, because the longest takes an hour', type: choice, options: [all, tasks, medicines, groups, minutes], default: all }
       safari: { description: "Safari's engine too. We build for Android and Chrome, so it runs only when somebody asks (27 December)", type: boolean, default: false }
       strict: { description: 'Speed as before going online: every limit is taken for a fair machine, and a red is measured on two more', type: boolean, default: false }
 permissions: { contents: read }
@@ -188,7 +188,7 @@ jobs:
     if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.only == 'chrome' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    strategy: { fail-fast: false, matrix: { walk: "${{ fromJSON(inputs.walk == 'all' && '[\"tasks\",\"medicines\",\"groups\"]' || format('[\"{0}\"]', inputs.walk)) }}" } }
+    strategy: { fail-fast: false, matrix: { walk: "${{ fromJSON(inputs.walk == 'all' && '[\"tasks\",\"medicines\",\"groups\",\"minutes\"]' || format('[\"{0}\"]', inputs.walk)) }}" } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -197,6 +197,8 @@ jobs:
         working-directory: apps/web
       - name: What a desktop has
         run: tools/again.sh sudo apt-get install -y --no-install-recommends xvfb dbus at-spi2-core python3-dbus python3-gi gir1.2-atspi-2.0
+      - if: matrix.walk == 'minutes'
+        run: node workers/maker.mjs
       - run: google-chrome --version && xvfb-run -a -s '-screen 0 1200x1000x24' dbus-run-session -- node e2e/chrome/rings.mjs ${{ matrix.walk }}
         working-directory: apps/web
   # Sealed facts, twenty times over: when asked for by hand, or in the commit message. Five servers of their own, because each look through

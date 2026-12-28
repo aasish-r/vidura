@@ -28,6 +28,9 @@ const BREAKS = [
   ['the note of a paper key stays when the key goes', VAULT, "await this.tidy((p) => took.went.includes(p.id) || (took.went.includes(p.who ?? '') && !took.vault.members.has(p.id)));", '', 'whoever is taken out'],
   ['a note that was on its way outlives the vault', VAULT, 'if (!this.made) { await door.drop([name]); throw new Status(401); }', '', 'on its way when everything was forgotten'],
   ['a place that its maker does not know yet is given up', VAULT, "if (how !== 'gone') break;", 'break;', 'so new that its maker does not know it yet'],
+  ['a place that is new is given up after half a minute', VAULT, "|| (how === 'gone' && late < NEW)", '', 'only a delay'],
+  ['what cannot be sent holds up the next hour', VAULT, "again ? Date.now() / 1000 : 0)[0].at", '0)[0].at', 'holds up no other'],
+  ['what cannot be sent is tried again at once and without end', VAULT, "...(again ? [again] : []), ", '', 'holds up no other'],
   ['what was dropped meanwhile rings all the same', VAULT, "how = still ? await", 'how = url ? await', 'dropped while a place is asked again'],
   ['the same reminders are written again', VAULT, 'return !old || old.at !== r.at ||', 'return true || !old || old.at !== r.at ||', 'sent again cost nothing'],
   ['a lost device stays in until tomorrow when the day is used up', VAULT, "if (took.counted.changes) {", "this.spend('writes', 1); if (took.counted.changes) {", 'rows are used up'],
@@ -51,7 +54,7 @@ const BREAKS = [
   ['and so is one file', FILES, 'this.reach(file);', '', 'no bucket is bound and the list names'],
   ['forgetting one vault takes the files of another', FILES, 'prefix: `${this.vault}/`', "prefix: ''", 'one vault never reaches'],
   ['only the first answer of the bucket is taken away', FILES, 'await this.bucket().delete(objects.map((o) => o.key));', 'await this.bucket().delete(objects.map((o) => o.key)); return;', 'more than one answer'],
-  ['what never became whole stays', VAULT, 'if (!await this.files.sweep(now)) again = Math.max(again, now + 3_600_000);', '', 'a file that was never finished'],
+  ['what never became whole stays', VAULT, 'await this.files.sweep(now) ? 0 : now + 3_600_000', 'now + 3_600_000', 'a file that was never finished'],
   ['each address of a home has an allowance of its own', GATE, 'placeOf(req.headers', '(req.headers', 'a whole home network'],
 ];
 const run = (name, place = 'vault') => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', place, '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '' } });        // in Actions its answer is coloured, and could not be read

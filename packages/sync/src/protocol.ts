@@ -41,7 +41,7 @@ export const TIMES = { near: 30 * 86_400_000, again: 5 * 86_400_000, challenge: 
   /** A file whose parts stopped coming goes away after this long, counted in whole days. */
   halfFile: 2 * 86_400_000,
   /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
-  reminderStep: 300 } as const;
+  reminderStep: 60 } as const;
 
 /** Why the server said no. Each is something the client knows how to deal with. */
 export type Why =

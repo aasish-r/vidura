@@ -1,7 +1,7 @@
 // The device the app runs on: a browser, or the phone's shell. Screens and the engine reach everything a phone can do through here.
 import { canPrf, shell } from './can-prf.ts';
 import { signal } from '@preact/signals';
-import type { Device, Engine, Out } from '@vidura/engine';
+import type { Device, Engine, Out, Status } from '@vidura/engine';
 import type { Agenda, Fact, Leave, Opened, Phone, Reached, SourceName, SourceState } from '@vidura/phone';
 import type { Computer } from '@vidura/phone/computer';
 import { phoneHere } from '@vidura/phone/here';
@@ -15,8 +15,10 @@ import { address, placeAt } from './routes.ts';
 import { send } from './say/say.ts';
 
 declare const __HOSTS__: string[];
+/** How it stands with the records, for a page that rings by itself. One that another tab has taken over from says nothing any more, and a tablet may be marked elsewhere while this one is out of touch. */
+let now: Pick<Status, 'sync' | 'trouble'> | undefined;
 /** Passkeys belong to Vidura's address. In the shell the page's own is `localhost`, so there it is the one the app was built for. */
-const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__);      // no build made this page: a test on Node
+const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__, (medicine) => !!now && !now.trouble && (!medicine || now.sync === 'synced'));      // no build made this page: a test on Node
 /** The extension that counts time on websites (issue 189). A page has a way to it only where the browser has one that lets our address speak to it, and nothing of it is fetched anywhere else. */
 const counter: Promise<Computer | undefined> = demoAt === null && !shell && typeof (globalThis as { chrome?: { runtime?: { sendMessage?: unknown } } }).chrome?.runtime?.sendMessage === 'function'
   ? Promise.all([device, import('@vidura/phone/computer'), import('./whose.ts')]).then(([p, c, w]) => c.withComputer(p, w.whose), () => undefined) : Promise.resolve(undefined);
@@ -47,6 +49,9 @@ let tell = (_: Leave | undefined): void => {}, may: Leave | undefined;
 /** `placed`: our server knows where this browser is reached. A page rings only then, whatever the browser allows. */
 let placed = false;
 const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = shell ? (ring === 'yes' || ring === 'ask' ? undefined : ring) : ring === 'yes' ? (placed ? undefined : 'cannot') : ring; return ring; };
+/** Did the ring to try it come from the browser's maker? `sent`: it is on its way. `lost`: not after more than a minute. */
+export const tried = signal<'sent' | 'came' | 'lost' | undefined>(undefined);
+const TRIES = 75_000;
 /** The phone's own page where notifications are switched on again. */
 export const letItRing = async () => (await phone).settings('reminders');
 async function mayRing(p: Phone, a: Agenda) {
@@ -70,7 +75,8 @@ async function reached(e: Engine, at: Reached | null): Promise<boolean> { const 
 export async function allowRinging(): Promise<'yes' | 'no' | 'failed'> {
   wantsToRing.value = undefined; const { reminders } = await phone, { ring } = await reminders.ask(); if (ring !== 'yes' || !reminders.reach) return hush(ring) === 'yes' ? 'yes' : 'no';
   // The engine hears of the yes only with the place, or the answer above would say for a moment that this page cannot ring.
-  const e = desks, key = (await e?.run({ do: 'ringHere' }))?.key, at = key && await reminders.reach(new Uint8Array(key)), done = !!e && !!at && await reached(e, at); hush(ring); return done ? 'yes' : 'failed';
+  const came = reminders.came?.(), e = desks, key = (await e?.run({ do: 'ringHere' }))?.key, at = key && await reminders.reach(new Uint8Array(key)), done = !!e && !!at && await reached(e, at); hush(ring); if (!done) return 'failed';
+  if (came) { tried.value = 'sent'; void came.then(() => { tried.value = 'came'; }); setTimeout(() => { if (tried.value === 'sent') tried.value = 'lost'; }, TRIES); } return 'yes';
 }
 /** Each time the page opens: is this browser still reached? A leave that was taken back is said, and one that only lost its way finds it again by itself. */
 async function stillRings(e: Engine): Promise<void> {
@@ -135,7 +141,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   desks = e; tell = (ring) => { if (ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }).catch(() => { /* records that do not open answer nothing, and the page says so elsewhere */ }); };
   void p.reminders.leave().then((x) => hush(x.ring)); void maySee(e).catch(() => { /* the hour counts */ });
   // Not before the copy is up to date: opening the page waits for nobody, and what the others wrote comes first.
-  if (!shell) { const end = e.status((s) => { if (s.sync !== 'synced') return; queueMicrotask(() => { end(); }); void stillRings(e).catch(() => { /* at the next opening */ }); }); }
+  if (!shell) { e.status((s) => { now = s; }); const end = e.status((s) => { if (s.sync !== 'synced') return; queueMicrotask(() => { end(); }); void stillRings(e).catch(() => { /* at the next opening */ }); }); }
   join(p, {
     // Shared text goes in the say bar, to be read and sent by the person: a stranger wrote it. The rest is for the records.
     take: async (facts, bytes) => {

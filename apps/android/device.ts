@@ -292,13 +292,15 @@ let ai: { s: OurServer; host: string } | undefined;
 const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); }, ourHost = () => site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts[0];
 /** Our server answers this page. A page that was opened anew has to be told so again. */
 const through = (host: string) => send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] });
+/** Android takes the leaves along with the records, and without this one nothing rings. */
+const emptied = () => { trySh(`pm clear --user 0 ${APP}`); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); };
 /** Asked by the first check that says something. It ends with `noAi`, and then the phone belongs to nobody again. */
 async function withAi(): Promise<void> {
-  if (ai) return; const host = ourHost(), s = await ourServer(host, 4300); stop(); trySh(`pm clear --user 0 ${APP}`); internet(false); answers = s.answer; ai = { s, host };
+  if (ai) return; const host = ourHost(), s = await ourServer(host, 4300); stop(); emptied(); internet(false); answers = s.answer; ai = { s, host };
   await s.ask(`limits/${encodeURIComponent('{"LIMIT_READ":"5000"}')}`);      // each opening of the app takes fifty of the day's, and here it is opened often
   await start(); await ownDay(); const made = await told<{ ok: boolean; line?: string }>({ k: 'keys', s: { step: 'invite', code: await s.ask<string>('invite/medicines') } }, 120); must(made.ok, `nobody could begin at our own server: ${made.line}`); await ownDay();
 }
-async function noAi(): Promise<void> { if (!ai) return; ai.s.end(); ai = undefined; answers = undefined; stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }
+async function noAi(): Promise<void> { if (!ai) return; ai.s.end(); ai = undefined; answers = undefined; stop(); emptied(); internet(true); await start(); await drawn(); }
 type Act = Record<string, unknown>;
 /** So many minutes from now by the phone's own clock, as the AI gives it. */
 const inMinutes = (n: number) => page<{ day: string; time: string }>(`(() => { const d = new Date(Math.ceil(Date.now() / 60000) * 60000 + ${n - 1} * 60000), two = (x) => String(x).padStart(2, '0'); return { day: d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()), time: two(d.getHours()) + ':' + two(d.getMinutes()) }; })()`);

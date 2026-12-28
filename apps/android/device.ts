@@ -295,6 +295,7 @@ const through = (host: string) => send('Fetch.enable', { patterns: [{ urlPattern
 /** Asked by the first check that says something. It ends with `noAi`, and then the phone belongs to nobody again. */
 async function withAi(): Promise<void> {
   if (ai) return; const host = ourHost(), s = await ourServer(host, 4300); stop(); trySh(`pm clear --user 0 ${APP}`); internet(false); answers = s.answer; ai = { s, host };
+  await s.ask(`limits/${encodeURIComponent('{"LIMIT_READ":"5000"}')}`);      // each opening of the app takes fifty of the day's, and here it is opened often
   await start(); await ownDay(); const made = await told<{ ok: boolean; line?: string }>({ k: 'keys', s: { step: 'invite', code: await s.ask<string>('invite/medicines') } }, 120); must(made.ok, `nobody could begin at our own server: ${made.line}`); await ownDay();
 }
 async function noAi(): Promise<void> { if (!ai) return; ai.s.end(); ai = undefined; answers = undefined; stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }
@@ -305,7 +306,9 @@ const tablet = async (name: string, minutes: number, more: Act = {}): Promise<Ac
 interface Planned { id: string; at: number; about?: string; title: string; exact: boolean; soft?: true }
 /** A sentence, with what the AI reads in it. On the card of a medicine "Right" is tapped. A name on record goes out as a sign, so the stand-in knows the sentence both ways. */
 const say = async (text: string, ...acts: Act[]) => {
-  must(ai, 'nobody is there to read a sentence'); await ai.s.ask(`says/${encodeURIComponent(JSON.stringify({ [text]: acts, [text.replace('Amma', 'P1')]: acts }))}`);
+  must(ai, 'nobody is there to read a sentence');
+  // The phone has no internet, so the app would not even ask. Our server is behind the debugging door all the same.
+  await page("Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true }); 1", 30, await engine()); await ai.s.ask(`says/${encodeURIComponent(JSON.stringify({ [text]: acts, [text.replace('Amma', 'P1')]: acts }))}`);
   const t = await told<Turn>({ k: 'say', text }, 60), card = t.medicines?.rows, d = card?.length && card.every((x) => !x.lacks?.length) ? await told<{ ok: boolean; change?: string }>({ k: 'run', c: { do: 'medicines', turn: t.id, rows: card.map((x) => ({ key: x.key })) } }) : undefined, change = d?.change ?? t.change;
   must(change, `"${text}" was not filed: ${JSON.stringify(d ?? t).slice(0, 300)}`); return change;
 };

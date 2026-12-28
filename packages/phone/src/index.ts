@@ -24,7 +24,7 @@ export interface Phone {
   readonly passkeys: Passkeys;
   /** Left out in a browser: there the whole page goes to Google and comes back. */
   readonly google?: Drawer;
-  /** Left out in a browser: its page looks only while it is open. */
+  /** In a browser it speaks only while the page is open. */
   readonly news?: News;
   readonly inbox: Inbox;
   readonly reminders: Reminders;
@@ -95,10 +95,10 @@ export interface Drawer {
   remove(id: string): Promise<void>;
 }
 
-/** Looks at the person's groups now and then while the app is closed, and says so when they were asked by name (docs/decisions/218). */
+/** Says that they were asked by name in a group (docs/decisions/218). A phone looks now and then while the app is closed. */
 export interface News { /** The whole list. An empty one ends it, and everything of it is gone from the phone. */ set(all: Watched[]): Promise<void> }
 /** One group, as @vidura/engine makes it (news.ts there). `token` only reads, `key` opens what is locked with today's key. `title` and `text` are ready words that say neither who nor what. */
-export interface Watched { id: string; title: string; text: string; go: string; space: string; token: string; after: number; epoch: number; key: string; who: string; asked: string[] }
+export interface Watched { id: string; title: string; text: string; go: string; space: string; token: string; after: number; epoch: number; key: string; who: string; /** What they are asked for and have not answered. */ asked: string[] }
 
 // ---- facts in ----
 

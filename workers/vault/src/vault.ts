@@ -22,6 +22,8 @@ type Line = { member: string } | { waiting: number };
 const buf = (b: Bytes): ArrayBuffer => (b.byteLength === b.buffer.byteLength ? b.buffer : b.slice().buffer) as ArrayBuffer;
 /** Open screens at one time, and as many lines that have not shown a token yet. */
 const LINES = 20;
+/** After how many seconds each a place is asked again that its maker calls gone. */
+const NOT_YET = [1, 4, 10, 15];
 const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
 
 export class Vault extends DurableObject<Env> {
@@ -403,7 +405,12 @@ export class Vault extends DurableObject<Env> {
     for (const r of this.rows<{ id: number; at: number; body: ArrayBuffer }>('SELECT id, at, body FROM remind WHERE at <= ? ORDER BY at LIMIT 40', now / 1000)) {
       const dev = Math.floor(r.id / REMIND), url = this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', dev)[0]?.push;
       // A reminder an hour late is no longer a reminder.
-      const how = !url || now / 1000 - r.at > 3600 ? 'no' : await sendPush(this.env, url, r.body, now);
+      let how = !url || now / 1000 - r.at > 3600 ? 'no' : await sendPush(this.env, url, r.body, now);
+      // Google's service turns some places away in their first seconds, as if they were gone. So it is asked again before that is believed, and only for what still waits: a dose may be marked meanwhile.
+      for (const seconds of NOT_YET) {
+        if (how !== 'gone') break; await new Promise((go) => { setTimeout(go, seconds * 1000); });
+        const still = this.rows<{ body: ArrayBuffer }>('SELECT body FROM remind WHERE id = ? AND at = ?', r.id, r.at)[0]; how = still ? await sendPush(this.env, url!, still.body, Date.now()) : 'no';
+      }
       log({ event: how, route: 'reminder', code: 0, ms: Date.now() - now, version: 1 });
       if (how === 'later') { again = now + TIMES.reminderStep * 1000; continue; }
       if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url!);

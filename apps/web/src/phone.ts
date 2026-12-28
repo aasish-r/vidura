@@ -40,12 +40,13 @@ export function follow(o: Opened) {
 
 /** Something is to ring at this moment, and the phone was never asked for leave. The say bar asks, with the hour in the question. */
 export const wantsToRing = signal<number | undefined>(undefined);
-/** Nothing can ring on this device. no: notifications are off for Vidura in the phone's settings. cannot: a page in a browser. */
-export const silent = signal<'no' | 'cannot' | undefined>(undefined);
+/** Nothing can ring on this device. no: notifications are off for Vidura in the settings of the phone or the browser. ask: this browser was not asked yet. cannot: nobody can wake this page. */
+export const silent = signal<'no' | 'ask' | 'cannot' | undefined>(undefined);
 /** Tells the engine what the phone allows, so that no answer promises more. Set once the engine is there. */
 let tell = (_: Leave | undefined): void => {}, may: Leave | undefined;
-// Under a medicine a page says that it cannot, also where it rings for everything else: medicines come there later (187).
-const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = !shell ? 'cannot' : ring === 'no' || ring === 'cannot' ? ring : undefined; return ring; };
+/** `placed`: our server knows where this browser is reached. A page rings only then, whatever the browser allows. */
+let placed = false;
+const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = shell ? (ring === 'yes' || ring === 'ask' ? undefined : ring) : ring === 'yes' ? (placed ? undefined : 'cannot') : ring; return ring; };
 /** The phone's own page where notifications are switched on again. */
 export const letItRing = async () => (await phone).settings('reminders');
 async function mayRing(p: Phone, a: Agenda) {
@@ -64,16 +65,20 @@ export async function can(): Promise<Can> {
 
 let desks: Engine | undefined;
 /** Tells the engine, and through it our server, where this browser is reached. */
-async function reached(e: Engine, at: Reached | null): Promise<boolean> { return (await e.run({ do: 'ringHere', at, page: new URL('./', location.href).href })).ok; }
+async function reached(e: Engine, at: Reached | null): Promise<boolean> { const { ok } = await e.run({ do: 'ringHere', at, page: new URL('./', location.href).href }); if (ok) placed = !!at; if (may) hush(may); return ok; }
 /** The phone's own question, or the browser's. `failed`: the yes was given, and the browser's maker or our server did not answer. */
 export async function allowRinging(): Promise<'yes' | 'no' | 'failed'> {
-  wantsToRing.value = undefined; const { reminders } = await phone; if (hush((await reminders.ask()).ring) !== 'yes') return 'no'; if (!reminders.reach) return 'yes';
-  const e = desks, key = (await e?.run({ do: 'ringHere' }))?.key, at = key && await reminders.reach(new Uint8Array(key)); return e && at && await reached(e, at) ? 'yes' : 'failed';
+  wantsToRing.value = undefined; const { reminders } = await phone, { ring } = await reminders.ask(); if (ring !== 'yes' || !reminders.reach) return hush(ring) === 'yes' ? 'yes' : 'no';
+  // The engine hears of the yes only with the place, or the answer above would say for a moment that this page cannot ring.
+  const e = desks, key = (await e?.run({ do: 'ringHere' }))?.key, at = key && await reminders.reach(new Uint8Array(key)), done = !!e && !!at && await reached(e, at); hush(ring); return done ? 'yes' : 'failed';
 }
 /** Each time the page opens: is this browser still reached? A leave that was taken back is said, and one that only lost its way finds it again by itself. */
 async function stillRings(e: Engine): Promise<void> {
   const { reminders: r } = await phone; if (!r.reached || !r.reach || may === undefined || may === 'cannot') return; if (may !== 'yes') { await reached(e, null); return; }
-  const at = await r.reached() ?? await e.run({ do: 'ringHere' }).then((k) => (k.key ? r.reach!(new Uint8Array(k.key)) : null)); if (at) await reached(e, at);
+  // With the server's key of today: a place that was made for another one stands there still, and nothing comes to it.
+  const { key } = await e.run({ do: 'ringHere' }), at = key ? await r.reach(new Uint8Array(key)) : await r.reached();
+  // Its maker gives it no place any more: then nothing comes here, and nothing may say that it does.
+  await reached(e, at);
 }
 
 /** THE SWITCH for places, off: nothing is told to the engine, so every reminder goes by its hour and nobody is asked where they are. On once the AI, which alone reads what people say since 27 December 2026 (#192), gives a place with a reminder: "when I get home" makes none today. Whoever turns it on writes the two paragraphs of decision 171 into privacy.html. `localStorage.places = 'try'` turns it on in one app, for the tests. */

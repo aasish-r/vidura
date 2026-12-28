@@ -1,6 +1,6 @@
 # 187 · A browser that is closed rings
 
-Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/engine/test/browser-rings.test.ts` "while the browser is closed"; `packages/engine/test/browser-rings.test.ts` "does not ring in a browser yet"; `packages/engine/test/browser-rings.test.ts` "the place where the browser is"; `packages/sync/test/push-lock.test.ts` "locked as the standard says"; `packages/phone/test/phone.test.ts` "a browser may ring where it can".
+Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/engine/test/browser-rings.test.ts` "while the browser is closed"; `packages/engine/test/browser-rings.test.ts` "the place where the browser is"; `packages/sync/test/push-lock.test.ts` "locked as the standard says"; `packages/phone/test/phone.test.ts` "a browser may ring where it can"; `workers/vault/test/rules.workerd.test.ts` "so new that its maker does not know it yet". Medicines: `packages/engine/test/browser-rings.test.ts` "taken, left out, moved or stopped on another device"; `packages/engine/test/browser-rings.test.ts` "beside the app on a phone"; `packages/engine/test/browser-rings.test.ts` "nobody would wake it for"; `packages/engine/test/one-dose.test.ts` "only the second heard that it was taken".
 
 **The question.** A page that is closed cannot ring. Whoever has no phone app was told "It waits in your day", and the hour passed in silence.
 
@@ -15,13 +15,28 @@ Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/e
 - **The browser's zone and language count,** wherever the device is that writes.
 - **It shows what a phone shows on a locked screen:** "A reminder, 18:00". A page cannot know who is looking. A tap opens the rest.
 - Every text is equally long, the time is rounded down to five minutes, and nothing is ever later than what was said.
-- **Asked under an answer that has an hour, and never before.** What our server then knows stands in the question. After the yes it rings once, so that whoever does not see it knows it that day.
+- **Asked under an answer that has an hour, and never before.** Under every such answer until there is a yes or a no: as one of the offers that come once a day it was mostly not asked at all, and nobody was told that nothing would ring. What our server then knows stands in the question. After the yes it rings once, so that whoever does not see it knows it that day.
+- **A place that is new may be unknown to its own maker.** Google's service called several places "unsubscribed or expired" that Chrome had been given a second before. The server took that for a leave taken back, and nothing rang there until the page was opened again. So it asks up to four more times within half a minute before it believes it, and only for what still waits.
 - A leave that was taken back is said in the bell, and what waited is dropped.
 
+**Medicines** (28 December 2026)
+- **They ring in a browser as on a phone:** at their hour and once more half an hour later, "Medicine, 08:00", with no name. Marked, moved, left out or stopped on any device that is in touch, the hour is taken off the server at once.
+- **Beside the app on a phone the browser stays quiet.** "Taken" on a closed phone reaches nobody before its app is opened, and the browser would ring half an hour after the tablet was taken. So the phone's app writes down for which medicines it rings, and the browsers ring for all others: one that was told in the browser while the phone was closed rings there until the phone has heard of it. A phone that may not ring says so. One from which nothing has come for 21 days rings no more by itself, and does not count. An app from before this says nothing, and counts as one that rings.
+- **Promised only where it can ring:** the browser has said yes, and our server knows where it is reached.
+- **What was handed to the browser's maker cannot be taken back.** A computer that was off gets it when it wakes, within an hour, and a mark made without a connection reaches our server late. So a tablet's ring that comes more than ten minutes after its hour says: "This comes late. Look here first whether you have taken it." And a page that opens takes the notices of what is marked off the screen.
+- **A medicine told on two devices apart,** on one before its hour and on the other after it, with "took it" on the second only: the turn of the first does not ring ([181](181-said-on-two-devices-is-one.md)).
+- **An older version looks for these browsers under another name** and finds none. It rings for no medicine, and would have taken their hours off the server. So whoever changes something on an old version does not move what rings in a browser; the next device with this one does.
+
+**Seen in a real Chrome** (159, on Linux) with Google's own service, on 28 December 2026: `apps/web/e2e/chrome/rings.mjs`, asked for with `gh workflow run web.yml -f only=chrome`.
+- *The way in:* the question under the answer, Chrome's own question with its Allow pressed, a place at Google that our server took, and the ring to try it.
+- *A task and an appointment:* on the desktop within a second of their hour, with the page open and with it closed. A tap opened Vidura on that day. With Chrome itself closed at the hour it came three seconds after Chrome was opened again.
+- *Medicines, with a second Chrome as the other device* and no page of ours open in the first: they rang on their hour, and the one that nobody marked once more half an hour later. One that was taken on the other device before its hour, one that was moved there and one that was stopped there stayed silent, the moved one rang at its new hour, and one marked there after its first ring had no second.
+- *Asked by name in a group,* with Vidura behind another tab ([218](218-a-closed-phone-looks-at-its-groups.md)).
+- *Played all the same:* our server ran on the test machine and not at Cloudflare, the AI was the stand-in, and the desktop was a program that writes down what Chrome hands it. On a real one the settings of Windows or macOS can still keep a notification away.
+
 **Not yet**
-- **Seen with a real browser's maker.** It is switched on since 27 December 2026 by the owner's word (`WHERE_IT_RINGS` in `packages/phone/src/web.ts`), and nobody has seen a ring come that way yet.
-- **Medicines.** They ring from a browser only once this has been seen to follow from other devices with real browsers. Until then the answer says that the page cannot ring for them.
 - **iPhone and iPad.** Only an icon on the Home Screen can ring there, and nobody has held one.
+- **Edge, Firefox and Safari on a Mac** go by the same standard, and nobody has tried them.
 
 **What it does not do.** It cannot promise that a ring comes: a computer that is off, or a browser that is closed altogether, gets it late, within an hour, or never.
 

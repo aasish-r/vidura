@@ -10,6 +10,7 @@ import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import type { Command, Status } from '../src/api.ts';
 import type { Host } from '../src/host.ts';
+import { createOwn } from './ai.ts';
 import { meeting } from './meeting.ts';
 import { nodeSql } from './node-sql.ts';
 import { online, type Version, version } from './version.ts';
@@ -22,7 +23,7 @@ const TAKES_OVER = ['did', 'lasts'], schema = readFileSync(`${old.at}/packages/c
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), ist = (s: string) => Date.parse(`${s}:00+05:30`), D = '2026-12-18';
 function life(v: Version) {
   let now = ist('2026-12-17T10:00'), acts: Act[] | undefined, of = v; const sql = nodeSql();
-  const make = (): Host => of.engine.createEngine({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, relay: async (job: string) => (job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
+  const make = (): Host => createOwn({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, relay: async (job: string) => (job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }, of.engine.createEngine);
   let e = make(); return {
     get e() { return e; }, get core() { return of.core; }, at(ms: number) { now = ms; e.tick(); }, async say(s: string, ...as: Act[]) { acts = as.length ? as : undefined; const t = await e.say(s); await e.idle(); return t; },
     /** The same disk under another version. One command first, because what was joined by hand is written with the next change. */

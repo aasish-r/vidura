@@ -105,6 +105,21 @@ test('a browser may ring where it can and only after a yes that is asked for by 
   Notification.permission = 'default'; (navigator as { userAgent: string }).userAgent = 'iPhone'; assert.equal((await reminders.leave()).ring, 'cannot'); assert.equal((await reminders.ask()).ring, 'cannot'); assert.equal(asked, 1);
 });
 
+/** A browser as far as rings need one: what is on the screen, and whether somebody looks at the page. */
+function screen(t: { after(f: () => void): void }) {
+  const on: { title: string; tag: string; close(): void }[] = [], look = { hidden: false, hasFocus: () => !look.hidden }, show = async (title: string, { tag = '' }: { tag?: string }) => { const n = { title, tag, close() { on.splice(on.indexOf(n), 1); } }; const old = on.findIndex((x) => x.tag === tag); if (old >= 0) on.splice(old, 1); on.push(n); };
+  for (const [name, value] of Object.entries({ Notification: { permission: 'granted' }, PushManager: class {}, localStorage: { getItem: () => null }, location: { href: 'https://app.example/' }, document: look, navigator: { userAgent: 'Chrome', platform: 'Linux', maxTouchPoints: 0, language: 'en-IN', serviceWorker: { getRegistration: async () => ({ showNotification: show, getNotifications: async () => [...on] }) } } })) { const was = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }); t.after(() => { if (was) Object.defineProperty(globalThis, name, was); else Reflect.deleteProperty(globalThis, name); }); }
+  return { show, look, seen: () => on.map((n) => n.title) };
+}
+test('a notice in a browser goes from the screen when its tablet is marked or its task is done, and any other stays', async (t) => {
+  const s = screen(t), { reminders } = webPhone('h.test'); await s.show('Tablet, 08:00', { tag: 'dose@a' }); await s.show('A reminder, 08:00', { tag: 'call' }); await reminders.set({ entries: [], over: ['dose@a', 'elsewhere'] }); assert.deepEqual(s.seen(), ['A reminder, 08:00']);
+});
+test('asked by name in a group, an open page that nobody looks at says so once; what stood there before does not, and the notice goes with the answer', async (t) => {
+  const s = screen(t), { news } = webPhone('h.test'), flat = (...asked: string[]) => [{ id: 'flat', title: 'Something new in Flat 402', text: '', go: '{"to":"group","id":"flat"}', space: '', token: '', after: 0, epoch: 0, key: '', who: 'me', asked }]; s.look.hidden = true;
+  await news!.set(flat('gas')); assert.deepEqual(s.seen(), [], 'it stood there when the page opened'); await news!.set(flat('gas', 'milk')); assert.deepEqual(s.seen(), ['Something new in Flat 402']); await news!.set(flat()); assert.deepEqual(s.seen(), []);
+  s.look.hidden = false; await news!.set(flat('bins')); assert.deepEqual(s.seen(), [], 'they are looking at it');
+});
+
 /** A stand-in for Capacitor's bridge, answering as the Kotlin side does. */
 function bridge(answers: Record<string, (o: Record<string, unknown>) => unknown>): Bridge & { calls: string[]; hear(d: unknown): void } {
   const calls: string[] = []; let back: (d: unknown) => void = () => {};

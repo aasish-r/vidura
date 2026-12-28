@@ -120,10 +120,20 @@ Set with `npx wrangler secret put NAME --config workers/<worker>/wrangler.jsonc`
 | vault | `ID_KEY` | 32 random bytes, base64url. Signs vault ids | **Every vault becomes unreachable. Keep a copy offline** |
 | vault, relay | `TICKET_KEY` | Random, the same in both | Today's tickets stop working |
 | vault | `OWNER_KEY` | Random, 32 characters or more. Makes invites | Make a new one |
-| vault | `VAPID` | A P-256 key as JWK. Signs reminders | Every browser must allow reminders again |
+| vault | `VAPID` | A P-256 key as JWK, with its private half. Signs what goes to the maker of a browser ([how it is made](#the-key-for-reminders)) | Each browser that rang asks its maker for a new place the next time Vidura is opened in it. Until then it is silent |
 | vault, relay | `COUNT_KEY` | Random, 32 characters or more, the same in both. Reads the sums and what people told us, and opens nothing else | Make a new one. Without it nobody can read them, and counting goes on |
 | vault | `USE_STEPS` | The owner's weights and steps of use, as JSON: `read`, `words`, `paper`, `at` (the first is 1) | Without it only "took a ticket this month" or not is counted |
 | relay | `MODEL_KEY` | The model provider's key | The relay answers "resting", and the app works without a model |
+
+### The key for reminders
+
+It is made and set in one step, and never shown. The vault has to be there already:
+
+```sh
+node -e "crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']).then((k) => crypto.subtle.exportKey('jwk', k.privateKey)).then((j) => process.stdout.write(JSON.stringify(j)))" | npx wrangler secret put VAPID --config workers/vault/wrangler.jsonc
+```
+
+`Deploy, look` says whether it is set, and the deployment asks the vault for its open half and stops when that is no key. Nothing else is needed for rings in a browser: no account at Google, and no switch.
 
 Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is the last stop behind `DAY_DOLLARS`.
 
@@ -138,7 +148,7 @@ A real deployment has an address of its own there too, and keeps it. So the work
 The workflow needs a GitHub environment named `production`, limited to `main`, with these secrets:
 
 - `CLOUDFLARE_ACCOUNT_ID`
-- `CLOUDFLARE_API_TOKEN`: an account token with **Workers Scripts: Edit** and **Cloudflare Pages: Edit**, for this one account, and nothing else. With `FILES = "r2"` also **Workers R2 Storage: Edit**. A token cannot be limited to one Worker, so it could also change the account's other projects.
+- `CLOUDFLARE_API_TOKEN`: an account token with **Workers Scripts: Edit** and **Cloudflare Pages: Edit**, for this one account, and nothing else. With `FILES = "r2"` also **Workers R2 Storage: Edit**. A token cannot be limited to one Worker, so it could also change the account's other projects. A token made in somebody's own profile, with the same rights and for this one account, works too.
 - `OWNER_KEY`, for the live check
 
 The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read**, **Cloudflare Pages: Read** and **Workers Scripts: Read** and nothing else: no right to R2, also with a bucket. Both are secrets of a GitHub environment named `reading`, limited to `main` and without a reviewer, and not of the repository. Make the environment before the token is put in. The workflow **Look** uses it once a day, and **Deploy** too, to look whether there is room.

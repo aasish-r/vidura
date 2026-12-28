@@ -30,7 +30,7 @@ export class Door extends DurableObject<Env> {
 
   /** `how`: a word of the owner's for a whole batch, such as `friends`. It says which way people come, and goes with the invite. */
   async invite(codes: Uint8Array[], until: number, how = '', opens: string[] = []): Promise<void> {
-    for (const c of codes) { this.sql.exec('INSERT OR IGNORE INTO invite(code, until, ring) VALUES(?, ?, NULL)', buf(c), until); if (how) this.sql.exec('INSERT OR IGNORE INTO way(code, how) VALUES(?, ?)', buf(c), how); for (const w of opens) this.sql.exec('INSERT OR IGNORE INTO opens(code, what) VALUES(?, ?)', buf(c), w); }
+    for (const c of codes) { this.sql.exec('INSERT OR IGNORE INTO invite(code, until, ring) VALUES(?, ?, NULL)', buf(c), until); if (how) this.sql.exec('INSERT OR IGNORE INTO way(code, how) VALUES(?, ?)', buf(c), how); if (opens.length) this.sql.exec('INSERT OR IGNORE INTO opens(code, what) VALUES(?, ?)', buf(c), opens.join(' ')); }
     if (!NOBODY.has(how)) this.count('invited', how, codes.length);
     await this.wake(until);
   }
@@ -46,8 +46,8 @@ export class Door extends DurableObject<Env> {
     return true;
   }
 
-  /** What this code opens for the vault that it makes. */
-  opensOf(code: Uint8Array): string[] { return this.sql.exec<{ what: string }>('SELECT what FROM opens WHERE code = ?', buf(code)).toArray().map((r) => r.what); }
+  /** What this code opens for the vault that it makes. All its words stand in one row, or only the first would be kept. */
+  opensOf(code: Uint8Array): string[] { return this.sql.exec<{ what: string }>('SELECT what FROM opens WHERE code = ?', buf(code)).toArray().flatMap((r) => r.what.split(' ')); }
   /** The same code for a vault that exists already. It is spent like any other, once and for one vault; one that opens nothing stays as it was. */
   async openFor(code: Uint8Array, ring: Uint8Array): Promise<string[] | null> { const what = this.opensOf(code); return what.length && !what.includes(SHELF) && await this.redeem(code, ring) ? what : null; }
 

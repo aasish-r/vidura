@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { load, reading } from '../src/saved.ts';
+import { createOwn } from './ai.ts';
 import { nodeSql } from './node-sql.ts';
 import { online, type Version, version } from './version.ts';
 
@@ -16,10 +17,10 @@ const all = (s: Store) => {
   return { recs: by(recs), regs: by(regs), forgotten: by(forgotten), seen: by(seen), floor: by(floor), gaps: by(gaps), log: by([...s.log]), device: s.device };
 };
 async function life() {
-  let now = Date.parse('2026-11-02T10:00:00+05:30'), acts: Act[] = []; const sql = nodeSql(), other = nodeSql();
-  const make = (on: typeof sql) => old.engine.createEngine({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: on, relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
+  let now = Date.parse('2026-11-02T10:00:00+05:30'), acts: Act[] = [], tablet: object | undefined; const sql = nodeSql(), other = nodeSql();
+  const make = (on: typeof sql) => createOwn({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: on, relay: async (job: string) => (job === 'act' && tablet ? { ok: true, out: { acts: [tablet], sure: true } } : job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }, old.engine.createEngine);
   const e = make(sql), b = make(other), say = async (x: typeof e, words: string, ...as: Act[]) => { acts = as; now += DAY; x.tick(); const t = await x.say(words); await x.idle(); return t; };
-  await say(e, 'Lunch with Asha 400', A('spend', { what: 'Lunch with Asha', amount: '400' })); await say(e, 'Remind me to take my BP tablet every day at 9 pm', A('task', { what: 'take my BP tablet', time: '21:00', repeat: 'daily' }));
+  await say(e, 'Lunch with Asha 400', A('spend', { what: 'Lunch with Asha', amount: '400' })); tablet = { do: 'med_set', name: 'BP tablet', every: 'day', times: ['21:00'] }; await say(e, 'Remind me to take my BP tablet every day at 9 pm'); tablet = undefined;
   await say(e, 'Yoga every Friday at 7 am', A('event', { what: 'yoga', day: 'fri', time: '07:00', repeat: 'weekly' })); await say(e, 'Remember that Kiran likes tea', A('remember', { what: 'likes tea', who: 'Kiran' })); await say(e, 'Milk 60', A('spend', { what: 'Milk', amount: '60' }));
   assert.ok((await e.run({ do: 'write', text: 'A note that goes' })).ok); const note = e.store.things('note').find((t) => /goes/.test(t.name + (t.text ?? '')))!; assert.ok(note); assert.ok((await e.run({ do: 'forget', id: note.id })).ok);
   // Six weeks: the log is written in its shorter form, which happens after thirty days and not before.

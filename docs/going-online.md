@@ -26,7 +26,7 @@ One page for the owner, for the first opening and for every version after it. Th
 | The vault | its version, the key for reminders, a name nobody has, a made-up vault | an answer is not right three times running within two minutes |
 | The relay | its version, and a made-up ticket through the front | the same |
 | The page | at both addresses: the very page that was built, its rules, its script, the two well-known files; and both Workers once more | the same |
-| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who is forgotten at the end; once at the old address and once at the new one. First every file of the site is held against what was built, byte for byte, at both. Last the app itself comes in at each address with an invite and is told one sentence that only the model can read | any step fails, the sentence is not read,  or something was added to a file on the way |
+| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who leaves an hour for a made-up browser and is forgotten at the end; once at the old address and once at the new one. First every file of the site is held against what was built, byte for byte, at both. Last the app itself comes in at each address with an invite and is told one sentence that only the model can read | any step fails, the sentence is not read,  or something was added to a file on the way |
 
 **The servers always go before the page,** and the script stops before the page when the vault or the relay is not right. The page may need a call that only the new vault knows, and the new servers still answer the page from before. So a page that is newer than its server exists only after going back, or on a phone whose app came early. When it stops in the middle, what is new works with what is older. Mend it and start `go` again: what is there already is put there once more, and nothing is lost by that.
 
@@ -34,7 +34,7 @@ Every answer names the commit that gave it, in the header `x-vidura-version`. To
 
 ## From what is online now
 
-**Online now:** `6e023bd9277efb2af0dc9c8d8c27c1e33090388e` (Track as drawn from the first day, Time, the past brought in, what was different in a week, the calendar on the week, English only, the extension for Chrome, 27 December 2026). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
+**Online now:** `2f5c629b86300a321059e24efb0b7ec1d2d10ccf` (as the one before it, and medicines ring in a closed browser too, 28 December 2026). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
 
 What stands there since 21 December 2026 was put there by hand before anybody could come in. **No vault made by it can be carried over:** the first tables and the form of a change to a ring were still being worked on. So the script counts the vaults that hold anything.
 

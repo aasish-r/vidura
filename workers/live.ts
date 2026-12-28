@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { Lock, add, create, holder, memberEntry, apply, prove, rand, signIn } from '@vidura/crypto';
 import { decode, encode } from '@vidura/sync/cbor';
-import { type Call, type In, type Out, type Pass, isNo } from '@vidura/sync/protocol';
+import { type Call, type In, type Out, type Pass, TIMES, isNo } from '@vidura/sync/protocol';
 import { httpTransport } from '../packages/sync/src/http.ts';
 import { AS_A_BROWSER } from './online.ts';
 import { forged } from './forged.ts';
@@ -77,6 +77,15 @@ for (const code of codes) {
     const { snap } = await call('foldStart', { upto: 100, parts: 1 }, me);
     await call('foldPart', { snap, i: 0, box: part }, me); await call('foldEnd', { snap }, me);
     assert.equal((await call('pull', { after: 0, max: 1 }, me)).snap?.id, snap);
+
+    // A closed browser rings only where the vault knows its place at its maker. This one is made up and its hour is tomorrow, so nothing is ever sent there.
+    assert.equal((await call('pushKey', {})).key.length, 65, 'no key for reminders');
+    const hour = { id: 1, at: (Math.floor(Date.now() / 1000 / TIMES.reminderStep) + 288) * TIMES.reminderStep, body: rand(64) };
+    await call('endpoint', { url: 'https://fcm.googleapis.com/fcm/send/made-up-for-a-check' }, me);
+    assert.deepEqual((await call('remind', { set: [hour], drop: [] }, me)).waits, [1], 'the hour of a reminder does not wait');
+    assert.deepEqual((await call('remind', { set: [], drop: [1] }, me)).waits, [], 'a reminder that was dropped still waits');
+    await call('endpoint', { url: null }, me); assert.equal((await net.call('remind', { set: [hour], drop: [] }, me) as { no?: string }).no, 'unknown', 'a browser that was switched off is still known');
+    say('reminders: the place of a browser is taken, an hour waits for it, is dropped, and the place is given up');
 
     for (let i = 0; i < 40 && !heard.length; i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(heard.length > 0, 'the socket said nothing'); stop();

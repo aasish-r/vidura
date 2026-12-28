@@ -59,6 +59,8 @@ const BREAKS = [
   ['a file that could hold a program is shown on our own page', 'src/save.ts', "'image/webp', 'image/gif']", "'image/webp', 'image/gif', 'image/svg+xml']", 'could hold a program'],
   ['nobody sees where a file lies', 'src/parts/file.tsx', '{(busy.value || of.where) &&', '{busy.value &&', 'says that it is on this device only'],
   ['a ring that cannot be read shows nothing, and the browser takes its leave back', 'src/sw.ts', "n.title || 'Vidura'", 'n.title!', 'a ring is shown as it was written'],
+  ['the second ring of a tablet takes the place of the first without a sound', 'src/sw.ts', 'tag: n.tag, renotify: true', 'tag: n.tag', 'the second ring of a tablet is heard'],
+  ['a tablet that rings an hour late says nothing of it', 'src/sw.ts', 'Date.now() > after && words', 'Date.now() > Infinity && words', 'the second ring of a tablet is heard'],
   ['a tap on a ring opens any address that stands in it', 'src/sw.ts', '&& to.startsWith(home.href) ? to', '? to', 'a ring is shown as it was written'],
   ['a button that cannot be followed here says nothing in the answer', 'src/screens/say/turn.tsx', '{buttons}{refused.line}</div>', '{buttons}</div>', 'only a newer Vidura knows'],
   ['a sent sentence is not put away', 'src/say/say.ts', '...(typed ? { typed } : {}) }, away = keep(waitingAs(s), s)', '...(typed ? { typed } : {}) }, away = Promise.resolve()', 'sent as the app closes'],

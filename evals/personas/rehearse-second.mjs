@@ -14,11 +14,11 @@ const nobody = await serve();
 async function stage(name, play, ...more) {
   const p = spawn('node', [path.join(here, 'stage.mjs'), 'open', name, '--model', nobody.at, '--pretended', ...more], { stdio: ['ignore', 'pipe', 'inherit'] }); let t = '';
   const room = await new Promise((yes, no) => { p.stdout.on('data', (d) => { t += d; const m = /room of the agent:\n(\S+)/.exec(t); if (m) yes(m[1]); }); p.on('exit', () => no(new Error(t))); });
-  const say = (...a) => new Promise((yes) => { execFile('./phone', a, { cwd: room, encoding: 'utf8' }, (e, text) => yes({ ok: !e, text })); });
+  let last = ''; const say = (...a) => new Promise((yes) => { execFile('./phone', a, { cwd: room, encoding: 'utf8' }, (e, text) => { if (!/Nothing you can hear has changed/.test(text)) last = text; yes({ ok: !e, text }); }); });
   /** Does it, and looks until this stands there. */
-  const go = async (want, ...a) => { let r = await say(...a), all = r.text; for (let i = 0; i < 15 && !want.test(all); i++) { r = await say('wait', '2'); all += r.text; } assert.match(all, want, `${name}: ${a.join(' ')}`); return all; };
+  const go = async (want, ...a) => { let r = await say(...a), all = r.text; for (let i = 0; i < 15 && !want.test(all); i++) { r = await say('wait', '2'); all += r.text; } if (!want.test(all)) console.log(`${name}, after ${a.join(' ')}, waiting for ${want}, had this before them:\n${last}`); assert.ok(want.test(all), `${name}: ${a.join(' ')}`); return all; };
   try {
-    if (!more.includes('--before')) { await go(/button "Continue with Google"/, 'look'); await google(go, name); } else await go(/button "Madam"/, 'look'); await go(/Tell Vidura/, 'tap', 'Madam'); await go(/cursor/, 'tap', 'Tell Vidura, or ask'); await go(/type|Speak|Send/, 'type', 'Remind me to water the plants tomorrow at 09:00'); await go(/"Yes, you may"/, 'press', 'Enter'); await go(more.includes('--before') ? /button "Lock it"/ : /Undo/, 'tap', 'Yes, you may');
+    if (!more.includes('--before')) { await go(/button "Continue with Google"/, 'look'); await google(go, name); } else { await go(/button "I am 18 or over. Use my invite"/, 'look'); await go(/button "Madam"/, 'tap', 'I am 18 or over. Use my invite'); } await go(/Tell Vidura/, 'tap', 'Madam'); await go(/cursor/, 'tap', 'Tell Vidura, or ask'); await go(/type|Speak|Send/, 'type', 'Remind me to water the plants tomorrow at 09:00'); await go(/"Yes, you may"/, 'press', 'Enter'); await go(more.includes('--before') ? /button "Lock it"/ : /Undo/, 'tap', 'Yes, you may');
     await play(go, say); return JSON.parse((await say('way!')).text);
   } finally { await say('close!'); }
 }
@@ -48,8 +48,8 @@ const group = () => stage('kavya', async (go, say) => {
   const tap = async (want, words) => { let r; for (let i = 0; i < 4; i++) { r = await say('tap', words); if (r.ok) return want.test(r.text) ? r.text : go(want, 'wait', '2'); await say('scroll', 'down'); } assert.fail(`kavya cannot tap ${words}: ${r.text}\n${(await say('look')).text}`); };
   await say('press', 'Back');   // on a phone an answer covers the four words
   await tap(/Your groups/, 'You and Vidura'); await tap(/Make a group/, 'Your groups'); await tap(/What it is called/, 'Make a group'); await tap(/cursor/, 'What it is called'); await go(/./, 'type', 'Flat 3B'); await tap(/cursor/, 'What the others call you'); await go(/./, 'type', 'Kavya'); await tap(/Invite somebody/, 'Make it');
-  await tap(/Send the link/, 'Invite somebody'); assert.ok(!(await say('give')).ok, 'there is no link yet'); await tap(/whom to send it to/, 'Send the link'); const r = await go(/six digits: (\d{3} \d{3})/, 'give'), digits = /six digits: (\d{3}) (\d{3})/.exec(r); await go(new RegExp(`${digits[1]}\\s*${digits[2]}|${[...`${digits[1]}${digits[2]}`].join('\\s*')}`), 'look');
-  await tap(/Flat 3B/, 'Yes, the same'); await go(/Bulbs/i, 'wait', '8'); await say('later', '1d'); await say('other!'); await go(/./, 'wait', '5'); await tap(/Shared/, 'Tasks'); await tap(/Garbage bags/i, 'Shared');
+  await tap(/Send the link/, 'Invite somebody'); assert.ok(!(await say('give')).ok, 'there is no link yet'); await tap(/whom to send it to/, 'Send the link'); const r = await go(/six digits: (\d{3} \d{3})/, 'give'), digits = /six digits: (\d{3}) (\d{3})/.exec(r); const same = new RegExp([...`${digits[1]}${digits[2]}`].join(' ')); if (!same.test(r)) await go(same, 'look');
+  await tap(/Flat 3B/, 'Yes, the same'); await tap(/./, 'Done'); await say('wait', '8'); await say('later', '1d'); await say('other!'); await go(/./, 'wait', '5'); await tap(/Shared/, 'Tasks'); await tap(/Garbage bags/i, 'Shared');
 });
 if (half === 'group') { await group(); nobody.close(); console.log('The group holds.'); process.exit(0); } const done = {}, list = Object.entries(ways), run = async (some) => { for (const [n, w] of some) { done[n] = await w(); console.log(`${n}: ${JSON.stringify({ ...done[n], face: undefined })}`); } };
 // Two at a time, and the two Danis one after the other: they would have the same ports.

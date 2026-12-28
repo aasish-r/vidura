@@ -4,14 +4,21 @@ import { say, type Voice, } from '@vidura/assistant/lines';
 import { NAMED_DAYS } from '@vidura/assistant/says-when';
 import { DAYS, leadOf, ringsAt } from './agenda.ts';
 import { upper } from './format.ts';
-import { rings } from './open-hour.ts';
+import { onPhone } from './open-hour.ts';
 import type { Ctx } from './views/types.ts';
 
-/** Nothing can ring here, and no phone of theirs does it. cannot: a page in a browser. no: notifications are off for Vidura on this phone. */
-/** `other`: not of a medicine. That is all a page rings for, and only with a locked copy, because our server wakes it (187). */
-export const silence = (c: Ctx, other?: boolean): 'cannot' | 'no' | undefined => !rings(c) ? undefined : c.place.kind === 'web' && !(other && c.place.vault && c.place.ring) ? 'cannot' : c.place.ring === 'no' ? 'no' : undefined;
+/** Nothing can ring here. cannot: a page in a browser that has no locked copy, or that the browser's maker or our server does not know, because the server wakes it (187). no: notifications are off for Vidura on this device.
+ *  Nobody asked yet: then the question stands under the answer, and nothing is said here. */
+export const silence = (c: Ctx): 'cannot' | 'no' | undefined => (c.place.kind === 'web' && !(c.place.vault && c.place.ring && (c.place.ring !== 'yes' || c.place.rings)) ? 'cannot' : c.place.ring === 'no' ? 'no' : undefined);
+/** A medicine that the app on a phone of theirs rings for, and not this page. */
+export const byPhone = (c: Ctx, r: Rec): 'yes' | 'later' | undefined => (isDose(c.s, r) ? onPhone(c, isThing(r) ? r.id : r.thing) : undefined);
 /** Why this does not ring here, if it would ring on a phone. */
-export const mute = (c: Ctx, r: Rec): 'cannot' | 'no' | undefined => (toRing(c, r) ? silence(c, !isDose(c.s, r)) : undefined);
+export const mute = (c: Ctx, r: Rec): 'cannot' | 'no' | undefined => (toRing(c, r) && !byPhone(c, r) ? silence(c) : undefined);
+/** Behind an answer about a medicine, in a browser of somebody who has the app on a phone: that the phone rings. `phoneLater`: it may not have heard of this one yet, and this page cannot ring for it meanwhile. */
+export function phoneLine(c: Ctx, all: Rec[], v: Voice): string {
+  const how = all.filter((r) => toRing(c, r)).map((r) => byPhone(c, r)), old = c.place.devices?.some((d) => !d.closed && d.phone === true);
+  return how.includes('yes') ? say(old ? 'phoneLater' : 'phoneRings', {}, v) : how.includes('later') && silence(c) ? say('phoneLater', {}, v) : '';
+}
 /** Not asked yet, not known yet, or another device's to do: then the answer says where the thing stands, and promises nothing. */
 export const promises = (c: Ctx): boolean => c.place.kind === 'phone' && c.place.ring === 'yes';
 /** Would a phone still ring for this? The same rule as for what does ring. */

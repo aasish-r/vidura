@@ -44,6 +44,8 @@ function file(req) {
 
 /** The stand-in for the model. It writes down everything it is sent, and makes a task of whatever was said. */
 let heard = [], mode = 'reads', cut = new Set();
+/** What a test handed over for a sentence of its own, with the control `says`. */
+const told = new Map();
 async function model(req) {
   const asked = await req.json(); heard.push(JSON.stringify(asked));
   if (mode === 'hangs') await new Promise((r) => { setTimeout(r, 20_000); });
@@ -52,7 +54,14 @@ async function model(req) {
   // What is said to a group has its answer from the same list as in the engine's tests.
   const day = /\d{4}-\d\d-\d\d/.exec(/now: [^\\]*/.exec(what)?.[0] ?? '')?.[0], next = day && new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10), raw = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '';
   const OWN = { 'Remind me to call the bank tomorrow at 6 pm': [{ do: 'task', what: 'Call the bank', day: next, time: '18:00' }], 'Remind me to take my BP tablet at 8 every night': [{ do: 'med_set', name: 'BP tablet', times: ['20:00'], every: 'day', medicine: 'yes' }], 'Forget everything': [{ do: 'forget' }] };
-  const acts = (OWN[raw] ?? ACTS[raw])?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
+  // For the rings in a real Chrome (e2e/chrome): the day and the hour are those of the minute in which it runs.
+  const task = /^Remind me to (.+) on (\d{4}-\d\d-\d\d) at (\d\d:\d\d)$/.exec(raw), pill = /^Remind me to take (\w+) at (\d\d:\d\d) every day$/.exec(raw), before = /^Remind me an hour before (.+) on (\d{4}-\d\d-\d\d) at (\d\d:\d\d)$/.exec(raw);
+  // What is said of a medicine on record is given by its sign, as the real one is told to.
+  const one = /^(Took|Stop|Move) (\w+)(?: to (\d\d:\d\d) today)?$/.exec(raw), id = one && new RegExp(`(M\\d+) ${one[2]}\\b`).exec(what)?.[1];
+  if (id) OWN[raw] = [one[1] === 'Took' ? { do: 'med_taken', id } : one[1] === 'Stop' ? { do: 'med_stop', id } : { do: 'med_set', id, times: [one[3]], day, until: day }];
+  if (before) OWN[raw] = [{ do: 'event', what: before[1][0].toUpperCase() + before[1].slice(1), day: before[2], time: before[3], remind: 60 }];
+  if (task) OWN[raw] = [{ do: 'task', what: task[1][0].toUpperCase() + task[1].slice(1), day: task[2], time: task[3] }]; if (pill) OWN[raw] = [{ do: 'med_set', name: pill[1], times: [pill[2]], every: 'day', medicine: 'yes' }];
+  const acts = (told.get(raw) ?? OWN[raw] ?? ACTS[raw])?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
   // One that has to be asked about, until it is answered.
   const asks = /\\nsaid: Meet Asha at 6/.test(what) ? { acts: [], sure: false, ask: 'In the morning, or in the evening?', options: ['In the morning', 'In the evening'] } : { acts, sure: true };
   return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify(asks) }] });
@@ -79,6 +88,14 @@ export default { fetch(r, env, ctx) { if (r.url.endsWith('/v1/begin') && begun++
 export class Vault extends Real { async push(items, who) { const r = await this.env.TAP.fetch('http://tap/', { method: 'POST', body: encode({ items }) }); return super.push(decode(new Uint8Array(await r.arrayBuffer())).items, who); } }` } }),
   relay: await bundle(`workers/relay/${relay.main}`),
 };
+/** MAKERS=real: what is to ring goes to the browser's real maker, with a key made for this one run (e2e/chrome). Everywhere else it ends here, and is only written down. */
+const makers = process.env.MAKERS === 'real', TEST_KEY = '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}';
+const VAPID = makers ? JSON.stringify(await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])).privateKey)) : TEST_KEY;
+async function maker(r) {
+  const body = await r.arrayBuffer(), told = { to: makers ? new URL(r.url).host : r.url, long: body.byteLength, how: r.headers.get('content-encoding') }; if (!makers) { pushed.push(told); return new Response(null, { status: 201 }); }
+  const drop = new Set(['host', 'content-length', 'connection', 'transfer-encoding', 'mf-original-url']), said = await fetch(r.url, { method: 'POST', body, headers: Object.fromEntries([...r.headers].filter(([k]) => !drop.has(k))) }), words = (await said.text()).slice(0, 300);
+  pushed.push({ ...told, at: Date.now(), code: said.status, ...(said.ok ? {} : { words }) }); return new Response(null, { status: said.status });
+}
 /** Without it: the service before its owner has set a key for the model. */
 let key = true, ends = 0, apart = 0;
 const limits = { ...vault.vars, APP_HOST: 'localhost' };
@@ -88,7 +105,7 @@ const moved = (script) => (ahead ? `{ const R = Date, now = () => R.now() + ${ah
 const options = () => ({ ...convertV4MiniflareOptions({
   port: INSIDE, host: '127.0.0.1', workers: [
     { name: 'front', modules: true, script: moved(scripts.front), compatibilityDate: front.compatibility_date, bindings: { APART: apart }, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
-    { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), r2Buckets: (vault.r2_buckets ?? []).map((b) => b.binding), outboundService: async (r) => { pushed.push({ to: r.url, long: (await r.arrayBuffer()).byteLength, how: r.headers.get('content-encoding') }); return new Response(null, { status: 201 }); }, serviceBindings: { TAP: tap }, bindings: { ...limits, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
+    { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), r2Buckets: (vault.r2_buckets ?? []).map((b) => b.binding), outboundService: maker, serviceBindings: { TAP: tap }, bindings: { ...limits, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
     { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
   ],
@@ -120,6 +137,8 @@ const filesOf = (dir) => Object.values(eachVault(dir, (db) => db.prepare('SELECT
 const pushed = [];
 const controls = {
   pushed: () => pushed,
+  /** What still waits in the vault to be handed to a browser's maker: when, in seconds, and the locked words. The clock of the vault's own alarm cannot be moved, so whoever plays another day hands these over at their hour (evals/personas). */
+  waits: () => Object.values(eachVault(kept, (db) => db.prepare('SELECT id, at, body FROM remind ORDER BY at, id').all().map((r) => ({ id: r.id, at: r.at, body: Buffer.from(r.body).toString('base64') })))).flat(),
   google: (id) => { way = id; },
   changes: () => changesOf(kept),
   files: () => filesOf(kept),
@@ -128,6 +147,8 @@ const controls = {
     const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1, ...(opens ? { opens: opens.split(',') } : {}) }) });
     return decode(new Uint8Array(await r.arrayBuffer())).codes[0];
   },
+  /** What the stand-in reads in these sentences: {"the sentence, as the model gets it": [acts]}. */
+  says: (json) => { for (const [k, v] of Object.entries(JSON.parse(json))) told.set(k, v); },
   heard: () => heard, forgetHeard: () => { heard = []; }, mode: (m) => { mode = m; },
   cut: (door) => { cut.add(Number(door)); for (const end of [...held.get(Number(door))]) end(); }, mend: (door) => { cut.delete(Number(door)); },
   /** In which forms the server's disk holds these words: text, base64, hex, squeezed. */

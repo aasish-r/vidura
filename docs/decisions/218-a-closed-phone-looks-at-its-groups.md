@@ -58,7 +58,8 @@ For each group: the token of this device's session, which only reads; the key of
 
 ## What it does not do
 
-- It rings nobody on an iPhone or in a browser.
+- It rings nobody on an iPhone, and nobody in a browser that has no page of ours open. **An open page** that nobody is looking at says "Something new in Flat 402" since 28 December (`asking` in `packages/phone/src/web.ts`): it hears of it anyway, so nobody learns more. Held by: `packages/phone/test/phone.test.ts` "asked by name in a group, an open page".
+- **To wake a closed browser** the one who asks would have to hand our server a locked notice for it, in the group's vault, as [187](187-a-browser-that-is-closed-rings.md) does in one's own. The calls for that are there. But that browser's address at its maker would then lie in the group's vault and in the person's own, so our server could join the two for good, and it would learn who in a group asks whom, and when. Google would learn when that person is asked. So it is not built, and it is the owner's to decide.
 - When another device folds a group's log in exactly these minutes, or somebody was taken out, the asking is not heard until the app is opened.
 - A phone on which the app has not been opened for weeks gets no network for this from Android at all.
 

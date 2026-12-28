@@ -72,7 +72,7 @@ test('marked in the app, a tablet stops ringing; a tablet that was said after it
   put(e, ...tablet('new', '08:00', { made: '2026-12-17T08:04' })); assert.ok(!(await agenda(e)).entries.some((x) => x.about?.startsWith('dose@2026-12-17T08:00#'))); now = ist('2026-12-17', '20:00'); await e.run({ do: 'edit', id: 'thyroid', set: { name: 'Another name' } }); assert.ok((await agenda(e)).entries.some((x) => x.about?.startsWith('dose@2026-12-18T08:00#')));
 });
 test('one device rings for medicines: a browser is silent when there is a phone', async () => {
-  const make = (devices: { id: string; name: string; note: string; thisOne: boolean; phone?: boolean }[]) => { const e = createEngine({ clock: () => NOW, random: (n) => new Uint8Array(n), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'web', devices }) }); put(e, ...tablet()); return e; }, here = { id: 'w', name: 'Laptop', note: '', thisOne: true };
+  const make = (devices: { id: string; name: string; note: string; thisOne: boolean; phone?: true }[]) => { const e = createEngine({ clock: () => NOW, random: (n) => new Uint8Array(n), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'web', devices }) }); put(e, ...tablet()); return e; }, here = { id: 'w', name: 'Laptop', note: '', thisOne: true };
   assert.ok((await agenda(make([here]))).entries.some((x) => x.exact)); assert.ok(!(await agenda(make([here, { id: 'p', name: 'Phone', note: '', thisOne: false, phone: true }]))).entries.some((x) => x.exact));
 });
 test('what was given an hour rings, what Vidura placed and what merely repeats does not, and a last day is said once', async () => {

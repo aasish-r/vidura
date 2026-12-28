@@ -1,8 +1,8 @@
 # Kept for later
 
-This branch holds the work of 67 old branches, packed on 27 December 2026, so that the list of branches stays short and nothing is lost. Some of them may still stand as branches too, until the owner deletes them. Nobody builds on it, joins it into `main` or deletes it.
+This branch holds the work of 72 old branches, packed on 27 and 28 December 2026, so that the list of branches stays short and nothing is lost. Some of them may still stand as branches too, until the owner deletes them. Nobody builds on it, joins it into `main` or deletes it.
 
-`may-go.txt` lists all of them with their last commit, for whoever deletes them.
+`may-go.txt` lists those that still stood on GitHub on 28 December, with their last commit, for the owner to delete.
 
 The last commit of every branch below is a parent of a commit here. So each old branch can come back exactly as it was, with its whole history.
 
@@ -31,6 +31,8 @@ Work from before 27 December reads sentences by patterns. `main` lets only the A
 | `blind/care` | [867bd983](https://github.com/aasish-r/vidura/tree/867bd98369b3cf1cbd6ed411e7d6faaa8583c773) | Results of a blind list for hearing an emergency. | Put aside with help in danger. The sentences are on `kept/emergency-test-sentences`. |
 | `build/two-versions` | [f12215bd](https://github.com/aasish-r/vidura/tree/f12215bd8860491fcff8d6d86a9316656bf891bb) | A tool: opens the records of the version online with the next one, on two devices. | For use before a new version goes online. `apps/web/e2e/two/README.md` on it says how. Run by hand, in no workflow. |
 | `build/group-measure` | [630b0b14](https://github.com/aasish-r/vidura/tree/630b0b148eb2c162718f0a354255f5d618f5c59b) | A tool: a small Android app that measures how often a sleeping phone may look. | It gave the numbers in decision 218. For a night on a real phone. It never goes into `main`. |
+| `build/voice-unseen` | [61482241](https://github.com/aasish-r/vidura/tree/6148224187e3ec026515dc75b610f14ef5d34662) | Sentences the AI had never seen, with what should come of them, and the real AI's saved answers, for measuring the reading again without paying twice. | Issue 192. `evals/road/unseen/README.md` on it says how. Whoever mends the AI's instructions does not open the half in `held/`: a sentence that was read is used up. |
+| `build/both-roads` | [0868a3c8](https://github.com/aasish-r/vidura/tree/0868a3c8691463ec84e3c699b97b6ce869745e64) | A tool: plays those sentences through the whole app, with the saved answers or with the real AI. | Issue 194, C4's comment. `evals/road/both.mjs`. The old road is gone, so only its `--road one` still has a sense. |
 
 ## Put aside by the owner, or kept as a mark
 
@@ -92,6 +94,8 @@ Work from before 27 December reads sentences by patterns. `main` lets only the A
 | `build/in-place-of` | [263a079b](https://github.com/aasish-r/vidura/tree/263a079bdbb7c29c51e8e1ee4349815f3167d4b2) | A trial of the same. | As above. |
 | `build/track-time` | [62761528](https://github.com/aasish-r/vidura/tree/6276152863381b079a3d95f2e547b8c10ca1d6eb) | A first form of the page of Time. | Replaced (issue 185). |
 | `build/who-was-meant-half` | [04f22548](https://github.com/aasish-r/vidura/tree/04f2254885d7a54040ef664438459d8ae9074a95) | One place for who was meant, half done on 25 December. | Something else took its place in `main`. |
+| `build/road-debts` | [533d91de](https://github.com/aasish-r/vidura/tree/533d91de6047cb1875f338b804b9edfa8a8d75c1) | A first way of settling a debt that is paid back. | `main` does it in a later form (issue 192, A4). |
+| `build/old-road-out` | [35a0850c](https://github.com/aasish-r/vidura/tree/35a0850cec491fd5c8946ec8300ccc97b8b68e29) | The first half of taking the old reading out of the engine. | Finished in `main` in a later form (issue 192, A7). |
 
 ## In `main` already
 
@@ -117,6 +121,7 @@ Work from before 27 December reads sentences by patterns. `main` lets only the A
 | `build/focus-road` | [62a7627a](https://github.com/aasish-r/vidura/tree/62a7627a36975dbb0ac55b66093e6ab1eb584e8b) | Focus said in words. | Joined on 27 December by way of another branch (issue 191). |
 | `build/one-dose` | [8bc954e8](https://github.com/aasish-r/vidura/tree/8bc954e86debdf3405d0f819e6e5f67b0323d9f4) | The same dose said on two devices apart stands there once. | Joined on 27 December, decision 181. |
 | `build/tablets-together` | [59872bfa](https://github.com/aasish-r/vidura/tree/59872bfa596330440b7b5fd8df8d9eb6934b9bbb) | Four pieces about tablets, joined. | The medicines in `main` hold them. Only the piece of `build/issue-159-narrow` is not there, see above. |
+| `build/switched-on` | [78248d95](https://github.com/aasish-r/vidura/tree/78248d9593d62a46b17966c02fc844b91406724e) | Groups, files in the cloud, rings in a browser and the first page switched on. | Joined on 27 December. What differs was only for single test runs. |
 
 ## Add another
 

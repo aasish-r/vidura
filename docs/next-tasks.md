@@ -22,7 +22,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] A3. `build/card-dice`: four mistakes of the medicine card. **Before anything of A goes online.** (H1, 1 and 2)
 - [x] A4. A debt that is paid back is settled; a shared bill is one payment, also without the mark; a question about one part does not hold up the rest. (C4, 1 to 3)
 - [x] A5. "Stop from the 4th" does not ring on the 4th. (H1, 3)
-- [x] A6. Tests that only begin with a sentence come over to the new road. Done for the engine, the AI, the money and the relay. The page tests come after A7: about 70 of them still wait for what the old reading did. (Keeper, 1 and 2; H1, 5)
+- [x] A6. Tests that only begin with a sentence come over to the new road. Done for the engine, the AI, the money and the relay. In the page tests a stand-in answers for the AI (`apps/web/e2e/said.ts`), so a new sentence in one needs its line there. (Keeper, 1 and 2; H1, 5)
 - [x] A7. The old reading leaves the engine, then all that nothing reaches is deleted in one commit. (W1, 1 to 5; H1, 4; V1, 3)
 - [x] A8. One small file for secrets. (W1, 6)
 - [x] A9. The small ones of C4's table. (C4, 6)
@@ -49,6 +49,13 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] E6. Five payments of one sum, one of them said by hand, a statement on one device and their mails on both, all while apart: after they meet, one of the five is missing. Found by dice in `packages/money/test/equal-payments.test.ts` (seed 1792819549), so that test is red now and then. The payment that was said keeps only one device's papers when both had added some.
 - [x] E7. A dose told without its hour, then the devices meet, then both tell the same one of 08:40 apart: only one of the two doses is left. Found by dice in `packages/engine/test/one-dose.test.ts` (steps: 0 `took it`, meet, 1 tells 08:40, 0 tells 08:40), so that test is red now and then. (#190)
 - [ ] E8. A damaged report makes the reader of PDFs throw something that nobody catches ("Bad (uncompressed) XRef entry: 11R"), so the dice in `packages/engine/test/lab-broken.test.ts` are red once in well over a thousand cases. No value that is shown was wrong. Seen once on 27 December, and not in 1,200 cases after it.
+
+**F. Left by the switch to the AI (#192)**
+- [ ] F1. "I never work more than 8 hours a day" is only kept as something said: the AI has no act for a limit of a day. The page of the working hours has it by hand.
+- [ ] F2. A sum that the AI gives is not compared with the numbers in the sentence.
+- [ ] F3. A sentence longer than 1,200 characters is cut before the AI gets it, and nobody is told.
+- [ ] F4. One recorded answer of the AI is stale (nr15 in `evals/assistant`), so one evaluation set judges nothing. A new recording costs money: the owner says yes first.
+- [ ] F5. Code that nothing reaches any more: the hour that is asked for, `option.care`, the patterns `inCash` and `theirDose`, `since-said`.
 
 **Waits for the owner:** everything on a real phone, going online.
 

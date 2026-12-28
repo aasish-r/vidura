@@ -50,7 +50,9 @@ async function model(req) {
   if (mode === 'busy') return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'later' } }, { status: 529 });
   const what = JSON.stringify(asked.messages), choice = /costumes/.test(what), words = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim().replace(/^remind me to /i, '') ?? '', title = choice ? 'forty costumes' : /[Zz]ephyr/.test(what) ? 'Oil the gate' : words ? words[0].toUpperCase() + words.slice(1) : 'Something';
   // What is said to a group has its answer from the same list as in the engine's tests.
-  const acts = ACTS[/\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '']?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
+  const day = /\d{4}-\d\d-\d\d/.exec(/now: [^\\]*/.exec(what)?.[0] ?? '')?.[0], next = day && new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10), raw = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '';
+  const OWN = { 'Remind me to call the bank tomorrow at 6 pm': [{ do: 'task', what: 'Call the bank', day: next, time: '18:00' }], 'Remind me to take my BP tablet at 8 every night': [{ do: 'med_set', name: 'BP tablet', times: ['20:00'], every: 'day', medicine: 'yes' }], 'Forget everything': [{ do: 'forget' }] };
+  const acts = (OWN[raw] ?? ACTS[raw])?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
   // One that has to be asked about, until it is answered.
   const asks = /\\nsaid: Meet Asha at 6/.test(what) ? { acts: [], sure: false, ask: 'In the morning, or in the evening?', options: ['In the morning', 'In the evening'] } : { acts, sure: true };
   return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify(asks) }] });

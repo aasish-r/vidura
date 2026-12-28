@@ -150,7 +150,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .came-in .rows { padding-inline-start: 16px; }
 .list-row .lead { flex: none; white-space: nowrap; min-width: 44px; font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .list-row .name .note { margin-top: 2px; }
-.in-card .list-row .row-in { padding-block: 11px; }
+.in-card .list-row .row-in { padding-block: 11px; min-height: 44px; }
 
 .group-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-height: 30px; padding-bottom: 5px; border-bottom: 1px solid var(--rule); font: var(--type-label); color: var(--ink-2); }
 .group-head h2 { font: var(--type-meta-strong); color: var(--ink); }

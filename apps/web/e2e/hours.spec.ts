@@ -23,7 +23,7 @@ test('notifications are off: the answer says so itself, with the way to switch t
   await settings(page).click(); expect(await page.evaluate(() => (globalThis as unknown as { asked: string[] }).asked.length)).toBe(1);
   await page.evaluate(() => { (globalThis as unknown as { leave: string }).leave = 'yes'; document.dispatchEvent(new Event('visibilitychange')); }); await expect(main).not.toContainText('Notifications are off'); await expect(settings(page)).toHaveCount(0);
 });
-test('a phone that may ring says nothing of notifications', async ({ page }) => { await phone(page, 'yes'); await begin(page); await expect(page.locator('main')).not.toContainText(/cannot|Notifications are off/); });
+test('a phone that may ring says nothing of notifications', async ({ page }) => { await phone(page, 'yes'); await begin(page); await expect(page.locator('main')).not.toContainText(/cannot ring|Notifications are off/); });
 test('a browser says so as well, in the answer itself and nowhere else', async ({ page }) => { await begin(page); await expect(page.locator('main')).toContainText(PAGE); await expect(page.getByText('This page cannot ring.')).toHaveCount(0); });
 /** What the engine answers for a button that only a newer Vidura knows (packages/engine/test/newer.test.ts). */
 const NEWER = 'A newer Vidura wrote it. Update this one, and it is shown.';

@@ -414,7 +414,9 @@ export function turnsOf(o: Told): Turns {
       hold(); rereading ??= (async () => {
         const all = recent(o.ctx());
         for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, () => answer(h.id, h.text ?? '', undefined));
-        if (o.may() && o.clock() >= notBefore) for (const { id } of all.filter((x) => waits(x) && !isHeld(x) && readable(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue; begin(id); if (await readAgain(h).finally(() => { closed(id); back.delete(id); began.delete(id); o.met(); })) { failed = 0; spentToday = false; } else { rest(replyOf(get(id))?.waits); break; } }
+        // One that cannot be read must not hold up what was said after it. Two in a row are no accident of one sentence: then all of them wait.
+        let stuck: Waits | undefined, row = 0; if (o.may() && o.clock() >= notBefore) for (const { id } of all.filter((x) => waits(x) && !isHeld(x) && readable(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue; begin(id); if (await readAgain(h).finally(() => { closed(id); back.delete(id); began.delete(id); o.met(); })) { failed = row = 0; spentToday = false; } else { stuck = replyOf(get(id))?.waits; if (stuck !== 'late' || ++row > 1) break; } }
+        if (stuck) rest(stuck);
       })().finally(() => { rereading = undefined; }); return rereading;
     },
   };

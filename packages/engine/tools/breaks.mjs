@@ -165,6 +165,7 @@ const BREAKS = [
   ["after a no our own buttons do nothing", "packages/assistant/src/one-road.ts", "answers ? undefined : ofAButton(said)", "undefined", "typed", "after a no the sentences of our own buttons"],
   ["after a no sentences are suggested that nobody will read", "packages/engine/src/answers/rows.ts", "(reads || !!ofAButton(x))", "true", "typed", "only what can be done is suggested"],
   ["a length said on the page of a look goes to what was on record before", "packages/assistant/src/one-road.ts", "if (h.onLook && got.acts.length === 1)", "if (false)", "look-told", "said on the page before anything else was told there"],
+  ["a sentence that cannot be read keeps all later ones waiting", "packages/engine/src/turns.ts", "if (stuck !== 'late' || ++row > 1) break;", "break;", "waits-on", "holds up none that was said after it"],
   ["what is told on the page of a look leaves the picture", "packages/engine/src/look-told.ts", "return r.state === 'asking' ? undefined : long ? { ...shown, line: saysIn(c.today)('seen') } : shown;", "return undefined;", "look-new", "the picture changes with everything"],
   ["a calendar that was read counts for nothing", "packages/engine/src/look-open.ts", "if (h.act === 'do' && h.state === 'planned' &&", "if (h.act === 'do' && h.via !== 'read' && h.state === 'planned' &&", "look-new", "in a calendar that was read"],
   ["what is kept stands on no list", "packages/engine/src/hours-record.ts", "if (missing.length) c.s.commit(", "if (missing.length > 2) c.s.commit(", "look-new", "stands on the list of tasks"],

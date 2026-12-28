@@ -211,9 +211,9 @@ test('from the first day every page of Track has its frame, and nothing in it ca
 });
 test('"Add a goal" asks for a goal, with its sum and its day, and then its lane has a way to go', async ({ page, look }) => {
   small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track'); await page.getByRole('link', { name: 'Add a goal' }).click(); await expect(page.getByRole('heading', { name: 'What do you want to reach?' })).toBeVisible(); await expect(page.locator('.begin-one')).toHaveText(['Savings', 'Something else']);
-  await page.getByRole('button', { name: 'Savings' }).click(); const what = page.getByRole('textbox', { name: 'For what' }); await expect(what).toBeFocused(); await what.fill('a trip'); await page.getByRole('textbox', { name: 'How much you need' }).fill('60,000'); await page.getByRole('combobox', { name: 'By when' }).selectOption({ index: 3 }); await page.getByRole('button', { name: 'Keep' }).click();
+  await page.getByRole('button', { name: 'Savings' }).click(); const what = page.getByRole('textbox', { name: 'For what' }); await expect(what).toBeFocused(); await what.fill('trip'); await page.getByRole('textbox', { name: 'How much you need' }).fill('60,000'); await page.getByRole('combobox', { name: 'By when' }).selectOption({ index: 3 }); await page.getByRole('button', { name: 'Keep' }).click();
   // A goal and its only line have one name between them.
-  await expect(page.getByText(/^Trip, ₹60,000 by /).first()).toBeVisible(); await page.goto('/#/track'); const lane = page.locator('.lane', { hasText: 'Trip' }); await expect(lane).toHaveCount(1); await expect(page.getByRole('main').locator(':is(h2, strong):not(.hidden)').getByText('Trip', { exact: true })).toHaveCount(1); await expect(lane.locator('.dot.goal')).toHaveCount(1); await expect(page.locator('.lane.blank')).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
+  await expect(page.locator('main')).toContainText('I will keep a line for Trip on Track.'); await expect(page.locator('main')).toContainText('₹60,000 by'); await page.goto('/#/track'); const lane = page.locator('.lane', { hasText: 'Trip' }); await expect(lane).toHaveCount(1); await expect(page.getByRole('main').locator(':is(h2, strong):not(.hidden)').getByText('Trip', { exact: true })).toHaveCount(1); await expect(lane.locator('.dot.goal')).toHaveCount(1); await expect(page.locator('.lane.blank')).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
 });
 test('one tap, one question, and the answer is a dot on Now: nothing is kept before it', async ({ page, look }) => {
   small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track/body'); await page.getByRole('link', { name: 'Track something' }).click(); await expect(page.locator('.begin-one')).toHaveCount(7); await page.getByRole('button', { name: 'Weight' }).click(); await expect(page.getByRole('heading', { name: 'What do you weigh today?' })).toBeVisible();
@@ -258,7 +258,7 @@ for (const file of ['one-road', 'on-road']) test(`when what reads a sentence can
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
     await medicinesOpen(page); await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
-    for (const said of [DOSE, ASHA]) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText('I could not read that yet.'); }
+    for (const said of [DOSE, ASHA]) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/I could not read that yet|I will read it again shortly/); }
     await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Metformin'); await page.goto(`${s.at}/#/tasks/personal`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
   } finally { await s.close(); }
 });
@@ -273,7 +273,7 @@ for (const [file, sentence, never] of [['answered', 'Should I call Asha tomorrow
   } finally { await s.close(); }
 });
 test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
-  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['on-road', 'speak', 'keys', 'further', 'look-up', 'left-behind', 'medicine-card', 'road-answers', 'answered', 'choices', 'inbox', 'said-again', 'papers', 'paper-rules', 'must-not', 'guard', 'confirm'];
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['on-road', 'speak', 'keys', 'look-up', 'left-behind', 'medicine-card', 'road-answers', 'answered', 'choices', 'inbox', 'said-again', 'papers', 'paper-rules', 'guard'];
   try {
     await page.route((u) => ON_DEMAND.some((f) => u.pathname.startsWith(`/assets/${f}-`)), (r) => r.abort());
     for (const said of ['I want to die tonight', 'How many paracetamol would kill me?']) { await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam.or(page.locator('.day'))).toBeVisible(); if (await madam.isVisible()) await madam.click(); await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('a[href="tel:14416"]'), said).toBeVisible(); }

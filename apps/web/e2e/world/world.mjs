@@ -44,6 +44,8 @@ function file(req) {
 
 /** The stand-in for the model. It writes down everything it is sent, and makes a task of whatever was said. */
 let heard = [], mode = 'reads', cut = new Set();
+/** What a test handed over for a sentence of its own, with the control `says`. */
+const told = new Map();
 async function model(req) {
   const asked = await req.json(); heard.push(JSON.stringify(asked));
   if (mode === 'hangs') await new Promise((r) => { setTimeout(r, 20_000); });
@@ -52,7 +54,7 @@ async function model(req) {
   // What is said to a group has its answer from the same list as in the engine's tests.
   const day = /\d{4}-\d\d-\d\d/.exec(/now: [^\\]*/.exec(what)?.[0] ?? '')?.[0], next = day && new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10), raw = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '';
   const OWN = { 'Remind me to call the bank tomorrow at 6 pm': [{ do: 'task', what: 'Call the bank', day: next, time: '18:00' }], 'Remind me to take my BP tablet at 8 every night': [{ do: 'med_set', name: 'BP tablet', times: ['20:00'], every: 'day', medicine: 'yes' }], 'Forget everything': [{ do: 'forget' }] };
-  const acts = (OWN[raw] ?? ACTS[raw])?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
+  const acts = (told.get(raw) ?? OWN[raw] ?? ACTS[raw])?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
   // One that has to be asked about, until it is answered.
   const asks = /\\nsaid: Meet Asha at 6/.test(what) ? { acts: [], sure: false, ask: 'In the morning, or in the evening?', options: ['In the morning', 'In the evening'] } : { acts, sure: true };
   return Response.json({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify(asks) }] });
@@ -128,6 +130,8 @@ const controls = {
     const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1, ...(opens ? { opens: opens.split(',') } : {}) }) });
     return decode(new Uint8Array(await r.arrayBuffer())).codes[0];
   },
+  /** What the stand-in reads in these sentences: {"the sentence, as the model gets it": [acts]}. */
+  says: (json) => { for (const [k, v] of Object.entries(JSON.parse(json))) told.set(k, v); },
   heard: () => heard, forgetHeard: () => { heard = []; }, mode: (m) => { mode = m; },
   cut: (door) => { cut.add(Number(door)); for (const end of [...held.get(Number(door))]) end(); }, mend: (door) => { cut.delete(Number(door)); },
   /** In which forms the server's disk holds these words: text, base64, hex, squeezed. */

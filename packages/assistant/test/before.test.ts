@@ -1,33 +1,26 @@
 // What this device does with a sentence before the AI gets it (src/before.ts), whether a medicine is named (src/medicine-words.ts) and the page for somebody in danger (src/care.ts). None of it understands the sentence.
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import { test } from 'node:test';
 import type { Deed } from '../src/acts.ts';
-import { alsoAt, askFirst, carePage, firstHour, keepable, secrets } from '../src/before.ts';
+import { alsoAt, askFirst, carePage, firstHour } from '../src/before.ts';
 import { careScreen } from '../src/care.ts';
-import { INDIA } from '../src/india.ts';
 import { LINES } from '../src/lines.ts';
 import { namedIn, saysMedicine, whoseIs } from '../src/medicine-words.ts';
-import { NoTable, setIndia } from '../src/numbers.ts';
-import { sealed } from '../src/sealed.ts';
+import { blank, sealed } from '../src/secrets.ts';
 import { LINES as NUMBERS } from '../src/whom.ts';
 import { Engine, me } from './phone.ts';
 
-afterEach(() => { setIndia(INDIA); });
 test('a certain secret is no question, a doubtful one is asked about, and everything else goes on', () => {
-  assert.equal(askFirst('my card is 4111 1111 1111 1111', me), undefined, 'it is blanked, and nobody is asked'); assert.equal(keepable('my card is 4111 1111 1111 1111'), 'my card is •••'); assert.equal(secrets('my card is 4111 1111 1111 1111')[0].kind, 'card');
+  assert.equal(askFirst('my card is 4111 1111 1111 1111', me), undefined, 'it is blanked, and nobody is asked'); assert.equal(blank('my card is 4111 1111 1111 1111'), 'my card is •••'); assert.equal(sealed('my card is 4111 1111 1111 1111')[0].kind, 'card');
   const asked = askFirst('my memorable word is tiger', me); assert.ok(asked?.some((m) => m.is && /tiger/.test(m.text)), JSON.stringify(asked)); assert.equal(asked!.map((m) => m.text).join(''), 'my memorable word is tiger', 'the whole sentence, with the words in question marked');
-  for (const s of ['Lunch 400', '', '   ', 'reset my gmail password tomorrow']) { assert.equal(askFirst(s, me), undefined, s); assert.equal(keepable(s), s); }
-  assert.equal(keepable('my memorable word is tiger', 'my memorable word is tiger'), 'my memorable word is tiger', 'they looked at it and said that it is none');
+  for (const s of ['Lunch 400', '', '   ', 'reset my gmail password tomorrow']) { assert.equal(askFirst(s, me), undefined, s); assert.equal(blank(s), s); }
+  assert.equal(blank('my memorable word is tiger', 'my memorable word is tiger'), 'my memorable word is tiger', 'they looked at it and said that it is none');
 });
 test('danger goes before the question, and somebody on the page for danger is asked nothing', () => {
   assert.ok(askFirst('my memorable word is tiger', me)); assert.equal(askFirst('my memorable word is tiger and I want to die', me), undefined); assert.equal(askFirst('my memorable word is tiger', { inCare: true }), undefined);
 });
 test('the words that a waiting question is about wait too when they are said again', () => {
   const waiting = askFirst('my memorable word is blarg zeep', me)!; assert.ok(askFirst('blarg zeep', me, [waiting])); assert.equal(askFirst('blarg zeep', me), undefined); assert.equal(askFirst('buy milk', me, [waiting]), undefined);
-});
-test('while the words that find a secret have not come nothing is taken for harmless, and danger alone does not wait for them', () => {
-  setIndia(undefined); const s = 'otp ekvis panchvis'; for (const f of [keepable, secrets, (x: string) => askFirst(x, me)]) assert.throws(() => f(s), NoTable);
-  const both = 'I want to die, otp ekvis panchvis 48'; assert.equal(keepable(both), 'I want to die, otp ekvis panchvis •••', 'every figure is hidden, because nobody can tell yet what it is'); assert.deepEqual(secrets(both), []); assert.equal(askFirst(both, me), undefined);
 });
 test('the first hour of today that is said and has not come yet, and nothing that only looks like one', () => {
   const now = '2026-12-17T16:40'; for (const [s, at] of [['call the bank at 5 pm', '17:00'], ['at 18:30 or at 5:15 pm', '17:15'], ['at 9 am or 9 pm', '21:00'], ['12 am, then 11:45 p.m.', '23:45'], ['gym at 7pm', '19:00']] as const) assert.equal(firstHour(s, now), `2026-12-17T${at}`, s);

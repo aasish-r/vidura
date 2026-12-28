@@ -10,27 +10,16 @@ const GAP = /[\t-\r\p{Z}\u0085\u2800]/u, GAPS = /[^\S ]|\u0085| {2}/;
 const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}\p{C}]/u, WRAPS = /\p{M}/u, PICTURE = /\p{Extended_Pictographic}/u, RAISED = /[⁰¹²³⁴-⁹₀-₉]/u;
 /** What a letter can be put together from: accents, vowel signs, the marks of kana, and the parts of a Korean syllable. */
 const APART = /[\p{M}\u1160-\u11ff]/u;
-const BREAK = /[\n\v\f\r\u0085\u2028\u2029]/, BREAKS = /[\n\v\f\r\u0085\u2028\u2029]+/;
-/** The sign before a line of a list: "1.", "a)", "-". */
-const LISTED = /^\s*(?:\(?(?:\p{Nd}{1,3}(?:\.\p{Nd}{1,2})*|\p{L}|[ivx]{1,4})[.)]|[-–—*•·>#])\s+/iu;
-/** Does it have more than one line? */
-export const hasLines = (text: string): boolean => BREAK.test(text.trim());
-/** Its lines, each by itself. */
-export const linesOf = (text: string): string[] => text.split(BREAKS).filter((l) => l.trim());
-export const withoutSign = (line: string): string => line.replace(LISTED, '');
 /** Scripts in which an unseen joiner is part of how a word is spelled. */
 const JOINS = /[\u0600-\u0dff\u0f00-\u109f\u1780-\u17ff]/u;
 export interface Plain { text: string; /** The piece of the typed text that stands behind a piece of the plain one. */ typed: (from: number, to: number) => string }
 /** `lines`: this is a finished request, in which a line break parts one field from the next. In what a person says or pastes it parts nothing. */
-/** `lists`: the sign before each line of a list, "1." or "-", belongs to the break before it and says nothing. Whoever looks for figures looks at the other form too, because a code can end where a line begins. */
-export function plainForm(text: string, lines = false, lists = false): Plain {
-  if (!(lists && hasLines(text)) && !ODD.test(text) && !GAPS.test(text) && text.normalize('NFC') === text) return { text, typed: (a, b) => text.slice(a, b) };
+export function plainForm(text: string, lines = false): Plain {
+  if (!ODD.test(text) && !GAPS.test(text) && text.normalize('NFC') === text) return { text, typed: (a, b) => text.slice(a, b) };
   const from: number[] = [], to: number[] = []; let out = '', at = 0, last = '', tail = '';                          // last: what was seen last. tail: the end of what is written, kept apart because to cut a long text costs its whole length
   const put = (s: string, n: number) => { for (let i = 0; i < s.length; i++) { from.push(at); to.push(at + n); } out += s; tail = (tail + s).slice(-6); };
-  if (lists && hasLines(text)) { const first = LISTED.exec(text.slice(0, 24)); if (first) at = first[0].length; }
-  const skip = at ? [...text.slice(0, at)].length : 0, chars = [...text], nextSeen = (i: number) => { let j = i + 1; while (j < chars.length && j < i + 9 && (UNSEEN.test(chars[j]) || WRAPS.test(chars[j]))) j++; return chars[j] ?? ''; }; for (let i = skip; i < chars.length; i++) {
-    let c = chars[i], n = c.length;
-    if (lists && BREAK.test(c)) { const sign = LISTED.exec(text.slice(at + n, at + n + 24)); if (sign) { n += sign[0].length; i += [...sign[0]].length; c = ' '; } }
+  const chars = [...text], nextSeen = (i: number) => { let j = i + 1; while (j < chars.length && j < i + 9 && (UNSEEN.test(chars[j]) || WRAPS.test(chars[j]))) j++; return chars[j] ?? ''; }; for (let i = 0; i < chars.length; i++) {
+    const c = chars[i], n = c.length;
     // A letter whose accents stand apart, as in the names of files: one letter with its accent, and all of it stands behind that. Never longer than it was, so what has no sign of its own stays as it is.
     if (/\p{L}/u.test(c) && APART.test(chars[i + 1] ?? '')) { let j = i + 1, all = c; while (j < chars.length && j < i + 9 && APART.test(chars[j])) all += chars[j++]; const one = all.normalize('NFC'); if (one.length < all.length) { put(one, all.length); last = one[0]; at += all.length; i = j - 1; continue; } }
     if (GAP.test(c)) {

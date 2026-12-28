@@ -1,5 +1,7 @@
 # 135: Ten to ninety-nine in the languages of India
 
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)), and one small file finds secrets, in English only ([042](042-a-number-has-to-say-what-it-is.md)). The table of number words is gone.*
+
 22 December 2026, E1, asked for by the lead.
 
 **The choice.** The table of number words in `packages/assistant/src/numbers.ts` holds 10 to 99 for Hindi, Marathi, Bengali, Gujarati, Punjabi, Urdu, Odia, Nepali, Kannada, Malayalam, Telugu and Tamil. A program makes the list, `packages/assistant/tools/tens.mjs`, from two sources that do not know of each other. A word goes in only when both give it the same worth.

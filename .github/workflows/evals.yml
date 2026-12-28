@@ -41,7 +41,7 @@ jobs:
         run: node --test evals/reader/test/exam.test.mjs
       - if: ${{ !cancelled() }}
         run: node evals/reader/run.mjs score --set fresh --by agents --show --check   # saved readings: stale when an answer, a question or the code's costs change
-  # On its own, so that a stale answer elsewhere does not hide it: the search for a secret, and the signs that stand for people and numbers. No model is asked.
+  # On its own, so that a stale answer elsewhere does not hide it: the signs that stand for people and numbers. No model is asked.
   masking:
     needs: seen
     if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
@@ -53,11 +53,3 @@ jobs:
       - uses: ./.github/actions/packages
       - if: ${{ !cancelled() }}
         run: node evals/masking/score.mjs --show
-      - if: ${{ !cancelled() }}
-        run: node evals/masking/caught.mjs --show
-      - if: ${{ !cancelled() }}
-        run: node evals/unread/holes.mjs
-      - if: ${{ !cancelled() }}
-        run: node evals/unread/asked.mjs
-      - if: ${{ !cancelled() }}
-        run: for n in 1 2 3; do node evals/unread/parted.mjs --show --part=$n/3 & all="$all $!"; done; for p in $all; do wait $p || exit 1; done

@@ -28,8 +28,6 @@
 {"id":"k28","text":"Swiggy 420, Uber 310, Airtel 799","pii":[]}
 {"id":"k29","text":"Goa in March, need leave from 12 to 16","pii":[]}
 {"id":"k30","text":"Good film. Tired, but glad I went.","pii":[]}
-{"id":"k31","text":"मीरा को कल फ़ोन करना है","pii":["मीरा"],"hard":"a name in Devanagari"}
-{"id":"k32","text":"आशा के साथ फ़िल्म, 600","pii":["आशा"],"hard":"a listed person, written in another script"}
 {"id":"k33","text":"+44 7700 900123 is my landlord","pii":["+44 7700 900123"]}
 {"id":"k34","text":"born 14 March 1991","pii":["14 March 1991"]}
 {"id":"k35","text":"Call Amma at nine","pii":[]}

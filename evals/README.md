@@ -20,7 +20,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/samples.md` | Real answers, for a person to read and mark |
 | `assistant/recorded/` | Saved answers, so that they can be scored without a key |
 | `assistant/traps*.txt` | Ordinary sentences that the search for secrets has to leave alone |
-| `masking/`, `unread/` | Lines with the exact words that must not leave the device, words for numbers that no list knows, and ordinary sentences that must not be stopped |
+| `masking/` | Lines with the exact words that must not leave the device, and `ordinary.txt`: everyday sentences in which no secret may be seen (`packages/assistant/test/secrets.test.ts`) |
 | `last-day/` | Things to do with a day or a last day, and what only sounds like it. A test of the engine plays it (`packages/engine/test/by-day.test.ts`) |
 | `mail/` | Invented mails of banks and shops, and what has to be read from each (`packages/money`) |
 | `reader/` | An exam that asks what a reader knows after an answer to a choice. It has a README of its own |
@@ -37,8 +37,6 @@ node evals/assistant/spoken.mjs gold                        # good lines written
 node evals/assistant/spoken.mjs recorded --show             # saved answers: choices and questions about the past
 node evals/assistant/small.mjs recorded                     # saved answers: other words to search for
 node evals/masking/score.mjs --show
-node evals/masking/caught.mjs --show                        # secrets that got through, and ordinary sentences stopped for nothing
-node evals/unread/holes.mjs                                 # and asked.mjs, parted.mjs
 node evals/reader/run.mjs score --set fresh --by agents --check
 ```
 

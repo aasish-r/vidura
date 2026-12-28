@@ -6,7 +6,8 @@ import { cap, plainVoice } from './confirm.ts';
 import type { Answer, Hands, MustNot, Reply, Took, Why } from './hands.ts';
 import { type Input, type JobName, written } from './jobs.ts';
 import { count, say, setChoice, type Voice } from './lines.ts';
-import { inDoubt, leaks, secret, type SealedKind } from './mask.ts';
+import { leaks } from './mask.ts';
+import { inDoubt, secret, type SealedKind } from './secrets.ts';
 import type { Send } from './speak.ts';
 
 export const speak = async () => { const [words, own] = await Promise.all([import('./speak.ts'), import('./choice-lines.ts')]); setChoice(own.CHOICE); words.setCosts(own.COSTS); return words; };

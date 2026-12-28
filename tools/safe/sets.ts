@@ -9,14 +9,12 @@ import path from 'node:path';
 import { changed } from './changed.ts';
 import { matters, read } from './stale.ts';
 
-/** Minutes each, and GitHub plays them in parts. */
-const LONG = /evals\/unread\/parted\.mjs/;
 /** Half a minute each. They begin first, so that none of them is left alone at the end. */
-const SLOW = /evals\/(unread\/holes|assistant\/spoken)\.mjs/;
+const SLOW = /evals\/assistant\/spoken\.mjs/;
 /** Every set of the workflow as the arguments for node, and what is left to GitHub. */
 export function listed(yml: string): { sets: string[][]; left: string[] } {
   const all = yml.split('\n').filter((l) => /^\s*(- )?run: .*evals\//.test(l)).map((l) => l.replace(/^\s*(- )?run: /, '').replace(/\s+#.*$/, '').trim());
-  const plain = all.filter((l) => /^node [\w./=, -]+$/.test(l) && !LONG.test(l));
+  const plain = all.filter((l) => /^node [\w./=, -]+$/.test(l));
   return { sets: [...plain.filter((l) => SLOW.test(l)), ...plain.filter((l) => !SLOW.test(l))].map((l) => l.split(/\s+/).slice(1)), left: all.filter((l) => !plain.includes(l)).map((l) => /evals\/[\w/]+\.mjs/.exec(l)?.[0] ?? l) };
 }
 export type Played = { ok: boolean; stale: number; out: string };
@@ -37,7 +35,7 @@ async function main(root: string, ref = 'origin/main'): Promise<void> {
   const c = changed(root, ref), { sets, left } = listed(readFileSync(path.join(root, '.github/workflows/evals.yml'), 'utf8'));
   if (!c || !sets.length) { console.log(`Evaluation sets: not played, because ${c ? 'the workflow names none' : `${ref} is not known here: git fetch origin main`}`); process.exitCode = 1; return; }
   if (!matters(c.files)) { console.log('Evaluation sets: nothing they hang on has changed'); return; }
-  const mine = await all(root, sets), red = sets.map((a, i) => ({ a, mine: mine[i]! })).filter((x) => !x.mine.ok), tail = `${sets.length} played. Left to GitHub: ${[...new Set(left)].join(', ')}`;
+  const mine = await all(root, sets), red = sets.map((a, i) => ({ a, mine: mine[i]! })).filter((x) => !x.mine.ok), tail = `${sets.length} played.${left.length ? ` Left to GitHub: ${[...new Set(left)].join(', ')}` : ''}`;
   if (!red.length) { console.log(`Evaluation sets: all green, ${tail}`); return; }
   // Some may have been red on main already. The commit this branch left main at is asked the same, in a copy of its own.
   const home = mkdtempSync(path.join(tmpdir(), 'sets-')), at = path.join(home, 'main');

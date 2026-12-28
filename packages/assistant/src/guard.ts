@@ -1,6 +1,6 @@
 // A line on its way to the page: no code, no link, no number to call, no essay (docs/guardrails.md, decision 043). What Vidura is not for the AI says, and nothing here reads what somebody said.
 import { latin } from '@vidura/core';
-import { spelled } from './sealed.ts';
+import { spelled } from './secrets.ts';
 
 /** Small Latin letters without accents, whatever script it was typed in. */
 export const flat = (s: string): string => latin(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();

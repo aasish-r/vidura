@@ -5,7 +5,7 @@ import type { Deed } from './acts.ts';
 import type { Answer, Hands, Shares, SharedThing, SharedWith } from './hands.ts';
 import type { Voice } from './lines.ts';
 import { saysMedicine } from './medicine-words.ts';
-import { sealed } from './sealed.ts';
+import { sealed } from './secrets.ts';
 import { sayShelf } from './shelf-lines.ts';
 
 type ShelfDeed =

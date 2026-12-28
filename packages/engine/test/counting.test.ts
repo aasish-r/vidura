@@ -122,11 +122,6 @@ test('a line to the makers: nothing goes before the tap, names are swapped out, 
   const d = await tell(p.e, shown, true, 'wish'); assert.equal(d.line, 'Sent. I cannot tell you if or when something comes of it.'); assert.deepEqual(p.sent.map((x) => [x.to, JSON.parse(x.body)]), [['words', { kind: 'wish', words: shown, on: 'web', ticket: '' }]]);
   await tell(p.e, 'Two', true); assert.deepEqual(JSON.parse(p.sent[1].body), { kind: 'word', words: 'Two', on: 'web', ticket: '' }, 'nothing says that one person wrote both'); assert.equal((await tell(p.e, '   ')).line, 'There is nothing to send yet.'); assert.ok((await tell(p.e, 'x'.repeat(900))).shown!.length <= 400);
 });
-test('a line that needs the table of number words waits for it, and goes nowhere when it does not come', async () => {
-  gone.clear(); const { createEngine: make } = await fresh()<typeof import('../src/host.ts')>('host.ts'), p = demoPerson(make); for (const f of ['india', 'beside-a-secret']) gone.add(f);
-  for (const sure of [undefined, true] as const) assert.deepEqual(await tell(p.e, 'otp एकवीस पंचवीस सत्तर', sure), { ok: false, line: L.notReadYet }); assert.equal(p.sent.length, 0);
-  gone.clear(); assert.deepEqual(await tell(p.e, 'otp एकवीस पंचवीस सत्तर', true), { ok: false, line: L.tell.sealed }); assert.equal(p.sent.length, 0);
-});
 test('a line with danger, a medicine or a secret in it never goes, also when it is sent anyway', async () => {
   const p = demoPerson(); for (const sure of [undefined, true] as const) { for (const w of ['i want to kill myself', 'I want to die']) assert.deepEqual(await tell(p.e, w, sure), { ok: false, care: true }); for (const w of ['Tell me which tablet to take', 'My insulin should ring twice']) assert.match((await tell(p.e, w, sure)).line!, /medicine/); for (const w of ['my PAN is ABCPE1234F', 'the otp is 482913']) assert.match((await tell(p.e, w, sure)).line!, /number or a password/); }
   assert.deepEqual(p.sent, []);

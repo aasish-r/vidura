@@ -1,5 +1,5 @@
 # Puts main on vidura.day and vidura-app.pages.dev, which are one project. Started by hand, and only main can be deployed. docs/going-online.md goes through it step by step.
-# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do. The job "room" takes CLOUDFLARE_READ_TOKEN from the environment `reading`.
+# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do.
 name: Deploy
 on:
   workflow_dispatch:
@@ -26,22 +26,9 @@ jobs:
       - run: npm run build --workspace apps/front
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: site, path: apps/front/dist, include-hidden-files: true, if-no-files-found: error, retention-days: 7 }
-  # Less than half of today's free limits is used, over every project of the account. No package is installed here.
-  room:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: reading
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24 }
-      - run: node workers/usage.ts --before
-        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_READ_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
   # Beside the token run only wrangler and what it brings, and our own script, which starts it.
   deploy:
-    needs: [build, room]
+    needs: build
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20

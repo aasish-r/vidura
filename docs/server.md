@@ -129,7 +129,7 @@ Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is 
 
 ## Deploying
 
-Only from `main`, with the **Deploy** workflow. [going-online.md](going-online.md) is the page to it. It runs all checks and builds in a job without a secret, and looks in another whether the free plan has room. Then a script ([`online.ts`](../workers/online.ts)), beside which only wrangler runs, looks at everything first and puts the vault, the relay and the page online, with a question to the real address after each. Last, a job that holds only the owner's key walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)). `look` does only what comes before and changes nothing. Which job may hold which secret is written down in [`tools/safe/workflows.ts`](../tools/safe/workflows.ts), and `npm run check` fails when a workflow does something else.
+Only from `main`, with the **Deploy** workflow. [going-online.md](going-online.md) is the page to it. It runs all checks and builds in a job without a secret. Then a script ([`online.ts`](../workers/online.ts)), beside which only wrangler runs, looks at everything first and puts the vault, the relay and the page online, with a question to the real address after each. Last, a job that holds only the owner's key walks through the live service as a made-up person ([`live.ts`](../workers/live.ts)). `look` does only what comes before and changes nothing. Which job may hold which secret is written down in [`tools/safe/workflows.ts`](../tools/safe/workflows.ts), and `npm run check` fails when a workflow does something else.
 
 **Never make a preview deployment of the Pages project.** A preview lives at `something.vidura-app.pages.dev`, below the real address, and a page there can use a real person's passkey. [`move.mjs`](../apps/front/test/move.mjs) shows it in Chromium. Keep the project unconnected to Git, because the connection makes previews by itself. If one exists, delete it at once: `npx wrangler pages deployment delete <id> --project-name vidura-app`.
 
@@ -168,7 +168,7 @@ To read the sums, for the owner's page: `COUNT_KEY=... node workers/sums.ts http
 
 ## Limits of the free plan
 
-The account is on the paid plan since 23 December 2026, so nothing stops at these numbers any more. They are kept as our own warning: **Usage** and **Deploy** still look at half of them. What ends a request now is "Processor time", below.
+The account is on the paid plan since 23 December 2026, so nothing stops at these numbers any more. They are kept as our own warning: **Usage** still looks at half of them. What ends a request now is "Processor time", below.
 
 They are counted for the whole Cloudflare account, which has other projects. A day is a UTC day.
 

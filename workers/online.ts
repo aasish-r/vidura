@@ -20,7 +20,7 @@ export interface Hands {
   root: string;
   /** Runs wrangler and gives back what it printed. Throws when it fails. */
   wrangler(args: string[], cwd?: string): string;
-  /** Asks Cloudflare's own interface. Only ever reads. */
+  /** Asks Cloudflare's own interface, about our account, or with a stroke before it about anything else. Only ever reads. */
   api(at: string): Promise<{ success?: boolean; result?: unknown; result_info?: { cursor?: string } }>;
   /** Asks the real address. */
   fetch(at: string, init?: RequestInit): Promise<Response>;
@@ -64,7 +64,10 @@ export function theSite(h: Hands, p: Plan): string {
 export const SOON = 14;
 /** Cloudflare says of the token we ask with whether it is good, and until when. `strict`: soon is too late already. */
 export async function theToken(h: Hands, strict = false): Promise<string> {
-  const r = await h.api('tokens/verify').catch(() => ({ success: false })) as { success?: boolean; result?: { status?: string; expires_on?: string } }, again = 'Make a new one (docs/server.md lists what it may do), and put it in the place of the old one on GitHub. The two tokens are best made on one day, with one end.';
+  type Said = { success?: boolean; result?: { status?: string; expires_on?: string } }; const ask = (at: string) => h.api(at).catch(() => ({ success: false })) as Promise<Said>;
+  // A token of the account is known to the account. One that somebody made in their own profile works as well, and only the profile knows it.
+  let r = await ask('tokens/verify'); if (!r.success) r = await ask('/user/tokens/verify');
+  const again = 'Make a new one (docs/server.md lists what it may do), and put it in the place of the old one on GitHub. The two tokens are best made on one day, with one end.';
   if (!r.success || r.result?.status !== 'active') throw new Stop('The token for Cloudflare is not good any more, or Cloudflare did not say.', again);
   if (!r.result.expires_on) return 'the token is good, and has no end';
   const days = Math.floor((Date.parse(r.result.expires_on) - Date.now()) / 86_400_000);
@@ -300,7 +303,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const h: Hands = {
       root, say, wait: (ms) => new Promise((r) => { setTimeout(r, ms); }),
       wrangler: (args, cwd = '.') => execFileSync(wrangler, args, { cwd: path.join(root, cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' } }),
-      api: async (at) => (await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/${at}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) })).json() as ReturnType<Hands['api']>,
+      api: async (at) => (await fetch(`https://api.cloudflare.com/client/v4${at.startsWith('/') ? at : `/accounts/${account}/${at}`}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) })).json() as ReturnType<Hands['api']>,
       fetch: (at, init) => fetch(at, { ...init, signal: AbortSignal.timeout(15_000), cache: 'no-store' }),
       old: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
     };

@@ -284,7 +284,7 @@ let other;
 const theirs = (p, name) => p.getByRole('button', { name, exact: true });
 async function tells(words) {
   const p = other.d.page, bar = p.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await p.evaluate(() => { location.hash = '#/'; }); await bar.fill(words, { timeout: 20_000 }); await p.keyboard.press('Enter'); await wait(1500);
-  const may = theirs(p, 'Yes, you may'); if (await may.isVisible()) await may.click(); await p.locator('.turn .voice, .gutter-card .voice').first().waitFor({ timeout: 40_000 }).catch(() => {}); await wait(1500);
+  const may = theirs(p, 'Yes, you may'); if (await may.isVisible()) await may.click(); await p.locator('.turn .voice, .gutter-card .voice').first().waitFor({ timeout: 40_000 }).catch(() => {}); await wait(1500); console.log(`The other one said "${words}": ${(await p.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300)}`);
 }
 async function otherComes(link) {
   const w = WITH[name]; if (!other) {
@@ -297,7 +297,7 @@ async function otherComes(link) {
 }
 /** What he does by himself on a later day. */
 async function otherDoes() { if (!other?.in) return; const p = other.d.page; await p.goto(`${other.d.site}/`).catch(() => {}); await wait(2500); for (const t of other.did++ ? [] : other.w.later) await tells(t).catch((e) => console.log(`The other one could not say it: ${e.message.split('\n')[0]}`));
-  await p.evaluate(() => { location.hash = '#/tasks/shared'; }); await wait(1500); const box = p.getByRole('checkbox', { name: /^Done: / }).first(); if (await box.isVisible()) await box.click(); await wait(1500); await p.screenshot({ path: path.join(out, 'evenings', `other-${other.did}-simulated.png`) }).catch(() => {}); }
+  await p.evaluate(() => { location.hash = '#/tasks/shared'; }); await wait(1500); const box = p.getByRole('checkbox', { name: /^Done: / }).first(); if (await box.isVisible()) await box.click(); await wait(1500); console.log(`The other one, day ${other.did}, ends at: ${(await p.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)}`); await p.screenshot({ path: path.join(out, 'evenings', `other-${other.did}-simulated.png`) }).catch(() => {}); }
 
 // ---- the second device ----
 
@@ -415,7 +415,8 @@ async function forget() {
     await yes.click({ timeout: 5000 });
     // It is asked once more, in a box of its own, and then for the lock where the person made one. Their finger says yes, or the key on paper that they were shown.
     await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); const typed = page.getByLabel(/our key on paper$/);
-    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (/^https:\/\/accounts\./.test(page.url())) await pick.click(); else if (google && await page.locator('main').getByRole('button', { name: 'Continue with Google' }).isVisible()) await page.locator('main').getByRole('button', { name: 'Continue with Google' }).click(); else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
+    // Back from Google the page stands there as before, and both buttons have to be pressed once more.
+    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (/^https:\/\/accounts\./.test(page.url())) await pick.click(); else if (google && await page.locator('main').getByRole('button', { name: 'Continue with Google' }).isVisible()) await page.locator('main').getByRole('button', { name: 'Continue with Google' }).click(); else if (i > 3 && await yes.isVisible() && !await page.getByRole('button', { name: 'Yes, forget it all' }).isVisible()) { await yes.click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); } else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
     await gone.waitFor({ timeout: 1000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
   } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); console.log(`What stood there when it was not gone:\n${(await reader()).slice(0, 2500)}`); return e; }
 }
@@ -459,4 +460,5 @@ const server = http.createServer((q, r) => { let t = ''; q.on('data', (d) => { t
 }); });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { void close().then((c) => { console.log(c.text ?? c); process.exit(1); }); });
 await page.goto(`${site}/i#${invite}`).catch((e) => { console.log(`The page did not open: ${e.message.split('\n')[0].replaceAll(invite, '…')}`); process.exit(1); }); await wait(1000);
+if (who.helped && google) { const by = (n) => page.getByRole('button', { name: n, exact: true }); await by('Continue with Google').click({ timeout: 30_000 }); await by(called).click({ timeout: 30_000 }); await by(who.called ?? 'Madam').click({ timeout: 40_000 }); await wait(1500); hand.told.length = 0; }
 server.listen(address, () => { console.log(`${name} is on the stage, ${shows(now(), who.zone)} on their clock. The room of the agent:\n${room}`); });

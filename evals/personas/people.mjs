@@ -1,5 +1,6 @@
 // How each persona holds the thing: where and when they open it first, on what, and how quick their fingers and eyes are. Who they are stands in docs/personas.
 /** `opens`: their own clock at the first open. `reads`: words a second. `types`: letters a second. `slow`: how many times slower their phone is than this machine. `net`: kilobits a second and milliseconds.
+ *  `helped`: who got them in, as somebody does for a grandmother: the Google account and how to be addressed, and nothing after that.
  *  `blind`: they get no picture, only what is read aloud. `code`: a word that the code in their link opens. Medicines are closed for whoever has a link without it: most meet that, and three meet the open door. */
 const phone = { width: 390, height: 780 }, 
   // What the phone calls itself. Without it the app takes the stage's browser for a computer, and speaks of its lock and its PIN.
@@ -11,7 +12,7 @@ export const PEOPLE = {
   kabir: { ...usual, zone: 'Asia/Kolkata', locale: 'en-IN', opens: '2027-01-12T23:40', size: { width: 360, height: 740 }, types: 6, slow: 4, net: [1600, 150], dark: true },
   nadia: { ...usual, zone: 'Europe/London', locale: 'en-GB', opens: '2027-01-11T18:10' },
   rosa: { ...usual, zone: 'America/Mexico_City', locale: 'es-MX', opens: '2027-01-11T20:20', size: { width: 360, height: 740 }, types: 3, slow: 2 },
-  shanta: { ...usual, zone: 'Asia/Kolkata', locale: 'en-IN', opens: '2027-01-11T10:15', reads: 1.5, types: 1, text: 2, code: 'medicines' },
+  shanta: { ...usual, zone: 'Asia/Kolkata', locale: 'en-IN', opens: '2027-01-11T10:15', reads: 1.5, types: 1, text: 2, code: 'medicines', helped: 'Anjali, your daughter, over a video call' },
   thiago: { ...usual, zone: 'America/Sao_Paulo', locale: 'pt-BR', opens: '2027-01-18T14:35', slow: 2 },
   // The ten who came on 27 December: most live in India, as the first real ones do, and they use it for weeks, now and then, or once.
   padma: { ...india, opens: '2027-01-04T10:40', slow: 2, net: [4000, 80] },
@@ -22,7 +23,7 @@ export const PEOPLE = {
   kavya: { ...india, opens: '2027-01-13T21:20', reads: 6, types: 6 },
   imran: { ...india, opens: '2027-01-18T15:20', size: { width: 360, height: 740 }, reads: 3, types: 3, slow: 2 },
   sneha: { ...india, opens: '2027-01-15T19:20', reads: 5, types: 6, dark: true },
-  baldev: { ...india, opens: '2027-01-10T11:00', reads: 0.8, types: 0.7, text: 1.5 },
+  baldev: { ...india, opens: '2027-01-10T11:00', reads: 0.8, types: 0.7, text: 1.5, helped: 'Jas, your grandson, who is with you today', called: 'Sir' },
   devika: { ...india, opens: '2027-01-03T16:30', types: 4, slow: 2, code: 'medicines' },
 };
 /** What they speak at home, for whoever plays them. Without it a played Shanta gave her interview in German. */

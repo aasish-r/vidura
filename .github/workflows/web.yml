@@ -6,11 +6,12 @@ on:
     inputs:
       sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }
       only: { description: 'One part and not all machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks, chrome], default: all }
+      walk: { description: 'With chrome: one of its walks, because the longest takes an hour', type: choice, options: [all, tasks, medicines, groups], default: all }
       safari: { description: "Safari's engine too. We build for Android and Chrome, so it runs only when somebody asks (27 December)", type: boolean, default: false }
       strict: { description: 'Speed as before going online: every limit is taken for a fair machine, and a red is measured on two more', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}${{ inputs.walk != 'all' && inputs.walk || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   # A commit that its team has tested whole is not tested again when it comes to main.
   seen:
@@ -187,7 +188,7 @@ jobs:
     if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.only == 'chrome' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    strategy: { fail-fast: false, matrix: { walk: [tasks, medicines, groups] } }
+    strategy: { fail-fast: false, matrix: { walk: "${{ fromJSON(inputs.walk == 'all' && '[\"tasks\",\"medicines\",\"groups\"]' || format('[\"{0}\"]', inputs.walk)) }}" } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

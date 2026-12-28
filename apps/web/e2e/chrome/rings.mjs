@@ -36,8 +36,17 @@ class Chrome {
     this.on = await chromium.connectOverCDP(url); this.at = this.on.contexts()[0]; return this;
   }
   page() { return this.at.newPage(); }
+  /** Lets go of Chrome, which goes on by itself. While Playwright holds a page, that page is told that somebody looks at it, whatever lies in front. */
+  async alone() { await this.on.close(); }
+  async tabs() { return (await fetch(`http://127.0.0.1:${this.port}/json/list`).then((r) => r.json())).filter((t) => t.type === 'page'); }
+  async front(url) { const t = (await this.tabs()).find((x) => x.url === url); if (!t) throw new Error(`no tab at ${url}`); await fetch(`http://127.0.0.1:${this.port}/json/activate/${t.id}`); }
+  /** What a tab says of itself, with nobody holding it. */
+  async asks(at, js) {
+    const t = (await this.tabs()).find((x) => x.url.startsWith(at)); if (!t) throw new Error(`no tab at ${at}`); const s = new WebSocket(t.webSocketDebuggerUrl); await new Promise((yes, no) => { s.onopen = yes; s.onerror = () => no(new Error('no line to the tab')); });
+    try { return await new Promise((yes, no) => { s.onmessage = (m) => { const { id, result } = JSON.parse(m.data); if (id === 1) yes(result?.result?.value); }; s.onclose = () => no(new Error('the tab hung up')); s.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: js, returnByValue: true } })); }); } finally { s.close(); }
+  }
   /** As somebody who closes Chrome itself, and not a window of it. */
-  async quit() { const gone = new Promise((r) => { this.run.once('exit', r); }), cdp = await this.on.newBrowserCDPSession(); await cdp.send('Browser.close').catch(() => {}); await Promise.race([gone, wait(20_000)]); if (this.run.exitCode === null && this.run.signalCode === null) { tell(this.name, 'did not end by itself'); this.run.kill('SIGKILL'); } }
+  async quit() { if (!this.on.isConnected()) { this.run.kill(); return; } const gone = new Promise((r) => { this.run.once('exit', r); }), cdp = await this.on.newBrowserCDPSession(); await cdp.send('Browser.close').catch(() => {}); await Promise.race([gone, wait(20_000)]); if (this.run.exitCode === null && this.run.signalCode === null) { tell(this.name, 'did not end by itself'); this.run.kill('SIGKILL'); } }
 }
 const press = (name) => new Promise((yes, no) => { const p = spawn('/usr/bin/python3', [path.join(HERE, 'press.py'), name, '30'], { stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; }); p.on('exit', (code) => { if (code) no(new Error(out)); else yes(out.trim()); }); });
 
@@ -103,14 +112,14 @@ const WALKS = {
     await goes(meera, '#/groups'); await button(meera, 'Make a group').click(); await meera.getByLabel('What it is called').fill('Flat 402'); await meera.getByLabel('What the others call you').fill('Meera'); await button(meera, 'Make it').click(); await button(meera, 'Invite somebody').click(); await meera.locator('.code').waitFor({ timeout: 60_000 });
     await meera.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async (x) => { window.sent = x.url; } }); }); await button(meera, 'Send the link').click(); const link = await meera.evaluate(() => window.sent); await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('What the others call you').fill('Arjun', { timeout: 60_000 }); await button(arjun, 'Join').click();
     const digits = (page) => page.locator('[data-digits] .hidden').textContent({ timeout: 60_000 }); await so('both see the same six digits', async () => { const [x, y] = [await digits(meera), await digits(arjun)]; if (x !== y) throw new Error('they differ'); }); for (const p of [meera, arjun]) await button(p, 'Yes, the same').click(); await arjun.getByText('Who is in it').first().waitFor({ timeout: 60_000 });
-    const before = await second.page(); await before.bringToFront(); await until('his tab to lie behind another', () => arjun.evaluate(() => document.hidden), 30_000); const title = 'Something new in Flat 402';
+    await second.page(); await second.alone(); await second.front('about:blank'); await until('his tab to lie behind another', () => second.asks(at(ONE), 'document.hidden'), 30_000); const title = 'Something new in Flat 402';
     await say(meera, 'Add milk to the Flat 402 list'); await so('something put on the list rings nobody', async () => { await wait(20_000); if (rings(title).length) throw new Error('it rang'); });
     tell((await say(meera, 'Ask Arjun to buy candles')).replace(/\s+/g, ' ').slice(0, 300)); await so('asked by name, his Chrome says so while Vidura lies behind another tab', async () => { const x = await until('it', () => rings(title)[0], 90_000); if (/candles|Meera/.test(JSON.stringify(x))) throw new Error('it says too much'); return `${x.title} ${x.body}`; });
-    await so('a tap brings the tab to the front, at that group', async () => { desk.stdin.write(`tap ${rings(title)[0].id}\n`); await until('the group', () => arjun.evaluate(() => !document.hidden && /^#\/group/.test(location.hash)), 30_000); await arjun.getByText('Buy candles').first().waitFor({ timeout: 30_000 }); });
+    await so('a tap brings the tab to the front, at that group', async () => { desk.stdin.write(`tap ${rings(title)[0].id}\n`); await until('the group', () => second.asks(at(ONE), "!document.hidden && /^#\\/group/.test(location.hash) && /Buy candles/.test(document.body.innerText)"), 30_000); });
   },
 };
 const which = process.argv[2] ?? 'tasks', walk = WALKS[which]; if (!walk) throw new Error(`no such walk: ${which}`);
-try { await walk(); } catch (e) { wrong.push('the way itself'); tell('BROKEN', e.stack); for (const c of open) for (const p of c.at.pages()) tell(c.name, p.url().replace(/#.*/, ''), (await p.locator('body').innerText({ timeout: 3000 }).catch(() => 'no words')).slice(0, 1500)); }
+try { await walk(); } catch (e) { wrong.push('the way itself'); tell('BROKEN', e.stack); for (const c of open) for (const p of c.on.isConnected() ? c.at.pages() : []) tell(c.name, p.url().replace(/#.*/, ''), (await p.locator('body').innerText({ timeout: 3000 }).catch(() => 'no words')).slice(0, 1500)); }
 tell('the server sent', JSON.stringify(await world('pushed').catch(() => 'nothing: no server')));
 for (const c of open) await c.quit().catch(() => {}); server.kill(); desk.kill();
 console.log(`\n${which}: ${judged} looked at, ${wrong.length} wrong${wrong.map((w) => `\n  - ${w}`).join('')}`); process.exit(wrong.length || !judged ? 1 : 0);

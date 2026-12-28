@@ -53,7 +53,11 @@ async function model(req) {
   const day = /\d{4}-\d\d-\d\d/.exec(/now: [^\\]*/.exec(what)?.[0] ?? '')?.[0], next = day && new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10), raw = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '';
   const OWN = { 'Remind me to call the bank tomorrow at 6 pm': [{ do: 'task', what: 'Call the bank', day: next, time: '18:00' }], 'Remind me to take my BP tablet at 8 every night': [{ do: 'med_set', name: 'BP tablet', times: ['20:00'], every: 'day', medicine: 'yes' }], 'Forget everything': [{ do: 'forget' }] };
   // For the rings in a real Chrome (e2e/chrome): the day and the hour are those of the minute in which it runs.
-  const task = /^Remind me to (.+) on (\d{4}-\d\d-\d\d) at (\d\d:\d\d)$/.exec(raw), pill = /^Remind me to take (\w+) at (\d\d:\d\d) every day$/.exec(raw);
+  const task = /^Remind me to (.+) on (\d{4}-\d\d-\d\d) at (\d\d:\d\d)$/.exec(raw), pill = /^Remind me to take (\w+) at (\d\d:\d\d) every day$/.exec(raw), before = /^Remind me an hour before (.+) on (\d{4}-\d\d-\d\d) at (\d\d:\d\d)$/.exec(raw);
+  // What is said of a medicine on record is given by its sign, as the real one is told to.
+  const one = /^(Took|Stop|Move) (\w+)(?: to (\d\d:\d\d) today)?$/.exec(raw), id = one && new RegExp(`(M\\d+) ${one[2]}\\b`).exec(what)?.[1];
+  if (id) OWN[raw] = [one[1] === 'Took' ? { do: 'med_taken', id } : one[1] === 'Stop' ? { do: 'med_stop', id } : { do: 'med_set', id, times: [one[3]], day, until: day }];
+  if (before) OWN[raw] = [{ do: 'event', what: before[1][0].toUpperCase() + before[1].slice(1), day: before[2], time: before[3], remind: 60 }];
   if (task) OWN[raw] = [{ do: 'task', what: task[1][0].toUpperCase() + task[1].slice(1), day: task[2], time: task[3] }]; if (pill) OWN[raw] = [{ do: 'med_set', name: pill[1], times: [pill[2]], every: 'day', medicine: 'yes' }];
   const acts = (OWN[raw] ?? ACTS[raw])?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
   // One that has to be asked about, until it is answered.

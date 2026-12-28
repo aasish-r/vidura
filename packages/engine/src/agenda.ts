@@ -8,8 +8,9 @@ import type { Go } from './api.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
 import { broughtForward } from './near.ts';
-import { fallsOn, NO_HOUR, openHours, rings } from './open-hour.ts';
+import { fallsOn, NO_HOUR, onPhone, openHours } from './open-hour.ts';
 import type { Agenda, Circle, Early, Entry } from './phone.ts';
+import { takenApart } from './taken-apart.ts';
 import { namesAt, type Tablet, tabletOf, wordsOf, same } from './tablets.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -64,11 +65,11 @@ export function agendaOf(c: Ctx): Agenda {
 
   // Medicines ring on one device only, or someone could take a second tablet.
   // One tablet of one person is one ring. `byName`: every name a ring may have, the bare minute too, which is what a phone wrote before each tablet had its own.
-  const all = rings(c) ? doses(c, before, last) : [], byName = new Map<string, Happening[]>(), tablets = new Map<string, Tablet>(), asked = new Set<string>(), planned = (h: Happening) => h.state === 'planned'; for (const { h, about } of all) for (const x of [about, ...namesAt(c, about, h)]) byName.set(x, [...byName.get(x) ?? [], h]);
+  const all = doses(c, before, last).filter(({ h }) => onPhone(c, h.thing) !== 'yes'), byName = new Map<string, Happening[]>(), tablets = new Map<string, Tablet>(), asked = new Set<string>(), apart = takenApart(c), planned = (h: Happening) => h.state === 'planned' && !apart(h); for (const { h, about } of all) for (const x of [about, ...namesAt(c, about, h)]) byName.set(x, [...byName.get(x) ?? [], h]);
   // The notice of an hour that a dose has left goes from the screen, and so does the one of a medicine that was stopped or taken. But not where something of that name is still to be taken.
   const left = (x: string, r: Happening | Thing) => { if (x.slice(5) <= c.now) for (const n of [x, ...namesAt(c, x, r)]) if (!byName.get(n)?.some(planned)) over.add(n); };
   for (const { h } of all) if (planned(h) && h.moves?.length) for (const x of hours(c, h)) left(x, h);
-  if (rings(c)) for (const t of c.s.things('rhythm')) if (t.state === 'dropped' && t.rule?.at && (t.closed ?? '') >= addDays(c.today, -1) && isDose(c.s, t)) for (const d of [addDays(c.today, -1), c.today, c.now.slice(0, 10)]) left(`dose@${wall(d, t.rule.at)}`, t);
+  for (const t of c.s.things('rhythm')) if (t.state === 'dropped' && t.rule?.at && (t.closed ?? '') >= addDays(c.today, -1) && isDose(c.s, t)) for (const d of [addDays(c.today, -1), c.today, c.now.slice(0, 10)]) left(`dose@${wall(d, t.rule.at)}`, t);
   // It may have rung at any hour that it had, here or on a phone that had not heard yet that it is taken. Each of them leaves the screen, or somebody takes a second one.
   for (const { h, about } of all) if (!planned(h) && h.when.day <= c.today) for (const x of [about, ...hours(c, h)]) for (const n of [x, ...namesAt(c, x, h)]) if (!byName.get(n)?.some(planned)) over.add(n);
   const minutes = new Map<string, Happening[]>(); for (const { h, about } of all) if (planned(h)) minutes.set(about, [...minutes.get(about) ?? [], h]);
@@ -84,7 +85,7 @@ export function agendaOf(c: Ctx): Agenda {
 
   // A medicine whose hour is still open. What rings is the question, once at each hour it could be.
   const asking = openHours(c); for (const x of asking.over) over.add(x);
-  if (rings(c)) for (const { h, r, about, at, exact, said, behind } of asking.open) {
+  for (const { h, r, about, at, exact, said, behind } of asking.open) {
     const hours = r.question!.options.filter((o) => o.deeds?.length && o.deeds.every((d) => d.when.at)), none = r.question!.options.find((o) => o.key === 'none'), when = h.when.start!;
     // What was not understood is named in the question, and a locked phone shows none of it: there it is only opened.
     const buttons = r.question!.aside ? [] : hours.length ? [...hours, ...(none ? [none] : [])].slice(0, 3).map((o) => ({ key: o.key, label: o.label, ...(o === none ? {} : { whileLocked: true as const }) })) : [];      // a phone shows three. In a pocket nobody ends a reminder for good: "No reminder" is for an open phone

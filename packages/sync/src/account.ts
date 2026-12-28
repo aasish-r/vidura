@@ -69,7 +69,7 @@ export class Unopenable extends Error {}
 
 /** One line of "Who can open this". Names are the app's: it keeps them as records, by `id`. `unsure`: a paper key nobody has said they wrote down, which
  *  does not count as a way in. `sealed`: it opens the sealed values too. */
-export interface HolderLine { id: string; kind: Kind; me: boolean; /** Six digits that this device shows too. A name can be written by anybody who is in. */ number: string; /** It came in with a key that nobody has confirmed, and nobody has vouched for it. */ guest?: true; unsure?: true; /** Google keeps this one. */ google?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
+export interface HolderLine { id: string; kind: Kind; me: boolean; /** Six digits that this device shows too. A name can be written by anybody who is in. */ number: string; /** It came in with a key that nobody has confirmed, and nobody has vouched for it. */ guest?: true; unsure?: true; /** Google keeps this one. */ google?: true; /** The phone's app, and no browser. */ app?: true; sealed: boolean; /** When it came, in milliseconds, to the quarter hour. */ since: number; /** An unconfirmed key on paper ends then, if nobody confirms it. */ until?: number }
 /** Somebody came or went, or asked for a key on paper. `at`: when, in milliseconds. `heard`: when this device learned of it. */
 export interface Heard extends Omit<Told, 'at'> { at: number; heard: number }
 /** A key on paper that was asked for on the device `by`. It can be made there from `from` until `until`. */
@@ -217,7 +217,7 @@ export class Account {
   others(): number[] { const { members, joined } = this.#lock.ring; return [...members.values()].filter((m) => m.kind === 'device' && m.id !== this.#me).map((m) => joined.get(m.id)!); }
   get holders(): HolderLine[] {
     const { members, unsure, since, guests } = this.#lock.ring, inside = new Set([...this.#sealed?.members.keys() ?? []].map(ownerId));
-    return [...members.values()].filter((m) => !this.#over(m.id)).map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, number: numberOf(this.#lock.ring, m), ...(guests.has(m.id) ? { guest: true as const } : {}), ...(isGoogles(m.id) ? { google: true as const } : {}), sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
+    return [...members.values()].filter((m) => !this.#over(m.id)).map((m) => ({ id: m.id, kind: m.kind, me: m.id === this.#me, number: numberOf(this.#lock.ring, m), ...(guests.has(m.id) ? { guest: true as const } : {}), ...(isGoogles(m.id) ? { google: true as const } : {}), ...(m.kind === 'device' && !isBare(m.id) ? { app: true as const } : {}), sealed: inside.has(m.id), since: since.get(m.id)! * QUARTER, ...(unsure.includes(m.id) ? { unsure: true as const, ...(hasSpare(this.#lock.ring) ? { until: (since.get(m.id)! + UNSURE) * QUARTER } : {}) } : {}) }));
   }
   /** The hour, as the server has it. */
   now(): number { return (this.#s.now ?? Date.now)() + this.#ahead; }

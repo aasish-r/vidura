@@ -5,7 +5,7 @@ import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { CONSENT, canBeTask, replyOf, waitedOut, waits } from '../reply.ts';
 import { say } from '@vidura/assistant/lines';
-import { openHours, rings } from '../open-hour.ts';
+import { openHours } from '../open-hour.ts';
 import { atText, folded, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { focusCard, focusOffer } from '../focus-now.ts';
@@ -105,7 +105,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     // While the hour of a medicine is open, nobody is told that nothing is fixed.
     // What the server has decided about medicines waits here until they have read it: before that nothing ends (opens.ts).
     const ending = isToday && c.ends && !c.ends.read ? [{ id: READ, said: c.ends.names.join(', '), text: L.medicines.ends(c.f.day(c.ends.day, { long: true })), options: [{ key: 'read', label: L.medicines.read }], notice: true as const }] : [];
-    const asks = isToday ? [...ending, ...c.coach?.tonight(c) ?? [], ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), ...(rings(c) ? { mayRing: true as const } : {}) }))] : [];
+    const asks = isToday ? [...ending, ...c.coach?.tonight(c) ?? [], ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), mayRing: true as const }))] : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
     const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = on?.line ?? first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;

@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import { createEngine } from './ai.ts';
 import { meeting } from './meeting.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), ist = (s: string) => Date.parse(`${s}:00+05:30`), CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const, utf8 = (s: string) => new TextEncoder().encode(s);
-const wallet = (): Seeds => { const kept = new Map<string, Uint8Array>(); return { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); } }; }, URL1 = 'https://fcm.googleapis.com/fcm/send/one';
+/** A browser cannot keep a key behind a finger, and its place in the vault says so: by that a phone's app is known. */
+const wallet = (web: boolean): Seeds => { const kept = new Map<string, Uint8Array>(); return { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); }, ...(web ? { drop: async (w: string) => { kept.delete(w); } } : {}) }; }, URL1 = 'https://fcm.googleapis.com/fcm/send/one';
 /** A browser's own half: it opens what was locked to it. */
 async function subscription() {
   const pair = await crypto.subtle.generateKey(CURVE, true, ['deriveBits']) as CryptoKeyPair, key = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)), auth = crypto.getRandomValues(new Uint8Array(16));
@@ -24,18 +24,18 @@ const open: { stop(): void }[] = []; after(() => { for (const e of open) e.stop(
 async function town(kinds: ('web' | 'phone')[] = ['web', 'web'], zones = ['Asia/Kolkata', 'Asia/Kolkata']) {
   const t = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => t.now), m = meeting();
   const make = async (kind: 'web' | 'phone', zone: string) => {
-    const d = { acts: undefined as Act[] | undefined, cut: false, calls: [] as string[] }, seeds = wallet(), transport = server.transport((call, _, after) => { m.heard(call, after); if (!after) d.calls.push(call); if (d.cut) throw new Offline('cut'); });
+    const d = { acts: undefined as Act[] | undefined, cut: false, calls: [] as string[] }, seeds = wallet(kind === 'web'), transport = server.transport((call, _, after) => { m.heard(call, after); if (!after) d.calls.push(call); if (d.cut) throw new Offline('cut'); });
     const clockwork = { now: () => t.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait = m.waits();
     const e = createEngine({ medicines: true, clock: () => ++t.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: 'en-IN', place: () => ({ kind }), relay: async (job: string) => (job === 'understand' && d.acts ? { ok: true, out: { acts: d.acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never, joins: { base: 'https://app.example', host: 'app.example', name: kind, seeds, transport, clockwork, wait, post: (async () => { throw new Offline('none'); }) as never, send: async () => ({}) } });
     open.push(e); const v = await e.vault({ seeds, host: 'app.example', transport, clockwork, wait }); return { d, e, v, say: async (s: string, ...acts: Act[]) => { d.acts = acts.length ? acts : undefined; const x = await e.say(s); await e.idle(); return x; } };
   };
-  const a = await make(kinds[0], zones[0]), b = await make(kinds[1], zones[1]); await a.v.account.begin(server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown();
-  const secret = newLinkSecret(), [old, fresh] = await Promise.all([a.v.account.linkOther(secret), b.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); type Dev = typeof a;
+  const a = await make(kinds[0], zones[0]), b = await make(kinds[1], zones[1]); await a.v.account.begin(server.invite()); await a.v.go(); const paper = await a.v.account.newPaper(); await a.v.account.wroteDown();
+assert.ok(await b.v.account.enterWithPaper(paper)); type Dev = typeof a;
   const quiet = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => { setTimeout(r, 2); }); }, go = async (...ds: Dev[]) => { for (let i = 0; i < 2; i++) for (const d of ds) { await d.v.go().catch(() => {}); await d.e.idle(); } await quiet(); };
   await a.e.run({ do: 'connect', source: 'model', on: true }); await go(a, b); const space = [...server.spaces.values()][0];
   /** What waits for this browser, opened. */
-  const waits = async (of: Awaited<ReturnType<typeof subscription>>, dev = 0) => Promise.all([...space.reminders.get(dev) ?? []].map(async ([, r]) => ({ at: new Date(r.at * 1000 + 19_800_000).toISOString().slice(5, 16), ...await of.open(r.body) }))).then((x) => x.filter((r) => r.title !== 'This is how I ring.').sort((p, q) => (p.at < q.at ? -1 : 1)));
-  return { t, a, b, go, quiet, space, waits };
+  const waits = async (of: Awaited<ReturnType<typeof subscription>>, dev = 0) => Promise.all([...space.reminders.get(dev) ?? []].map(async ([, r]) => ({ when: r.at, ring: await of.open(r.body) }))).then((x) => x.filter((r) => r.ring.title !== 'This is how I ring.').sort((p, q) => p.when - q.when).map((r) => ({ at: new Date(r.when * 1000 + 19_800_000).toISOString().slice(5, 16), ...r.ring })));
+  return { t, a, b, go, quiet, space, waits, paper };
 }
 const bank = [A('task', { what: 'call the bank', day: 'tomorrow', time: '18:00' })];
 const allowed = async (d: { e: ReturnType<typeof createEngine> }, s: Awaited<ReturnType<typeof subscription>>) => { const k = await d.e.run({ do: 'ringHere' }); assert.ok(k.ok && !!k.key?.length); assert.ok((await d.e.run({ do: 'ringHere', at: s.at, page: 'https://app.example/' })).ok); };
@@ -62,9 +62,46 @@ test('what waits already is not written again, and what is there is asked for on
   const { a, b, go, space } = await town(), s = await subscription(); await allowed(a, s); space.reminders.delete(0); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const was = [...space.reminders.get(0)!.values()][0].body; await go(a, b); a.d.calls.length = 0; b.d.calls.length = 0;
   await a.e.run({ do: 'write', text: 'Something else' }); await go(a, b); assert.equal([...space.reminders.get(0)!.values()][0].body, was); assert.deepEqual([a, b].flatMap((x) => x.d.calls.filter((c) => c === 'remind')), []);
 });
-test('a medicine does not ring in a browser yet, and the answer says so; a task does', async () => {
-  const { a, go, waits } = await town(), s = await subscription(); await a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(a, s); const pill = await a.say('Remind me to take Thyronorm at 7 am every day'); assert.match(pill.line ?? '', /This page cannot ring/); const task = await a.say('Call the bank tomorrow at 6 pm', ...bank); assert.doesNotMatch(task.line ?? '', /cannot ring/);
-  await go(a); assert.deepEqual((await waits(s)).map((r) => r.title), ['A reminder, 18:00']);
+// ---- medicines. One hour that rings after the tablet was taken could make somebody take a second one, and one that is silent although it was promised is a tablet missed.
+const PILL = 'Remind me to take Thyronorm at 7 am every day', of = (d: { e: ReturnType<typeof createEngine> }, day: string) => `${[...d.e.store.things('rhythm')].find((x) => x.state !== 'dropped' && !!x.rule)!.id}@${day}`, CANNOT = /cannot ring/, WHEN = ['12-18T07:00', '12-18T07:30'];
+type Town = Awaited<ReturnType<typeof town>>; const on = async (t: Town, s: Awaited<ReturnType<typeof subscription>>, day: string) => (await t.waits(s)).filter((r) => r.at.startsWith(day)).map((r) => r.at), line = async (d: Town['a'], id: string) => (await d.e.once('turn', { id })).line ?? '';
+/** Two browsers, and Thyronorm at seven every day. The first one may ring and is closed afterwards. */
+async function pill(kinds?: ('web' | 'phone')[]) { const t = await town(kinds), s = await subscription(); await t.a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(t.a, s); const said = await t.a.say(PILL); await t.go(t.a, t.b); return { ...t, s, said }; }
+
+test('a medicine rings in a browser, twice for each tablet and with no name in it, for three weeks, and then it asks to be opened', async () => {
+  const l = await pill(), all = await l.waits(l.s); assert.doesNotMatch(l.said.line ?? '', CANNOT); assert.deepEqual(all.slice(0, 2).map((r) => [r.at, r.title]), WHEN.map((at) => [at, 'Medicine, 07:00'])); assert.equal(all[0].tag, all[1].tag, 'the second takes the place of the first');
+  assert.equal(all.length, 21 * 2 + 1); assert.deepEqual(all.slice(-1).map((r) => [r.at, r.title]), [['01-07T08:30', 'Open Vidura once, so that I can go on reminding you.']]); assert.ok(!JSON.stringify(all).includes('Thyronorm'));
+});
+test('taken, left out, moved or stopped on another device: it does not ring in the browser that is closed. An Undo of that lets it ring again', async () => {
+  const D = '2026-12-18', l = await pill(), { a, b, go, t, s } = l; a.d.cut = true; assert.deepEqual(await on(l, s, '12-18'), WHEN);
+  // Before its hour, between its two rings, and long after.
+  const early = await b.e.run({ do: 'tick', id: of(b, D), done: true }); await go(b); assert.deepEqual(await on(l, s, '12-18'), []); assert.deepEqual(await on(l, s, '12-19'), ['12-19T07:00', '12-19T07:30'], 'the next day rings');
+  assert.ok((await b.e.run({ do: 'undo', change: early.change! })).ok); await go(b); assert.deepEqual(await on(l, s, '12-18'), WHEN);
+  t.now = ist(`${D}T07:10`); b.e.tick(); await b.e.run({ do: 'tick', id: of(b, D), done: true }); await go(b); assert.deepEqual(await on(l, s, '12-18'), [], 'the second ring of a tablet that was taken after the first');
+  await b.e.run({ do: 'move', id: of(b, '2026-12-19'), day: '2026-12-19', at: '09:00' }); await go(b); assert.deepEqual(await on(l, s, '12-19'), ['12-19T09:00', '12-19T09:30']);
+  assert.ok((await b.e.run({ do: 'stop', id: of(b, D).split('@')[0] })).ok); await go(b); assert.deepEqual(await l.waits(s), [], 'stopped');
+  // The one that was closed comes back and has not heard of anything yet: it puts none of it back.
+  a.d.cut = false; a.e.tick(); await go(a); assert.deepEqual(await l.waits(s), []);
+});
+test('marked in the browser that rings, or in another one that rings as well: neither of them rings for it any more', async () => {
+  const l = await pill(), other = await subscription(); await l.b.e.run({ do: 'ringing', ring: 'yes' }); await allowed(l.b, other); await l.go(l.a, l.b); const dev = l.b.v.account.dev; assert.deepEqual((await l.waits(other, dev)).slice(0, 2).map((r) => r.at), WHEN);
+  await l.a.e.run({ do: 'tick', id: of(l.a, '2026-12-18'), done: true }); await l.go(l.a); for (const [s, d] of [[l.s, 0], [other, dev]] as const) assert.deepEqual((await l.waits(s, d)).slice(0, 1).map((r) => r.at), ['12-19T07:00']);
+});
+test('a page does not promise a medicine that nobody would wake it for: no leave, a leave that was refused, or a leave without a place at the server', async () => {
+  const { a, go } = await town(), said = await a.say(PILL); assert.match(await line(a, said.id), CANNOT, 'nobody knows yet'); await a.e.run({ do: 'ringing', ring: 'ask' }); assert.doesNotMatch(await line(a, said.id), CANNOT); assert.equal((await a.e.once('offer', { turn: said.id, device: { ring: 'ask' } })).offer?.key, 'ring', 'the question stands under it');
+  await a.e.run({ do: 'ringing', ring: 'no' }); assert.match(await line(a, said.id), /Notifications are off/); await a.e.run({ do: 'ringing', ring: 'yes' }); assert.match(await line(a, said.id), CANNOT, 'allowed, and the server does not know where it is'); const s = await subscription(); await allowed(a, s); await go(a); assert.doesNotMatch(await line(a, said.id), CANNOT);
+  await a.e.run({ do: 'ringHere', at: null }); assert.match(await line(a, said.id), CANNOT);
+});
+test('beside the app on a phone the tablet rings there and not in the browser, once that phone knows of it. Before that, and where the phone may not ring, the browser does', async () => {
+  const l = await pill(['web', 'phone']), { a, b, go, s, t } = l, quiet = 'Your phone app rings for it, and this browser stays quiet.', first = async () => (await l.waits(s)).slice(0, 1).map((r) => r.at);
+  // The phone has said nothing, as one that is from before this: it may ring, so the browser does not.
+  assert.deepEqual(await first(), []); assert.match(await line(a, l.said.id), /Your phone app rings for it, once you have opened it there\.$/);
+  await b.e.run({ do: 'ringing', ring: 'no' }); await go(b, a); assert.deepEqual(await first(), ['12-18T07:00'], 'its notifications are off'); assert.doesNotMatch(await line(a, l.said.id), /phone app/);
+  await b.e.run({ do: 'ringing', ring: 'yes' }); await go(b); assert.deepEqual(await first(), [], 'and on again, while the browser is closed'); await go(a); assert.ok((await line(a, l.said.id)).endsWith(quiet));
+  // A second medicine, told in the browser while the phone is closed: nobody else knows of it.
+  b.d.cut = true; await a.say('BP tablet at 9 am every day'); await go(a); assert.deepEqual(await first(), ['12-18T09:00']); b.d.cut = false; await go(b, a); assert.deepEqual(await first(), []);
+  // Nothing has come from that phone for as long as a phone rings by itself.
+  b.d.cut = true; t.now += 22 * 864e5; a.e.tick(); await go(a); assert.equal((await first()).length, 1);
 });
 test('the hour is that of the place where the browser is, whichever device writes it', async () => {
   const { a, b, go, waits } = await town(['web', 'phone'], ['Asia/Kolkata', 'Europe/London']), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const { id } = a.e.store.things('task')[0]; a.d.cut = true;
@@ -76,6 +113,6 @@ test('it may not ring any more: what waits is dropped, the bell says so, and a n
   const again = await subscription(); await allowed(a, again); await go(a); assert.equal((await a.e.once('bell', {})).notice, undefined); assert.deepEqual((await waits(again)).map((r) => r.title), ['A reminder, 18:00']);
 });
 test('a browser that was shut out rings no more, and nobody leaves anything for it', async () => {
-  const { a, b, go, space } = await town(), s = await subscription(); await b.e.run({ do: 'ringHere', at: s.at, page: 'https://app.example/' }); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const dev = b.v.account.dev; assert.ok((space.reminders.get(dev)?.size ?? 0) > 0);
-  await a.v.account.remove([b.v.account.holders.find((h) => h.me)!.id]); await go(a); assert.equal(space.reminders.get(dev)?.size ?? 0, 0); await a.say('Pay the rent tomorrow at 5 pm', A('task', { what: 'pay the rent', day: 'tomorrow', time: '17:00' })); await go(a); assert.equal(space.reminders.get(dev)?.size ?? 0, 0);
+  const l = await town(), { a, b, go, space } = l, s = await subscription(); await b.e.run({ do: 'ringHere', at: s.at, page: 'https://app.example/' }); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const dev = b.v.account.dev; assert.ok((space.reminders.get(dev)?.size ?? 0) > 0);
+  assert.ok(await a.v.account.unlock(l.paper)); await a.v.account.remove([b.v.account.holders.find((h) => h.me)!.id]); await go(a); assert.equal(space.reminders.get(dev)?.size ?? 0, 0); await a.say('Pay the rent tomorrow at 5 pm', A('task', { what: 'pay the rent', day: 'tomorrow', time: '17:00' })); await go(a); assert.equal(space.reminders.get(dev)?.size ?? 0, 0);
 });

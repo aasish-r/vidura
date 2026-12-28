@@ -177,7 +177,7 @@ export const L = {
   placeKnown: (name: string) => `Noted. I know ${!COMMON_PLACE.test(name) ? name : /^home$/i.test(name) ? 'home' : `${/^(?:room|hostel|flat)$/i.test(name) ? 'your' : 'the'} ${name.toLowerCase()}`} now.`,
   reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: { what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.` },
-  ringStopped: 'This browser has stopped ringing. Once it may show notifications again, I ring as before.', ringsLikeThis: 'This is how I ring.', openAgain: 'Open Vidura once, so that I can go on reminding you.',
+  ringStopped: 'This browser has stopped ringing. Once it may show notifications again, I ring as before.', ringsLikeThis: 'This is how I ring.', lateTablet: 'This comes late. Look here first whether you have taken it.', openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',
   recoveryKey: 'Recovery key',
   waited: (weeks: number) => `This has waited ${inWords(weeks)} weeks. Give it a day, or let it go?`,

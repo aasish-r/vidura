@@ -13,24 +13,27 @@ import type { Ctx } from './views/types.ts';
 
 /** What a browser wrote down about itself when it was allowed to ring. `salt`: the numbers of its hours are made with it, so that they say nothing. `at`: where its page is. Its zone and language count, wherever the device is that writes. */
 export interface Rings { key: string; auth: string; salt: string; at: string; zone: string; locale: string }
-export const RINGS = 'rings:', ringsId = (holder: Id): Id => `${RINGS}${holder}`;
+/** Versions until 27 December 2026 looked for `rings:`, and rang for no medicine. One of them that is still open somewhere would take the hours of a medicine off the server again. So it does not find these. */
+export const RINGS = 'bell:', ringsId = (holder: Id): Id => `${RINGS}${holder}`;
 const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length < 300;
 /** The browsers that may ring, by the holder that each of them is. */
 export function browsers(c: Ctx): { holder: Id; rings: Rings }[] {
   return c.s.things('service').flatMap((t) => { const r = t.id.startsWith(RINGS) ? (t as Thing & { rings?: Partial<Rings> }).rings : undefined; return r && [r.key, r.auth, r.salt, r.at, r.zone, r.locale].every(text) ? [{ holder: t.id.slice(RINGS.length), rings: r as Rings }] : []; });
 }
-/** These records as they are seen where that browser is. Medicines do not ring there yet: `devices` says that a phone does it. They come once it has been seen that an hour that was marked elsewhere stays silent. */
+/** These records as they are seen where that browser is. A medicine that a phone of theirs rings for stays with the phone (`onPhone`). */
 function seenThere(c: Ctx, r: Rings): Ctx {
-  const w: World = { ...c.w, zone: r.zone }; return { ...c, w, f: createFormat(r.locale), today: dayToday(w), now: wallAt(w.now, w.zone), place: { kind: 'web', devices: [{ id: '', name: '', note: '', phone: true } as NonNullable<Ctx['place']['devices']>[number]] } };
+  const w: World = { ...c.w, zone: r.zone }; return { ...c, w, f: createFormat(r.locale), today: dayToday(w), now: wallAt(w.now, w.zone), place: { kind: 'web', ...(c.place.devices ? { devices: c.place.devices } : {}) } };
 }
 /** One hour there: when, and what is locked. */
 export interface Hour { id: number; at: number; text: string }
 const step = TIMES.reminderStep, WEEK = 7;
 /** What a ring says is what a phone shows on a locked screen: a page cannot know whether somebody else is looking. In the form that a browser can show by itself, also when no code of ours runs (declarative web push). */
-export const message = (e: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until'>, r: Rings): string => JSON.stringify({ web_push: 8030, notification: { title: e.locked, lang: r.locale, navigate: `${r.at}#ring=${encodeURIComponent(e.go ?? '')}`, tag: e.about ?? e.id, data: { until: e.until } } });
+/** `late`: what a tablet says that comes long after its hour. A browser that was closed gets it from its maker, who had it before the tablet was marked on another device: nobody can take it back there. */
+export const message = (e: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until'> & { at?: number }, r: Rings): string => JSON.stringify({ web_push: 8030, notification: { title: e.locked, lang: r.locale, navigate: `${r.at}#ring=${encodeURIComponent(e.go ?? '')}`, tag: e.about ?? e.id, data: { until: e.until, ...(e.about?.startsWith('dose@') && e.at !== undefined ? { late: { after: e.at + LATE, words: L.lateTablet } } : {}) } } });
+const LATE = 10 * 60_000;
 /** All that is to ring in that browser from now on, the nearest first. */
 export async function hoursOf(c: Ctx, r: Rings): Promise<Hour[]> {
-  const there = seenThere(c, r), now = c.w.now * 60_000, all = agendaOf(there).entries.filter((e) => !e.after && e.at > now), last = addDays(there.today, 21);
+  const there = seenThere(c, r), now = c.w.now * 60_000, all = agendaOf(there).entries.filter((e) => !e.after && e.at > now && !e.id.startsWith('open/')), last = addDays(there.today, 21);
   // What repeats goes on after the list has ended, and nobody would know why it is silent.
   const goesOn = all.filter((e) => e.about?.includes('@') && wallAt(Math.floor(e.at / 60_000), r.zone).slice(0, 10) >= addDays(last, -WEEK)).at(-1), room = LIMITS.reminders - (goesOn ? 1 : 0), some: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until' | 'at'>[] = all.slice(0, room);
   if (goesOn) { const at = Math.max(...some.map((e) => e.at)) + 3_600_000; some.push({ id: `open/${last}`, at, until: at + 72 * 3_600_000, locked: L.openAgain, go: JSON.stringify({ to: 'day', day: last }) }); }

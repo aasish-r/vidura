@@ -7,6 +7,7 @@ import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import * as fc from 'fast-check';
 import { createEngine, type Host } from '../src/host.ts';
+import type { Agenda } from '../src/phone.ts';
 import { replyOf } from '../src/reply.ts';
 import { meeting } from './meeting.ts';
 
@@ -73,6 +74,16 @@ test('the medicine itself was told on both while apart, on one before its hour a
     // The tick is taken back, and the other device had told the dose too: its record is there again, so nobody takes it for a dose that nobody told.
     const u = await l.undo(first, ticked); assert.match(u.line ?? '', /except Metformin, 500 mg/); await l.meet(); l.both([time ?? 'no hour'], `taken back, ${time}, ${first}`);
   }
+});
+test('the medicine was told on both while apart, on one before its hour and on the other after it, and only the second heard that it was taken: nothing rings for it any more, and an Undo of that lets it ring again', async () => {
+  const left = async (e: Host) => (await new Promise<Agenda>((yes) => { e.agenda(yes); })).entries.filter((x) => x.about?.startsWith(`dose@${D}`)).length, set: Partial<Done>[] = [{ do: 'med_set', name: 'Metformin', dose: '500 mg', times: ['08:00' as never] }];
+  for (const first of [0, 1]) for (const time of ['08:05', undefined]) {
+    const l = await two('none', 2, '07:00'), why = `${first}, ${time}`; await l.say(first, 'Metformin at 8', set); l.at(`${D}T08:03`); await l.say(1 - first, 'Metformin at 8', set); l.at(`${D}T08:10`); const took1 = await l.say(1 - first, 'took it', took(time)); assert.equal(await left(l.e[first]), 2, 'both rings stand there');
+    await l.meet(); for (const e of l.e) assert.equal(await left(e), 0, why); await l.undo(1 - first, took1); await l.meet(); for (const e of l.e) assert.equal(await left(e), 2, `taken back, ${why}`);
+  }
+  // One more that was taken in the evening of a medicine with two hours a day is not known to be this one, so it rings.
+  const k = await two('none', 2, '07:00'), twice: Partial<Done>[] = [{ do: 'med_set', name: 'Metformin', dose: '500 mg', times: ['08:00' as never, '20:00' as never] }]; await k.say(0, 'Metformin at 8 and 8', twice); k.at(`${D}T08:03`); await k.say(1, 'Metformin at 8 and 8', twice); k.at(`${D}T08:10`); await k.say(1, 'took it', took('08:05')); await k.meet(); for (const e of k.e) assert.equal(await left(e), 4, 'in doubt it rings');
+  const m = await two('none', 2, '07:00'); await m.say(0, 'Metformin at 8', set); m.at(`${D}T08:03`); await m.say(1, 'Metformin at 8', set); m.at(`${D}T08:10`); await m.say(1, 'missed it', [{ do: 'med_missed', id: 'M1' }]); await m.meet(); for (const e of m.e) assert.equal(await left(e), 2, 'left out is not taken');
 });
 test('taken back on one device it still stands, because the other one told it too, and the person hears so. Taken back on both it is gone, and an Undo of that brings it back', async () => {
   for (const first of [0, 1]) for (const time of ['08:10', undefined]) {

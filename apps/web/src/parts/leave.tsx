@@ -4,7 +4,7 @@ import type { Turn } from '@vidura/engine';
 import { COPY } from '../copy.ts';
 import { run, status } from '../engine.ts';
 import { shell } from '../can-prf.ts';
-import { letItRing, silent } from '../phone.ts';
+import { allowRinging, letItRing, silent } from '../phone.ts';
 import { To } from './link.tsx';
 import { Button, Card, FootNote, Pair, useRefused } from './words.tsx';
 
@@ -48,4 +48,7 @@ export function Older() {
 /** Under an answer that says that notifications are off: the way to switch them on. */
 export const LetRing = () => !shell ? null : <div class="gutter"><Button small onClick={() => void letItRing()}>{COPY.cannotRing.open}</Button></div>;
 /** Under the question about the hour of a medicine, where nothing can ring. Said at once, because silence would look like "nothing to take". */
-export const NoRing = () => { const why = silent.value; return why ? <FootNote>{COPY.cannotRing[why]} {why === 'no' && <Button look="text" class="in-line" onClick={() => void letItRing()}>{COPY.cannotRing.open}</Button>}</FootNote> : null; };
+export function NoRing() {
+  const why = silent.value; if (!why) return null; if (why === 'ask') return !status.value?.sync || status.value.sync === 'none' ? <FootNote>{COPY.cannotRing.cannot}</FootNote> : <FootNote>{COPY.cannotRing.ask} <Button look="text" class="in-line" onClick={() => void allowRinging()}>{COPY.allow}</Button></FootNote>;
+  return <FootNote>{COPY.cannotRing[why]} {why === 'no' && shell && <Button look="text" class="in-line" onClick={() => void letItRing()}>{COPY.cannotRing.open}</Button>}</FootNote>;
+}

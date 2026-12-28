@@ -1,6 +1,6 @@
 // A medicine whose hour is still open: "thyroid tablet at 6", and nobody has said of which half of the day. It must not be silence, so the question itself rings
 // at each hour it could be, once, until somebody answers. Until then nothing is due, so nothing counts as taken or missed.
-import { addDays, type Day, days, type Happening, ruleOf, type Wall, wall } from '@vidura/core';
+import { addDays, type Day, days, type Happening, type Id, ruleOf, type Thing, type Wall, wall } from '@vidura/core';
 import type { Asks, Deed, Option, } from '@vidura/assistant';
 import { reminds } from '@vidura/assistant/remind';
 import { L } from './lines.ts';
@@ -47,5 +47,10 @@ function words(c: Ctx, hours: string[]): string {
 
 /** On which of these days a dose falls, as it would be filed. */
 export const fallsOn = (o: Pick<Deed, 'when' | 'repeat' | 'days'>, day: Day, said: Day): boolean => days(ruleOf(o, said), day, day).length > 0;
-/** The phone rings for medicines, or a browser when there is no phone. */
-export const rings = (c: Ctx): boolean => c.place.kind === 'phone' || !c.place.devices?.some((d) => !d.thisOne && !d.closed && d.phone);
+/** What a phone's app says that it rings for: this medicine at this hour. */
+export const doseKey = (t: Thing): string => `${t.id}@${t.rule?.at ?? ''}`;
+/** Does the app on a phone of theirs ring for this medicine? One tablet rings on one kind of device only: "Taken" on a closed phone reaches nobody before its app is opened, and a browser that rang half an hour later could make somebody take a second one.
+ *  `later`: there is such an app, and it has not said yet that it knows of this one. Until it does, a browser rings. */
+export function onPhone(c: Ctx, of: Id | undefined): 'yes' | 'later' | undefined {
+  const all = c.place.kind === 'phone' ? [] : (c.place.devices ?? []).filter((d) => !d.closed && d.phone), t = c.s.find(of); if (!all.length) return undefined; return all.some((d) => d.phone === true || (t && (d.phone as string[]).includes(doseKey(t)))) ? 'yes' : 'later';
+}

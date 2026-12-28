@@ -1,5 +1,5 @@
 // What a browser can do. For the rest it says `cannot`, and the screens say so in turn.
-import type { Bytes, Leave, Opened, Phone, Reached, Reminders, SourceName, Speech, Trouble } from './index.ts';
+import type { Bytes, Leave, News, Opened, Phone, Reached, Reminders, SourceName, Speech, Trouble } from './index.ts';
 import { SOURCES } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 
@@ -77,7 +77,7 @@ const speech: Speech = {
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 /** Where Vidura rings with the app closed. The page "This is an early version" says the same, and a test holds the two together (apps/web/test/early.test.ts). `iphone`: true on the day its app is with people, and not before. */
 export const WHERE_IT_RINGS = { android: true, iphone: false, browser: true } as const satisfies Record<string, boolean>;
-/** THE SWITCH for a browser is `browser` above, on since 27 December 2026 by the owner's word. No hour goes to the server before the person has allowed it under an answer. No ring has been seen to come through a real browser's maker yet. While it is off nobody is asked, and `localStorage.rings = 'try'` turns it on in one browser. */
+/** THE SWITCH for a browser is `browser` above, on since 27 December 2026 by the owner's word. No hour goes to the server before the person has allowed it under an answer. Seen in a real Chrome with its real maker since 28 December (e2e/chrome). While it is off nobody is asked, and `localStorage.rings = 'try'` turns it on in one browser. */
 const RINGS: boolean = WHERE_IT_RINGS.browser, tried = (): boolean => { try { return localStorage.getItem('rings') === 'try'; } catch { return false; } };
 const canRing = () => (RINGS || tried()) && 'Notification' in globalThis && 'PushManager' in globalThis && 'serviceWorker' in navigator && !apple();
 const files = async () => (canRing() ? navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined);
@@ -87,7 +87,8 @@ const reminders: Reminders = {
   leave: async () => ({ ring: ring(), exact: false }),
   // Asked from the tap itself, before anything is waited for, or a browser does not show its question.
   ask: async () => { if (canRing()) await Notification.requestPermission().catch(() => {}); return { ring: ring(), exact: false }; },
-  set: async () => {},                                                     // the engine leaves the hours at the server
+  // The engine leaves the hours at the server. Here only what rang already is put right: what is marked or done by now goes from the screen, or somebody takes a second tablet for a notice that was left standing.
+  async set({ over }) { const gone = new Set(over); for (const n of await (await files())?.getNotifications() ?? []) if (gone.has(n.tag)) n.close(); },
   async reach(key) {
     // The files are kept only after the first visit, and they are what is woken.
     const it = await files() ? await Promise.race([navigator.serviceWorker.ready, new Promise<undefined>((no) => { setTimeout(no, 10_000); })]) : undefined; if (!it) return null;
@@ -96,6 +97,15 @@ const reminders: Reminders = {
   },
   reached: async () => (ring() === 'yes' ? where(await (await files())?.pushManager.getSubscription()) : null),
 };
+/** Asked by name in a group, while the page is open and nobody is looking at it (218). Nothing is asked for and nothing sent for it: the open page has heard it anyway. A page that is closed hears nothing, and to wake it the server would have to learn whom it is for.
+ *  What stood there when the page opened is no news. The name of the group is all it says: a page cannot know who is looking. */
+function asking(): News {
+  let was: Map<string, Set<string>> | undefined; return { async set(all) {
+    const had = was, now = new Map(all.map((g) => [g.id, new Set(g.asked)])); was = now; const it = ring() === 'yes' ? await files() : undefined; if (!it) return; const tag = (id: string) => `group@${id}`;
+    for (const n of await it.getNotifications()) if (n.tag.startsWith('group@') && !all.some((g) => tag(g.id) === n.tag && now.get(g.id)!.size)) n.close();
+    for (const g of all) { const before = had?.get(g.id); if (before && g.asked.some((x) => !before.has(x)) && (document.hidden || !document.hasFocus())) await it.showNotification(g.title, { tag: tag(g.id), renotify: true, lang: 'en', icon: './apple-touch-icon.png', data: { navigate: `${new URL('./', location.href).href}#ring=${encodeURIComponent(g.go)}` } } as NotificationOptions); }
+  } };
+}
 /** The app was opened by a tap on a ring: the address says where that leads, and is made plain again. */
 function opened(): Opened {
   const m = /^#ring=(.*)$/.exec(location.hash); if (!m) return { by: 'person' };
@@ -113,7 +123,7 @@ export const webPhone = (host: string, also: readonly string[] = []): Phone => (
   on(hear) { const got = ({ data }: MessageEvent<{ ring?: unknown }>) => { if (typeof data?.ring === 'string') hear({ is: 'opened', opened: { by: 'reminder', entry: '', go: data.ring } }); }, w = canRing() ? navigator.serviceWorker : undefined; w?.addEventListener('message', got); return () => { w?.removeEventListener('message', got); }; },
   speech, passkeys: passkeysOver(sheet, host, also),
   inbox: { take: async () => [], done: async () => {}, bytes: async () => null },
-  reminders,
+  reminders, news: asking(),
   sources: { leave: async () => none(), ask: async () => none(), read: async () => ({ facts: [], refused: [] }), follow: async () => {} },
   copy: (secret) => navigator.clipboard.writeText(secret),
   tile: async () => 'cannot', offerTile: async () => 'cannot', save: async () => 'cannot',

@@ -111,7 +111,7 @@ From then on they can put one down and take up the other, point a phone's camera
 
 **What is made up here:** the fingerprint is the test browser's own, and it always works. "The same account" is the same made-up keeper at another address. The iPhone is this browser with another name and size, and no Safari. The computer has no passkey and offers none from a phone nearby, as a real one might.
 
-With Google the same account brings everything back in two taps, and nobody needs the first device. The ways in this table and what the machine counts were made for the ways from before.
+With Google the same account brings everything back in two taps, and nobody needs the first device. The ways in this table and what the machine counts were made for the ways from before. Those ways are switched off in the app, and since 28 December nobody rehearses them (`rehearse-second.mjs before` stops where the lock used to be offered).
 
 `node evals/personas/rehearse-second.mjs` goes through both by a script (`google` or `before` for one half), and is part of `npm run tested -- world`.
 

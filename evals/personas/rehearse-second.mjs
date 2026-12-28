@@ -49,7 +49,7 @@ const group = () => stage('kavya', async (go, say) => {
   await say('press', 'Back');   // on a phone an answer covers the four words
   await tap(/Your groups/, 'You and Vidura'); await tap(/Make a group/, 'Your groups'); await tap(/What it is called/, 'Make a group'); await tap(/cursor/, 'What it is called'); await go(/./, 'type', 'Flat 3B'); await tap(/cursor/, 'What the others call you'); await go(/./, 'type', 'Kavya'); await tap(/Invite somebody/, 'Make it');
   await tap(/Send the link/, 'Invite somebody'); assert.ok(!(await say('give')).ok, 'there is no link yet'); await tap(/whom to send it to/, 'Send the link'); const r = await go(/six digits: (\d{3} \d{3})/, 'give'), digits = /six digits: (\d{3}) (\d{3})/.exec(r); const same = new RegExp([...`${digits[1]}${digits[2]}`].join(' ')); if (!same.test(r)) await go(same, 'look');
-  await tap(/Flat 3B/, 'Yes, the same'); await go(/Bulbs/i, 'wait', '8'); await say('later', '1d'); await say('other!'); await go(/./, 'wait', '5'); await tap(/Shared/, 'Tasks'); await tap(/Garbage bags/i, 'Shared');
+  await tap(/Flat 3B/, 'Yes, the same'); await tap(/./, 'Done'); await say('wait', '8'); await say('later', '1d'); await say('other!'); await go(/./, 'wait', '5'); await tap(/Shared/, 'Tasks'); await tap(/Garbage bags/i, 'Shared');
 });
 if (half === 'group') { await group(); nobody.close(); console.log('The group holds.'); process.exit(0); } const done = {}, list = Object.entries(ways), run = async (some) => { for (const [n, w] of some) { done[n] = await w(); console.log(`${n}: ${JSON.stringify({ ...done[n], face: undefined })}`); } };
 // Two at a time, and the two Danis one after the other: they would have the same ports.

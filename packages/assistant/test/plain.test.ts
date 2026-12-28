@@ -45,6 +45,7 @@ test('what the short list of danger finds on one line it finds across a break', 
 });
 test('an accent that stands apart belongs to its letter, and the place is counted back', () => {
   for (const s of ['contraseña', 'mật khẩu', 'şifre', 'пароль синий', '비밀번호', 'パスワード が', 'পাসওয়ার্ড']) { const apart = s.normalize('NFD'), p = plainForm(`x ${apart} y`); assert.equal(p.text.normalize('NFC'), `x ${s.normalize('NFC')} y`); assert.equal(p.typed(0, p.text.length), `x ${apart} y`); assert.equal(p.typed(2, p.text.length - 2), apart, s); }
+  for (const s of ['café', 'Zoë', 'şifre']) assert.equal(plainForm(s.normalize('NFD')).text, s.normalize('NFC'), 'one letter with its accent, and not two signs');
 });
 test('a list with a password in one of its lines is asked about and never refused for certain, and what is not marked stays as it was', () => {
   const first = ['change the wifi password', 'ask the bank about my PIN', 'forgot the netflix password', 'renew my debit card pin'], others = ['buy milk', 'call Amma', 'book the dentist', 'pay 1200 for school', 'pick up Tara at four', 'walk 4 km', 'return the 3 books', 'iron two shirts', 'water the plants']; let n = 0;

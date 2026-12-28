@@ -1,6 +1,6 @@
 # 187 · A browser that is closed rings
 
-Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/engine/test/browser-rings.test.ts` "while the browser is closed"; `packages/engine/test/browser-rings.test.ts` "the place where the browser is"; `packages/sync/test/push-lock.test.ts` "locked as the standard says"; `packages/phone/test/phone.test.ts` "a browser may ring where it can". Medicines: `packages/engine/test/browser-rings.test.ts` "taken, left out, moved or stopped on another device"; `packages/engine/test/browser-rings.test.ts` "beside the app on a phone"; `packages/engine/test/browser-rings.test.ts` "nobody would wake it for"; `packages/engine/test/one-dose.test.ts` "only the second heard that it was taken".
+Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/engine/test/browser-rings.test.ts` "while the browser is closed"; `packages/engine/test/browser-rings.test.ts` "the place where the browser is"; `packages/sync/test/push-lock.test.ts` "locked as the standard says"; `packages/phone/test/phone.test.ts` "a browser may ring where it can"; `workers/vault/test/rules.workerd.test.ts` "so new that its maker does not know it yet". Medicines: `packages/engine/test/browser-rings.test.ts` "taken, left out, moved or stopped on another device"; `packages/engine/test/browser-rings.test.ts` "beside the app on a phone"; `packages/engine/test/browser-rings.test.ts` "nobody would wake it for"; `packages/engine/test/one-dose.test.ts` "only the second heard that it was taken".
 
 **The question.** A page that is closed cannot ring. Whoever has no phone app was told "It waits in your day", and the hour passed in silence.
 
@@ -16,6 +16,7 @@ Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/e
 - **It shows what a phone shows on a locked screen:** "A reminder, 18:00". A page cannot know who is looking. A tap opens the rest.
 - Every text is equally long, the time is rounded down to five minutes, and nothing is ever later than what was said.
 - **Asked under an answer that has an hour, and never before.** Under every such answer until there is a yes or a no: as one of the offers that come once a day it was mostly not asked at all, and nobody was told that nothing would ring. What our server then knows stands in the question. After the yes it rings once, so that whoever does not see it knows it that day.
+- **A place that is new may be unknown to its own maker.** Google's service called several places "unsubscribed or expired" that Chrome had been given a second before. The server took that for a leave taken back, and nothing rang there until the page was opened again. So it asks up to four more times within half a minute before it believes it, and only for what still waits.
 - A leave that was taken back is said in the bell, and what waited is dropped.
 
 **Medicines** (28 December 2026)

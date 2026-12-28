@@ -46,33 +46,38 @@ export async function hoursOf(c: Ctx, r: Rings): Promise<Hour[]> {
 }
 /** The number of an hour is made from all that it says. So the same number is the same ring, whichever device left it, and a change is another number. */
 async function numberOf(salt: string, what: string): Promise<number> { return new DataView(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt} ${what}`))).getUint32(0); }
+/** The one ring to try it. */
+const tryOut = (r: Rings): Promise<number> => numberOf(r.salt, 'once');
 const pushKey = (r: Rings): PushKey => ({ key: unb64(r.key), auth: unb64(r.auth) });
 
 export interface Leaves { /** Something may have changed. Looks once this device has everything the others wrote. */ look(): void; /** Rings here once, now, so that the person sees whether it comes. */ once(holder: Id, r: Rings): Promise<boolean>; idle(): Promise<void> }
 /** Leaves for each browser what is to ring there. `ready`: this device has read all that the others wrote; before that it would put back what they have moved. */
 export function leaving(o: { vault: () => Vault | undefined; ctx: () => Ctx; ready: () => boolean; later?: number }): Leaves {
-  const done = new Map<Id, { all: string; at: number }>(); let busy: Promise<void> | undefined, again = false;
+  const done = new Map<Id, { all: string; at: number; hours: number[] }>(); let busy: Promise<void> | undefined, again = false;
   /** What is to ring in that browser, unless this device has left just that not long ago. Nothing for one that was shut out: the server has dropped what waited there. */
   const news = async (v: Vault, c: Ctx, holder: Id, r: Rings) => {
     const dev = v.devOf(holder); if (dev === undefined) return undefined;
-    const hours = await hoursOf(c, r), all = hours.map((h) => h.id).sort().join(), was = done.get(holder); return was?.all === all && v.now() - was.at < (o.later ?? 6 * 3_600_000) ? undefined : { dev, hours, all };
+    // What has just had its hour may be on its way still: a clock here goes before the server's, or the browser's maker is asked again. Seen from ten minutes ago it stands there, unless it was marked, moved or dropped since.
+    const was = done.get(holder), now = c.w.now * 60, passing = (at: number) => at <= now && at > now - 600, hours = await hoursOf(c, r);
+    const passed = !was || was.hours.some(passing) ? (await hoursOf({ ...c, w: { ...c.w, now: c.w.now - 10 } }, r)).filter((h) => passing(h.at)) : [], some = [...hours, ...passed], all = some.map((h) => h.id).sort().join();
+    return was?.all === all && v.now() - was.at < (o.later ?? 6 * 3_600_000) ? undefined : { dev, hours, passed, all, at: some.map((h) => h.at) };
   };
   const one = async (v: Vault, holder: Id, r: Rings) => {
     if (!await news(v, o.ctx(), holder, r)) return;
     // Somebody may have moved it a moment ago on another device. So everything is taken in first, and only then it is reckoned what is written.
-    await v.go(); if (!o.ready()) return; const n = await news(v, o.ctx(), holder, r); if (!n) return; const { dev, hours, all } = n;
+    await v.go(); if (!o.ready()) return; const n = await news(v, o.ctx(), holder, r); if (!n) return; const { dev, hours, passed, all, at } = n;
     const there = await v.remind({ dev, set: [], drop: [] }); if (there) {
-      const waits = new Set(there), want = new Set(hours.map((h) => h.id)), drop = there.filter((x) => !want.has(x)), set = await Promise.all(hours.filter((h) => !waits.has(h.id)).map(async (h) => ({ id: h.id, at: h.at, body: await lockPush(h.text, pushKey(r)) })));
+      const waits = new Set(there), want = new Set([await tryOut(r), ...[...hours, ...passed].map((h) => h.id)]), drop = there.filter((x) => !want.has(x)), set = await Promise.all(hours.filter((h) => !waits.has(h.id)).map(async (h) => ({ id: h.id, at: h.at, body: await lockPush(h.text, pushKey(r)) })));
       if (!o.ready()) return; if ((drop.length || set.length) && !await v.remind({ dev, set, drop })) return;
     }
-    done.set(holder, { all, at: v.now() });
+    done.set(holder, { all, at: v.now(), hours: at });
   };
   const run = async () => { do { again = false; const v = o.vault(); if (!v || !o.ready()) return; for (const b of browsers(o.ctx())) try { await one(v, b.holder, b.rings); } catch { /* no connection, or the day's allowance: with the next change, or in the next minute */ } } while (again); };
   const look = () => { if (busy) { again = true; return; } busy = run().finally(() => { busy = undefined; if (again) look(); }); };
   return {
     look, async idle() { while (busy) await busy; },
     async once(holder, r) {
-      const v = o.vault(), dev = v?.devOf(holder); if (!v || dev === undefined) return false; const at = Math.floor(v.now() / 1000 / step) * step, id = new DataView(rand(4).buffer).getUint32(0);
+      const v = o.vault(), dev = v?.devOf(holder); if (!v || dev === undefined) return false; const at = Math.floor(v.now() / 1000 / step) * step, id = await tryOut(r);
       return !!await v.remind({ dev, set: [{ id, at, body: await lockPush(message({ id: 'once', locked: L.ringsLikeThis, until: v.now() + 3_600_000, go: '' }, r), pushKey(r)) }], drop: [] });
     },
   };

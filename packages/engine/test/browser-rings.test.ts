@@ -49,6 +49,12 @@ test('a browser that was allowed to ring leaves its hours at the server, locked;
   // The one that was closed knows only of 18:00. It hears first what happened, and puts nothing back.
   a.d.calls.length = 0; await a.e.run({ do: 'write', text: 'Said without a connection' }); await go(a); assert.deepEqual(await waits(s), []); a.d.cut = false; await go(a); assert.deepEqual(await waits(s), []); assert.ok(!a.d.calls.includes('remind') || a.d.calls.indexOf('pull') < a.d.calls.indexOf('remind'));
 });
+test('what has just had its hour, and the ring to try it, may be on their way still: a device that looks then does not take them off the server, unless they are done by now', async () => {
+  const { t, a, b, go, space, waits } = await town(), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await a.say('Pay the rent tomorrow at 5 pm', A('task', { what: 'pay the rent', day: 'tomorrow', time: '17:00' })); await go(a, b);
+  assert.equal(space.reminders.get(0)?.size, 3, 'the ring to try it waits beside the two'); const change = async (d: Town['a'], text: string) => { await d.e.run({ do: 'write', text }); await d.say('Call Meera tomorrow at 9 pm', A('task', { what: text, day: 'tomorrow', time: '21:00' })); await go(d); };
+  t.now = ist('2026-12-18T17:01'); await go(b); await change(b, 'call Meera'); assert.deepEqual((await waits(s)).map((r) => r.at), ['12-18T17:00', '12-18T18:00', '12-19T21:00']);
+  await b.e.run({ do: 'tick', id: b.e.store.things('task').find((x) => /rent/i.test(x.name))!.id, done: true }); await go(b); assert.deepEqual((await waits(s)).map((r) => r.at), ['12-18T18:00', '12-19T21:00'], 'done: it is not to ring');
+});
 test('one that has not heard of a move a moment ago takes it in first, and does not leave the old hour again', async () => {
   const { a, b, go, quiet, space, waits } = await town(), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await a.say('Pay the rent tomorrow at 5 pm', A('task', { what: 'pay the rent', day: 'tomorrow', time: '17:00' })); await go(a, b);
   // The laptop has slept: nothing told it of what came, and it still says that it has everything.

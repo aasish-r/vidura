@@ -31,8 +31,21 @@ test('a "Right" that comes late: days that are over are not filed, and the weeks
   assert.deepEqual((await late(FIVE, '24', '10:00')).l.doses(), days('24', '25', '26'));
   const over = await late(FIVE, '28', '10:00'); assert.equal(over.done.ok, false); assert.deepEqual(over.l.doses(), []); assert.equal((await (await late(WEEKS, '29', '10:00')).l.rings())[0], '06T09:00', 'the 23rd and then the 6th was what the card said');
 });
-test('"Right" five minutes after the first hour: five doses are five', { todo: 'the card came up at 14:00, and "Right" at 14:05 begins the course tomorrow: the dose of today is on no list, and four are left of five' }, async () => {
-  const l = await life(), t = await l.say(FIVE); l.to('22', '14:05'); await l.right(t.id); assert.deepEqual(l.doses().length, 5);
+test('"Right" some minutes after the first hour: five doses are five, and the first of them is due today', async () => {
+  const l = await life(), t = await l.say(FIVE); l.to('22', '14:05'); assert.ok((await l.right(t.id)).ok); assert.deepEqual(l.doses(), ['22', '23', '24', '25', '26'].map((d) => `${d}T14:00 planned`)); assert.deepEqual(await l.rings(), ['23', '24', '25', '26'].map((d) => `${d}T14:00`), 'and what rings next is tomorrow\'s');
+  // It is one like any other: it can be marked, and taken back with the card.
+  const first = l.e.store.between('2026-12-22', '2026-12-22').find((x) => x.act === 'do' && isDose(l.e.store, x))!; assert.ok((await l.e.run({ do: 'tick', id: first.id, done: true })).ok); assert.equal(l.doses()[0].slice(-4), 'done');
+});
+test('a "Right" that comes late takes only the hours that were still to come when it was said', async () => {
+  const after = async (act: Said, day: string, at: string, rows?: object[]) => { const l = await life(), t = await l.say(act); l.to(day, at); assert.ok((await (rows ? l.e.run({ do: 'medicines', turn: t.id, rows: rows as never }) : l.right(t.id))).ok); return l.doses().filter((x) => x.endsWith(' planned')).slice(0, 3).map((x) => x.slice(0, 8)); }, two = (more: Partial<Said>): Said => ({ do: 'med_set', name: 'Metformin', every: 'day', times: ['14:00', '20:00'], ...more });
+  assert.deepEqual(await after(two({}), '22', '14:05'), ['22T14:00', '22T20:00', '23T14:00'], 'the evening one is not left out for it');
+  assert.deepEqual(await after(pill('Azithral', '09:00'), '22', '10:05'), ['23T09:00', '24T09:00', '25T09:00'], 'nine was over when it was said at ten');
+  assert.deepEqual(await after(pill('Azithral', '09:00'), '23', '09:10'), ['23T09:00', '24T09:00', '25T09:00'], 'and the next morning it was still to come');
+  assert.deepEqual(await after(pill('Azithral', '14:00', { each: 2 }), '22', '14:05'), ['22T14:00', '24T14:00', '26T14:00'], 'every second day is counted as the card said');
+  assert.deepEqual(await after(pill('Azithral', '14:00', { day: '2026-12-22', until: '2026-12-22' }), '22', '14:05'), ['22T14:00'], 'one single dose');
+  assert.deepEqual(await after(pill('Azithral', '14:00', { every: 'week', on: [3] }), '22', '14:05'), ['23T14:00', '30T14:00'], 'a Tuesday is no Wednesday');
+  assert.deepEqual(await after(pill('Azithral', '14:00', { day: '2026-12-24' }), '22', '14:05'), ['24T14:00', '25T14:00', '26T14:00'], 'a first day that was said stands');
+  assert.deepEqual(await after(pill('Azithral', '18:00'), '22', '14:05', [{ key: 'm1', times: ['13:00'] }]), ['23T13:00', '24T13:00', '25T13:00'], 'an hour that was put in now, and is over, begins tomorrow');
 });
 test('two hours of one medicine fall on the same days, and an hour of today that has passed takes tonight\'s with it only where it is not every day\'s', async () => {
   const two = (more: Partial<Said>): Said => ({ do: 'med_set', name: 'Metformin', times: ['08:00', '20:00'], ...more }), got = async (more: Partial<Said>) => { const l = await life(), t = await l.say(two(more)); assert.ok((await l.right(t.id)).ok); return l.rings(); };
